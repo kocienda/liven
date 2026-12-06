@@ -144,6 +144,48 @@ final class TessellatorTests: XCTestCase {
         return path
     }
 
+    /// A line to be widened on the picture keeps, beside each vertex, how far across its middle line the vertex
+    /// stands, in line units, and the line's direction there.
+    func testAScreenStrokeKnowsEachVertexsPlaceAcrossItsLine() {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: 0))
+        path.addLine(to: CGPoint(x: 100, y: 0))
+        let made = Tessellator.screenStroke(path, StrokeStyle(width: 6), lineSpace: nil, tolerance: 0.1)
+        XCTAssertFalse(made.points.isEmpty)
+        XCTAssertEqual(made.points.count, made.lines.count)
+        for (p, l) in zip(made.points, made.lines) {
+            XCTAssertEqual(abs(l.offset.x), 3, accuracy: 1e-4)
+            XCTAssertEqual(l.along.x, 1, accuracy: 1e-6)
+            XCTAssertEqual(l.along.y, 0, accuracy: 1e-6)
+            XCTAssertEqual(l.middle.y, 0, accuracy: 1e-4)
+            XCTAssertEqual(p.x, l.middle.x, accuracy: 1e-4)
+        }
+
+        // Measured in a line space twice the shape's: the middle in the shape's space, the offset in line units.
+        let scaled = Tessellator.screenStroke(path, StrokeStyle(width: 6), lineSpace: CGAffineTransform(scaleX: 2, y: 2), tolerance: 0.1)
+        XCTAssertFalse(scaled.points.isEmpty)
+        for (p, l) in zip(scaled.points, scaled.lines) {
+            XCTAssertEqual(abs(p.y), 6, accuracy: 1e-4)
+            XCTAssertEqual(abs(l.offset.x), 3, accuracy: 1e-4)
+            XCTAssertEqual(l.middle.y, 0, accuracy: 1e-4)
+            XCTAssertEqual(p.x, l.middle.x, accuracy: 1e-4)
+            XCTAssertLessThanOrEqual(l.middle.x, 100.0001)
+        }
+    }
+
+    /// A line's polylines are open as it runs and closed with their first point again at their end.
+    func testPolylinesKeepAnOpenLineOpenAndCloseAClosedOne() {
+        let open = CGMutablePath()
+        open.move(to: CGPoint(x: 0, y: 0))
+        open.addLine(to: CGPoint(x: 10, y: 0))
+        XCTAssertEqual(Tessellator.polylines(open, tolerance: 0.1), [[CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0)]])
+        let closed = CGPath(rect: CGRect(x: 0, y: 0, width: 10, height: 10), transform: nil)
+        let lines = Tessellator.polylines(closed, tolerance: 0.1)
+        XCTAssertEqual(lines.count, 1)
+        XCTAssertEqual(lines[0].count, 5)
+        XCTAssertEqual(lines[0].first, lines[0].last)
+    }
+
     func testAStrokeHasItsWidthTimesItsLength() {
         let path = line((0, 0), (100, 0))
         assertArea(Tessellator.stroke(path, StrokeStyle(width: 10), lineSpace: nil, tolerance: 0.1), 1000, "a butt-capped line")

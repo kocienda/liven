@@ -34,7 +34,13 @@ package enum Tessellator {
     /// at `deviceScale` samples a unit: a tenth of a sample, in buckets of a power of two of the stretch, so it
     /// depends on the transform alone and two painters at one transform choose one mesh.
     package static func tolerance(for m: CGAffineTransform, deviceScale: Double) -> Double {
-        let s = stretch(m) * deviceScale
+        tolerance(stretch: stretch(m), deviceScale: deviceScale)
+    }
+
+    /// The same, for a path whose most stretched unit is drawn `stretch` units long: the bucketing alone, which a
+    /// path seen through a camera reads from its stretch at its box's corners.
+    package static func tolerance(stretch: Double, deviceScale: Double) -> Double {
+        let s = stretch * deviceScale
         let exponent = s > 0 && s.isFinite ? min(8, max(-4, log2(s).rounded(.up))) : -4
         return 0.1 / pow(2, exponent)
     }
@@ -76,11 +82,89 @@ package enum Tessellator {
         return fill(outline, rule: .winding, tolerance: tolerance)
     }
 
+    /// A stroke to be widened on the picture rather than in its plane: the triangles of `stroke`, each vertex in
+    /// the shape's space, and beside each the `PaintLine` that says where on the middle line it was cut from, the
+    /// line's direction there, and how far across and along it the vertex stands, in line units. The shader lays
+    /// that offset out on the picture from the middle point it projects, so the line keeps its width however its
+    /// plane is turned. Miter tips are placed by one of their two segments' directions.
+    package static func screenStroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> (points: [Point], lines: [PaintLine]) {
+        guard style.width > 0 else { return ([], []) }
+        var line = path
+        if let lineSpace {
+            var back = lineSpace.inverted()
+            guard let moved = path.copy(using: &back) else { return ([], []) }
+            line = moved
+        }
+        if !style.dash.isEmpty { line = line.copy(dashingWithPhase: 0, lengths: style.dash.map { CGFloat($0) }) }
+        let outline = line.copy(strokingWithWidth: style.width, lineCap: style.cap, lineJoin: style.join, miterLimit: style.miterLimit)
+        // The outline is cut in line units, finely enough for the line space's stretch to keep within `tolerance`.
+        let inLine = lineSpace.map { tolerance / max(stretch($0), 1e-9) } ?? tolerance
+        let triangles = fill(outline, rule: .winding, tolerance: inLine)
+        guard !triangles.isEmpty else { return ([], []) }
+        var segments: [(a: CGPoint, b: CGPoint)] = []
+        for polyline in polylines(line, tolerance: inLine) {
+            for k in 1 ..< polyline.count { segments.append((polyline[k - 1], polyline[k])) }
+        }
+        if segments.isEmpty {
+            // A line of one point, a round cap's dot: its middle is the middle of what it covers.
+            let box = outline.boundingBoxOfPath
+            let mid = CGPoint(x: box.midX, y: box.midY)
+            segments.append((mid, mid))
+        }
+        let m = lineSpace ?? .identity
+        let flips = m.a * m.d - m.b * m.c < 0
+        var points: [Point] = [], lines: [PaintLine] = []
+        points.reserveCapacity(triangles.count)
+        lines.reserveCapacity(triangles.count)
+        for t in triangles {
+            let v = CGPoint(x: CGFloat(t.x), y: CGFloat(t.y))
+            // The nearest point of any segment, the first found on a tie, and the segment's direction.
+            var best = CGFloat.infinity, c = segments[0].a, d = CGVector(dx: 1, dy: 0)
+            for (a, b) in segments {
+                let ex = b.x - a.x, ey = b.y - a.y
+                let length2 = ex * ex + ey * ey
+                var s: CGFloat = 0
+                if length2 > 0 { s = min(1, max(0, ((v.x - a.x) * ex + (v.y - a.y) * ey) / length2)) }
+                let p = CGPoint(x: a.x + ex * s, y: a.y + ey * s)
+                let dist = (v.x - p.x) * (v.x - p.x) + (v.y - p.y) * (v.y - p.y)
+                if dist < best {
+                    best = dist
+                    c = p
+                    let length = length2.squareRoot()
+                    d = length > 0 ? CGVector(dx: ex / length, dy: ey / length) : CGVector(dx: 1, dy: 0)
+                }
+            }
+            let across = (v.x - c.x) * -d.dy + (v.y - c.y) * d.dx
+            let along = (v.x - c.x) * d.dx + (v.y - c.y) * d.dy
+            // Back to the shape's space: the direction through the line space's linear part, and the side turned
+            // over where that part turns the plane over.
+            let point = v.applying(m), middle = c.applying(m)
+            var dx = m.a * d.dx + m.c * d.dy, dy = m.b * d.dx + m.d * d.dy
+            let length = (dx * dx + dy * dy).squareRoot()
+            if length > 0 { dx /= length; dy /= length } else { dx = 1; dy = 0 }
+            points.append(Point(Float(point.x), Float(point.y)))
+            lines.append(PaintLine(middle: SIMD2(Float(middle.x), Float(middle.y)), along: SIMD2(Float(dx), Float(dy)),
+                                   offset: SIMD2(Float(flips ? -across : across), Float(along))))
+        }
+        return (points, lines)
+    }
+
     // MARK: Flattening
 
     /// The path's subpaths as closed polylines, the closing point not repeated, each curve cut into chords within
     /// `tolerance` of it; a subpath of fewer than three distinct points, which fills nothing, is left out.
     package static func flatten(_ path: CGPath, tolerance: Double) -> [[CGPoint]] {
+        walk(path, tolerance: tolerance, open: false)
+    }
+
+    /// The path's subpaths as polylines, each curve cut into chords within `tolerance` of it: an open subpath as
+    /// it runs, a closed one with its first point again at its end, each of two distinct points or more.
+    package static func polylines(_ path: CGPath, tolerance: Double) -> [[CGPoint]] {
+        walk(path, tolerance: tolerance, open: true)
+    }
+
+    /// `flatten` and `polylines`: the same walk, finishing a subpath as a fill's outline or as a line.
+    private static func walk(_ path: CGPath, tolerance: Double, open: Bool) -> [[CGPoint]] {
         let tolerance = max(tolerance, 1e-6)
         var out: [[CGPoint]] = []
         var now: [CGPoint] = []
@@ -89,7 +173,13 @@ package enum Tessellator {
             if now.last != p { now.append(p) }
             last = p
         }
-        func finish() {
+        func finish(closed: Bool = false) {
+            if open {
+                if closed, now.count > 1, now.last != now.first { now.append(now[0]) }
+                if now.count >= 2 { out.append(now) }
+                now = []
+                return
+            }
             if now.count > 1, now.first == now.last { now.removeLast() }
             if now.count >= 3 { out.append(now) }
             now = []
@@ -127,7 +217,7 @@ package enum Tessellator {
                 }
                 add(d)
             case .closeSubpath:
-                finish()
+                finish(closed: true)
                 last = start
             @unknown default:
                 break
@@ -277,7 +367,11 @@ package final class TessellationCache {
 
     private struct Entry {
         var triangles: [Tessellator.Point]
+        /// A screen stroke's lines, one a vertex; empty for every other tessellation.
+        var lines: [PaintLine]
         var used: UInt64
+
+        var size: Int { triangles.count * MemoryLayout<Tessellator.Point>.stride + lines.count * MemoryLayout<PaintLine>.stride }
     }
 
     private let lock = NSLock()
@@ -311,21 +405,21 @@ package final class TessellationCache {
     package func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Tessellator.Point] {
         var hash = Hash()
         hash.mix(2)
-        hash.add(style.width)
-        hash.mix(UInt64(truncatingIfNeeded: Int(style.cap.rawValue)))
-        hash.mix(UInt64(truncatingIfNeeded: Int(style.join.rawValue)))
-        hash.add(style.miterLimit)
-        hash.mix(UInt64(style.dash.count))
-        for d in style.dash { hash.add(d) }
-        if let m = lineSpace {
-            hash.mix(1)
-            for v in [m.a, m.b, m.c, m.d, m.tx, m.ty] { hash.add(Double(v)) }
-        } else {
-            hash.mix(0)
-        }
+        hash.add(style, lineSpace: lineSpace)
         hash.add(tolerance)
         hash.add(path)
         return kept(hash.key) { Tessellator.stroke(path, style, lineSpace: lineSpace, tolerance: tolerance) }
+    }
+
+    /// A stroke widened on the picture: its triangles and a `PaintLine` beside each vertex (`Tessellator.screenStroke`).
+    package func screenStroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> (points: [Tessellator.Point], lines: [PaintLine]) {
+        var hash = Hash()
+        hash.mix(3)
+        hash.add(style, lineSpace: lineSpace)
+        hash.add(tolerance)
+        hash.add(path)
+        let made = keptWithLines(hash.key) { Tessellator.screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance) }
+        return (made.triangles, made.lines)
     }
 
     /// Everything held is dropped; the count of tessellations stays.
@@ -339,26 +433,31 @@ package final class TessellationCache {
     /// The triangles under `key`, made by `make` where the cache has none. They are made outside the lock: two
     /// threads that ask for one path at once both make it, and make the same thing.
     private func kept(_ key: Key, _ make: () -> [Tessellator.Point]) -> [Tessellator.Point] {
+        keptWithLines(key) { (make(), []) }.triangles
+    }
+
+    /// The same, for a tessellation that keeps lines beside its triangles.
+    private func keptWithLines(_ key: Key, _ make: () -> (points: [Tessellator.Point], lines: [PaintLine])) -> (triangles: [Tessellator.Point], lines: [PaintLine]) {
         lock.lock()
         tick += 1
         if entries[key] != nil {
             entries[key]!.used = tick
-            let triangles = entries[key]!.triangles
+            let entry = entries[key]!
             lock.unlock()
-            return triangles
+            return (entry.triangles, entry.lines)
         }
         lock.unlock()
-        let triangles = make()
-        let size = triangles.count * MemoryLayout<Tessellator.Point>.stride
+        let (triangles, lines) = make()
+        let entry = Entry(triangles: triangles, lines: lines, used: 0)
         lock.lock()
         defer { lock.unlock() }
         made += 1
-        guard size <= cap, entries[key] == nil else { return triangles }
+        guard entry.size <= cap, entries[key] == nil else { return (triangles, lines) }
         tick += 1
-        entries[key] = Entry(triangles: triangles, used: tick)
-        held += size
+        entries[key] = Entry(triangles: triangles, lines: lines, used: tick)
+        held += entry.size
         if held > cap { evict(keeping: key) }
-        return triangles
+        return (triangles, lines)
     }
 
     /// Drops the least recently used until the cache is an eighth under its cap, so a full cache does not sort
@@ -367,7 +466,7 @@ package final class TessellationCache {
         let floor = cap - cap / 8
         for (old, entry) in entries.sorted(by: { $0.value.used < $1.value.used }) where old != key {
             guard held > floor else { break }
-            held -= entry.triangles.count * MemoryLayout<Tessellator.Point>.stride
+            held -= entry.size
             entries[old] = nil
         }
     }
@@ -388,6 +487,23 @@ package final class TessellationCache {
 
         // -0 and 0 are one number and one path.
         mutating func add(_ value: Double) { mix((value == 0 ? 0 : value).bitPattern) }
+
+        /// How a line is stroked, and the space it is measured in.
+        mutating func add(_ style: StrokeStyle, lineSpace: CGAffineTransform?) {
+            add(style.width)
+            mix(UInt64(truncatingIfNeeded: Int(style.cap.rawValue)))
+            mix(UInt64(truncatingIfNeeded: Int(style.join.rawValue)))
+            add(style.miterLimit)
+            mix(UInt64(style.dash.count))
+            for d in style.dash { add(d) }
+            mix(style.narrows ? 1 : 0)
+            if let m = lineSpace {
+                mix(1)
+                for v in [m.a, m.b, m.c, m.d, m.tx, m.ty] { add(Double(v)) }
+            } else {
+                mix(0)
+            }
+        }
 
         mutating func add(_ path: CGPath) {
             path.applyWithBlock { e in

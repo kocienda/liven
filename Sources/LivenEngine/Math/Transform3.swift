@@ -57,6 +57,34 @@ public struct Transform3: Equatable, Sendable {
     /// How far from exactly flat a transform may be and still read back as an affine.
     public static let affineTolerance = 1e-12
 
+    /// The plane seen straight on: x and y of the first, second and fourth columns, z and perspective dropped.
+    /// Equal to `affine` wherever that is not nil, and the orthographic picture of anything else.
+    public var flattened: CGAffineTransform {
+        let c = matrix.columns
+        return CGAffineTransform(a: c.0.x, b: c.0.y, c: c.1.x, d: c.1.y, tx: c.3.x, ty: c.3.y)
+    }
+
+    /// A flat frame `height` tall laid in the world: x kept, y turned up from the frame's top-down, z kept.
+    public static func frame(height: Double) -> Transform3 {
+        Transform3(simd_double4x4(columns: (
+            SIMD4(1, 0, 0, 0),
+            SIMD4(0, -1, 0, 0),
+            SIMD4(0, 0, 1, 0),
+            SIMD4(0, height, 0, 1)
+        )))
+    }
+
+    /// The most a unit length in the plane z = 0 is stretched: the larger singular value of the 3 by 2 matrix of
+    /// the first two columns' x, y and z.
+    public var planeStretch: Double {
+        let c = matrix.columns
+        let u = SIMD3(c.0.x, c.0.y, c.0.z), v = SIMD3(c.1.x, c.1.y, c.1.z)
+        // The eigenvalues of the 2 by 2 Gram matrix are the squared singular values.
+        let a = simd_dot(u, u), b = simd_dot(u, v), d = simd_dot(v, v)
+        let mean = (a + d) / 2, spread = ((a - d) * (a - d) / 4 + b * b).squareRoot()
+        return (mean + spread).squareRoot()
+    }
+
     public static func * (a: Transform3, b: Transform3) -> Transform3 { Transform3(a.matrix * b.matrix) }
 
     /// The transform that undoes this one; nil where it flattens something and so cannot be undone.

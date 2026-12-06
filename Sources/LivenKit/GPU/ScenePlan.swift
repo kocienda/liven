@@ -94,7 +94,7 @@ extension Scene {
     private func addGround(to plan: inout FramePlan, _ t: Double, ground: Bool, alpha: Double) {
         if env.shots == nil, !ground { return }
         let W = env.width, H = env.height
-        var item = FramePlan.Item(source: .ground, transform: CGAffineTransform(translationX: W / 2, y: H / 2), route: .direct)
+        var item = FramePlan.Item(source: .ground, place: Transform3(CGAffineTransform(translationX: W / 2, y: H / 2)), route: .direct)
         // A card is written in the frame and moved to stand about its middle, as the ground's marks do.
         let middle = CGAffineTransform(translationX: -W / 2, y: -H / 2)
         let frame = CGRect(x: 0, y: 0, width: W, height: H)
@@ -136,7 +136,7 @@ extension Scene {
         return try MetalPainter.picture(store: paintStore) {
             var plan = FramePlan(width: W, height: H, pixels: (width: Int(W), height: Int(H)))
             // Written in the frame and moved to stand about its middle, as the ground's card is.
-            var item = FramePlan.Item(source: .ground, transform: CGAffineTransform(translationX: W / 2, y: H / 2), route: .direct)
+            var item = FramePlan.Item(source: .ground, place: Transform3(CGAffineTransform(translationX: W / 2, y: H / 2)), route: .direct)
             item.ops = cardOps(shot, in: CGRect(x: 0, y: 0, width: W, height: H), note: true, about: CGAffineTransform(translationX: -W / 2, y: -H / 2))
             plan.items.append(item)
             return plan
@@ -334,7 +334,7 @@ extension Scene {
             func addShape(_ source: FramePlan.Source, _ n: Int, at then: Double, fade: Double, castsShadow: Bool, keep: FramePlan.Keep? = nil) throws {
                 guard let s = try standing(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo) else { return }
                 let clips = shifted(s.clips), mine = moved?[n]
-                out.append(FramePlan.Item(source: source, transform: s.transform.concatenating(mine ?? .identity).concatenating(outer), ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: outer, scissor: scissor, route: s.layered ? .layered : .direct,
+                out.append(FramePlan.Item(source: source, place: Transform3(s.transform.concatenating(mine ?? .identity).concatenating(outer)), ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
                                           keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved))
             }
             func addEcho(_ echo: Echo, of owner: Actor, _ shapes: [Int]) throws {
@@ -350,7 +350,7 @@ extension Scene {
             func addLamp(_ n: Int) {
                 guard actors[n].lamp != nil else { return }
                 for (j, step) in lampSteps(n, at: t).enumerated() {
-                    out.append(FramePlan.Item(source: .lamp(n, j), transform: outer, ops: [.fill(step.path, rule: .winding, ink: .color(step.color), box: step.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
+                    out.append(FramePlan.Item(source: .lamp(n, j), place: Transform3(outer), ops: [.fill(step.path, rule: .winding, ink: .color(step.color), box: step.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
                 }
             }
             try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) { for spot in range {
@@ -369,20 +369,20 @@ extension Scene {
                     // Each contact shadow it starts, filled behind all of its thing.
                     for (j, o) in (contactAt[n] ?? []).enumerated() {
                         guard let c = contact(o, at: t) else { continue }
-                        out.append(FramePlan.Item(source: .contact(n, j), transform: outer, ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
+                        out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer), ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
                     }
                     for e in edgeAt[n] ?? [] {
                         let stopped = keeps && t > facts.from[e]
                         if stopped, let kept = view?.edges[e] {
                             let clips = shifted(kept.clips)
-                            out.append(FramePlan.Item(source: .edge(e), clips: clips.clips, clipMoment: t, clipSpace: outer, scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[e], clipsMoved: clips.moved))
+                            out.append(FramePlan.Item(source: .edge(e), clips: clips.clips, clipMoment: t, clipSpace: Transform3(outer), scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[e].map { Transform3($0) }, clipsMoved: clips.moved))
                             continue
                         }
                         // The edge is moved in the frame, under a panel's transform as everything of the frame
                         // is, and drawn inside what its shape is drawn inside.
                         guard let edge = edgeOp(e, at: t, memo: memo), let clips = masks(of: actors[e], at: t, memo: memo) else { continue }
                         let now = shifted(clips), mine = moved?[e]
-                        out.append(FramePlan.Item(source: .edge(e), transform: edge.shift.concatenating(mine ?? .identity).concatenating(outer), ops: [edge.op], clips: now.clips, clipMoment: t, clipSpace: outer, scissor: scissor, route: .direct,
+                        out.append(FramePlan.Item(source: .edge(e), place: Transform3(edge.shift.concatenating(mine ?? .identity).concatenating(outer)), ops: [edge.op], clips: now.clips, clipMoment: t, clipSpace: Transform3(outer), scissor: scissor, route: .direct,
                                                   keep: stopped && mine == nil && !now.moved ? FramePlan.Keep(shape: e, edge: true, from: facts.from[e]) : nil, clipsMoved: now.moved))
                     }
                     if let light = light(actors[n], t) {
@@ -391,7 +391,7 @@ extension Scene {
                         let lit = Float(0.9 * light.lit)
                         let line = CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil)
                         let glow = PaintShadow(dx: 0, dy: 0, blur: Scene.lightBlur * scale, color: SIMD4(lit, lit, lit, lit))
-                        out.append(FramePlan.Item(source: .light(n), transform: outer, ops: [.stroke(line, StrokeStyle(width: 3), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit)), box: light.rect.size, lineSpace: nil)],
+                        out.append(FramePlan.Item(source: .light(n), place: Transform3(outer), ops: [.stroke(line, StrokeStyle(width: 3), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit)), box: light.rect.size, lineSpace: nil)],
                                                   shadow: glow, scissor: scissor, route: .layered))
                     }
                 }
@@ -402,7 +402,7 @@ extension Scene {
                     let shadow = actors[n].shadow ? cast : nil
                     if kept.cast == (shadow != nil) {
                         let clips = shifted(kept.clips)
-                        out.append(FramePlan.Item(source: .shape(n), shadow: shadow, clips: clips.clips, clipMoment: t, clipSpace: outer, scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[n], clipsMoved: clips.moved))
+                        out.append(FramePlan.Item(source: .shape(n), shadow: shadow, clips: clips.clips, clipMoment: t, clipSpace: Transform3(outer), scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[n].map { Transform3($0) }, clipsMoved: clips.moved))
                     } else {
                         try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true)
                     }
@@ -570,7 +570,7 @@ extension Pile {
             // The window's shadow is written 14 px up Core Graphics' own space, which counts up the picture.
             let shadow = PaintShadow(dx: 0, dy: -14 * scale, blur: 36 * scale, color: SIMD4(0, 0, 0, 0.5))
             let m = CGAffineTransform(translationX: p.cx, y: p.cy).rotated(by: p.angle * .pi / 180).scaledBy(x: p.scale, y: p.scale)
-            plan.items.append(FramePlan.Item(source: .pile(i), transform: m, ops: Window.ops(w: p.w, h: p.h, radius: p.radius, bar: p.bar, fill: wins[i].color, shadow: shadow, inside: inside), opacity: p.alpha, route: .direct))
+            plan.items.append(FramePlan.Item(source: .pile(i), place: Transform3(m), ops: Window.ops(w: p.w, h: p.h, radius: p.radius, bar: p.bar, fill: wins[i].color, shadow: shadow, inside: inside), opacity: p.alpha, route: .direct))
         }
         return plan
     }

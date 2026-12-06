@@ -3,6 +3,7 @@ import Foundation
 import CoreVideo
 import IOSurface
 import Metal
+import simd
 
 /// The GPU painter: a plan painted in Metal and read back as a picture laid out as `makeCanvas` lays one out, sRGB
 /// with premultiplied alpha last, so everything that reads a picture reads this one unchanged.
@@ -75,8 +76,19 @@ package final class MetalPainter {
     /// mask counted into its stencil.
     private let cover: MTLRenderPipelineState
     private let coverMasking: MTLRenderPipelineState
-    /// What the stencil is asked and told for each kind of draw (`Draw.Mode`).
-    private let stencils: [Draw.Mode: MTLDepthStencilState]
+    /// The main pass's pipeline with nothing written to the color: a group's marks again, writing their depth.
+    private let depthWriting: MTLRenderPipelineState
+    /// What the depth and the stencil are asked and told for each kind of draw, in a pass that tests depth or not.
+    private let stencils: [DepthKey: MTLDepthStencilState]
+    /// The format of the main pass's and the layer pages' depth and stencil, one texture.
+    package static let depthStencilFormat = MTLPixelFormat.depth32Float_stencil8
+
+    /// A kind of draw, and whether its pass settles what is in front by depth: the main pass of a picture seen
+    /// through a camera alone.
+    struct DepthKey: Hashable {
+        var mode: Draw.Mode
+        var deep: Bool
+    }
     private let reduce: MTLRenderPipelineState
     /// The same onto a surface, whose bytes are in the other order.
     private let reduceSurface: MTLRenderPipelineState
@@ -128,7 +140,8 @@ package final class MetalPainter {
         paint.vertexFunction = try function("paint_vertex")
         paint.fragmentFunction = try function("paint_fragment")
         paint.rasterSampleCount = samples
-        paint.stencilAttachmentPixelFormat = .stencil8
+        paint.depthAttachmentPixelFormat = Self.depthStencilFormat
+        paint.stencilAttachmentPixelFormat = Self.depthStencilFormat
         let color = paint.colorAttachments[0]!
         color.pixelFormat = .rgba8Unorm
         // Source over, on premultiplied values.
@@ -141,6 +154,8 @@ package final class MetalPainter {
         color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
         let mask = paint.copy() as! MTLRenderPipelineDescriptor
         mask.colorAttachments[0].writeMask = []
+        let depth = mask.copy() as! MTLRenderPipelineDescriptor
+        depth.fragmentFunction = try function("paint_depth_fragment")
         let inside = MTLRenderPipelineDescriptor()
         inside.vertexFunction = paint.vertexFunction
         inside.fragmentFunction = paint.fragmentFunction
@@ -162,6 +177,7 @@ package final class MetalPainter {
         do {
             main = try device.makeRenderPipelineState(descriptor: paint)
             masking = try device.makeRenderPipelineState(descriptor: mask)
+            depthWriting = try device.makeRenderPipelineState(descriptor: depth)
             cover = try device.makeRenderPipelineState(descriptor: inside)
             coverMasking = try device.makeRenderPipelineState(descriptor: insideMask)
             reduce = try device.makeRenderPipelineState(descriptor: box)
@@ -172,20 +188,22 @@ package final class MetalPainter {
         }
         compile = PaintTiming.since(start)
         // A clip is a count in the stencil: each mask adds one where the count stands at the masks before it,
-        // and what is inside them all is drawn where the count is all of them.
-        var states: [Draw.Mode: MTLDepthStencilState] = [:]
-        for (mode, compare, passed) in [
-            (Draw.Mode.paint, MTLCompareFunction.equal, MTLStencilOperation.keep),
-            (.push, .equal, .incrementClamp), (.pop, .equal, .decrementClamp),
-        ] {
-            let face = MTLStencilDescriptor()
-            face.stencilCompareFunction = compare
-            face.depthStencilPassOperation = passed
-            let d = MTLDepthStencilDescriptor()
-            d.frontFaceStencil = face
-            d.backFaceStencil = face
-            guard let state = device.makeDepthStencilState(descriptor: d) else { throw LivenError("the GPU painter could not make its stencil states") }
-            states[mode] = state
+        // and what is inside them all is drawn where the count is all of them. Seen through a camera, a mark is
+        // drawn where it stands no farther than what has written its depth, and a group's marks again write it.
+        var states: [DepthKey: MTLDepthStencilState] = [:]
+        for (mode, passed) in [(Draw.Mode.paint, MTLStencilOperation.keep), (.push, .incrementClamp), (.pop, .decrementClamp), (.depth, .keep)] {
+            for deep in [false, true] {
+                let face = MTLStencilDescriptor()
+                face.stencilCompareFunction = .equal
+                face.depthStencilPassOperation = passed
+                let d = MTLDepthStencilDescriptor()
+                d.frontFaceStencil = face
+                d.backFaceStencil = face
+                d.depthCompareFunction = deep && (mode == .paint || mode == .depth) ? .lessEqual : .always
+                d.isDepthWriteEnabled = deep && mode == .depth
+                guard let state = device.makeDepthStencilState(descriptor: d) else { throw LivenError("the GPU painter could not make its stencil states") }
+                states[DepthKey(mode: mode, deep: deep)] = state
+            }
         }
         stencils = states
         let sampler = MTLSamplerDescriptor()
@@ -218,21 +236,21 @@ package final class MetalPainter {
 
     // MARK: Targets
 
-    /// What one picture is painted into: the supersampled target, its stencil, what it resolves to, and the
-    /// picture itself.
+    /// What one picture is painted into: the supersampled target, its depth and stencil, what it resolves to, and
+    /// the picture itself.
     private final class Targets {
         let width: Int, height: Int, by: Int
         /// The supersampled target, multisampled where the device can.
         let color: MTLTexture
-        let stencil: MTLTexture
+        let depthStencil: MTLTexture
         /// What `color` resolves to; `color` itself with one sample a pixel.
         let resolved: MTLTexture
         /// The picture, at its own pixels.
         let picture: MTLTexture
 
-        init(width: Int, height: Int, by: Int, color: MTLTexture, stencil: MTLTexture, resolved: MTLTexture, picture: MTLTexture) {
+        init(width: Int, height: Int, by: Int, color: MTLTexture, depthStencil: MTLTexture, resolved: MTLTexture, picture: MTLTexture) {
             self.width = width; self.height = height; self.by = by
-            self.color = color; self.stencil = stencil; self.resolved = resolved; self.picture = picture
+            self.color = color; self.depthStencil = depthStencil; self.resolved = resolved; self.picture = picture
         }
     }
 
@@ -293,14 +311,14 @@ package final class MetalPainter {
             guard let t = device.makeTexture(descriptor: d) else { throw LivenError("the GPU painter could not make a \(w) × \(h) target") }
             return t
         }
-        // On a GPU that shades by tiles the samples and the stencil need no memory of their own: only what they
-        // resolve to is kept.
+        // On a GPU that shades by tiles the samples, the depth and the stencil need no memory of their own: only
+        // what they resolve to is kept.
         let scratch: MTLStorageMode = device.hasUnifiedMemory ? .memoryless : .private
         let resolved = try texture(.rgba8Unorm, w, h, samples: 1, usage: [.renderTarget, .shaderRead], storage: .private)
         let color = samples > 1 ? try texture(.rgba8Unorm, w, h, samples: samples, usage: .renderTarget, storage: scratch) : resolved
-        let stencil = try texture(.stencil8, w, h, samples: samples, usage: .renderTarget, storage: scratch)
+        let depthStencil = try texture(Self.depthStencilFormat, w, h, samples: samples, usage: .renderTarget, storage: scratch)
         let picture = try texture(.rgba8Unorm, width, height, samples: 1, usage: .renderTarget, storage: device.hasUnifiedMemory ? .shared : .managed)
-        return Targets(width: width, height: height, by: by, color: color, stencil: stencil, resolved: resolved, picture: picture)
+        return Targets(width: width, height: height, by: by, color: color, depthStencil: depthStencil, resolved: resolved, picture: picture)
     }
 
     private func give(back targets: Targets) {
@@ -401,6 +419,8 @@ package final class MetalPainter {
             case push
             /// A mask taken back: one fewer where the count is `stencil`.
             case pop
+            /// A mark again, after its group, writing its depth where it is opaque and the count is `stencil`.
+            case depth
         }
 
         package var texture: MTLTexture
@@ -418,6 +438,19 @@ package final class MetalPainter {
         package var blurred = false
         /// Whether its vertices are the store's arena's and its slots the store's table's, not the picture's own.
         package var kept = false
+    }
+
+    /// A row whose vertices are already in the picture's pixels: a layer's quad, its shadow's, a mask's cover.
+    static func screenSlot() -> PaintSlot {
+        var slot = PaintSlot()
+        slot.place = PaintSlot.screenPlace
+        slot.flags = PaintSlot.screen
+        return slot
+    }
+
+    /// A matrix in the precision the shaders read.
+    static func float(_ m: simd_double4x4) -> simd_float4x4 {
+        simd_float4x4(columns: (SIMD4<Float>(m.columns.0), SIMD4<Float>(m.columns.1), SIMD4<Float>(m.columns.2), SIMD4<Float>(m.columns.3)))
     }
 
     /// A color as a slot holds it: sRGB-encoded, premultiplied by its own alpha times `opacity`.
@@ -444,14 +477,16 @@ package final class MetalPainter {
         let by = try factor(width, height)
         let start = PaintTiming.now()
 
-        // What one pass draws: its vertices, its rows of the slot table, and its calls.
+        // What one pass draws: its vertices, its rows of the slot table, its calls, and the lines its strokes
+        // widened on the picture are laid out from.
         final class Stream {
             var vertices: [PaintVertex] = [], slots: [PaintSlot] = [], draws: [Draw] = []
+            var lines: [PaintLine] = []
 
             /// A run that follows the last one in the buffer, under its textures and its scissor, is one call
             /// with it.
             func add(_ draw: Draw) {
-                if draw.mode == .paint, let last = draws.last, last.mode == .paint, last.kept == draw.kept, last.stencil == draw.stencil, last.texture === draw.texture, last.layer == draw.layer, last.blurred == draw.blurred,
+                if draw.mode == .paint || draw.mode == .depth, let last = draws.last, last.mode == draw.mode, last.kept == draw.kept, last.stencil == draw.stencil, last.texture === draw.texture, last.layer == draw.layer, last.blurred == draw.blurred,
                    last.scissor == draw.scissor, last.first + last.count == draw.first, last.page == nil || draw.page == nil || last.page == draw.page {
                     draws[draws.count - 1].count += draw.count
                     draws[draws.count - 1].page = last.page ?? draw.page
@@ -461,9 +496,15 @@ package final class MetalPainter {
             }
 
             /// A mesh's triangles under `slot`, as the call `draw` says but for where its vertices are.
-            func add(_ mesh: [Tessellator.Point], _ slot: PaintSlot, _ draw: Draw) {
+            /// With `lines`, the index of the first of the mesh's `PaintLine`s in this stream, the row reads them.
+            func add(_ mesh: [Tessellator.Point], _ slot: PaintSlot, _ draw: Draw, lines first: Int? = nil) {
                 if mesh.isEmpty { return }
                 let n = UInt32(slots.count)
+                var slot = slot
+                if let first {
+                    slot.flags |= PaintSlot.line
+                    slot.lineDelta = Int32(first - vertices.count)
+                }
                 slots.append(slot)
                 var draw = draw
                 draw.first = vertices.count
@@ -490,6 +531,8 @@ package final class MetalPainter {
         // The main pass's.
         let body = Stream()
         var tessellating = 0.0
+        // How many meshes the picture asks the tessellation cache for, cut or found.
+        var meshes = 0
         // A row of the ramp texture for each gradient the picture names.
         var rampOf: [ObjectIdentifier: UInt32] = [:], ramps: [UInt8] = []
         func ramp(_ gradient: CGGradient) throws -> UInt32 {
@@ -501,6 +544,27 @@ package final class MetalPainter {
         }
         // A pixel of the picture is `by` pixels a side of what is painted, which is what an outline is flattened for.
         let deviceScale = Tessellator.stretch(plan.toPixels) * Double(by)
+        // How a shape's own space reaches the picture: the row's place, which the shader reads, and the whole way to
+        // the picture's pixels. Flat, the row goes straight to the pixels and is the whole way; under a camera the
+        // row goes to the plan's space and the frame's `world` takes it on.
+        struct Through {
+            var row: simd_float4x4
+            var total: Transform3
+            /// The shape's space to the plan's.
+            var place: Transform3
+        }
+        let world = plan.world
+        func through(_ place: Transform3) -> Through {
+            if plan.deep { return Through(row: Self.float(place.matrix), total: world * place, place: place) }
+            let m = place.flattened.concatenating(plan.toPixels)
+            return Through(row: PaintSlot.place(m), total: Transform3(m), place: place)
+        }
+        // How finely a shape's outlines are cut, for marks reaching `reach` of its space through `place`: flat, by
+        // the affine's stretch; under a camera, by the most it is stretched on screen at the reach's corners.
+        func cutTolerance(_ place: Transform3, over reach: CGRect) -> Double {
+            guard plan.deep else { return Tessellator.tolerance(for: place.flattened, deviceScale: deviceScale) }
+            return Tessellator.tolerance(stretch: FramePlan.stretch(of: reach, through: world * place), deviceScale: Double(by))
+        }
         // The masks a run of items is drawn inside are painted before the main pass, into a cell of a clip
         // texture's page: each mask counted in the page's stencil, then the cell filled where the count is all
         // of them, so the cell holds how much of each pixel is inside every mask. A mark of the run multiplies
@@ -572,13 +636,13 @@ package final class MetalPainter {
                 return inside
             }
             // What of the picture every mask's box holds, inside the item's scissor.
-            let m = item.clipSpace.concatenating(plan.toPixels)
+            let m = through(item.clipSpace)
             var rect = CGRect(x: 0, y: 0, width: width, height: height)
             if let scissor = item.scissor { rect = rect.intersection(scissor.integral) }
             for mask in item.clips {
                 let box = mask.box
                 guard !box.isNull, !box.isInfinite, !rect.isNull else { return inside }
-                rect = rect.intersection(box.applying(m).integral)
+                rect = rect.intersection(plan.pixelBox(box, through: m.total).integral)
             }
             guard !rect.isNull, rect.width >= 1, rect.height >= 1 else { return inside }
             let w = Int(rect.width), h = Int(rect.height)
@@ -619,12 +683,10 @@ package final class MetalPainter {
             cells += 1
             let area = CGRect(x: cell.x, y: cell.y, width: w, height: h)
             let began = PaintTiming.now()
-            let tolerance = Tessellator.tolerance(for: item.clipSpace, deviceScale: deviceScale)
+            let tolerance = cutTolerance(item.clipSpace, over: item.clips.reduce(CGRect.null) { $0.union($1.box) })
             for (level, mask) in item.clips.enumerated() {
                 var slot = PaintSlot()
-                slot.m0 = SIMD2(Float(m.a), Float(m.b))
-                slot.m1 = SIMD2(Float(m.c), Float(m.d))
-                slot.m2 = SIMD2(Float(m.tx), Float(m.ty))
+                slot.place = m.row
                 slot.offset = SIMD2(Float(Double(cell.x) - rect.minX), Float(Double(cell.y) - rect.minY))
                 let n = UInt32(maskSlots.count)
                 maskSlots.append(slot)
@@ -632,6 +694,7 @@ package final class MetalPainter {
                 // parts overlap the count rises once: the mask covers where any part does.
                 for part in mask.parts {
                     let mesh = TessellationCache.shared.fill(part.path, rule: part.rule, tolerance: tolerance)
+                    meshes += 1
                     if mesh.isEmpty { continue }
                     pages[p].draws.append(Draw(texture: blank, first: maskVertices.count, count: mesh.count, scissor: area, mode: .push, stencil: UInt32(level)))
                     for point in mesh { maskVertices.append(PaintVertex(x: point.x, y: point.y, slot: n)) }
@@ -639,7 +702,7 @@ package final class MetalPainter {
             }
             tessellating += PaintTiming.since(began)
             let n = UInt32(maskSlots.count)
-            maskSlots.append(PaintSlot())
+            maskSlots.append(Self.screenSlot())
             pages[p].draws.append(Draw(texture: blank, first: maskVertices.count, count: 6, scissor: area, stencil: UInt32(item.clips.count)))
             let x0 = Float(area.minX), y0 = Float(area.minY), x1 = Float(area.maxX), y1 = Float(area.maxY)
             maskVertices += [
@@ -676,16 +739,14 @@ package final class MetalPainter {
         // triangles never overlap one another, so one mark at any alpha, and several at an alpha of 1, are
         // what a flattened layer would show. With `shadow`, which is hard, each mark's triangles go down a
         // second time before it, moved by the shadow's offset in the shadow's color.
-        func marks(_ ops: [PaintOp], of source: FramePlan.Source, through m: CGAffineTransform, tolerance: Double, opacity: Double, shift: SIMD2<Float>, shadow: PaintShadow?, scissor: CGRect?, cell: Cell?, into s: Stream, flattening: Bool) throws {
+        func marks(_ ops: [PaintOp], of source: FramePlan.Source, through m: Through, tolerance: Double, opacity: Double, shift: SIMD2<Float>, shadow: PaintShadow?, scissor: CGRect?, cell: Cell?, into s: Stream, flattening: Bool) throws {
             // How many masks the operations have opened, counted in the pass's own stencil, innermost last.
             var level = 0
             var opened: [[Tessellator.Point]] = []
             // A mesh in no color: what a mask is counted by.
             func mask(_ mesh: [Tessellator.Point], _ mode: Draw.Mode) {
                 var slot = PaintSlot()
-                slot.m0 = SIMD2(Float(m.a), Float(m.b))
-                slot.m1 = SIMD2(Float(m.c), Float(m.d))
-                slot.m2 = SIMD2(Float(m.tx), Float(m.ty))
+                slot.place = m.row
                 slot.offset = shift
                 slot.color = SIMD4(0, 0, 0, 0)
                 s.add(mesh, slot, Draw(texture: blank, first: 0, count: 0, scissor: scissor, mode: mode, stencil: UInt32(level)))
@@ -696,19 +757,33 @@ package final class MetalPainter {
                 i += 1
                 let began = PaintTiming.now()
                 let mesh: [Tessellator.Point], ink: Fill, size: CGSize
+                // A stroke widened on the picture: where its lines begin in the stream, and its line units' size.
+                var lines: Int?, lineScale: Float = 1
                 switch op {
                 case let .fill(path, rule, paint, box):
                     mesh = TessellationCache.shared.fill(path, rule: rule, tolerance: tolerance)
+                    meshes += 1
+                    ink = paint
+                    size = box
+                case let .stroke(path, style, paint, box, lineSpace) where plan.deep && !style.narrows:
+                    let made = TessellationCache.shared.screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance)
+                    meshes += 1
+                    mesh = made.points
+                    lines = s.lines.count
+                    s.lines += made.lines
+                    lineScale = Float((m.place * Transform3(lineSpace ?? .identity)).planeStretch)
                     ink = paint
                     size = box
                 case let .stroke(path, style, paint, box, lineSpace):
                     mesh = TessellationCache.shared.stroke(path, style, lineSpace: lineSpace, tolerance: tolerance)
+                    meshes += 1
                     ink = paint
                     size = box
                 case let .beginClip(path, rule):
                     // One more mask, in the shape's own space, inside the item's own.
                     let mesh = TessellationCache.shared.fill(path, rule: rule, tolerance: tolerance)
                     tessellating += PaintTiming.since(began)
+                    meshes += 1
                     mask(mesh, .push)
                     opened.append(mesh)
                     level += 1
@@ -745,9 +820,7 @@ package final class MetalPainter {
                     guard shadow == nil else { throw LivenError("the GPU painter casts a picture's shadow from a layer, and \(source) asks for it directly") }
                     var slot = PaintSlot()
                     clip(&slot, cell)
-                    slot.m0 = SIMD2(Float(m.a), Float(m.b))
-                    slot.m1 = SIMD2(Float(m.c), Float(m.d))
-                    slot.m2 = SIMD2(Float(m.tx), Float(m.ty))
+                    slot.place = m.row
                     slot.offset = shift
                     slot.g0 = SIMD2(Float(rect.minX), Float(rect.minY))
                     slot.g1 = SIMD2(Float(rect.width), Float(rect.height))
@@ -766,10 +839,9 @@ package final class MetalPainter {
                 if mesh.isEmpty { continue }
                 var slot = PaintSlot()
                 clip(&slot, cell)
-                slot.m0 = SIMD2(Float(m.a), Float(m.b))
-                slot.m1 = SIMD2(Float(m.c), Float(m.d))
-                slot.m2 = SIMD2(Float(m.tx), Float(m.ty))
+                slot.place = m.row
                 slot.offset = shift
+                slot.lineScale = lineScale
                 switch ink {
                 case let .color(color):
                     slot.color = Self.flat(color, opacity: opacity)
@@ -795,12 +867,13 @@ package final class MetalPainter {
                     guard case .color = ink, shadow.blur == 0 else { throw LivenError("the GPU painter casts only a hard shadow of a mark in one color directly, and \(source) asks for another") }
                     var cast = slot
                     cast.kind = PaintSlot.flat
+                    cast.flags |= PaintSlot.cast
                     cast.color = shadow.color * slot.color.w
                     cast.offset = shift + SIMD2(Float(shadow.dx), Float(shadow.dy))
                     castLog?.append((s.slots.count, slot.color.w))
-                    s.add(mesh, cast, draw)
+                    s.add(mesh, cast, draw, lines: lines)
                 }
-                s.add(mesh, slot, draw)
+                s.add(mesh, slot, draw, lines: lines)
             }
             guard opened.isEmpty else { throw LivenError("\(source) begins a clip it does not end") }
         }
@@ -809,26 +882,20 @@ package final class MetalPainter {
         // quad at `opacity`, texel on pixel, over their shadow, which is the cell's alpha, blurred where the
         // shadow is soft, in the shadow's color at the shadow's offset. The cell holds what of the picture the
         // marks reach, and for a soft shadow as far again as its blur spreads them.
-        func layer(_ ops: [PaintOp], of source: FramePlan.Source, through m: CGAffineTransform, tolerance: Double, opacity: Double, shadow: PaintShadow?, scissor: CGRect?, level: Int, cell: Cell?, into s: Stream) throws {
+        func layer(_ ops: [PaintOp], of source: FramePlan.Source, through m: Through, tolerance: Double, opacity: Double, shadow: PaintShadow?, scissor: CGRect?, level: Int, cell: Cell?, into s: Stream) throws {
             var box = CGRect.null
+            // Under a camera the layer's quads stand at the depth of the nearest corner of what it holds.
+            var near = 1.0
             for op in ops {
-                var reach = CGRect.null
-                switch op {
-                case let .fill(path, _, _, _):
-                    reach = path.boundingBoxOfPath
-                case let .stroke(path, style, _, _, lineSpace):
-                    // Half the line's width, and as far as a miter or a square cap carries it past that.
-                    let far = style.join == .miter ? max(style.miterLimit, 1.5) : 1.5
-                    let grow = style.width / 2 * far * (lineSpace.map(Tessellator.stretch) ?? 1)
-                    reach = path.boundingBoxOfPath
-                    if !reach.isNull, !reach.isInfinite { reach = reach.insetBy(dx: -grow, dy: -grow) }
-                case let .image(_, rect, _, _):
-                    reach = rect.standardized
-                default:
-                    break
+                let reach = FramePlan.reach(of: [op])
+                if reach.isNull { continue }
+                box = box.union(plan.pixelBox(reach, through: m.total))
+                if plan.deep {
+                    for corner in [CGPoint(x: reach.minX, y: reach.minY), CGPoint(x: reach.maxX, y: reach.minY), CGPoint(x: reach.minX, y: reach.maxY), CGPoint(x: reach.maxX, y: reach.maxY)] {
+                        let h = m.total.homogeneous(Point3(Double(corner.x), Double(corner.y), 0))
+                        if h.w > 1e-6 { near = min(near, h.z / h.w) }
+                    }
                 }
-                if reach.isNull || reach.isInfinite || reach.isEmpty && reach.width == 0 && reach.height == 0 { continue }
-                box = box.union(reach.applying(m))
             }
             let cast = shadow.flatMap { $0.color.w > 0 ? $0 : nil }
             let sigma = abs(cast?.blur ?? 0) * Self.shadowSigma
@@ -854,7 +921,8 @@ package final class MetalPainter {
             let low = SIMD2<Float>(Float(place.x), Float(place.y)) * scale, high = low + SIMD2<Float>(Float(w), Float(h)) * scale
             let draw = Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level), page: cell?.page, layer: place.page)
             if let cast {
-                var slot = PaintSlot()
+                var slot = Self.screenSlot()
+                if plan.deep { slot.place.columns.3.z = Float(near) }
                 clip(&slot, cell)
                 slot.kind = PaintSlot.shadow
                 slot.color = cast.color * Float(opacity)
@@ -869,7 +937,8 @@ package final class MetalPainter {
                 }
                 s.quad(rect.insetBy(dx: -Double(margin), dy: -Double(margin)).offsetBy(dx: dx, dy: dy).insetBy(dx: -1, dy: -1), slot, draw)
             }
-            var slot = PaintSlot()
+            var slot = Self.screenSlot()
+            if plan.deep { slot.place.columns.3.z = Float(near) }
             clip(&slot, cell)
             slot.kind = PaintSlot.layer
             let o = Float(opacity)
@@ -883,7 +952,7 @@ package final class MetalPainter {
         // Nothing before the last item that hides everything under it is painted.
         let view = plan.view
         var firstItem = 0
-        for i in plan.items.indices.reversed() {
+        for i in plan.items.indices.reversed() where !plan.deep {
             let item = plan.items[i]
             if item.stored ? (item.moved == nil && item.keep.flatMap { view?.kept($0) }?.covers ?? false) : plan.covers(item) {
                 firstItem = i
@@ -893,8 +962,10 @@ package final class MetalPainter {
         // What this picture changes in its copy of the store's slot table: the rows drawn inside a cell of
         // masks, and the shadows' rows where the ground stands otherwise than when they were written.
         var clipPatches: [(rows: Range<Int>, cell: Cell)] = [], castPatches: [(row: Int, color: SIMD4<Float>)] = []
-        // And the rows of what the Stage is moving, each with the affine it takes in the picture's pixels.
+        // And the rows of what the Stage is moving, each with the affine it takes in the picture's pixels, or seen
+        // through a camera, the transform it takes in the plan's space.
         var movePatches: [(rows: Range<Int>, by: CGAffineTransform)] = []
+        var deepMovePatches: [(rows: Range<Int>, by: Transform3)] = []
         var keptTriangles = 0, keptRows = 0
         var painted = (direct: 0, layered: 0, kept: 0)
         // Marks that are one color or a picture, with no mask or layer of their own, lie in the arena as they
@@ -910,7 +981,31 @@ package final class MetalPainter {
             return true
         }
 
-        for i in firstItem ..< plan.items.count {
+        // The items in the order their groups are painted, each marked where it ends a group whose marks are to
+        // write their depth before the next: under a camera, every group but the last.
+        let groups = plan.groups(world: world) { item in
+            guard item.stored else { return (item.place, FramePlan.reach(of: item.ops)) }
+            guard let keep = item.keep, let kept = view?.kept(keep) else { return nil }
+            return ((item.moved ?? .identity) * kept.place, kept.box)
+        }.map { $0.filter { $0 >= firstItem } }.filter { !$0.isEmpty }
+        var sequence: [(index: Int, ends: Bool)] = []
+        for (g, group) in groups.enumerated() {
+            for (k, i) in group.enumerated() { sequence.append((i, plan.deep && g < groups.count - 1 && k == group.count - 1)) }
+        }
+        // Where the group being painted began among the main pass's draws.
+        var groupStart = body.draws.count
+        for (i, ends) in sequence {
+            // A group painted, its marks are drawn again writing their depth where they are opaque: its masks
+            // counted and taken back as they were, so each stands at the count it was painted at.
+            defer {
+                if ends {
+                    for var draw in body.draws[groupStart ..< body.draws.count] {
+                        if draw.mode == .paint { draw.mode = .depth }
+                        body.add(draw)
+                    }
+                    groupStart = body.draws.count
+                }
+            }
             var item = plan.items[i]
             var kept: PaintStore.Kept?
             if item.stored {
@@ -922,7 +1017,7 @@ package final class MetalPainter {
                     whole.clipMoment = item.clipMoment
                     whole.clips = item.clips
                     whole.clipsMoved = item.clipsMoved
-                    if let moved = item.moved { whole.transform = whole.transform.concatenating(moved) }
+                    if let moved = item.moved { whole.place = moved * whole.place }
                     item = whole
                 }
             }
@@ -932,23 +1027,31 @@ package final class MetalPainter {
             case let .cell(c): cell = c
             case .nothing: continue
             }
-            let m = item.transform.concatenating(plan.toPixels)
-            let tolerance = Tessellator.tolerance(for: item.transform, deviceScale: deviceScale)
+            let m = through(item.place)
+            let reach = FramePlan.reach(of: item.ops)
+            let tolerance = cutTolerance(item.place, over: plan.deep ? reach : .null)
             if let keep = item.keep, let view, kept == nil {
-                var made = PaintStore.Kept(keep: keep, cast: (item.shadow?.color.w ?? 0) > 0, covers: plan.covers(item), clips: item.clips)
+                var made = PaintStore.Kept(keep: keep, cast: (item.shadow?.color.w ?? 0) > 0, covers: plan.covers(item), clips: item.clips,
+                                           tolerance: tolerance, place: item.place, box: reach)
                 if lies(item) {
                     let scratch = Stream()
                     castLog = []
                     try marks(item.ops, of: item.source, through: m, tolerance: tolerance, opacity: item.opacity, shift: SIMD2(0, 0), shadow: item.shadow, scissor: nil, cell: nil, into: scratch, flattening: false)
                     made.marks = PaintStore.Marks(draws: scratch.draws, slots: 0 ..< scratch.slots.count, casts: castLog ?? [], shadow: item.shadow?.color ?? SIMD4(0, 0, 0, 0), triangles: scratch.vertices.count / 3)
                     castLog = nil
-                    kept = try store.keep(made, vertices: scratch.vertices, slots: scratch.slots, in: view.set, device: device)
+                    kept = try store.keep(made, vertices: scratch.vertices, lines: scratch.lines, slots: scratch.slots, in: view.set, device: device)
                 } else {
                     made.item = item
                     kept = try store.keep(made, vertices: [], slots: [], in: view.set, device: device)
                 }
             }
             if let marks = kept?.marks {
+                // Seen through a camera, a kept thing now drawn at another scale step is drawn as kept this once
+                // and forgotten, so the next picture cuts it again at its new step.
+                if plan.deep, item.stored, let k = kept, let keep = item.keep, let view,
+                   cutTolerance((item.moved ?? .identity) * k.place, over: k.box) != k.tolerance {
+                    store.stale(keep, in: view.set)
+                }
                 for var draw in marks.draws {
                     draw.scissor = item.scissor
                     draw.page = cell?.page
@@ -956,7 +1059,13 @@ package final class MetalPainter {
                     body.add(draw)
                 }
                 if let cell, !marks.slots.isEmpty { clipPatches.append((marks.slots, cell)) }
-                if let moved = item.moved, !marks.slots.isEmpty { movePatches.append((marks.slots, plan.toPixels.inverted().concatenating(moved).concatenating(plan.toPixels))) }
+                if let moved = item.moved, !marks.slots.isEmpty {
+                    if plan.deep {
+                        deepMovePatches.append((marks.slots, moved))
+                    } else {
+                        movePatches.append((marks.slots, plan.toPixels.inverted().concatenating(moved.flattened).concatenating(plan.toPixels)))
+                    }
+                }
                 let color = item.shadow?.color ?? SIMD4(0, 0, 0, 0)
                 if !marks.casts.isEmpty, color != marks.shadow { for c in marks.casts { castPatches.append((c.slot, color * c.alpha)) } }
                 keptTriangles += marks.triangles
@@ -986,7 +1095,10 @@ package final class MetalPainter {
         guard let commands = queue.makeCommandBuffer() else { throw LivenError("the GPU painter could not start a picture") }
 
         // A run of draws encoded into a pass over a target `w` by `h` pixels of the picture.
-        func encode(_ draws: [Draw], in encoder: MTLRenderCommandEncoder, vertices: [PaintVertex], slots: [PaintSlot], kept: (vertices: MTLBuffer, slots: MTLBuffer)? = nil, w: Int, h: Int, paint: MTLRenderPipelineState, mask: MTLRenderPipelineState, clips: [MTLTexture], rest: [MTLTexture] = [], layers: [MTLTexture] = [], blurs: [MTLTexture?] = []) throws -> Int {
+        // `deep` says whether the pass settles what is in front by depth, and `depthWriting` is the pipeline its
+        // `.depth` draws use: the main pass of a picture seen through a camera alone, whatever its pages' frame says.
+        func encode(_ draws: [Draw], in encoder: MTLRenderCommandEncoder, vertices: [PaintVertex], slots: [PaintSlot], lines: [PaintLine] = [], kept: (vertices: MTLBuffer, slots: MTLBuffer, lines: MTLBuffer?)? = nil, w: Int, h: Int, paint: MTLRenderPipelineState, mask: MTLRenderPipelineState,
+                    deep: Bool = false, depthWriting: MTLRenderPipelineState? = nil, clips: [MTLTexture], rest: [MTLTexture] = [], layers: [MTLTexture] = [], blurs: [MTLTexture?] = []) throws -> Int {
             if vertices.isEmpty, kept == nil { return 0 }
             var own: (vertices: MTLBuffer, slots: MTLBuffer)?
             if !vertices.isEmpty {
@@ -996,8 +1108,27 @@ package final class MetalPainter {
                 }
                 own = (vertexBuffer, slotBuffer)
             }
-            var frame = PaintFrame(size: SIMD2(Float(w), Float(h)), by: UInt32(by))
+            // Every pass, a page's as the picture's, is told the picture's world: a page's rows reach their cell by
+            // an offset added in pixels, after the world has laid them on the picture.
+            var frame = PaintFrame(world: plan.deep ? Self.float(world.matrix) : PaintFrame.flatWorld, size: SIMD2(Float(w), Float(h)), by: UInt32(by),
+                                   focal: Float(plan.focal), deep: plan.deep ? 1 : 0)
             encoder.setVertexBytes(&frame, length: MemoryLayout<PaintFrame>.stride, index: 2)
+            // The lines the pass's own strokes are widened from, or one blank line where it has none.
+            var ownLines: MTLBuffer?
+            if !lines.isEmpty {
+                guard let lineBuffer = lines.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else {
+                    throw LivenError("the GPU painter could not make its buffers")
+                }
+                ownLines = lineBuffer
+            }
+            func bindLines(_ buffer: MTLBuffer?) {
+                if let buffer {
+                    encoder.setVertexBuffer(buffer, offset: 0, index: 3)
+                } else {
+                    var blankLine = PaintLine(middle: SIMD2(0, 0), along: SIMD2(1, 0), offset: SIMD2(0, 0))
+                    encoder.setVertexBytes(&blankLine, length: MemoryLayout<PaintLine>.stride, index: 3)
+                }
+            }
             encoder.setFragmentBytes(&frame, length: MemoryLayout<PaintFrame>.stride, index: 2)
             encoder.setFragmentSamplerState(nearest, index: 0)
             encoder.setFragmentSamplerState(smooth, index: 1)
@@ -1010,10 +1141,11 @@ package final class MetalPainter {
             for draw in draws {
                 // The store's vertices and rows, or the picture's own.
                 if reading != draw.kept {
-                    guard let from = draw.kept ? kept : own else { continue }
-                    encoder.setVertexBuffer(from.vertices, offset: 0, index: 0)
-                    encoder.setVertexBuffer(from.slots, offset: 0, index: 1)
-                    encoder.setFragmentBuffer(from.slots, offset: 0, index: 1)
+                    guard let from = draw.kept ? kept.map({ ($0.vertices, $0.slots) }) : own else { continue }
+                    encoder.setVertexBuffer(from.0, offset: 0, index: 0)
+                    encoder.setVertexBuffer(from.1, offset: 0, index: 1)
+                    encoder.setFragmentBuffer(from.1, offset: 0, index: 1)
+                    bindLines(draw.kept ? kept?.lines : ownLines)
                     reading = draw.kept
                 }
                 var scissor = whole
@@ -1024,8 +1156,14 @@ package final class MetalPainter {
                     scissor = MTLScissorRect(x: Int(r.minX), y: Int(r.minY), width: Int(r.width), height: Int(r.height))
                 }
                 encoder.setScissorRect(scissor)
-                if mode != draw.mode, let state = stencils[draw.mode] {
-                    encoder.setRenderPipelineState(draw.mode == .paint ? paint : mask)
+                if mode != draw.mode, let state = stencils[DepthKey(mode: draw.mode, deep: deep)] {
+                    switch draw.mode {
+                    case .paint: encoder.setRenderPipelineState(paint)
+                    case .push, .pop: encoder.setRenderPipelineState(mask)
+                    case .depth:
+                        guard let depthWriting else { continue }
+                        encoder.setRenderPipelineState(depthWriting)
+                    }
                     encoder.setDepthStencilState(state)
                     mode = draw.mode
                 }
@@ -1062,12 +1200,18 @@ package final class MetalPainter {
             } else {
                 flat.colorAttachments[0].storeAction = .store
             }
-            flat.stencilAttachment.texture = try texture(.stencil8, w, h, samples: samples, usage: .renderTarget, storage: scratch)
+            let depthStencil = try texture(Self.depthStencilFormat, w, h, samples: samples, usage: .renderTarget, storage: scratch)
+            flat.stencilAttachment.texture = depthStencil
             flat.stencilAttachment.loadAction = .clear
             flat.stencilAttachment.clearStencil = 0
             flat.stencilAttachment.storeAction = .dontCare
+            flat.depthAttachment.texture = depthStencil
+            flat.depthAttachment.loadAction = .clear
+            flat.depthAttachment.clearDepth = 1
+            flat.depthAttachment.storeAction = .dontCare
             guard let encoder = commands.makeRenderCommandEncoder(descriptor: flat) else { throw LivenError("the GPU painter could not start its layer pass") }
-            _ = try encode(layerPages[p].draws, in: encoder, vertices: layerPages[p].vertices, slots: layerPages[p].slots, w: pw, h: ph, paint: main, mask: masking, clips: [])
+            if !plan.deep { encoder.setDepthClipMode(.clamp) }
+            _ = try encode(layerPages[p].draws, in: encoder, vertices: layerPages[p].vertices, slots: layerPages[p].slots, lines: layerPages[p].lines, w: pw, h: ph, paint: main, mask: masking, clips: [])
             encoder.endEncoding()
             layerTextures.append(resolved)
             if softs[p].isEmpty {
@@ -1156,34 +1300,47 @@ package final class MetalPainter {
         } else {
             pass.colorAttachments[0].storeAction = .store
         }
-        pass.stencilAttachment.texture = targets.stencil
+        pass.stencilAttachment.texture = targets.depthStencil
         pass.stencilAttachment.loadAction = .clear
         pass.stencilAttachment.clearStencil = 0
         pass.stencilAttachment.storeAction = .dontCare
+        pass.depthAttachment.texture = targets.depthStencil
+        pass.depthAttachment.loadAction = .clear
+        pass.depthAttachment.clearDepth = 1
+        pass.depthAttachment.storeAction = .dontCare
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { throw LivenError("the GPU painter could not start its main pass") }
+        if !plan.deep { encoder.setDepthClipMode(.clamp) }
         // The store's arena and this picture's copy of its table, read after the last item was kept, so every
         // kept item drawn lies in both.
-        var keptBuffers: (vertices: MTLBuffer, slots: MTLBuffer)?
+        var keptBuffers: (vertices: MTLBuffer, slots: MTLBuffer, lines: MTLBuffer?)?
         if let view, keptRows > 0 {
             let frame = store.frame(of: view.set)
             var table = frame.slots
             for patch in clipPatches { for row in patch.rows { clip(&table[row], patch.cell) } }
             for patch in movePatches {
                 let a = patch.by
-                func turned(_ v: SIMD2<Float>) -> SIMD2<Float> { SIMD2(Float(a.a) * v.x + Float(a.c) * v.y, Float(a.b) * v.x + Float(a.d) * v.y) }
+                func turned(_ v: SIMD4<Float>) -> SIMD4<Float> { SIMD4(Float(a.a) * v.x + Float(a.c) * v.y, Float(a.b) * v.x + Float(a.d) * v.y, v.z, v.w) }
                 for row in patch.rows {
-                    table[row].m0 = turned(table[row].m0)
-                    table[row].m1 = turned(table[row].m1)
-                    table[row].m2 = turned(table[row].m2) + SIMD2(Float(a.tx), Float(a.ty))
+                    table[row].place.columns.0 = turned(table[row].place.columns.0)
+                    table[row].place.columns.1 = turned(table[row].place.columns.1)
+                    table[row].place.columns.3 = turned(table[row].place.columns.3) + SIMD4(Float(a.tx), Float(a.ty), 0, 0)
                 }
             }
             for patch in castPatches { table[patch.row].color = patch.color }
+            for patch in deepMovePatches {
+                let by = Self.float(patch.by.matrix), stretch = Float(patch.by.planeStretch)
+                for row in patch.rows {
+                    table[row].place = by * table[row].place
+                    table[row].lineScale *= stretch
+                }
+            }
             guard let arena = frame.arena, let rows = table.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else {
                 throw LivenError("the GPU painter could not make its buffers")
             }
-            keptBuffers = (arena, rows)
+            keptBuffers = (arena, rows, frame.lines)
         }
-        let drawn = try encode(body.draws, in: encoder, vertices: body.vertices, slots: body.slots, kept: keptBuffers, w: width, h: height, paint: main, mask: masking, clips: clipTextures, rest: restPages, layers: layerTextures, blurs: blurTextures)
+        let drawn = try encode(body.draws, in: encoder, vertices: body.vertices, slots: body.slots, lines: body.lines, kept: keptBuffers, w: width, h: height, paint: main, mask: masking,
+                                 deep: plan.deep, depthWriting: depthWriting, clips: clipTextures, rest: restPages, layers: layerTextures, blurs: blurTextures)
         encoder.endEncoding()
 
         let down = MTLRenderPassDescriptor()
@@ -1213,6 +1370,7 @@ package final class MetalPainter {
         }
 
         timing.tessellate = tessellating
+        timing.meshes = meshes
         timing.encode = PaintTiming.since(start) - tessellating
         let committed = PaintTiming.now()
         commands.commit()

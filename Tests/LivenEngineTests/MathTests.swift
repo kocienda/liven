@@ -413,4 +413,32 @@ final class MathTests: XCTestCase {
         let floor = try XCTUnwrap(Plane(through: .origin, normal: .up))
         assertEqual(middle.meeting(floor), .origin, accuracy: 1e-9)
     }
+
+    func testAFlatTransformFlattensToItsAffineAndATurnedOneDropsItsDepth() {
+        let affine = CGAffineTransform(a: 2, b: 0.5, c: -1, d: 3, tx: 7, ty: -4)
+        XCTAssertEqual(Transform3(affine).flattened, affine)
+        XCTAssertEqual(Transform3(affine).affine, Transform3(affine).flattened)
+        // A quarter turn about x lays y along z: seen straight on, y has nothing left and z is dropped.
+        let turned = Transform3(turn: .x(.pi / 2), move: Direction3(5, 6, 7)).flattened
+        XCTAssertEqual(turned.a, 1, accuracy: eps)
+        XCTAssertEqual(turned.b, 0, accuracy: eps)
+        XCTAssertEqual(turned.c, 0, accuracy: eps)
+        XCTAssertEqual(turned.d, 0, accuracy: eps)
+        XCTAssertEqual(turned.tx, 5, accuracy: eps)
+        XCTAssertEqual(turned.ty, 6, accuracy: eps)
+    }
+
+    func testTheFrameIsLaidInTheWorldWithItsYTurnedUp() {
+        assertEqual(Transform3.frame(height: 100).moved(Point3(10, 20, 0)), Point3(10, 80, 0))
+        assertEqual(Transform3.frame(height: 100).moved(Point3(0, 0, 3)), Point3(0, 100, 3))
+    }
+
+    func testAPlanesStretchIsItsLargestInThePlane() {
+        XCTAssertEqual(Transform3.scale(2, 3, 5).planeStretch, 3, accuracy: eps)
+        XCTAssertEqual(Transform3.turn(.x(.pi / 3)).planeStretch, 1, accuracy: eps)
+        // A turn in the plane stretches nothing, and a shear stretches past either column.
+        XCTAssertEqual(Transform3(turn: .z(0.7)).planeStretch, 1, accuracy: eps)
+        let shear = Transform3(CGAffineTransform(a: 1, b: 0, c: 1, d: 1, tx: 0, ty: 0)).planeStretch
+        XCTAssertEqual(shear, (3 + 5.0.squareRoot()).squareRoot() / 2.0.squareRoot(), accuracy: eps)
+    }
 }

@@ -188,9 +188,9 @@ final class FramePlanTests: XCTestCase {
         // The outline as it stands in the frame, and the shift beside it.
         XCTAssertEqual(path.boundingBoxOfPath, CGRect(x: 150, y: 120, width: 100, height: 60))
         let offset = scene.env.style.drawing.edgeOffset
-        XCTAssertEqual(edge.transform, CGAffineTransform(translationX: offset[0], y: offset[1]))
+        XCTAssertEqual(edge.place, Transform3(CGAffineTransform(translationX: offset[0], y: offset[1])))
         XCTAssertEqual(style.width, scene.env.style.drawing.edge)
-        XCTAssertNotEqual(edge.transform, .identity)
+        XCTAssertNotEqual(edge.place, .identity)
     }
 
     func testClips() throws {
@@ -309,5 +309,41 @@ final class FramePlanTests: XCTestCase {
                                  + disc("a", "#ff0000", "in = \"pair\"\nframe = { z = \"= if t < 1 then 1 else -1\" }") + disc("b", "#0000ff", "in = \"pair\""))
         XCTAssertEqual(try sources(echoed, at: 0.5), [.echo(1, 1), .echo(0, 1), .shape(1), .shape(0)])
         XCTAssertEqual(try sources(echoed, at: 1.5), [.echo(0, 1), .echo(1, 1), .shape(0), .shape(1)])
+    }
+
+    /// A flat plan's world is its scale to the pixels, every point laid at a depth of one half.
+    func testAFlatPlansWorldIsItsPixelsAtHalfDepth() {
+        let plan = FramePlan(width: 100, height: 50, pixels: (200, 100), toPixels: CGAffineTransform(scaleX: 2, y: 2))
+        let p = plan.world.applied(to: Point3(3, 4, 0))
+        XCTAssertEqual(p, Point3(6, 8, 0.5))
+        XCTAssertEqual(plan.focal, 1)
+    }
+
+    /// A flat plan paints its items as listed. Under a camera the items of one plane are one group at the first's
+    /// place, the groups go far to near, and groups at one depth keep their listed order.
+    func testGroupsGoFarToNearAndAPlaneHoldsTogether() {
+        func item(_ plane: Int?, z: Double = 0) -> FramePlan.Item {
+            let path = CGPath(rect: CGRect(x: -10, y: -10, width: 20, height: 20), transform: nil)
+            return FramePlan.Item(source: .shape(0), place: .move(Direction3(0, 0, z)), ops: [.fill(path, rule: .winding, ink: .color(CGColor(gray: 0, alpha: 1)), box: CGSize(width: 20, height: 20))], route: .direct, plane: plane)
+        }
+        let flat = FramePlan(width: 200, height: 200, pixels: (200, 200), items: [item(1), item(nil), item(1)])
+        XCTAssertEqual(flat.groups(world: flat.world), [[0], [1], [2]])
+        let camera = Camera(eye: Point3(0, 0, 300), target: Point3(0, 0, 0), lens: .perspective(fieldOfView: .pi / 3), near: 1, far: 1000)
+        let planes = FramePlan(width: 200, height: 200, pixels: (200, 200), items: [item(1), item(nil), item(1)], camera: camera, space: .identity)
+        XCTAssertEqual(planes.groups(world: planes.world), [[0, 2], [1]])
+        let depths = FramePlan(width: 200, height: 200, pixels: (200, 200), items: [item(nil, z: 50), item(nil, z: -50), item(nil, z: -50)], camera: camera, space: .identity)
+        XCTAssertEqual(depths.groups(world: depths.world), [[1], [2], [0]])
+    }
+
+    /// What stands wholly behind the camera's eye can be placed nowhere on the picture, so its box is all of it.
+    func testABoxBehindTheEyeIsTheWholePicture() {
+        let camera = Camera(eye: Point3(0, 0, 300), target: Point3(0, 0, 0), lens: .perspective(fieldOfView: .pi / 3), near: 1, far: 1000)
+        let plan = FramePlan(width: 200, height: 200, pixels: (200, 100), camera: camera, space: .identity)
+        let behind = plan.world * Transform3.move(Direction3(0, 0, 400))
+        XCTAssertEqual(plan.pixelBox(CGRect(x: -10, y: -10, width: 20, height: 20), through: behind), CGRect(x: 0, y: 0, width: 200, height: 100))
+        // In front, a box is where its corners project: the origin at the picture's middle.
+        let box = plan.pixelBox(CGRect(x: -1, y: -1, width: 2, height: 2), through: plan.world)
+        XCTAssertEqual(box.midX, 100, accuracy: 1e-9)
+        XCTAssertEqual(box.midY, 50, accuracy: 1e-9)
     }
 }

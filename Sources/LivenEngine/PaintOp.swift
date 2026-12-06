@@ -9,13 +9,18 @@ public struct StrokeStyle: Hashable {
     public var miterLimit: Double
     /// The lengths of a dash's marks and gaps in turn, from the path's start; empty for a whole line.
     public var dash: [Double]
+    /// Whether, seen through a camera, the line is cut in its plane and narrows as the plane turns from the eye.
+    /// A line that does not is widened on the picture from its middle line, so it keeps its width however its
+    /// plane is turned. A flat picture cuts every line in its plane.
+    public var narrows: Bool
 
-    public init(width: Double, cap: CGLineCap = .butt, join: CGLineJoin = .miter, miterLimit: Double = 10, dash: [Double] = []) {
+    public init(width: Double, cap: CGLineCap = .butt, join: CGLineJoin = .miter, miterLimit: Double = 10, dash: [Double] = [], narrows: Bool = false) {
         self.width = width
         self.cap = cap
         self.join = join
         self.miterLimit = miterLimit
         self.dash = dash
+        self.narrows = narrows
     }
 }
 

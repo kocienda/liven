@@ -18,12 +18,16 @@ package final class PaintStore {
     package struct Config: Hashable {
         package var width: Int, height: Int
         package var a: Double, d: Double
+        /// Whether the picture is seen through a camera: a deep plan's rows take a shape into the plan's space and
+        /// a flat one's into the picture's pixels, so the two never share what is kept.
+        package var deep: Bool
 
         package init(_ plan: FramePlan) {
             width = plan.pixels.width
             height = plan.pixels.height
             a = Double(plan.toPixels.a)
             d = Double(plan.toPixels.d)
+            deep = plan.deep
         }
     }
 
@@ -55,6 +59,12 @@ package final class PaintStore {
         package var marks: Marks?
         /// The item as planned, for one with no marks in the arena.
         package var item: FramePlan.Item?
+        /// How finely its outlines were cut, which a picture that would cut them otherwise compares.
+        package var tolerance: Double = 0
+        /// Its place and the reach of its marks in its own space, when it was kept: what a picture seen through a
+        /// camera orders it by and works its tolerance from.
+        package var place: Transform3 = .identity
+        package var box: CGRect = .null
     }
 
     /// The masks a run of items is drawn inside: their shapes and, for a traced line, its width.
@@ -79,6 +89,9 @@ package final class PaintStore {
         fileprivate(set) var arena: MTLBuffer?
         /// How many vertices the arena holds.
         fileprivate(set) var count = 0
+        /// The lines the arena's strokes widened on the picture are laid out from, and how many it holds.
+        fileprivate(set) var lineArena: MTLBuffer?
+        fileprivate(set) var lineCount = 0
         fileprivate(set) var slots: [PaintSlot] = []
         fileprivate(set) var shapes: [Kept?]
         fileprivate(set) var edges: [Kept?]
@@ -162,11 +175,11 @@ package final class PaintStore {
         lock.unlock()
     }
 
-    /// Keeps an item in `set`, with its marks' `vertices` and `slots` where it has them, their calls and rows
-    /// counted from 0: what is now kept of it, with its calls and rows where they lie in the set. Where another
-    /// picture kept the item first, that one's is the answer and nothing is written. Nil where the set is full:
-    /// it is dropped from the store, and the item is painted as one not kept.
-    package func keep(_ kept: Kept, vertices: [PaintVertex], slots: [PaintSlot], in set: Set, device: MTLDevice) throws -> Kept? {
+    /// Keeps an item in `set`, with its marks' `vertices`, `lines` and `slots` where it has them, their calls,
+    /// lines and rows counted from 0: what is now kept of it, with its calls and rows where they lie in the set.
+    /// Where another picture kept the item first, that one's is the answer and nothing is written. Nil where the
+    /// set is full: it is dropped from the store, and the item is painted as one not kept.
+    package func keep(_ kept: Kept, vertices: [PaintVertex], lines: [PaintLine] = [], slots: [PaintSlot], in set: Set, device: MTLDevice) throws -> Kept? {
         lock.lock()
         defer { lock.unlock() }
         let n = kept.keep.shape
@@ -190,13 +203,36 @@ package final class PaintStore {
                 // A picture being painted holds the arena it read, whose vertices stay where they were.
                 set.arena = grown
             }
-            let first = set.count, row = set.slots.count
+            if !lines.isEmpty {
+                let lineStride = MemoryLayout<PaintLine>.stride
+                let wanted = set.lineCount + lines.count
+                if wanted * lineStride > set.lineArena?.length ?? 0 {
+                    var room = max(set.lineArena?.length ?? 0, 1 << 20)
+                    while room < wanted * lineStride { room *= 2 }
+                    guard let grown = device.makeBuffer(length: room, options: .storageModeShared) else {
+                        throw LivenError("the GPU painter could not keep \(wanted) lines")
+                    }
+                    if let lineArena = set.lineArena, set.lineCount > 0 { grown.contents().copyMemory(from: lineArena.contents(), byteCount: set.lineCount * lineStride) }
+                    set.lineArena = grown
+                }
+            }
+            let first = set.count, row = set.slots.count, lineFirst = set.lineCount
+            if let lineArena = set.lineArena, !lines.isEmpty {
+                let to = (lineArena.contents() + lineFirst * MemoryLayout<PaintLine>.stride).bindMemory(to: PaintLine.self, capacity: lines.count)
+                for (i, l) in lines.enumerated() { to[i] = l }
+            }
+            set.lineCount += lines.count
             if let arena = set.arena, !vertices.isEmpty {
                 let to = (arena.contents() + first * stride).bindMemory(to: PaintVertex.self, capacity: vertices.count)
                 for (i, v) in vertices.enumerated() { to[i] = PaintVertex(x: v.x, y: v.y, slot: v.slot + UInt32(row)) }
             }
             set.count = needed
-            set.slots += slots
+            // A line row's lines lie as far on in the line arena as its vertices do in the vertex arena.
+            set.slots += slots.map { slot in
+                var slot = slot
+                if slot.flags & PaintSlot.line != 0 { slot.lineDelta += Int32(lineFirst - first) }
+                return slot
+            }
             for i in marks.draws.indices { marks.draws[i].first += first }
             marks.slots = row ..< row + slots.count
             marks.casts = marks.casts.map { ($0.slot + row, $0.alpha) }
@@ -265,10 +301,25 @@ package final class PaintStore {
         for c in cells where c.cell.filling == set.filling && set.clipCells[c.key] == nil { set.clipCells[c.key] = c.cell }
     }
 
-    /// The arena and the slot table of `set` as they stand: every item kept before now lies in both.
-    package func frame(of set: Set) -> (arena: MTLBuffer?, slots: [PaintSlot]) {
+    /// Forgets what is kept of the item `keep` names, so the next view leaves it out and the next plan gives its
+    /// marks, to be cut again: what a picture does to one it would now cut at another tolerance. Its marks stay in
+    /// the arena unread, where a picture already painting reads them.
+    package func stale(_ keep: FramePlan.Keep, in set: Set) {
         lock.lock()
         defer { lock.unlock() }
-        return (set.arena, set.slots)
+        let n = keep.shape
+        if keep.edge {
+            if n < set.edges.count { set.edges[n] = nil }
+        } else if n < set.shapes.count {
+            set.shapes[n] = nil
+            set.covers.removeAll { $0 == n }
+        }
+    }
+
+    /// The arena, its lines and the slot table of `set` as they stand: every item kept before now lies in them.
+    package func frame(of set: Set) -> (arena: MTLBuffer?, lines: MTLBuffer?, slots: [PaintSlot]) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (set.arena, set.lineArena, set.slots)
     }
 }

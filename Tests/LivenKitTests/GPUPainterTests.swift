@@ -120,9 +120,14 @@ final class GPUPainterTests: XCTestCase {
         let n = try XCTUnwrap(before.indices.first { before[$0]?.marks != nil && address($0) != nil })
         let moved = [try XCTUnwrap(address(n)): CGAffineTransform(translationX: 40, y: 0)]
         let timing = PaintTiming()
+        // What a resting picture asks the cache for: the marks painted again in every picture, a gradient's or a
+        // layer's, which are found there and cut by nothing.
+        let resting = PaintTiming()
+        _ = try PaintTiming.during(resting) { try scene.image(at: t, moved: [:]) }
         let shifted = try data(PaintTiming.during(timing) { try scene.image(at: t, moved: moved) })
         XCTAssertNotEqual(shifted, still)
         XCTAssertEqual(try XCTUnwrap(timing.pictures.first).tessellate, 0, accuracy: 0.5)
+        XCTAssertEqual(try XCTUnwrap(timing.pictures.first).meshes, try XCTUnwrap(resting.pictures.first).meshes, "moving a kept thing asks for no mesh the resting picture does not")
         // Nothing kept was built again: every kept shape's marks lie where they lay.
         let after = try kept()
         for i in before.indices {
@@ -202,7 +207,7 @@ final class GPUPainterTests: XCTestCase {
     }
 
     func mark(_ ops: [PaintOp], transform: CGAffineTransform = .identity, opacity: Double = 1) -> FramePlan.Item {
-        FramePlan.Item(source: .shape(0), transform: transform, ops: ops, opacity: opacity, route: .direct)
+        FramePlan.Item(source: .shape(0), place: Transform3(transform), ops: ops, opacity: opacity, route: .direct)
     }
 
     func fill(_ rect: CGRect, _ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> PaintOp {

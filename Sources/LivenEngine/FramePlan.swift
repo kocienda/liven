@@ -1,4 +1,6 @@
 import CoreGraphics
+import Foundation
+import simd
 
 /// One picture as a list of things to paint, in painter's order: what a frame draws and in what order, said as
 /// data, which the painter paints. It holds no Metal.
@@ -12,13 +14,159 @@ package struct FramePlan {
     /// Painter's order: each over everything before it.
     package var items: [Item] = []
 
-    package init(width: Double, height: Double, pixels: (width: Int, height: Int), toPixels: CGAffineTransform = .identity, items: [Item] = [], view: PaintStore.View? = nil) {
+    /// The camera the picture is seen by; nil for a flat picture, whose items are set down in the frame's
+    /// space as they always were.
+    package var camera: Camera?
+    /// Where the plan's items stand in the world, under a camera; nil for the frame, laid on z = 0 with y up.
+    package var space: Transform3?
+
+    package init(width: Double, height: Double, pixels: (width: Int, height: Int), toPixels: CGAffineTransform = .identity, items: [Item] = [], view: PaintStore.View? = nil,
+                 camera: Camera? = nil, space: Transform3? = nil) {
         self.width = width
         self.height = height
         self.pixels = pixels
         self.toPixels = toPixels
         self.items = items
         self.view = view
+        self.camera = camera
+        self.space = space
+    }
+
+    /// Whether the picture is seen through a camera.
+    package var deep: Bool { camera != nil }
+
+    /// The plan's space to the picture's pixels, in homogeneous form. Under a camera: the plan's space laid in
+    /// the world (`space`, or the frame on z = 0 with y up), seen by the camera, and its clip coordinates laid on
+    /// the picture with y down, keeping z and w. Flat: `toPixels`, with z set to half of w.
+    package var world: Transform3 {
+        guard let camera else {
+            let m = toPixels
+            return Transform3(simd_double4x4(columns: (
+                SIMD4(Double(m.a), Double(m.b), 0, 0),
+                SIMD4(Double(m.c), Double(m.d), 0, 0),
+                SIMD4(0, 0, 0, 0),
+                SIMD4(Double(m.tx), Double(m.ty), 0.5, 1)
+            )))
+        }
+        let w = Double(pixels.width), h = Double(pixels.height)
+        let viewport = Transform3(simd_double4x4(rows: [
+            SIMD4(w / 2, 0, 0, w / 2),
+            SIMD4(0, -h / 2, 0, h / 2),
+            SIMD4(0, 0, 1, 0),
+            SIMD4(0, 0, 0, 1),
+        ]))
+        return viewport * camera.clip(aspect: w / h) * (space ?? .frame(height: height))
+    }
+
+    /// Pixels a unit of the plan's space spans at w = 1, which a line widened on screen is scaled by: the lens's
+    /// pixels per unit of the camera's space times the most the plan's space is stretched in the world. 1 flat.
+    package var focal: Double {
+        guard let camera else { return 1 }
+        let h = Double(pixels.height)
+        let lens: Double
+        switch camera.lens {
+        case .perspective(let fieldOfView): lens = (h / 2) / tan(fieldOfView / 2)
+        case .orthographic(let height): lens = h / height
+        }
+        return lens * (space ?? .frame(height: height)).planeStretch
+    }
+
+    /// The box in the picture's pixels of `rect`, in a shape's space, through `m`, the shape's space to the
+    /// pixels: its four corners divided by w, or the whole picture where any corner stands at or behind the eye.
+    /// A flat plan's is the rect through the flat affine.
+    package func pixelBox(_ rect: CGRect, through m: Transform3) -> CGRect {
+        guard deep else { return rect.applying(m.flattened) }
+        let whole = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
+        var box = CGRect.null
+        for corner in [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)] {
+            let h = m.homogeneous(Point3(Double(corner.x), Double(corner.y), 0))
+            guard h.w > 1e-6 else { return whole }
+            box = box.union(CGRect(x: h.x / h.w, y: h.y / h.w, width: 0, height: 0))
+        }
+        return box
+    }
+
+    /// The largest stretch, in pixels per unit of a shape's space, of `m` (the shape's space to the pixels) at the
+    /// corners of `rect`: what a shape seen through a camera is cut for. Each corner's is the larger singular value
+    /// of the 2 by 2 derivative of its place on the picture; a corner at or behind the eye is passed over.
+    package static func stretch(of rect: CGRect, through m: Transform3) -> Double {
+        let c = m.matrix.columns
+        let corners = rect.isNull || rect.isInfinite ? [CGPoint.zero]
+            : [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)]
+        var most = 0.0
+        for corner in corners {
+            let h = m.homogeneous(Point3(Double(corner.x), Double(corner.y), 0))
+            guard h.w > 1e-6 else { continue }
+            let w2 = h.w * h.w
+            let dx = (SIMD2(c.0.x, c.0.y) * h.w - SIMD2(h.x, h.y) * c.0.w) / w2
+            let dy = (SIMD2(c.1.x, c.1.y) * h.w - SIMD2(h.x, h.y) * c.1.w) / w2
+            most = max(most, Tessellator.stretch(CGAffineTransform(a: dx.x, b: dx.y, c: dy.x, d: dy.y, tx: 0, ty: 0)))
+        }
+        return most
+    }
+
+    /// What the operations reach in their own space: a fill's outline's box, a stroke's grown by half its width
+    /// and as far as a miter or a square cap carries it past that, and a picture's rect.
+    package static func reach(of ops: [PaintOp]) -> CGRect {
+        var box = CGRect.null
+        for op in ops {
+            var reach = CGRect.null
+            switch op {
+            case let .fill(path, _, _, _):
+                reach = path.boundingBoxOfPath
+            case let .stroke(path, style, _, _, lineSpace):
+                let far = style.join == .miter ? max(style.miterLimit, 1.5) : 1.5
+                let grow = style.width / 2 * far * (lineSpace.map(Tessellator.stretch) ?? 1)
+                reach = path.boundingBoxOfPath
+                if !reach.isNull, !reach.isInfinite { reach = reach.insetBy(dx: -grow, dy: -grow) }
+            case let .image(_, rect, _, _):
+                reach = rect.standardized
+            default:
+                break
+            }
+            if reach.isNull || reach.isInfinite || reach.isEmpty && reach.width == 0 && reach.height == 0 { continue }
+            box = box.union(reach)
+        }
+        return box
+    }
+
+    /// The items gathered into the groups they are painted in, in the order the groups are painted. The items that
+    /// share a plane are one group, in their listed order, standing at the place of the first of them; any other
+    /// item is a group alone. A flat plan paints its items as listed, each a group. Under a camera the groups go far
+    /// to near, each at the mean depth of its items' corners through `world` (the plan's space to the pixels), so
+    /// the depth buffer has only what order cannot settle left to settle; a group with no corner before the eye
+    /// stands at the far plane, and groups at one depth keep their listed order.
+    package func groups(world: Transform3) -> [[Int]] {
+        groups(world: world) { ($0.place, Self.reach(of: $0.ops)) }
+    }
+
+    /// The same, with where each item stands told by `extent`: its place and the box of what it reaches in its own
+    /// space, or nil for an item whose marks the plan does not hold.
+    package func groups(world: Transform3, extent: (Item) -> (place: Transform3, box: CGRect)?) -> [[Int]] {
+        guard deep else { return items.indices.map { [$0] } }
+        var gathered: [(indices: [Int], sum: Double, count: Int)] = []
+        var ofPlane: [Int: Int] = [:]
+        for (i, item) in items.enumerated() {
+            let g: Int
+            if let plane = item.plane, let found = ofPlane[plane] {
+                g = found
+                gathered[g].indices.append(i)
+            } else {
+                g = gathered.count
+                gathered.append(([i], 0, 0))
+                if let plane = item.plane { ofPlane[plane] = g }
+            }
+            guard let (place, box) = extent(item), !box.isNull, !box.isInfinite else { continue }
+            let m = world * place
+            for corner in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY), CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
+                let h = m.homogeneous(Point3(Double(corner.x), Double(corner.y), 0))
+                guard h.w > 1e-6 else { continue }
+                gathered[g].sum += h.z / h.w
+                gathered[g].count += 1
+            }
+        }
+        let keyed = gathered.enumerated().map { (at: $0.offset, key: $0.element.count > 0 ? $0.element.sum / Double($0.element.count) : 1, indices: $0.element.indices) }
+        return keyed.sorted { $0.key != $1.key ? $0.key > $1.key : $0.at < $1.at }.map(\.indices)
     }
 
     /// What an item is of.
@@ -139,8 +287,8 @@ package struct FramePlan {
 
     package struct Item {
         package var source: Source
-        /// The shape's space to the frame's; the identity for operations already in the frame.
-        package var transform: CGAffineTransform = .identity
+        /// The shape's space to the plan's; the identity for operations already in the frame.
+        package var place: Transform3 = .identity
         package var ops: [PaintOp] = []
         /// The item's alpha after any fade.
         package var opacity: Double = 1
@@ -152,7 +300,7 @@ package struct FramePlan {
         /// The moment the masks stand as, and the space they are in: a panel's transform, the identity for a
         /// whole frame. Two items whose masks are of the same shapes at one moment in one space share them.
         package var clipMoment: Double = 0
-        package var clipSpace: CGAffineTransform = .identity
+        package var clipSpace: Transform3 = .identity
         /// A split shot's half in the picture's pixels, through a panel's transform where there is one.
         package var scissor: CGRect?
         package var route: Route
@@ -162,17 +310,20 @@ package struct FramePlan {
         /// its marks: it carries what a frame alone decides, its shadow, its scissor and its masks' moment.
         package var stored = false
         /// For a stored item under a thing the Stage is moving: the affine, in the frame's space, its marks take
-        /// after their own transform. An item planned afresh carries the affine in its transform.
-        package var moved: CGAffineTransform?
+        /// after their own place. An item planned afresh carries the affine in its place.
+        package var moved: Transform3?
         /// Whether a mask stands otherwise than it rests, moved with a thing the Stage is moving: its coverage
         /// is this picture's own, neither read from the store nor kept in it.
         package var clipsMoved = false
+        /// The plane the item is drawn on: items that share one keep their listed order among themselves, and the
+        /// depth buffer settles the rest. Nil for an item that is a plane of its own.
+        package var plane: Int?
 
-        package init(source: Source, transform: CGAffineTransform = .identity, ops: [PaintOp] = [], opacity: Double = 1, shadow: PaintShadow? = nil,
-                     clips: [Mask] = [], clipMoment: Double = 0, clipSpace: CGAffineTransform = .identity, scissor: CGRect? = nil, route: Route,
-                     keep: Keep? = nil, stored: Bool = false, moved: CGAffineTransform? = nil, clipsMoved: Bool = false) {
+        package init(source: Source, place: Transform3 = .identity, ops: [PaintOp] = [], opacity: Double = 1, shadow: PaintShadow? = nil,
+                     clips: [Mask] = [], clipMoment: Double = 0, clipSpace: Transform3 = .identity, scissor: CGRect? = nil, route: Route,
+                     keep: Keep? = nil, stored: Bool = false, moved: Transform3? = nil, clipsMoved: Bool = false, plane: Int? = nil) {
             self.source = source
-            self.transform = transform
+            self.place = place
             self.ops = ops
             self.opacity = opacity
             self.shadow = shadow
@@ -185,6 +336,7 @@ package struct FramePlan {
             self.stored = stored
             self.moved = moved
             self.clipsMoved = clipsMoved
+            self.plane = plane
         }
     }
 
@@ -192,13 +344,14 @@ package struct FramePlan {
     package var view: PaintStore.View?
 
     /// Whether an item with its marks hides everything painted before it: one solid rect in one color at an
-    /// alpha of 1, inside no mask and no scissor, that holds the whole picture. A page's ground is one.
+    /// alpha of 1, inside no mask and no scissor, that holds the whole picture. A page's ground is one. Under a
+    /// camera nothing is said to cover, since what stands in front is settled by depth and not by order.
     package func covers(_ item: Item) -> Bool {
-        guard item.opacity == 1, item.clips.isEmpty, item.scissor == nil, item.ops.count == 1, case .direct = item.route,
+        guard !deep, item.opacity == 1, item.clips.isEmpty, item.scissor == nil, item.ops.count == 1, case .direct = item.route,
               case let .fill(path, _, .color(color), _) = item.ops[0], color.alpha == 1 else { return false }
         var rect = CGRect.zero
         guard path.isRect(&rect) else { return false }
-        let m = item.transform.concatenating(toPixels)
+        let m = item.place.flattened.concatenating(toPixels)
         guard m.b == 0, m.c == 0 else { return false }
         return rect.applying(m).contains(CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
     }

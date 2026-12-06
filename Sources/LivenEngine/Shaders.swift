@@ -1,6 +1,10 @@
+import CoreGraphics
+import simd
+
 /// The GPU painter's shaders, in the Metal Shading Language, kept as text because `swift build` compiles no
 /// `.metal` file; `MetalPainter` compiles it once a process. `PaintVertex` and `PaintSlot` are the Swift faces of
-/// `Vertex` and `Slot`, and the two must be laid out alike.
+/// `Vertex` and `Slot`, as `PaintFrame` and `PaintLine` are of `Frame` and `Line`, and each pair must be laid out
+/// alike.
 package enum Shaders {
     package static let source = """
     #include <metal_stdlib>
@@ -12,31 +16,44 @@ package enum Shaders {
         uint slot;
     };
 
-    // One row of a frame's slot table: 112 bytes.
+    // One row of a frame's slot table: 160 bytes.
     struct Slot {
-        float2 m0;       // the columns of the affine from the shape's space to the picture's pixels
-        float2 m1;
-        float2 m2;
-        float2 offset;   // added in the picture's pixels after the transform
+        float4x4 place;  // flat: the shape's space to the picture's pixels; under a camera: the shape's space to the
+                         // plan's; for a row already in the picture's pixels (`screen`): pixels to pixels, z the depth
         float4 color;    // premultiplied, sRGB-encoded; for a gradient or an image, what its texels are multiplied by
                          // and for a tinted image, what its alpha is multiplied by
+        float4 clip;     // the masks' rect in the picture's pixels: its origin, then its size
+        float2 offset;   // added in the picture's pixels after the transform
         float2 g0;       // a linear gradient's ends, a radial one's half box, or an image's origin and size,
         float2 g1;       // in the shape's space; for a layer, what takes a fragment to its texel, and its cell's corner
+        float2 clipAt;   // where that rect's corner is in the clip texture, in texels
+        float2 spare;    // for a layer, its cell's far corner, in texels
         uint kind;       // 0 flat, 1 linear gradient, 2 radial gradient, 3 image, 4 tinted image, 5 a layer,
                          // 6 a layer's shadow
         uint ramp;       // a gradient's row of the ramp texture
         uint flags;      // bit 0: hidden; bit 1: inside masks, whose coverage is in the clip texture;
-                         // bit 2: a shadow read from a blurred page, which holds coverage alone
+                         // bit 2: a shadow read from a blurred page, which holds coverage alone; bit 3: a line
+                         // widened on screen; bit 4: already in the picture's pixels; bit 5: a mark's hard shadow
+        int lineDelta;   // a line vertex's `Line` is lines[vertex_id + lineDelta]
+        float lineScale; // units of the plan's space per line unit
         uint pad;
-        float4 clip;     // the masks' rect in the picture's pixels: its origin, then its size
-        float2 clipAt;   // where that rect's corner is in the clip texture, in texels
-        float2 spare;    // for a layer, its cell's far corner, in texels
     };
 
+    // What a pass is told of the picture and its target: 96 bytes.
     struct Frame {
-        float2 size;     // the picture's pixels
+        float4x4 world;  // the plan's space to the picture's pixels, homogeneous; flat, it keeps x, y and w
+        float2 size;     // the target's pixels
         uint by;         // the supersample: pixels a side painted for each
-        uint pad;
+        float focal;     // pixels per unit of the plan's space at w = 1; 1 in a flat picture
+        uint deep;       // 0 flat, 1 seen through a camera
+        uint pad0, pad1, pad2;
+    };
+
+    // A vertex of a line widened on screen: where on its middle line it is cut from, and how far off it.
+    struct Line {
+        packed_float2 middle;  // the nearest point of the middle line, in the shape's space
+        packed_float2 along;   // the middle line's direction there, unit, in the shape's space
+        packed_float2 offset;  // across, then along, in line units
     };
 
     struct Raster {
@@ -48,13 +65,42 @@ package enum Shaders {
     vertex Raster paint_vertex(uint id [[vertex_id]],
                                const device Vertex *vertices [[buffer(0)]],
                                const device Slot *slots [[buffer(1)]],
-                               constant Frame &frame [[buffer(2)]]) {
+                               constant Frame &frame [[buffer(2)]],
+                               const device Line *lines [[buffer(3)]]) {
         Vertex v = vertices[id];
         Slot s = slots[v.slot];
         float2 p = float2(v.position);
-        float2 px = s.m0 * p.x + s.m1 * p.y + s.m2 + s.offset;
         Raster out;
-        out.position = float4(px.x / frame.size.x * 2.0 - 1.0, 1.0 - px.y / frame.size.y * 2.0, 0.0, 1.0);
+        if (frame.deep != 0u && (s.flags & 8u) && !(s.flags & 16u)) {
+            // A line widened on the picture: its middle point projected, and the vertex's offset from it laid
+            // out along the middle line's direction on the picture and across it, a line unit `k` pixels there.
+            Line l = lines[int(id) + s.lineDelta];
+            float4x4 m = frame.world * s.place;
+            float4 hc = m * float4(float2(l.middle), 0.0, 1.0);
+            float4 hd = m * float4(float2(l.along), 0.0, 0.0);
+            float2 t = hd.xy * hc.w - hc.xy * hd.w;
+            t = length(t) > 1e-12 ? normalize(t) : float2(1.0, 0.0);
+            // Which way across is: the shape's plane may be seen from behind, which turns it over.
+            float2 jx = m[0].xy * hc.w - hc.xy * m[0].w, jy = m[1].xy * hc.w - hc.xy * m[1].w;
+            float side = (jx.x * jy.y - jx.y * jy.x) < 0.0 ? -1.0 : 1.0;
+            float2 n = side * float2(-t.y, t.x);
+            float k = s.lineScale * frame.focal / hc.w;
+            float2 off = float2(l.offset);
+            float2 px = hc.xy / hc.w + (off.x * n + off.y * t) * k + s.offset;
+            out.position = float4((px.x / frame.size.x * 2.0 - 1.0) * hc.w, (1.0 - px.y / frame.size.y * 2.0) * hc.w, hc.z, hc.w);
+        } else if ((s.flags & 16u) || frame.deep != 0u) {
+            // Already in the picture's pixels, at a depth of its own; or, under a camera, the shape's space to the
+            // plan's by the row and the plan's to the picture's pixels by the frame. The offset is added in pixels
+            // after the division, then the whole multiplied by w again, so what is drawn between the vertices is
+            // read in perspective.
+            float4 h = (s.flags & 16u) ? s.place * float4(p, 0.0, 1.0) : frame.world * (s.place * float4(p, 0.0, 1.0));
+            float2 px = h.xy / h.w + s.offset;
+            out.position = float4((px.x / frame.size.x * 2.0 - 1.0) * h.w, (1.0 - px.y / frame.size.y * 2.0) * h.w, h.z, h.w);
+        } else {
+            // A flat picture's row takes the shape's space straight to the picture's pixels.
+            float2 px = s.place[0].xy * p.x + s.place[1].xy * p.y + s.place[3].xy + s.offset;
+            out.position = float4(px.x / frame.size.x * 2.0 - 1.0, 1.0 - px.y / frame.size.y * 2.0, 0.5, 1.0);
+        }
         // A hidden slot's triangles collapse to one point outside the clip volume.
         if (s.flags & 1u) { out.position = float4(-2.0, -2.0, 0.0, 1.0); }
         out.at = p;
@@ -62,16 +108,9 @@ package enum Shaders {
         return out;
     }
 
-    fragment float4 paint_fragment(Raster in [[stage_in]],
-                                   const device Slot *slots [[buffer(1)]],
-                                   constant Frame &frame [[buffer(2)]],
-                                   texture2d<float> image [[texture(0)]],
-                                   texture2d<float> ramps [[texture(1)]],
-                                   texture2d<float> clips [[texture(2)]],
-                                   sampler samples [[sampler(0)]],
-                                   sampler smooth [[sampler(1)]],
-                                   sampler detailed [[sampler(2)]]) {
-        Slot s = slots[in.slot];
+    // The color a fragment of a mark is painted in.
+    static float4 shade(Raster in, Slot s, constant Frame &frame, texture2d<float> image, texture2d<float> ramps,
+                        texture2d<float> clips, sampler smooth, sampler detailed) {
         float4 color = s.color;
         if (s.kind == 3u || s.kind == 4u) {
             // A picture across its rect, or a color wherever the picture has alpha. Drawn at its own size or
@@ -86,9 +125,15 @@ package enum Shaders {
             float smaller = max(length(across * texels), length(down * texels)) * by;
             float2 px = in.position.xy / by;
             float2 off = (floor(px) + 0.5 - px) * (1.0 - clamp((smaller - 1.0) * 2.0, 0.0, 1.0));
-            float det = s.m0.x * s.m1.y - s.m1.x * s.m0.y;
             float2 at = in.at;
-            if (det != 0.0) { at += float2(s.m1.y * off.x - s.m1.x * off.y, s.m0.x * off.y - s.m0.y * off.x) / det; }
+            if (frame.deep == 0u || (s.flags & 16u)) {
+                float2 m0 = s.place[0].xy, m1 = s.place[1].xy;
+                float det = m0.x * m1.y - m1.x * m0.y;
+                if (det != 0.0) { at += float2(m1.y * off.x - m1.x * off.y, m0.x * off.y - m0.y * off.x) / det; }
+            } else {
+                // Under a camera the shape's space moves across the screen as its derivatives say, a sample at a time.
+                at += (dfdx(in.at) * off.x + dfdy(in.at) * off.y) * by;
+            }
             float4 texel = image.sample(detailed, (at - s.g0) / s.g1, gradient2d(across, down));
             color = s.kind == 3u ? texel * s.color : s.color * texel.a;
         } else if (s.kind == 1u || s.kind == 2u) {
@@ -134,6 +179,36 @@ package enum Shaders {
             }
             color *= inside / (by * by);
         }
+        return color;
+    }
+
+    fragment float4 paint_fragment(Raster in [[stage_in]],
+                                   const device Slot *slots [[buffer(1)]],
+                                   constant Frame &frame [[buffer(2)]],
+                                   texture2d<float> image [[texture(0)]],
+                                   texture2d<float> ramps [[texture(1)]],
+                                   texture2d<float> clips [[texture(2)]],
+                                   sampler samples [[sampler(0)]],
+                                   sampler smooth [[sampler(1)]],
+                                   sampler detailed [[sampler(2)]]) {
+        return shade(in, slots[in.slot], frame, image, ramps, clips, smooth, detailed);
+    }
+
+    // A group's marks again, after the group is painted, writing their depth and no color: only where a fragment
+    // is opaque. A layer, a layer's shadow, a mark's shadow and anything faded below 1 leave the depth as it stood.
+    fragment float4 paint_depth_fragment(Raster in [[stage_in]],
+                                         const device Slot *slots [[buffer(1)]],
+                                         constant Frame &frame [[buffer(2)]],
+                                         texture2d<float> image [[texture(0)]],
+                                         texture2d<float> ramps [[texture(1)]],
+                                         texture2d<float> clips [[texture(2)]],
+                                         sampler samples [[sampler(0)]],
+                                         sampler smooth [[sampler(1)]],
+                                         sampler detailed [[sampler(2)]]) {
+        Slot s = slots[in.slot];
+        if (s.kind >= 5u || (s.flags & 32u)) { discard_fragment(); }
+        float4 color = shade(in, s, frame, image, ramps, clips, smooth, detailed);
+        if (color.a < 0.999) { discard_fragment(); }
         return color;
     }
 
@@ -217,19 +292,21 @@ package struct PaintVertex {
     package var slot: UInt32
 }
 
-/// A row of a frame's slot table as the shaders read it: 112 bytes.
+/// A row of a frame's slot table as the shaders read it: 160 bytes.
 package struct PaintSlot {
-    package var m0 = SIMD2<Float>(1, 0), m1 = SIMD2<Float>(0, 1), m2 = SIMD2<Float>(0, 0)
-    package var offset = SIMD2<Float>(0, 0)
+    package var place = matrix_identity_float4x4
     package var color = SIMD4<Float>(1, 1, 1, 1)
+    package var clip = SIMD4<Float>(0, 0, 0, 0)
+    package var offset = SIMD2<Float>(0, 0)
     package var g0 = SIMD2<Float>(0, 0), g1 = SIMD2<Float>(1, 1)
+    package var clipAt = SIMD2<Float>(0, 0)
+    package var spare = SIMD2<Float>(0, 0)
     package var kind: UInt32 = 0
     package var ramp: UInt32 = 0
     package var flags: UInt32 = 0
+    package var lineDelta: Int32 = 0
+    package var lineScale: Float = 1
     package var pad: UInt32 = 0
-    package var clip = SIMD4<Float>(0, 0, 0, 0)
-    package var clipAt = SIMD2<Float>(0, 0)
-    package var spare = SIMD2<Float>(0, 0)
 
     package static let flat: UInt32 = 0
     package static let linear: UInt32 = 1
@@ -242,13 +319,51 @@ package struct PaintSlot {
     package static let hidden: UInt32 = 1
     package static let clipped: UInt32 = 2
     package static let blurred: UInt32 = 4
+    package static let line: UInt32 = 8
+    package static let screen: UInt32 = 16
+    package static let cast: UInt32 = 32
+
+    /// A row's place from a flat affine: the shape's space to the picture's pixels, in the first, second and
+    /// fourth columns, as the shader reads them.
+    package static func place(_ m: CGAffineTransform) -> simd_float4x4 {
+        simd_float4x4(columns: (
+            SIMD4(Float(m.a), Float(m.b), 0, 0),
+            SIMD4(Float(m.c), Float(m.d), 0, 0),
+            SIMD4(0, 0, 1, 0),
+            SIMD4(Float(m.tx), Float(m.ty), 0, 1)
+        ))
+    }
+
+    /// The place of a row already in the picture's pixels, at a depth of 0.5.
+    package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// What the shaders are told of the target they paint into.
+/// What the shaders are told of the picture and the target they paint into: 96 bytes.
 package struct PaintFrame {
+    package var world: simd_float4x4
     package var size: SIMD2<Float>
     package var by: UInt32
-    package var pad: UInt32 = 0
+    package var focal: Float = 1
+    package var deep: UInt32 = 0
+    package var pad0: UInt32 = 0, pad1: UInt32 = 0, pad2: UInt32 = 0
+
+    /// A flat picture's world: x, y and w kept, z set to half of w.
+    package static let flatWorld = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 0, 0), SIMD4(0, 0, 0.5, 1)))
+
+    package init(world: simd_float4x4 = PaintFrame.flatWorld, size: SIMD2<Float>, by: UInt32, focal: Float = 1, deep: UInt32 = 0) {
+        self.world = world
+        self.size = size
+        self.by = by
+        self.focal = focal
+        self.deep = deep
+    }
+}
+
+/// A vertex of a line widened on screen as the shaders read it: 24 bytes.
+package struct PaintLine {
+    package var middle: SIMD2<Float>
+    package var along: SIMD2<Float>
+    package var offset: SIMD2<Float>
 }
 
 /// What the blur's shaders are told of one cell and one direction: 48 bytes.
