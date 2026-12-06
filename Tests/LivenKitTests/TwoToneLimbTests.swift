@@ -130,6 +130,11 @@ final class TwoToneLimbTests: XCTestCase {
         XCTAssertEqual(toward, 0.922, accuracy: 0.001)
         XCTAssertEqual(across, -0.346, accuracy: 0.001)
         XCTAssertEqual(flat, -0.346, accuracy: 0.001)
+        // A point of the frame has y down and the light y up: a face turned up the frame is turned to the upper-left light.
+        guard case .number(let upward) = try Bingo.evaluate("= facing([0, -1])", in: s.scope),
+              case .number(let above) = try Bingo.evaluate("= facing([0, 1, 0])", in: s.scope) else { return XCTFail("not numbers") }
+        XCTAssertEqual(upward, 0.173, accuracy: 0.001)
+        XCTAssertEqual(above, 0.173, accuracy: 0.001)
         XCTAssertThrowsError(try Bingo.evaluate("= facing([0, 0])", in: s.scope))
         let lit = try scene(head + "[light]\nsky = \"#b9dfea\"\nfrom = [0, 3, 4]\n[[shape]]\nkind = \"disc\"\nat = [200, 200]\nsize = 40\n")
         XCTAssertEqual(try Bingo.evaluate("= facing([0, 1, 0])", in: lit.scope), .number(0.6))

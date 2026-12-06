@@ -1,7 +1,8 @@
 import XCTest
 @testable import LivenKit
 
-/// Bingo's point in three dimensions, `[x, y, z]`: its arithmetic, its turns about each axis and its projection onto
+/// Bingo's point in three dimensions, `[x, y, z]`, x right, y up and z toward the viewer, right-handed, a positive
+/// turn counter-clockwise seen from its axis's tip: its arithmetic, its turns about each axis and its projection onto
 /// the frame, each against values worked out by hand, and what refuses one.
 final class BingoDepthTests: XCTestCase {
     func value(_ text: String) throws -> Bingo.Value {
@@ -40,28 +41,33 @@ final class BingoDepthTests: XCTestCase {
 
     func testTheTurnsAtAQuarterAreExact() throws {
         XCTAssertEqual(try value("= roty([0, 0, 1], 90)"), .point3(1, 0, 0))
-        // Looking down: a point at the top tips toward the viewer.
-        XCTAssertEqual(try value("= rotx([0, -1, 0], 90)"), .point3(0, 0, 1))
-        // Clockwise in the frame, as `tilt` turns: right goes to down.
+        // Looking down: a point at the top, which is +y, tips toward the viewer.
+        XCTAssertEqual(try value("= rotx([0, 1, 0], 90)"), .point3(0, 0, 1))
+        // Counter-clockwise in the frame: right goes to up, which is +y.
         XCTAssertEqual(try value("= rotz([1, 0, 0], 90)"), .point3(0, 1, 0))
+        // Clockwise in the frame, as `tilt` turns, is a turn below 0: right goes to down.
+        XCTAssertEqual(try value("= rotz([1, 0, 0], -90)"), .point3(0, -1, 0))
     }
 
     func testTheTurnsAtThirtyDegreesMatchTheHandWorkedValues() throws {
         let c = 3.0.squareRoot() / 2, s = 0.5
         // roty: [x·cos + z·sin, y, −x·sin + z·cos].
         assertNear(try value("= roty([0, 0, 1], 30)"), s, 0, c)
-        assertNear(try value("= roty([2, 5, 0], 30)"), 2 * c, 5, -2 * s)
-        // rotx: [x, y·cos + z·sin, −y·sin + z·cos].
-        assertNear(try value("= rotx([0, -1, 0], 30)"), 0, -c, s)
-        assertNear(try value("= rotx([7, 0, 2], 30)"), 7, 2 * s, 2 * c)
-        // rotz: [x·cos − y·sin, x·sin + y·cos, z].
+        assertNear(try value("= roty([2, -5, 0], 30)"), 2 * c, -5, -2 * s)
+        // rotx: [x, y·cos − z·sin, y·sin + z·cos].
+        assertNear(try value("= rotx([0, 1, 0], 30)"), 0, c, s)
+        assertNear(try value("= rotx([7, 0, 2], 30)"), 7, -2 * s, 2 * c)
+        // rotz: [x·cos − y·sin, x·sin + y·cos, z], with y up; the turns the frame sees clockwise are below 0.
+        assertNear(try value("= rotz([1, 0, 0], -30)"), c, -s, 0)
+        assertNear(try value("= rotz([0, -2, 4], -30)"), -2 * s, -2 * c, 4)
         assertNear(try value("= rotz([1, 0, 0], 30)"), c, s, 0)
-        assertNear(try value("= rotz([0, 2, 4], 30)"), -2 * s, 2 * c, 4)
     }
 
     func testProjectLaysAPointOnTheFrameAndLiftsTheNearerOnes() throws {
-        XCTAssertEqual(try value("= project([3, 4, 5])"), .point(3, 4))
-        XCTAssertEqual(try value("= project([3, 4, 5], 0.1)"), .point(3, 6))
+        // A point below the origin in depth is drawn below it, where the frame's y is larger.
+        XCTAssertEqual(try value("= project([3, -4, 5])"), .point(3, 4))
+        XCTAssertEqual(try value("= project([3, -4, 5], 0.1)"), .point(3, 6))
+        XCTAssertEqual(try value("= project([3, 4, 5])"), .point(3, -4))
         // Its depth is the turned point's z.
         XCTAssertEqual(try value("= z(roty([1, 0, 0], 90))"), .number(-1))
     }

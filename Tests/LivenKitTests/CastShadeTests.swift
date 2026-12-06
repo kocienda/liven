@@ -38,7 +38,7 @@ final class CastShadeTests: XCTestCase {
     }
 
     let head = "size = [400, 400]\n[style]\nname = \"neomod\"\n"
-    /// The panel's light, `from` about (-0.346, -0.173), falls away across the frame along this.
+    /// The panel's light, `from` about (-0.346, 0.173) with y up, falls away across the frame along this.
     let away = (0.894427, 0.447214)
 
     func group(scale: Double) -> String { "[group.g]\nat = [200, 200]\nscale = \(scale)\n" }

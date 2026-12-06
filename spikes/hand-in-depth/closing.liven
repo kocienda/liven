@@ -10,7 +10,7 @@ name = "neomod"
 # The prototype's light: from above and a little left, well off the viewer's line.
 [light]
 sky = "#f6ebd9"
-from = [-0.247, -0.761, 0.6]
+from = [-0.247, 0.761, 0.6]
 
 [stills]
 open = 0.2

@@ -59,9 +59,11 @@ let FARD = -0.3
 # is drawn, its depth toward the viewer in the world before the camera's pitch, which orders and tones the parts,
 # and how much nearness enlarges it. The pitch pushes a lower point back, so a depth taken after it would put the
 # hips behind the chest.
+# The mannequin's own space was written with y down and is kept so; `rotx` turns the other way about it, so the
+# pitch goes in negated.
 fn cam2(v, wz) = [x(v) * D / (D - z(v)) * S, y(v) * D / (D - z(v)) * S - OY, wz, D / (D - z(v))]
-fn cam1(w) = cam2(rotx(w + [0, EYE, 0], PITCH), z(w))
-let O = rotx([0, EYE, 0], PITCH)
+fn cam1(w) = cam2(rotx(w + [0, EYE, 0], -PITCH), z(w))
+let O = rotx([0, EYE, 0], -PITCH)
 let OY = y(O) * D / (D - z(O)) * S
 let YAW = $yaw
 let ROOT = [$x, 0, $z]
@@ -70,7 +72,9 @@ fn pt(v) = [v[0], v[1]]
 fn kd(v) = v[3]
 fn dz(v) = v[2]
 # A direction of the body (a face's normal) as the camera sees it, the body turned by its yaw and tw more.
-fn nv(nn, tw) = rotx(roty(nn, YAW + tw), PITCH)
+fn nv(nn, tw) = rotx(roty(nn, YAW + tw), -PITCH)
+# The same direction with its y turned over, which is how the light is stated: y up.
+fn up(v) = [x(v), -y(v), z(v)]
 
 # ---- the walk, once a frame.
 let W = $walk
@@ -124,7 +128,7 @@ let PV = blk(crn(0.58, 4.45, 0.3), crn(-0.58, 4.45, 0.3), crn(-0.58, 4.45, -0.42
 fn face(B, f) = if f == 0 then [pt(B[0]), pt(B[1]), pt(B[5]), pt(B[4])] else if f == 1 then [pt(B[1]), pt(B[2]), pt(B[6]), pt(B[5])] else if f == 2 then [pt(B[2]), pt(B[3]), pt(B[7]), pt(B[6])] else if f == 3 then [pt(B[3]), pt(B[0]), pt(B[4]), pt(B[7])] else [pt(B[0]), pt(B[1]), pt(B[2]), pt(B[3])]
 fn fnorm(f) = if f == 0 then [0, -0.12, 1] else if f == 1 then [-1, 0, 0] else if f == 2 then [0, 0, -1] else if f == 3 then [1, 0, 0] else [0, -1, 0]
 # How squarely a face is turned to the light, or -2 where the camera cannot see it.
-fn fsc(f, tw) = if z(nv(fnorm(f), tw)) > 0 then facing(nv(fnorm(f), tw)) else -2
+fn fsc(f, tw) = if z(nv(fnorm(f), tw)) > 0 then facing(up(nv(fnorm(f), tw))) else -2
 fn fmax(tw) = max(fsc(0, tw), fsc(1, tw), fsc(2, tw), fsc(3, tw))
 # Of the side faces that show, the one turned most to the light is lit and the others are in shade; the top is lit
 # where it is turned to the light at all. fm is the block's fmax.
@@ -142,7 +146,7 @@ let NT = V([SWAY * 0.2, 0 - 6.9 + BOBY, LEAN * W * 1.1 + 0.58])
 # The head's width as the yaw shows it: 0.43 across and 0.5 deep.
 let HW = 2 * sqrt(0.43 * 0.43 * cos(YAW) * cos(YAW) + 0.5 * 0.5 * sin(YAW) * sin(YAW)) * S * kd(HD)
 # Where the head's lit part is, moved toward the light: the head less it is the crescent of shade.
-let HLIT = pt(HD) + unit([x(light_from), y(light_from)]) * 0.16 * S * kd(HD)
+let HLIT = pt(HD) + unit([x(light_from), -y(light_from)]) * 0.16 * S * kd(HD)
 
 # ---- flesh on a bone: its widths at the two joints, scaled by their nearness.
 fn wd(a, b, wa, wb) = [wa * S * kd(a), wb * S * kd(b)]

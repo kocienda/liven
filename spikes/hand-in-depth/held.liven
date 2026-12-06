@@ -10,7 +10,7 @@ name = "neomod"
 
 [light]
 sky = "#f6ebd9"
-from = [-0.247, -0.761, 0.6]
+from = [-0.247, 0.761, 0.6]
 
 [stills]
 all = 0.5

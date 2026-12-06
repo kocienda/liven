@@ -13,7 +13,7 @@ public enum Bingo {
     public enum Value: Equatable, CustomStringConvertible {
         case number(Double)
         case point(Double, Double)
-        /// A point in three dimensions, `[x, y, z]`: x right, y down and z toward the viewer, a value of formulas alone.
+        /// A point in three dimensions, `[x, y, z]`: x right, y up and z toward the viewer, right-handed, a value of formulas alone.
         case point3(Double, Double, Double)
         case word(String)
         /// A list of any values, `[a, b, c]`, taken apart by place, `v[0]`: what a `fn` gives that gives several.
@@ -2434,28 +2434,28 @@ public enum Bingo {
                 guard v.count == 1, case .point3(_, _, let z) = v[0] else { throw Refusal(text: "takes one point in three dimensions, not \(described(v))") }
                 return .number(z)
             }),
-            ("rotx", Function(signature: "rotx(p, a)", gives: "a point in three dimensions turned `a` degrees about x, its top tipped toward the viewer") { v, _ in
+            ("rotx", Function(signature: "rotx(p, a)", gives: "a point in three dimensions turned `a` degrees about x, counter-clockwise seen from x's tip: its top tipped toward the viewer") { v, _ in
                 let p = try turning(v)
                 let c = cosine(p.a), s = sine(p.a)
-                return .point3(p.x, p.y * c + p.z * s, -p.y * s + p.z * c)
+                return .point3(p.x, p.y * c - p.z * s, p.y * s + p.z * c)
             }),
-            ("roty", Function(signature: "roty(p, a)", gives: "a point in three dimensions turned `a` degrees about y, a point in front going to the frame's right") { v, _ in
+            ("roty", Function(signature: "roty(p, a)", gives: "a point in three dimensions turned `a` degrees about y, counter-clockwise seen from above: a point in front going to the frame's right") { v, _ in
                 let p = try turning(v)
                 let c = cosine(p.a), s = sine(p.a)
                 return .point3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c)
             }),
-            ("rotz", Function(signature: "rotz(p, a)", gives: "a point in three dimensions turned `a` degrees about z, clockwise in the frame as `tilt` turns") { v, _ in
+            ("rotz", Function(signature: "rotz(p, a)", gives: "a point in three dimensions turned `a` degrees about z, counter-clockwise in the frame, against `tilt`") { v, _ in
                 let p = try turning(v)
                 let c = cosine(p.a), s = sine(p.a)
                 return .point3(p.x * c - p.y * s, p.x * s + p.y * c, p.z)
             }),
-            ("project", Function(signature: "project(p, lift)", gives: "a point in three dimensions laid on the frame as `[x, y]`; a `lift` draws a nearer point farther from y = 0, `[x, y·(1 + lift·z)]`") { v, _ in
+            ("project", Function(signature: "project(p, lift)", gives: "a point in three dimensions laid on the frame, where y runs down, as `[x, −y]`; a `lift` draws a nearer point farther from y = 0, `[x, −y·(1 + lift·z)]`") { v, _ in
                 guard (v.count == 1 || v.count == 2), case .point3(let x, let y, let z) = v[0] else {
                     throw Refusal(text: "takes a point in three dimensions and perhaps a lift, not \(described(v))")
                 }
-                guard v.count == 2 else { return .point(x, y) }
+                guard v.count == 2 else { return .point(x, -y) }
                 guard case .number(let lift) = v[1] else { throw Refusal(text: "takes a number for its lift, not \(v[1].kind)") }
-                return .point(x, y * (1 + lift * z))
+                return .point(x, -y * (1 + lift * z))
             }),
             ("angle", Function(signature: "angle(p)", gives: "a point's direction in degrees, 0 to the right and 90 down; `polar(len(p), angle(p))` is `p`") { v, _ in
                 let p = try points(v, 1, "one point")[0]
@@ -2470,11 +2470,11 @@ public enum Bingo {
                 let (a, b) = try twoPoints(v)
                 return .number(zip(a, b).reduce(0) { $0 + $1.0 * $1.1 })
             }),
-            ("facing", Function(signature: "facing(n)", gives: "how squarely a face whose normal is `n` (a point, z 0 in two dimensions) is turned to the light: `dot(unit(n), light_from)`, from -1 to 1") { v, scope in
+            ("facing", Function(signature: "facing(n)", gives: "how squarely a face whose normal is `n` is turned to the light: `dot(unit(n), light_from)`, from -1 to 1; `n` is a point in depth, or a point of the frame, whose y runs down, read as `[x, −y, 0]`") { v, scope in
                 guard v.count == 1 else { throw Refusal(text: "takes one point, a face's normal, not \(described(v))") }
                 let n: [Double]
                 switch v[0] {
-                case .point(let x, let y): n = [x, y, 0]
+                case .point(let x, let y): n = [x, -y, 0]
                 case .point3(let x, let y, let z): n = [x, y, z]
                 default: throw Refusal(text: "takes one point, a face's normal, not \(v[0].kind)")
                 }
@@ -2597,7 +2597,7 @@ public enum Bingo {
             "Grammar:",
             "  numbers      12, 0.5, .5, 1e-05",
             "  points       [x, y], which add, subtract, and scale by a number",
-            "  points in depth  [x, y, z], which add, subtract and scale by a number; x right, y down, z toward the viewer",
+            "  points in depth  [x, y, z], which add, subtract and scale by a number; x right, y up, z toward the viewer",
             "  lists        [a, b, c], any values, taken apart by place: v[0]; a point is a list of two numbers, so p[0] is its x",
             "  words        'text' in quotes, compared by == and != alone; a word is no number, so it adds to nothing",
             "  operators    + - * /, unary -, parentheses",
@@ -2614,7 +2614,7 @@ public enum Bingo {
             "  let names    the file's own, from its `bingo` block",
             "  beats        the movie's beats, by name: `= snap + i * 0.05`",
             "  frame_w, frame_h   the frame's size",
-            "  light_from   the direction toward the light, [x, y, z] unit, x right, y down, z toward the viewer",
+            "  light_from   the direction toward the light, [x, y, z] unit, x right, y up, z toward the viewer",
             "  light_amount how deep the light's shade is, 0 to 1",
             "  light_sky    the scene's sky, a hex word",
             "  light_shine  how strong a shine is, 0 to 1: a use's own `shine`, else its light's",

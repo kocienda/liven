@@ -140,7 +140,7 @@ final class SceneLightTests: XCTestCase {
         XCTAssertEqual(light.amount, 1)
         XCTAssertEqual(light.shine, 0.5)
         XCTAssertEqual(light.from.x, -0.346, accuracy: 0.001)
-        XCTAssertEqual(light.from.y, -0.173, accuracy: 0.001)
+        XCTAssertEqual(light.from.y, 0.173, accuracy: 0.001)
         XCTAssertEqual(light.from.z, 0.922, accuracy: 0.001)
         XCTAssertEqual(s.actors[0].light, light)
         XCTAssertNil(try scene("size = [200, 200]\n[[shape]]\nkind = \"disc\"\nat = [100, 100]\nsize = 40\n").actors[0].light)
@@ -250,7 +250,7 @@ final class SceneLightTests: XCTestCase {
         let s = try scene("size = [200, 200]\n[style]\nname = \"neomod\"\n[[shape]]\nkind = \"disc\"\nat = [100, 100]\nsize = 40\n")
         guard case .point3(let x, let y, let z) = try value("light_from", in: s) else { return XCTFail("not a point in depth") }
         XCTAssertEqual(x, -0.346, accuracy: 0.001)
-        XCTAssertEqual(y, -0.173, accuracy: 0.001)
+        XCTAssertEqual(y, 0.173, accuracy: 0.001)
         XCTAssertEqual(z, 0.922, accuracy: 0.001)
         XCTAssertEqual(try value("light_amount", in: s), .number(1))
         XCTAssertEqual(try value("light_sky", in: s), .word(try s.env.style.hex(s.env.style.ground.color)))

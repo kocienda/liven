@@ -50,8 +50,8 @@ extension Scene {
         return dx == 0 && dy == 0 ? nil : .offset(dx, dy)
     }
 
-    /// The ways a plane's `faces` may be named, each a direction in depth: x right, y down, z toward the viewer.
-    static let facings: [(String, SIMD3<Double>)] = [("front", [0, 0, 1]), ("up", [0, -1, 0]), ("down", [0, 1, 0]), ("left", [-1, 0, 0]), ("right", [1, 0, 0])]
+    /// The ways a plane's `faces` may be named, each a direction in depth: x right, y up, z toward the viewer.
+    static let facings: [(String, SIMD3<Double>)] = [("front", [0, 0, 1]), ("up", [0, 1, 0]), ("down", [0, -1, 0]), ("left", [-1, 0, 0]), ("right", [1, 0, 0])]
 
     /// A shape's `faces`, the way it faces as a plane, unit; nil where it gives none.
     static func faces(_ t: Table) throws -> SIMD3<Double>? {

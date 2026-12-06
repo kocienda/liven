@@ -68,9 +68,10 @@ let FARD = -9
 let TOEOUT = 9
 
 # ---- the camera, as the mannequin's: a world point to [sx, sy, depth, scale], the depth taken before the pitch.
+# This space was written with y down and is kept so; `rotx` turns the other way about it, so the pitch goes in negated.
 fn cam2(v, wz) = [x(v) * D / (D - z(v)) * S, y(v) * D / (D - z(v)) * S - OY, wz, D / (D - z(v))]
-fn cam1(w) = cam2(rotx(w + [0, EYE, 0], PITCH), z(w))
-let O = rotx([0, EYE, 0], PITCH)
+fn cam1(w) = cam2(rotx(w + [0, EYE, 0], -PITCH), z(w))
+let O = rotx([0, EYE, 0], -PITCH)
 let OY = y(O) * D / (D - z(O)) * S
 fn pt(v) = [v[0], v[1]]
 fn kd(v) = v[3]
@@ -217,7 +218,7 @@ fn ring(m) = [rp(0, 0.7, 0.71), rp(0.5, 0.78, 0.37), rp(0.88, 0.36, 0.31), rp(0.
 let EFL = -sin(YD)
 let EFR = sin(YD)
 # Where the head's lit part is, moved toward the light: the head less it is the crescent of shade.
-let HLIT = pt(HC) + unit([x(light_from), y(light_from)]) * 4.4 * S * kd(HC)
+let HLIT = pt(HC) + unit([x(light_from), -y(light_from)]) * 4.4 * S * kd(HC)
 
 # ---- flesh on a bone: its widths at the two joints, scaled by their nearness.
 fn wd(a, b, wa, wb) = [wa * S * kd(a), wb * S * kd(b)]

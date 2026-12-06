@@ -66,7 +66,7 @@ final class ContactShadowTests: XCTestCase {
     }
 
     func testItLeansAwayFromTheLightWhereverItComesFrom() throws {
-        let s = try scene(head + "[light]\nsky = \"#b9dfea\"\nfrom = [0.3, -0.15, 0.8]\n" + floor + block())
+        let s = try scene(head + "[light]\nsky = \"#b9dfea\"\nfrom = [0.3, 0.15, 0.8]\n" + floor + block())
         let box = try XCTUnwrap(s.contact(.shape(1), at: 0)).path.boundingBoxOfPath
         XCTAssertEqual(box.midX, 300 - 0.894427 * 35, accuracy: 0.5)
     }

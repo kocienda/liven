@@ -387,13 +387,20 @@ bingo = """
 # view, a limb on every bone, placed, toned and ordered by depth in each frame. It is the hand of
 # `spikes/hand-in-depth/`, carried in as that spike's round 4 left it, once for each hand.
 #
-# The hand's own space: x across the palm (the thumb's side negative), y along the fingers from the wrist at 0,
-# z out of the back of the hand. The hand is 25 long. A VIEW turns the whole hand about the forearm's axis (T: 0
-# its back to us, 90 its thumb's edge, 180 its palm) and tips its fingers toward us (P), and projects it flat.
+# The hand's own space is right-handed, as everything in depth is: x across the palm, y along the fingers from
+# the wrist at 0, z out of the back of the hand, so a hand held up with its back to us has x to the right, y up
+# and z toward us. The hand is 25 long. THE MEASURES are a right hand's, its thumb's side at negative x, and a
+# left hand is their mirror: a joint's x is its measure's times -SG (TWO HANDS, below), and `pv` and `pd` take a
+# measure and make that joint of it.
+#
+# A VIEW turns the whole hand about its own y, the forearm's axis (T: 0 its back to us, 90 its thumb's edge, 180
+# its palm; a right hand's turn is positive, counter-clockwise seen from its fingertips, and a left hand's is the
+# mirror of that), then tips it about x so its fingers come toward us (P, a positive turn), then hangs it, a half
+# turn about z, since a hand at rest points down the frame; and projects it flat.
 # A vector of the hand's space is carried as what the view makes of it: a point in the picture and a depth. The
-# picture is four to a unit, the wrist at its origin: EX, EY and EZ are the hand's three axes as the view shows
-# them there, DXY and DZ their depths. A limb is written in that space from the wrist, WR0; a path through points
-# is written in a box of 240 with the wrist at its middle, O.
+# picture is flat art, y down and four to a unit, the wrist at its origin: EX, EY and EZ are the hand's three axes
+# as the view shows them there, DXY and DZ their depths, larger nearer us. A limb is written in that space from
+# the wrist, WR0; a path through points is written in a box of 240 with the wrist at its middle, O.
 #
 # THE SETTINGS: a hand's word is thirteen numbers, a row of WORDS.
 #   0 k1  the first finger's knuckle bend      1 p1  its finger bend (the tip joint follows at two thirds)
@@ -415,8 +422,9 @@ bingo = """
 # TWO HANDS. What is the same for both is written once: the words, the measures, the nail, the webs, the knuckle,
 # the tones. What a hand's own settings reach is written twice, `_r` for our right and `_l` for our left, the
 # same formulas word for word. Four things make a hand its own:
-#   SG     its sign, 1 our right and -1 our left: the side its thumb is on. It is the hand's handedness, and it
-#          is in the two axes that cross the picture (EX and EZ) and nowhere else; a left hand is not a mirror.
+#   SG     its sign, the side of its own x its thumb is on: 1 our right, which is the figure's left hand, and
+#          -1 our left, its right. It is the hand's handedness: it mirrors the measures into the hand's joints
+#          (`pv`, `pd`) and gives the view's turn its sense (EX, EZ, DXY), and it is nowhere else.
 #   VIEW   its turn and its tip, one value: the word's own view and what the use adds (`right_turn`, `right_tip`).
 #          Everything a hand draws reads its view from here and from nowhere else.
 #   its light: a tone is the scene's light as the hand's own space sees it (THE LIGHT, below), turned by the
@@ -445,7 +453,7 @@ fn nr1(u) = [0 - y(u), x(u)]
 fn pj(Us, Ws, j) = Us * x(j) + Ws * y(j)
 let LZ = z(light_from)
 let LM = 0.25 * len([x(light_from), y(light_from)])
-let LA = angle([x(light_from), y(light_from)])
+let LA = angle(project(light_from))
 # THE LIGHT. A bone's tone is worked out in two steps, so that a hand is lit as the frame is whatever way its arm
 # turns it. `lit` gives what the light will be multiplied by, a point in depth: across the picture, the side of
 # the bone we see, and in depth 1, each times what dims that bone. It reads no light, so a finger's list holds it
@@ -507,20 +515,20 @@ let VIEW_r = [h_r(10) + ($right_turn), h_r(11) + ($right_tip)]
 let T_r = VIEW_r[0]
 let P_r = VIEW_r[1]
 let HOLD_r = h_r(12)
-let EX_r = [SG_r * cos(T_r), sin(T_r) * sin(P_r)] * 4
+let EX_r = [0 - cos(T_r), 0 - SG_r * sin(T_r) * sin(P_r)] * 4
 let EY_r = [0, cos(P_r)] * 4
 let EZ_r = [SG_r * sin(T_r), 0 - cos(T_r) * sin(P_r)] * 4
-let DXY_r = [0 - sin(T_r) * cos(P_r), sin(P_r)]
+let DXY_r = [SG_r * sin(T_r) * cos(P_r), sin(P_r)]
 let DZ_r = cos(T_r) * cos(P_r)
-fn pv_r(X, Y, Z) = EX_r * X + EY_r * Y + EZ_r * Z
-fn pd_r(X, Y, Z) = X * x(DXY_r) + Y * y(DXY_r) + Z * DZ_r
+fn pv_r(X, Y, Z) = EX_r * (0 - SG_r * X) + EY_r * Y + EZ_r * Z
+fn pd_r(X, Y, Z) = (0 - SG_r * X) * x(DXY_r) + Y * y(DXY_r) + Z * DZ_r
 fn fa1n_r(f) = clamp((if f == 0 then K1_r + 0.1 * (KK_r - K1_r) else if f == 1 then KK_r + 0.12 * (K1_r - KK_r) else KK_r + (f - 1) * ST_r) + ($right_curl) * 90, -15, 92)
 fn fa2n_r(f) = clamp((if f == 0 then P1_r + 0.1 * (PP_r - P1_r) else if f == 1 then PP_r + 0.12 * (P1_r - PP_r) else PP_r + (f - 1) * 1.2 * ST_r) + ($right_curl) * 105, 0, 110)
 fn fspn_r(f, a1) = (f - 1.4) * SP_r * (1 - 0.85 * clamp(a1 / 70, 0, 1))
 let CLO_r = clamp((fa1n_r(1) + fa1n_r(2)) / 170, 0, 1)
 fn fin_r(f) = fin1_r(f, fa1n_r(f), fa2n_r(f), kx(f))
 fn fin1_r(f, a1, a2, X0) = fin2_r(f, a1, a2, X0, fspn_r(f, a1), pv_r(X0 * (1 - 0.05 * CLO_r), ky(f), kz(f, CLO_r)))
-fn fin2_r(f, a1, a2, X0, s, Ks) = fin3_r(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, EX_r * sin(s) + EY_r * cos(s), EZ_r * -1 - EX_r * (0.035 * X0), [x(DXY_r) * sin(s) + y(DXY_r) * cos(s), 0 - DZ_r - 0.035 * X0 * x(DXY_r)], EX_r * cos(s) - EY_r * sin(s), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
+fn fin2_r(f, a1, a2, X0, s, Ks) = fin3_r(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, pv_r(sin(s), cos(s), 0), pv_r(-0.035 * X0, 0, -1), [pd_r(sin(s), cos(s), 0), pd_r(-0.035 * X0, 0, -1)], pv_r(cos(s), 0 - sin(s), 0), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
 fn fin3_r(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4_r(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dt(v1 * 0.5, dv), dt(v1 + v2 * 0.5, dv), dt(v1 + v2 + v3 * 0.5, dv)])
 fn fin4_r(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone_r(a1, Us, Ws, dv), ftone_r(a12, Us, Ws, dv), ftone_r(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce_r(a1), [pad(J0, J1, Ws * cos(a1) - Us * sin(a1), 0.5), pad(J1, J2, Ws * cos(a12) - Us * sin(a12), 0.4), pad(J2, J3, Ws * cos(a3) - Us * sin(a3), 0.9)]]
 fn ftone_r(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
@@ -528,7 +536,7 @@ let F0_r = fin_r(0)
 let F1_r = fin_r(1)
 let F2_r = fin_r(2)
 let F3_r = fin_r(3)
-let RS_r = if x(DXY_r) > 0 then 1 else 0
+let RS_r = if pd_r(1, 0, 0) > 0 then 1 else 0
 fn rank_r(f) = if RS_r == 1 then f else 3 - f
 let HS_r = if HOLD_r < 0.5 then 0 else if DZ_r >= 0 then 1 else -1
 fn fz_r(f, b, q) = if HS_r == 0 then rank_r(f) * 4 + q * 0.1 else if b == 0 then HS_r * 20 + rank_r(f) else rank_r(f) * 4 + q * 0.1 - HS_r * 20
@@ -574,20 +582,20 @@ let VIEW_l = [h_l(10) + ($left_turn), h_l(11) + ($left_tip)]
 let T_l = VIEW_l[0]
 let P_l = VIEW_l[1]
 let HOLD_l = h_l(12)
-let EX_l = [SG_l * cos(T_l), sin(T_l) * sin(P_l)] * 4
+let EX_l = [0 - cos(T_l), 0 - SG_l * sin(T_l) * sin(P_l)] * 4
 let EY_l = [0, cos(P_l)] * 4
 let EZ_l = [SG_l * sin(T_l), 0 - cos(T_l) * sin(P_l)] * 4
-let DXY_l = [0 - sin(T_l) * cos(P_l), sin(P_l)]
+let DXY_l = [SG_l * sin(T_l) * cos(P_l), sin(P_l)]
 let DZ_l = cos(T_l) * cos(P_l)
-fn pv_l(X, Y, Z) = EX_l * X + EY_l * Y + EZ_l * Z
-fn pd_l(X, Y, Z) = X * x(DXY_l) + Y * y(DXY_l) + Z * DZ_l
+fn pv_l(X, Y, Z) = EX_l * (0 - SG_l * X) + EY_l * Y + EZ_l * Z
+fn pd_l(X, Y, Z) = (0 - SG_l * X) * x(DXY_l) + Y * y(DXY_l) + Z * DZ_l
 fn fa1n_l(f) = clamp((if f == 0 then K1_l + 0.1 * (KK_l - K1_l) else if f == 1 then KK_l + 0.12 * (K1_l - KK_l) else KK_l + (f - 1) * ST_l) + ($left_curl) * 90, -15, 92)
 fn fa2n_l(f) = clamp((if f == 0 then P1_l + 0.1 * (PP_l - P1_l) else if f == 1 then PP_l + 0.12 * (P1_l - PP_l) else PP_l + (f - 1) * 1.2 * ST_l) + ($left_curl) * 105, 0, 110)
 fn fspn_l(f, a1) = (f - 1.4) * SP_l * (1 - 0.85 * clamp(a1 / 70, 0, 1))
 let CLO_l = clamp((fa1n_l(1) + fa1n_l(2)) / 170, 0, 1)
 fn fin_l(f) = fin1_l(f, fa1n_l(f), fa2n_l(f), kx(f))
 fn fin1_l(f, a1, a2, X0) = fin2_l(f, a1, a2, X0, fspn_l(f, a1), pv_l(X0 * (1 - 0.05 * CLO_l), ky(f), kz(f, CLO_l)))
-fn fin2_l(f, a1, a2, X0, s, Ks) = fin3_l(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, EX_l * sin(s) + EY_l * cos(s), EZ_l * -1 - EX_l * (0.035 * X0), [x(DXY_l) * sin(s) + y(DXY_l) * cos(s), 0 - DZ_l - 0.035 * X0 * x(DXY_l)], EX_l * cos(s) - EY_l * sin(s), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
+fn fin2_l(f, a1, a2, X0, s, Ks) = fin3_l(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, pv_l(sin(s), cos(s), 0), pv_l(-0.035 * X0, 0, -1), [pd_l(sin(s), cos(s), 0), pd_l(-0.035 * X0, 0, -1)], pv_l(cos(s), 0 - sin(s), 0), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
 fn fin3_l(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4_l(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dt(v1 * 0.5, dv), dt(v1 + v2 * 0.5, dv), dt(v1 + v2 + v3 * 0.5, dv)])
 fn fin4_l(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone_l(a1, Us, Ws, dv), ftone_l(a12, Us, Ws, dv), ftone_l(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce_l(a1), [pad(J0, J1, Ws * cos(a1) - Us * sin(a1), 0.5), pad(J1, J2, Ws * cos(a12) - Us * sin(a12), 0.4), pad(J2, J3, Ws * cos(a3) - Us * sin(a3), 0.9)]]
 fn ftone_l(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
@@ -595,7 +603,7 @@ let F0_l = fin_l(0)
 let F1_l = fin_l(1)
 let F2_l = fin_l(2)
 let F3_l = fin_l(3)
-let RS_l = if x(DXY_l) > 0 then 1 else 0
+let RS_l = if pd_l(1, 0, 0) > 0 then 1 else 0
 fn rank_l(f) = if RS_l == 1 then f else 3 - f
 let HS_l = if HOLD_l < 0.5 then 0 else if DZ_l >= 0 then 1 else -1
 fn fz_l(f, b, q) = if HS_l == 0 then rank_l(f) * 4 + q * 0.1 else if b == 0 then HS_l * 20 + rank_l(f) else rank_l(f) * 4 + q * 0.1 - HS_l * 20

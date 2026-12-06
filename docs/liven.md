@@ -2390,16 +2390,20 @@ formula gave (`must be a word: it is written = 2, which gives a number (2)`).
 A word a formula gives is drawn as written and never read again as a
 formula, so `text = "= '=1+1'"` draws `=1+1`.
 
-A point in depth is three numbers, `[x, y, z]`: x to the right and y down,
-as in the frame, and z toward the viewer. It adds, subtracts and scales by a
+A point in depth is three numbers, `[x, y, z]`: x to the right, y up and z
+toward the viewer, a right-handed space in which a positive turn about an
+axis is counter-clockwise seen from that axis's tip. (Flat art keeps the
+frame's y, which runs down.) It adds, subtracts and scales by a
 number as a point does, and a point and a point in depth go together in
 nothing (`[1, 2] + [1, 2, 3]` is refused). It is how a thing turned in depth
 is drawn by formula: write its corners about its own middle, turn them with
 `roty` (about the vertical, a point in front going to the frame's right),
-`rotx` (its top tipped toward the viewer) and `rotz` (in the frame, clockwise
-as `tilt` turns), and lay them on the frame with `project`, which gives the
-point `[x, y]`. `project(p, lift)` draws a nearer point farther from the line
-`y = 0`, `[x, y·(1 + lift·z)]`, so put the eye's height there first. Its
+`rotx` (its top tipped toward the viewer) and `rotz` (in the frame,
+counter-clockwise, against `tilt`), and lay them on the frame with `project`,
+which turns y over and gives the point `[x, −y]`, so a point above the origin
+in depth is drawn above it. `project(p, lift)` draws a nearer point farther
+from the line `y = 0`, `[x, −y·(1 + lift·z)]`, so put the eye's height there
+first. Its
 depth is `z(q)` of the turned point, so `frame.z = "= z(q)"` draws the nearer
 part in front. Angles are degrees, and a quarter turn is exact:
 `roty([0, 0, 1], 90)` is `[1, 0, 0]`. No key takes a point in depth; lay it
@@ -2601,14 +2605,14 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `remap(x, a, b, c, d)` | numbers, `a` not `b` | `x` carried from the range `a…b` to `c…d`, not held to it: `remap(5, 0, 10, 100, 200)` is 150 |
 | `x(p)`, `y(p)` | a point, in two dimensions or three | one of its numbers |
 | `z(p)` | a point in depth | its z, larger nearer the viewer |
-| `rotx(p, a)` | a point in depth and an angle | `[x, y·cos a + z·sin a, −y·sin a + z·cos a]`: its top tipped toward the viewer for `a` above 0 |
+| `rotx(p, a)` | a point in depth and an angle | `[x, y·cos a − z·sin a, y·sin a + z·cos a]`: its top, which is +y, tipped toward the viewer for `a` above 0 |
 | `roty(p, a)` | a point in depth and an angle | `[x·cos a + z·sin a, y, −x·sin a + z·cos a]`: turned about the vertical, a point in front going to the frame's right |
-| `rotz(p, a)` | a point in depth and an angle | `[x·cos a − y·sin a, x·sin a + y·cos a, z]`: turned in the frame, clockwise as `tilt` turns |
-| `project(p)`, `project(p, lift)` | a point in depth, and a number | the point `[x, y]` of the frame; with `lift`, `[x, y·(1 + lift·z)]`, a nearer point drawn farther from `y = 0` |
+| `rotz(p, a)` | a point in depth and an angle | `[x·cos a − y·sin a, x·sin a + y·cos a, z]`: turned in the frame, counter-clockwise for `a` above 0, against `tilt` |
+| `project(p)`, `project(p, lift)` | a point in depth, and a number | the point `[x, −y]` of the frame, whose y runs down; with `lift`, `[x, −y·(1 + lift·z)]`, a nearer point drawn farther from `y = 0` |
 | `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
 | `unit(p)` | a point, in two dimensions or three | the point of length 1 in its direction, and the zero point for the zero point |
 | `dot(a, b)` | two points, or two points in depth | `ax·bx + ay·by` (`+ az·bz` in depth) |
-| `facing(n)` | a point, in two dimensions (z 0) or three, not `[0, 0]` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light |
+| `facing(n)` | a point in depth, or a point of the frame (y down, read as `[x, −y, 0]`), not `[0, 0]` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light |
 | `dist(a, b)` | two points, or two points in depth | `len(a - b)`, how far apart they are |
 | `smooth(lo, hi, x)` | numbers | 0 at or below `lo`, 1 at or above `hi`, eased between by `3f² − 2f³` |
 | `pulse(x, start, length)` | numbers, `length` from 0 up | 1 from `start` up to but not at `start + length`, 0 elsewhere |
@@ -3519,7 +3523,7 @@ worked out from the light rather than drawn by hand.
 ```toml
 [light]
 sky = "#b9dfea"            # required: a role or hex, the scene's own sky
-from = [-0.3, -0.15, 0.8]  # toward the light: x right, y down, z toward the viewer
+from = [-0.3, 0.15, 0.8]   # toward the light: x right, y up, z toward the viewer
 amount = 1                 # 0 to 1, how deep its shade is; 1 is the palette's tones
 shine = 0.5                # 0 to 1, how strong a shine is
 
@@ -3549,11 +3553,11 @@ on a panel the manner's:
 
 | Name | Gives | On a panel |
 |---|---|---|
-| `light_from` | `[x, y, z]`, length 1, toward the light | `from`'s default |
+| `light_from` | `[x, y, z]`, length 1, toward the light, in depth: x right, y up, z toward the viewer | `from`'s default |
 | `light_amount` | a number, 0 to 1 | 1 |
 | `light_sky` | a word, the sky in hex | the style's ground color |
 | `light_shine` | a number, 0 to 1: a use's own `shine` where it gives one, else its light's | 0.5 |
-| `facing(n)` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light, `n` a point in two dimensions (z 0) or three, not `[0, 0]` | as in a scene |
+| `facing(n)` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light, `n` a point in depth or a point of the frame, whose y runs down, read as `[x, −y, 0]`, not `[0, 0]` | as in a scene |
 | `shade(c)`, `shade(c, depth)` | a word in hex: the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times `light_amount` | at amount 1 |
 
 The four names are known everywhere a formula is, and none of them
@@ -3624,7 +3628,7 @@ scene's: under no light it is refused.
 #### Planes and lamps
 
 `faces` on a shape makes it a plane and says the way it faces: `front`,
-`up`, `down`, `left`, `right`, or `[x, y, z]` (x right, y down, z toward
+`up`, `down`, `left`, `right`, or `[x, y, z]` (x right, y up, z toward
 the viewer, not all 0). A plane turned from its light, where
 `dot(faces, light_from)` is below 0, takes its color's dimmer tone, half a
 tone deep at the light's amount; one turned to it keeps its color. A plane
@@ -3652,7 +3656,7 @@ name = "neomod"
 
 [light]
 sky = "#b9dfea"
-from = [-0.3, -0.15, 0.8]
+from = [-0.3, 0.15, 0.8]
 
 [[light.lamp]]
 id = "lamp"
@@ -4043,9 +4047,9 @@ trunk that yaws:
 
 ```toml
 bingo = """
-# The chest's corners about its middle, the eye at that height, laid in its box.
+# The chest's corners about its middle with y up, the eye at that height, laid in its box.
 fn corner(p, yaw) = project(rotx(roty(p, yaw), 12), 0.004) + [50, 60]
-fn chest(yaw) = [corner([-34, -60, 10], yaw), corner([34, -60, 10], yaw), corner([48, -14, 0], yaw), corner([30, 60, -4], yaw), corner([-30, 60, -4], yaw), corner([-48, -14, 0], yaw)]
+fn chest(yaw) = [corner([-34, 60, 10], yaw), corner([34, 60, 10], yaw), corner([48, 14, 0], yaw), corner([30, -60, -4], yaw), corner([-30, -60, -4], yaw), corner([-48, 14, 0], yaw)]
 """
 ```
 

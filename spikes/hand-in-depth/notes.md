@@ -350,3 +350,15 @@ The user: "We're all good here. I approve this spike." Round 4 is committed as `
 The spike stays open until item 4 is done, as that item says: `target-frames`, round 10, puts this hand in `props/individual.toml`, and `hand-in-depth` closes then.
 
 **Carried to item 4, known and not mended here:** the triangle of ground between the thumb and the first finger mid-close, seen from the thumb's edge; the two sharp points where the thumb's web meets the palm in the fist from the thumb's side; the new hand at rest drawing about a seventh shorter than today's at the same figure; a staff held, redrawn; the point's and the past-edge views' cleanups.
+
+## Closed (2026-12-06)
+
+The answer is yes: a hand built from joints in depth reads as a hand up close, in every word and from every side, and closes and turns in time, at a cost the individual carries. The user approved it at round 4 and approved closing the spike on 2026-12-06.
+
+The hand is carried on as the hand inside `spikes/target-frames/props/individual.toml`, once for each side, and that copy is the one work goes on in. `props/hand.toml` here is the record of it.
+
+Both copies state the hand's own space the way everything in depth is now stated, right-handed with y up: x across the palm, y along the fingers from the wrist, z out of the back of the hand, a positive turn counter-clockwise seen from its axis's tip. The measures are a right hand's, and a left hand's joints are their mirror. This hand is a left hand. No picture changed by it: every sheet of this spike compares equal with how it drew before.
+
+The hand still draws through a projection of its own. That is taken out when it is put on the engine's joints and camera, by `briefs/liven-skeleton-and-forms-brief.md`.
+
+Not done, and waiting until then: the views past the edge and `point`'s cleanups, with the rest of "Carried to item 4" above.

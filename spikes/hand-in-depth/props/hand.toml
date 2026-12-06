@@ -6,13 +6,20 @@ height = 100
 
 bingo = """
 # ---- THE HAND IN THREE DIMENSIONS.
-# The hand's own space: x across the palm (the thumb's side negative), y along the fingers from the wrist at 0,
-# z out of the back of the hand. The hand is 25 long. A VIEW turns the whole hand about the forearm's axis (T: 0
-# its back to us, 90 its thumb's edge, 180 its palm) and tips its fingers toward us (P), and projects it flat.
+# The hand's own space is right-handed, as everything in depth is: x across the palm, y along the fingers from
+# the wrist at 0, z out of the back of the hand, so a hand held up with its back to us has x to the right, y up
+# and z toward us. The hand is 25 long. THE MEASURES are a right hand's, its thumb's side at negative x, and a
+# left hand is their mirror: a joint's x is its measure's times -SG, and `pv` and `pd` take a measure and make
+# that joint of it. SG is the side of its own x the hand's thumb is on, and this hand is a left hand, SG 1.
+#
+# A VIEW turns the whole hand about its own y, the forearm's axis (T: 0 its back to us, 90 its thumb's edge, 180
+# its palm; a right hand's turn is positive, counter-clockwise seen from its fingertips, and a left hand's is the
+# mirror of that), then tips it about x so its fingers come toward us (P, a positive turn), then hangs it, a half
+# turn about z, since a hand at rest points down the frame; and projects it flat.
 # A vector of the hand's space is carried as what the view makes of it: a point in the picture and a depth. The
-# picture is four to a unit, the wrist at the member's own origin: EX, EY and EZ are the hand's three axes as the
-# view shows them there, DXY and DZ their depths. A limb is written in that space; a path through points is
-# written in a box of 240 with the wrist at its middle, O.
+# picture is flat art, y down and four to a unit, the wrist at the member's own origin: EX, EY and EZ are the
+# hand's three axes as the view shows them there, DXY and DZ their depths, larger nearer us. A limb is written in
+# that space; a path through points is written in a box of 240 with the wrist at its middle, O.
 #
 # THE SETTINGS: a hand's word is thirteen numbers, a row of WORDS.
 #   0 k1  the first finger's knuckle bend      1 p1  its finger bend (the tip joint follows at two thirds)
@@ -45,14 +52,15 @@ let T2 = h(9)
 let T = h(10) + $turn
 let P = h(11) + $tip
 let HOLD = h(12)
-let EX = [cos(T), sin(T) * sin(P)] * 4
+let SG = 1
+let EX = [0 - cos(T), 0 - SG * sin(T) * sin(P)] * 4
 let EY = [0, cos(P)] * 4
-let EZ = [sin(T), 0 - cos(T) * sin(P)] * 4
-let DXY = [0 - sin(T) * cos(P), sin(P)]
+let EZ = [SG * sin(T), 0 - cos(T) * sin(P)] * 4
+let DXY = [SG * sin(T) * cos(P), sin(P)]
 let DZ = cos(T) * cos(P)
 let O = [120, 120]
-fn pv(X, Y, Z) = EX * X + EY * Y + EZ * Z
-fn pd(X, Y, Z) = X * x(DXY) + Y * y(DXY) + Z * DZ
+fn pv(X, Y, Z) = EX * (0 - SG * X) + EY * Y + EZ * Z
+fn pd(X, Y, Z) = (0 - SG * X) * x(DXY) + Y * y(DXY) + Z * DZ
 
 # One finger's two numbers and its spread. A finger drags its neighbors: the first is pulled a tenth of the way
 # to the others, and the middle finger an eighth of the way to the first. CLO is how far the hand is closed, 0
@@ -82,7 +90,7 @@ fn pj(Us, Ws, j) = Us * x(j) + Ws * y(j)
 # light the hand stands under. as is the bone's direction in the picture, four times over, and ad its depth.
 # The light is the scene's, turned into the hand's own space by `lean`, the angle the use is tilted in the frame.
 # A tone is the skin's own shade, half a tone deep at its deepest.
-let L4 = polar(0.25 * len([x(light_from), y(light_from)]), angle([x(light_from), y(light_from)]) - $lean)
+let L4 = polar(0.25 * len([x(light_from), y(light_from)]), angle(project(light_from)) - $lean)
 let LZ = z(light_from)
 fn lit(as, ad) = LZ - ad * dot(as, L4) / max(0.25, sqrt(max(0, 1 - ad * ad)))
 fn tone(l) = shade('$skin', 0.5 * (1 - smooth(0.2, 0.5, l)))
@@ -110,7 +118,7 @@ fn pad2(c) = [max(0, 0 - c), max(0, c)]
 #   10  its three bones' pads, each a swell
 fn fin(f) = fin1(f, fa1n(f), fa2n(f), kx(f))
 fn fin1(f, a1, a2, X0) = fin2(f, a1, a2, X0, fspn(f, a1), pv(X0 * (1 - 0.05 * CLO), ky(f), kz(f, CLO)))
-fn fin2(f, a1, a2, X0, s, Ks) = fin3(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, EX * sin(s) + EY * cos(s), EZ * -1 - EX * (0.035 * X0), [x(DXY) * sin(s) + y(DXY) * cos(s), 0 - DZ - 0.035 * X0 * x(DXY)], EX * cos(s) - EY * sin(s), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
+fn fin2(f, a1, a2, X0, s, Ks) = fin3(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, pv(sin(s), cos(s), 0), pv(-0.035 * X0, 0, -1), [pd(sin(s), cos(s), 0), pd(-0.035 * X0, 0, -1)], pv(cos(s), 0 - sin(s), 0), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
 fn fin3(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)])
 fn fin4(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone(a1, Us, Ws, dv), ftone(a12, Us, Ws, dv), ftone(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce(a1), [pad(J0, J1, Ws * cos(a1) - Us * sin(a1), 0.5), pad(J1, J2, Ws * cos(a12) - Us * sin(a12), 0.4), pad(J2, J3, Ws * cos(a3) - Us * sin(a3), 0.9)]]
 fn ftone(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
@@ -134,7 +142,7 @@ fn nl1(C, hv, wv) = [O + C - hv - wv, O + C + hv * 0.5 - wv, O + C + hv * 1.25, 
 # under everything or over everything, by whether it is nearer than the first finger's root (TZ); the forearm
 # is over everything only when it comes toward us (AZ). Seen from the palm's side a thumb that is not over
 # everything is still over the palm, and under the fingers.
-let RS = if x(DXY) > 0 then 1 else 0
+let RS = if pd(1, 0, 0) > 0 then 1 else 0
 fn rank(f) = if RS == 1 then f else 3 - f
 let HS = if HOLD < 0.5 then 0 else if DZ >= 0 then 1 else -1
 fn fz(f, b, q) = if HS == 0 then rank(f) * 4 + q * 0.1 else if b == 0 then HS * 20 + rank(f) else rank(f) * 4 + q * 0.1 - HS * 20

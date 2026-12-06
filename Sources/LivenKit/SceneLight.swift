@@ -42,7 +42,7 @@ extension CGColor {
 public struct SceneLight: Equatable, Sendable {
     /// The scene's sky, as hex: what a far thing is pulled toward.
     public var sky: String
-    /// The direction toward the light, unit, in the frame's space: x right, y down, z toward the viewer.
+    /// The direction toward the light, unit, in depth: x right, y up, z toward the viewer.
     public var from: SIMD3<Double>
     /// How deep its shade is, 0 to 1; 1 is the palette's tones.
     public var amount: Double
@@ -78,8 +78,8 @@ public struct SceneLight: Equatable, Sendable {
         }
     }
 
-    /// The manner's upper left, unit: `[-0.3, -0.15, 0.8]` normalized.
-    public static let defaultFrom = unit(SIMD3(-0.3, -0.15, 0.8))
+    /// The manner's upper left, unit: `[-0.3, 0.15, 0.8]` normalized.
+    public static let defaultFrom = unit(SIMD3(-0.3, 0.15, 0.8))
     public static let defaultAmount = 1.0
     public static let defaultShine = 0.5
 

@@ -2914,11 +2914,12 @@ public final class Scene: Drawing {
     }
 
     /// The direction away from `a`'s light (or, on a panel, the manner's) across the frame, unit, in the frame's
-    /// space: `-unit([from.x, from.y])`. Nil where the light has no part across the frame.
+    /// space, where y runs down and the light's runs up: `unit([-from.x, from.y])`. Nil where the light has no part
+    /// across the frame.
     func frameAway(_ a: Actor) -> CGVector? {
         let from = a.light?.from ?? SceneLight.defaultFrom
         let l = (from.x * from.x + from.y * from.y).squareRoot()
-        return l > 1e-12 ? CGVector(dx: -from.x / l, dy: -from.y / l) : nil
+        return l > 1e-12 ? CGVector(dx: -from.x / l, dy: from.y / l) : nil
     }
 
     /// `frameAway` in the space `a` draws its outline in under `p`, taken back through the linear part of the

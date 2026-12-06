@@ -345,3 +345,11 @@ A hand is one limb, narrow on edge and wide flat, with a thumb and lines on it. 
 - A part in one tone has a template of its own beside the lit one; whether `lit = 0` on a shape undoes a template's `lit` was not tried.
 - A stretch of the route is two numbers and the sign of its length; a param of three numbers was not tried.
 - A go eases one param along one curve, which is all a route needs: the walk in is one go, and the turn and the walk away another.
+
+## Closed (2026-12-06)
+
+The spike's question was answered by round 2: a bare mannequin on a skeleton in depth, with flat Neomod flesh, reads as one solid body as it walks in, turns toward the viewer and turns around on a flat set, at 0.9 ms a frame to read and about 0.6 ms to draw. Round 3 asked another question, the individual on the same skeleton, and that goes on in a spike of its own once the engine's camera and skeleton land (`notes/liven-method.md`, "The next spike, proposed").
+
+Where the findings went: `notes/liven-method.md`, "The depth mannequin spike". The Faked list above is answered by `briefs/liven-engine-in-depth-brief.md` and the briefs it names, which put the camera, the skeleton and the set in the engine.
+
+The two members here keep their own space, with y down. Bingo's points in depth now have y up, and of the functions these members call only `rotx` gives a y-down caller another answer, so each hands it its pitch negated, and each turns the light's y over where it reads it. Every sheet of this spike compares equal with how it drew before.
