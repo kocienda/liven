@@ -90,6 +90,7 @@ size = 2600
 [[go]]
 use = "hand-2"
 to = "show"
+params = { right_turn = 0 }
 at = 0
 dur = 0.05
 

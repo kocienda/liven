@@ -1062,6 +1062,18 @@ The sheet is 4.7 s slower than the port. One figure is not: the rise is the shee
 4. The views past the edge and `point`'s cleanups: a round of their own in `hand-in-depth`, or left?
 5. Is the hand approved in the individual, so `hand-in-depth` can close?
 
+### The user's answers to the finished round (2026-12-06)
+
+The round as finished is committed as `ac6d49a45f`.
+
+1. **`show` turns an open hand to its palm.** Done the same day: `show` gives `right_turn = 180` beside its lean, so an open hand held out shows its palm, thumb up. `show` is written for `open`; the cells of `individual.liven` that show another word in it (`cupped`, `point`, `fist`, `thumb` and the six of the closing hand) give their go `right_turn = 0`, and `grip` keeps its 90, so each is drawn as it was. `hand-light.liven`'s level fist the same. Checked on the hands page, the body page and `pose-hands`; the twelve stills were not compared again.
+2. **The light's angle stays stated by each pose** until the arc lands, and is then read truly.
+3. **The sheet at 12.4 s is "ok for the moment".**
+4. **The views past the edge and `point`'s cleanups get a round of their own**, after the arc.
+5. **The hand is approved in the individual.** `hand-in-depth` stays open for the moment, at the user's word, since a closed spike draws no more rounds and where that round is drawn is not settled.
+
+Next: the user opens the arc on `briefs/liven-resting-sprite-load-brief.md`.
+
 ## Faked
 
 Each was done by hand in round 1.

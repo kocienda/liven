@@ -85,8 +85,8 @@
 # A hand hangs with its thumb IN and its back out. A POSE THAT RAISES A HAND TURNS IT OVER BY ITS PARAMS, where
 # the hand once was mirrored: `greet`, `present`, `think`, `stride` and `sit` give `right_turn = 180` (`present`
 # the left's too), which shows a palm; `hold` gives 90, which turns `grip` from its thumb's edge to its palm, so
-# a staff lies across the palm with the fingers round it; `show` and `point` give none, since an arm held out
-# level shows the hand as its word is seen. The turn is added to the word's view, so a pose reads best with the
+# a staff lies across the palm with the fingers round it; `show` gives 180, an open hand held out with its palm to
+# us; `point` gives none, since a pointing hand is seen as its word is. The turn is added to the word's view, so a pose reads best with the
 # word it is written for.
 #
 # WHAT A HAND HOLDS: `held-right` and `held-left` are slots. What a movie puts in one sorts between the palm and
@@ -1993,8 +1993,8 @@ hand-right = { tilt = 0 }
 skirt = { d = "M 55 41 L 145 41 C 151 62 162 92 170 113 C 148 122 52 122 30 113 C 38 92 49 62 55 41 Z" }
 coat-skirt = { d = "M 53 40 L 147 40 C 152 62 158 96 160 124 C 138 130 62 130 40 124 C 42 96 48 62 53 40 Z" }
 
-[pose.show]               # our right arm straight out level from a square body, the hand turned thumb up: how a
-hips = { tilt = 0 }        # model sheet shows a hand large
+[pose.show]               # our right arm straight out level from a square body, an open hand turned to its
+hips = { tilt = 0 }        # palm: a movie showing another word gives the go its own `right_turn`
 waist = { tilt = 0 }
 chest = { tilt = 0 }
 neck = { tilt = 0 }
@@ -2003,7 +2003,7 @@ arm-right = { tilt = -90 }
 forearm-right = { tilt = 0 }
 hand-right = { tilt = -8 }
 held-side-right = { scale = [-1, 1] }
-params = { right_lean = 98 }
+params = { right_turn = 180, right_lean = 98 }
 
 [pose.point]               # our right arm thrown out level, the body leaning after it, the other thumb in its pocket
 hips = { tilt = 2 }
