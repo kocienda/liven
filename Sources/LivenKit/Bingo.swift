@@ -692,11 +692,15 @@ public enum Bingo {
             var signature: String { "\(name)(\(params.joined(separator: ", ")))" }
         }
 
-        var lets: [String: Let] = [:] { didSet { letIndex = Program.index(lets) } }
-        var functions: [String: Function] = [:] { didSet { functionIndex = Program.index(functions) } }
+        var lets: [String: Let] = [:] { didSet { letIndex = Program.index(lets); reaches = nil } }
+        var functions: [String: Function] = [:] { didSet { functionIndex = Program.index(functions); reaches = nil } }
         /// `lets` and `functions` by symbol, made again whenever either is set, so the evaluator reads no text.
         private(set) var letIndex: [Symbol: Let] = [:]
         private(set) var functionIndex: [Symbol: Function] = [:]
+        /// What each `let` and `fn` reads in all, itself and through every definition it reaches (`DefinitionReads.swift`),
+        /// made once when the program is finished and read by every formula kept in it; nil until then, and again
+        /// once a definition is set, so a program read before it is finished is walked as it stands.
+        var reaches: Reaches? = nil
 
         static func index<T>(_ table: [String: T]) -> [Symbol: T] {
             var out: [Symbol: T] = Dictionary(minimumCapacity: table.count)
@@ -758,6 +762,7 @@ public enum Bingo {
                 }
             }
             try checkNothingReadsItself()
+            keepReaches()
         }
 
         /// Where a definition was written, as a failure names it: the `bingo` block, or a shared file.
@@ -783,6 +788,7 @@ public enum Bingo {
                 out.functions[name] = f
             }
             try out.checkNothingReadsItself()
+            if out.reaches == nil { out.keepReaches() }
             return out
         }
 
@@ -1104,16 +1110,17 @@ public enum Bingo {
             Kept.lastID += 1
             self.id = Kept.lastID
             Kept.ids.unlock()
-            self.readsTime = readsAny { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.timed) }
+            // Everything it reads, itself and through every `let` and `fn` it reaches, joined once from the
+            // program's table; each answer below is read off that one pair of sets.
+            let reach = scope.program.reach(of: expression)
+            self.readsTime = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.timed)
             var params = Set<String>()
-            _ = readsAny { names, _ in
-                for s in names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
-                return false
-            }
+            for s in reach.names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
             self.params = params
             self.still = !readsTime && params.isEmpty
-            self.readsPose = readsAny { names, _ in names.contains("pose") }
-            self.readsPlace = scope.program.lets["place"] == nil && readsAny { names, _ in names.contains("place") }
+            self.readsPose = reach.names.contains("pose")
+            self.readsPlace = scope.program.lets["place"] == nil && reach.names.contains("place")
+            self.callsMoment = reach.calls.contains("ago") || reach.calls.contains("at_time")
         }
 
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
@@ -1189,7 +1196,9 @@ public enum Bingo {
 
         /// Whether the formula works anything out as of another moment, `ago` or `at_time`, itself or through a `let`
         /// or `fn` it reads.
-        var readsMoment: Bool { !still && readsAny { _, calls in calls.contains("ago") || calls.contains("at_time") } }
+        var readsMoment: Bool { !still && callsMoment }
+        /// Whether it calls `ago` or `at_time`, itself or through a `let` or `fn` it reads.
+        private var callsMoment = false
 
         /// Whether the formula's value at a moment may hang on the simulation after it: it reads `hit`, when two
         /// things first touch in the whole scene, or works something out as of a moment that may be later than its
@@ -1229,8 +1238,41 @@ public enum Bingo {
         /// `let place` is that `let`, not the thing's place.
         private(set) var readsPlace = false
 
-        /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads.
-        private func readsAny(_ found: (Set<String>, Set<String>) -> Bool) -> Bool {
+        /// What a kept formula reads, as the formula answers it: whether it is still, reads time, `pose`, `place` or
+        /// another moment, and the params moving in time that it reads.
+        struct Answers: Equatable {
+            var still: Bool
+            var readsTime: Bool
+            var params: Set<String>
+            var readsPose: Bool
+            var readsPlace: Bool
+            var readsMoment: Bool
+        }
+
+        /// The answers this formula holds.
+        var answers: Answers {
+            Answers(still: still, readsTime: readsTime, params: params, readsPose: readsPose, readsPlace: readsPlace, readsMoment: readsMoment)
+        }
+
+        /// The answers worked out by walking the formula and every `let` and `fn` it reaches, one walk a question:
+        /// the reference the answers it holds are held equal to.
+        func walkedAnswers() -> Answers {
+            let time = walkedReads { names, calls in names.contains("t") || !calls.isDisjoint(with: Bingo.timed) }
+            var params = Set<String>()
+            _ = walkedReads { names, _ in
+                for s in names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
+                return false
+            }
+            let still = !time && params.isEmpty
+            return Answers(still: still, readsTime: time, params: params,
+                           readsPose: walkedReads { names, _ in names.contains("pose") },
+                           readsPlace: scope.program.lets["place"] == nil && walkedReads { names, _ in names.contains("place") },
+                           readsMoment: !still && walkedReads { _, calls in calls.contains("ago") || calls.contains("at_time") })
+        }
+
+        /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads: the walk of
+        /// the formula and every definition it reaches, each body's names and calls taken anew.
+        private func walkedReads(_ found: (Set<String>, Set<String>) -> Bool) -> Bool {
             var seen = Set<String>()
             func reads(_ e: Expression) -> Bool {
                 var names = Set<String>(), calls = Set<String>()

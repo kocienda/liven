@@ -127,7 +127,11 @@ extension Bingo {
                 let f = program.functions[name]!
                 out.functions[name] = Program.Function(name: f.name, params: f.params, body: filled(f.body), line: f.line, source: f.source)
             }
-            return failed ? nil : out
+            if failed { return nil }
+            // Filling changed only holed bodies, each bare hole not `live` made a number and each quoted one a
+            // literal, neither of which is a name: so what each definition reads is the template's, less those holes.
+            out.reaches = program.reaches?.removing(Set(numbers.keys.map { "$" + $0 }))
+            return out
         }
 
         /// Whether `e` holds a hole: a bare `$name`, or a quoted literal with a `$` in it.

@@ -1,0 +1,26 @@
+# Three uses of the knot: one whose `lift` moves in time, one given plain values, and one by `each`, so the block is
+# read with its holes filled and with them left to the frame. `KeptReadsTests` reads it.
+size = [400, 400]
+fps = 30
+end = 1
+
+[data]
+k = [1, 2, 3]
+
+[[shape]]
+cast-member = "knot"
+id = "moving"
+at = [100, 100]
+with = { spin = 1, lift = "= t * 2", word = "a" }
+
+[[shape]]
+cast-member = "knot"
+id = "plain"
+at = [200, 100]
+with = { spin = 2, lift = 3, word = "b" }
+
+[[shape]]
+cast-member = "knot"
+each = "k"
+at = ["= 100 * $item", 300]
+with = { spin = "= t * i", lift = "= t + i" }
