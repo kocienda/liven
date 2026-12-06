@@ -36,12 +36,12 @@ public final class PaintTiming {
 
     public init() {}
 
-    func record(_ picture: Picture) { pictures.append(picture) }
+    package func record(_ picture: Picture) { pictures.append(picture) }
 
     private static let slot = "liven.paint-timing"
 
     /// The recorder set for this thread, nil where none is.
-    static var current: PaintTiming? { Thread.current.threadDictionary[slot] as? PaintTiming }
+    package static var current: PaintTiming? { Thread.current.threadDictionary[slot] as? PaintTiming }
 
     /// `body` with `timing` recording the pictures the GPU painter makes on this thread.
     public static func during<T>(_ timing: PaintTiming, _ body: () throws -> T) rethrows -> T {
@@ -55,9 +55,9 @@ public final class PaintTiming {
     }
 
     /// Milliseconds since `start`, a `DispatchTime.now().uptimeNanoseconds`.
-    static func since(_ start: UInt64) -> Double { Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000 }
+    package static func since(_ start: UInt64) -> Double { Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000 }
 
-    static func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+    package static func now() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
 
     /// The line `liven timing` prints for a picture at `t`: `cold` for the first picture of a moment and `warm`
     /// for one after it.

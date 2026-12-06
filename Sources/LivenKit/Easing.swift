@@ -19,9 +19,3 @@ public func rgb(_ hex: String, _ alpha: CGFloat = 1) -> CGColor {
     let own = digits.count == 8 ? CGFloat(UInt32(digits.suffix(2), radix: 16) ?? 255) / 255 : 1
     return CGColor(srgbRed: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: alpha * own)
 }
-
-/// What went wrong, in words the person who wrote the scene can act on.
-public struct LivenError: Error, CustomStringConvertible {
-    public let description: String
-    public init(_ description: String) { self.description = description }
-}

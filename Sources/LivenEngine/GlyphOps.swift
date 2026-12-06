@@ -1,9 +1,23 @@
 import AppKit
 import CoreText
 
+/// One glyph of a set line: the run's font, the glyph, and where it stands, a transform from the glyph's own
+/// space, y up about its origin on the baseline, into the line's, which is top-down.
+package struct PlacedGlyph {
+    package let font: CTFont
+    package let glyph: CGGlyph
+    package let place: CGAffineTransform
+
+    package init(font: CTFont, glyph: CGGlyph, place: CGAffineTransform) {
+        self.font = font
+        self.glyph = glyph
+        self.place = place
+    }
+}
+
 /// The outlines of `glyphs` as one path, each where its place puts it; a glyph with no contours, a space or a
 /// color glyph, adds nothing.
-func glyphOutline(_ glyphs: [PlacedGlyph]) -> CGPath {
+package func glyphOutline(_ glyphs: [PlacedGlyph]) -> CGPath {
     let whole = CGMutablePath()
     for g in glyphs {
         var place = g.place
@@ -14,7 +28,7 @@ func glyphOutline(_ glyphs: [PlacedGlyph]) -> CGPath {
 
 /// A picture for each of `glyphs` that Core Text draws in color and that has no outline, an emoji, where its
 /// place puts it: what a line of type shows of it and its outlines do not.
-func colorGlyphOps(_ glyphs: [PlacedGlyph]) -> [PaintOp] {
+package func colorGlyphOps(_ glyphs: [PlacedGlyph]) -> [PaintOp] {
     glyphs.compactMap { g in
         guard ColorGlyphs.isColor(g.font) else { return nil }
         if let path = CTFontCreatePathForGlyph(g.font, g.glyph, nil), !path.isEmpty { return nil }
@@ -27,12 +41,12 @@ func colorGlyphOps(_ glyphs: [PlacedGlyph]) -> [PaintOp] {
 
 /// The glyphs Core Text draws in color, each drawn once as a picture: by its font, the glyph and the font's size
 /// rounded up to a power of two. This is the one place Core Graphics rasterizes under the GPU painter.
-enum ColorGlyphs {
-    struct Picture {
-        let image: CGImage
+package enum ColorGlyphs {
+    package struct Picture {
+        package let image: CGImage
         /// What the picture holds of the glyph's own space, y up about its origin on the baseline, for a font
         /// of size 1.
-        let box: CGRect
+        package let box: CGRect
     }
 
     private struct Key: Hashable {
@@ -46,13 +60,13 @@ enum ColorGlyphs {
     private static var kept: [Key: Picture?] = [:]
 
     /// The largest size a glyph is drawn at; a larger one is this picture enlarged.
-    static let most = 1024
+    package static let most = 1024
 
-    static func isColor(_ font: CTFont) -> Bool {
+    package static func isColor(_ font: CTFont) -> Bool {
         CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs)
     }
 
-    static func picture(_ font: CTFont, _ glyph: CGGlyph) -> Picture? {
+    package static func picture(_ font: CTFont, _ glyph: CGGlyph) -> Picture? {
         let size = Double(CTFontGetSize(font))
         guard size > 0, size.isFinite else { return nil }
         var bucket = 16

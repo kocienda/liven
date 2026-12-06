@@ -1,8 +1,8 @@
 /// The GPU painter's shaders, in the Metal Shading Language, kept as text because `swift build` compiles no
 /// `.metal` file; `MetalPainter` compiles it once a process. `PaintVertex` and `PaintSlot` are the Swift faces of
 /// `Vertex` and `Slot`, and the two must be laid out alike.
-enum Shaders {
-    static let source = """
+package enum Shaders {
+    package static let source = """
     #include <metal_stdlib>
     using namespace metal;
 
@@ -212,52 +212,52 @@ enum Shaders {
 }
 
 /// A vertex as the shaders read it: 12 bytes.
-struct PaintVertex {
-    var x: Float, y: Float
-    var slot: UInt32
+package struct PaintVertex {
+    package var x: Float, y: Float
+    package var slot: UInt32
 }
 
 /// A row of a frame's slot table as the shaders read it: 112 bytes.
-struct PaintSlot {
-    var m0 = SIMD2<Float>(1, 0), m1 = SIMD2<Float>(0, 1), m2 = SIMD2<Float>(0, 0)
-    var offset = SIMD2<Float>(0, 0)
-    var color = SIMD4<Float>(1, 1, 1, 1)
-    var g0 = SIMD2<Float>(0, 0), g1 = SIMD2<Float>(1, 1)
-    var kind: UInt32 = 0
-    var ramp: UInt32 = 0
-    var flags: UInt32 = 0
-    var pad: UInt32 = 0
-    var clip = SIMD4<Float>(0, 0, 0, 0)
-    var clipAt = SIMD2<Float>(0, 0)
-    var spare = SIMD2<Float>(0, 0)
+package struct PaintSlot {
+    package var m0 = SIMD2<Float>(1, 0), m1 = SIMD2<Float>(0, 1), m2 = SIMD2<Float>(0, 0)
+    package var offset = SIMD2<Float>(0, 0)
+    package var color = SIMD4<Float>(1, 1, 1, 1)
+    package var g0 = SIMD2<Float>(0, 0), g1 = SIMD2<Float>(1, 1)
+    package var kind: UInt32 = 0
+    package var ramp: UInt32 = 0
+    package var flags: UInt32 = 0
+    package var pad: UInt32 = 0
+    package var clip = SIMD4<Float>(0, 0, 0, 0)
+    package var clipAt = SIMD2<Float>(0, 0)
+    package var spare = SIMD2<Float>(0, 0)
 
-    static let flat: UInt32 = 0
-    static let linear: UInt32 = 1
-    static let radial: UInt32 = 2
-    static let image: UInt32 = 3
-    static let tinted: UInt32 = 4
-    static let layer: UInt32 = 5
-    static let shadow: UInt32 = 6
+    package static let flat: UInt32 = 0
+    package static let linear: UInt32 = 1
+    package static let radial: UInt32 = 2
+    package static let image: UInt32 = 3
+    package static let tinted: UInt32 = 4
+    package static let layer: UInt32 = 5
+    package static let shadow: UInt32 = 6
 
-    static let hidden: UInt32 = 1
-    static let clipped: UInt32 = 2
-    static let blurred: UInt32 = 4
+    package static let hidden: UInt32 = 1
+    package static let clipped: UInt32 = 2
+    package static let blurred: UInt32 = 4
 }
 
 /// What the shaders are told of the target they paint into.
-struct PaintFrame {
-    var size: SIMD2<Float>
-    var by: UInt32
-    var pad: UInt32 = 0
+package struct PaintFrame {
+    package var size: SIMD2<Float>
+    package var by: UInt32
+    package var pad: UInt32 = 0
 }
 
 /// What the blur's shaders are told of one cell and one direction: 48 bytes.
-struct PaintBlur {
-    var rect: SIMD4<Float>
-    var size: SIMD2<Float>
-    var step: SIMD2<Float>
-    var sigma: Float
-    var radius: UInt32
-    var channel: UInt32
-    var by: UInt32
+package struct PaintBlur {
+    package var rect: SIMD4<Float>
+    package var size: SIMD2<Float>
+    package var step: SIMD2<Float>
+    package var sigma: Float
+    package var radius: UInt32
+    package var channel: UInt32
+    package var by: UInt32
 }

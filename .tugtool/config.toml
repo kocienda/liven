@@ -11,6 +11,10 @@ match = "just test"
 unit = "suite"
 
 [[tugtool.report.runner]]
+match = "just test-engine"
+unit = "suite"
+
+[[tugtool.report.runner]]
 match = "just test-kit"
 unit = "suite"
 

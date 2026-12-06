@@ -1,4 +1,5 @@
 import AppKit
+import LivenEngine
 
 /// A window silhouette: a flat round rect with a title bar and its three dots, all a window needs to be a window.
 /// The `pile` choreography draws its windows with `Window.ops`; a scene can use one as a plain shape.

@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 @testable import LivenKit
+import LivenEngine
 import XCTest
 
 /// What the outlined kinds say they paint: the marks their `draw` makes, as data.

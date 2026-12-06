@@ -103,12 +103,17 @@ _quit APP NAME:
     done
     exit 0
 
-# Every test target, UnderlingTests, LivenKitTests and LivenAppTests, on several cores at once: about a minute.
+# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests and LivenAppTests, on several cores at once: about a minute.
 [group('test')]
 test:
     @just _check-tests test
 
-# The engine and TOML reader's tests.
+# The painter's and the math's tests.
+[group('test')]
+test-engine:
+    @just _check-tests test-engine --filter '^LivenEngineTests\.'
+
+# The movie language and TOML reader's tests.
 [group('test')]
 test-kit:
     @just _check-tests test-kit --filter '^LivenKitTests\.'

@@ -94,6 +94,7 @@ just app                         # builds and opens it, running or not
 | Path | What it is |
 |---|---|
 | `Sources/LivenKit/` | The engine. Each shape is one type under `Shapes/`. |
+| `Sources/LivenEngine/` | The painter, in Metal, and the vector math, below `LivenKit`. |
 | `Sources/liven/` | The command. |
 | `Sources/LivenApp/`, `Sources/LivenAppCore/` | The app, and the logic it has that needs no window. |
 | `Sources/Underling/` | A foundational framework for AppKit apps (transcript, markdown, prompt entry). It knows nothing of Liven. |
@@ -106,7 +107,7 @@ just app                         # builds and opens it, running or not
 ## Testing
 
 ```bash
-just test                        # ./check-tests, every test on several cores; test-kit, test-app, test-underling for one target
+just test                        # ./check-tests, every test on several cores; test-engine, test-kit, test-app, test-underling for one target
 just ci                          # the tests, then the looks
 ```
 

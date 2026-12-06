@@ -3,6 +3,7 @@ import CoreVideo
 import Foundation
 import IOSurface
 @testable import LivenKit
+import LivenEngine
 import Metal
 import XCTest
 

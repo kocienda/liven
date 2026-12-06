@@ -11,23 +11,23 @@ import Metal
 /// has sixteen levels of coverage. Its targets are `.rgba8Unorm` and its colors are written sRGB-encoded and
 /// premultiplied, blended source over on those values, which is how Core Graphics blends in the canvas the
 /// reference is painted in.
-final class MetalPainter {
+package final class MetalPainter {
     /// Pixels a side painted for each pixel of the picture.
-    static let supersample = 2
+    package static let supersample = 2
     /// The samples a pixel of the supersampled target is asked for.
-    static let multisample = 4
+    package static let multisample = 4
 
     private static let made = Result { try MetalPainter() }
 
     /// The one painter of the process. Throws where the Mac has no Metal device: the GPU painter never paints with
     /// Core Graphics in its place.
-    static var shared: MetalPainter {
+    package static var shared: MetalPainter {
         get throws { try made.get() }
     }
 
     /// The picture of the plan `plan` builds, painted on the GPU: what a drawing gives for an image. The plan's
     /// time and the paint's are written into the thread's `PaintTiming` where there is one.
-    static func picture(store: PaintStore, _ plan: () throws -> FramePlan) throws -> CGImage {
+    package static func picture(store: PaintStore, _ plan: () throws -> FramePlan) throws -> CGImage {
         let painter = try shared
         var record = PaintTiming.Picture()
         let start = PaintTiming.now()
@@ -45,7 +45,7 @@ final class MetalPainter {
     /// The same picture painted onto a surface the window server reads as it is, with no copy of its pixels
     /// through the CPU: BGRA, 8 bits, premultiplied, sRGB-encoded, the top row first, with the sRGB color space
     /// attached.
-    static func surface(store: PaintStore, _ plan: () throws -> FramePlan) throws -> IOSurface {
+    package static func surface(store: PaintStore, _ plan: () throws -> FramePlan) throws -> IOSurface {
         let painter = try shared
         var record = PaintTiming.Picture()
         let start = PaintTiming.now()
@@ -66,7 +66,7 @@ final class MetalPainter {
         return surface
     }
 
-    let device: MTLDevice
+    package let device: MTLDevice
     private let queue: MTLCommandQueue
     private let main: MTLRenderPipelineState
     /// The main pass's pipeline with nothing written to the color: a mask counted into the stencil.
@@ -240,12 +240,12 @@ final class MetalPainter {
     private static let side = 16384
 
     /// The texels a side of a page layers are flattened in.
-    static let layerPage = 4096
+    package static let layerPage = 4096
 
     /// A soft shadow is its layer's coverage under a Gaussian whose deviation is this share of the shadow's
     /// blur, in the picture's pixels. Core Graphics does not say what its blur is; half is what its shadows
     /// measure as (`GPUPainterTests.testASoftShadowSpreadsAsCoreGraphicsSpreadsOne`).
-    static let shadowSigma = 0.5
+    package static let shadowSigma = 0.5
 
     /// A target or a texture of one pass.
     private func texture(_ format: MTLPixelFormat, _ w: Int, _ h: Int, samples: Int = 1, usage: MTLTextureUsage, storage: MTLStorageMode = .private) throws -> MTLTexture {
@@ -372,12 +372,12 @@ final class MetalPainter {
     }
 
     /// The texels a gradient's ramp is held in.
-    static let rampWidth = 256
+    package static let rampWidth = 256
 
     /// A gradient's colors from its start to its end as one row of `rampWidth` texels, sRGB-encoded and
     /// premultiplied, each the color at its center. Core Graphics fills the row, so the colors between two stops
     /// are its own.
-    static func ramp(of gradient: CGGradient) throws -> [UInt8] {
+    package static func ramp(of gradient: CGGradient) throws -> [UInt8] {
         let n = rampWidth
         var row = [UInt8](repeating: 0, count: n * 4)
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -393,8 +393,8 @@ final class MetalPainter {
     // MARK: A picture
 
     /// One call of the main pass: a run of vertices under one texture, one scissor and one count of masks.
-    struct Draw {
-        enum Mode {
+    package struct Draw {
+        package enum Mode {
             /// A mark, where the stencil's count is `stencil`.
             case paint
             /// A mask: one more where the count is `stencil`.
@@ -403,25 +403,25 @@ final class MetalPainter {
             case pop
         }
 
-        var texture: MTLTexture
-        var first: Int
-        var count: Int
+        package var texture: MTLTexture
+        package var first: Int
+        package var count: Int
         /// In the picture's pixels; nil for the whole picture.
-        var scissor: CGRect?
-        var mode = Mode.paint
-        var stencil: UInt32 = 0
+        package var scissor: CGRect?
+        package var mode = Mode.paint
+        package var stencil: UInt32 = 0
         /// The page of the clip texture its slots read; nil where none of them is inside a mask.
-        var page: Int?
+        package var page: Int?
         /// The layer page its slots read in the picture's place; nil where they read `texture`.
-        var layer: Int?
+        package var layer: Int?
         /// Whether it is that page's blurred coverage they read.
-        var blurred = false
+        package var blurred = false
         /// Whether its vertices are the store's arena's and its slots the store's table's, not the picture's own.
-        var kept = false
+        package var kept = false
     }
 
     /// A color as a slot holds it: sRGB-encoded, premultiplied by its own alpha times `opacity`.
-    static func flat(_ color: CGColor, opacity: Double) -> SIMD4<Float> {
+    package static func flat(_ color: CGColor, opacity: Double) -> SIMD4<Float> {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         let c = color.colorSpace?.name == CGColorSpace.sRGB ? color : color.converted(to: space, intent: .defaultIntent, options: nil) ?? color
         guard let k = c.components, k.count >= 2 else { return SIMD4(0, 0, 0, 0) }
@@ -431,7 +431,7 @@ final class MetalPainter {
     }
 
     /// The plan's picture. `store` is the drawing's; nothing of a picture is kept in it yet.
-    func paint(_ plan: FramePlan, store: PaintStore, timing: inout PaintTiming.Picture) throws -> CGImage {
+    package func paint(_ plan: FramePlan, store: PaintStore, timing: inout PaintTiming.Picture) throws -> CGImage {
         guard let image = try paint(plan, store: store, timing: &timing, onto: nil) else { throw LivenError("could not make a \(plan.pixels.width) × \(plan.pixels.height) picture") }
         return image
     }
@@ -500,7 +500,7 @@ final class MetalPainter {
             return row
         }
         // A pixel of the picture is `by` pixels a side of what is painted, which is what an outline is flattened for.
-        let deviceScale = Paint.stretch(plan.toPixels) * Double(by)
+        let deviceScale = Tessellator.stretch(plan.toPixels) * Double(by)
         // The masks a run of items is drawn inside are painted before the main pass, into a cell of a clip
         // texture's page: each mask counted in the page's stencil, then the cell filled where the count is all
         // of them, so the cell holds how much of each pixel is inside every mask. A mark of the run multiplies
@@ -819,7 +819,7 @@ final class MetalPainter {
                 case let .stroke(path, style, _, _, lineSpace):
                     // Half the line's width, and as far as a miter or a square cap carries it past that.
                     let far = style.join == .miter ? max(style.miterLimit, 1.5) : 1.5
-                    let grow = style.width / 2 * far * (lineSpace.map(Paint.stretch) ?? 1)
+                    let grow = style.width / 2 * far * (lineSpace.map(Tessellator.stretch) ?? 1)
                     reach = path.boundingBoxOfPath
                     if !reach.isNull, !reach.isInfinite { reach = reach.insetBy(dx: -grow, dy: -grow) }
                 case let .image(_, rect, _, _):

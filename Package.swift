@@ -2,9 +2,11 @@
 // Liven: motion graphics and stills drawn frame by frame from a scene file and a style file.
 //   Underling    a foundational framework for making apps: AI interactions, UI components and more, in AppKit; it
 //                imports nothing of Liven's
-//   LivenKit     the engine: scenes, shapes, acts, styles, PNG frames and ProRes 4444 movies with alpha (Apple's
-//                frameworks alone, painting with Core Graphics or, behind `Painter`, with Metal; nothing fetched
-//                to build)
+//   LivenEngine  the engine below the movie language: the painter, written in Metal and Liven's only one, and the
+//                vector math on simd (Apple's frameworks alone; it imports nothing of LivenKit or Underling, and
+//                nothing is fetched to build)
+//   LivenKit     the movie language on top of it: scenes, shapes, acts, styles, PNG frames and movies with alpha;
+//                it hands the engine each picture to paint and re-exports the engine's public types by name
 //   liven        the command on top of it: render, still, check, shapes, transcribe and words, which make and read a
 //                scene's narration through Underling, and take, which copies a member of the library's cast beside a
 //                scene through LivenAppCore's copies
@@ -25,13 +27,15 @@ let package = Package(
     ],
     targets: [
         .target(name: "Underling"),
+        .target(name: "LivenEngine"),
         // IBM Plex, the content face built in: its static OTFs and IBM's license, copied as they are published; and
         // the carried styles, each a folder of its looks, its manner, its starter and its cast, as files.
-        .target(name: "LivenKit", resources: [.copy("Fonts/IBMPlex"), .copy("Styles")]),
+        .target(name: "LivenKit", dependencies: ["LivenEngine"], resources: [.copy("Fonts/IBMPlex"), .copy("Styles")]),
         .executableTarget(name: "liven", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
         .target(name: "LivenAppCore", dependencies: ["Underling", "LivenKit"]),
         .executableTarget(name: "LivenApp", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
         .testTarget(name: "UnderlingTests", dependencies: ["Underling"], exclude: ["Fixtures"]),
+        .testTarget(name: "LivenEngineTests", dependencies: ["LivenEngine"]),
         .testTarget(name: "LivenKitTests", dependencies: ["LivenKit"], exclude: ["Fixtures"]),
         .testTarget(name: "LivenAppTests", dependencies: ["Underling", "LivenAppCore", "LivenKit"], exclude: ["Fixtures"]),
     ]

@@ -1,5 +1,6 @@
 import AppKit
 import IOSurface
+import LivenEngine
 
 /// A scene's pictures as plans: the walk that says what each frame paints and in what order, which the GPU painter
 /// paints.

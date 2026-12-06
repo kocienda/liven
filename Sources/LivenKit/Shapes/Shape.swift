@@ -1,4 +1,5 @@
 import AppKit
+import LivenEngine
 
 /// What a shape is asked to draw at one moment. The space is already moved to the shape's center and turned to its
 /// tilt, so a shape draws itself about the origin, `w` wide and `h` tall.
@@ -222,14 +223,6 @@ func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Doubl
         guard let path = CTFontCreatePathForGlyph(g.font, g.glyph, &place), !path.isEmpty else { return nil }
         return path
     }
-}
-
-/// One glyph of a line set as `wordOutlines` sets it: the run's font, the glyph, and where it stands, a transform
-/// from the glyph's own space, y up about its origin on the baseline, into the line's, which is top-down.
-struct PlacedGlyph {
-    let font: CTFont
-    let glyph: CGGlyph
-    let place: CGAffineTransform
 }
 
 /// Every glyph of the line in reading order, with its place; `wordOutlines` keeps those with an outline.

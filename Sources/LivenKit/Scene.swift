@@ -1,4 +1,5 @@
 import AppKit
+import LivenEngine
 
 /// A graphic as a scene file declares it: shapes from the vocabulary, each with a resting pose and up to four
 /// acts in order.

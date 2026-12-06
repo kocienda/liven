@@ -43,6 +43,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "LivenEngineTests"
+               BuildableName = "LivenEngineTests"
+               BlueprintName = "LivenEngineTests"
+               ReferencedContainer = "container:">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "LivenKitTests"
                BuildableName = "LivenKitTests"
                BlueprintName = "LivenKitTests"

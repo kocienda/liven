@@ -1,4 +1,5 @@
 import AppKit
+import LivenEngine
 
 /// A capsule with a glyph at its left end and a word: the session's ring-and-dot, the commit's node on its line.
 struct Pill: Shape {

@@ -13,13 +13,13 @@ import Metal
 ///
 /// What is kept is kept for one size of picture (`Config`), since an outline is cut into triangles for the pixels
 /// it is drawn at. The store holds the last `setsMost` sizes asked.
-final class PaintStore {
+package final class PaintStore {
     /// The picture a set is kept for: its pixels and the scale from the frame's space to them.
-    struct Config: Hashable {
-        var width: Int, height: Int
-        var a: Double, d: Double
+    package struct Config: Hashable {
+        package var width: Int, height: Int
+        package var a: Double, d: Double
 
-        init(_ plan: FramePlan) {
+        package init(_ plan: FramePlan) {
             width = plan.pixels.width
             height = plan.pixels.height
             a = Double(plan.toPixels.a)
@@ -28,54 +28,54 @@ final class PaintStore {
     }
 
     /// A kept item's marks in the arena.
-    struct Marks {
+    package struct Marks {
         /// Its calls, in order, over the arena's vertices, with no scissor and no page of masks: a frame's own.
-        var draws: [MetalPainter.Draw]
+        package var draws: [MetalPainter.Draw]
         /// Its rows of the set's slot table.
-        var slots: Range<Int>
+        package var slots: Range<Int>
         /// Each row that is a mark's shadow, with how solid its mark is: its color is the frame's shadow's
         /// times that.
-        var casts: [(slot: Int, alpha: Float)]
+        package var casts: [(slot: Int, alpha: Float)]
         /// The shadow's color the rows were written with.
-        var shadow: SIMD4<Float>
-        var triangles: Int
+        package var shadow: SIMD4<Float>
+        package var triangles: Int
     }
 
     /// What is kept of one item.
-    struct Kept {
-        var keep: FramePlan.Keep
+    package struct Kept {
+        package var keep: FramePlan.Keep
         /// Whether it was made casting a shadow. One made without is not the item where the ground has come up
         /// under it since, and the other way round.
-        var cast: Bool
+        package var cast: Bool
         /// Whether it hides everything painted before it (`FramePlan.covers`).
-        var covers: Bool
-        var clips: [FramePlan.Mask]
+        package var covers: Bool
+        package var clips: [FramePlan.Mask]
         /// Its marks in the arena; nil for an item that is painted again in each picture from `item`: one
         /// flattened in a layer, or painted in a gradient, whose ramp is a picture's own.
-        var marks: Marks?
+        package var marks: Marks?
         /// The item as planned, for one with no marks in the arena.
-        var item: FramePlan.Item?
+        package var item: FramePlan.Item?
     }
 
     /// The masks a run of items is drawn inside: their shapes and, for a traced line, its width.
-    struct ClipKey: Hashable {
-        var shapes: [Int]
-        var widths: [Double?]
+    package struct ClipKey: Hashable {
+        package var shapes: [Int]
+        package var widths: [Double?]
     }
 
     /// A kept cell of masks' coverage: where in which page it lies, and the rect of the picture it holds, all in
     /// the picture's pixels.
-    struct ClipCell {
-        var texture: MTLTexture
-        var x: Int, y: Int
-        var rect: CGRect
+    package struct ClipCell {
+        package var texture: MTLTexture
+        package var x: Int, y: Int
+        package var rect: CGRect
         /// Which filling of the set's pages it was given room in.
-        var filling = 0
+        package var filling = 0
     }
 
     /// Everything kept for one size of picture. Written only under the store's lock.
-    final class Set {
-        let config: Config
+    package final class Set {
+        package let config: Config
         fileprivate(set) var arena: MTLBuffer?
         /// How many vertices the arena holds.
         fileprivate(set) var count = 0
@@ -100,59 +100,44 @@ final class PaintStore {
 
     /// A set as it stood at one moment: what a plan was told is kept, which the painter then reads, so the two
     /// agree whatever other pictures add or drop meanwhile.
-    struct View {
-        let set: Set
-        let shapes: [Kept?]
-        let edges: [Kept?]
-        let covers: [Int]
+    package struct View {
+        package let set: Set
+        package let shapes: [Kept?]
+        package let edges: [Kept?]
+        package let covers: [Int]
 
-        func kept(_ keep: FramePlan.Keep) -> Kept? {
+        package func kept(_ keep: FramePlan.Keep) -> Kept? {
             let all = keep.edge ? edges : shapes
             return keep.shape < all.count ? all[keep.shape] : nil
         }
     }
 
-    /// What a scene's plans read of every shape, worked out once: none of it changes after the movie is read.
-    struct Facts {
-        /// Hidden, itself or by a group above it.
-        var hidden: [Bool]
-        /// Nothing but the shape itself is planned at its place: no echo, no light edge, no cell's light.
-        var plain: [Bool]
-        /// The moment past which the shape's item may be kept (`FramePlan.Keep.from`); `+∞` for never.
-        var from: [Double]
-        /// The outermost group the shape is in, -1 for a shape in none; and each such group once.
-        var top: [Int]
-        var tops: [Int]
-        /// The shapes and the groups the file writes at each address: every copy of one written once.
-        var shapesAt: [SceneFile.Address: [Int]] = [:]
-        var groupsAt: [SceneFile.Address: [Int]] = [:]
-        /// The group each shape and each group is in, -1 for none.
-        var shapeParent: [Int] = []
-        var groupParent: [Int] = []
-    }
-
     /// The most sizes of picture kept for at once; past it the one asked longest ago goes.
-    static let setsMost = 2
+    package static let setsMost = 2
     /// The most bytes of vertices a set keeps; past it the set is dropped whole and kept again from nothing.
-    static let arenaMost = 2 << 30
+    package static let arenaMost = 2 << 30
 
     private let lock = NSLock()
     private var sets: [Set] = []
     private var uses: UInt64 = 0
-    private var facts: Facts?
+    /// What whoever plans this drawing's pictures keeps here, worked out once: the store holds it and reads none
+    /// of it.
+    private var facts: Any?
 
-    /// The facts, from `make` the first time.
-    func facts(_ make: () -> Facts) -> Facts {
+    package init() {}
+
+    /// The planner's facts, from `make` the first time. A drawing's planner asks for one type throughout.
+    package func facts<Facts>(_ make: () -> Facts) -> Facts {
         lock.lock()
         defer { lock.unlock() }
-        if let facts { return facts }
+        if let facts = facts as? Facts { return facts }
         let made = make()
         facts = made
         return made
     }
 
     /// What is kept for pictures of `config`, of a drawing of `things` shapes, as it stands now.
-    func view(_ config: Config, things: Int) -> View {
+    package func view(_ config: Config, things: Int) -> View {
         lock.lock()
         defer { lock.unlock() }
         uses += 1
@@ -170,7 +155,7 @@ final class PaintStore {
     }
 
     /// Drops everything kept: the next picture is made from nothing.
-    func empty() {
+    package func empty() {
         lock.lock()
         sets = []
         facts = nil
@@ -181,7 +166,7 @@ final class PaintStore {
     /// counted from 0: what is now kept of it, with its calls and rows where they lie in the set. Where another
     /// picture kept the item first, that one's is the answer and nothing is written. Nil where the set is full:
     /// it is dropped from the store, and the item is painted as one not kept.
-    func keep(_ kept: Kept, vertices: [PaintVertex], slots: [PaintSlot], in set: Set, device: MTLDevice) throws -> Kept? {
+    package func keep(_ kept: Kept, vertices: [PaintVertex], slots: [PaintSlot], in set: Set, device: MTLDevice) throws -> Kept? {
         lock.lock()
         defer { lock.unlock() }
         let n = kept.keep.shape
@@ -228,10 +213,10 @@ final class PaintStore {
 
     /// The most bytes of masks' pages a set keeps; past it they are dropped whole and kept again from nothing,
     /// so what is kept is what the pictures now painted read.
-    static let clipsMost = 1 << 30
+    package static let clipsMost = 1 << 30
 
     /// The kept cell of the masks `key` names, where a picture that painted one has since been committed.
-    func clipCell(_ key: ClipKey, in set: Set) -> ClipCell? {
+    package func clipCell(_ key: ClipKey, in set: Set) -> ClipCell? {
         lock.lock()
         defer { lock.unlock() }
         return set.clipCells[key]
@@ -240,7 +225,7 @@ final class PaintStore {
     /// Room for a cell `w` by `h` in a page of `set`, `pageWidth` by `pageHeight`, all in the picture's pixels,
     /// each `by` texels a side: the picture that takes it copies the cell's coverage there and then says so
     /// with `publish`. Nil for a cell larger than a page.
-    func reserveClip(width w: Int, height h: Int, pageWidth: Int, pageHeight: Int, by: Int, in set: Set, device: MTLDevice) -> ClipCell? {
+    package func reserveClip(width w: Int, height h: Int, pageWidth: Int, pageHeight: Int, by: Int, in set: Set, device: MTLDevice) -> ClipCell? {
         lock.lock()
         defer { lock.unlock() }
         guard w <= pageWidth, h <= pageHeight else { return nil }
@@ -273,7 +258,7 @@ final class PaintStore {
     }
 
     /// Says the cells are painted: a picture committed after this one reads them where they lie.
-    func publish(_ cells: [(key: ClipKey, cell: ClipCell)], in set: Set) {
+    package func publish(_ cells: [(key: ClipKey, cell: ClipCell)], in set: Set) {
         if cells.isEmpty { return }
         lock.lock()
         defer { lock.unlock() }
@@ -281,7 +266,7 @@ final class PaintStore {
     }
 
     /// The arena and the slot table of `set` as they stand: every item kept before now lies in both.
-    func frame(of set: Set) -> (arena: MTLBuffer?, slots: [PaintSlot]) {
+    package func frame(of set: Set) -> (arena: MTLBuffer?, slots: [PaintSlot]) {
         lock.lock()
         defer { lock.unlock() }
         return (set.arena, set.slots)

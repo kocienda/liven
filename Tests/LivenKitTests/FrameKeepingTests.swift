@@ -232,7 +232,7 @@ final class FrameKeepingTests: XCTestCase {
         XCTAssertEqual(at8.1, s.ownTime(s.actor(x), 8 / fps) - (5 / fps - 0.5))
         let away = try XCTUnwrap(s.sweptPose(row(3), y, at: 3 / fps))
         XCTAssertNil(away)
-        XCTAssertNil(s.sweptPose(row(3), .shape(9), at: 3 / fps))
+        XCTAssertNil(s.sweptPose(row(3), .shape(9), at: 3 / fps) as Any?)
     }
 
     /// Six discs whose `frame.tilt` reads a resting rect's: each rests where what it reads does, so the load's sweep

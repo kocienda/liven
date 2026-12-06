@@ -5,29 +5,36 @@ import Foundation
 /// its crossings and its fill rule resolved by Core Graphics' own geometry (`CGPath.normalized(using:)`, which
 /// rasterizes nothing), and the result cut into trapezoids by horizontal slabs, so no polygon is ever triangulated
 /// directly and the triangles of one result never overlap: a fill at any opacity is drawn once.
-enum Tessellator {
-    typealias Point = SIMD2<Float>
+package enum Tessellator {
+    package typealias Point = SIMD2<Float>
+
+    /// The most a transform lengthens anything: the larger of its two singular values.
+    package static func stretch(_ m: CGAffineTransform) -> Double {
+        let a = Double(m.a), b = Double(m.b), c = Double(m.c), d = Double(m.d)
+        let s = a * a + b * b + c * c + d * d, det = a * d - b * c
+        return ((s + (max(0, s * s - 4 * det * det)).squareRoot()) / 2).squareRoot()
+    }
 
     private static let lock = NSLock()
     private static var odd = 0
 
     /// How many slabs, since the process began or the count was last set, held an odd number of edges, which
     /// leaves one unpaired: 0 wherever the normalized outline is sound.
-    static var oddSlabs: Int {
+    package static var oddSlabs: Int {
         get { lock.lock(); defer { lock.unlock() }; return odd }
         set { lock.lock(); odd = newValue; lock.unlock() }
     }
 
     /// The most pieces one curve is cut into.
-    static let piecesCap = 1024
+    package static let piecesCap = 1024
 
     // MARK: The tolerance
 
     /// How far a flattened curve may stand from the curve, in the path's own space, for a path drawn through `m`
     /// at `deviceScale` samples a unit: a tenth of a sample, in buckets of a power of two of the stretch, so it
     /// depends on the transform alone and two painters at one transform choose one mesh.
-    static func tolerance(for m: CGAffineTransform, deviceScale: Double) -> Double {
-        let s = Paint.stretch(m) * deviceScale
+    package static func tolerance(for m: CGAffineTransform, deviceScale: Double) -> Double {
+        let s = stretch(m) * deviceScale
         let exponent = s > 0 && s.isFinite ? min(8, max(-4, log2(s).rounded(.up))) : -4
         return 0.1 / pow(2, exponent)
     }
@@ -36,7 +43,7 @@ enum Tessellator {
 
     /// Triangles, three points each, that cover exactly `path`'s fill by `rule` and never overlap one another.
     /// `fast` false sweeps even an outline the convex fan would serve.
-    static func fill(_ path: CGPath, rule: CGPathFillRule, tolerance: Double, fast: Bool = true) -> [Point] {
+    package static func fill(_ path: CGPath, rule: CGPathFillRule, tolerance: Double, fast: Bool = true) -> [Point] {
         let lines = flatten(path, tolerance: tolerance)
         guard !lines.isEmpty else { return [] }
         if fast, lines.count == 1, isConvex(lines[0]) { return fan(lines[0]) }
@@ -50,9 +57,9 @@ enum Tessellator {
     }
 
     /// Triangles that cover `path` stroked by `style`. With `lineSpace`, the line is measured in the space it takes
-    /// the path back into (`Paint.lineSpace`): the outline is stretched and its line is not. A width of 0 or less
+    /// the path back into (a stroke's `lineSpace`): the outline is stretched and its line is not. A width of 0 or less
     /// gives none.
-    static func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Point] {
+    package static func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Point] {
         guard style.width > 0 else { return [] }
         var line = path
         if let lineSpace {
@@ -73,7 +80,7 @@ enum Tessellator {
 
     /// The path's subpaths as closed polylines, the closing point not repeated, each curve cut into chords within
     /// `tolerance` of it; a subpath of fewer than three distinct points, which fills nothing, is left out.
-    static func flatten(_ path: CGPath, tolerance: Double) -> [[CGPoint]] {
+    package static func flatten(_ path: CGPath, tolerance: Double) -> [[CGPoint]] {
         let tolerance = max(tolerance, 1e-6)
         var out: [[CGPoint]] = []
         var now: [CGPoint] = []
@@ -139,7 +146,7 @@ enum Tessellator {
 
     /// Whether a closed polyline is convex: it turns one way throughout and goes once round, its edges changing
     /// direction along each axis no more than twice, which a star drawn in one stroke, turning one way too, does not.
-    static func isConvex(_ line: [CGPoint]) -> Bool {
+    package static func isConvex(_ line: [CGPoint]) -> Bool {
         let n = line.count
         guard n >= 3 else { return false }
         var turn = 0, flipsX = 0, flipsY = 0, lastX = 0, lastY = 0, firstX = 0, firstY = 0
@@ -261,11 +268,11 @@ enum Tessellator {
 /// Tessellations kept by content, for the whole process: the many uses of one cast member share their outlines,
 /// and a movie loaded again after an edit holds nearly the shapes it held before. A key is a hash of the path's
 /// elements, of how it is filled or stroked and of the tolerance; the least recently used go first past the cap.
-final class TessellationCache {
-    static let shared = TessellationCache()
+package final class TessellationCache {
+    package static let shared = TessellationCache()
 
-    struct Key: Hashable {
-        var a: UInt64, b: UInt64
+    package struct Key: Hashable {
+        package var a: UInt64, b: UInt64
     }
 
     private struct Entry {
@@ -281,18 +288,18 @@ final class TessellationCache {
     private var made = 0
 
     /// A cache that holds at most `cap` bytes of triangles: a gigabyte for the process's own.
-    init(cap: Int = 1 << 30) {
+    package init(cap: Int = 1 << 30) {
         self.cap = max(0, cap)
     }
 
     /// The bytes of triangles held.
-    var bytes: Int { lock.lock(); defer { lock.unlock() }; return held }
+    package var bytes: Int { lock.lock(); defer { lock.unlock() }; return held }
     /// How many tessellations are held.
-    var count: Int { lock.lock(); defer { lock.unlock() }; return entries.count }
+    package var count: Int { lock.lock(); defer { lock.unlock() }; return entries.count }
     /// How many times a path was tessellated because the cache did not hold it.
-    var tessellations: Int { lock.lock(); defer { lock.unlock() }; return made }
+    package var tessellations: Int { lock.lock(); defer { lock.unlock() }; return made }
 
-    func fill(_ path: CGPath, rule: CGPathFillRule, tolerance: Double) -> [Tessellator.Point] {
+    package func fill(_ path: CGPath, rule: CGPathFillRule, tolerance: Double) -> [Tessellator.Point] {
         var hash = Hash()
         hash.mix(1)
         hash.mix(rule == .evenOdd ? 1 : 0)
@@ -301,7 +308,7 @@ final class TessellationCache {
         return kept(hash.key) { Tessellator.fill(path, rule: rule, tolerance: tolerance) }
     }
 
-    func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Tessellator.Point] {
+    package func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Tessellator.Point] {
         var hash = Hash()
         hash.mix(2)
         hash.add(style.width)
@@ -322,7 +329,7 @@ final class TessellationCache {
     }
 
     /// Everything held is dropped; the count of tessellations stays.
-    func removeAll() {
+    package func removeAll() {
         lock.lock()
         entries = [:]
         held = 0

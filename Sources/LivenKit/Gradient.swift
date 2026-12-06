@@ -1,31 +1,15 @@
 import CoreGraphics
 import Foundation
+import LivenEngine
 
-/// A blend of colors across a shape's box: two colors, `from` and `to`, or several `stops`, each a place from 0
-/// to 1 and a color; linear at an `angle` in degrees (0 runs left to right, 90 top to bottom), or `radial` from the
-/// center out. Its colors are palette roles or `#rrggbb`, kept as written and found in the style when it is drawn,
-/// so a gradient a style names follows the palette a scene's overrides give it.
-public struct Gradient: Equatable {
-    public struct Stop: Equatable {
-        public var at: Double
-        public var color: String
-        public init(at: Double, color: String) { self.at = at; self.color = color }
-    }
+// `Gradient` and `Fill` are the engine's (`Sources/LivenEngine/Gradient.swift`). Here is how a movie writes them:
+// a gradient's colors are palette roles or `#rrggbb`, kept as written and found in the style when it is drawn, so
+// a gradient a style names follows the palette a scene's overrides give it.
 
-    public var stops: [Stop]
-    public var angle: Double
-    public var radial: Bool
-
-    public init(stops: [Stop], angle: Double = 0, radial: Bool = false) {
-        self.stops = stops
-        self.angle = angle
-        self.radial = radial
-    }
-
-    public static let keys = ["from", "to", "stops", "angle", "radial"]
-
+extension Gradient {
     public init(_ t: Table) throws {
         try t.only(Gradient.keys)
+        let stops: [Stop]
         if let v = t.values["stops"] {
             if t.has("from") || t.has("to") { throw LivenError("\(t.here("stops")) beside `from` and `to`: a gradient gives one or the other") }
             let bad = LivenError("\(t.here("stops")) is a list of [place, color] pairs, places from 0 to 1 in order, at least two")
@@ -40,22 +24,9 @@ public struct Gradient: Equatable {
             let to = try t.require("to", try t.string("to"))
             stops = [Stop(at: 0, color: from), Stop(at: 1, color: to)]
         }
-        radial = try t.bool("radial")
+        let radial = try t.bool("radial")
         if radial, t.has("angle") { throw LivenError("\(t.here("angle")) is for a linear gradient; a radial one runs from the center out") }
-        angle = try t.number("angle", or: 0)
-    }
-
-    /// The gradient as the keys of its table, as a style file writes them: `from` and `to` where it is two colors
-    /// at the ends, `stops` otherwise, then `angle` or `radial`.
-    public var pairs: [(String, Any)] {
-        var out: [(String, Any)]
-        if stops.count == 2, stops[0].at == 0, stops[1].at == 1 {
-            out = [("from", stops[0].color), ("to", stops[1].color)]
-        } else {
-            out = [("stops", stops.map { [$0.at, $0.color] as [Any] })]
-        }
-        out.append(radial ? ("radial", true) : ("angle", angle))
-        return out
+        self.init(stops: stops, angle: try t.number("angle", or: 0), radial: radial)
     }
 
     /// The gradient's colors, found in `style`.
@@ -68,22 +39,10 @@ public struct Gradient: Equatable {
         }
         return g
     }
-
-    /// A linear gradient's two ends across the box `w` by `h` about the origin: along the angle, from where the
-    /// box's first corner meets the line to where its last does.
-    func ends(w: Double, h: Double) -> (start: CGPoint, end: CGPoint) {
-        let r = angle * .pi / 180
-        let dx = cos(r), dy = sin(r)
-        let half = (w * abs(dx) + h * abs(dy)) / 2
-        return (CGPoint(x: -dx * half, y: -dy * half), CGPoint(x: dx * half, y: dy * half))
-    }
 }
 
 /// What `color` and `stroke` take: a color, or a gradient spanning the shape's box.
-public enum Fill {
-    case color(CGColor)
-    case gradient(Gradient, CGGradient)
-
+extension Fill {
     /// A palette role or `#rrggbb`; else the name of a gradient the style defines; or an inline gradient table.
     static func read(_ t: Table, _ key: String, _ style: Style) throws -> Fill? {
         guard let v = t.values[key] else { return nil }

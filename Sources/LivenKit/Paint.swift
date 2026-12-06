@@ -143,11 +143,4 @@ struct Paint {
         paint.lineSpace = f.lineSpace
         return paint
     }
-
-    /// The most a transform lengthens anything: the larger of its two singular values.
-    static func stretch(_ m: CGAffineTransform) -> Double {
-        let a = Double(m.a), b = Double(m.b), c = Double(m.c), d = Double(m.d)
-        let s = a * a + b * b + c * c + d * d, det = a * d - b * c
-        return ((s + (max(0, s * s - 4 * det * det)).squareRoot()) / 2).squareRoot()
-    }
 }
