@@ -220,3 +220,20 @@ Thirteen shapes cost about a fifth more of everything. The flesh so far has boug
 4. The fist from the palm's side (turn 135 and 180) is the weak view. Is it worth round 3, or is a fist never shown from there?
 5. Shedding below about ×0.5: lines, nails, creases, joint discs and webs go. Does that match what `rest-at-sizes` shows you?
 6. The load, still open from round 1: the engine arc, or measure on the sheet first?
+
+## The review of round 2 (2026-12-05)
+
+The user's answers, in the order of the questions:
+
+1. The lines: "good as is".
+2. The pads: "good as is".
+3. The webs: "good as is".
+4. The fist from the palm's side: "worth round 3".
+5. Shedding below about ×0.5: "looks good enough to move on".
+6. The load: "go for the arc. give me the brief." Written as `briefs/liven-bingo-reads-brief.md`.
+
+The user also asked whether these times were the GPU painter's. They were Core Graphics', the default. Measured the same day on `turning.liven` (632 × 700, one hand): about 9 ms a picture under Core Graphics and 8.5 to 13 ms under the GPU painter, of which plan is about 3.5 ms and the GPU 3 to 7 ms, with 33 clips in 9 pages. Every line of the hand is clipped to `sil`, a path built by `op` from 31 shapes, and the GPU painter pays for each clip. So the GPU painter does not help this hand as it is drawn, and the picture's cost is a second piece of engine work beside the load's.
+
+## Round 3: the direction
+
+The fist from the palm's side, turn 135 and 180 of `fist-five-sides`: the curled fingers read as one dark mass, a wedge of the palm's shade pokes out beside the thumb, and the thumb across the fingers is hard to read.
