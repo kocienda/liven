@@ -237,3 +237,25 @@ The user also asked whether these times were the GPU painter's. They were Core G
 ## Round 3: the direction
 
 The fist from the palm's side, turn 135 and 180 of `fist-five-sides`: the curled fingers read as one dark mass, a wedge of the palm's shade pokes out beside the thumb, and the thumb across the fingers is hard to read.
+
+## Round 3: what was found (2026-12-05)
+
+Pictures: `out/r3/index.png`, each sheet at full size in `out/r3/full/`. The new sheet is `fist-palm-side`: the two tipped views large, and the palm straight on.
+
+**What the two views are.** Coloring the parts in a scratch copy showed nothing was misplaced. Turn 135 and 180 with the fist's own tip look at the fist from its fingers' end: the knuckles are nearest, at the bottom, the four first bones run up and away from them, and the thumb lies across behind. It is the face of a punch seen from below. That face is turned down, away from the light, so all of it takes the deep tone, which is true.
+
+**The cause was the line, not the tone.** A line was one tone for the whole hand, 0.65 deep, and the shaded flesh is 0.5 deep, so on a shaded bone the line all but vanished and four dark bones ran together. Each bone's line and each joint's disc now take their depth from their own bone: 0.65 on a lit bone, as approved in round 2, and deeper on a shaded one. The four fingers of the punch's face now part, and each knuckle's round shows. Nothing changes on lit flesh, so the six sheets and the two strips read as round 2's; the fist's shaded fingers from its back (turn 0) are a little more firmly parted.
+
+**A third tone was tried and taken back.** A middle tone between lit and deep made the palm-side views read, but it lightened every shade the earlier sheets had, the fist's under-fingers most, and the light of those sheets was approved. The two tones stand.
+
+**The wedge.** The dark point beside the thumb at turn 135 is the side of the palm seen edge on, between the thumb and the first knuckle, where the thumb's round cuts it. It is where it should be. With the fingers parted it reads as the palm's edge and no longer as a stray shape, but its point is still sharp.
+
+**Turn 180.** Two of its four first bones fall on the lit side of the tone's step and two on the dark, which is true of the light and reads a little oddly side by side.
+
+**Costs.** The member is still 72 shapes; 26 of them gained a `color` formula. A hundred distinct hands: 1.20 s wall, 10.3 s processor (round 2: 1.06 s, 8.9 s). A moving picture of one hand: about 10 ms under Core Graphics (round 2: about 9 ms). Both are the costs the two engine arcs are opened on, `briefs/liven-bingo-reads-brief.md` and `briefs/liven-union-clip-brief.md`.
+
+**Questions for the review.**
+
+1. Do turn 135 and 180 read as a fist now?
+2. The palm's sharp point beside the thumb at turn 135: round it, or leave it?
+3. What is next for the hand: the hand beside today's cast hand at a figure's sizes, a staff held and redrawn, and the point's and past-edge cleanups are the things not yet reached. Or is the hand ready to graduate once the two arcs land and its costs are read again?

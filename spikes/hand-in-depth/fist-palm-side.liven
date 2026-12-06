@@ -1,0 +1,40 @@
+# The fist from the palm's side, large: the two tipped views of fist-five-sides and the palm straight on.
+size = [2700, 1000]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#d9d3bd"
+at = [1350, 500]
+size = [2700, 1000]
+
+[[shape]]
+cast-member = "hand"
+at = [450, 250]
+scale = 10
+with = { px = 10, lean = 0, hand = "fist", turn = 135 }
+
+[[shape]]
+cast-member = "hand"
+at = [1350, 250]
+scale = 10
+with = { px = 10, lean = 0, hand = "fist", turn = 180 }
+
+[[shape]]
+cast-member = "hand"
+at = [2250, 250]
+scale = 10
+with = { px = 10, lean = 0, hand = "fist", turn = 165, tip = -55 }
+
+[stills]
+all = 0.5
