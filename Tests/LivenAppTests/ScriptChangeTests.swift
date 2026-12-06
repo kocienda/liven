@@ -302,11 +302,11 @@ final class ScriptChangeTests: XCTestCase {
         let shots = try XCTUnwrap(try loadDrawing(scene: longScene).shots)
         XCTAssertEqual(shots.shots.count, cued.count)
 
-        let start = Date()
-        let change = try ScriptEditing.change(scene: longScene, sceneText: sceneText, scriptFile: longScript, before: before, after: after,
-                                              present: present, shots: shots, rate: nil)
-        let took = Date().timeIntervalSince(start)
-        XCTAssertLessThan(took, 60, "the change took \(took) s")
+        let (change, took) = try cpuSeconds {
+            try ScriptEditing.change(scene: longScene, sceneText: sceneText, scriptFile: longScript, before: before, after: after,
+                                     present: present, shots: shots, rate: nil)
+        }
+        XCTAssertLessThan(took, 60, "the change took \(took) s of processor time")
 
         // Each rewritten stretch still holds words, so no shot is emptied and nothing is asked.
         XCTAssertEqual(change.removed, [])

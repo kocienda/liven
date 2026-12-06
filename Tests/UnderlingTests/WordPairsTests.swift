@@ -123,10 +123,8 @@ final class WordPairsTests: XCTestCase {
         new.append(old[499])
         let a = old.flatMap { $0 }, b = new.flatMap { $0 }
         XCTAssertGreaterThan((a.count - 22) * (b.count - 22), 4_000_000)
-        let start = Date()
-        let pairs = Narration.pairs(a, b)
-        let took = Date().timeIntervalSince(start)
-        XCTAssertLessThan(took, 30, "the diff took \(took) s")
+        let (pairs, took) = cpuSeconds { Narration.pairs(a, b) }
+        XCTAssertLessThan(took, 30, "the diff took \(took) s of processor time")
         let paired = Dictionary(pairs.map { ($0.old, $0.new) }, uniquingKeysWith: { first, _ in first })
         for k in kept {
             for w in 0..<11 {

@@ -296,9 +296,7 @@ final class ScriptViewTests: XCTestCase {
     func testLongScriptStylesQuickly() throws {
         let script = try String(contentsOf: fixtures.appendingPathComponent("long-script.md"), encoding: .utf8)
         XCTAssertGreaterThanOrEqual(script.split(whereSeparator: \.isWhitespace).count, 1_700)
-        let start = Date()
-        let style = UnderlingEntryGrammar.style(script)
-        let took = Date().timeIntervalSince(start)
+        let (style, took) = cpuSeconds { UnderlingEntryGrammar.style(script) }
         XCTAssertFalse(style.spans.isEmpty)
         XCTAssertLessThan(took, 0.2, "a bound against quadratic behavior, not a target")
     }

@@ -7,10 +7,9 @@ final class WordIfTests: XCTestCase {
         var lines = ["let w0 = 'x'"]
         for k in 1...30 { lines.append("let w\(k) = if 1 then w\(k - 1) else w\(k - 1)") }
         let program = try Bingo.Program(parsing: lines.joined(separator: "\n"))
-        let start = Date()
-        let value = try Bingo.evaluate("= w30", in: Bingo.Scope(program: program))
+        let (value, took) = try cpuSeconds { try Bingo.evaluate("= w30", in: Bingo.Scope(program: program)) }
         XCTAssertEqual(value, .word("x"))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5, "each level reads the one below in both branches; only the one taken is worked out")
+        XCTAssertLessThan(took, 5, "each level reads the one below in both branches; only the one taken is worked out")
     }
 
     func testTheUntakenBranchIsNeverWorkedOut() throws {
