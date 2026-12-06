@@ -3,7 +3,7 @@
 
 **Purpose:** The painter and the math an engine in depth needs have no home of their own: the painter sits inside `LivenKit` beside the movie language, and there is no vector math at all. This piece makes the module the rest of the work lands in, and changes no picture.
 
-It is the first piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction.
+It is the second piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-depth-y-up-brief.md`.
 
 ---
 

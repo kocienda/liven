@@ -79,12 +79,17 @@ The user's answers that shape it: the hand prototype "looks great! We need to pi
 
 The user's decision, 2026-12-06: "I want to run that one arc I have queued up, then I want to cut over to this engine work." The arc is `liven-resting-sprite-load`. The engine work is the cycle "Engine in depth" (`dcc8ff01`), written from `briefs/liven-engine-in-depth-brief.md`, which holds what its pieces share. This changes the list above:
 
-- **Item 9, the camera's brief, is these briefs, and they run before item 6.** In order: `liven-engine-module`, `liven-painter-in-depth`, `liven-camera-and-sets`, `liven-skeleton-and-forms`, `liven-mesh-kind`, with `liven-bingo-compiled` beside them.
+- **Item 9, the camera's brief, is these briefs, and they run before item 6.** In order: `liven-depth-y-up`, `liven-engine-module`, `liven-painter-in-depth`, `liven-camera-and-sets`, `liven-member-in-member`, `liven-skeleton-and-forms`, `liven-mesh-kind`, with `liven-bingo-compiled` beside them.
 - **Item 6's mount is built on the engine's camera and skeleton,** never on a camera and a skeleton merged into the member. The spike `individual-in-depth` opens after `liven-skeleton-and-forms` lands.
 - **Item 7's head is a mesh,** painted in tone steps, with its features laid on its surface. The user: "I definitely want heads on individuals to be fully 3D objects I can spin to arbitrary angles and poses."
 - **What has depth is decided by what carries the action.** The foreground is solid; secondary things and the background are flat and placed in one world. An object is one of three kinds the engine has built in: flat, form or mesh.
-- **The world's axes are x right, y up, z toward the viewer.** The user: "make y go up now."
-- **Not yet said:** whether item 5 (the swoop) and the hand's round on views past the edge go before the cut over, beside it or after.
+- **The world's axes are x right, y up, z toward the viewer.** The user: "make y go up now." Whatever is stated in depth follows, and the approved hand is rewritten in that sense before the engine work starts: "We can't carry forward this already decided hand geometry as debt/baggage." That is `liven-depth-y-up`. The hand carries a space and a projection of its own and calls none of Bingo's depth functions; the rewrite turns its space over and changes no picture.
+- **Item 5, the swoop, waits for the mesh head.** The user: "I want to keep the work that we do before we get into this engine work to a minimum. So I think we probably need to revisit the swoop look after we have individual's heads actually be fully 3D skulls."
+- **The camera's table is `[camera]`,** with `at`, `look`, `lens`, `roll` and `kind`; a shot of kind `camera` or `footage` takes none.
+- **The target is approved:** a box set of five planes, six individuals and a moving camera at 1080 by 1920, a warm picture at or under 4 ms.
+- **One cast member may hold another,** as an arc of its own before the skeleton; the hand leaves the individual once, on its way onto the engine's joints.
+- **Hair is a cap, locks and marks:** a mass standing off the skull, a few dozen solid clumps grown along curves, and strand lines and shine as flat art. A hairdo is a recipe of the three.
+- **The hand's round on views past the edge waits** until the hand rides the engine's skeleton.
 
 ### The depth mannequin spike
 

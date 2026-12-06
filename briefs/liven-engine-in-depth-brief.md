@@ -1,6 +1,6 @@
 # Liven as an engine in depth
 
-**Purpose:** Liven needs more and more depth for its cast and its sets, with real cameras and light, and today that depth is written into each cast member's formulas over a flat painter. This brief holds what is shared by the six pieces of work that move the world into the engine; it has no arc of its own.
+**Purpose:** Liven needs more and more depth for its cast and its sets, with real cameras and light, and today that depth is written into each cast member's formulas over a flat painter. This brief holds what is shared by the eight pieces of work that move the world into the engine; it has no arc of its own.
 
 ---
 
@@ -34,6 +34,12 @@ The reference is Leonardo's Last Supper, as in `notes/liven-method.md`, "The box
 
 **[F09] A rig's joint is a point on a plane.** — `Rig.joint` in `Sources/LivenKit/Rig.swift` reads `joint` as exactly two numbers, and a rig is expanded into the movie's own groups with nothing added at run time. **(verified by reading)**
 
+**[F10] The approved hand carries a space and a projection of its own.** — `briefs/liven-depth-y-up-brief.md` [F03] and [F04]: it calls none of Bingo's depth functions, writes its three axes as what its view makes of them in the picture, with y down, and exists twice, as a spike's own file and inside the individual. An earlier writing of this brief said the hand works through `rotx` and `project`; it does not. **(verified by reading)**
+
+**[F11] A light's direction has y down, and only spikes write one.** — `briefs/liven-depth-y-up-brief.md` [F05]. **(verified)**
+
+**[F12] Every engine calls it a camera.** — `briefs/liven-camera-and-sets-brief.md` [F07]. **(from knowledge of those engines; nothing was fetched)**
+
 ---
 
 ## Decisions {#decisions}
@@ -52,7 +58,7 @@ The reference is Leonardo's Last Supper, as in `notes/liven-method.md`, "The box
 
 **[B04] One engine, and a flat movie is its simplest case.** A movie that states no camera is a world whose things all stand on one plane under an orthographic camera, and draws as it does today. Nothing forks: no second painter, no second file format, no "3D mode". `./check-looks` holds every existing look through every piece.
 
-**[B05] The world's axes are x right, y up, z toward the viewer.** The user: "make y go up now". The space is right-handed, and one unit is one pixel of the frame on the plane a flat movie stands on, so [B04] holds with no scale. A flat thing's own drawing keeps y down, as every file is written; its plane's matrix turns it into the world.
+**[B05] The world's axes are x right, y up, z toward the viewer.** The user: "make y go up now". The space is right-handed, and one unit is one pixel of the frame on the plane a flat movie stands on, so [B04] holds with no scale. A flat thing's own drawing keeps y down, as every file is written; its plane's matrix turns it into the world. Whatever is stated in depth follows the world, Bingo's points and a member's own space among them, and nothing is carried into the engine in the old sense. The user, on the approved hand: "We can't carry forward this already decided hand geometry as debt/baggage. So we need to rewrite the approved hand to do this y-coordinate change." That is `briefs/liven-depth-y-up-brief.md`.
 
 **[B06] The engine is a module of its own, `LivenEngine`, below `LivenKit`.** It holds the math, the world, the three kinds, the camera, the light and the painter, on Apple's frameworks alone, and knows nothing of TOML, Bingo, casts, styles or shots. `LivenKit` is the movie language: it reads a movie and builds a world. Underling takes none of this: it is an app framework that knows nothing of Liven, and math for graphics is not what it is for.
 
@@ -60,21 +66,25 @@ The reference is Leonardo's Last Supper, as in `notes/liven-method.md`, "The box
 
 **[B08] Any frame is still drawn alone.** The world at a time is worked out from the movie and that time, with no regard to other frames, as `CLAUDE.md`'s rule has it.
 
-**[B09] The speed is held on a record.** A folder `spikes/engine-in-depth/`, a record and not a spike as `spikes/gpu-painter/` is, holds a target movie and the readings `liven timing` gives on it after each piece.
+**[B09] The speed is held on a record.** A folder `spikes/engine-in-depth/`, a record and not a spike as `spikes/gpu-painter/` is, holds a target movie and the readings `liven timing` gives on it after each piece. The target, approved by the user on 2026-12-06 ("This sounds good"): a box set of five planes with six individuals and a moving camera at 1080 by 1920, a warm picture at or under 4 ms, and a camera move that cuts no new triangles.
 
 **[B10] An individual's head is a mesh.** The user: "I definitely want heads on individuals to be fully 3D objects I can spin to arbitrary angles and poses." This replaces the amended Decision 3 of `notes/liven-method.md`, under which a head's views were drawn one by one.
 
-**[B11] The order.** The user: "I want to run that one arc I have queued up, then I want to cut over to this engine work." `liven-resting-sprite-load` lands first. Then, one after another: the engine module, the painter in depth, the camera and sets, the skeleton and forms, the mesh kind. Bingo compiled runs beside them.
+**[B11] The order.** The user: "I want to run that one arc I have queued up, then I want to cut over to this engine work." `liven-resting-sprite-load` lands first. Then depth with y up, which the user asked to be queued "before the engine work starts". Then, one after another: the engine module, the painter in depth, the camera and sets, the skeleton and forms, the mesh kind. Bingo compiled runs beside them.
 
-**[B12] The method's list changes.** In `notes/liven-method.md`, "Next": item 9, the camera's brief, is these briefs and moves ahead of item 6; item 6's mount is built on the engine's camera and skeleton, never on a camera and a skeleton merged into the member; item 7's head is a mesh. Approved drawing is still carried forward as its own files.
+**[B12] The method's list changes.** In `notes/liven-method.md`, "Next": item 9, the camera's brief, is these briefs and moves ahead of item 6; item 6's mount is built on the engine's camera and skeleton, never on a camera and a skeleton merged into the member; item 7's head is a mesh. Approved drawing is still carried forward as its own files, and the hand is rewritten in place, not redrawn. Item 5, the swoop, waits for the head: the user, 2026-12-06, "I want to keep the work that we do before we get into this engine work to a minimum. So I think we probably need to revisit the swoop look after we have individual's heads actually be fully 3D skulls."
+
+**[B13] One cast member may hold another.** The user, 2026-12-06, on the trade-offs in `briefs/liven-skeleton-and-forms-brief.md`: yes, "as its own arc before the skeleton". That is `briefs/liven-member-in-member-brief.md`.
+
+**[B14] Hair is a cap, locks and marks.** The user, 2026-12-06: "There cannot be simple flat planes. But... we can[not] model each individual hair either. We need something in between", and yes to the proposal. `briefs/liven-mesh-kind-brief.md` [B07].
+
+**[B15] The hand's round on its views past the edge waits for the engine's skeleton.** The user, 2026-12-06: yes. Nothing is drawn anew on the hand before then.
 
 ---
 
 ## Open Questions {#open-questions}
 
-- **The target movie and its budgets.** Proposed: a box set of five planes with six individuals and a moving camera at 1080 by 1920, a warm picture at or under 4 ms and a camera move that cuts no new triangles. The figures are mine and want the user's word before the record is opened.
-- **Whether Bingo's own points in depth turn over.** `rotx`, `roty`, `project` and the hand in depth, which is approved, work with y down ([F03]). Proposed: they stay as they are, a member's own drawing space, and the world with y up is new beside them. The other course rewrites the approved hand.
-- **Whether items 5 and the hand's last round wait.** The swoop's brief and round (item 5 of "Next") and the round on the hand's views past the edge are neither the queued arc nor engine work. The user's words put the cut over directly after the arc; whether these two go before it, beside it or after is not said.
+None shared by the pieces is left open. Each piece's own are in its brief.
 
 ---
 
@@ -92,9 +102,11 @@ The reference is Leonardo's Last Supper, as in `notes/liven-method.md`, "The box
 
 **The briefs written from it,** in the order their arcs are meant to run, all after `liven-resting-sprite-load` lands:
 
-1. `briefs/liven-engine-module-brief.md`
-2. `briefs/liven-painter-in-depth-brief.md`
-3. `briefs/liven-camera-and-sets-brief.md`
-4. `briefs/liven-skeleton-and-forms-brief.md`
-5. `briefs/liven-mesh-kind-brief.md`
-6. `briefs/liven-bingo-compiled-brief.md`, beside the others
+1. `briefs/liven-depth-y-up-brief.md`
+2. `briefs/liven-engine-module-brief.md`
+3. `briefs/liven-painter-in-depth-brief.md`
+4. `briefs/liven-camera-and-sets-brief.md`
+5. `briefs/liven-member-in-member-brief.md`
+6. `briefs/liven-skeleton-and-forms-brief.md`
+7. `briefs/liven-mesh-kind-brief.md`
+8. `briefs/liven-bingo-compiled-brief.md`, beside the others

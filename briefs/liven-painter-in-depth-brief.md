@@ -3,7 +3,7 @@
 
 **Purpose:** The painter sets every point down by a flat affine at one depth, so nothing can stand behind anything else except by the order it is listed in, and nothing can narrow toward a vanishing point. This piece gives the painter a camera, a matrix for each thing and a depth buffer, and changes no existing picture.
 
-It is the second piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-engine-module-brief.md`.
+It is the third piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-engine-module-brief.md`.
 
 ---
 

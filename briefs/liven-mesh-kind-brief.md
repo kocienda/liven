@@ -3,7 +3,7 @@
 
 **Purpose:** An individual's head is drawn from the front only, and nothing in Liven can be turned to any angle and still be the same thing. This piece adds the third kind of object, a mesh painted in tone steps, so a head can be built once and spun.
 
-It is the fifth piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-skeleton-and-forms-brief.md`.
+It is the seventh piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-skeleton-and-forms-brief.md`.
 
 ---
 
@@ -31,9 +31,9 @@ The user, 2026-12-06: "I definitely want heads on individuals to be fully 3D obj
 
 **[B01] A mesh is the engine's third kind.** The direction's [B02] and [B10]. A surface of triangles with a normal at each point, placed by a transform or a joint, drawn through the camera with the depth buffer settling what hides what.
 
-**[B02] A mesh is painted in tone steps.** A fragment's tone is a step of how its surface is turned to the light: the role's color, its shade, and the third tone for what is far, by `Shade`'s rule and `docs/neomod.md`, "Light". No gradient across a surface and no line at its edge; the edge is the surface's own silhouette. On a face the step between lit and shade is the swoop ([F04]).
+**[B02] A mesh is painted in tone steps.** A fragment's tone is a step of how its surface is turned to the light: the role's color, its shade, and the third tone for what is far, by `Shade`'s rule and `docs/neomod.md`, "Light". No gradient across a surface and no line at its edge; the edge is the surface's own silhouette. On a face the step between lit and shade stands where the swoop was drawn ([F04]); the swoop's look is judged again on the mesh head, by the user's word of 2026-12-06, and `briefs/liven-face-swoop-brief.md` waits for it.
 
-**[B03] A mesh is made from what a member writes, as rings.** A member states a form as cross-sections along an axis, each a ring of measures, and the engine lofts the surface between them. A skull's landmarks ([F03]) are such measures, so a seed, a caricature and a type shape the mesh as they shape the flat outline, and every point on the surface has an address, along and around. Nothing is imported.
+**[B03] A mesh is made from what a member writes, as rings.** A member states a form as cross-sections along an axis, each a ring of measures, and the engine lofts the surface between them. The axis may curve, so the same maker gives a skull, a neck, a nose's ridge and a lock of hair. A skull's landmarks ([F03]) are such measures, so a seed, a caricature and a type shape the mesh as they shape the flat outline, and every point on the surface has an address, along and around. Nothing is imported.
 
 **[B04] Flat art is laid on a surface.** An eye, a brow, a mouth, a mole and a hairline are flat drawings, as approved ([F03]), given a place on the surface by its address. They follow the surface as it turns, narrow toward its edge, pass behind it and are hidden when they face away. An expression moves them as it does today.
 
@@ -41,14 +41,22 @@ The user, 2026-12-06: "I definitely want heads on individuals to be fully 3D obj
 
 **[B06] The checks.** A lofted egg with two flat eyes and a mouth on it, turned through eight headings and tipped, under a side light: as fixed-pixel painter tests and as one look in Neomod. A turning mesh cuts no new triangle, read from `PaintTiming`. The reading on the target movie goes into `spikes/engine-in-depth/README.md`. `./check-looks` with 0 differing among the existing looks.
 
+**[B07] Hair is a cap, locks and marks.** The user, 2026-12-06: "if we were to model every single hair that would overwhelm the design that we're looking to produce. So we need some kind of detail in hair and maybe that needs some kind of special handling. There cannot be simple flat planes... We need something in between." Proposed and agreed the same day:
+
+- *A cap:* the hair's mass as a mesh that stands off the skull, lofted from the skull's own rings, so no scalp shows from any angle and the hairline is a line on the skull's surface.
+- *Locks:* a few dozen solid clumps, each a tapered form lofted along a curve that starts at an address on the scalp, painted in the hair's tones. The locks are the detail: they break the silhouette, part, curl and lie over the brow, and their count, length, curve and spread are what a hairdo is. A seed varies them.
+- *Marks:* strand lines and the shine as flat art on the cap and the locks, left out by size as `shed_below` leaves things out.
+
+A hairdo is a recipe of the three, and the thirteen approved hairdos become thirteen recipes; a beard is the same on the jaw, and stubble is a tone on a region of the skull. This arc lands what the recipes need of the engine, a form lofted along a curve from an address on a surface ([B03]), proved by a few locks on the egg of [B06]. The recipes are drawn in the spike.
+
 ---
 
 ## Open Questions {#open-questions}
 
 - **Whether rings can make a nose, an ear and a jaw.** A loft suits a skull, a neck and a nose's ridge. An ear and the undercut of a jaw may want a second form joined on, or a ring that is not convex. The spike's first head settles what [B03] must grow.
-- **Hair.** Thirteen hairdos are approved from the front as flat shapes. Whether hair is a mesh over the skull, flat art on the skull's surface, or both by hairdo, is a drawing question for the spike.
 - **How fine flat art must be cut to follow a surface.** Art laid on a curve is bent at its triangles' corners, so it must be cut finer than on a plane. The first eye on the egg gives the figure.
 - **Whether the step's edge needs its own smoothing.** Multisampling smooths a silhouette and not a step worked in the fragment. A step taken across one pixel's width should serve; it wants a look.
+- **Whether a lock sways.** A lock's curve could follow the head's motion a moment late. Left until the recipes are drawn.
 
 ---
 

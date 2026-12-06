@@ -3,7 +3,7 @@
 
 **Purpose:** A movie has no camera and no place. A zoom is a group's scale moved by hand, each shot arranges loose props on a flat ground, and a figure that walks toward the viewer has nothing to size it. This piece lets a movie state a camera and a set, and place every thing in one world.
 
-It is the third piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-painter-in-depth-brief.md`.
+It is the fourth piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-painter-in-depth-brief.md`.
 
 ---
 
@@ -29,11 +29,17 @@ This is sub-projects 1 and 2 of `notes/liven-method.md`, "Camera and depth" and 
 
 **[F06] A box set is five planes.** — `notes/liven-method.md`, "The box set": a back wall facing the viewer, two side walls and a ceiling canted to one vanishing point, a floor, and what is drawn on a canted plane narrowing with it. **(read from the notes)**
 
+**[F07] Every engine calls it a camera, and they agree on little else but a place, a target and a lens.** — glTF has `cameras`, each `perspective` or `orthographic`, with a vertical field of view. USD has a `Camera` with `focalLength` and an aperture, in millimeters. Blender's camera has `lens`, a focal length in millimeters, or an orthographic scale. Unity, Unreal, Godot, SceneKit and three.js each have a camera with a field of view in degrees; three.js and SceneKit aim one with a look-at. After Effects has a camera layer with a point of interest and presets named by focal length, 35 mm and 50 mm among them. The moves have film's names everywhere: pan, tilt, roll, dolly, truck, pedestal, zoom. **(from knowledge of those engines; nothing was fetched or checked against their current documents)**
+
 ---
 
 ## Decisions {#decisions}
 
-**[B01] A camera is stated once, as the light is.** A movie's camera, and a shot's own over it: where it stands, what it looks at, and its lens. A movie that states none is flat, by the direction's [B04]. A camera's place, target and lens are moved in time by the means everything else is: acts, a `[[go]]`, a `frame` formula.
+**[B01] A camera is stated once, as the light is, in a table called `[camera]`.** The user, 2026-12-06: "Let's do a quick study and simply pick one." Every engine studied calls it a camera ([F07]), so Liven does. A movie's `[camera]`, and a shot's own `[shot.<name>.camera]` over it. A movie that states none is flat, by the direction's [B04]. A camera's values are moved in time by the means everything else is: acts, a `[[go]]`, a `frame` formula.
+
+**[B01a] A camera's keys.** `at`, where it stands in the world. `look`, the point it looks at, which is how three.js, SceneKit and After Effects aim one and is what a person staging a shot knows. `lens`, a focal length in millimeters as on 35 mm film, measured across the frame's longer side, since that is the number a filmmaker already thinks in (24, 35, 50, 85) and Blender, USD and After Effects all take it. `roll`, in degrees. `kind`, `perspective` or `orthographic`, the two every engine has. Near and far limits are the engine's to work out and are never written.
+
+**[B01b] A shot filmed by a real camera takes no `[camera]`.** A shot whose kind is `camera` or `footage` draws nothing, so a `[shot.<name>.camera]` on one is refused, as a `board` is. The odd reading of [F05] therefore never arises, and the shot kind keeps its name.
 
 **[B02] Every thing has a place in the world.** A thing that says nothing stands on the picture plane where it is drawn today. A thing may say where it stands in depth, and which way its plane faces.
 
@@ -55,7 +61,7 @@ This is sub-projects 1 and 2 of `notes/liven-method.md`, "Camera and depth" and 
 
 ## Open Questions {#open-questions}
 
-- **What the camera's table is called.** `camera` is a shot's kind ([F05]). A table `[camera]` does not collide in the file, since one is a key and the other a value, but a `camera` shot with a `[shot.<name>.camera]` reads oddly. The user's word settles the name.
+- **Whether the film's moves are named moves.** A pan, a dolly and a push could each be a move file a camera uses as a thing uses `enter`, found by `MotionCatalog`. It costs little and reads well; whether it is here or follows is settled when the box set's example is written.
 - **How a place in depth is written.** A third number on `at`, or a key of its own. The first is the smaller change; whether three numbers on `at` break a reader that counts two is settled by reading `at`'s readers.
 - **How Bingo reads the world.** `at` answers in the frame today. Whether a formula needs a thing's place in the world, and the camera's, as readers of their own is settled by writing the box set's example.
 - **Whether a set's detail by zoom is the cast's forms by size.** A close view shows what a far one leaves out; `shed_below` and `[form.<name>]` choose by drawn height already, and under a camera the drawn height changes in time. Whether a form may change during a shot, or is chosen once a shot, wants a look at a push through a door.

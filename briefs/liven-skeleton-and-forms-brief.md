@@ -3,7 +3,7 @@
 
 **Purpose:** A figure in depth is posed today by a block of formulas in its own file, which carries its own camera and costs far more to read than the arithmetic in it. This piece makes a skeleton and the solid forms on it the engine's own, so a member states its joints and what it does, and the engine works out where everything lands.
 
-It is the fourth piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-camera-and-sets-brief.md`.
+It is the sixth piece of `briefs/liven-engine-in-depth-brief.md`, cited here as the direction, and follows `briefs/liven-member-in-member-brief.md`.
 
 ---
 
@@ -27,7 +27,9 @@ The depth mannequin proved the figure (`notes/liven-method.md`, "The depth manne
 
 **[F05] A rig's joint is two numbers and a pose is flat tilts.** — The direction's [F09], and `notes/liven-method.md`: the flat individual's poses "are tables of flat tilts. What a pose is on a skeleton in depth has not been asked." **(verified for the joint; the poses read from the notes)**
 
-**[F06] The approved hand is built of limbs and paths through points.** — `spikes/hand-in-depth/`, approved at round 4 and carried into the individual at round 10, with its bones' capsules as `limb`s and its nails and webs as paths `through` points, its turn, tip and curl read under `frame`. **(read from the notes and the other session's report)**
+**[F06] The approved hand is built of limbs and paths through points, on a projection of its own.** — `spikes/hand-in-depth/`, approved at round 4 and carried into the individual at round 10, with its bones' capsules as `limb`s and its nails and webs as paths `through` points, its turn, tip and curl read under `frame`. Every joint is carried through a basis the member writes by hand (`EX`, `EY`, `EZ`, `pv`, `pd`), and the hand exists twice, in the spike's own file and in the individual (`briefs/liven-depth-y-up-brief.md` [F03], [F04]). **(verified by reading)**
+
+**[F07] Two members meet only in a movie.** — `notes/liven-method.md`, "Where the pieces do not join": a member's shape cannot say `cast-member`; a movie may put one sprite `in` a slot or a part of another, which follows that part. A head and two hands as sprites of their own would cost three more uses of the whole individual for each person, each with all but one part hidden, and the individual cannot hide all but its head. **(read from the notes, which tested it)**
 
 ---
 
@@ -53,7 +55,7 @@ The depth mannequin proved the figure (`notes/liven-method.md`, "The depth manne
 
 **[B06] A route is a thing.** A path on a floor that a figure is carried along by one number, with its heading read from it, in place of eight point params ([F04]).
 
-**[B07] The approved hand is carried, never rebuilt.** Its files and formulas stand as they are; what changes is what it rides. The rule is `notes/liven-method.md`'s: approved work is carried forward as its own files.
+**[B07] The hand is put on the engine's joints, and its own projection is taken out.** It arrives here already right-handed with y up (`briefs/liven-depth-y-up-brief.md`). Here it leaves the individual to become a member of its own, which the individual holds twice (`briefs/liven-member-in-member-brief.md`); its bones become joints of the skeleton, its hand-written basis ([F06]) goes, and the engine's camera draws it. The round on its views past the edge and `point`'s cleanups follows, in the spike. It is not redrawn: its words, measures, shapes and the look of every pose stand, and its stills compare equal where the camera is the one it was drawn under. The rule is `notes/liven-method.md`'s: approved work is carried forward as its own files.
 
 **[B08] Bingo drives, and reads back.** A formula moves a joint's turn, a route's number or a reach's target, and may read a joint's place in the world or on the frame. The values a formula can hold gain a turn and a transform beside the point in depth it has.
 
@@ -65,7 +67,6 @@ The depth mannequin proved the figure (`notes/liven-method.md`, "The depth manne
 
 - **Whether a block's outline is good enough for a trunk.** Round 3's trunk was two limbs whose width followed the heading, and its seams were the session's own complaint. Whether a block reads as a chest at three quarters is a drawing question, and one round of the individual's spike on this piece settles it.
 - **What a pose is in depth.** `sit` and `present` are needed first (`notes/liven-method.md`, "Next", item 10). Whether a flat pose's tilts carry over as turns about one axis, with the rest added, wants one pose written both ways.
-- **Whether one member may hold another.** A hand as a member of its own inside the individual is refused today ([F04]). The individual is one file of 4,425 lines; whether that is lifted here or left is the user's call on how large this piece is.
 
 ---
 
