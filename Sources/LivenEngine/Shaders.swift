@@ -80,9 +80,11 @@ package enum Shaders {
             float4 hd = m * float4(float2(l.along), 0.0, 0.0);
             float2 t = hd.xy * hc.w - hc.xy * hd.w;
             t = length(t) > 1e-12 ? normalize(t) : float2(1.0, 0.0);
-            // Which way across is: the shape's plane may be seen from behind, which turns it over.
+            // Which way across is: the shape's plane may be seen from behind, which turns it over. The determinant
+            // goes with w, so a vertex behind the eye, w below 0, has its sign turned back, keeping one side for the
+            // whole line where it crosses the eye's plane; `t` is the same along a line either side of it.
             float2 jx = m[0].xy * hc.w - hc.xy * m[0].w, jy = m[1].xy * hc.w - hc.xy * m[1].w;
-            float side = (jx.x * jy.y - jx.y * jy.x) < 0.0 ? -1.0 : 1.0;
+            float side = ((jx.x * jy.y - jx.y * jy.x) * hc.w) < 0.0 ? -1.0 : 1.0;
             float2 n = side * float2(-t.y, t.x);
             float k = s.lineScale * frame.focal / hc.w;
             float2 off = float2(l.offset);
@@ -195,7 +197,8 @@ package enum Shaders {
     }
 
     // A group's marks again, after the group is painted, writing their depth and no color: only where a fragment
-    // is opaque. A layer, a layer's shadow, a mark's shadow and anything faded below 1 leave the depth as it stood.
+    // is opaque. A layer writes it where its texel is opaque at an opacity of 1; a layer's shadow, a mark's shadow
+    // and anything faded below 1 leave the depth as it stood.
     fragment float4 paint_depth_fragment(Raster in [[stage_in]],
                                          const device Slot *slots [[buffer(1)]],
                                          constant Frame &frame [[buffer(2)]],
@@ -206,7 +209,7 @@ package enum Shaders {
                                          sampler smooth [[sampler(1)]],
                                          sampler detailed [[sampler(2)]]) {
         Slot s = slots[in.slot];
-        if (s.kind >= 5u || (s.flags & 32u)) { discard_fragment(); }
+        if (s.kind == 6u || (s.flags & 32u)) { discard_fragment(); }
         float4 color = shade(in, s, frame, image, ramps, clips, smooth, detailed);
         if (color.a < 0.999) { discard_fragment(); }
         return color;

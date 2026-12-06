@@ -86,8 +86,9 @@ package enum Tessellator {
     /// the shape's space, and beside each the `PaintLine` that says where on the middle line it was cut from, the
     /// line's direction there, and how far across and along it the vertex stands, in line units. The shader lays
     /// that offset out on the picture from the middle point it projects, so the line keeps its width however its
-    /// plane is turned. Miter tips are placed by one of their two segments' directions.
-    package static func screenStroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> (points: [Point], lines: [PaintLine]) {
+    /// plane is turned. Miter tips are placed by one of their two segments' directions. Each vertex finds its nearest
+    /// segment through a `SegmentGrid`; `searchAll` asks every segment instead, the reference the grid is held to.
+    package static func screenStroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double, searchAll: Bool = false) -> (points: [Point], lines: [PaintLine]) {
         guard style.width > 0 else { return ([], []) }
         var line = path
         if let lineSpace {
@@ -113,27 +114,19 @@ package enum Tessellator {
         }
         let m = lineSpace ?? .identity
         let flips = m.a * m.d - m.b * m.c < 0
+        let grid = searchAll ? nil : SegmentGrid(segments)
         var points: [Point] = [], lines: [PaintLine] = []
         points.reserveCapacity(triangles.count)
         lines.reserveCapacity(triangles.count)
         for t in triangles {
             let v = CGPoint(x: CGFloat(t.x), y: CGFloat(t.y))
-            // The nearest point of any segment, the first found on a tie, and the segment's direction.
-            var best = CGFloat.infinity, c = segments[0].a, d = CGVector(dx: 1, dy: 0)
-            for (a, b) in segments {
-                let ex = b.x - a.x, ey = b.y - a.y
-                let length2 = ex * ex + ey * ey
-                var s: CGFloat = 0
-                if length2 > 0 { s = min(1, max(0, ((v.x - a.x) * ex + (v.y - a.y) * ey) / length2)) }
-                let p = CGPoint(x: a.x + ex * s, y: a.y + ey * s)
-                let dist = (v.x - p.x) * (v.x - p.x) + (v.y - p.y) * (v.y - p.y)
-                if dist < best {
-                    best = dist
-                    c = p
-                    let length = length2.squareRoot()
-                    d = length > 0 ? CGVector(dx: ex / length, dy: ey / length) : CGVector(dx: 1, dy: 0)
-                }
-            }
+            // The nearest point of any segment, the first in the list on a tie, and the segment's direction.
+            let k = grid?.nearest(v) ?? SegmentGrid.nearest(v, among: segments)
+            let (c, _) = SegmentGrid.foot(v, segments[k])
+            let (a, b) = segments[k]
+            let ex = b.x - a.x, ey = b.y - a.y
+            let run = (ex * ex + ey * ey).squareRoot()
+            let d = run > 0 ? CGVector(dx: ex / run, dy: ey / run) : CGVector(dx: 1, dy: 0)
             let across = (v.x - c.x) * -d.dy + (v.y - c.y) * d.dx
             let along = (v.x - c.x) * d.dx + (v.y - c.y) * d.dy
             // Back to the shape's space: the direction through the line space's linear part, and the side turned

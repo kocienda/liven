@@ -178,6 +178,124 @@ final class PainterInDepthTests: XCTestCase {
         XCTAssertEqual(narrowDown.across, 6, accuracy: 1, "a line down the cant that narrows keeps the width across it")
     }
 
+    /// A floor 50 below the eye that runs from far in front of it to behind it, crossing the eye's plane, and a line
+    /// down its middle widened on the picture: both are cut where they pass the eye, so the floor fills each row
+    /// below the horizon as wide as it stands there and nothing shows above it, and the line keeps its width as a
+    /// thing at its depth, `6 · focal / depth`, row by row down to the picture's foot.
+    func testAFillAndAScreenStrokeThatCrossTheEyesPlane() throws {
+        let floor = Transform3.move(Direction3(0, -50, 0)) * .turn(.x(-.pi / 2))
+        // Its own y runs from 500 behind the eye's 300 to 500 in front of the origin.
+        XCTAssertEqual(floor.moved(Point3(0, -500, 0)).z, 500, accuracy: 1e-9)
+        XCTAssertEqual(floor.moved(Point3(0, 500, 0)).z, -500, accuracy: 1e-9)
+        let rect = CGPath(rect: CGRect(x: -200, y: -500, width: 400, height: 1000), transform: nil)
+        var fill = FramePlan.Item(source: .shape(0), place: floor, ops: [.fill(rect, rule: .winding, ink: .color(blue), box: CGSize(width: 400, height: 1000))], route: .direct)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: -500))
+        path.addLine(to: CGPoint(x: 0, y: 500))
+        var line = FramePlan.Item(source: .shape(1), place: floor, ops: [.stroke(path, StrokeStyle(width: 6), ink: .color(red), box: CGSize(width: 6, height: 1000), lineSpace: nil)], route: .direct)
+        // The line is drawn on the floor: one plane, in their written order.
+        fill.plane = 1
+        line.plane = 1
+        let focal = plan([]).focal
+        // The depth the floor stands at under the middle of row y.
+        func depth(_ y: Int) -> Double { 50 * focal / (Double(y) + 0.5 - 100) }
+
+        let floorOnly = try paint(plan([fill]))
+        let lineOnly = try paint(plan([line]))
+        for (at, what) in [(floorOnly, "the floor"), (lineOnly, "the line")] {
+            let above = (0 ..< 98).reduce(0.0) { $0 + covered(at, row: $1) }
+            XCTAssertEqual(above, 0, "\(what) shows nothing above the horizon")
+        }
+        for y in [112, 125, 150, 199] {
+            let d = depth(y)
+            XCTAssertLessThan(d, 800, "row \(y) is over the floor")
+            XCTAssertEqual(covered(floorOnly, row: y), min(400 * focal / d, 200), accuracy: 2, "the floor's row \(y), \(Int(d)) away")
+            XCTAssertEqual(covered(lineOnly, row: y), 6 * focal / d, accuracy: 1, "the line's row \(y), \(Int(d)) away")
+            if y >= 125 { assertShows(lineOnly(100, y), 0, "the line's middle on row \(y)") }
+        }
+        // Together, the line over the floor down to the foot.
+        let both = try paint(plan([fill, line]))
+        assertShows(both(100, 199), 0, "the line at the picture's foot")
+        assertShows(both(60, 199), 2, "the floor beside it")
+        assertShows(both(100, 50), 3, "the sky")
+    }
+
+    /// Planes of their own that lie on one another face on to the camera keep their listed order, a faded one as
+    /// well as an opaque one: a faded square listed under an opaque one is not lifted over it for fading.
+    func testPlanesOnOneAnotherKeepTheirOrder() throws {
+        var faded = square(40, red, at: .move(Direction3(-10, 0, 0)))
+        faded.opacity = 0.5
+        let solid = square(40, blue, at: .move(Direction3(10, 0, 0)))
+        let fadedOver = square(40, green, at: .move(Direction3(-10, 0, 0)))
+        var over = fadedOver
+        over.opacity = 0.5
+        let keys = plan([faded, solid]).keyedGroups(world: plan([]).world) { ($0.place, FramePlan.reach(of: $0.ops)) }
+        XCTAssertEqual(keys.map(\.key), [keys[0].key, keys[0].key], "both at one depth exactly")
+        let under = try paint(plan([faded, solid]))
+        assertShows(under(100, 100), 2, "the opaque square over the faded one listed before it")
+        let above = try paint(plan([solid, over]))
+        let mixed = above(100, 100)
+        XCTAssertEqual(mixed[1], 128, accuracy: 4, "the faded square over the opaque one listed before it: \(mixed)")
+        XCTAssertEqual(mixed[2], 127, accuracy: 4, "the faded square over the opaque one listed before it: \(mixed)")
+    }
+
+    /// A wall that holds the whole picture hides what stands behind it, and what lies on it listed before it, so
+    /// neither is painted at all, as a flat picture paints nothing under its ground; what stands in front of it is.
+    /// A wall that holds less hides nothing from the painter, which settles it by depth.
+    func testWhatAWallHidesIsNotPainted() throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal device")
+        func painted(_ items: [FramePlan.Item]) throws -> (at: (Int, Int) -> [Int], direct: Int) {
+            var record = PaintTiming.Picture()
+            let image = try MetalPainter.shared.paint(plan(items), store: PaintStore(), timing: &record)
+            let data = try XCTUnwrap(image.dataProvider?.data) as Data
+            let row = image.bytesPerRow
+            return ({ x, y in (0 ..< 4).map { Int(data[y * row + x * 4 + $0]) } }, record.direct)
+        }
+        var wall = square(600, blue, at: .move(Direction3(0, 0, -100)))
+        wall.plane = 1
+        var onWall = square(40, white, at: .move(Direction3(60, 0, -100)))
+        onWall.plane = 1
+        let behind = square(40, red, at: .move(Direction3(0, 0, -200)))
+        let before = square(40, green, at: .move(Direction3(0, 0, 50)))
+        XCTAssertNotNil(plan([]).cover(CGRect(x: -300, y: -300, width: 600, height: 600), at: wall.place), "the wall holds the picture")
+
+        let whole = try painted([behind, onWall, wall, before])
+        XCTAssertEqual(whole.direct, 2, "the wall and what stands before it, and nothing it hides")
+        assertShows(whole.at(100, 100), 1, "what stands before the wall")
+        let side = pixel(projected(Point3(60, 0, -100)))
+        assertShows(whole.at(side.0, side.1), 2, "the wall over what lay on it before it")
+        assertShows(whole.at(5, 5), 2, "the wall at the picture's corner")
+
+        // A wall of 300 holds only the middle of the picture: everything is painted, settled by depth.
+        var small = square(300, blue, at: .move(Direction3(0, 0, -100)))
+        small.plane = 1
+        XCTAssertNil(plan([]).cover(CGRect(x: -150, y: -150, width: 300, height: 300), at: small.place))
+        let behindWide = square(1000, red, at: .move(Direction3(0, 0, -200)))
+        let part = try painted([behindWide, small, before])
+        XCTAssertEqual(part.direct, 3)
+        assertShows(part.at(5, 5), 0, "what stands behind shows past the small wall's edge")
+        assertShows(part.at(100, 60), 2, "the small wall")
+        assertShows(part.at(100, 100), 1, "what stands before it")
+    }
+
+    /// A wall that would hold the whole picture but comes nearer the eye than the camera's near plane is cut away
+    /// there by the clipper, so it hides nothing: what stands behind it shows through where it is cut.
+    func testAWallCutByTheNearPlaneHidesNothing() throws {
+        let close = Camera(eye: Point3(0, 0, 300), target: Point3(0, 0, 0), lens: .perspective(fieldOfView: .pi / 3), near: 350, far: 2000)
+        // Turned so its right edge comes to 100 from the eye, its left recedes to 700.
+        let place = Transform3.move(Direction3(0, 0, -100)) * .turn(.y(-.pi / 6))
+        var wall = square(1200, blue, at: place)
+        wall.ops = [.fill(CGPath(rect: CGRect(x: -600, y: -1000, width: 1200, height: 2000), transform: nil), rule: .winding, ink: .color(blue), box: CGSize(width: 1200, height: 2000))]
+        let p = plan([wall], camera: close)
+        XCTAssertNil(p.cover(CGRect(x: -600, y: -1000, width: 1200, height: 2000), at: place), "a wall the near plane cuts holds no picture")
+        // Behind the wall's cut right side, beyond the near plane.
+        let behind = square(200, red, at: .move(Direction3(230, 0, -200)))
+        let at = try paint(plan([behind, wall], camera: close))
+        let seen = pixel(projected(Point3(230, 0, -200), by: close))
+        assertShows(at(seen.0, seen.1), 0, "what stands behind where the wall is cut")
+        assertShows(at(20, 100), 2, "the wall where it is not cut")
+    }
+
     /// A thing farther off is drawn the smaller as perspective says: 40 units across at a distance d is
     /// 40 · focal / d pixels.
     func testNearAndFarAreDrawnAtTheirSizes() throws {
@@ -229,6 +347,93 @@ final class PainterInDepthTests: XCTestCase {
             let corner = pixel(projected(Point3(70, 70, 50)))
             XCTAssertEqual(at(corner.0, corner.1).prefix(3), [255, 255, 255], "the nearer square, run \(run)")
         }
+    }
+
+    /// A floor that runs back from the viewer, and a sprite standing upright just in front of it far down it: the
+    /// sprite is farther than the floor's mean depth, so by the planes' order alone it would be painted first.
+    func floorAndSprite(_ sprite: (FramePlan.Item) -> FramePlan.Item) -> (items: [FramePlan.Item], at: Point3) {
+        let floor = square(400, blue, at: canted)
+        // The floor's own point 100 up it, which stands 50 up and 86.6 back; the sprite stands on it, a little before it.
+        let foot = canted.moved(Point3(0, 100, 0))
+        let at = Point3(foot.x, foot.y + 20, foot.z + 1)
+        return ([floor, sprite(square(40, red, at: .move(Direction3(at.x, at.y, at.z))))], at)
+    }
+
+    /// A sprite fading in far down a floor shows over the floor at every opacity, not only once it is opaque:
+    /// what is not opaque is painted after everything opaque, and is set against the floor's depth.
+    func testAFadedSpriteFarDownAFloorShowsOverIt() throws {
+        for opacity in [1, 0.75, 0.5, 0.25] {
+            let (items, at) = floorAndSprite { var s = $0; s.opacity = opacity; return s }
+            let p = plan(items)
+            XCTAssertEqual(p.groups(world: p.world), [[1], [0]], "the sprite is the farther of the two by the mean")
+            let (x, y) = pixel(projected(at))
+            let got = try paint(p)(x, y)
+            XCTAssertEqual(Double(got[0]), 255 * opacity, accuracy: 4, "the sprite's red at opacity \(opacity): \(got)")
+            XCTAssertEqual(Double(got[2]), 255 * (1 - opacity), accuracy: 4, "the floor's blue under it at opacity \(opacity): \(got)")
+            XCTAssertEqual(got[3], 255, "opaque, at opacity \(opacity)")
+        }
+    }
+
+    /// A sprite casting a hard shadow far down a floor is ordered after the floor: the sprite shows where it stands
+    /// and its shadow, which writes no depth, shows on the floor beside it rather than under it.
+    func testAHardShadowFarDownAFloorShowsOnIt() throws {
+        let (items, at) = floorAndSprite { var s = $0; s.shadow = PaintShadow(dx: 30, dy: 0, blur: 0, color: SIMD4(0, 1, 0, 1)); return s }
+        let at2 = try paint(plan(items))
+        let (x, y) = pixel(projected(at))
+        assertShows(at2(x, y), 0, "the sprite")
+        assertShows(at2(x + 30, y), 1, "its shadow, beside it on the floor")
+        assertShows(at2(x - 30, y), 2, "the floor on its other side")
+    }
+
+    /// A sprite flattened in a layer far down a floor shows over the floor, at an opacity of 1 and faded: the
+    /// layer stands on its own plane, in front of the floor behind it.
+    func testALayeredSpriteFarDownAFloorShowsOverIt() throws {
+        for opacity in [1, 0.5] {
+            let (items, at) = floorAndSprite { var s = $0; s.route = .layered; s.opacity = opacity; return s }
+            let (x, y) = pixel(projected(at))
+            let got = try paint(plan(items))(x, y)
+            XCTAssertEqual(Double(got[0]), 255 * opacity, accuracy: 4, "the sprite's red at opacity \(opacity): \(got)")
+            XCTAssertEqual(Double(got[2]), 255 * (1 - opacity), accuracy: 4, "the floor's blue under it at opacity \(opacity): \(got)")
+        }
+    }
+
+    /// `thing`, a red square on a plane turned back, crossed by an upright blue card through its middle, painted in
+    /// either listing order: above the middle the card is nearer and shows, below it the turned plane does. A
+    /// layer that stood at one depth, its nearest corner's, would show whole in front of the card.
+    func assertCrossedByACard(_ thing: FramePlan.Item, _ what: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let card = square(100, blue, at: .identity)
+        let above = pixel(projected(Point3(0, 30, 0))), below = pixel(projected(Point3(0, -30, 0)))
+        for items in [[thing, card], [card, thing]] {
+            let at = try paint(plan(items))
+            assertShows(at(above.0, above.1), 2, "\(what): the card above the middle", file: file, line: line)
+            assertShows(at(below.0, below.1), 0, "\(what): the turned plane below the middle", file: file, line: line)
+        }
+    }
+
+    /// A thing flattened in a layer on a plane turned back stands on that plane at every pixel.
+    func testALayerOnACantedPlaneIsCrossedByACard() throws {
+        var thing = square(200, red, at: canted)
+        thing.route = .layered
+        try assertCrossedByACard(thing, "a layer")
+    }
+
+    /// A soft shadow stands where what casts it stands, on its plane, and is hidden where the card is nearer.
+    func testASoftShadowOnACantedPlaneIsCrossedByACard() throws {
+        var thing = square(200, red, at: canted)
+        thing.route = .layered
+        thing.shadow = PaintShadow(dx: 0, dy: 0, blur: 3, color: SIMD4(0, 1, 0, 1))
+        try assertCrossedByACard(thing, "a soft shadow's layer")
+    }
+
+    /// A picture flattened on a plane turned back stands on that plane at every pixel.
+    func testAPictureOnACantedPlaneIsCrossedByACard() throws {
+        let context = try XCTUnwrap(CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(red)
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let image = try XCTUnwrap(context.makeImage())
+        let thing = FramePlan.Item(source: .shape(0), place: canted, ops: [.image(image, in: CGRect(x: -100, y: -100, width: 200, height: 200), tint: nil, opacity: 1)], route: .layered)
+        try assertCrossedByACard(thing, "a picture's layer")
     }
 
     /// A gradient across a plane turned away runs across the plane, not across the screen: its ends show at the
@@ -332,6 +537,58 @@ final class PainterInDepthTests: XCTestCase {
         XCTAssertFalse(forgotten.isEmpty, "and forgotten, to be cut again at its new step")
         let after = try keptPicture(items, camera: near, store: store)
         XCTAssertGreaterThanOrEqual(after.record.meshes, 1, "the next picture cuts it again")
+    }
+
+    /// A clipped thing kept through a camera: its coverage of masks is read from the store while the camera rests,
+    /// and painted again when the camera pans, so the kept picture after the pan is the picture painted cold.
+    func testAKeptClipIsPaintedAgainWhenTheCameraPans() throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal device")
+        var item = square(120, red, at: .identity)
+        item.keep = FramePlan.Keep(shape: 0, from: 0)
+        item.clips = [FramePlan.Mask(shape: 9, path: CGPath(rect: CGRect(x: -20, y: -20, width: 40, height: 40), transform: nil), rule: .winding)]
+        let store = PaintStore()
+        // As `keptPicture` asks, but a stored item keeps its masks, as a planner names them in each picture.
+        func picture(_ camera: Camera, store: PaintStore, kept: Bool = true) throws -> (bytes: Data, record: PaintTiming.Picture, row: Int) {
+            var p = plan([], camera: camera)
+            if kept {
+                let view = store.view(PaintStore.Config(p), things: 1)
+                p.view = view
+                if view.kept(item.keep!) != nil {
+                    var stored = FramePlan.Item(source: item.source, route: .direct, keep: item.keep, stored: true)
+                    stored.clips = item.clips
+                    p.items = [stored]
+                } else {
+                    p.items = [item]
+                }
+            } else {
+                p.items = [item]
+            }
+            var record = PaintTiming.Picture()
+            let image = try MetalPainter.shared.paint(p, store: store, timing: &record)
+            return (try XCTUnwrap(image.dataProvider?.data) as Data, record, image.bytesPerRow)
+        }
+        let first = try picture(camera, store: store)
+        XCTAssertGreaterThanOrEqual(first.record.clipPages, 1, "the first picture paints the masks")
+        let rested = try picture(camera, store: store)
+        XCTAssertEqual(rested.record.clipPages, 0, "a camera at rest reads the masks from the store")
+        XCTAssertEqual(rested.record.kept, 1)
+        XCTAssertEqual(rested.bytes, try picture(camera, store: PaintStore(), kept: false).bytes, "kept at rest is painted cold")
+
+        let panned = Camera(eye: Point3(15, 0, 300), target: Point3(15, 0, 0), lens: .perspective(fieldOfView: .pi / 3), near: 1, far: 1000)
+        let moved = try picture(panned, store: store)
+        XCTAssertGreaterThanOrEqual(moved.record.clipPages, 1, "a pan paints the masks again")
+        let cold = try picture(panned, store: PaintStore(), kept: false)
+        XCTAssertEqual(moved.bytes, cold.bytes, "kept after the pan is painted cold")
+        // Fixed pixels: the clip stands where the panned camera shows it, not where the old one did.
+        func alpha(_ shot: (bytes: Data, record: PaintTiming.Picture, row: Int), _ x: Double) -> Int {
+            let p = pixel(projected(Point3(x, 0, 0), by: panned))
+            return Int(shot.bytes[p.1 * shot.row + p.0 * 4 + 3])
+        }
+        XCTAssertEqual(alpha(moved, -15), 255, "inside the panned clip, outside the old one")
+        XCTAssertEqual(alpha(moved, 30), 0, "inside the old clip, outside the panned one")
+        let again = try picture(panned, store: store)
+        XCTAssertEqual(again.record.clipPages, 0, "the panned camera at rest reads them from the store again")
+        XCTAssertEqual(again.bytes, cold.bytes)
     }
 
     /// A kept thing set down moved, as the Stage moves one, stands where the camera shows it moved, with nothing

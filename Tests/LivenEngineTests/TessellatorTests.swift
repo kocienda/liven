@@ -173,6 +173,91 @@ final class TessellatorTests: XCTestCase {
         }
     }
 
+    /// A pen's line of `count` points: a hand's cursive running right, looping over itself, in straight runs and curves.
+    func penPath(_ count: Int) -> CGMutablePath {
+        let path = CGMutablePath()
+        func point(_ i: Int) -> CGPoint {
+            let t = Double(i) * 0.15
+            return CGPoint(x: 6 * t + 12 * cos(t * 1.7), y: 18 * sin(t * 1.1) + 6 * sin(t * 3.3))
+        }
+        path.move(to: point(0))
+        var i = 1
+        while i < count {
+            if i % 7 == 0, i + 1 < count {
+                path.addQuadCurve(to: point(i + 1), control: point(i))
+                i += 2
+            } else {
+                path.addLine(to: point(i))
+                i += 1
+            }
+        }
+        return path
+    }
+
+    /// Two cuts of a screen stroke hold the same vertices and the same places across their lines, value for value.
+    func assertSameCut(_ grid: (points: [Tessellator.Point], lines: [PaintLine]), _ all: (points: [Tessellator.Point], lines: [PaintLine]), _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(all.points.isEmpty, what, file: file, line: line)
+        XCTAssertEqual(grid.points, all.points, what, file: file, line: line)
+        XCTAssertEqual(grid.lines.count, all.lines.count, what, file: file, line: line)
+        var differing = 0
+        for (g, a) in zip(grid.lines, all.lines) where g.middle != a.middle || g.along != a.along || g.offset != a.offset { differing += 1 }
+        XCTAssertEqual(differing, 0, "\(what): vertices placed by another segment than the search's", file: file, line: line)
+    }
+
+    /// A screen stroke finds each vertex's segment through a grid, and its cut is the search of every segment's
+    /// exactly: on the strokes these tests cut, with joins, caps, dashes, curves and a line space, and on a long pen
+    /// line that loops over itself.
+    func testAScreenStrokesGridFindsWhatTheSearchFinds() {
+        let closed = CGPath(roundedRect: CGRect(x: 0, y: 0, width: 80, height: 50), cornerWidth: 12, cornerHeight: 12, transform: nil)
+        let zigzag = CGMutablePath()
+        zigzag.move(to: .zero)
+        for k in 1 ... 12 { zigzag.addLine(to: CGPoint(x: Double(k) * 15, y: k % 2 == 0 ? 0 : 30)) }
+        let dot = line((10, 10), (10, 10))
+        let cases: [(String, CGPath, StrokeStyle, CGAffineTransform?)] = [
+            ("a line", line((0, 0), (100, 0)), StrokeStyle(width: 6), nil),
+            ("a line in a doubled line space", line((0, 0), (100, 0)), StrokeStyle(width: 6), CGAffineTransform(scaleX: 2, y: 2)),
+            ("a line in a turned-over line space", line((0, 0), (100, 40)), StrokeStyle(width: 6), CGAffineTransform(scaleX: -1.5, y: 0.5)),
+            ("a dashed line", line((0, 0), (100, 30)), StrokeStyle(width: 10, dash: [10, 10]), nil),
+            ("round caps", line((0, 0), (100, 0)), StrokeStyle(width: 10, cap: .round), nil),
+            ("a mitered zigzag", zigzag, StrokeStyle(width: 8, join: .miter), nil),
+            ("a round-joined zigzag", zigzag, StrokeStyle(width: 8, cap: .round, join: .round), nil),
+            ("a closed rounded box", closed, StrokeStyle(width: 5), nil),
+            ("a round cap's dot", dot, StrokeStyle(width: 8, cap: .round), nil),
+            ("a pen line", penPath(200), StrokeStyle(width: 4, cap: .round, join: .round), nil),
+        ]
+        for (what, path, style, space) in cases {
+            let grid = Tessellator.screenStroke(path, style, lineSpace: space, tolerance: 0.1)
+            let all = Tessellator.screenStroke(path, style, lineSpace: space, tolerance: 0.1, searchAll: true)
+            assertSameCut(grid, all, what)
+        }
+    }
+
+    /// A long pen line's segments are found through the grid in time near the line's length: a vertex on each side
+    /// of every one of 20,000 segments, which a search of every segment would take minutes of processor time over,
+    /// each answer the search's where it is asked.
+    func testAPenLinesGridFindsSegmentsInLinearTime() {
+        var segments: [SegmentGrid.Segment] = []
+        for polyline in Tessellator.polylines(penPath(20000), tolerance: 0.1) {
+            for k in 1 ..< polyline.count { segments.append((polyline[k - 1], polyline[k])) }
+        }
+        XCTAssertGreaterThan(segments.count, 20000)
+        var vertices: [CGPoint] = []
+        for (a, b) in segments {
+            let ex = b.x - a.x, ey = b.y - a.y, length = max((ex * ex + ey * ey).squareRoot(), 1e-9)
+            let mid = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+            vertices.append(CGPoint(x: mid.x - 2 * ey / length, y: mid.y + 2 * ex / length))
+            vertices.append(CGPoint(x: mid.x + 2 * ey / length, y: mid.y - 2 * ex / length))
+        }
+        let (found, seconds) = cpuSeconds { () -> [Int] in
+            let grid = SegmentGrid(segments)
+            return vertices.map { grid.nearest($0) }
+        }
+        XCTAssertLessThan(seconds, 5.0, "\(vertices.count) vertices took \(seconds) s of processor time to find their segments")
+        var differing = 0
+        for i in stride(from: 0, to: vertices.count, by: 101) where found[i] != SegmentGrid.nearest(vertices[i], among: segments) { differing += 1 }
+        XCTAssertEqual(differing, 0, "vertices given another segment than the search's")
+    }
+
     /// A line's polylines are open as it runs and closed with their first point again at their end.
     func testPolylinesKeepAnOpenLineOpenAndCloseAClosedOne() {
         let open = CGMutablePath()

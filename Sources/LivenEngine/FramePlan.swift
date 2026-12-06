@@ -37,7 +37,10 @@ package struct FramePlan {
 
     /// The plan's space to the picture's pixels, in homogeneous form. Under a camera: the plan's space laid in
     /// the world (`space`, or the frame on z = 0 with y up), seen by the camera, and its clip coordinates laid on
-    /// the picture with y down, keeping z and w. Flat: `toPixels`, with z set to half of w.
+    /// the picture with y down, keeping w and turning z over, so the painter's depth runs from 1 at the camera's
+    /// near plane to 0 at its far one: reversed z, which spends a float's precision where depth needs it. The
+    /// camera's own clip coordinates are Metal's and are not turned; only the painter's use of its buffer is.
+    /// Flat: `toPixels`, with z set to half of w.
     package var world: Transform3 {
         guard let camera else {
             let m = toPixels
@@ -52,7 +55,7 @@ package struct FramePlan {
         let viewport = Transform3(simd_double4x4(rows: [
             SIMD4(w / 2, 0, 0, w / 2),
             SIMD4(0, -h / 2, 0, h / 2),
-            SIMD4(0, 0, 1, 0),
+            SIMD4(0, 0, -1, 1),
             SIMD4(0, 0, 0, 1),
         ]))
         return viewport * camera.clip(aspect: w / h) * (space ?? .frame(height: height))
@@ -134,8 +137,9 @@ package struct FramePlan {
     /// share a plane are one group, in their listed order, standing at the place of the first of them; any other
     /// item is a group alone. A flat plan paints its items as listed, each a group. Under a camera the groups go far
     /// to near, each at the mean depth of its items' corners through `world` (the plan's space to the pixels), so
-    /// the depth buffer has only what order cannot settle left to settle; a group with no corner before the eye
-    /// stands at the far plane, and groups at one depth keep their listed order.
+    /// the depth buffer has only what order cannot settle left to settle (the depth reversed, far is the smaller);
+    /// a group with no corner before the eye stands at the far plane, and groups at one depth keep their listed
+    /// order.
     package func groups(world: Transform3) -> [[Int]] {
         groups(world: world) { ($0.place, Self.reach(of: $0.ops)) }
     }
@@ -143,8 +147,15 @@ package struct FramePlan {
     /// The same, with where each item stands told by `extent`: its place and the box of what it reaches in its own
     /// space, or nil for an item whose marks the plan does not hold.
     package func groups(world: Transform3, extent: (Item) -> (place: Transform3, box: CGRect)?) -> [[Int]] {
-        guard deep else { return items.indices.map { [$0] } }
-        var gathered: [(indices: [Int], sum: Double, count: Int)] = []
+        keyedGroups(world: world, extent: extent).map(\.indices)
+    }
+
+    /// The same, each group with the depth it is ordered by: the mean of its corners', or exactly their one depth
+    /// where every corner stands at it, so groups on one plane face on to the camera stand at one depth and keep
+    /// their listed order. Every key is 0 flat.
+    package func keyedGroups(world: Transform3, extent: (Item) -> (place: Transform3, box: CGRect)?) -> [(key: Double, indices: [Int])] {
+        guard deep else { return items.indices.map { (0, [$0]) } }
+        var gathered: [(indices: [Int], sum: Double, count: Int, least: Double, most: Double)] = []
         var ofPlane: [Int: Int] = [:]
         for (i, item) in items.enumerated() {
             let g: Int
@@ -153,7 +164,7 @@ package struct FramePlan {
                 gathered[g].indices.append(i)
             } else {
                 g = gathered.count
-                gathered.append(([i], 0, 0))
+                gathered.append(([i], 0, 0, .infinity, -.infinity))
                 if let plane = item.plane { ofPlane[plane] = g }
             }
             guard let (place, box) = extent(item), !box.isNull, !box.isInfinite else { continue }
@@ -161,12 +172,19 @@ package struct FramePlan {
             for corner in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY), CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
                 let h = m.homogeneous(Point3(Double(corner.x), Double(corner.y), 0))
                 guard h.w > 1e-6 else { continue }
-                gathered[g].sum += h.z / h.w
+                let depth = h.z / h.w
+                gathered[g].sum += depth
                 gathered[g].count += 1
+                gathered[g].least = min(gathered[g].least, depth)
+                gathered[g].most = max(gathered[g].most, depth)
             }
         }
-        let keyed = gathered.enumerated().map { (at: $0.offset, key: $0.element.count > 0 ? $0.element.sum / Double($0.element.count) : 1, indices: $0.element.indices) }
-        return keyed.sorted { $0.key != $1.key ? $0.key > $1.key : $0.at < $1.at }.map(\.indices)
+        let keyed = gathered.enumerated().map { g -> (at: Int, key: Double, indices: [Int]) in
+            let e = g.element
+            let key = e.count == 0 ? 0 : e.least == e.most ? e.least : e.sum / Double(e.count)
+            return (g.offset, key, e.indices)
+        }
+        return keyed.sorted { $0.key != $1.key ? $0.key < $1.key : $0.at < $1.at }.map { ($0.key, $0.indices) }
     }
 
     /// What an item is of.
@@ -347,13 +365,117 @@ package struct FramePlan {
     /// alpha of 1, inside no mask and no scissor, that holds the whole picture. A page's ground is one. Under a
     /// camera nothing is said to cover, since what stands in front is settled by depth and not by order.
     package func covers(_ item: Item) -> Bool {
-        guard !deep, item.opacity == 1, item.clips.isEmpty, item.scissor == nil, item.ops.count == 1, case .direct = item.route,
-              case let .fill(path, _, .color(color), _) = item.ops[0], color.alpha == 1 else { return false }
-        var rect = CGRect.zero
-        guard path.isRect(&rect) else { return false }
+        guard !deep, let rect = Self.solidRect(item) else { return false }
         let m = item.place.flattened.concatenating(toPixels)
         guard m.b == 0, m.c == 0 else { return false }
         return rect.applying(m).contains(CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height))
+    }
+
+    /// The rect an item paints solid, in its own space, wherever it is placed: one rect in one color at an alpha
+    /// of 1, at an opacity of 1, direct, inside no mask and no scissor. Nil for anything else. A shadow it casts
+    /// falls under it, so it hides nothing the rect does not.
+    package static func solidRect(_ item: Item) -> CGRect? {
+        guard item.opacity == 1, item.clips.isEmpty, item.scissor == nil, item.ops.count == 1, case .direct = item.route,
+              case let .fill(path, _, .color(color), _) = item.ops[0], color.alpha == 1 else { return nil }
+        var rect = CGRect.zero
+        return path.isRect(&rect) ? rect : nil
+    }
+
+    /// Under a camera, the plane in the world a solid rect stands on, placed by `place`, where it holds the whole
+    /// picture: its four corners in front of the camera's near plane, so the clipper cuts none of it away, and the
+    /// picture inside the four seen. A rect so placed hides all that lies behind its plane, and what lies on it
+    /// painted before it. Nil where it holds less.
+    package func cover(_ rect: CGRect, at place: Transform3) -> Plane? {
+        guard let camera else { return nil }
+        let local = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
+        let m = world * place
+        var seen: [SIMD2<Double>] = []
+        for p in local {
+            let h = m.homogeneous(Point3(Double(p.x), Double(p.y), 0))
+            // In front of the eye, and no nearer than `near`: the depth reversed, 1 at the near plane.
+            guard h.w > 1e-9, h.z / h.w <= 1 + 1e-9 else { return nil }
+            seen.append(SIMD2(h.x / h.w, h.y / h.w))
+        }
+        // The picture's corners each on the inner side of all four edges, the quad seen being convex.
+        var turn = 0.0
+        for k in 0 ..< 4 {
+            let a = seen[k], b = seen[(k + 1) % 4], c = seen[(k + 2) % 4]
+            turn += (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+        }
+        guard abs(turn) > 1e-9 else { return nil }
+        let w = Double(pixels.width), h = Double(pixels.height)
+        for corner in [SIMD2(0, 0), SIMD2(w, 0), SIMD2(w, h), SIMD2(0, h)] {
+            for k in 0 ..< 4 {
+                let a = seen[k], b = seen[(k + 1) % 4]
+                let cross = (b.x - a.x) * (corner.y - a.y) - (b.y - a.y) * (corner.x - a.x)
+                if cross * turn < -1e-6 * (w + h) * (w + h) { return nil }
+            }
+        }
+        let inWorld = (space ?? .frame(height: height)) * place
+        let corners = local.prefix(3).map { inWorld.moved(Point3(Double($0.x), Double($0.y), 0)) }
+        guard let plane = Plane(through: corners[0], corners[1], corners[2]), abs(plane.distance(to: camera.eye)) > 1e-9 else { return nil }
+        return plane
+    }
+
+    /// The groups in the order they are painted, less what a cover hides (`cover(_:at:)`): the last item painted
+    /// that covers, with `rect` saying where an item paints a solid rect and `extent` where each stands. Gone are
+    /// the items before it in its own group, every group wholly behind its plane, and every group wholly behind it
+    /// or on it that is painted before it. A group with an item whose extent is not known, or reaches without end,
+    /// is kept; an item that reaches nothing paints nothing, and says nothing of its group.
+    package func unhidden(_ groups: [[Int]], rect: (Item) -> (rect: CGRect, place: Transform3)?, extent: (Item) -> (place: Transform3, box: CGRect)?) -> [[Int]] {
+        guard let camera else { return groups }
+        var found: (group: Int, at: Int, plane: Plane)?
+        search: for g in groups.indices.reversed() {
+            for k in groups[g].indices.reversed() {
+                if let solid = rect(items[groups[g][k]]), let plane = cover(solid.rect, at: solid.place) {
+                    found = (g, k, plane)
+                    break search
+                }
+            }
+        }
+        guard let found else { return groups }
+        let eye = found.plane.distance(to: camera.eye)
+        let side: Double = eye > 0 ? 1 : -1
+        let slack = 1e-6 * abs(eye)
+        let inWorld = space ?? .frame(height: height)
+        var out: [[Int]] = []
+        for (g, group) in groups.enumerated() {
+            if g == found.group {
+                out.append(Array(group[found.at...]))
+                continue
+            }
+            // The farthest toward the eye any corner of the group stands from the cover's plane.
+            var nearest = -Double.infinity
+            for i in group {
+                guard let (place, box) = extent(items[i]), !box.isInfinite else { nearest = .infinity; break }
+                if box.isNull { continue }
+                let m = inWorld * place
+                for p in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY), CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
+                    nearest = max(nearest, side * found.plane.distance(to: m.moved(Point3(Double(p.x), Double(p.y), 0))))
+                }
+            }
+            if nearest < -slack || (nearest <= slack && g < found.group) { continue }
+            out.append(group)
+        }
+        return out
+    }
+
+    /// Whether an item is wholly opaque: direct, at an opacity of 1, with no shadow, and its every mark opaque
+    /// (`opaque(_:)` of its operations). Under a camera such an item is painted before anything that is not.
+    package static func opaque(_ item: Item) -> Bool {
+        guard item.opacity >= 1, (item.shadow?.color.w ?? 0) <= 0, case .direct = item.route else { return false }
+        return opaque(item.ops)
+    }
+
+    /// Whether every mark is a solid color at an alpha of 1. A gradient or a picture counts as not opaque without
+    /// its stops or its pixels being read: the test only orders, and a wrong no costs nothing that is seen.
+    package static func opaque(_ ops: [PaintOp]) -> Bool {
+        ops.allSatisfy { op in
+            switch op {
+            case let .fill(_, _, .color(color), _), let .stroke(_, _, .color(color), _, _): return color.alpha >= 1
+            default: return false
+            }
+        }
     }
 
     /// Whether two items are drawn inside the same masks, under the same scissor: one after the other, they are

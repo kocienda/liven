@@ -65,6 +65,12 @@ package final class PaintStore {
         /// camera orders it by and works its tolerance from.
         package var place: Transform3 = .identity
         package var box: CGRect = .null
+        /// Whether its marks in the arena were made wholly opaque, at an opacity of 1 (`FramePlan.opaque(_:)` of
+        /// its operations); its shadow is the picture's to judge.
+        package var opaque = false
+        /// The rect it paints solid in its own space, where it is one (`FramePlan.solidRect(_:)`): what a picture
+        /// seen through a camera asks of it to know whether it covers.
+        package var rect: CGRect?
     }
 
     /// The masks a run of items is drawn inside: their shapes and, for a traced line, its width.
@@ -100,6 +106,9 @@ package final class PaintStore {
         /// The pages kept cells of masks lie in, each with where its next cell goes along its shelf.
         fileprivate var clipPages: [(texture: MTLTexture, x: Int, y: Int, shelf: Int)] = []
         fileprivate var clipCells: [ClipKey: ClipCell] = [:]
+        /// The `world` a deep set's cells were painted under: a cell is masks' coverage in the picture's pixels, so it
+        /// holds only for the camera it was seen through. Nil for a flat set, whose world its config fixes.
+        fileprivate var clipWorld: Transform3?
         /// How many times the pages have been dropped and begun again.
         fileprivate var filling = 0
         fileprivate var used: UInt64 = 0
@@ -251,20 +260,39 @@ package final class PaintStore {
     /// so what is kept is what the pictures now painted read.
     package static let clipsMost = 1 << 30
 
-    /// The kept cell of the masks `key` names, where a picture that painted one has since been committed.
-    package func clipCell(_ key: ClipKey, in set: Set) -> ClipCell? {
+    /// Says a picture seen under `world` is about to read and paint `set`'s cells of masks. A deep set whose cells
+    /// were painted under another world drops its cells and pages and begins again, so a camera at rest keeps
+    /// them all and a camera that moved paints them again; nil, a flat picture's, changes nothing.
+    package func settleClips(world: Transform3?, in set: Set) {
         lock.lock()
         defer { lock.unlock() }
+        guard let world, set.clipWorld != world else { return }
+        if set.clipWorld != nil {
+            // A picture being painted holds the pages it reads.
+            set.clipPages = []
+            set.clipCells = [:]
+            set.filling += 1
+        }
+        set.clipWorld = world
+    }
+
+    /// The kept cell of the masks `key` names, where a picture that painted one has since been committed, and the
+    /// set's cells are still of the picture's `world`.
+    package func clipCell(_ key: ClipKey, in set: Set, world: Transform3? = nil) -> ClipCell? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard set.clipWorld == world else { return nil }
         return set.clipCells[key]
     }
 
     /// Room for a cell `w` by `h` in a page of `set`, `pageWidth` by `pageHeight`, all in the picture's pixels,
     /// each `by` texels a side: the picture that takes it copies the cell's coverage there and then says so
-    /// with `publish`. Nil for a cell larger than a page.
-    package func reserveClip(width w: Int, height h: Int, pageWidth: Int, pageHeight: Int, by: Int, in set: Set, device: MTLDevice) -> ClipCell? {
+    /// with `publish`. Nil for a cell larger than a page, or where the set's cells are of another `world` than the
+    /// picture's, as when a picture under another camera settled it meanwhile.
+    package func reserveClip(width w: Int, height h: Int, pageWidth: Int, pageHeight: Int, by: Int, in set: Set, world: Transform3? = nil, device: MTLDevice) -> ClipCell? {
         lock.lock()
         defer { lock.unlock() }
-        guard w <= pageWidth, h <= pageHeight else { return nil }
+        guard w <= pageWidth, h <= pageHeight, set.clipWorld == world else { return nil }
         if var page = set.clipPages.last {
             if page.x + w > pageWidth {
                 page.y += page.shelf

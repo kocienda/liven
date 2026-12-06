@@ -27,6 +27,42 @@ extension Scene {
         try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, moved: moved) }
     }
 
+    /// The frame at `t` painted in depth, for `liven timing --deep`: through a perspective camera that sees the
+    /// frame face on and fills the picture with it, each top-level thing a plane of its own, so a reading pays what
+    /// a deep picture pays, the second drawing into depth, its changes of pipeline and the strokes widened on the
+    /// picture. It is a reading's picture and no movie's: no key of a movie asks for it.
+    package func deepImage(at t: Double) throws -> CGImage {
+        try MetalPainter.picture(store: paintStore) { try plan(at: t, scale: 1, ground: true, store: paintStore, deep: true) }
+    }
+
+    /// The camera `deepImage` sees by: 30° of field, as far back from the frame's middle as shows its height whole.
+    static func faceOn(width: Double, height: Double) -> Camera {
+        let field = Double.pi / 6, back = height / 2 / tan(field / 2)
+        return Camera(eye: Point3(width / 2, height / 2, back), target: Point3(width / 2, height / 2, 0),
+                      lens: .perspective(fieldOfView: field), near: back / 10, far: back * 10)
+    }
+
+    /// Each item's plane in a deep reading: the top-level thing it is of, a shape that stands alone or the outermost
+    /// group above it, so a thing's shapes, edges, echoes, lights, contact shadows and lamps are one plane in their
+    /// order. The ground and what stands in its place are each a plane alone.
+    private func topLevelPlanes(_ plan: inout FramePlan) {
+        let facts = paintFacts
+        func plane(of n: Int) -> Int? {
+            guard n >= 0, n < facts.shapeParent.count else { return nil }
+            var top = -1, i = facts.shapeParent[n]
+            while i >= 0 { top = i; i = facts.groupParent[i] }
+            return top >= 0 ? -(top + 1) : n
+        }
+        for k in plan.items.indices {
+            switch plan.items[k].source {
+            case .shape(let n), .edge(let n), .echo(let n, _), .light(let n), .contact(let n, _), .lamp(let n, _):
+                plan.items[k].plane = plane(of: n)
+            case .ground, .card, .window, .pile, .tray:
+                break
+            }
+        }
+    }
+
     /// The affine each shape takes from the things `moved` names: its own and every group's above it, the
     /// innermost first. Nil where nothing is moved.
     private func movedShapes(_ moved: [SceneFile.Address: CGAffineTransform]) -> [CGAffineTransform?]? {
@@ -56,16 +92,18 @@ extension Scene {
 
     /// The frame at `t`, `scale` times its size, as `image(at:scale:ground:)` draws it. With `store`, a shape
     /// the store already holds is planned as stored: it is not posed and its kind is not asked for its marks.
-    func plan(at t: Double, scale: Double, ground: Bool, store: PaintStore? = nil, moved: [SceneFile.Address: CGAffineTransform] = [:]) throws -> FramePlan {
+    func plan(at t: Double, scale: Double, ground: Bool, store: PaintStore? = nil, moved: [SceneFile.Address: CGAffineTransform] = [:], deep: Bool = false) throws -> FramePlan {
         let px = scale == 1 ? (width: Int(env.width), height: Int(env.height)) : try pixels(scale: scale)
         var plan = FramePlan(width: env.width, height: env.height, pixels: px)
         // What `makeCanvas` scales a picture by; a picture at the frame's own size is not scaled.
         if scale != 1 { plan.toPixels = CGAffineTransform(scaleX: Double(px.width) / env.width, y: Double(px.height) / env.height) }
+        if deep { plan.camera = Self.faceOn(width: env.width, height: env.height) }
         if let store { plan.view = store.view(PaintStore.Config(plan), things: actors.count) }
         let there = groundAlpha(t)
         addGround(to: &plan, t, ground: ground, alpha: there)
         try addShapes(to: &plan, t, ground: there, shadowScale: 1, scale: scale, outer: .identity, keeps: true, moved: movedShapes(moved))
         addWindow(to: &plan, t)
+        if deep { topLevelPlanes(&plan) }
         return plan
     }
 

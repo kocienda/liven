@@ -203,7 +203,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven spike <name> [--round] [--spikes <dir>]
        liven spike --list [--spikes <dir>]
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
-       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy>] [--style …] [--bind …] [--data …] [--words …]
+       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
@@ -250,7 +250,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "timing" ? ["--repeat", "--moved"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
-    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load"] : [])
+    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -969,10 +969,19 @@ do {
             guard drawing is Scene else { fail("--moved is for a movie of shapes", code: 2) }
             shift = CGAffineTransform(translationX: dx, y: dy)
         }
+        // With --deep, each picture is painted in depth, through a camera that sees the frame face on, each
+        // top-level thing a plane of its own (`Scene.deepImage`): what a deep picture costs, read on a flat movie.
+        let deep = options["--deep"] != nil
+        if deep {
+            guard drawing is Scene else { fail("--deep is for a movie of shapes", code: 2) }
+            if shift != nil { fail("--deep and --moved are two readings: ask for one", code: 2) }
+        }
         for t in times {
             for pass in 0 ..< repeats {
                 let timing = PaintTiming()
-                _ = try PaintTiming.during(timing) { try drawing.image(at: t, scale: 1, ground: true) }
+                _ = try PaintTiming.during(timing) {
+                    if deep, let scene = drawing as? Scene { _ = try scene.deepImage(at: t) } else { _ = try drawing.image(at: t, scale: 1, ground: true) }
+                }
                 if let ms = timing.compile { print(PaintTiming.line(compile: ms)) }
                 for picture in timing.pictures { print(PaintTiming.line(at: t, warm: pass > 0, picture)) }
             }

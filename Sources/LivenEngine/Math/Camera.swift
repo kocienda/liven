@@ -7,6 +7,18 @@ public enum Lens: Equatable, Sendable {
     case orthographic(height: Double)
     /// Things narrow as they recede: the picture spans `fieldOfView` radians top to bottom, seen from the eye.
     case perspective(fieldOfView: Double)
+
+    /// The width of 35 mm film's frame, its longer side, in millimeters.
+    public static let filmWidth = 36.0
+
+    /// A perspective lens of focal length `millimeters` on 35 mm film laid across the picture's longer side, for a
+    /// picture `aspect` times as wide as it is tall: 36 mm of film spans the picture's width when it is wide or
+    /// square and its height when it is tall, and the field top to bottom follows from that.
+    public static func perspective(focalLength millimeters: Double, aspect: Double) -> Lens {
+        let tall = filmWidth / 2 / millimeters
+        let half = aspect >= 1 ? tall / aspect : tall
+        return .perspective(fieldOfView: 2 * atan(half))
+    }
 }
 
 /// A camera: an eye, what it looks at, which way is up for it, a lens, and the nearest and farthest distances it
@@ -21,14 +33,20 @@ public struct Camera: Equatable, Sendable {
     public var lens: Lens
     public var near: Double
     public var far: Double
+    /// A turn of the camera about its line of sight, in radians, positive counter-clockwise seen from the tip of
+    /// its forward direction: the camera's up tips toward its right, so the world on the picture turns
+    /// counter-clockwise.
+    public var roll: Double
 
-    public init(eye: Point3, target: Point3, up: Direction3 = .up, lens: Lens, near: Double, far: Double) {
+    public init(eye: Point3, target: Point3, up: Direction3 = .up, lens: Lens, near: Double, far: Double,
+                roll: Double = 0) {
         self.eye = eye
         self.target = target
         self.up = up
         self.lens = lens
         self.near = near
         self.far = far
+        self.roll = roll
     }
 
     /// The camera a flat movie is seen by: straight down the z axis at the middle of a frame `width` by `height`,
@@ -40,6 +58,7 @@ public struct Camera: Equatable, Sendable {
 
     /// The camera's right, up and forward in the world, each of length 1. A camera whose eye is its target looks
     /// away from the viewer, and one looking straight along its `up` takes the next axis round as its up.
+    /// The `roll` turns right and up about forward.
     public var axes: (right: Direction3, up: Direction3, forward: Direction3) {
         let forward = (target - eye).unit ?? -Direction3.near
         var right = forward.cross(up).unit
@@ -49,7 +68,10 @@ public struct Camera: Equatable, Sendable {
             right = forward.cross(spare).unit
         }
         let r = right ?? .right
-        return (r, r.cross(forward), forward)
+        let u = r.cross(forward)
+        if roll == 0 { return (r, u, forward) }
+        let c = cos(roll), s = sin(roll)
+        return (r * c - u * s, u * c + r * s, forward)
     }
 
     /// The world into the camera's space.

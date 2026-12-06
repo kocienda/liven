@@ -357,6 +357,63 @@ final class MathTests: XCTestCase {
         XCTAssertNil(clip.applied(to: Point3(1, 1, 0)))
     }
 
+    func testAFocalLengthLaysThirtySixMillimetersAcrossThePicturesLongerSide() {
+        // At distance d the film's half width, 18 mm, over the focal length shows d · 18 / f of the world.
+        let d = 10.0, half = 18.0 / 50 * d
+        for aspect in [16.0 / 9, 1, 9.0 / 16] {
+            let lens = Lens.perspective(focalLength: 50, aspect: aspect)
+            let camera = Camera(eye: .origin, target: Point3(0, 0, -1), lens: lens, near: 1, far: 100)
+            let clip = camera.clip(aspect: aspect)
+            // The longer side is the film's 36 mm; the shorter is that over the aspect.
+            let (w, h) = aspect >= 1 ? (half, half / aspect) : (half * aspect, half)
+            assertEqual(clip.applied(to: Point3(w, 0, -d)).map { Point3($0.x, $0.y, 0) }, Point3(1, 0, 0))
+            assertEqual(clip.applied(to: Point3(0, -h, -d)).map { Point3($0.x, $0.y, 0) }, Point3(0, -1, 0))
+        }
+        // 18 mm on a square picture is a quarter turn across, and a longer lens a narrower field.
+        guard case .perspective(let quarter) = Lens.perspective(focalLength: 18, aspect: 1),
+              case .perspective(let wide) = Lens.perspective(focalLength: 24, aspect: 16.0 / 9),
+              case .perspective(let long) = Lens.perspective(focalLength: 85, aspect: 16.0 / 9) else {
+            return XCTFail("a focal length gives a perspective lens")
+        }
+        XCTAssertEqual(quarter, .pi / 2, accuracy: eps)
+        XCTAssertGreaterThan(wide, long)
+    }
+
+    func testARollTurnsTheWorldOnThePictureAboutItsMiddle() throws {
+        let lens = Lens.perspective(fieldOfView: .pi / 2)
+        let level = Camera(eye: .origin, target: Point3(0, 0, -1), lens: lens, near: 1, far: 10)
+        var rolled = level
+        rolled.roll = .pi / 2
+        // A quarter roll tips the camera's up to the world's right: up in the world shows at the picture's left,
+        // and right in the world at its top. The picture turns counter-clockwise.
+        let (r, u, f) = rolled.axes
+        assertEqual(Point3.origin + r, Point3(0, -1, 0))
+        assertEqual(Point3.origin + u, Point3(1, 0, 0))
+        assertEqual(Point3.origin + f, Point3(0, 0, -1))
+        let clip = rolled.clip(aspect: 1)
+        let up = try XCTUnwrap(clip.applied(to: Point3(0, 1, -5)))
+        let right = try XCTUnwrap(clip.applied(to: Point3(1, 0, -5)))
+        XCTAssertEqual(up.x, -0.2, accuracy: eps)
+        XCTAssertEqual(up.y, 0, accuracy: eps)
+        XCTAssertEqual(right.x, 0, accuracy: eps)
+        XCTAssertEqual(right.y, 0.2, accuracy: eps)
+        // Any roll leaves the middle where it was and keeps depth, and no roll is the camera as it was.
+        var some = level
+        some.roll = 0.4
+        let middle = some.clip(aspect: 1).applied(to: Point3(0, 0, -5))
+        assertEqual(middle, try XCTUnwrap(level.clip(aspect: 1).applied(to: Point3(0, 0, -5))))
+        XCTAssertEqual(Camera(eye: .origin, target: Point3(0, 0, -1), lens: lens, near: 1, far: 10, roll: 0).view, level.view)
+        // A point right of the middle shows turned 0.4 counter-clockwise about it.
+        let p = try XCTUnwrap(some.clip(aspect: 1).applied(to: Point3(1, 0, -5)))
+        XCTAssertEqual(p.x, 0.2 * cos(0.4), accuracy: eps)
+        XCTAssertEqual(p.y, 0.2 * sin(0.4), accuracy: eps)
+        // A ray through a place on the rolled picture comes back to it.
+        let ray = try XCTUnwrap(some.ray(throughClipX: 0.3, y: -0.4, aspect: 1))
+        let back = try XCTUnwrap(some.clip(aspect: 1).applied(to: ray.origin + ray.direction * 3))
+        XCTAssertEqual(back.x, 0.3, accuracy: 1e-9)
+        XCTAssertEqual(back.y, -0.4, accuracy: 1e-9)
+    }
+
     func testAMovedCameraStillCentersItsTarget() {
         let target = Point3(40, -10, 7)
         for lens in [Lens.orthographic(height: 50), .perspective(fieldOfView: 0.8)] {
