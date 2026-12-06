@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Each `frame` formula's value by thing, key and exact time, kept for one pass on one thread: one `sweepFrames`
@@ -170,6 +171,21 @@ final class PoseMemo {
 
     /// Each shape's outline measured along its length in the pass (`Scene.outlineMeasure`), by shape and exact time.
     var measures: [MeasureKey: PathMeasure] = [:]
+
+    /// Each union read only as a clip, combined in the pass for what reads its outline (`Scene.clipOnlyOutline`), by
+    /// shape and exact time.
+    var unions: [MeasureKey: CGPath] = [:]
+
+    struct PartsKey: Hashable {
+        let scene: ObjectIdentifier
+        let shape: Int
+        let t: UInt64
+        let wobbled: Bool
+    }
+
+    /// What each clip covers in the pass (`Scene.clipParts`), by clip, exact time and whether it is bent by its
+    /// hand; nil inside while the clip is not in the frame.
+    var parts: [PartsKey: [(path: CGPath, rule: CGPathFillRule, shape: Int)]?] = [:]
 
     private static let slot = "liven.pose-memo"
 

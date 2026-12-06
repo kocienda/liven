@@ -298,11 +298,14 @@ extension Scene {
 
         // Masks as they stand with their shapes moved, and whether any is.
         func shifted(_ clips: [FramePlan.Mask]) -> (clips: [FramePlan.Mask], moved: Bool) {
-            guard let moved, clips.contains(where: { moved[$0.shape] != nil }) else { return (clips, false) }
+            // A union read only as a clip moves part by part with its operands.
+            guard let moved, clips.contains(where: { $0.parts.contains { moved[$0.shape] != nil } }) else { return (clips, false) }
             return (clips.map { mask in
-                guard var m = moved[mask.shape], let path = mask.path.copy(using: &m) else { return mask }
                 var out = mask
-                out.path = path
+                for k in out.parts.indices {
+                    guard var m = moved[out.parts[k].shape], let path = out.parts[k].path.copy(using: &m) else { continue }
+                    out.parts[k].path = path
+                }
                 return out
             }, true)
         }
@@ -437,8 +440,8 @@ extension Scene {
         }
         var out: [FramePlan.Mask] = []
         for n in outlines {
-            guard let (path, rule) = frameOutline(n, t, wobbled: true, memo: memo) else { return nil }
-            out.append(FramePlan.Mask(shape: n, path: path, rule: rule))
+            guard let parts = clipParts(n, t, wobbled: true, memo: memo) else { return nil }
+            out.append(FramePlan.Mask(shape: n, parts: parts.map { FramePlan.Mask.Part(path: $0.path, rule: $0.rule, shape: $0.shape) }))
         }
         for (n, width) in lines {
             let share = drawn(actors[n], t, pose: actors[n].frame["draw"] == nil ? nil : framePose(actors[n], t)?.0)

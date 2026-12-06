@@ -1,0 +1,233 @@
+# A union read only as a clip, beside a union read as an outline. `sil` is a hidden `op = "union"` of ten
+# moving shapes of five kinds, two of them paths with a hole, one by the even-odd rule and one wound against
+# itself; nothing paints it or reads its outline, and twelve stripes and two lines name it as their `clip`.
+# `ring` is a union of three overlapping discs drawn as a stroke, so it needs its combined outline.
+size = [400, 300]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[[shape]]
+kind = "rect"
+id = "s0"
+hide = true
+radius = 0
+at = [70, 70]
+size = [60, 40]
+frame = { at = "= [70 + 20 * sin(2 * t), 70]" }
+
+[[shape]]
+kind = "rect"
+id = "s1"
+hide = true
+radius = 0
+at = [150, 60]
+size = [40, 70]
+frame = { at = "= [150, 60 + 15 * sin(3 * t)]", tilt = "= 20 * t" }
+
+[[shape]]
+kind = "disc"
+id = "s2"
+hide = true
+at = [230, 80]
+size = [60, 60]
+frame = { at = "= [230 + 25 * cos(2 * t), 80 + 10 * sin(2 * t)]" }
+
+[[shape]]
+kind = "disc"
+id = "s3"
+at = [310, 90]
+size = [50, 50]
+color = "#c8c8c8"
+shadow = false
+frame = { size = "= [50 + 10 * sin(4 * t), 50 + 10 * sin(4 * t)]" }
+
+[[shape]]
+kind = "limb"
+id = "s4"
+hide = true
+from = [60, 170]
+to = [140, 200]
+width = [24, 16]
+frame = { to = "= [140 + 20 * sin(2 * t), 200 - 10 * cos(2 * t)]" }
+
+[[shape]]
+kind = "limb"
+id = "s5"
+hide = true
+from = [160, 230]
+to = [180, 160]
+width = [18, 22]
+frame = { from = "= [160 + 10 * t, 230]" }
+
+[[shape]]
+kind = "path"
+id = "s6"
+hide = true
+rule = "evenodd"
+box = [60, 60]
+size = [70, 70]
+at = [250, 190]
+d = "M 0 0 H 60 V 60 H 0 Z M 20 20 H 40 V 40 H 20 Z"
+frame = { at = "= [250 + 8 * sin(3 * t), 190]" }
+
+[[shape]]
+kind = "path"
+id = "s7"
+hide = true
+box = [60, 60]
+size = [70, 70]
+at = [340, 200]
+d = "M 0 0 H 60 V 60 H 0 Z M 20 20 V 40 H 40 V 20 Z"
+frame = { tilt = "= 15 * sin(2 * t)" }
+
+[[shape]]
+kind = "polygon"
+id = "s8"
+hide = true
+sides = 5
+at = [110, 255]
+size = [50, 50]
+frame = { tilt = "= 40 * t" }
+
+[[shape]]
+kind = "star"
+id = "s9"
+points = 5
+at = [200, 270]
+size = [44, 44]
+color = "#c8c8c8"
+shadow = false
+frame = { at = "= [200 + 30 * sin(t), 270]" }
+
+[[shape]]
+kind = "path"
+id = "sil"
+shadow = false
+hide = true
+color = "#000000"
+op = "union"
+of = ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"]
+
+# Twelve stripes across the frame, each shown only where `sil` covers.
+[template.stripe]
+kind = "rect"
+radius = 0
+shadow = false
+size = [400, 12]
+clip = "sil"
+
+[[shape]]
+like = "stripe"
+at = [200, 12]
+color = "#d03030"
+
+[[shape]]
+like = "stripe"
+at = [200, 37]
+color = "#30a050"
+
+[[shape]]
+like = "stripe"
+at = [200, 62]
+color = "#3050d0"
+
+[[shape]]
+like = "stripe"
+at = [200, 87]
+color = "#d0a030"
+
+[[shape]]
+like = "stripe"
+at = [200, 112]
+color = "#a030d0"
+
+[[shape]]
+like = "stripe"
+at = [200, 137]
+color = "#30c0c0"
+
+[[shape]]
+like = "stripe"
+at = [200, 162]
+color = "#d03030"
+
+[[shape]]
+like = "stripe"
+at = [200, 187]
+color = "#30a050"
+
+[[shape]]
+like = "stripe"
+at = [200, 212]
+color = "#3050d0"
+
+[[shape]]
+like = "stripe"
+at = [200, 237]
+color = "#d0a030"
+
+[[shape]]
+like = "stripe"
+at = [200, 262]
+color = "#a030d0"
+
+[[shape]]
+like = "stripe"
+at = [200, 287]
+color = "#30c0c0"
+
+# Two lines across the stripes, clipped the same way.
+[[shape]]
+kind = "line"
+from = [0, 0]
+to = [400, 300]
+stroke = "#202020"
+stroke_width = 5
+shadow = false
+clip = "sil"
+
+[[shape]]
+kind = "line"
+from = [400, 0]
+to = [0, 300]
+stroke = "#202020"
+stroke_width = 5
+shadow = false
+clip = "sil"
+frame = { from = "= [400 - 40 * t, 0]" }
+
+# ---- a union drawn as its own stroke: the lines where the discs cross inside it are not drawn.
+[[shape]]
+kind = "disc"
+id = "r0"
+hide = true
+at = [330, 25]
+size = [40, 40]
+
+[[shape]]
+kind = "disc"
+id = "r1"
+hide = true
+at = [355, 25]
+size = [40, 40]
+frame = { at = "= [355 + 4 * sin(3 * t), 25]" }
+
+[[shape]]
+kind = "disc"
+id = "r2"
+hide = true
+at = [380, 25]
+size = [40, 40]
+
+[[shape]]
+kind = "path"
+id = "ring"
+shadow = false
+op = "union"
+of = ["r0", "r1", "r2"]
+fill = false
+stroke = "#101010"
+stroke_width = 3

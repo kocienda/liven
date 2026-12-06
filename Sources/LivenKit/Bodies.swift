@@ -77,7 +77,8 @@ extension Scene {
 
     /// The bounds in the frame of shape actor `a` posed as `p`: its outline placed, or its box where it has none.
     func placedBounds(_ a: Actor, _ p: Pose) -> CGRect? {
-        guard let outlined = framedShape(a, p) as? Outlined else {
+        // A path built by `op` posed with no outline, a union read only as a clip, is its box.
+        guard let outlined = framedShape(a, p) as? Outlined, p.path != nil || (outlined as? PathShape)?.op == nil else {
             let w = abs(p.w * p.sx), h = abs(p.h * p.sy)
             return CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h)
         }

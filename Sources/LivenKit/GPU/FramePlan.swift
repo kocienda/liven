@@ -80,8 +80,30 @@ struct FramePlan {
         var shape: Int
         /// A traced line's width; nil for an outline's inside.
         var width: Double?
-        var path: CGPath
-        var rule: CGPathFillRule
+        /// What the mask covers: where any part covers, each filled by its own rule. One part for a shape's own
+        /// outline or a traced line; a union read only as a clip gives each operand as it stands
+        /// (`Scene.clipParts`), so its coverage needs no boolean operation.
+        var parts: [Part]
+
+        struct Part: Hashable {
+            var path: CGPath
+            var rule: CGPathFillRule
+            /// The shape the part is the outline of: the mask's own, or an operand of a union.
+            var shape: Int
+        }
+
+        init(shape: Int, width: Double? = nil, path: CGPath, rule: CGPathFillRule) {
+            self.init(shape: shape, width: width, parts: [Part(path: path, rule: rule, shape: shape)])
+        }
+
+        init(shape: Int, width: Double? = nil, parts: [Part]) {
+            self.shape = shape
+            self.width = width
+            self.parts = parts
+        }
+
+        /// The box that holds every part.
+        var box: CGRect { parts.reduce(CGRect.null) { $0.union($1.path.boundingBoxOfPath) } }
     }
 
     /// What makes an item one that may be kept and used again: the shape it is of, whether it is the shape or

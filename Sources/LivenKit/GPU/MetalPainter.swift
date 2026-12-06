@@ -537,6 +537,8 @@ final class MetalPainter {
         // A page is as wide as the picture and at most four pictures tall, or as tall as a texture may be.
         let pageMost = max(height, min(Self.side / by, 4 * height))
         var run: (item: FramePlan.Item, inside: Inside)?
+        // Every set of masks the picture has painted a cell for, with the cell.
+        var entered: [(item: FramePlan.Item, inside: Inside)] = []
         // The store's pages of kept cells this picture reads, a cell's `page` counting them down from -1, and
         // the cells it paints into them: each painted in a page of the picture's own and then copied across.
         let keeping = plan.view
@@ -549,8 +551,17 @@ final class MetalPainter {
         }
         func enter(_ item: FramePlan.Item) -> Inside {
             if let run, FramePlan.sameClips(run.item, item) { return run.inside }
+            // Items apart in the picture's order that are drawn inside the same masks, as a union's many clipped
+            // shapes are between the shapes it covers, read the one cell painted for the first of them.
+            if let found = entered.first(where: { FramePlan.sameClips($0.item, item) && $0.item.clipsMoved == item.clipsMoved }) {
+                run = found
+                return found.inside
+            }
             var inside = Inside.open
-            defer { run = (item, inside) }
+            defer {
+                run = (item, inside)
+                if !item.clips.isEmpty { entered.append((item, inside)) }
+            }
             if item.clips.isEmpty { return inside }
             inside = .nothing
             // The masks of an item that has stopped have stopped too, so their coverage is kept with it.
@@ -565,7 +576,7 @@ final class MetalPainter {
             var rect = CGRect(x: 0, y: 0, width: width, height: height)
             if let scissor = item.scissor { rect = rect.intersection(scissor.integral) }
             for mask in item.clips {
-                let box = mask.path.boundingBoxOfPath
+                let box = mask.box
                 guard !box.isNull, !box.isInfinite, !rect.isNull else { return inside }
                 rect = rect.intersection(box.applying(m).integral)
             }
@@ -610,8 +621,6 @@ final class MetalPainter {
             let began = PaintTiming.now()
             let tolerance = Tessellator.tolerance(for: item.clipSpace, deviceScale: deviceScale)
             for (level, mask) in item.clips.enumerated() {
-                let mesh = TessellationCache.shared.fill(mask.path, rule: mask.rule, tolerance: tolerance)
-                if mesh.isEmpty { continue }
                 var slot = PaintSlot()
                 slot.m0 = SIMD2(Float(m.a), Float(m.b))
                 slot.m1 = SIMD2(Float(m.c), Float(m.d))
@@ -619,8 +628,14 @@ final class MetalPainter {
                 slot.offset = SIMD2(Float(Double(cell.x) - rect.minX), Float(Double(cell.y) - rect.minY))
                 let n = UInt32(maskSlots.count)
                 maskSlots.append(slot)
-                pages[p].draws.append(Draw(texture: blank, first: maskVertices.count, count: mesh.count, scissor: area, mode: .push, stencil: UInt32(level)))
-                for point in mesh { maskVertices.append(PaintVertex(x: point.x, y: point.y, slot: n)) }
+                // Each part is counted at the mask's level where the count still stands at the level, so where
+                // parts overlap the count rises once: the mask covers where any part does.
+                for part in mask.parts {
+                    let mesh = TessellationCache.shared.fill(part.path, rule: part.rule, tolerance: tolerance)
+                    if mesh.isEmpty { continue }
+                    pages[p].draws.append(Draw(texture: blank, first: maskVertices.count, count: mesh.count, scissor: area, mode: .push, stencil: UInt32(level)))
+                    for point in mesh { maskVertices.append(PaintVertex(x: point.x, y: point.y, slot: n)) }
+                }
             }
             tessellating += PaintTiming.since(began)
             let n = UInt32(maskSlots.count)

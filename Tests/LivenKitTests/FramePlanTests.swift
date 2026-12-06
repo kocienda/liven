@@ -231,10 +231,10 @@ final class FramePlanTests: XCTestCase {
         XCTAssertEqual(first.clips.map(\.shape), [0, 1, 2, 3])
         XCTAssertEqual(first.clips.map(\.width), [nil, nil, 30, 40])
         XCTAssertEqual(first.clipMoment, 1)
-        XCTAssertEqual(first.clips[0].path.boundingBoxOfPath, CGRect(x: 160, y: 110, width: 80, height: 80))
+        XCTAssertEqual(first.clips[0].box, CGRect(x: 160, y: 110, width: 80, height: 80))
         // A whole line 200 long stroked 30 wide, and half of one stroked 40 wide.
-        XCTAssertEqual(first.clips[2].path.boundingBoxOfPath, CGRect(x: 100, y: 135, width: 200, height: 30))
-        let half = first.clips[3].path.boundingBoxOfPath
+        XCTAssertEqual(first.clips[2].box, CGRect(x: 100, y: 135, width: 200, height: 30))
+        let half = first.clips[3].box
         XCTAssertEqual(half.minX, 100, accuracy: 0.01)
         XCTAssertEqual(half.width, 100, accuracy: 0.5)
         XCTAssertEqual(half.height, 40, accuracy: 0.01)

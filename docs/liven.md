@@ -915,6 +915,9 @@ with a `clip` of its own is drawn where both outlines overlap. While the
 mask is not in the frame, before it arrives or after it leaves, nothing of
 the clipped thing shows. A `clip` that names no shape's `id`, names a kind
 with no outline, or names the shape itself is an error.
+A union built by `op` that is drawn nowhere and named only as a `clip` (see
+"A path") is a cheap mask under the GPU painter, which clips to where any of
+its operands covers without combining them.
 
 ```toml
 [[shape]]
@@ -4103,6 +4106,14 @@ where its operands are, which stand in that group, and the group's fade and
 `hide` reach it. `liven check` names an `of` that names
 no shape, names a kind with no outline, or names the path itself, directly or
 through another path built by `op`. Core Graphics does the geometry. A
+`union` that is hidden or paints nothing, with no `radius`, `echo`, `reach`
+or `physics`, and whose outline nothing else reads (no `trace`, further `op`,
+`floor`, move `along` it, or formula's `along`, `heading` or `length`), is
+read only as a `clip`: the GPU painter then clips to its operands' joint
+coverage, each filled by its own rule, and never combines them, which keeps a
+silhouette many lines are clipped to cheap while it moves. It stands at the
+box of its operands together, which is its union's box. Core Graphics still
+combines it once a frame. A
 `radius` on the result rounds the straight corners of the combined outline,
 in the pixels of the space the path is written in (see "Rounded corners").
 

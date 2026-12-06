@@ -436,6 +436,9 @@ public final class Scene: Drawing {
     /// For each frame, the first frame of its quiet span, or itself where it shares with no other
     /// (`ChangeSpans.frameKeys`); set beside `changeSpans`.
     public private(set) var frameKeys: [Int] = []
+    /// The `op = "union"` paths read only as a `clip` (`clipOnlyUnions`), by index into `actors`: each stands at its
+    /// operands' boxes and is never combined to be clipped to (`clipParts`). Set once in `init`, before the sweep.
+    private(set) var clipOnly: Set<Int> = []
     /// Every shape's and group's pose from the moment it has stopped (`RestPoses`), which the posing readers answer
     /// from. Set once at the end of `init` and never written after but by `dropRestPoses()`, for tests.
     var restPoses: RestPoses?
@@ -1810,6 +1813,7 @@ public final class Scene: Drawing {
         try checkStability()
         try checkStepReads()
         try checkPhysicsReads()
+        clipOnly = try clipOnlyUnions()
         if let simulation { anchors = simulation.things.map(springAnchors) }
         // The draw order in time, built before the sweep, which keeps each frame's order on its row.
         let order = DrawOrder(
@@ -2300,6 +2304,19 @@ public final class Scene: Drawing {
         // A boolean path stands where its operands' combined outline is, and is as big as it: its acts give it only
         // its fade. With nothing left of the outline, it is not in the frame.
         if let path = a.shape as? PathShape, let op = path.op {
+            // A union read only as a clip stands at its operands' boxes together, which is its union's box, and is
+            // not combined: a clip asks for its operands (`clipParts`).
+            if case .shape(let n)? = a.target, clipOnly.contains(n) {
+                var box = CGRect.null
+                for o in a.operands {
+                    guard let b = frameOutline(o, now)?.path.boundingBoxOfPath, !b.isNull, !b.isEmpty else { continue }
+                    box = box.union(b)
+                }
+                guard !box.isNull else { return nil }
+                p.x = box.midX; p.y = box.midY; p.w = box.width; p.h = box.height; p.tilt = 0
+                p.path = nil
+                return (p, since)
+            }
             var outlines = a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) }
             // A cast shade's caster is moved away from the light, by its reach at the scale its group stands at.
             if let reach = path.reach, let away = frameAway(a), !outlines.isEmpty {
@@ -2523,7 +2540,7 @@ public final class Scene: Drawing {
         if let kept = restPoses?.outline(n, t), !wobbled || (wobble(n, at: t, memo: memo)?.amplitude ?? 0) == 0 { return kept }
         guard actors[n].shape is Outlined, let (p, _) = framePose(actors[n], t), let outlined = framedShape(actors[n], p) as? Outlined else { return nil }
         var rule = CGPathFillRule.winding
-        var path = p.path ?? outlined.outline(w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry)
+        var path = p.path ?? (clipOnly.contains(n) ? clipOnlyOutline(n, p, t) : outlined.outline(w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry))
         // A line of text that is typing on gives the outline of the letters it shows.
         if let word = outlined as? Word, let shown = typed(actors[n], t), shown < word.text.count { path = word.outline(h: p.h, shown: shown) }
         if let shape = outlined as? PathShape {
@@ -2909,7 +2926,9 @@ public final class Scene: Drawing {
             guard let (p, _) = framePose(actors[n], t), p.alpha > 0, !dark(actors[n], t), let (path, _) = frameOutline(n, t) else { continue }
             // What it draws: a clipped shape only as far as its clip reaches.
             var drawn = path.boundingBoxOfPath
-            if let c = actors[n].clip, let (clip, _) = frameOutline(c, t) { drawn = drawn.intersection(clip.boundingBoxOfPath) }
+            if let c = actors[n].clip, let parts = clipParts(c, t) {
+                drawn = drawn.intersection(parts.reduce(CGRect.null) { $0.union($1.path.boundingBoxOfPath) })
+            }
             if drawn.isNull { continue }
             box = box.union(drawn)
             boxes.append(drawn)
@@ -3241,6 +3260,8 @@ public final class Scene: Drawing {
             if let l = groups[i].trace { lines.append(l) }
             up = groups[i].parent
         }
+        // A union read only as a clip is combined here once a pass (`frameOutline`): Core Graphics clips each shape to
+        // one outline faster than to its operands, as one path or a shared mask, which the GPU painter does instead.
         for n in masks {
             guard let (path, rule) = frameOutline(n, t, wobbled: true, memo: memo) else { return false }
             ctx.addPath(path)
