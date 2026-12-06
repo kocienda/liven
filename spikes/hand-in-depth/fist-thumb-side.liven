@@ -1,0 +1,41 @@
+# The fist from the thumb's side, large: its edge straight on, the same edge with the fingers tipped a little
+# toward us, and the fist's own view turned a quarter.
+size = [2700, 1000]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#d9d3bd"
+at = [1350, 500]
+size = [2700, 1000]
+
+[[shape]]
+cast-member = "hand"
+at = [500, 200]
+scale = 10
+with = { px = 10, lean = 0, hand = "fist", turn = 75, tip = -55 }
+
+[[shape]]
+cast-member = "hand"
+at = [1400, 200]
+scale = 10
+with = { px = 10, lean = 0, hand = "fist", turn = 60, tip = -35 }
+
+[[shape]]
+cast-member = "hand"
+at = [2300, 200]
+scale = 10
+with = { px = 10, lean = 0, hand = "fist", turn = 90 }
+
+[stills]
+all = 0.5

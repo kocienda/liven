@@ -1,0 +1,286 @@
+# The hand at rest at the sizes a figure carries it, beside today's hand at the same sizes. Each column is a
+# figure's height in pixels; a figure 240 tall carries a hand 22.5 long. The top row is today's individual,
+# clipped to its right hand. The middle row is the new hand as a use at that size draws it, with what it sheds
+# shed. The bottom row is the same hand with nothing shed: it stands in a group whose scale is a formula, which
+# does not count toward the height a shape is shed by.
+size = [1560, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#f6ebd9"
+from = [-0.247, -0.761, 0.6]
+
+[stills]
+all = 0.5
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "#f6ebd9"
+at = [780, 540]
+size = [1560, 1080]
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "TODAY'S"
+color = "#2b3a4a"
+at = [120, 170]
+size = 22
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "NEW, AS SHED"
+color = "#2b3a4a"
+at = [120, 490]
+size = 22
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "NEW, ALL OF IT"
+color = "#2b3a4a"
+at = [120, 810]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "c00"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [400, 170]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c01"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [400, 490]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c02"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [400, 810]
+size = [300, 300]
+
+[[shape]]
+cast-member = "individual"
+clip = "c00"
+at = [485.320, -194.5000]
+size = 1080
+with = { skin = "#e3a57c" }
+
+[[shape]]
+cast-member = "hand"
+clip = "c01"
+at = [400, 439.3750]
+scale = 1.0125
+with = { px = 1.0125, lean = 0, hand = "relaxed" }
+
+[group.g0]
+at = [400, 759.3750]
+frame = { scale = "= 1.0125" }
+
+[[shape]]
+cast-member = "hand"
+in = "g0"
+at = [0, 0]
+with = { px = 1.0125, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIGURE 1080"
+color = "#2b3a4a"
+at = [400, 1010]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "c10"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [720, 170]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c11"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [720, 490]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c12"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [720, 810]
+size = [300, 300]
+
+[[shape]]
+cast-member = "individual"
+clip = "c10"
+at = [776.880, -73.0000]
+size = 720
+with = { skin = "#e3a57c" }
+
+[[shape]]
+cast-member = "hand"
+clip = "c11"
+at = [720, 456.2500]
+scale = .6750
+with = { px = .6750, lean = 0, hand = "relaxed" }
+
+[group.g1]
+at = [720, 776.2500]
+frame = { scale = "= .6750" }
+
+[[shape]]
+cast-member = "hand"
+in = "g1"
+at = [0, 0]
+with = { px = .6750, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIGURE 720"
+color = "#2b3a4a"
+at = [720, 1010]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "c20"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1040, 170]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c21"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1040, 490]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c22"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1040, 810]
+size = [300, 300]
+
+[[shape]]
+cast-member = "individual"
+clip = "c20"
+at = [1077.920, 8.0000]
+size = 480
+with = { skin = "#e3a57c" }
+
+[[shape]]
+cast-member = "hand"
+clip = "c21"
+at = [1040, 467.5000]
+scale = .4500
+with = { px = .4500, lean = 0, hand = "relaxed" }
+
+[group.g2]
+at = [1040, 787.5000]
+frame = { scale = "= .4500" }
+
+[[shape]]
+cast-member = "hand"
+in = "g2"
+at = [0, 0]
+with = { px = .4500, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIGURE 480"
+color = "#2b3a4a"
+at = [1040, 1010]
+size = 22
+
+[[shape]]
+kind = "rect"
+id = "c30"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1360, 170]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c31"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1360, 490]
+size = [300, 300]
+
+[[shape]]
+kind = "rect"
+id = "c32"
+shadow = false
+radius = 14
+color = "#d9d3bd"
+at = [1360, 810]
+size = [300, 300]
+
+[[shape]]
+cast-member = "individual"
+clip = "c30"
+at = [1378.960, 89.0000]
+size = 240
+with = { skin = "#e3a57c" }
+
+[[shape]]
+cast-member = "hand"
+clip = "c31"
+at = [1360, 478.7500]
+scale = .2250
+with = { px = .2250, lean = 0, hand = "relaxed" }
+
+[group.g3]
+at = [1360, 798.7500]
+frame = { scale = "= .2250" }
+
+[[shape]]
+cast-member = "hand"
+in = "g3"
+at = [0, 0]
+with = { px = .2250, lean = 0, hand = "relaxed" }
+
+[[shape]]
+kind = "text"
+shadow = false
+text = "FIGURE 240"
+color = "#2b3a4a"
+at = [1360, 1010]
+size = 22

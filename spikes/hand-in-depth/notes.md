@@ -290,3 +290,55 @@ Under the GPU painter the turning hand paints 2 clips in 1 page where it painted
 Core Graphics is unchanged, by the arc's own finding: it tried clipping to the operands and to a shared mask there, both were slower than the combined outline, and it left Core Graphics as it was. That departs from the brief's [B03], which asked for both painters. So the hand's moving picture is fast only where the GPU painter paints.
 
 Still open, named by the clip arc for a brief of its own: the GPU's own 2 ms a hand, which is the painter's supersampled, multisampled target and not a wait.
+
+**Added to round 4's direction by the user (2026-12-05):** the thumb-up word is weak, its thumb looks stubby.
+
+## Round 4: what was found (2026-12-05)
+
+Pictures: `out/r4/index.png`, each sheet at full size in `out/r4/full/`. New sheets: `fist-thumb-side` and `rest-at-figure-sizes`. New in `props/`: `individual.toml`, a copy of today's individual from `spikes/target-frames/props/`, unchanged, so the at-rest sheet can draw today's hand.
+
+**What changed in the member.** Still 72 shapes.
+
+- The thumb's three bones are named (`TL0`, `TL1`, `TL2`) and longer: 5.2, 4.0 and 2.9 where they were 4.6, 3.5 and 2.3. Against the hand's 25 that is close to a real thumb's share; the old one was about an eighth short. This reaches all seven words.
+- The fist's word: the thumb swings farther across the palm and bends mostly at its tip joint (`ab` 38, `op` 80, `t1` 12, `t2` 68, from 40, 62, 50, 50). Read in the hand's own space, the old thumb lay under the fingertips, toward the wrist; the new one lies across the front of the first two fingers' middle bones.
+- The thumb-up word: the thumb stands farther out from the fist and bends back a little (`ab` 68, `t1` -6, `t2` -18, from 52, 0, -6).
+- The order: seen from the palm's side, a thumb that is not over everything is now over the palm and under the fingers (`TZ` -25). It was under everything, the palm and forearm included, which is where the thumb went at turn 180.
+- The thumb's web is carried up the bent first finger in a closed hand with the thumb across (`WEBC`), which closed a hole of ground beside the first knuckle.
+- `height = 100`, the hand's own length, and `shed_below = 50` on every line, joint disc, knuckle ridge, palm edge, crease and nail.
+
+**1. The thumb from the palm's side.** `fist-palm-side`: at turn 135 the thumb now lies across the top of the fingers as one piece with its nail, in front of the forearm, and reads as a thumb laid over the fist. At turn 180 the view looks straight down the thumb's middle bone, so only its last bone shows, a short lobe with a large nail at the fist's corner; it is found now, and it is still the weaker of the two. The palm straight on reads well: the thumb crosses the first two fingers with its nail up. The palm's point at turn 135 is as it was.
+
+**2. Thumb up.** `grip-point-thumb` and `seven-words`: the thumb is about a third longer above the fist, stands nearly upright and curves back at its tip. It no longer reads as a stub. Two things to see: its far bones take a middle tone under this sheet's light, darker than the fist's fingers, and from this side it shows no nail and no joint line, so it is a plain tapered shape. The other six words: `relaxed`, `cupped`, `open` and `point` have the longer thumb and read as before; `grip` wraps the staff a little farther and reads as before.
+
+**3. The fist from the thumb's side.** `fist-thumb-side`: edge on, three-quarter, and the fist's own view turned a quarter. All three read as a fist with the thumb laid along the front of the fingers. Edge on, the thumb is a long straight diagonal whose tip stands out past the fingers by about its own thickness, which is where it lies, and reads a little like a thumb pressing down. In `fist-three-views` the thumb's side has two small sharp points where the thumb's web meets the palm.
+
+**4 and 5. At rest, beside today's, and what is shed.** `rest-at-figure-sizes`: figures 1080, 720, 480 and 240 tall; today's hand, the new hand as shed, and the new hand with nothing shed. One height does the shedding: a hand under 50 tall, which is a figure under about 530, is flesh alone, 26 shapes of the 72. So at 1080 and 720 the new hand has its lines and nails, and at 480 and 240 it is a clean shape with a thumb and the far fingers in shade, no specks. Today's hand keeps faint finger lines down to 480; the new one at 480 has none and its fingers run together into a mitt. The webs are not shed: they are flesh, the outline `sil` is built of them, and the engine refuses a kept shape whose `of` names a shed one. The new hand at rest also draws about a seventh shorter than today's at the same figure, since it hangs curled and turned where today's lies flat; matching the two is for the round that puts it on the individual. The hands at 240 are 20 px, so the sheet wants enlarging to judge them.
+
+**6. In time.** `closing` and `turning` hold together through every frame, and the thumb is in sight the whole way round the turn. One flaw: between about 0.9 and 1.5 s of `closing`, from the thumb's edge, a small triangle of ground shows between the thumb and the first finger, where the thumb is on its way across and not yet against the fingers. It shows in `open-to-fist` at 0.6 and 0.8 too. It was not closed this round.
+
+**7. Costs**, release build from main, the member as this round leaves it:
+
+| | after the arcs, round 3's hand | round 4 |
+|---|---|---|
+| a hundred distinct hands, load | 0.52 to 0.53 s wall, 3.1 s processor | 0.51 to 0.52 s wall, 3.1 s processor |
+| a hundred alike, load | 0.40 to 0.43 s, 1.9 s | 0.36 to 0.43 s, 1.8 to 2.0 s |
+| a hundred distinct at a figure 480 tall, shed | not read | 0.33 to 0.34 s, 2.3 s |
+| a moving picture, one hand, GPU painter | 4.0 to 4.6 ms | 4.4 to 4.8 ms, with one frame in three at 6.8 to 7.6 |
+| a moving picture, two hands, GPU painter | 7.2 to 7.8 ms | 7.1 to 9.1 ms |
+| a moving picture, one hand, Core Graphics | 9.7 to 9.9 ms | 8.1 to 8.8 ms |
+| a moving picture, two hands, Core Graphics | 17.4 to 17.6 ms | 17.6 to 18.3 ms |
+
+Nothing moved but by the run. The frames at 7 ms under the GPU painter are the GPU's own time, 4 to 5 ms where its neighbors are 2, the cost the clip arc left for a brief of its own. Shedding takes a third off a small hand's load.
+
+**Not opened at full size after the last draw.** `index.png` and `rest-at-sizes` were not opened at all this round. `seven-words` and `turning` were opened before the last change to the web and not again after it. Every other sheet was opened as the round leaves it.
+
+**Not reached.** A staff held, redrawn; the point's and the past-edge views' cleanups.
+
+**Questions for the review.**
+
+1. Does the thumb read now where the fist is seen from the palm's side? Turn 180 shows only its last bone: is that enough, or should that view's thumb be laid flatter so more of it shows?
+2. Thumb up: is the longer, upright thumb right? Should it take the fist's lit tone and a crease at its joint?
+3. The fist from the thumb's side, large: does it read, and is the tip standing out past the fingers acceptable?
+4. One shedding height, 50 (a figure under about 530): right, or should the finger lines stay to a smaller size, as today's do at 480?
+5. The longer thumb in the other words: any that look wrong to you?
+6. The triangle of ground mid-close: mend it next round, with the web's two sharp points?

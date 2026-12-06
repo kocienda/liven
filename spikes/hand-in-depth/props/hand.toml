@@ -1,5 +1,8 @@
 about = "a hand built in three dimensions: joints as points in the hand's own space, one view, a limb on every bone, placed, toned and ordered by depth in each frame"
 category = "people"
+# The hand's own length, wrist to fingertip, in its own pixels: what a use's height is counted from, so that a
+# shape may be shed by the size the hand is drawn at. A figure 240 tall carries a hand 22.5 long.
+height = 100
 
 bingo = """
 # ---- THE HAND IN THREE DIMENSIONS.
@@ -24,7 +27,7 @@ bingo = """
 # that holds a list, worked out once a frame, and every shape takes its numbers from that list by place.
 let wi = if '$hand' == 'relaxed' then 0 else if '$hand' == 'cupped' then 1 else if '$hand' == 'open' then 2 else if '$hand' == 'point' then 3 else if '$hand' == 'grip' then 4 else if '$hand' == 'fist' then 5 else if '$hand' == 'thumb' then 6 else 0
 let wj = if '$to' == 'relaxed' then 0 else if '$to' == 'cupped' then 1 else if '$to' == 'open' then 2 else if '$to' == 'point' then 3 else if '$to' == 'grip' then 4 else if '$to' == 'fist' then 5 else if '$to' == 'thumb' then 6 else wi
-let WORDS = [[12, 22, 17, 28, 4, 3, 34, 24, 6, 12, 44, 0, 0], [12, 22, 17, 28, 4, 3, 38, 18, 6, 12, 0, 14, 0], [0, 2, 0, 2, 0, 9, 34, 6, -12, -4, 0, 0, 0], [0, 4, 86, 104, 0, 0, 42, 80, 42, 45, 80, 0, 0], [50, 86, 52, 88, 1, 0, 40, 85, 25, 40, 90, 0, 1], [84, 104, 86, 104, 0, 0, 40, 62, 50, 50, 15, 55, 0], [84, 104, 86, 104, 0, 0, 52, 10, 0, -6, 160, 0, 0]]
+let WORDS = [[12, 22, 17, 28, 4, 3, 34, 24, 6, 12, 44, 0, 0], [12, 22, 17, 28, 4, 3, 38, 18, 6, 12, 0, 14, 0], [0, 2, 0, 2, 0, 9, 34, 6, -12, -4, 0, 0, 0], [0, 4, 86, 104, 0, 0, 42, 80, 42, 45, 80, 0, 0], [50, 86, 52, 88, 1, 0, 40, 85, 25, 40, 90, 0, 1], [84, 104, 86, 104, 0, 0, 38, 80, 12, 68, 15, 55, 0], [84, 104, 86, 104, 0, 0, 68, 10, -6, -18, 160, 0, 0]]
 let S = WORDS[wi]
 let S2 = WORDS[wj]
 fn h(k) = S[k] + $blend * (S2[k] - S[k])
@@ -129,7 +132,8 @@ fn nl1(C, hv, wv) = [O + C - hv - wv, O + C + hv * 0.5 - wv, O + C + hv * 1.25, 
 # the four first bones; seen from the palm, the four first bones and then the far ones. The held thing is at 0.
 # The palm is under the fingers when we see the palm and over them when we see the back (PZ); the thumb is
 # under everything or over everything, by whether it is nearer than the first finger's root (TZ); the forearm
-# is over everything only when it comes toward us (AZ).
+# is over everything only when it comes toward us (AZ). Seen from the palm's side a thumb that is not over
+# everything is still over the palm, and under the fingers.
 let RS = if x(DXY) > 0 then 1 else 0
 fn rank(f) = if RS == 1 then f else 3 - f
 let HS = if HOLD < 0.5 then 0 else if DZ >= 0 then 1 else -1
@@ -143,15 +147,21 @@ let PZ = if DZ >= 0 then 50 else -50
 # cross axis. Its first bone carries the ball of the thumb and the web to the first finger. Its list holds what
 # a finger's does in places 0 to 7, then: 8 its depths' two numbers (dv), 9 the web's five points, 10 its bones' pads.
 fn tra(b) = if b == 0 then 8.2 + 1.5 * clamp(OP / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 7.0 else 5.6
+# The thumb's three bones' lengths, in the hand's units.
+let TL0 = 5.2
+let TL1 = 4.0
+let TL2 = 2.9
+# How far the web is drawn up the first finger's bent first bone: only in a hand that is closed with its thumb across.
+let WEBC = clamp(OP / 90, 0, 1) * smooth(0.25, 0.7, CLO)
 let TUX = 0 - sin(AB) * cos(OP)
 let TUZ = 0 - sin(AB) * sin(OP)
-fn thm(Cs, Us, Ud, W0s, W0d, Ns, Nd, r) = thm2(Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [4.6, 0], polar(3.5, T1), polar(2.3, T1 + T2))
+fn thm(Cs, Us, Ud, W0s, W0d, Ns, Nd, r) = thm2(Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [TL0, 0], polar(TL1, T1), polar(TL2, T1 + T2))
 fn thm2(Cs, Us, Ws, dv, Xs, v1, v2, v3) = thm3(Us, Ws, dv, Xs, Cs, Cs + pj(Us, Ws, v1), Cs + pj(Us, Ws, v1 + v2), Cs + pj(Us, Ws, v1 + v2 + v3), [dot(v1 * 0.5, dv), dot(v1 + v2 * 0.5, dv), dot(v1 + v2 + v3 * 0.5, dv)])
-fn thm3(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone(0, Us, Ws, dv), ttone(T1, Us, Ws, dv), ttone(T1 + T2, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1 + T2) - Ws * cos(T1 + T2), Xs, 1.35), x(dv) * sin(T1 + T2) - y(dv) * cos(T1 + T2), dv, webp(J0, J1, pv(-4.8, 8.8 - 2.2 * clamp(OP / 90, 0, 1), -0.4), pv(-2.7, 2.2, 0)), [pad(J0, J1, Ws, 0.9), pad(J1, J2, Ws * cos(T1) - Us * sin(T1), 0.3), pad(J2, J3, Ws * cos(T1 + T2) - Us * sin(T1 + T2), 0.7)]]
+fn thm3(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone(0, Us, Ws, dv), ttone(T1, Us, Ws, dv), ttone(T1 + T2, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1 + T2) - Ws * cos(T1 + T2), Xs, 1.35), x(dv) * sin(T1 + T2) - y(dv) * cos(T1 + T2), dv, webp(J0, J1, pv(-4.8, 8.8 - 2.2 * clamp(OP / 90, 0, 1) + 2.6 * WEBC, -0.4 - 2 * WEBC), pv(-2.7, 2.2, 0)), [pad(J0, J1, Ws, 0.9), pad(J1, J2, Ws * cos(T1) - Us * sin(T1), 0.3), pad(J2, J3, Ws * cos(T1 + T2) - Us * sin(T1 + T2), 0.7)]]
 fn ttone(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an))
 let TH = thm(pv(-4.2, 2.2, -1), pv(TUX, cos(AB), TUZ), pd(TUX, cos(AB), TUZ), pv(cos(AB) * cos(OP), sin(AB), cos(AB) * sin(OP)), pd(cos(AB) * cos(OP), sin(AB), cos(AB) * sin(OP)), pv(sin(OP), 0, 0 - cos(OP)), pd(sin(OP), 0, 0 - cos(OP)), 30 + 0.8 * OP)
-let TON = if pd(-4.2, 2.2, -1) + (4.6 + 1.75 * cos(T1)) * x(TH[8]) + 1.75 * sin(T1) * y(TH[8]) > pd(-3.3, 9 + 3 * CLO, -3.5 * CLO) then 1 else 0
-let TZ = if TON == 1 then 100 else -100
+let TON = if pd(-4.2, 2.2, -1) + (TL0 + 0.5 * TL1 * cos(T1)) * x(TH[8]) + 0.5 * TL1 * sin(T1) * y(TH[8]) > pd(-3.3, 9 + 3 * CLO, -3.5 * CLO) then 1 else 0
+let TZ = if TON == 1 then 100 else if DZ < 0 then -25 else -100
 # The web: from the thumb's knuckle B in a curve to the first finger's side Kw, and back by the palm to the root.
 # M is the middle of that curve.
 fn webp(A, B, Kw, C0) = web2(A, B, Kw, C0, B * 0.25 + Kw * 0.25 + ((B + Kw) * 0.5 + ((A + C0) * 0.5 - (B + Kw) * 0.5) * 0.42) * 0.5)
@@ -210,6 +220,10 @@ sleeve = "#e5262d"
 wood = "#7a4a2b"
 px = 1
 
+# WHAT IS SHED. A hand under 50 tall, which is a figure under about 530, is drawn as its flesh alone: every
+# bone's line, the discs round the joints, the knuckles' ridge, the palm's edge and creases, and the nails are
+# left out, 46 shapes of the 72. The flesh is never shed, the webs among it, since the outline is built of it.
+
 # The flesh on one bone. Its ends, and what else moves, are its `frame`'s.
 [template.bone]
 kind = "limb"
@@ -225,6 +239,7 @@ color = "$skin"
 like = "bone"
 color = "= LINE"
 clip = "sil"
+shed_below = 50
 
 # A patch through points, in the box of 240.
 [template.patch]
@@ -241,6 +256,7 @@ through = [[0, 0], [0, 4], [3, 8], [6, 4], [6, 0], [3, -1]]
 joins = ["corner", "smooth", "smooth", "smooth", "corner", "smooth"]
 color = "$nail"
 clip = "sil"
+shed_below = 50
 
 [template.round]
 like = "patch"
@@ -257,6 +273,7 @@ stroke = "= LINE"
 stroke_width = "= 1.3 * $px"
 cap = "round"
 clip = "sil"
+shed_below = 50
 
 # ---- THE OUTLINE: every piece of flesh in one. The lines and the nails are clipped to it, so a line shows only
 # where a nearer piece lies over a farther one and never against the ground.
@@ -340,24 +357,28 @@ frame = { through = "= TH[6]", opacity = "= if TH[7] < 0.22 then 0 else 1", z = 
 like = "round"
 color = "= LINE"
 clip = "sil"
+shed_below = 50
 frame = { through = "= kn(F0[0], pc(0), kr(0, F0[9]) + LW * 0.5, kr(0, F0[9]) * abs(F0[9]) + LW * 0.5)", opacity = "= if F0[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "round"
 color = "= LINE"
 clip = "sil"
+shed_below = 50
 frame = { through = "= kn(F1[0], pc(1), kr(1, F1[9]) + LW * 0.5, kr(1, F1[9]) * abs(F1[9]) + LW * 0.5)", opacity = "= if F1[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "round"
 color = "= LINE"
 clip = "sil"
+shed_below = 50
 frame = { through = "= kn(F2[0], pc(2), kr(2, F2[9]) + LW * 0.5, kr(2, F2[9]) * abs(F2[9]) + LW * 0.5)", opacity = "= if F2[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
 like = "round"
 color = "= LINE"
 clip = "sil"
+shed_below = 50
 frame = { through = "= kn(F3[0], pc(3), kr(3, F3[9]) + LW * 0.5, kr(3, F3[9]) * abs(F3[9]) + LW * 0.5)", opacity = "= if F3[8] < 28 then 0 else KLON", z = "= PZ - 1" }
 
 [[shape]]
