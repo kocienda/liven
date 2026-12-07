@@ -1,0 +1,15 @@
+size = [480, 480]
+fps = 24
+end = 3
+
+[style]
+name = "neomod"
+
+# A figure that holds a hand that holds a ring (`props/held-ring-figure.toml`, `props/held-ring-hand.toml`,
+# `props/held-ring.toml`): three members deep.
+
+[[shape]]
+cast-member = "held-ring-figure"
+id = "t"
+at = [240, 240]
+size = 480

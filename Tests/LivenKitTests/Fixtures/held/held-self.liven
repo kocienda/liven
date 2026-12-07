@@ -1,0 +1,8 @@
+size = [200, 200]
+fps = 24
+end = 1
+
+[[shape]]
+cast-member = "held-self"
+id = "s"
+at = [100, 100]

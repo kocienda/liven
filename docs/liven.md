@@ -1422,7 +1422,7 @@ refers to ("Referring to another movie" below), and placed in each shot by name.
 Times inside a cast member are seconds, or the movie's markers. A cast member is best written
 from 0, the moment it starts, and placed in the movie with its sprite's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
-below); with no clock its times are the movie's. A cast member's shape cannot carry `on`, `cast-member` or
+below); with no clock its times are the movie's. A cast member's shape cannot carry `on` or
 `tuck`, which belong to the movie that uses it, and its `in` names one of the
 cast member's own parts (below). A cast member's file holds only `about`, `category`, `params`,
 `template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `face`, `bingo`, and the `height`, `lines`
@@ -1678,6 +1678,61 @@ or its clock's. A play naming no gesture of the cast member, a `count` outside 1
 100, an entry naming no part and no shape's `id`, an accent's `at` below 0 and
 more than 10,000 accents made by one sprite's plays are refused. A sprite drawn in a
 smaller form rests: its plays move nothing, and `liven check` notes each.
+
+**A member that holds a member.** A cast member may hold another, as a figure
+holds its hands or a hand a ring: a `[[shape]]` of its file that says
+`cast-member` is a held use, a use like a movie's, with its own params given by
+`with` and any key a movie's use takes but `on` and `tuck`. It needs an `id`,
+the name the holder and the movie reach it by, holding no `/` and no `.` and
+naming none of the holder's params. It may be `in` one of the holder's parts,
+where it stands at the part's joint unless it says `at`, written in the
+holder's space as every shape of the member is, and follows the part as it
+turns. It is drawn where its entry stands among the holder's shapes, as one
+piece: a `z` on it places it whole, and its own shapes sort among themselves.
+Its form is chosen by the height it is drawn at, its holder's scale counted, so
+a figure drawn small draws small hands. What the holder hands down is worked
+out in the holder's own scope, values or formulas of the holder's params; a
+held member reads nothing of its holder's, and a `with` that hands down a param
+the holder's use moves in time is refused, since a moving value is handed down
+by a pose or a go. A holder's pose names the held use by its `id`: the entry
+moves it as a part's does, and its `params` table sets the held member's
+params, which a go to the pose eases and a go to `rest` takes back. A holder's
+gesture names it as it names a part. A movie's go reaches it on the holder,
+`params = { hand-left = { closed = 1 } }`, or by its own name, `use =
+"fig/hand-left"`, with `to`, `params` and a face's keys. In the movie a held
+member's things are named through both, `fig/hand-left/fingers`, so a movie
+thing goes `in` its slot (`fig/hand-right/grip`) and a holder's `frame` formula
+reads it (`at('hand-left/finger-2')`); its shapes and parts have no address,
+since they are another file's. A held member may hold another, to any depth.
+A member that holds itself, through any chain of members, is refused with the
+chain named, and so is a set, which only a movie places. A holder drawn in a
+smaller form holds only what that form's own entries hold.
+
+```toml
+# props/figure.toml
+[group.arm-left]
+joint = [-40, -60]
+
+[[shape]]
+cast-member = "hand"
+id = "hand-left"
+in = "arm-left"
+at = [-60, 30]                # in the figure's space
+size = 40
+with = { skin = "$skin", side = 1 }
+
+[pose.fist.hand-left]
+params = { closed = 1 }       # the hand's own param
+
+[gesture.wave]
+hand-left = { at = 0, dur = 1, tilt = 30 }
+
+# the movie
+[[go]]
+use = "fig"
+to = "fist"                   # closes the left hand
+at = 1
+```
 
 **A person's face.** A person of the cast draws no eyes, lids, brows or mouth
 of its own. It wears a face: its style's face set draws each part in a few

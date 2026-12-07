@@ -1,0 +1,77 @@
+about = "a test hand a figure holds: a palm, a thumb and three fingers that close by `closed`, turned by `side`"
+height = 100
+
+# Written in the hand's own space, its 100 px box centered on the origin, fingers up.
+
+[params]
+skin = "skin"
+side = 1
+closed = 0
+
+[group.fingers]                # the knuckles
+joint = [0, -20]
+frame = { tilt = "= $closed * 70 * $side" }
+
+[slot.grip]                    # what the hand holds stands at the fingers' tips
+at = [0, -45]
+size = [20, 20]
+in = "fingers"
+after = "finger-3"
+
+[pose.fist]
+params = { closed = 1 }
+
+[gesture.flutter]
+fingers = { at = 0, dur = 0.5, tilt = 10, wave = "swing" }
+
+[[shape]]
+id = "palm"
+kind = "rect"
+at = [0, 0]
+size = [40, 40]
+color = "$skin"
+
+[[shape]]
+id = "thumb"
+kind = "limb"
+from = [-20, 5]
+to = [-34, -10]
+width = [10, 7]
+color = "$skin"
+
+[[shape]]
+id = "finger-1"
+kind = "limb"
+in = "fingers"
+from = [-12, -20]
+to = [-12, -44]
+width = [9, 7]
+color = "$skin"
+
+[[shape]]
+id = "finger-2"
+kind = "limb"
+in = "fingers"
+from = [0, -20]
+to = [0, -48]
+width = [9, 7]
+color = "$skin"
+
+[[shape]]
+id = "finger-3"
+kind = "limb"
+in = "fingers"
+from = [12, -20]
+to = [12, -44]
+width = [9, 7]
+color = "$skin"
+
+[form.small]
+height = 100
+under = 30
+
+[[form.small.shape]]
+kind = "disc"
+at = [0, 0]
+size = 40
+color = "$skin"

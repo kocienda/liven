@@ -190,6 +190,8 @@ final class MannerInstructionsTests: XCTestCase {
         ("  shade(c, depth)          the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times the light's amount, as a word in hex: a role's named shade at 1\n", ""),
         // Bingo's `facing`, listed after `dot`.
         ("  facing(n)                how squarely a face whose normal is `n` is turned to the light: `dot(unit(n), light_from)`, from -1 to 1; `n` is a point in depth, or a point of the frame, whose y runs down, read as `[x, −y, 0]`\n", ""),
+        // A member that holds a member the cast has rather than drawing it again.
+        (" " + ClaudeCode.holding, ""),
     ]
 
     /// The two lines of `liven shapes` for a kind added after the goldens were taken, the `limb`.

@@ -1,0 +1,41 @@
+about = "a test figure that holds a hand that holds a ring: three members deep"
+height = 240
+
+# Written in the figure's own space, its 240 px box centered on the origin.
+
+[params]
+skin = "skin-yellow"
+
+[group.arm]                    # the shoulder
+joint = [-40, -60]
+
+[[shape]]
+id = "body"
+kind = "rect"
+at = [0, 0]
+size = [60, 140]
+color = "blue"
+
+[[shape]]
+id = "arm-limb"
+kind = "limb"
+in = "arm"
+from = [-40, -60]
+to = [-60, 20]
+width = [16, 12]
+color = "$skin"
+
+[[shape]]
+cast-member = "held-ring-hand"
+id = "hand"
+in = "arm"
+at = [-60, 30]
+size = 40
+with = { skin = "$skin" }
+
+[[shape]]
+id = "sleeve"
+kind = "rect"
+at = [0, 30]
+size = [140, 12]
+color = "hood"

@@ -169,12 +169,15 @@ extension CastMembers {
 
     /// One scene entry's run of the expanded output: its entries, and for a use the places of its slots among them.
     struct Block {
-        enum Item { case entry(Int), slot(String) }
+        /// An entry of the output; a slot's place, by the slot's group; or a held use's place, by the held use's group.
+        enum Item { case entry(Int), slot(String), held(String) }
         var items: [Item]
         /// The entry's own `in`: a scene shape's, or a use's.
         var within: String?
         /// The entry's path, as a refusal names it.
         var path: String
+        /// For a held use's block, the held use's group, whose `.held` item in its holder's block is where it is drawn.
+        var heldAt: String? = nil
     }
 
     /// The output put in its drawing order: each block whose `in` reaches a slot, through the scene's own groups
@@ -185,6 +188,8 @@ extension CastMembers {
         func up(_ name: String) -> String? { groups[name]?["in"] as? String ?? out.groups[name]?.values["in"] as? String }
         var targets: [String?] = []
         for b in blocks {
+            // A held use is drawn at its place in its holder, never at a slot its holder stands in.
+            if b.heldAt != nil { targets.append(nil); continue }
             var name = b.within, seen: Set<String> = [], target: String?
             while let n = name, seen.insert(n).inserted {
                 if out.rigs[n]?.isSlot == true { target = n; break }
@@ -206,16 +211,18 @@ extension CastMembers {
                         }
                         try emit(c)
                     }
+                case .held(let held):
+                    for c in blocks.indices where blocks[c].heldAt == held { try emit(c) }
                 }
             }
             drawing.remove(b)
             done.insert(b)
         }
-        for b in blocks.indices where targets[b] == nil { try emit(b) }
+        for b in blocks.indices where targets[b] == nil && blocks[b].heldAt == nil { try emit(b) }
         if let b = blocks.indices.first(where: { !done.contains($0) }) {
             throw LivenError("`\(blocks[b].path)` is drawn in `\(targets[b]!)`, a slot of a member it holds itself")
         }
-        let taken = out.takenShapes, diagram = out.diagramShapes
+        let taken = out.takenShapes, diagram = out.diagramShapes, held = out.heldShapes
         out.shapes = order.map { out.shapes[$0] }
         out.indices = order.map { out.indices[$0] }
         out.copies = order.map { out.copies[$0] }
@@ -223,6 +230,7 @@ extension CastMembers {
         // The sets that name places among the shapes name the same shapes in their new places.
         out.takenShapes = Set(order.indices.filter { taken.contains(order[$0]) })
         out.diagramShapes = Set(order.indices.filter { diagram.contains(order[$0]) })
+        out.heldShapes = Set(order.indices.filter { held.contains(order[$0]) })
     }
 
     /// The output with its shapes put in their draw order by the written `z` of each shape, use, part and group, the
@@ -297,7 +305,7 @@ extension CastMembers {
                 sorted.append(s)
             }
         }
-        let taken = out.takenShapes, diagram = out.diagramShapes
+        let taken = out.takenShapes, diagram = out.diagramShapes, held = out.heldShapes
         out.shapes = sorted
         out.ranks = order
         out.indices = order.map { out.indices[$0] }
@@ -305,6 +313,7 @@ extension CastMembers {
         out.forms = order.map { out.forms[$0] }
         out.takenShapes = Set(order.indices.filter { taken.contains(order[$0]) })
         out.diagramShapes = Set(order.indices.filter { diagram.contains(order[$0]) })
+        out.heldShapes = Set(order.indices.filter { held.contains(order[$0]) })
     }
 
     /// One use's poses: pictures of its member by name, which a scene's `[[go]] use` takes the use to.
@@ -324,6 +333,8 @@ extension CastMembers {
             var order: [String]
             /// The params it sets, each a number or a point, which a go to it eases.
             var params: [String: Bingo.Value] = [:]
+            /// The params it sets of each use the member holds, by the held use's group, which a go to it eases there.
+            var held: [String: [String: Bingo.Value]] = [:]
         }
 
         /// The pose names, sorted, with `rest`, as a refusal lists them.

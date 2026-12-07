@@ -1,0 +1,41 @@
+about = "a test hand that holds a ring on its fingers, and is itself held by `held-ring-figure`"
+height = 100
+
+# Written in the hand's own space, its 100 px box centered on the origin, fingers up.
+
+[params]
+skin = "skin"
+
+[group.fingers]                # the knuckles
+joint = [0, -20]
+
+[[shape]]
+id = "palm"
+kind = "rect"
+at = [0, 0]
+size = [40, 40]
+color = "$skin"
+
+[[shape]]
+id = "finger"
+kind = "limb"
+in = "fingers"
+from = [0, -20]
+to = [0, -46]
+width = [12, 9]
+color = "$skin"
+
+[[shape]]
+cast-member = "held-ring"
+id = "ring"
+in = "fingers"
+at = [0, -36]
+size = 20
+
+[[shape]]
+id = "nail"
+kind = "disc"
+in = "fingers"
+at = [0, -44]
+size = 6
+color = "hood"

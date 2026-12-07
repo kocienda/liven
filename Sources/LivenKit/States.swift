@@ -204,6 +204,8 @@ extension Scene {
             var expression: (name: String, here: String)? = nil, face: Table? = nil, head: HeadSetting? = nil
             /// The params of its use it eases, each to its value, by name.
             var params: [(name: String, value: Bingo.Value)] = []
+            /// The params it eases of the uses its use holds, each by the held use's group, name and value.
+            var held: [(use: String, name: String, value: Bingo.Value)] = []
             /// The params it names itself, as the ruler says them.
             var named: [String] = []
             /// What it sets of the face, as the ruler says it.
@@ -289,24 +291,36 @@ extension Scene {
             read.expression = expression
             read.face = faceTable
             read.head = head
-            // What it eases of its use's params: each a number or a point, as the member's param is.
+            // What it eases of a use's params: each a number or a point, as the member's param is. A table under a
+            // key of its `params` names a use its use holds, and what it eases of that held use's params; a use drawn
+            // in a smaller form holds none, and its go moves nothing.
+            let smaller = owner?.form ?? faced?.form ?? headed?.form
+            func checkedParam(_ k: String, of use: String, in table: Table) throws -> Bingo.Value {
+                let place = table.here(k)
+                guard let live = liveParams[use]?[k] else {
+                    throw LivenError("\(place) is not a param `\(use)` can move in time")
+                }
+                let point: Bool
+                switch live {
+                case .formula(_, let p): point = p
+                case .rest(let v): if case .point = v { point = true } else { point = false }
+                }
+                let raw = table.values[k]!
+                guard let value = CastMembers.liveValue(raw), (value.kind == "a point") == point else {
+                    let gives = CastMembers.liveValue(raw).map(\.kind) ?? (raw is String ? "a word" : raw is [Any] ? "a list" : raw is Bool ? "true or false" : "a table")
+                    throw LivenError("\(place): the cast member's `\(k)` is \(point ? "a point" : "a number"), and this gives \(gives)")
+                }
+                return value
+            }
             if let paramTable, let use {
                 for k in paramTable.values.keys.sorted() {
-                    let place = paramTable.here(k)
-                    guard let live = liveParams[use]?[k] else {
-                        throw LivenError("\(place) is not a param `\(use)` can move in time")
+                    if paramTable.values[k] is [String: Any], let inner = try paramTable.table(k) {
+                        guard smaller == nil else { continue }
+                        let heldUse = CastMembers.scoped(k, in: use)
+                        for n in inner.values.keys.sorted() { read.held.append((heldUse, n, try checkedParam(n, of: heldUse, in: inner))) }
+                        continue
                     }
-                    let point: Bool
-                    switch live {
-                    case .formula(_, let p): point = p
-                    case .rest(let v): if case .point = v { point = true } else { point = false }
-                    }
-                    let raw = paramTable.values[k]!
-                    guard let value = CastMembers.liveValue(raw), (value.kind == "a point") == point else {
-                        let gives = CastMembers.liveValue(raw).map(\.kind) ?? (raw is String ? "a word" : raw is [Any] ? "a list" : raw is Bool ? "true or false" : "a table")
-                        throw LivenError("\(place): the cast member's `\(k)` is \(point ? "a point" : "a number"), and this gives \(gives)")
-                    }
-                    read.params.append((k, value))
+                    read.params.append((k, try checkedParam(k, of: use, in: paramTable)))
                 }
                 read.named = read.params.map(\.name)
             }
@@ -327,6 +341,30 @@ extension Scene {
                     for (k, v) in read.params { eased[k] = v }
                     read.params = eased.keys.sorted().map { ($0, eased[$0]!) }
                 }
+                // And the params the pose sets of each use the member holds, each checked as the held use moves it; a
+                // go to `rest` takes every such param back to where its held use rests it. The go's own table wins.
+                if smaller == nil {
+                    var heldEased: [String: [String: Bingo.Value]] = [:]
+                    let poses = to == "rest" ? owner.poses.keys.sorted() : [to]
+                    for pose in poses {
+                        for (heldUse, given) in owner.poses[pose]?.held ?? [:] {
+                            for (k, v) in given {
+                                if to == "rest" {
+                                    if case .rest(let r)? = liveParams[heldUse]?[k] { heldEased[heldUse, default: [:]][k] = r }
+                                    continue
+                                }
+                                // The held use's own reading has checked the value's kind against its param, and made it
+                                // move, since this go goes to the pose.
+                                guard liveParams[heldUse]?[k] != nil else {
+                                    throw LivenError("\(g.here("to")): the pose `\(pose)` sets `\(k)` of `\(heldUse)`, which is not a param it can move in time")
+                                }
+                                heldEased[heldUse, default: [:]][k] = v
+                            }
+                        }
+                    }
+                    for (heldUse, k, v) in read.held { heldEased[heldUse, default: [:]][k] = v }
+                    read.held = heldEased.keys.sorted().flatMap { u in heldEased[u]!.keys.sorted().map { (u, $0, heldEased[u]![$0]!) } }
+                }
             }
             // A smaller form rests: the go moves nothing, and says so.
             if let use, let form = owner?.form ?? faced?.form ?? headed?.form {
@@ -344,21 +382,29 @@ extension Scene {
         // The params each go eases, by use and name, in the order the gos run: each in the use's own time. A go is on
         // the movie's time, so a use under a clock that repeats or runs backward has no go ease its params.
         var paramGos: [String: [String: [ParamTrack.Go]]] = [:]
-        for go in gos where !go.params.isEmpty {
-            guard let use = go.use, let i = groupIndex[use] else { continue }
-            guard let (at, rate) = Clock.local(go.at, above: i, groups: groups) else {
-                var up: Int? = i, clock = groups[i].name, steps = 0
-                while let j = up, steps <= groups.count {
-                    if let c = groups[j].clock, c.unsimulable != nil { clock = c.path; break }
-                    up = groups[j].parent
-                    steps += 1
-                }
-                let names = go.params.map { "`\($0.name)`" }.joined(separator: ", ")
-                throw LivenError("`\(go.path)` eases `\(use)`'s \(names), which runs on `\(clock)`'s clock: a go is on the movie's time; give \(go.params.count == 1 ? "it" : "each") a formula of `t` instead")
+        // A go eases its use's params and those of the uses its use holds, each on that use's own time.
+        for go in gos where !go.params.isEmpty || !go.held.isEmpty {
+            guard let own = go.use else { continue }
+            var byUse: [(use: String, params: [(name: String, value: Bingo.Value)])] = go.params.isEmpty ? [] : [(own, go.params)]
+            for h in go.held {
+                if byUse.last?.use == h.use { byUse[byUse.count - 1].params.append((h.name, h.value)) } else { byUse.append((h.use, [(h.name, h.value)])) }
             }
-            for (name, value) in go.params {
-                paramGos[use, default: [:]][name, default: []].append(
-                    ParamTrack.Go(start: at, dur: go.dur * rate, to: value, ease: go.ease, scene: go.at...(go.at + go.dur)))
+            for (use, params) in byUse {
+                guard let i = groupIndex[use] else { continue }
+                guard let (at, rate) = Clock.local(go.at, above: i, groups: groups) else {
+                    var up: Int? = i, clock = groups[i].name, steps = 0
+                    while let j = up, steps <= groups.count {
+                        if let c = groups[j].clock, c.unsimulable != nil { clock = c.path; break }
+                        up = groups[j].parent
+                        steps += 1
+                    }
+                    let names = params.map { "`\($0.name)`" }.joined(separator: ", ")
+                    throw LivenError("`\(go.path)` eases `\(use)`'s \(names), which runs on `\(clock)`'s clock: a go is on the movie's time; give \(params.count == 1 ? "it" : "each") a formula of `t` instead")
+                }
+                for (name, value) in params {
+                    paramGos[use, default: [:]][name, default: []].append(
+                        ParamTrack.Go(start: at, dur: go.dur * rate, to: value, ease: go.ease, scene: go.at...(go.at + go.dur)))
+                }
             }
         }
 

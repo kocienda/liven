@@ -1,0 +1,29 @@
+size = [480, 480]
+fps = 24
+end = 3
+
+[style]
+name = "neomod"
+
+# A figure that holds two hands (`props/held-figure.toml`, `props/held-hand.toml`), with a disc in the right hand's grip,
+# closing its left hand by a go to its pose `fist`.
+
+[[shape]]
+cast-member = "held-figure"
+id = "fig"
+at = [240, 240]
+size = 240
+
+[[go]]
+use = "fig"
+to = "fist"
+at = 1
+dur = 1
+
+[[shape]]
+id = "ball"
+kind = "disc"
+in = "fig/hand-right/grip"
+at = [0, 0]
+size = 10
+color = "red"

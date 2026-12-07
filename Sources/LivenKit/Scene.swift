@@ -1000,8 +1000,11 @@ public final class Scene: Drawing {
         var goParams: [String: [CastMembers.GoParams]] = [:]
         for g in try t.tables("go") {
             guard let use = g.values["use"] as? String else { continue }
-            let eased = (g.values["params"] as? [String: Any])?.keys.sorted() ?? []
-            goParams[use, default: []].append(CastMembers.GoParams(path: g.path, params: eased, to: g.values["to"] as? String))
+            // A table under a key names a held use of the use, and holds the params the go eases of it.
+            let table = g.values["params"] as? [String: Any] ?? [:]
+            let eased = table.keys.filter { !(table[$0] is [String: Any]) }.sorted()
+            let held = table.compactMapValues { ($0 as? [String: Any])?.keys.sorted() }
+            goParams[use, default: []].append(CastMembers.GoParams(path: g.path, params: eased, to: g.values["to"] as? String, held: held))
         }
         // A cast member drawn alone in a pose is gone to it by its one use, `<member>#1`, so the params the pose sets move.
         if let picture, env.alone != nil, picture != "rest",
@@ -1051,6 +1054,7 @@ public final class Scene: Drawing {
                 expanded.forms = keep.map { expanded.forms[$0] }
                 expanded.takenShapes = Set(expanded.takenShapes.compactMap { to[$0] })
                 expanded.diagramShapes = Set(expanded.diagramShapes.compactMap { to[$0] })
+                expanded.heldShapes = Set(expanded.heldShapes.compactMap { to[$0] })
             }
         }
         // A `z` puts a shape, a use, a part or a group in its place among the things beside it (`DrawOrder`).
@@ -1128,8 +1132,11 @@ public final class Scene: Drawing {
                     address = env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 } else if expanded.taken.contains(name) {
                     address = nil
+                } else if expanded.heldGroups.contains(name) {
+                    // A held use is its entry in its holder's file, which only the holder drawn alone edits.
+                    address = env.alone == nil ? nil : expanded.heldEntries[name]
                 } else if let rig {
-                    address = env.alone == nil ? nil : SceneFile.Address([.key("group"), .key(rig.name)])
+                    address = env.alone == nil || expanded.heldGroups.contains(rig.use) ? nil : SceneFile.Address([.key("group"), .key(rig.name)])
                 } else {
                     let lifted = try env.shots?.path(ofGroup: writtenName).map { try SceneFile.Address(parsing: $0) }
                     address = expanded.castMembers[name] == nil ? lifted ?? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
@@ -1685,7 +1692,7 @@ public final class Scene: Drawing {
                 address = try SceneFile.Address(parsing: raw.path)
             } else {
                 let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
-                address = env.alone == nil || expanded.takenShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
+                address = env.alone == nil || expanded.takenShapes.contains(n) || expanded.heldShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
             }
             let label = expanded.diagramShapes.contains(n) ? raw.path : "shape[\(n)]"
             shapeRest.append(Rest(table: s, label: label, kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n], light: light, pull: pulled))

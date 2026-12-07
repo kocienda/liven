@@ -48,6 +48,9 @@ public struct CastMemberFile {
         public let name: String
         public let size: [Double]
     }
+    /// The members it holds: each `[[shape]]` of its full form that says `cast-member`, by its `id` and the member it
+    /// names, in file order.
+    public let holds: [(id: String, member: String)]
     /// The keys a cast member file holds at its top level.
     static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "lines", "mark", "params", "pose", "shape", "slot", "template", "view"]
 
@@ -85,6 +88,7 @@ public struct CastMemberFile {
         let params = try file.table("params")?.values ?? [:]
         let templates = try file.table("template")
         var pictures: [String] = []
+        var holds: [(id: String, member: String)] = []
         let forms = try CastMemberFile.forms(values, name: name)
         let formShapes = try forms.flatMap { try file.table("form")?.table($0.name)?.tables("shape") ?? [] }
         for raw in try file.tables("shape") + formShapes {
@@ -96,9 +100,17 @@ public struct CastMemberFile {
             let path = (try? CastMembers.substitute(written, params) { LivenError("no param `\($0)`") }) as? String ?? written
             if !pictures.contains(path) { pictures.append(path) }
         }
+        for raw in try file.tables("shape") {
+            var shape = raw.values
+            if let like = try raw.string("like"), let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) {
+                shape = deepMerge(base, shape)
+            }
+            if let member = shape["cast-member"] as? String { holds.append((shape["id"] as? String ?? "", member)) }
+        }
         self.name = name
         self.params = params.keys.sorted()
         self.pictures = pictures
+        self.holds = holds
         self.about = values["about"] as? String
         self.label = values["label"] as? String
         self.category = values["category"] as? String
@@ -140,6 +152,7 @@ public struct CastMemberFile {
         if !slots.isEmpty {
             kinds.append("slots " + slots.map { s in s.size.count == 2 ? "\(s.name) (\(n(s.size[0])) × \(n(s.size[1])))" : s.name }.joined(separator: ", "))
         }
+        if !holds.isEmpty { kinds.append("holds " + holds.map { "\($0.id) (\($0.member))" }.joined(separator: ", ")) }
         if let face { kinds.append(face.isEmpty ? "face" : "face \(face)") }
         return kinds.isEmpty ? nil : "rig: " + kinds.joined(separator: "; ")
     }
@@ -252,10 +265,22 @@ enum CastMembers {
     /// is drawn under it, its face's expression and setting, its head's setting, and a group's keys.
     static let useKeys = ["cast-member", "id", "with", "size", "label", "play", "expression", "face", "head", "shine"] + Scene.groupKeys
     /// What a cast member's shape may not say: places belong to the scene that uses it. Its `in` names one of its parts.
-    static let refused = ["on", "cast-member", "tuck"]
+    /// A shape that says `cast-member` holds another member: a held use, expanded as a use is in the round after its holder's.
+    static let refused = ["on", "tuck"]
 
     /// A cast member's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
     static func scoped(_ id: String, in group: String) -> String { "\(group)/\(id)" }
+
+    /// Whether `text` reads the param `param` as `$param`, and not a longer name that starts with it.
+    static func reads(_ text: String, param: String) -> Bool {
+        var rest = Substring(text)
+        while let r = rest.range(of: "$" + param) {
+            let after = rest[r.upperBound...].first
+            if after.map({ !($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }) ?? true { return true }
+            rest = rest[r.upperBound...]
+        }
+        return false
+    }
 
     /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of the cast member's own ids,
     /// named as the scene knows them; and its `frame` and `physics.step` formulas read the names of its own use's cast member.
@@ -358,6 +383,11 @@ enum CastMembers {
         var path: String
         var params: [String]
         var to: String?
+        /// Where a refusal names a param it eases, before `.<name>`: for a held use, the holder's pose entry's
+        /// `params` or the go's table under the held use's `id`; nil for the go's own `params`.
+        var place: String? = nil
+        /// The params it eases of each use its use holds, by the held use's `id`: a table-valued key of its `params`.
+        var held: [String: [String]] = [:]
     }
 
     struct Expanded {
@@ -413,6 +443,13 @@ enum CastMembers {
         var leftOut: [String: String] = [:]
         /// For each use with params that move in time, by its group's name: each such param and how it gets its value.
         var liveParams: [String: [String: LiveParam]] = [:]
+        /// Every held use's group: a use a cast member's shape makes of another member, whose insides are addressed nowhere.
+        var heldGroups: Set<String> = []
+        /// For a held use whose holder is a movie's own use, by its group: its entry's address in its holder's file, which
+        /// the member drawn alone edits it by.
+        var heldEntries: [String: SceneFile.Address] = [:]
+        /// The places among `shapes` of every shape a held use made, which have no address.
+        var heldShapes: Set<Int> = []
     }
 
     /// `beats` are the scene's, which a cast member's formulas may name whether or not the scene itself uses Bingo.
@@ -489,92 +526,58 @@ enum CastMembers {
         // What each shape entry, part and pose entry of a cast member made, by `MadeKey`, the params each entry
         // names, each own block's program and each face set, shared by every use and kept by the first to make it.
         let memos = ExpandMemos(behind: behind?.memos)
-        // The prelude, in entry order on this thread: each use's own keys checked, its cast member's file read and
-        // checked once, the sources it reads recorded, and its group numbered among the uses of its member. It
-        // stops at its first refusal, which is thrown once every entry before it is merged.
-        var entries: [Entry] = []
-        var stopped: (error: Error, sources: [SourceEvent])?
-        for (u, use) in shapes.enumerated() {
-            var events: [SourceEvent] = []
-            do {
-                guard let name = try use.string("cast-member") else {
-                    entries.append(.plain(u, Block(items: [], within: try use.string("in"), path: use.path)))
-                    continue
-                }
-                // A use in a movie's shot reads its markers in the shot's own time.
-                let beats = env.shots?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
-                try use.only(useKeys)
-                let labeled = try use.bool("label")
-                if name.isEmpty || name.contains("/") || name.contains(".") {
-                    throw LivenError("\(use.here("cast-member")): a cast member's name is its file's name without `.toml`, with no dot and no slash")
-                }
-                if readFiles[name] == nil {
-                    let url = folder.appendingPathComponent("\(name).toml")
-                    let text: String
-                    if let alone = env.alone, alone.name == name {
-                        text = alone.text
-                    } else if let read = try? String(contentsOf: url, encoding: .utf8) {
-                        text = read
-                        events.append(.file(url))
-                    } else if let near = env.referred("props").map({ $0.appendingPathComponent("\(name).toml") }).first(where: { FileManager.default.fileExists(atPath: $0.path) }),
-                              let read = try? String(contentsOf: near, encoding: .utf8) {
-                        // Beside a file the scene refers to, after the scene's own and before the cast.
-                        text = read
-                        events.append(.file(near))
-                    } else if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
-                        // The scene's own of the name wins; with none, the member of the scene's style's cast, else of
-                        // the fallback's. A member of a library's style is a source the app watches, as a cast member beside the
-                        // scene is; one carried in the engine's bundle is not, as a carried look has no file.
-                        text = read
-                        if !StyleFolder.isCarried(member) { events.append(.file(member)) }
-                    } else {
-                        throw LivenError("\(use.here("cast-member")): no cast member `\(name)` (looked for \(([url] + env.referred("props").map { $0.appendingPathComponent("\(name).toml") }).map(\.path).joined(separator: ", ")), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
-                    }
-                    let values: [String: Any]
-                    do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
-                    try CastMemberFile.check(values, name: name)
-                    readFiles[name] = values
-                    readKeys[name] = "\(name)@\(textIDs.id(text))"
-                    readTexts.insert(text)
-                    if let block = values["bingo"] as? String, case let bare = Bingo.uncommented(block), bare.contains("$") {
-                        readOwnBlocks[name] = block
-                        readOwnBare[name] = bare
-                        readPrograms[name] = Bingo.Program()
-                        // The params the block reads, which count toward every entry's `MadeKey`.
-                        let runs = MadeKey.runs(in: bare)
-                        let params = (try? Table(values, path: "cast member \(name):").table("params"))?.values ?? [:]
-                        readOwnBlockParams[name] = params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }.sorted()
-                    }
-                    if BingoValues.uses(values), readOwnBlocks[name] == nil {
-                        let own = try BingoValues.program(values, reserved: Set(beats.keys), file: "cast member `\(name)`")
-                        let shared = try sharedResult.get()
-                        events.append(.shared)
-                        readPrograms[name] = try own.over(shared, leaving: Set(beats.keys))
-                    }
-                }
-                // A use with no `id` is numbered among the uses of its member, in entry order. An `id` that is no
-                // word is refused in the body, where the walk refused it.
-                var numbered: String?
-                if case .success(nil) = Result(catching: { try use.string("id") }) {
-                    uses[name, default: 0] += 1
-                    numbered = "\(name)#\(uses[name]!)"
-                }
-                entries.append(.use(Prepared(u: u, use: use, name: name, beats: beats, labeled: labeled, numbered: numbered,
-                                             copy: copies[u], taken: takenFrom[u] != nil, sources: events)))
-            } catch {
-                stopped = (error, events)
-                break
+        /// Reads the cast member `name` for the first use that names it: its text found, parsed, upgraded and checked,
+        /// its key and its own `bingo` block recorded, and the files it reads appended to `events`.
+        func readMember(_ name: String, use: Table, beats: [String: Double], events: inout [SourceEvent]) throws {
+            let url = folder.appendingPathComponent("\(name).toml")
+            let text: String
+            if let alone = env.alone, alone.name == name {
+                text = alone.text
+            } else if let read = try? String(contentsOf: url, encoding: .utf8) {
+                text = read
+                events.append(.file(url))
+            } else if let near = env.referred("props").map({ $0.appendingPathComponent("\(name).toml") }).first(where: { FileManager.default.fileExists(atPath: $0.path) }),
+                      let read = try? String(contentsOf: near, encoding: .utf8) {
+                // Beside a file the scene refers to, after the scene's own and before the cast.
+                text = read
+                events.append(.file(near))
+            } else if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
+                // The scene's own of the name wins; with none, the member of the scene's style's cast, else of
+                // the fallback's. A member of a library's style is a source the app watches, as a cast member beside the
+                // scene is; one carried in the engine's bundle is not, as a carried look has no file.
+                text = read
+                if !StyleFolder.isCarried(member) { events.append(.file(member)) }
+            } else {
+                throw LivenError("\(use.here("cast-member")): no cast member `\(name)` (looked for \(([url] + env.referred("props").map { $0.appendingPathComponent("\(name).toml") }).map(\.path).joined(separator: ", ")), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
             }
-        }
-        let files = readFiles, programs = readPrograms, ownBlocks = readOwnBlocks, ownBare = readOwnBare, ownBlockParams = readOwnBlockParams, memberKeys = readKeys
-        // Handed to the memory by the load once the whole load has succeeded, never by a load that throws.
-        if let memory = env.memory, let context {
-            env.pendingMemory = PendingMemory(memory: memory, work: LoadMemory.Held(context: context, memos: memos, textIDs: textIDs.pruned(to: readTexts)))
+            let values: [String: Any]
+            do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
+            try CastMemberFile.check(values, name: name)
+            readFiles[name] = values
+            readKeys[name] = "\(name)@\(textIDs.id(text))"
+            readTexts.insert(text)
+            if let block = values["bingo"] as? String, case let bare = Bingo.uncommented(block), bare.contains("$") {
+                readOwnBlocks[name] = block
+                readOwnBare[name] = bare
+                readPrograms[name] = Bingo.Program()
+                // The params the block reads, which count toward every entry's `MadeKey`.
+                let runs = MadeKey.runs(in: bare)
+                let params = (try? Table(values, path: "cast member \(name):").table("params"))?.values ?? [:]
+                readOwnBlockParams[name] = params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }.sorted()
+            }
+            if BingoValues.uses(values), readOwnBlocks[name] == nil {
+                let own = try BingoValues.program(values, reserved: Set(beats.keys), file: "cast member `\(name)`")
+                let shared = try sharedResult.get()
+                events.append(.shared)
+                readPrograms[name] = try own.over(shared, leaving: Set(beats.keys))
+            }
         }
         /// What one use makes, on whichever thread runs it: everything the walk wrote into the expansion for the use,
         /// written into the use's own record, which the merge lays into the expansion in entry order. It reads what
-        /// the prelude read and writes nothing any other use reads, but through `memos`.
-        func body(_ p: Prepared, into out: inout UseExpansion) throws {
+        /// its round's prelude read, handed in as `reading`, and writes nothing any other use reads, but through `memos`.
+        func body(_ p: Prepared, reading: Reading, into out: inout UseExpansion) throws {
+            let files = reading.files, programs = reading.programs, ownBlocks = reading.ownBlocks, ownBare = reading.ownBare
+            let ownBlockParams = reading.ownBlockParams, memberKeys = reading.memberKeys, groups = reading.groups
             let use = p.use, name = p.name, beats = p.beats, labeled = p.labeled
             // The member as every key of its work names it: its name and its text's id.
             let keyName = memberKeys[name]!
@@ -589,6 +592,25 @@ enum CastMembers {
             // use's: an own block's names are checked once the use's program is made.
             var useProgram = programs[name]
             let file = Table(files[name]!, path: "cast member \(name):")
+            // A held use its holder left out makes nothing: what is in it, its parts, slots, face and shapes, and the
+            // uses it holds in turn, are left out for the same reason, so a name that reaches one says why.
+            if let why = p.leftOut {
+                let group = try use.string("id") ?? name
+                let shapes = try file.tables("shape")
+                let ids = Set(try shapes.compactMap { try $0.string("id") })
+                let parts = try CastMembers.parts(of: file, name: name, taken: ids).map(\.name)
+                let slots = try CastMembers.slots(of: file, name: name, parts: parts, ids: ids).map(\.name)
+                for inside in ids.union(parts).union(slots).union(file.has("face") ? ["eyes"] : []) {
+                    out.leftOut[CastMembers.scoped(inside, in: group)] = why
+                }
+                for (i, s) in shapes.enumerated() {
+                    guard let member = try s.string("cast-member"), let id = try s.string("id"), !id.isEmpty else { continue }
+                    out.held.append(RoundUse(table: Table(["cast-member": member, "id": CastMembers.scoped(id, in: group)], path: s.path),
+                                             copy: nil, taken: p.taken, beats: beats, chain: p.chain + [name], holder: group,
+                                             entry: i, leftOut: why))
+                }
+                return
+            }
 
             var params = try file.table("params")?.values ?? [:]
             let have = params.keys.sorted().joined(separator: ", ")
@@ -621,7 +643,9 @@ enum CastMembers {
             func poseParams(_ pose: String) -> [String] {
                 ((poseTables[pose] as? [String: Any])?["params"] as? [String: Any])?.keys.sorted() ?? []
             }
-            for go in goParams[useName] ?? [] {
+            // A held use's holder hands it the gos that reach its params: its own gos to a pose that sets them, and
+            // a table under the held use's `id` in a go's `params`, each named where the holder or the go writes it.
+            for go in (goParams[useName] ?? []) + p.heldGoParams {
                 let fromPose: [String: String] = go.to.map { to in
                     let poses = to == "rest" ? poseTables.keys.sorted() : [to]
                     var out: [String: String] = [:]
@@ -631,7 +655,7 @@ enum CastMembers {
                 for k in Set(go.params).union(fromPose.keys).sorted() {
                     let own = go.params.contains(k)
                     let pose = fromPose[k] ?? ""
-                    let place = own ? "`\(go.path).params.\(k)`" : "`cast member \(name): pose.\(pose).params.\(k)`"
+                    let place = own ? "`\(go.place ?? "\(go.path).params").\(k)`" : "`cast member \(name): pose.\(pose).params.\(k)`"
                     guard let defaultValue = try file.table("params")?.values[k] else {
                         throw LivenError("\(place) is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                     }
@@ -648,6 +672,24 @@ enum CastMembers {
                     }
                     moving[k] = own ? "`\(go.path)` eases it" : "the go to the pose `\(pose)` eases it"
                     live[k] = .rest(rest)
+                }
+            }
+            // Each param a holder's pose sets of this held use is a number or a point param of the member's, of the
+            // param's kind, whether or not a go goes to the pose.
+            for posed in p.heldPosed {
+                for k in posed.values.keys.sorted() {
+                    let place = "`\(posed.place).\(k)`"
+                    guard let defaultValue = try file.table("params")?.values[k] else {
+                        throw LivenError("\(place) is not a param of the cast member `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                    }
+                    if let kind = CastMembers.unmovingKind(defaultValue) {
+                        throw LivenError("\(place): the cast member's `\(k)` is \(kind), and only a number or a point param moves in time")
+                    }
+                    let point = defaultValue is [Any]
+                    guard let value = CastMembers.liveValue(posed.values[k]!), (value.kind == "a point") == point else {
+                        let gives = CastMembers.liveValue(posed.values[k]!)?.kind ?? "neither a number nor a point"
+                        throw LivenError("\(place): the cast member's `\(k)` is \(point ? "a point" : "a number"), and this gives \(gives)")
+                    }
                 }
             }
             // A list param, its default a sample list of rows, words or points, takes the scene's data by name or a
@@ -925,6 +967,8 @@ enum CastMembers {
             // in, or in the use. Made in every form, so every address a scene writes resolves; in a smaller form
             // nothing is in them.
             let fullIds = Set(try file.tables("shape").compactMap { try $0.string("id") })
+            // The ids of the members it holds, which its poses, gestures and its gos' `params` reach by name.
+            let heldIds = Set(try file.tables("shape").filter { $0.has("cast-member") }.compactMap { try $0.string("id") })
             let parts = try CastMembers.parts(of: file, name: name, taken: fullIds)
             let partNames = parts.map(\.name)
             let posesWritten = try CastMembers.poses(of: file, name: name, parts: partNames, ids: fullIds, face: file.has("face"))
@@ -1041,13 +1085,26 @@ enum CastMembers {
                     values["like"] = nil
                 }
                 for k in refused where values[k] != nil {
-                    throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`, which belong to the movie that uses it")
+                    throw LivenError("`\(place).\(k)` is not a key here: a cast member's shape cannot have `on` or `tuck`, which belong to the movie that uses it")
                 }
                 for k in internalShapeKeys where values[k] != nil { throw LivenError("`\(place).\(k)` is not a key here") }
+                // A held use's `with` is worked out in the holder's scope, once: a param the holder moves in time is
+                // handed down by a pose's or a go's `params`, never by a formula of it.
+                if values["cast-member"] != nil, let handed = values["with"] as? [String: Any] {
+                    for (k, v) in handed.sorted(by: { $0.key < $1.key }) {
+                        guard let s = v as? String, s.contains("$") else { continue }
+                        if let m = moving.keys.sorted().first(where: { CastMembers.reads(s, param: $0) }) {
+                            let held = values["id"] as? String ?? "the held use"
+                            throw LivenError("`\(place).with.\(k)` hands `$\(m)` down to `\(held)`, but `\(useName)` moves `\(m)` in time: hand a moving value down by a pose's or a go's `params` for `\(held)`")
+                        }
+                    }
+                }
                 // A shape in a part left out is left out with it, read no further. Asked before the memo, and never
                 // kept there: whether its part is out hangs on the part's `hide`, whose params the entry need not name.
                 if let part = values["in"] as? String, let why = partsOut[part] {
-                    made.append((i, place, [CastMembers.leftOutKey: why, "id": try filled(values["id"] ?? "", at: "\(place).id")], [:], nil))
+                    var gone: [String: Any] = [CastMembers.leftOutKey: why, "id": try filled(values["id"] ?? "", at: "\(place).id")]
+                    if let held = values["cast-member"] { gone["cast-member"] = held }
+                    made.append((i, place, gone, [:], nil))
                     continue
                 }
                 let memoKey = memoKey("shape|\(form?.name ?? "")|\(i)", values)
@@ -1095,7 +1152,9 @@ enum CastMembers {
                             if hide {
                                 var id = try rest["id"].map { try row.map { r in try filled(rest["id"]!, at: "\(place).id", fields: r) } ?? filled($0, at: "\(place).id") } as? String
                                 if repeats != nil, let written = id { id = "\(written)-\(k + 1)" }
-                                made.append((i, place, [CastMembers.leftOutKey: hidePlace, "id": id ?? ""], [:], nil))
+                                var gone: [String: Any] = [CastMembers.leftOutKey: hidePlace, "id": id ?? ""]
+                                if let held = values["cast-member"] { gone["cast-member"] = held }
+                                made.append((i, place, gone, [:], nil))
                                 continue
                             }
                             shown = true
@@ -1115,9 +1174,11 @@ enum CastMembers {
                         if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
                     }
                     var heard: [SourceEvent] = []
-                    try BingoValues.keepBehaviors(&d, at: place, in: inner, env: env, beats: beats, group: false,
+                    // A held use is a group, as a movie's use is, and its `with` formulas of `t` move its params.
+                    try BingoValues.keepBehaviors(&d, at: place, in: inner, env: env, beats: beats, group: d["cast-member"] != nil,
                                                   sharedProgram: { let program = try sharedResult.get(); heard.append(.shared); return program }, listSource: { heard.append(.behavior($0)) })
                     out.sources += heard
+                    try BingoValues.keepWith(&d, at: place, in: inner)
                     try BingoValues.keepFrame(&d, at: place, in: inner)
                     try BingoValues.keepClock(&d, at: place, in: inner)
                     try BingoValues.keepStep(&d, at: place, in: inner)
@@ -1141,6 +1202,13 @@ enum CastMembers {
                         hiddenIds[id] = why
                         shedAt[id] = kept.count
                         out.leftOut[CastMembers.scoped(id, in: group)] = why
+                        // A held use left out is still read in the next round, which makes nothing of it but the
+                        // names of what is in it, each left out for the same reason.
+                        if let member = m.values["cast-member"] as? String {
+                            out.held.append(RoundUse(table: Table(["cast-member": member, "id": CastMembers.scoped(id, in: group)], path: m.place),
+                                                     copy: nil, taken: p.taken, beats: beats, chain: p.chain + [name], holder: group,
+                                                     entry: m.index, leftOut: why))
+                        }
                     }
                     continue
                 }
@@ -1241,7 +1309,7 @@ enum CastMembers {
                     try BingoValues.literal(written.table.values, at: place)
                     var v = try filled(written.table.values, at: place) as? [String: Any] ?? [:]
                     if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
-                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames + (face == nil ? [] : ["eyes"])))
+                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames + (face == nil ? [] : ["eyes"])).union(heldIds))
                     for k in 0..<Int(count) {
                         for thing in accents.keys.sorted() {
                             for a in accents[thing]! {
@@ -1308,6 +1376,8 @@ enum CastMembers {
             // The use's poses: each entry filled and worked out as the thing it names is, and moved into the space
             // that thing's `at` is written in. A smaller form rests, so its poses keep their names and nothing else;
             // a shape `shed_below` leaves out is not posed.
+            // The params each pose sets of each held use, by the held use's `id` and the pose, where the pose writes them.
+            var heldPoseParams: [String: [String: (place: String, values: [String: Any])]] = [:]
             if !posesWritten.isEmpty {
                 // A shape repeated by `each` is posed by the `id` it was written with: each of its copies is given
                 // the entry, as a gesture's accents are.
@@ -1324,10 +1394,24 @@ enum CastMembers {
                 var poses: [String: UsePoses.Pose] = [:]
                 for (pose, t) in posesWritten {
                     var entries: [String: Table] = [:]
-                    let order = (t.values["order"] as? [String] ?? []).flatMap(posed)
+                    var held: [String: [String: Bingo.Value]] = [:]
                     for key in t.values.keys.sorted() where key != "order" && key != "params" && form == nil && !posed(key).isEmpty {
                         let place = "\(t.path).\(key)"
-                        let raw = t.values[key] as? [String: Any] ?? [:]
+                        var raw = t.values[key] as? [String: Any] ?? [:]
+                        // An entry for a held use may set its params, filled and worked out in this use's scope; the rest
+                        // of the entry moves the held use's group, as a part's entry moves the part.
+                        if heldIds.contains(key), let given = raw.removeValue(forKey: "params") {
+                            let here = "cast member \(name): pose.\(pose).\(key).params"
+                            guard let given = given as? [String: Any] else {
+                                throw LivenError("`\(here)` is a table of the params the pose sets of `\(key)`, each to a number or a point")
+                            }
+                            try BingoValues.literal(given, at: here)
+                            var v = try filled(given, at: here) as? [String: Any] ?? [:]
+                            if let scope { v = try BingoValues.evaluate(v, at: here, in: scope).value as? [String: Any] ?? v }
+                            heldPoseParams[key, default: [:]][pose] = (here, v)
+                            held[CastMembers.scoped(key, in: group)] = v.compactMapValues { CastMembers.liveValue($0) }
+                            if raw.isEmpty { continue }
+                        }
                         let memoKey = memoKey("pose|\(pose)|\(key)", raw)
                         var v: [String: Any]
                         if let memoKey, let known = memos.pose(memoKey) {
@@ -1370,8 +1454,9 @@ enum CastMembers {
                             posedParams[k] = value
                         }
                     }
-                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { CastMembers.scoped($0, in: group) } : [],
-                                                params: form == nil ? posedParams : [:])
+                    let order = (t.values["order"] as? [String] ?? []).flatMap(posed).map { CastMembers.scoped($0, in: group) }.filter { entries[$0] != nil }
+                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order : [],
+                                                params: form == nil ? posedParams : [:], held: form == nil ? held : [:])
                 }
                 out.poses.append(UsePoses(use: group, castMember: name, form: form?.name, poses: poses))
             }
@@ -1405,10 +1490,59 @@ enum CastMembers {
                 block.items.append(.slot(CastMembers.scoped(s.name, in: group)))
                 placed.insert(s.name)
             }
+            // The gos that reach each held use's params: a go to a pose that sets them (every such pose, for a go to
+            // `rest`), and a table under the held use's `id` in a go's `params`, which must name a held use.
+            var heldGos: [String: [GoParams]] = [:]
+            for go in goParams[useName] ?? [] {
+                for k in go.held.keys.sorted() {
+                    guard heldIds.contains(k) else {
+                        throw LivenError("`\(go.path).params.\(k)` is a table, which names a held use, and `\(useName)` holds none called `\(k)`"
+                                         + " (it holds: \(heldIds.isEmpty ? "none" : heldIds.sorted().joined(separator: ", ")))")
+                    }
+                    heldGos[k, default: []].append(GoParams(path: go.path, params: go.held[k]!, to: nil, place: "\(go.path).params.\(k)"))
+                }
+                guard let to = go.to else { continue }
+                for id in heldIds.sorted() {
+                    for (pose, given) in (heldPoseParams[id] ?? [:]).sorted(by: { $0.key < $1.key }) where to == "rest" || to == pose {
+                        heldGos[id, default: []].append(GoParams(path: go.path, params: given.values.keys.sorted(), to: nil, place: given.place))
+                    }
+                }
+            }
             for m in kept {
                 var shape = m.values
                 let id = form == nil ? m.values["id"] as? String : nil
                 for s in slots where id != nil && s.before == id && !placed.contains(s.name) { place(s) }
+                // A held use: a use of another member, drawn here among the holder's shapes and expanded in the next round,
+                // standing at its part's joint unless it says `at`, written in the holder's space as every shape is.
+                if let held = shape["cast-member"] {
+                    guard let heldId = shape["id"] as? String, !heldId.isEmpty else {
+                        throw LivenError("`\(m.place)` holds the cast member `\(held)` and needs an `id`, the name the member and the movie reach it by")
+                    }
+                    if heldId.contains("/") || heldId.contains(".") {
+                        throw LivenError("`\(m.place).id` is `\(heldId)`: a held use's `id` has no slash and no dot")
+                    }
+                    if (try file.table("params"))?.values[heldId] != nil {
+                        throw LivenError("`\(m.place).id` is `\(heldId)`, a param of the cast member `\(name)`: a held use's `id` is no param's name, so a go's `params` reads one way")
+                    }
+                    if let part = shape["in"] as? String {
+                        if shape["at"] == nil { shape["at"] = joints[part]! }
+                        shape = CastMembers.shifted(shape, by: joints[part]!, shape: true)
+                        shape["in"] = CastMembers.scoped(part, in: group)
+                    } else {
+                        shape["in"] = group
+                    }
+                    CastMembers.scoping(&shape, ids: names, group: group)
+                    let heldGroup = CastMembers.scoped(heldId, in: group)
+                    // A gesture of the holder that names the held use moves its group, as it moves a part.
+                    if let more = played[heldId] { shape["accent"] = CastMembers.appended(shape["accent"], more) }
+                    block.items.append(.held(heldGroup))
+                    out.held.append(RoundUse(table: Table(shape, path: m.place, written: m.written), copy: m.copy, taken: p.taken, beats: beats,
+                                             chain: p.chain + [name], holder: group, entry: m.index, heldGoParams: heldGos[heldId] ?? [],
+                                             heldPosed: (heldPoseParams[heldId] ?? [:]).sorted { $0.key < $1.key }.map(\.value),
+                                             entryForm: form?.name, heldAt: heldGroup))
+                    for s in slots where id != nil && s.after == id && !placed.contains(s.name) { place(s) }
+                    continue
+                }
                 // A picture a cast member names is beside the cast member, wherever the scene that uses it is.
                 if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !path.hasPrefix("/") {
                     shape["path"] = folder.appendingPathComponent(path).path
@@ -1473,19 +1607,11 @@ enum CastMembers {
         }
 
         /// `body` of one use, its first refusal kept in its record rather than thrown, so no worker throws.
-        func expandUse(_ p: Prepared) -> UseExpansion {
+        func expandUse(_ p: Prepared, reading: Reading) -> UseExpansion {
             var out = UseExpansion()
-            do { try body(p, into: &out) } catch { out.failure = error }
+            do { try body(p, reading: reading, into: &out) } catch { out.failure = error }
             return out
         }
-        // The bodies, across the cores where there are enough uses to split, else in order on this thread.
-        let prepared = entries.compactMap { entry -> Prepared? in
-            if case .use(let p) = entry { return p }
-            return nil
-        }
-        let workers = Cores.workers
-        let split = workers > 1 && (prepared.count >= CastMembers.splitFloor || Cores.ignoresFloors) ? workers : 1
-        let bodies = Cores.each(prepared.count, workers: split) { expandUse(prepared[$0]) }
 
         // The merge, in entry order on this thread: each entry's sources, each use's groups checked against all
         // merged before it, then its refusal, then all it made, so the expansion and the first refusal are the
@@ -1502,60 +1628,166 @@ enum CastMembers {
         // Each scene entry is a block of the output: a scene's shape its one entry, a use its cast member's shapes, label
         // and the places of its slots. A block whose `in` reaches a slot is drawn at that slot's place (`reorder`).
         var blocks: [Block] = []
-        var next = 0
-        for entry in entries {
-            switch entry {
-            case .plain(let u, var block):
-                if takenFrom[u] != nil { out.takenShapes.insert(out.shapes.count) }
-                if fromDiagram[u] { out.diagramShapes.insert(out.shapes.count) }
-                block.items = [.entry(out.shapes.count)]
-                blocks.append(block)
-                out.shapes.append(shapes[u])
-                out.indices.append(takenFrom[u])
-                out.forms.append(nil)
-                out.copies.append(copies[u])
-            case .use(let p):
-                let x = bodies[next]
-                next += 1
-                replay(p.sources)
-                replay(x.sources)
-                for claim in x.claims {
-                    if out.groups[claim.name] != nil { throw LivenError(claim.taken) }
-                    out.groups[claim.name] = x.groups[claim.name] ?? Table([:], path: claim.name)
+
+        /// One round of the expansion: the prelude over `inputs`, the bodies across the cores and the merge, each in
+        /// entry order. Round 0's inputs are the scene's entries, and each later round's the held uses the round before
+        /// it made, in the merge's order; it gives the held uses this round made. `readGroups` are the groups a body
+        /// reads for the scale and the light above a use.
+        func round(_ inputs: [RoundUse], groups readGroups: [String: [String: Any]]) throws -> [RoundUse] {
+            // The prelude, in entry order on this thread: each use's own keys checked, its cast member's file read and
+            // checked once, the sources it reads recorded, and its group numbered among the uses of its member. It
+            // stops at its first refusal, which is thrown once every entry before it is merged.
+            var entries: [Entry] = []
+            var stopped: (error: Error, sources: [SourceEvent])?
+            for (u, input) in inputs.enumerated() {
+                let use = input.table
+                var events: [SourceEvent] = []
+                do {
+                    guard let name = try use.string("cast-member") else {
+                        entries.append(.plain(u, Block(items: [], within: try use.string("in"), path: use.path)))
+                        continue
+                    }
+                    // A use in a movie's shot reads its markers in the shot's own time; a held use reads its holder's.
+                    let beats = input.beats ?? env.shots?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
+                    try use.only(useKeys)
+                    let labeled = try use.bool("label")
+                    if name.isEmpty || name.contains("/") || name.contains(".") {
+                        throw LivenError("\(use.here("cast-member")): a cast member's name is its file's name without `.toml`, with no dot and no slash")
+                    }
+                    // A held use that would hold its own holder is refused before its member is read again.
+                    if !input.chain.isEmpty, let i = input.chain.firstIndex(of: name) {
+                        let loop = Array(input.chain[i...]) + [name]
+                        let what = loop.count == 2 ? "the cast member `\(name)` holds itself"
+                            : loop.count == 3 ? "the cast member `\(loop[0])` holds `\(loop[1])`, which holds `\(loop[0])`"
+                            : "the cast member `\(loop[0])` holds `\(loop[1])`, which in the end holds `\(loop[0])`"
+                        throw LivenError("\(use.here("cast-member")): \(what): a member cannot hold itself (\(loop.joined(separator: " → ")))")
+                    }
+                    if readFiles[name] == nil { try readMember(name, use: use, beats: beats, events: &events) }
+                    // A set is placed by a movie, never held.
+                    if !input.chain.isEmpty, SetFile.keys.contains(where: { readFiles[name]?[$0] != nil }) {
+                        throw LivenError("\(use.here("cast-member")): `\(name)` is a set, which a movie places; a member cannot hold one")
+                    }
+                    // A use with no `id` is numbered among the uses of its member, in entry order. An `id` that is no
+                    // word is refused in the body, where the walk refused it.
+                    var numbered: String?
+                    if case .success(nil) = Result(catching: { try use.string("id") }) {
+                        uses[name, default: 0] += 1
+                        numbered = "\(name)#\(uses[name]!)"
+                    }
+                    entries.append(.use(Prepared(u: u, use: use, name: name, beats: beats, labeled: labeled, numbered: numbered,
+                                                 copy: input.copy, taken: input.taken, sources: events, chain: input.chain,
+                                                 holder: input.holder, entry: input.entry, heldGoParams: input.heldGoParams, heldPosed: input.heldPosed, leftOut: input.leftOut)))
+                } catch {
+                    stopped = (error, events)
+                    break
                 }
-                if let failure = x.failure { throw failure }
-                out.castMembers.merge(x.castMembers) { $1 }
-                out.rigs.merge(x.rigs) { $1 }
-                out.lines.merge(x.lines) { $1 }
-                out.groupCopies.merge(x.groupCopies) { $1 }
-                out.taken.formUnion(x.taken)
-                out.leftOut.merge(x.leftOut) { $1 }
-                out.notes += x.notes
-                out.heads += x.heads
-                out.faces += x.faces
-                out.poses += x.poses
-                out.sets.merge(x.sets) { $1 }
-                out.liveParams.merge(x.liveParams) { $1 }
-                let base = out.shapes.count
-                out.takenShapes.formUnion(x.takenShapes.map { $0 + base })
-                out.shapes += x.shapes
-                out.indices += x.indices
-                out.forms += x.forms
-                out.copies += x.copies
-                var block = x.block!
-                block.items = block.items.map { item in
-                    if case .entry(let i) = item { return .entry(i + base) }
-                    return item
-                }
-                blocks.append(block)
             }
-        }
-        if let stopped {
-            replay(stopped.sources)
-            throw stopped.error
+            // What the bodies read, taken once this round's prelude has read its members: no worker reads what a later
+            // round's prelude writes.
+            let reading = Reading(files: readFiles, programs: readPrograms, ownBlocks: readOwnBlocks, ownBare: readOwnBare,
+                                  ownBlockParams: readOwnBlockParams, memberKeys: readKeys, groups: readGroups)
+
+            // The bodies, across the cores where there are enough uses to split, else in order on this thread.
+            let prepared = entries.compactMap { entry -> Prepared? in
+                if case .use(let p) = entry { return p }
+                return nil
+            }
+            let workers = Cores.workers
+            let split = workers > 1 && (prepared.count >= CastMembers.splitFloor || Cores.ignoresFloors) ? workers : 1
+            let bodies = Cores.each(prepared.count, workers: split) { expandUse(prepared[$0], reading: reading) }
+
+            var held: [RoundUse] = []
+            var next = 0
+            for entry in entries {
+                switch entry {
+                case .plain(let u, var block):
+                    let input = inputs[u]
+                    if input.takenFrom != nil { out.takenShapes.insert(out.shapes.count) }
+                    if input.fromDiagram { out.diagramShapes.insert(out.shapes.count) }
+                    block.items = [.entry(out.shapes.count)]
+                    block.heldAt = input.heldAt
+                    blocks.append(block)
+                    out.shapes.append(input.table)
+                    out.indices.append(input.takenFrom)
+                    out.forms.append(nil)
+                    out.copies.append(input.copy)
+                case .use(let p):
+                    let x = bodies[next]
+                    next += 1
+                    replay(p.sources)
+                    replay(x.sources)
+                    // A held use left out made nothing but the names of what is in it, and the uses it holds.
+                    if inputs[p.u].leftOut != nil {
+                        if let failure = x.failure { throw failure }
+                        out.leftOut.merge(x.leftOut) { $1 }
+                        held += x.held
+                        continue
+                    }
+                    for claim in x.claims {
+                        if out.groups[claim.name] != nil { throw LivenError(claim.taken) }
+                        out.groups[claim.name] = x.groups[claim.name] ?? Table([:], path: claim.name)
+                    }
+                    if let failure = x.failure { throw failure }
+                    out.castMembers.merge(x.castMembers) { $1 }
+                    out.rigs.merge(x.rigs) { $1 }
+                    out.lines.merge(x.lines) { $1 }
+                    out.groupCopies.merge(x.groupCopies) { $1 }
+                    out.taken.formUnion(x.taken)
+                    out.leftOut.merge(x.leftOut) { $1 }
+                    out.notes += x.notes
+                    out.heads += x.heads
+                    out.faces += x.faces
+                    out.poses += x.poses
+                    out.sets.merge(x.sets) { $1 }
+                    out.liveParams.merge(x.liveParams) { $1 }
+                    let base = out.shapes.count
+                    out.takenShapes.formUnion(x.takenShapes.map { $0 + base })
+                    // A held use's group and everything it made are addressed nowhere; drawn alone, a held use of the
+                    // member on show is edited by its entry in that member's file.
+                    if let heldAt = inputs[p.u].heldAt {
+                        out.heldGroups.insert(heldAt)
+                        out.heldShapes.formUnion(base..<(base + x.shapes.count))
+                        if p.chain.count == 1, let e = inputs[p.u].entry {
+                            out.heldEntries[heldAt] = SceneFile.Address((inputs[p.u].entryForm.map { [.key("form"), .key($0)] } ?? []) + [.key("shape"), .index(e)])
+                        }
+                    }
+                    out.shapes += x.shapes
+                    out.indices += x.indices
+                    out.forms += x.forms
+                    out.copies += x.copies
+                    var block = x.block!
+                    block.items = block.items.map { item in
+                        if case .entry(let i) = item { return .entry(i + base) }
+                        return item
+                    }
+                    block.heldAt = inputs[p.u].heldAt
+                    blocks.append(block)
+                    held += x.held
+                }
+            }
+            if let stopped {
+                replay(stopped.sources)
+                throw stopped.error
+            }
+            return held
         }
 
-        if !out.rigs.values.contains(where: \.isSlot) { return out }
+        var inputs = shapes.indices.map { u in
+            RoundUse(table: shapes[u], copy: copies[u], takenFrom: takenFrom[u], fromDiagram: fromDiagram[u], taken: takenFrom[u] != nil)
+        }
+        var first = true
+        while !inputs.isEmpty {
+            // A held use's scale and light read the groups above it, which the rounds before it made.
+            let readGroups = first ? groups : groups.merging(out.groups.mapValues(\.values)) { mine, _ in mine }
+            inputs = try round(inputs, groups: readGroups)
+            first = false
+        }
+        // Handed to the memory by the load once the whole load has succeeded, never by a load that throws.
+        if let memory = env.memory, let context {
+            env.pendingMemory = PendingMemory(memory: memory, work: LoadMemory.Held(context: context, memos: memos, textIDs: textIDs.pruned(to: readTexts)))
+        }
+
+        if !out.rigs.values.contains(where: \.isSlot) && !blocks.contains(where: { $0.heldAt != nil }) { return out }
         try CastMembers.reorder(&out, blocks: blocks, groups: groups)
         return out
     }
@@ -1597,6 +1829,57 @@ enum CastMembers {
         let taken: Bool
         /// The files reading it read, in order.
         let sources: [SourceEvent]
+        /// The members holding it, outermost first; empty for a movie's use.
+        var chain: [String] = []
+        /// For a held use, its holder's use group.
+        var holder: String? = nil
+        /// For a held use, its entry's place among its holder file's `[[shape]]` entries.
+        var entry: Int? = nil
+        /// For a held use, the gos of its holder that reach its params.
+        var heldGoParams: [GoParams] = []
+        /// For a held use, the params each of its holder's poses sets of it, where the holder writes them, checked
+        /// against the member's params whether or not a go goes to the pose.
+        var heldPosed: [(place: String, values: [String: Any])] = []
+        /// For a held use its holder left out, why.
+        var leftOut: String? = nil
+    }
+
+    /// What a round's bodies read of what its prelude read: each member's file, program, own block, the params its
+    /// block reads and its key, and the groups a use's scale and light are read through.
+    struct Reading {
+        let files: [String: [String: Any]]
+        let programs: [String: Bingo.Program]
+        let ownBlocks: [String: String]
+        let ownBare: [String: String]
+        let ownBlockParams: [String: [String]]
+        let memberKeys: [String: String]
+        let groups: [String: [String: Any]]
+    }
+
+    /// A use a round of the expansion reads: an entry of the scene in the first round, a held use in a later one.
+    struct RoundUse {
+        var table: Table
+        /// Which copy it is of its own `each`.
+        var copy: SceneLayout.Copy?
+        /// For a scene entry a take carried, its place in the take; nil otherwise.
+        var takenFrom: Int? = nil
+        /// Whether a diagram's form laid it out.
+        var fromDiagram: Bool = false
+        /// Whether a take carried it, or carried its holder.
+        var taken: Bool = false
+        /// The beats a held use reads, its holder's; nil for a scene entry, which reads its shot's or the scene's.
+        var beats: [String: Double]? = nil
+        var chain: [String] = []
+        var holder: String? = nil
+        var entry: Int? = nil
+        var heldGoParams: [GoParams] = []
+        var heldPosed: [(place: String, values: [String: Any])] = []
+        /// For a held use, the form of its holder its entry is written in; nil for the full form.
+        var entryForm: String? = nil
+        /// For a held use, its group, where its holder's block draws it.
+        var heldAt: String? = nil
+        /// For a held use its holder left out, why: it is read only for the names of what is in it.
+        var leftOut: String? = nil
     }
 
     /// What one use's body made: the fields of `Expanded` it writes, its shapes numbered from 0 within the use, and
@@ -1625,6 +1908,8 @@ enum CastMembers {
         var copies: [SceneLayout.Copy?] = []
         var takenShapes: Set<Int> = []
         var block: Block?
+        /// The held uses this use's shapes make, in its holder's entry order, for the next round.
+        var held: [RoundUse] = []
         /// The body's first refusal; nothing after it was made.
         var failure: Error?
 
@@ -1679,6 +1964,9 @@ enum CastMembers {
 
         /// How many entries were found behind and kept here.
         var carried: Int { carriedCount.withLock { $0 } }
+
+        /// The `entry` of every key the made shapes and the parts are kept under, in no order; for tests.
+        var entries: (made: [String], parts: [String]) { (made.keys.map(\.entry), parts.keys.map(\.entry)) }
 
         func made(_ key: MadeKey) -> (made: [Made], sources: [SourceEvent])? { look(made, behind?.made, key) }
         func keep(made: [Made], sources: [SourceEvent], for key: MadeKey) { self.made.keep(key, (made, sources)) }

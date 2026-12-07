@@ -1,0 +1,29 @@
+size = [480, 480]
+fps = 24
+end = 3
+
+[style]
+name = "neomod"
+
+# `held.liven` with the figure written as one file (`props/held-figure-flat.toml`), which draws the same: the disc in the
+# right hand's grip written at the size the hand's 0.4 scale draws it at there.
+
+[[shape]]
+cast-member = "held-figure-flat"
+id = "fig"
+at = [240, 240]
+size = 240
+
+[[go]]
+use = "fig"
+to = "fist"
+at = 1
+dur = 1
+
+[[shape]]
+id = "ball"
+kind = "disc"
+in = "fig/grip-right"
+at = [0, 0]
+size = 4
+color = "red"

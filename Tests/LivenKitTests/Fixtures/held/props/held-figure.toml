@@ -1,0 +1,69 @@
+about = "a test figure that holds two hands, one at the end of each arm, with a sleeve drawn over both"
+height = 240
+
+# Written in the figure's own space, its 240 px box centered on the origin.
+
+[params]
+skin = "skin-yellow"
+
+[group.arm-left]               # the shoulders
+joint = [-40, -60]
+
+[group.arm-right]
+joint = [40, -60]
+
+[[shape]]
+id = "body"
+kind = "rect"
+at = [0, 0]
+size = [60, 140]
+color = "blue"
+
+[[shape]]
+id = "arm-left-limb"
+kind = "limb"
+in = "arm-left"
+from = [-40, -60]
+to = [-60, 20]
+width = [16, 12]
+color = "$skin"
+
+[[shape]]
+id = "arm-right-limb"
+kind = "limb"
+in = "arm-right"
+from = [40, -60]
+to = [60, 20]
+width = [16, 12]
+color = "$skin"
+
+[[shape]]
+cast-member = "held-hand"
+id = "hand-left"
+in = "arm-left"
+at = [-60, 30]
+size = 40
+with = { skin = "$skin", side = 1 }
+
+[[shape]]
+cast-member = "held-hand"
+id = "hand-right"
+in = "arm-right"
+at = [60, 30]
+size = 40
+with = { skin = "$skin", side = -1 }
+
+[[shape]]
+id = "sleeve"
+kind = "rect"
+at = [0, 30]
+size = [140, 12]
+color = "hood"
+
+# A pose of the figure closes its left hand by setting the held hand's own param.
+[pose.fist.hand-left]
+params = { closed = 1 }
+
+# A gesture of the figure turns its left hand, as it would turn a part.
+[gesture.wave]
+hand-left = { at = 0, dur = 1, tilt = 30 }

@@ -452,9 +452,12 @@ public enum ClaudeCode {
             ? "Draw and settle each full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says a member is meant to be used small."
             : "Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
         let opening = members ? "Draw these members" : "Draw the cast member"
-        guard let manner else { return "\(opening) in the movie's manner. " + start + ". " + settle }
-        return "\(opening) in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle
+        guard let manner else { return "\(opening) in the movie's manner. " + start + ". " + settle + " " + holding }
+        return "\(opening) in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle + " " + holding
     }
+
+    /// The sentence that tells a member's assistant to hold a member the cast has rather than draw it again.
+    public static let holding = "Where a member is built from another the cast has, such as a hand or a head, hold it with a `[[shape]]` that names it rather than drawing it again."
 
     /// The day and night looks a member is drawn on alone: the manner's, or `tug` for both with none.
     static func grounds(_ manner: Manner?) -> (day: String, night: String) { (manner?.day ?? "tug", manner?.night ?? "tug") }

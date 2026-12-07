@@ -1,0 +1,12 @@
+about = "a test member that holds itself"
+height = 100
+
+[[shape]]
+kind = "rect"
+at = [0, 0]
+size = [20, 20]
+
+[[shape]]
+cast-member = "held-self"
+id = "again"
+at = [0, 0]

@@ -826,7 +826,7 @@ final class LivenKitTests: XCTestCase {
         // A cast member's shape may name itself, its `id` its own in each use; where it stands belongs to the scene, but
         // for the part of its own rig it is `in`.
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "on = \"x\"\n"]) }
-            .contains("`cast member lamp: shape[0].on` is not a key here: a cast member's shape cannot have `on`, `cast-member` or `tuck`"))
+            .contains("`cast member lamp: shape[0].on` is not a key here: a cast member's shape cannot have `on` or `tuck`"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "in = \"x\"\n"]) }
             .contains("`cast member lamp: shape[0].in` names `x`, which is no part of the cast member `lamp` (it has none)"))
         XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))

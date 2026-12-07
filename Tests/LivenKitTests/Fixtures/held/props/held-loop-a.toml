@@ -1,0 +1,12 @@
+about = "a test member that holds `held-loop-b`, which holds it back"
+height = 100
+
+[[shape]]
+kind = "rect"
+at = [0, 0]
+size = [20, 20]
+
+[[shape]]
+cast-member = "held-loop-b"
+id = "b"
+at = [0, 0]

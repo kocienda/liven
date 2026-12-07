@@ -1,0 +1,13 @@
+about = "a test ring, held by a hand that a figure holds: three members deep"
+height = 20
+
+# Written in the ring's own space, its 20 px box centered on the origin.
+
+[[shape]]
+id = "band"
+kind = "disc"
+at = [0, 0]
+size = 16
+fill = false
+stroke = "red"
+stroke_width = 3

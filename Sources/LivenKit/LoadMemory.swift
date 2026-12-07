@@ -33,6 +33,9 @@ public final class LoadMemory: @unchecked Sendable {
 
     /// How many entries the load it holds took from the load before it.
     public var carried: Int { held.withLockUnchecked { $0?.memos.carried ?? 0 } }
+
+    /// The memos of the load it holds; for tests.
+    var memos: CastMembers.ExpandMemos? { held.withLockUnchecked { $0?.memos } }
 }
 
 /// A load's work waiting to be handed to its memory once the whole load succeeds.
