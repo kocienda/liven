@@ -6,11 +6,13 @@
 #
 #   1. draws each of the reel's small movies, `reels/<arc>-*.liven`, as the still `reels/stills/<name>.png`, which the
 #      reel places as a picture where one movie cannot hold both halves of a passage (a style's key, say);
-#   2. renders the reel to `reels/out/<arc>.mp4` in H.264;
-#   3. writes `reels/out/<arc>.png`, one sheet with the middle frame of each passage, two to a row: each frame is drawn
-#      as a still into `reels/out/<arc>-sheet/`, and a small sheet movie written there lays them out.
+#   2. renders the reel to `<main>/reels/out/<arc>.mp4` in H.264;
+#   3. writes `<main>/reels/out/<arc>.png`, one sheet with the middle frame of each passage, two to a row: each frame
+#      is drawn as a still into `<main>/reels/out/<arc>-sheet/`, and a small sheet movie written there lays them out.
 #
-# `reels/out/` is ignored; the stills are the reel's own pictures and are kept beside it.
+# `<main>` is the repository's main checkout, wherever the script runs: an arc's worktree renders into the main
+# checkout's `reels/out/`, so the reel is still there after the arc is joined and its worktree removed. `reels/out/`
+# is ignored; the stills are the reel's own pictures and are kept beside it, in the checkout that runs the script.
 set -e
 
 [ $# -eq 1 ] || { echo "usage: Scripts/make-reel.sh <arc>" >&2; exit 2; }
@@ -19,6 +21,9 @@ root=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
 reel="reels/$arc.liven"
 [ -f "$reel" ] || { echo "make-reel: no reel at $reel" >&2; exit 1; }
+# The main checkout is the folder holding the repository's own `.git`, which every worktree shares.
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+out="$(dirname "$common")/reels/out"
 
 liven="$root/.build/incremental/out/Products/Debug/liven"
 echo "make-reel: building liven"
@@ -42,14 +47,14 @@ for movie in reels/"$arc"-*.liven; do
     echo "make-reel: drew reels/stills/$name.png"
 done
 
-# 2. The reel, checked first, with what `liven` prints kept in `reels/out/<arc>.log` and shown only where it fails.
-mkdir -p reels/out
-"$liven" check "$reel" > "reels/out/$arc.log" 2>&1 || { cat "reels/out/$arc.log" >&2; exit 1; }
-"$liven" render "$reel" --movie "reels/out/$arc.mp4" --codec h264 > "reels/out/$arc.log" 2>&1 || { cat "reels/out/$arc.log" >&2; exit 1; }
-echo "make-reel: rendered reels/out/$arc.mp4"
+# 2. The reel, checked first, with what `liven` prints kept in `<out>/<arc>.log` and shown only where it fails.
+mkdir -p "$out"
+"$liven" check "$reel" > "$out/$arc.log" 2>&1 || { cat "$out/$arc.log" >&2; exit 1; }
+"$liven" render "$reel" --movie "$out/$arc.mp4" --codec h264 > "$out/$arc.log" 2>&1 || { cat "$out/$arc.log" >&2; exit 1; }
+echo "make-reel: rendered $out/$arc.mp4"
 
 # 3. The sheet: each shot's middle frame, from the shots listing's `<start> s – <end> s` columns.
-sheet="reels/out/$arc-sheet"
+sheet="$out/$arc-sheet"
 rm -rf "$sheet"
 mkdir -p "$sheet"
 "$liven" shots "$reel" | awk 'NR > 1 { for (i = 1; i <= NF; i++) if ($i == "–") { print $3, ($(i - 2) + $(i + 1)) / 2; break } }' > "$sheet/middles.txt"
@@ -79,5 +84,5 @@ while read -r shot middle; do
     } >> "$sheet/sheet.liven"
     n=$(( n + 1 ))
 done < "$sheet/middles.txt"
-"$liven" still "$sheet/sheet.liven" --at 0 --out "reels/out/$arc.png" >/dev/null
-echo "make-reel: wrote reels/out/$arc.png"
+"$liven" still "$sheet/sheet.liven" --at 0 --out "$out/$arc.png" >/dev/null
+echo "make-reel: wrote $out/$arc.png"

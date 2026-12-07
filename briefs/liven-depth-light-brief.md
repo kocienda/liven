@@ -70,7 +70,7 @@ So each arc ends on a demo reel that shows its features before and after. This b
 - One passage a feature. Each passage shows the same scene twice, side by side, **Before** on the left and **After** on the right, with a label under each half and the feature's name and its keys as a title over both. Before is the scene with the new keys left out and After the same scene with them written, both drawn by the same build, which is an honest before because of [B09].
 - A feature that moves is shown moving: a mesh turns, a light swings.
 - Where one movie cannot hold both halves, as with a style's key [F10], each half is a small movie of its own, drawn as a still and placed in the reel as a picture.
-- `Scripts/make-reel.sh <arc>` draws any such stills, renders the reel to `reels/out/<arc>.mp4` in H.264 and writes `reels/out/<arc>.png`, one sheet with a frame from each passage. `reels/out/` is ignored. `just reel <arc>` runs it.
+- `Scripts/make-reel.sh <arc>` draws any such stills, renders the reel to `reels/out/<arc>.mp4` in H.264 and writes `reels/out/<arc>.png`, one sheet with a frame from each passage, always in the main checkout's `reels/out/`, even when run from an arc's worktree, so the reel is still there after the join removes the worktree. `reels/out/` is ignored. `just reel <arc>` runs it.
 - One frame of each reel is a look in `Looks/looks.toml`, so a reel keeps drawing as the engine changes.
 - The arc's last act is to run the script, and its report ends on the two paths and one sentence a passage saying what to look at.
 

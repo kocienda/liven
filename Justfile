@@ -150,7 +150,7 @@ _check-tests RECIPE *ARGS:
 looks *ARGS:
     ./check-looks {{ARGS}}
 
-# An arc's reel: draw its small movies' stills, render `reels/<arc>.liven` to `reels/out/<arc>.mp4` and write its sheet.
+# An arc's reel: draw its small movies' stills, render `reels/<arc>.liven` to the main checkout's `reels/out/<arc>.mp4` and write its sheet, so it outlives an arc's worktree.
 [group('build')]
 reel ARC:
     Scripts/make-reel.sh {{ARC}}
