@@ -92,6 +92,49 @@ The user's decision, 2026-12-06: "I want to run that one arc I have queued up, t
 - **The hand's round on views past the edge waits** until the hand rides the engine's skeleton.
 - **`liven-skeleton-and-forms` has landed its skeleton, and the hand stays where it was (2026-12-07).** The engine holds a member in depth: joints of three numbers, turns, reaches, looks, the forms `limb`, `ball` and `block`, marks on a form's side, routes, and Bingo's turns, transforms and joint readers (`docs/liven.md`, "A member in depth"). The spike `individual-in-depth` may open on it, as item 6 has it; whether a block reads as a chest and a pelvis is its round 1's question. The hand left the individual as a member of its own, `spikes/target-frames/props/hand.toml`, held at each wrist and drawn as before, but it does not ride the engine's joints. The user chose to leave it there rather than refuse or rewrite what it needs: parts in depth take no `scale`, and the hand draws inside a scaled part and turns over what it holds by a mirror; a form takes no `clip`, so its lines and nails stay flat shapes pinned by `joint_seen`; and a `let` that reads a joint is not kept a moment, which is the slow load the hand's file already records. `briefs/liven-skeleton-and-forms-brief.md`, "The hand on the engine's joints", holds the findings and the finger and thumb turns worked out for the move.
 
+### Quick wins for the engine in depth (2026-12-07)
+
+With the cycle "Engine in depth" landed, the user asked what the engine can do, what a typical 3D engine does that it cannot, and which gaps close cheaply (`notes/liven-v2.md` holds the first answer). The user's terms: "I don't want to re-architect anything. Just wondering if there are some relatively simple additions that we can make, to improve the quality of the animations that we're able to make, and really push on this interesting 2D+3D mix that we've established." What follows is the sketch the user accepted ("This is *great!*"), and the user's direction on it: write a brief for each of the five arcs from this section, then run them.
+
+**What was read.** The surface shader, the loft, the mesh kind and the 2D bodies were read for the estimates. The camera's formulas and the plan's walk were only skimmed, so items 4 and 5 are the least certain, and each brief reads its own ground before it settles anything.
+
+**The nine items.** Each lands inside one existing layer, and none changes the path from a movie to a plan to a picture.
+
+| # | Item | What it is | Lands in | Effort |
+|---|---|---|---|---|
+| 1 | Tones, shine and patterns | A mesh says how many tone steps it takes, where its shine sits and how wide it is, and a stripe, check or band by its surface's address (`along`, `around`). A material is a tone recipe, not PBR. | `Sources/LivenKit/Meshes.swift` | small |
+| 2 | `extrude` | A flat path given thickness is a slab with sides, a `SurfaceMesh` as a loft's is. A car is extruded silhouettes and lofted wheels, still written as text. | `Sources/LivenKit/Meshes.swift` | medium |
+| 3 | Bendy loft | A loft whose axis points are a skeleton's joints bends with them, each vertex's weight following from its `along`: arms, necks, tails, a snake, a dragon's body. Art and locks on it bend with it. | `Sources/LivenKit/SkeletonRig.swift`, bone rows in the surface pipeline | medium |
+| 4 | A camera that follows | A camera formula may read a thing's place, so a shot can track a walker. Today `[camera.frame]` reads no thing. The risk is ordering, since some things read the camera. | `Sources/LivenKit/SceneCamera.swift` | small to medium |
+| 5 | Planar shadows | Each form and mesh drawn again, flattened onto its floor's plane, in the floor's shade, so everything in a set casts a shadow without a named caster and receiver. | `Sources/LivenKit/GPU/ScenePlan.swift` | small to medium |
+| 6 | Shutter | An exported frame is the average of several pictures across its shutter time: motion blur. Any frame can be drawn alone at any time, so it costs export time and nothing else. | `Sources/LivenKit/Output.swift` | small |
+| 7 | Balls in depth | Sphere bodies get a third axis, with a set's floor and walls as planes. Sphere against sphere and sphere against plane are the circle math with one more term. No rotation, no boxes that tumble. | `Sources/LivenKit/Bodies.swift`, `Simulation.swift` | medium |
+| 8 | Tone ramp | The shader's one-line test, color where the normal faces the light and else shade, becomes a ramp of steps with a shine band. | `Sources/LivenEngine/Shaders.swift` (`surface_fragment`) | small |
+| 9 | Glow and focus | The blur pass soft shadows already use is offered to a layer: a glow for a lamp, which closes Neomod's first known gap, and a blur by a plane's distance from the camera, the multiplane camera's depth of field. | `Sources/LivenEngine/PaintPicture.swift` | small to medium |
+
+With them goes one tiny item: a `dx` on a style's `[shadow]`, the raking shadow `docs/neomod.md` lists as a known gap.
+
+**How many tone levels.** Not 16 or 64: past about five steps the eye reads smooth shading with banding flaws, and the look is lost. Up to five, since the engine's own rule for a deeper tone, `Shade`, stops four deep, and a separate `smooth` switch for a continuous ramp. The default stays two. An earlier draft of this paragraph said Neomod already calls shade, color and shine a figure's three tones; that was wrong. `docs/neomod.md` gives a body two tones, a far limb a third by distance, and says "nothing is shaded four deep", and its shine is a drawn pair of bands. So the engine offers more tones and Neomod's rule stands until the user has seen them on the Light reel (`briefs/liven-depth-light-brief.md`, [B01] to [B04]).
+
+**The five arcs,** in order. Each is one brief and one arc; the names are proposed and each brief may take its own.
+
+1. **Light** (`liven-depth-light`): items 1 and 8, and the raking shadow. The smallest, and everything after it looks better for it.
+2. **Lens** (`liven-depth-lens`): items 6 and 9. The largest jump in how a finished movie looks.
+3. **Ground** (`liven-depth-ground`): items 5 and 4.
+4. **Shape** (`liven-depth-shape`): items 2 and 3. What makes a car and a dragon.
+5. **Motion** (`liven-depth-motion`): item 7. Last because it is the largest and the least tied to the rest.
+
+**Every arc ends on a demo reel.** The user: "So far over the last day or so, we've been making these large changes to the engine, and I've been sort of left in the dark about the changes and the progress that we've been making. So I don't want to do that again. In these upcoming changes I want to see, much more clearly what we're doing, what we're changing and seeing the benefits that hopefully we're bringing." So each brief's Exit includes a reel, and an arc is not done until the user has been shown it:
+
+- A reel is a Liven movie the arc writes, one short passage for each feature it added, each drawn as a before and an after of the same scene side by side with a label under each half: the before is the scene with the new keys left out, the after the same scene with them written, both drawn by the same build. That is an honest before only while a movie that writes none of the new keys draws as it did, which each arc holds by `./check-looks`.
+- The arc renders the reel to a video the user can play and to one still sheet of its passages, and its report ends on both paths and on one sentence for each passage saying what to look at.
+- A feature that moves is shown moving. A still pair is not a demonstration of a shutter, a follow or a bounce.
+- Settled by the first brief (`briefs/liven-depth-light-brief.md`, [B10]): the reels live in `reels/`, one movie an arc (`reels/light.liven` and so on), sharing one cast in `reels/props/` so the five read as one film that gets better; `Scripts/make-reel.sh <arc>`, or `just reel <arc>`, renders the video and the sheet into an ignored `reels/out/`; a half one movie cannot hold, as a style's key, is a still of a small movie placed as a picture; and one frame of each reel is a look.
+
+**Out of the sketch,** each a re-architecture or against the manner: PBR and normal maps; general skinning by per-vertex weights; glTF with rigs, and any sculpting tool; rigid bodies that tumble and stack; and image textures on a mesh, until patterns have shown what they do not cover. A static OBJ reader, about 200 lines of Swift with no dependency, is small and stays out until `extrude` and the loft's `radii` rings have shown what they cannot make, and it would need each model's license checked against the MIT rule.
+
+**Where this sits in the list above.** These five arcs are the user's direction of 2026-12-07 and run next. They are engine work beside the list in "Next", not a branch of it: item 6, the spike `individual-in-depth`, stays where it stands and may draw on each arc as it lands, the tone ramp and the bendy loft first among them.
+
 ### The depth mannequin spike
 
 `spikes/depth-mannequin/` asks whether a figure built on a skeleton in depth, seen through one camera, with flat Neomod flesh, reads as it walks in, turns toward the viewer and turns away on a flat set, and what a frame of it costs. Everything is in its `notes.md`: each round, the user's review of round 2, and the Faked list. Read it first.
