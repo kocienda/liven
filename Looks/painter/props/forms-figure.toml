@@ -1,0 +1,111 @@
+# A figure in depth built of the three forms: a block for the hips and one for the chest, a ball for the head,
+# and limbs between the joints for the arms and legs. Its joints give three numbers in its own space, y up, px.
+about = "A figure in depth of blocks, a ball and limbs, for the painter's forms."
+
+[group.hips]
+joint = [0, 0, 0]
+
+[group.chest]
+in = "hips"
+joint = [0, 60, 0]
+turn = [0, 30, 0]
+
+[group.head]
+in = "chest"
+joint = [0, 130, 0]
+
+[group.arm-left]
+in = "chest"
+joint = [-48, 110, 0]
+turn = [0, 0, -20]
+
+[group.hand-left]
+in = "arm-left"
+joint = [-48, 20, 0]
+
+[group.arm-right]
+in = "chest"
+joint = [48, 110, 0]
+turn = [30, 0, 25]
+
+[group.hand-right]
+in = "arm-right"
+joint = [48, 20, 0]
+
+[group.leg-left]
+in = "hips"
+joint = [-22, -10, 0]
+
+[group.foot-left]
+in = "leg-left"
+joint = [-22, -130, 0]
+
+[group.leg-right]
+in = "hips"
+joint = [22, -10, 0]
+turn = [-25, 0, 0]
+
+[group.foot-right]
+in = "leg-right"
+joint = [22, -130, 0]
+
+[pose.turned]
+chest = { turn = [0, -40, 0] }
+arm-right = { turn = [-40, 0, 25] }
+
+[[shape]]
+in = "leg-left"
+kind = "limb"
+from = "leg-left"
+to = "foot-left"
+width = [34, 22]
+color = "#3d6fb6"
+
+[[shape]]
+in = "leg-right"
+kind = "limb"
+from = "leg-right"
+to = "foot-right"
+width = [34, 22]
+color = "#3d6fb6"
+
+[[shape]]
+in = "hips"
+kind = "block"
+at = [0, 0, 0]
+size = [76, 40, 44]
+radius = 8
+color = "#2f4f86"
+
+[[shape]]
+in = "chest"
+kind = "block"
+at = [0, 40, 0]
+size = [96, 84, 50]
+radius = 10
+color = "#e0a33a"
+
+[[shape]]
+in = "arm-left"
+kind = "limb"
+from = "arm-left"
+to = "hand-left"
+width = [24, 16]
+swell = 3
+color = "#d98c5f"
+
+[[shape]]
+in = "arm-right"
+kind = "limb"
+from = "arm-right"
+to = "hand-right"
+width = [24, 16]
+swell = 3
+color = "#d98c5f"
+
+[[shape]]
+in = "head"
+kind = "ball"
+at = [0, 34, 0]
+radius = 30
+color = "#d98c5f"

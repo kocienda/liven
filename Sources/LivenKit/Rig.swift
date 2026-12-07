@@ -35,8 +35,9 @@ extension CastMembers {
     /// part's joint does, and `each`, since a part is one thing of its member.
     static let partKeys = ["joint"] + Scene.groupKeys.filter { !["at", "on", "fit", "each"].contains($0) }
 
-    /// Names a cast member keeps for itself among its rig's: a pose's `order` and a gesture's `span` and `stride`.
-    static let rigReserved: Set<String> = ["order", "span", "stride", "params"]
+    /// Names a cast member keeps for itself among its rig's: a pose's `order` and a gesture's `span` and `stride`,
+    /// and `reach` and `look`, the tables that turn its parts in depth.
+    static let rigReserved: Set<String> = ["order", "span", "stride", "params", "reach", "look"]
 
     /// A gesture's keys that are its own rather than an entry naming a thing it moves.
     static let gestureOwnKeys: Set<String> = ["span", "stride"]
@@ -478,9 +479,10 @@ extension CastMembers {
         }
     }
 
-    /// A part's joint as its worked-out table gives it, `[0, 0]` where it says none.
+    /// A part's joint as its worked-out table gives it, `[0, 0]` where it says none: two numbers in a flat member,
+    /// three in a member in depth (`SkeletonRig.swift`).
     static func joint(_ values: [String: Any], at path: String) throws -> [Double] {
-        try Table(values, path: path).numbers("joint", count: [2]) ?? [0, 0]
+        try Table(values, path: path).numbers("joint", count: [2, 3]) ?? [0, 0]
     }
 
     /// `values` moved by `-by` where they place a thing in its group: `at`, `corner`, a line's `from` and `to`,

@@ -114,3 +114,26 @@ A frame of the target under the camera is 1,923 to 2,185 items and 70,890 to 130
 - `Tests/LivenKitTests/SetTests.swift`: a mark places a sprite; a move goes to a mark; a camera takes a view and a go goes to one; a mark is named in a shot; the refusals; haze pulls far things; and a set is drawn alone through its view, under a light where it has haze.
 - `Tests/LivenKitTests/LayoutUnderCameraTests.swift`: the layout's corners stand where the picture shows them; `contains` follows the seen quad; `inPlane` undoes it; a drag reads the plane it moves in; a group's outline holds what is seen of it; the guides stand where the picture shows them; and a flat layout is unchanged.
 - `Tests/LivenKitTests/GPUFrameIndependenceTests.swift` paints every example's frames, `Examples/camera-push.liven`'s among them, in two orders and holds each frame the same; and `Looks/looks.toml` holds `box-set`, `walk-in-depth` and `camera-push` by their looks.
+
+## The skeleton and forms
+
+The depth mannequin's scene on the engine's skeleton is the fixture `Tests/LivenKitTests/Fixtures/skeleton/`: `scene.liven`, round 3's route of `spikes/depth-mannequin/scene.liven` as a `kind = "route"` on the floor of the box set, with `props/skeleton-figure.toml` riding it by its `travel`, which two gos ease; `set.liven`, the same movie with the figure taken out; and `turnaround.liven`, the figure at eight headings under one camera, which `Looks/looks.toml` holds as `skeleton-turnaround`. The figure is the mannequin's measures at 240 px tall, its joints worked out by the engine once a frame, its legs two reaches to world targets set down from `route_at`, its feet and head looks, and its flesh limbs, two blocks and a ball, drawn by the outline the camera sees. Nothing of it is a Bingo joint and nothing of it is its own camera.
+
+On an Apple M4 Max, macOS 27.0.1, on this arc's tree after `2fc3013a` with the fixture added, from a `./build --full --no-launch`, by the bundled `liven` (`Liven.app/Contents/Resources/liven`, which `just liven` runs), on 2026-12-06, the load average near 4. Each command was run once to warm the disk and then three times; the middle run is taken.
+
+| Reading | Command | Runs | Middle |
+|---|---|---|---|
+| The scene, 391 frames | `just liven check Tests/LivenKitTests/Fixtures/skeleton/scene.liven` | 55.4, 55.6, 54.6 ms | 55.4 ms |
+| The set alone, 391 frames | `just liven check Tests/LivenKitTests/Fixtures/skeleton/set.liven` | 41.4, 41.3, 41.2 ms | 41.3 ms |
+
+That first reading, (55.4 − 41.3) ms ÷ 391 frames = 0.036 ms, left the skeleton out: the load then worked no reach and no look, which were first worked out when a frame was drawn, so it measured the figure's `frame` formulas alone. The load's sweep now works each skeleton out strictly at every frame, and the reading was taken again on 2026-12-07, the same Mac and build, on the tree after `f608bc02`, the load average near 5, each command run once to warm and then three times:
+
+| Reading | Runs | Middle |
+|---|---|---|
+| The scene, the skeleton worked on one thread in a pass of its own (`f608bc02`) | 113, 112, 114 ms | 113 ms |
+| The scene, the skeleton worked in the sweep's own passes across the cores | 73, 73, 74 ms | 73 ms |
+| The set alone | 41, 43, 41 ms | 41 ms |
+
+The frame read, formulas, joints, reaches and looks together, is (113 − 41) ms ÷ 391 frames = 0.18 ms on one thread, against the bare mannequin's 0.9 ms as Bingo formulas (`spikes/depth-mannequin/notes.md`, "What it costs"): about 5 times faster, and under the line of 0.9 ms. Across the cores the load pays (73 − 41) ms ÷ 391 = 0.08 ms a frame of wall time. The forms' outlines are no part of either: they are worked out when a frame is painted. What the figure's formulas still work out each frame is its walk's own arithmetic, a stride's phase, two footsteps, two foot aims, the head's aim and six turns; the joints, the reaches and the looks are the engine's, worked once a use a pass.
+
+`SkeletonFixtureTests` holds the rest: each heel, read by `joint_seen` over every frame of the scene where its foot is down, moves no more than 0.3 px; a warm load after the figure's stride is raised by 1 draws what a cold one does; one worker loads the scene and the turnaround as many do; and loading the scene and reading every frame's skeleton stays under a processor-time bound several times its cost alone.

@@ -1,0 +1,615 @@
+import Foundation
+import CoreGraphics
+import LivenEngine
+
+/// A form: a shape `in` a part of a member in depth, written in measures of the member and drawn by the outline the
+/// camera sees of it. Each frame the scene works its outline out on the picture, the frame's x right and y down, from
+/// its use's skeleton (`Scene.skeleton(of:at:)`) through the camera of the moment, or the flat camera where the movie
+/// states none (`Scene.formDrawn`). Three kinds: a `limb` between two joints, a `ball` and a `block`.
+protocol Form: Shape {
+    /// Its paint, as a `path`'s.
+    var paint: Paint { get }
+}
+
+extension Form {
+    /// A form is drawn by the scene, which hands its kind the outline on the picture; asked alone it draws nothing.
+    func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] { [] }
+}
+
+/// A place a form names: a part's joint by the part's name, or three numbers in its own part's space, y up.
+enum FormPoint: Equatable {
+    case joint(String)
+    case at(Point3)
+
+    /// The value `key` of `t` read as a form's place: a part's name, or `[x, y, z]`.
+    static func read(_ t: Table, _ key: String) throws -> FormPoint? {
+        guard let v = t.values[key] else { return nil }
+        if let name = v as? String { return .joint(name) }
+        guard let d = try? t.numbers(key, count: [3]), d.allSatisfy(\.isFinite) else {
+            throw LivenError("\(t.here(key)) is a part's name, its joint, or three numbers `[x, y, z]` in the part's own space")
+        }
+        return .at(Point3(d[0], d[1], d[2]))
+    }
+
+    /// Whether `value` is written as a form writes a place: a name, or three numbers.
+    static func isForm(_ value: Any?) -> Bool {
+        if value is String { return true }
+        if let a = value as? [Any] { return a.count == 3 }
+        return false
+    }
+}
+
+/// A limb in a part of a member in depth: today's `limb` between two places in depth, each a part's joint or three
+/// numbers in its part's space, its widths and swell in member px.
+struct LimbForm: Form {
+    let from: FormPoint
+    let to: FormPoint
+    /// The limb as today's kind reads it, its ends set aside: widths, swell, belly, flat ends, lit, shade and paint.
+    let limb: LimbShape
+    /// How far behind its use's root joint, member px, it stands before it takes its far tone, and the limb in it.
+    let far: Double?
+    let farLimb: LimbShape?
+    var paint: Paint { limb.paint }
+
+    /// Whether a `limb` table writes a limb in depth: either end a part's name or three numbers.
+    static func isForm(_ t: Table) -> Bool { FormPoint.isForm(t.values["from"]) || FormPoint.isForm(t.values["to"]) }
+
+    init(_ t: Table, _ env: Env) throws {
+        guard let from = try FormPoint.read(t, "from"), let to = try FormPoint.read(t, "to") else {
+            throw LivenError("`\(t.path)`: a limb in depth runs between `from` and `to`, each a part's name or three numbers")
+        }
+        if from == to { throw LivenError("\(t.here("to")) is where `from` is: a limb runs between two places") }
+        self.from = from
+        self.to = to
+        // Today's limb reads everything else; its ends are put by the scene in each frame.
+        var values = t.values
+        values["from"] = [0.0, 0.0]
+        values["to"] = [1.0, 0.0]
+        values["far"] = nil
+        limb = try LimbShape(Table(values, path: t.path, written: t.written), env)
+        if let deeper = try FormTones.deeper(t, env) {
+            far = deeper.far
+            var farValues = deeper.values
+            farValues["from"] = [0.0, 0.0]
+            farValues["to"] = [1.0, 0.0]
+            farLimb = try LimbShape(Table(farValues, path: t.path, written: t.written), env)
+        } else {
+            far = nil
+            farLimb = nil
+        }
+    }
+}
+
+/// A ball's or a block's tones: `lit`, which turns its two tones on (a ball's the share of its width the light falls
+/// on; a block's faces are lit or not by the way they turn), `shade`, the paint of what the light does not fall on,
+/// and `far`, member px behind its use's root joint past which its color and shade are each taken one step deeper.
+struct FormTones {
+    let lit: Double?
+    let shade: Fill?
+    let far: Double?
+    let farPaint: Paint?
+    let farShade: Fill?
+
+    init(_ t: Table, _ env: Env, paint: Paint, kind: String) throws {
+        lit = try t.number("lit")
+        if let lit {
+            guard (0...1).contains(lit) else {
+                throw LivenError("\(t.here("lit")) is the share of the \(kind)'s width the light falls on, from 0 to 1")
+            }
+            if case .gradient? = paint.fill {
+                throw LivenError("\(t.here("lit")): a \(kind) lit in two tones takes a color, not a gradient, as its `color`")
+            }
+            guard paint.fill != nil else { throw LivenError("\(t.here("lit")): a \(kind) with `fill = false` has no body for the light to fall on") }
+            guard let s = try Fill.read(t, "shade", env.style) else {
+                throw LivenError("\(t.here("shade")) is missing: a lit \(kind)'s shade side is painted in it")
+            }
+            if case .gradient = s { throw LivenError("\(t.here("shade")) is a color, a role or hex, not a gradient") }
+            shade = s
+        } else {
+            if t.has("shade") { throw LivenError("\(t.here("shade")) paints the side away from the light, so it goes with `lit`") }
+            shade = nil
+        }
+        if let deeper = try FormTones.deeper(t, env) {
+            far = deeper.far
+            let table = Table(deeper.values, path: t.path, written: t.written)
+            farPaint = try Paint(table, env, color: "blue")
+            farShade = try Fill.read(table, "shade", env.style)
+        } else {
+            far = nil; farPaint = nil; farShade = nil
+        }
+    }
+
+    /// The depth `far` takes a form's color and shade to: one step deeper, as the mannequin's `shade(c, 1.25)`.
+    static let farDepth = 1.25
+
+    /// A form's `far` and its table with its color and shade each taken `farDepth` deeper; nil where it writes none.
+    static func deeper(_ t: Table, _ env: Env) throws -> (far: Double, values: [String: Any])? {
+        guard let far = try t.number("far") else { return nil }
+        guard far >= 0, far.isFinite else { throw LivenError("\(t.here("far")) is how far, px, behind its use's root joint the form takes its far tone, 0 or more") }
+        guard t.values["fill"] as? Bool != false, let color = t.values["color"] == nil ? "blue" : t.values["color"] as? String, env.style.gradients[color] == nil else {
+            throw LivenError("\(t.here("far")): a form's far tone is its flat `color` a step deeper, and this one is painted " + (t.values["fill"] as? Bool == false ? "with no fill" : "in a gradient"))
+        }
+        var values = t.values
+        values["far"] = nil
+        values["color"] = try Shade.of(color, depth: farDepth, style: env.style)
+        if let shade = t.values["shade"] as? String, env.style.gradients[shade] == nil {
+            values["shade"] = try Shade.of(shade, depth: farDepth, style: env.style)
+        }
+        return (far, values)
+    }
+}
+
+/// A ball: a sphere about `at` of `radius`, its outline a circle on the picture.
+struct BallShape: Form {
+    let at: FormPoint
+    var radius: Double
+    let paint: Paint
+    let tones: FormTones
+
+    init(_ t: Table, _ env: Env) throws {
+        at = try FormPoint.read(t, "at") ?? .at(.origin)
+        radius = try t.require("radius", try t.number("radius"))
+        guard radius > 0, radius.isFinite else { throw LivenError("\(t.here("radius")) is the ball's radius in px, above 0") }
+        paint = try Paint(t, env, color: "blue")
+        tones = try FormTones(t, env, paint: paint, kind: "ball")
+    }
+}
+
+/// A block: a box about `at`, `size = [w, h, d]` along its part's x, y and z, its outline the hull of its eight
+/// corners on the picture with each corner rounded by `radius`.
+struct BlockShape: Form {
+    let at: FormPoint
+    let size: [Double]
+    var radius: Double
+    let paint: Paint
+    let tones: FormTones
+
+    init(_ t: Table, _ env: Env) throws {
+        at = try FormPoint.read(t, "at") ?? .at(.origin)
+        guard let s = try? t.numbers("size", count: [3]) else {
+            throw LivenError(t.has("size") ? "\(t.here("size")) is three numbers `[w, h, d]`, along the part's x, y and z" : "`\(t.path)` needs `size`, three numbers `[w, h, d]`")
+        }
+        guard s.allSatisfy({ $0 > 0 && $0.isFinite }) else { throw LivenError("\(t.here("size")) is three lengths, each above 0") }
+        size = s
+        radius = try Corners.radius(t)
+        paint = try Paint(t, env, color: "blue")
+        tones = try FormTones(t, env, paint: paint, kind: "block")
+    }
+}
+
+/// How the picture sees a place in the world: through a camera, or through the flat camera that lays the frame on
+/// z = 0 with y turned over.
+struct FormLens {
+    let camera: Camera?
+    let width: Double, height: Double
+    private let clip: Transform3?
+
+    init(camera: Camera?, width: Double, height: Double) {
+        self.camera = camera
+        self.width = width
+        self.height = height
+        clip = camera?.clip(aspect: width / height)
+    }
+
+    /// A place of the world on the picture: where it falls, the projection's scale across the line of sight there
+    /// (picture px a unit of the world), and its distance along the line of sight. Nil at or behind the eye. Under
+    /// the flat camera the scale is 1 and the distance is `-z`, so a nearer place is the one further toward the viewer.
+    func seen(_ p: Point3) -> (point: CGPoint, k: Double, w: Double)? {
+        guard let camera, let clip else { return (CGPoint(x: p.x, y: height - p.y), 1, -p.z) }
+        let w = (p - camera.eye).dot(camera.axes.forward)
+        guard w > 1e-9 else { return nil }
+        let h = clip.homogeneous(p)
+        guard h.w != 0 else { return nil }
+        let point = CGPoint(x: (h.x / h.w + 1) / 2 * width, y: (1 - h.y / h.w) / 2 * height)
+        let k: Double
+        switch camera.lens {
+        case .perspective(let field): k = height / (2 * w * tan(field / 2))
+        case .orthographic(let tall): k = height / tall
+        }
+        return (point, k, w)
+    }
+
+    /// The way from `p` toward the eye: straight out of the frame under the flat camera.
+    func toward(_ p: Point3) -> Direction3 {
+        guard let camera else { return .near }
+        switch camera.lens {
+        case .perspective: return (camera.eye - p).unit ?? camera.axes.forward * -1
+        case .orthographic: return camera.axes.forward * -1
+        }
+    }
+
+    /// The way away from the light `from` (unit, toward the light) at `p`, as the picture shows it, of length 1: the
+    /// projection of a short step from `p` along `-from`. Nil where the light falls straight along the line of sight.
+    func away(at p: Point3, from l: Direction3) -> CGVector? {
+        guard let sp = seen(p), let sq = seen(p - l * max(1 / max(sp.k, 1e-9), 1e-6)) else { return nil }
+        let vx = sq.point.x - sp.point.x, vy = sq.point.y - sp.point.y, len = hypot(vx, vy)
+        guard len > 1e-12 else { return nil }
+        return CGVector(dx: vx / len, dy: vy / len)
+    }
+}
+
+extension Scene {
+    /// Where a form or a mark stands in its use: the use's rig and the part it is in, by place among the rig's parts;
+    /// and for a mark, the form it lies on, by shape index, and the side it faces in its part's space (nil for the
+    /// front, shown from both sides).
+    struct FormPlace {
+        var use: Int
+        var part: Int
+        var over: Int? = nil
+        var side: Direction3? = nil
+    }
+
+    /// One form or mark as it is drawn at a moment: its kind with its widths and radii on the picture, its box, the
+    /// affine from its own space into the frame's, an outline on the picture where the kind is drawn from one, and its
+    /// nearness; and for an outline, its paint and, where it is lit in two tones, its shade and the part of the
+    /// picture its color falls on.
+    struct FormDrawn {
+        var shape: Shape
+        var w: Double, h: Double
+        var transform: CGAffineTransform
+        var path: CGPath?
+        /// The least distance along the line of sight of any of its points (Spec: a limb's ends less their radii, a
+        /// ball's center less its radius, a block's nearest corner); a mark's, its form's less 1e-6.
+        var near: Double
+        /// Under a camera, the distance its sheet is set down at: a form's own nearness, and a mark's its form's, so a
+        /// mark lies on its form's very sheet and the depth buffer never sets the form in front of it.
+        var sheet: Double
+        /// For a lit limb, the way away from the light in its own space.
+        var away: CGVector?
+        /// The paint of the outline `path`: the form's own, or its far tone's.
+        var paint: Paint? = nil
+        /// The paint of what the light does not fall on, and where its color falls: a ball's lit side, past the line
+        /// square to the light's way; a block's faces turned to the light. Nil draws it in its color alone.
+        var shade: Fill? = nil
+        var lit: Lit? = nil
+
+        enum Lit {
+            /// A region the color is filled into, clipped to: the outline is filled in color within it.
+            case side(CGPath)
+            /// Faces filled in color, within the outline.
+            case faces(CGPath)
+        }
+    }
+
+    /// The keys a form does not take, each needing a meaning in depth of its own.
+    static let formRefused = ["wobble", "edge", "core", "clip", "trace", "op", "echo", "physics", "cast", "floor",
+                              "corner", "tilt", "skew", "pivot", "on", "fly", "move", "tuck", "stand", "plane", "depth"]
+    /// The keys a mark does not take: it is flat art laid on its form, placed in its plane by `at`, `size` and `tilt`.
+    static let markRefused = ["wobble", "edge", "core", "clip", "trace", "op", "echo", "physics", "cast", "floor",
+                              "on", "fly", "tuck", "stand", "plane", "depth"]
+    /// The ways a mark's `side` names, in its part's space.
+    static let markSides: [String: Direction3] = ["front": .near, "back": Direction3(0, 0, -1), "left": Direction3(-1, 0, 0),
+                                                  "right": .right, "top": .up, "bottom": Direction3(0, -1, 0)]
+    /// The `frame` keys a form takes: those that paint it, its order and its own measures.
+    static let formFrameKeys = ["color", "stroke", "stroke_width", "opacity", "z", "draw", "radius", "width", "swell"]
+
+    /// Refuses, when the shape is read, what a form does not take.
+    static func checkForm(_ t: Table, kind: String) throws {
+        for key in formRefused where t.has(key) {
+            throw LivenError("\(t.here(key)): a `\(kind)` in depth is drawn by the outline the camera sees of it, and takes no `\(key)`")
+        }
+        if let frame = t.values["frame"] as? [String: Any] {
+            for key in frame.keys.sorted() where !formFrameKeys.contains(key) {
+                throw LivenError("`\(t.path).frame.\(key)`: a `\(kind)` in depth stands where its joints put it, so its `frame` takes \(formFrameKeys.joined(separator: ", "))")
+            }
+        }
+    }
+
+    /// Each form's and mark's place in its use, by shape index, from the uses in depth: a form stands in a part of one,
+    /// and every other shape there is a mark, which names the form of its part it lies on by `over` and may say its
+    /// `side`; `floor` on a use in depth is refused, as are `over` and `side` anywhere else.
+    static func formPlaces(actors: [Actor], groups: [Actor], useRigs: [Int: UseRig], table: (Int) -> Table, here: (Int) -> String) throws -> [Int: FormPlace] {
+        var partOf: [Int: (use: Int, part: Int)] = [:]
+        for (u, rig) in useRigs { for (i, g) in rig.parts.enumerated() { partOf[g] = (u, i) } }
+        for u in useRigs.keys.sorted() where groups[u].floor != nil {
+            throw LivenError("`\(groups[u].name).floor`: a use of a member in depth takes no `floor`: a contact shadow under forms is not drawn yet")
+        }
+        var out: [Int: FormPlace] = [:]
+        var marks: [Int] = []
+        for (n, a) in actors.enumerated() {
+            let inDepth = a.parent.flatMap { partOf[$0] }
+            if a.shape is Form {
+                guard let p = inDepth else {
+                    throw LivenError("\(here(n)): a `\(a.kind)` in depth stands in a part of a cast member whose joints give three numbers")
+                }
+                out[n] = FormPlace(use: p.use, part: p.part)
+            } else if let p = inDepth, a.shape != nil {
+                let t = table(n)
+                guard t.has("over") else {
+                    if a.shape is LimbShape {
+                        throw LivenError("\(here(n)): a limb in a part of a member in depth runs between two joints: its `from` and `to` are parts' names or three numbers")
+                    }
+                    throw LivenError("\(here(n)): a `\(a.kind)` in a part of a member in depth is a mark, flat art laid on a form: name the form it lies on with `over`")
+                }
+                guard a.shape is Outlined else {
+                    throw LivenError("\(t.here("over")): a mark is laid on its form by its outline, and a `\(a.kind)` has none (`liven shapes`)")
+                }
+                for key in markRefused where t.has(key) {
+                    throw LivenError("\(t.here(key)): a mark lies on its form as the camera sees it, and takes no `\(key)`")
+                }
+                var side: Direction3?
+                if let v = t.values["side"] {
+                    if let word = v as? String {
+                        guard let way = markSides[word] else {
+                            throw LivenError("\(t.here("side")) is front, back, left, right, top or bottom, or three numbers, not `\(word)`")
+                        }
+                        side = way
+                    } else {
+                        guard let d = try? t.numbers("side", count: [3]), let way = Direction3(d[0], d[1], d[2]).unit else {
+                            throw LivenError("\(t.here("side")) is front, back, left, right, top or bottom, or three numbers `[x, y, z]` not all 0, in its part's space")
+                        }
+                        side = way
+                    }
+                }
+                out[n] = FormPlace(use: p.use, part: p.part, over: -1, side: side)
+                marks.append(n)
+            } else if a.shape != nil {
+                let t = table(n)
+                for key in ["over", "side"] where t.has(key) {
+                    throw LivenError("\(t.here(key)): a mark lies on a form, in a part of a member whose joints give three numbers")
+                }
+                if a.shape is LimbShape, t.has("far") {
+                    throw LivenError("\(t.here("far")): a limb takes its far tone by how far it stands behind its use's root joint, so only in a part of a member in depth")
+                }
+            }
+        }
+        // Each mark's form: the form of its own part whose `id` it names.
+        for n in marks {
+            let t = table(n)
+            guard let name = try t.string("over") else { throw LivenError("\(t.here("over")) is the `id` of the form the mark lies on") }
+            let form = out.keys.sorted().first { m in
+                guard out[m]?.over == nil, actors[m].parent == actors[n].parent, let id = table(m).values["id"] as? String else { return false }
+                return id == name || id.hasSuffix("/" + name)
+            }
+            guard let form else {
+                throw LivenError("\(t.here("over")) names `\(name)`, which is no form's `id` in the mark's own part: a mark lies on a limb, a ball or a block of its part")
+            }
+            out[n]?.over = form
+        }
+        return out
+    }
+
+    /// The use's scale on the world, member px to world units: the mean length of its root's three axes.
+    static func drawnScale(_ root: Transform3) -> Double {
+        let x = root.applied(to: Direction3.right).length, y = root.applied(to: Direction3.up).length, z = root.applied(to: Direction3.near).length
+        return (x + y + z) / 3
+    }
+
+    /// The camera a form is seen by at `t`: the movie's, or none, which sees the frame flat.
+    func formLens(at t: Double) -> FormLens { formLens(camera(at: t)) }
+
+    /// The lens a form is seen through by `camera`, none the flat one.
+    func formLens(_ camera: Camera?) -> FormLens { FormLens(camera: camera, width: env.width, height: env.height) }
+
+    /// Form `n` as it is drawn at `t` in the pose `p`, seen through `lens`: nil while its use is not in the frame, and
+    /// in a frame where any of its points is at or behind the eye.
+    func formDrawn(_ n: Int, _ p: Pose, at t: Double, lens: FormLens) -> FormDrawn? {
+        guard let place = formPlaces[n], let rig = useRigs[place.use], let pose = skeleton(of: place.use, at: t) else { return nil }
+        if let over = place.over { return markDrawn(n, over: over, side: place.side, at: t, lens: lens) }
+        let part = pose.worlds[place.part]
+        let s = Scene.drawnScale(pose.root)
+        let world = { (q: FormPoint) in Scene.formWorld(q, rig: rig, pose: pose, part: part) }
+        // The light's way, toward it, and how far behind its use's root joint the form must stand to take its far tone.
+        let light = Direction3((actors[n].light ?? SceneLight.panel(style: env.style)).from).unit
+        let rootJoint = rig.skeleton.joints.firstIndex { $0.parent == nil } ?? 0
+        let rootW = lens.seen(pose.worlds[rootJoint].moved(.origin))?.w
+        func isFar(_ far: Double?, near: Double) -> Bool {
+            guard let far, let rootW else { return false }
+            return near - rootW > far * s
+        }
+        switch actors[n].shape {
+        case let form as LimbForm:
+            guard let a = world(form.from), let b = world(form.to), let sa = lens.seen(a), let sb = lens.seen(b) else { return nil }
+            let near = min(sa.w - form.limb.width[0] / 2 * s, sb.w - form.limb.width[1] / 2 * s)
+            var limb = isFar(form.far, near: near) ? form.farLimb ?? form.limb : form.limb
+            if let framed = Scene.framedLimb(limb, p.framed) { limb = framed }
+            let mk = (sa.k + sb.k) / 2
+            limb.width = [limb.width[0] * sa.k * s, limb.width[1] * sb.k * s]
+            limb.swell = limb.swell.map { $0 * mk * s }
+            let dx = sb.point.x - sa.point.x, dy = sb.point.y - sa.point.y
+            let length = hypot(dx, dy), angle = atan2(dy, dx)
+            let middle = CGPoint(x: (sa.point.x + sb.point.x) / 2, y: (sa.point.y + sb.point.y) / 2)
+            var away: CGVector?
+            // The light's way on the picture at the limb's middle, turned into the limb's own space.
+            if limb.lit != nil, let light, let v = lens.away(at: a.mixed(with: b, by: 0.5), from: light) {
+                let c = cos(-angle), sn = sin(-angle)
+                away = CGVector(dx: v.dx * c - v.dy * sn, dy: v.dx * sn + v.dy * c)
+            }
+            return FormDrawn(shape: limb, w: length, h: limb.thickness,
+                             transform: CGAffineTransform(translationX: middle.x, y: middle.y).rotated(by: angle), path: nil, near: near, sheet: near, away: away)
+        case let ball as BallShape:
+            guard let c = world(ball.at), let sc = lens.seen(c) else { return nil }
+            let r = (p.radius ?? ball.radius) * sc.k * s
+            let path = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r), transform: nil)
+            let near = sc.w - ball.radius * s
+            let far = isFar(ball.tones.far, near: near)
+            var drawn = FormDrawn(shape: ball, w: 2 * r, h: 2 * r, transform: CGAffineTransform(translationX: sc.point.x, y: sc.point.y),
+                                  path: path, near: near, sheet: near, away: nil, paint: far ? ball.tones.farPaint : ball.paint)
+            if let lit = ball.tones.lit {
+                drawn.shade = far ? ball.tones.farShade : ball.tones.shade
+                // Its color falls short of the line square to the light's way, `(lit − 0.5)` of its diameter from its
+                // center away from the light: all of it at 1, none at 0.
+                if let light, let v = lens.away(at: c, from: light) {
+                    let d = (lit - 0.5) * 2 * r, reach = 4 * r + 1
+                    let base = CGPoint(x: v.dx * d, y: v.dy * d), across = CGVector(dx: -v.dy * reach, dy: v.dx * reach)
+                    let back = CGVector(dx: -v.dx * reach * 2, dy: -v.dy * reach * 2)
+                    let side = CGMutablePath()
+                    side.addLines(between: [CGPoint(x: base.x + across.dx, y: base.y + across.dy), CGPoint(x: base.x - across.dx, y: base.y - across.dy),
+                                            CGPoint(x: base.x - across.dx + back.dx, y: base.y - across.dy + back.dy), CGPoint(x: base.x + across.dx + back.dx, y: base.y + across.dy + back.dy)])
+                    side.closeSubpath()
+                    drawn.lit = .side(side)
+                }
+            }
+            return drawn
+        case let block as BlockShape:
+            guard let c = world(block.at) else { return nil }
+            let hx = part.applied(to: Direction3(block.size[0] / 2, 0, 0))
+            let hy = part.applied(to: Direction3(0, block.size[1] / 2, 0))
+            let hz = part.applied(to: Direction3(0, 0, block.size[2] / 2))
+            var seen: [(point: CGPoint, k: Double, w: Double)] = []
+            for i in 0..<8 {
+                let corner = c + hx * (i & 1 == 0 ? -1 : 1) + hy * (i & 2 == 0 ? -1 : 1) + hz * (i & 4 == 0 ? -1 : 1)
+                guard let sc = lens.seen(corner) else { return nil }
+                seen.append(sc)
+            }
+            let hull = Scene.hull(seen.map(\.point))
+            guard hull.count >= 3 else { return nil }
+            let box = CGRect(x: hull.map(\.x).min()!, y: hull.map(\.y).min()!, width: 0, height: 0)
+            let right = hull.map(\.x).max()!, bottom = hull.map(\.y).max()!
+            let center = CGPoint(x: (box.minX + right) / 2, y: (box.minY + bottom) / 2)
+            let outline = CGMutablePath()
+            outline.addLines(between: hull.map { CGPoint(x: $0.x - center.x, y: $0.y - center.y) })
+            outline.closeSubpath()
+            let k = seen.map(\.k).reduce(0, +) / Double(seen.count)
+            let path = Corners.rounded(outline, radius: (p.radius ?? block.radius) * k * s)
+            let near = seen.map(\.w).min()!
+            let far = isFar(block.tones.far, near: near)
+            var drawn = FormDrawn(shape: block, w: right - box.minX, h: bottom - box.minY, transform: CGAffineTransform(translationX: center.x, y: center.y),
+                                  path: path, near: near, sheet: near, away: nil, paint: far ? block.tones.farPaint : block.paint)
+            if block.tones.lit != nil {
+                drawn.shade = far ? block.tones.farShade : block.tones.shade
+                // Each face the camera sees and the light falls on, in color: a face's corners are those whose bit for
+                // its axis is its sign, taken round in order.
+                let faces = CGMutablePath()
+                let halves = [hx, hy, hz]
+                for axis in 0..<3 {
+                    for sign in [-1.0, 1.0] {
+                        guard let normal = (halves[axis] * sign).unit, let light else { continue }
+                        let middle = c + halves[axis] * sign
+                        guard normal.dot(lens.toward(middle)) > 0, normal.dot(light) > 0 else { continue }
+                        let others = [0, 1, 2].filter { $0 != axis }
+                        let bit = sign > 0 ? 1 << axis : 0
+                        let round = [(0, 0), (1, 0), (1, 1), (0, 1)].map { (u, v) in bit | (u << others[0]) | (v << others[1]) }
+                        faces.addLines(between: round.map { CGPoint(x: seen[$0].point.x - center.x, y: seen[$0].point.y - center.y) })
+                        faces.closeSubpath()
+                    }
+                }
+                drawn.lit = .faces(faces)
+            }
+            return drawn
+        default:
+            return nil
+        }
+    }
+
+    /// A form's place `q` in the world, in the use's skeleton `pose`, `part` the world of the part the form is in.
+    static func formWorld(_ q: FormPoint, rig: UseRig, pose: SkeletonPose, part: Transform3) -> Point3? {
+        switch q {
+        case .at(let local): return part.moved(local)
+        case .joint(let name):
+            guard let j = rig.names.firstIndex(of: name) else { return nil }
+            return pose.worlds[j].moved(.origin)
+        }
+    }
+
+    /// Mark `n` laid on form `over` facing `side` as it is drawn at `t`: its outline in its own px, as its pose in its
+    /// part places it, flattened and carried onto the plane through the form's center facing `side`, set out to the
+    /// form's surface, and through the camera onto the picture. Nil while its side faces away from the eye.
+    func markDrawn(_ n: Int, over: Int, side: Direction3?, at t: Double, lens: FormLens) -> FormDrawn? {
+        guard let place = formPlaces[over], let rig = useRigs[place.use], let pose = skeleton(of: place.use, at: t),
+              let (formPose, _) = framePose(actors[over], t), let form = formDrawn(over, formPose, at: t, lens: lens) else { return nil }
+        let part = pose.worlds[place.part]
+        let world = { (q: FormPoint) in Scene.formWorld(q, rig: rig, pose: pose, part: part) }
+        let normal = side ?? .near
+        // The form's center and how far its surface stands from it along the side, in member px.
+        let center: Point3, surface: Double
+        switch actors[over].shape {
+        case let limb as LimbForm:
+            guard let a = world(limb.from), let b = world(limb.to) else { return nil }
+            center = a.mixed(with: b, by: 0.5)
+            surface = (limb.limb.width[0] + limb.limb.width[1]) / 4
+        case let ball as BallShape:
+            guard let c = world(ball.at) else { return nil }
+            center = c
+            surface = formPose.radius ?? ball.radius
+        case let block as BlockShape:
+            guard let c = world(block.at) else { return nil }
+            center = c
+            surface = (abs(normal.x) * block.size[0] + abs(normal.y) * block.size[1] + abs(normal.z) * block.size[2]) / 2
+        default:
+            return nil
+        }
+        // The plane's axes in the part: its x and its y down, turned with the normal by the shortest turn from +z.
+        let turn = Turn3(from: .near, to: normal)
+        let ax = part.applied(to: turn.turned(Direction3.right)), ay = part.applied(to: turn.turned(Direction3(0, -1, 0)))
+        let out = part.applied(to: normal)
+        let origin = center + out * surface
+        if side != nil, out.dot(lens.toward(origin)) <= 0 { return nil }
+        guard let (own, _) = self.pose(actors[n], t), let outlined = framedShape(actors[n], own) as? Outlined,
+              let flat = Scene.placed(outlined.outline(w: own.w, h: own.h), by: own) else { return nil }
+        var lines: [[CGPoint]] = []
+        for run in Tessellator.flatten(flat, tolerance: 0.25) {
+            var line: [CGPoint] = []
+            for q in run {
+                guard let seen = lens.seen(origin + ax * q.x + ay * q.y) else { return nil }
+                line.append(seen.point)
+            }
+            if line.count > 1 { lines.append(line) }
+        }
+        let points = lines.flatMap { $0 }
+        guard let x0 = points.map(\.x).min(), let x1 = points.map(\.x).max(), let y0 = points.map(\.y).min(), let y1 = points.map(\.y).max() else { return nil }
+        let mid = CGPoint(x: (x0 + x1) / 2, y: (y0 + y1) / 2)
+        let path = CGMutablePath()
+        let closes = outlined.paint.fill != nil
+        for line in lines {
+            path.addLines(between: line.map { CGPoint(x: $0.x - mid.x, y: $0.y - mid.y) })
+            if closes { path.closeSubpath() }
+        }
+        return FormDrawn(shape: actors[n].shape!, w: x1 - x0, h: y1 - y0, transform: CGAffineTransform(translationX: mid.x, y: mid.y),
+                         path: path, near: form.near - 1e-6, sheet: form.sheet, away: nil, paint: outlined.paint)
+    }
+
+    /// A drawn form's or mark's marks in the frame `f`: an outline in its paint, or where it is lit in two tones,
+    /// filled in its shade and then in its color where the light falls; a limb draws itself.
+    static func formOps(_ drawn: FormDrawn, _ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        guard let path = drawn.path, let own = drawn.paint else { return try drawn.shape.ops(f, env) }
+        let paint = own.at(f)
+        guard let shade = f.tint?.dark.map({ Fill.color($0) }) ?? drawn.shade else { return paint.ops(path, f) }
+        let box = CGSize(width: f.w, height: f.h)
+        let body: [PaintOp]
+        switch drawn.lit {
+        case .side(let side)?: body = [.beginClip(side, rule: .winding)] + paint.fillOps(path, w: f.w, h: f.h) + [.endClip]
+        case .faces(let faces)?: body = [.beginClip(path, rule: .winding)] + paint.fillOps(faces, w: f.w, h: f.h) + [.endClip]
+        case nil: body = []
+        }
+        return [.fill(path, rule: .winding, ink: shade, box: box)] + body + paint.strokeOps(path, w: f.w, h: f.h, drawn: f.drawn)
+    }
+
+    /// The convex hull of `points`, anticlockwise on a y-up page (clockwise as the picture shows it), no point in line.
+    static func hull(_ points: [CGPoint]) -> [CGPoint] {
+        let sorted = points.sorted { $0.x != $1.x ? $0.x < $1.x : $0.y < $1.y }
+        guard sorted.count > 2 else { return sorted }
+        func cross(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> Double { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
+        var lower: [CGPoint] = [], upper: [CGPoint] = []
+        for q in sorted {
+            while lower.count >= 2, cross(lower[lower.count - 2], lower[lower.count - 1], q) <= 1e-9 { lower.removeLast() }
+            lower.append(q)
+        }
+        for q in sorted.reversed() {
+            while upper.count >= 2, cross(upper[upper.count - 2], upper[upper.count - 1], q) <= 1e-9 { upper.removeLast() }
+            upper.append(q)
+        }
+        return Array(lower.dropLast() + upper.dropLast())
+    }
+
+    /// How near form `n` stands at `t`, for its place in the frame's draw order (nearer in front); nil while it is
+    /// not drawn.
+    func formNear(_ n: Int, at t: Double) -> Double? {
+        guard let (p, _) = framePose(actors[n], t) else { return nil }
+        return formDrawn(n, p, at: t, lens: formLens(at: t))?.near
+    }
+
+    /// The groups whose poses a form of the use `u` reads: the use's own, each of its parts', and for a use held in a
+    /// part of a use in depth, the holder's too.
+    func formGroups(ofUse u: Int) -> [Int] {
+        guard let rig = useRigs[u] else { return [] }
+        var out = [u] + rig.parts
+        var holder = rig.holder, steps = 0
+        while let h = holder, let up = useRigs[h.use], steps <= useRigs.count {
+            out += [h.use] + up.parts
+            holder = up.holder
+            steps += 1
+        }
+        return out
+    }
+}

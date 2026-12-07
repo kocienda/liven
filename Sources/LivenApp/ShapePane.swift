@@ -274,10 +274,11 @@ import UniformTypeIdentifiers
             entry.setAccessibilityLabel(field.label)
             return [LabelRow(field.label, entry)]
 
-        case .points:
-            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.pointsText(ctx?.written(field.key)) },
+        case .points, .points3:
+            let dimension = field.control == .points3 ? 3 : 2
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.pointsText(ctx?.written(field.key), dimension: dimension) },
                                   placeholder: { "none" }, set: { [weak ctx] typed in
-                guard let points = FieldValue.points(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                guard let points = FieldValue.points(typed, dimension: dimension) else { ctx?.edit(Edit(field.label) { _ in }); return }
                 ctx?.set(field, points)
             })
             entry.setAccessibilityLabel(field.label)

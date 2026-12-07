@@ -1,4 +1,5 @@
 import CoreGraphics
+import LivenEngine
 
 /// States: pictures of the scene by name, `[state.<name>]`, and the `[[go]]`s that take the scene to one. A state is
 /// complete: every thing any state names stands at its written values unless the state says otherwise, and the
@@ -71,6 +72,10 @@ extension Scene {
         var color: PaintSource? = nil, stroke: PaintSource? = nil, strokeWidth: Double? = nil, d: String? = nil
         /// How deep it stands in the world.
         var depth = 0.0
+        /// For a part or use of a member in depth, its turn (`SkeletonRig.swift`).
+        var turn = Turn3.none
+        /// For a use that rides a route, how far along it it stands (`RouteShape.swift`).
+        var travel = 0.0
     }
 
     /// A picture with its paint resolved over what the shape is written with, and its outline.
@@ -112,7 +117,7 @@ extension Scene {
 
     /// The keys a state's entry may give a shape and a group: what a move can change, as an absolute target.
     static let stateShapeKeys = ["at", "size", "scale", "tilt", "skew", "opacity", "color", "stroke", "stroke_width", "d", "depth"]
-    static let stateGroupKeys = ["at", "scale", "tilt", "skew", "opacity", "depth"]
+    static let stateGroupKeys = ["at", "scale", "tilt", "skew", "opacity", "depth", "turn", "travel"]
 
     /// Reads `[state.*]`, each use's poses and `[[go]]`, makes each go's moves and merges them into the things'
     /// moves by start time. A go that names a `use` takes that use's things to one of its poses or `rest`; a go that
@@ -137,7 +142,7 @@ extension Scene {
             if let i = groupIndex[key] {
                 let g = groups[i], o = groupOrigins[i]
                 made = Thing(name: key, group: true, index: i, origin: o,
-                             rest: Shown(picture: Picture(at: [g.x - o.x, g.y - o.y], size: nil, scale: [g.w, g.h], tilt: g.tilt, skew: [g.skewX, g.skewY], opacity: g.opacity, depth: g.depth), tint: Tint(), outline: nil))
+                             rest: Shown(picture: Picture(at: [g.x - o.x, g.y - o.y], size: nil, scale: [g.w, g.h], tilt: g.tilt, skew: [g.skewX, g.skewY], opacity: g.opacity, depth: g.depth, turn: g.turn, travel: g.travel), tint: Tint(), outline: nil))
             } else if let n = ids[key] {
                 let a = actors[n], o = shapeOrigins[n]
                 made = Thing(name: key, group: false, index: n, origin: o,
@@ -472,6 +477,8 @@ extension Scene {
                          tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: go.ease)
             m.scaleTo = shown.picture.scale
             m.depth = shown.picture.depth
+            if th.group { m.turn = shown.picture.turn }
+            if th.group, actor.route != nil { m.travel = shown.picture.travel }
             m.state = SceneSchedule.GoUse(go: go.index, state: go.state, address: go.address, use: go.use, face: go.label)
             m.path = path
             if !th.paint.isEmpty {
@@ -639,6 +646,18 @@ extension Scene {
         if let skew = try Scene.skew(e) { shown.picture.skew = skew }
         if let o = try Scene.opacity(e) { shown.picture.opacity = o }
         if let depth = try e.number("depth") { shown.picture.depth = depth }
+        if e.has("turn") {
+            guard actor.depthPart || actor.inDepthUse else {
+                throw LivenError("\(e.here("turn")): only a part or a use of a member in depth turns in depth; `\(thing.name)` is flat, and turns by `tilt`")
+            }
+            if let turn = try Scene.readTurn(e) { shown.picture.turn = turn }
+        }
+        if e.has("travel") {
+            guard actor.route != nil else {
+                throw LivenError("\(e.here("travel")): only a use that rides a route travels along it; `\(thing.name)` gives no `route`")
+            }
+            if let travel = try e.number("travel") { shown.picture.travel = travel }
+        }
         guard !thing.group else { return }
         if let tint = try r.paint(e, actor.shape, actor.kind) {
             shown.tint = tint.over(shown.tint)

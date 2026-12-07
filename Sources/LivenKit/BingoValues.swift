@@ -136,7 +136,11 @@ enum BingoValues {
         // `==` escapes a text that begins with `=`: the string, with one `=` dropped.
         if t.dropFirst().first == "=" { return (String(s[..<t.startIndex]) + String(t.dropFirst()), nil) }
         do {
-            return (try Bingo.evaluate(s, in: scope).tomlValue, s)
+            let worked = try Bingo.evaluate(s, in: scope)
+            if case .transform = worked {
+                throw Bingo.Failure(offset: 0, expected: "a value a key takes, not a transform: a transform moves a point by `moved(m, p)` and is taken by no key")
+            }
+            return (worked.tomlValue, s)
         } catch let failure as Bingo.Failure {
             let copy = scope.each.map { " (copy \($0.i + 1) of \($0.n), i = \($0.i))" } ?? ""
             // A frame name outside `frame` says which key under `frame` it is written on instead.
@@ -301,7 +305,8 @@ enum BingoValues {
             if kept.still { continue }
             var names = Set<String>(), calls = Set<String>()
             kept.expression.references(names: &names, calls: &calls)
-            let banned = (kept.readsPose ? ["pose"] : []) + (kept.readsPlace ? ["place"] : [])
+            let travel: [String] = names.contains("travel") && scope.program.lets["travel"] == nil ? ["travel"] : []
+            let banned = (kept.readsPose ? ["pose"] : []) + (kept.readsPlace ? ["place"] : []) + travel
                 + (kept.readsMoment ? ["ago", "at_time"].filter(calls.contains) : [])
                 + ["vel", "hit", "overlaps"].filter { calls.contains($0) && scope.program.functions[$0] == nil }
             if let name = banned.first {

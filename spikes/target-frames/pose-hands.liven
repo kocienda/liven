@@ -48,22 +48,14 @@ text = "turned over by the pose's params"
 at = [960, 546]
 
 [state.mirrored]
-"m-show/hand-right" = { scale = [-1, 1], tilt = -8 }
-"m-show/held-side-right" = { scale = [1, 1] }
-"m-point/hand-right" = { scale = [-1, 1], tilt = 4 }
-"m-point/held-side-right" = { scale = [1, 1] }
-"m-hold/hand-right" = { scale = [-1, 1], tilt = 37 }
-"m-hold/held-side-right" = { scale = [1, 1] }
-"m-greet/hand-right" = { scale = [-1, 1], tilt = 14 }
-"m-greet/held-side-right" = { scale = [1, 1] }
-"m-present/hand-right" = { scale = [-1, 1], tilt = -8 }
-"m-present/held-side-right" = { scale = [1, 1] }
-"m-think/hand-right" = { scale = [-1, 1], tilt = -12 }
-"m-think/held-side-right" = { scale = [1, 1] }
-"m-stride/hand-right" = { scale = [-1, 1], tilt = 4 }
-"m-stride/held-side-right" = { scale = [1, 1] }
-"m-sit/hand-right" = { scale = [-1, 1], tilt = 12 }
-"m-sit/held-side-right" = { scale = [1, 1] }
+"m-show/wrist-right" = { scale = [-1, 1], tilt = -8 }
+"m-point/wrist-right" = { scale = [-1, 1], tilt = 4 }
+"m-hold/wrist-right" = { scale = [-1, 1], tilt = 37 }
+"m-greet/wrist-right" = { scale = [-1, 1], tilt = 14 }
+"m-present/wrist-right" = { scale = [-1, 1], tilt = -8 }
+"m-think/wrist-right" = { scale = [-1, 1], tilt = -12 }
+"m-stride/wrist-right" = { scale = [-1, 1], tilt = 4 }
+"m-sit/wrist-right" = { scale = [-1, 1], tilt = 12 }
 
 [[shape]]
 like = "window"
@@ -83,7 +75,7 @@ use = "m-show"
 to = "show"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -134,7 +126,7 @@ use = "m-point"
 to = "point"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -181,7 +173,7 @@ at = [146.6, 141.3]
 size = 1500
 
 [[shape]]                  # the staff, in the gripping hand's slot
-in = "m-hold/held-right"
+in = "m-hold/hand-right/held"
 kind = "rect"
 shadow = false
 radius = 1.4
@@ -194,7 +186,7 @@ use = "m-hold"
 to = "hold"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -210,7 +202,7 @@ at = [146.6, 641.3]
 size = 1500
 
 [[shape]]                  # the staff, in the gripping hand's slot
-in = "t-hold/held-right"
+in = "t-hold/hand-right/held"
 kind = "rect"
 shadow = false
 radius = 1.4
@@ -254,7 +246,7 @@ use = "m-greet"
 to = "greet"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -305,7 +297,7 @@ use = "m-present"
 to = "present"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -356,7 +348,7 @@ use = "m-think"
 to = "think"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -407,7 +399,7 @@ use = "m-stride"
 to = "stride"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"
@@ -458,7 +450,7 @@ use = "m-sit"
 to = "sit"
 at = 0
 dur = 0.05
-params = { right_turn = 0, left_turn = 0 }
+params = { hand-right = { turn = 0, mirror = 1 }, hand-left = { turn = 0 } }
 
 [[shape]]
 like = "window"

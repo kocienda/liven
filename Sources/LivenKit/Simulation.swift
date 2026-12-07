@@ -680,9 +680,10 @@ extension Scene {
     func sweepFrames(through: Double) throws {
         let framed = groups.indices.filter { !groups[$0].frame.isEmpty }.map { Target.group($0) }
             + actors.indices.filter { !actors[$0].frame.isEmpty }.map { Target.shape($0) }
-        guard !framed.isEmpty else { return }
         let fps = env.fps
         let count = Simulation.whole((min(through, until) * fps).rounded(.up)) + 1
+        // With nothing of its own to pose, the sweep still works each use in depth's reaches and looks out strictly.
+        guard !framed.isEmpty else { return try sweepSkeletons(to: count) }
         guard count > swept else { return }
         /// What the sweep keeps of each thing it poses, as it works it out: a run a thing.
         typealias Runs = [Target: SweptRun]
@@ -700,11 +701,16 @@ extension Scene {
         let first = swept
         // Read once here and carried into every worker, which never reads its own thread's switch.
         let keeps = keepsFrames
-        /// The poses of `things` at frame `k`, in one pass: a time-reading `let` is worked out once for a use at this
-        /// moment, and a thing's pose, a reader's answer and an outline's measure once for the pass.
-        func pose<C: Collection>(_ things: C, at k: Int, into runs: inout Runs) throws where C.Element == Target {
+        // Each use in depth whose reaches or looks hold a formula is worked out strictly in the frame's own pass,
+        // before the things, so a formula of its that fails at some moment is refused with that moment, and a thing
+        // that reads a joint reads what the pass already worked out.
+        let rigs = sweptSkeletons()
+        /// The poses of `things` at frame `k`, in one pass, after the skeletons of `uses`: a time-reading `let` is
+        /// worked out once for a use at this moment, and a thing's pose, a reader's answer and an outline's measure
+        /// once for the pass.
+        func pose<C: Collection>(_ things: C, skeletons uses: [Int], at k: Int, into runs: inout Runs) throws where C.Element == Target {
             let at = Double(k) / fps
-            try PoseMemo.fresh { try FrameLetMemo.during(keeps) { for x in things {
+            try PoseMemo.fresh { try FrameLetMemo.during(keeps) { try checkSkeletons(uses, atFrame: k); for x in things {
                 let a = actor(x)
                 let p: (Pose, Double?)?
                 do {
@@ -724,7 +730,7 @@ extension Scene {
             for k in frames {
                 guard k > first else {
                     // Each frame is a pass of its own.
-                    try pose(framed, at: k, into: &runs)
+                    try pose(framed, skeletons: rigs.uses, at: k, into: &runs)
                     anew.append(k)
                     continue
                 }
@@ -735,9 +741,15 @@ extension Scene {
                     if let s = q.span(at: was), s == q.span(at: at) { continue }
                     moved.append(x)
                 }
-                guard !moved.isEmpty else { continue }
-                try pose(moved, at: k, into: &runs)
-                anew.append(k)
+                var due: [Int] = []
+                for (i, u) in rigs.uses.enumerated() {
+                    let q = rigs.quiet[i]
+                    if let s = q.span(at: was), s == q.span(at: at) { continue }
+                    due.append(u)
+                }
+                guard !moved.isEmpty || !due.isEmpty else { continue }
+                try pose(moved, skeletons: due, at: k, into: &runs)
+                if !moved.isEmpty { anew.append(k) }
             }
         }
         // Frames are split across the cores only where nothing ties one frame to another: a simulation's frames
@@ -753,7 +765,8 @@ extension Scene {
             // meets them.
             let parts = Cores.chunks(framed.count, workers: workers) { range -> Result<Runs, Error> in
                 var part = Runs(minimumCapacity: range.count)
-                return Result { try pose(framed[range], at: first, into: &part); return part }
+                // The skeletons go with the first part, whose failure is the first one thread would meet.
+                return Result { try pose(framed[range], skeletons: range.lowerBound == 0 ? rigs.uses : [], at: first, into: &part); return part }
             }
             for part in parts { runs.merge(try part.get()) { a, _ in a } }
             anew.append(first)

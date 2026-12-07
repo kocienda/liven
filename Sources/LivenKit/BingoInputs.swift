@@ -8,6 +8,7 @@ extension Bingo {
     struct Inputs: Equatable {
         /// It reads `t`, or calls one of `Bingo.timed`: a reader of a thing, of an outline or of a pair, `vel`, or a
         /// moment, by its name, a file's own `fn` of an outline reader's name among them.
+        /// A use's `travel` is read as `t` is: it moves in time, so what reads it is never still.
         var timed = false
         /// It reads the clock: `t`, or a call of `Bingo.clocked`. Such a value may change at any time.
         var clock = false
@@ -22,6 +23,9 @@ extension Bingo {
         var pose = false
         /// It reads its thing's `place`; a file's own `let place` is that `let`, not the thing's place.
         var place = false
+        /// It reads `travel`, the travel of the use on a route its thing is in; a file's own `let travel` is that
+        /// `let`. Such a value changes where that use stirs.
+        var travel = false
         /// The lists it reads by name, each the first value of a list function the program does not define itself.
         var lists: Set<String> = []
         /// It reads the copy it is of: `i` or `n`, or a call of `spread`, `stagger` or `grid` the program does not
@@ -42,6 +46,8 @@ extension Bingo {
         /// The inputs `reach` holds, of a formula or a definition of `program`. `later` is left false.
         init(reach: Program.Reach, program: Program) {
             timed = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.timed)
+                || (program.lets["travel"] == nil && reach.names.contains("travel"))
+            travel = program.lets["travel"] == nil && reach.names.contains("travel")
             clock = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.clocked)
             things = Inputs.callsThings(reach.calls, program: program)
             for s in reach.names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
@@ -63,11 +69,11 @@ extension Bingo {
         /// Whether `calls` hold a reader of another thing's pose: one of the five readers, or an outline reader
         /// `program` does not define itself.
         static func callsThings(_ calls: Set<String>, program: Program) -> Bool {
-            !calls.isDisjoint(with: Bingo.readers) || calls.contains { Bingo.outlineReaders.contains($0) && program.functions[$0] == nil }
+            !calls.isDisjoint(with: Bingo.readers) || !calls.isDisjoint(with: Bingo.jointReaders) || calls.contains { Bingo.outlineReaders.contains($0) && program.functions[$0] == nil }
         }
 
         /// Every name `Kept.reads()` gives a call for: the readers of a pose, of an outline and of a pair, and `vel`.
-        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(["vel"])
+        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(Bingo.jointReaders).union(["vel"])
 
         /// The functions that read the copy.
         static let copyCalls: Set<String> = ["spread", "stagger", "grid"]

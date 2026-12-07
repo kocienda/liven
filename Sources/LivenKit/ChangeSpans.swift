@@ -147,8 +147,28 @@ extension Scene {
             for kept in chain where !kept.still {
                 guard let own = formulaStirs(kept, of: a, push: push) else { return nil }
                 eased += own
+                // A formula that reads `travel` changes where the use it rides with stirs, a group above it, as a
+                // reader's does where the groups above it stir.
+                if kept.readsThings || kept.readsTravel { readsThings = true }
+            }
+        }
+        // A use in depth stirs where its reaches' and looks' formulas do: they turn its parts.
+        if case .group(let u)? = a.target, let rig = useRigs[u] {
+            for (_, kept) in rig.formulas where !kept.still {
+                guard let own = formulaStirs(kept, of: a, push: push) else { return nil }
+                eased += own
                 if kept.readsThings { readsThings = true }
             }
+        }
+        // A form stands where its use's joints put it, seen by the camera: it stirs wherever its use, any part of it,
+        // a use it is held by or the camera does, whichever of them is above it.
+        if case .shape(let n)? = a.target, let place = formPlaces[n] {
+            for g in formGroups(ofUse: place.use) {
+                guard let s = stirs(of: groups[g], memo: &memo, path: &path) else { return nil }
+                eased += s
+            }
+            guard let seen = cameraStirs else { return nil }
+            eased += seen
         }
         if readsThings {
             guard let read = readStirs(of: a, memo: &memo, path: &path) else { return nil }
@@ -246,7 +266,7 @@ extension Scene {
                 guard let keyIndex = Scene.frameKeys.firstIndex(of: key) else { continue }
                 for (k, kept) in chain.enumerated() where !kept.still && !kept.readsClock {
                     var stirs = a.underClock ? nil : formulaStirs(kept, of: a, push: 0)
-                    if stirs != nil, kept.readsThings {
+                    if stirs != nil, kept.readsThings || kept.readsTravel {
                         if read == nil { read = .some(readStirs(of: a, memo: &memo, path: &path)) }
                         stirs = read!.map { stirs! + $0 }
                     }
@@ -265,7 +285,7 @@ extension Scene {
                     for name in token.names {
                         // Only a `let` whose value hangs on nothing but the use's moving params is kept past a pass.
                         guard let inputs = kept.scope.program.inputs(ofLet: name.text),
-                              !inputs.clock, !inputs.things, !inputs.moment, !inputs.later, !inputs.pose, !inputs.place, !inputs.copy else { continue }
+                              !inputs.clock, !inputs.things, !inputs.moment, !inputs.later, !inputs.pose, !inputs.place, !inputs.travel, !inputs.copy else { continue }
                         var stirs: [ClosedRange<Double>]? = []
                         for p in inputs.params {
                             guard let track = tracks[p], track.formula == nil else { stirs = nil; break }

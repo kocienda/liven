@@ -209,7 +209,7 @@ extension Scene {
         let count = frames
         let times = (0..<count).map { Double($0) / fps }
         if Scene.frameKeys.contains(key) {
-            guard Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind).contains(key) else { return nil }
+            guard Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind, depth: a.depthPart || a.inDepthUse).contains(key) else { return nil }
             // The sweep kept a key the formulas set, and the pose the formulas left; any other key is its acts'.
             if a.frame[key] != nil || (!a.frame.isEmpty && Scene.poseFrameKeys.contains(key)) {
                 storeLock.lock()

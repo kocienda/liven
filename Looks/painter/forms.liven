@@ -1,0 +1,34 @@
+# The painter's forms: a figure in depth of blocks, a ball and limbs, each drawn by the outline the camera sees and
+# set on a sheet of its own at its nearness, seen from above and to the right, in front of a flat panel on the frame's
+# plane that its far arm passes behind. Its chest turns over the first second and its near arm swings back. The look
+# is the moment 1.
+
+size = [1280, 720]
+end = 2
+
+[camera]
+at = [1100, 600, 1500]
+look = [640, 360, 0]
+lens = 50
+
+# ---- the panel on the frame's plane
+
+[[shape]]
+kind = "rect"
+at = [640, 360]
+size = [900, 520]
+radius = 24
+color = "#e8e2d4"
+
+# ---- the figure
+
+[[shape]]
+cast-member = "forms-figure"
+id = "figure"
+at = [640, 400]
+
+[[go]]
+use = "figure"
+to = "turned"
+at = 0
+dur = 1

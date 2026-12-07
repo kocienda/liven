@@ -31,14 +31,23 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // The forms of a member in depth joined `liven shapes` after the goldens were taken: a limb between joints,
+        // the two kinds that stand only in a part in depth, and a route such a member rides.
+        ("; in a part of a member in depth its ends are parts' names, their joints, or three numbers in its part's space, and it is drawn by the outline the camera sees", ""),
+    ] + ShapeKinds.all.filter { ShapeKinds.uninserted.contains($0.name) }.map { kind in
+        ("\n\(kind.name.padding(toLength: 8, withPad: " ", startingAt: 0)) \(kind.summary)\n         keys: \(kind.keys.joined(separator: ", "))", "")
+    } + [
         // A shape's `z`, its place among its group's shapes, joined the keys every shape takes after the goldens were
         // taken.
         ("opacity, index, z, shadow,", "opacity, index, shadow,"),
         // A group's `z`, its place among the things beside it, joined the keys a group takes after the goldens were
-        // taken.
-        ("echo, behave, clock, z, depth, plane, stand;", "echo, behave, clock;"),
+        // taken, and a part's or a use's `turn` in depth after it, and a use's `route`, `travel` and `ahead` after that.
+        ("echo, behave, clock, z, depth, plane, stand, turn, route, travel, ahead;", "echo, behave, clock;"),
         // How a thing stands in the world, `depth`, `plane` and `stand`, joined the keys every shape and every
         // group takes after the goldens were taken.
+        // A mark's `over` and `side`, and a form's `far`, joined after them.
+        (", stand, over, side", ", stand"),
+        ("lit, shade, far, color", "lit, shade, color"),
         (", echo, behave, depth, plane, stand", ", echo, behave"),
         // The app took Director's words: a prop is a cast member and its use a sprite, the canvas the Stage, a beat a
         // marker, Shared the External Cast, and the assistant is told the older words it may still be given.
@@ -210,6 +219,14 @@ final class MannerInstructionsTests: XCTestCase {
         return [(lines[at] + "\n" + lines[at + 1] + "\n", "")] + cast.map { ($0.key, $0.value) }
     }
 
+    /// The lines of `liven bingo` for the turns and transforms and the readers of a joint, which Bingo gained after
+    /// the goldens were taken: each function's line and the readers' five lines, read from the listing as it stands.
+    var turned: [(String, String)] {
+        let starts = ["  turning(", "  turned(", "  transform(", "  moved(", "  inverse(", "  joint(", "  joint_seen(", "  joint_turn(",
+                      "  A turn, made by turning(", "  transform, made by transform("]
+        return Bingo.listing.filter { line in starts.contains { line.hasPrefix($0) } }.map { ($0 + "\n", "") }
+    }
+
     /// The paragraphs on a person's face, which both connections were given after the goldens were taken: the movie's
     /// keys with the face set's states and expressions, how a member's file places its face, and the sentence on the
     /// face of a person a movie's assistant makes.
@@ -245,7 +262,7 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return (kinded + faced + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return (kinded + faced + turned + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
 
     func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }

@@ -54,7 +54,7 @@ final class InsertingTests: XCTestCase {
 
     func testEveryKindInsertedInANewSceneReadsAndDraws() throws {
         for (width, height) in [(960, 1080), (1920, 1080)] {
-            for kind in ShapeKinds.all {
+            for kind in ShapeKinds.all where !ShapeKinds.uninserted.contains(kind.name) {
                 let (text, address) = try inserted(kind.name, on: SceneText.new(width: width, height: height), width: Double(width), height: Double(height))
                 XCTAssertEqual(address, "shape[0]")
                 let url = folder.appendingPathComponent("\(kind.name)-\(width).toml")
@@ -181,14 +181,18 @@ final class InsertingTests: XCTestCase {
         XCTAssertEqual(Inserting.title("rect"), "Rect")
     }
 
-    /// The toolbar offers every kind once: Path, Text, Symbol and Picture as buttons, the rest in Shape's pull-down, each
-    /// with a symbol of its own that the system has.
+    /// The toolbar offers every kind once but the forms of a member in depth, which stand only in its parts: Path,
+    /// Text, Symbol and Picture as buttons, the rest in Shape's pull-down, each with a symbol of its own that the
+    /// system has.
     func testTheToolbarOffersEveryKindOnceEachWithASymbolOfItsOwn() {
         let all = ShapeKinds.all.map(\.name)
+        let placed = all.filter { !ShapeKinds.uninserted.contains($0) }
+        XCTAssertEqual(ShapeKinds.inDepth, ["ball", "block"])
+        XCTAssertEqual(ShapeKinds.uninserted, ["ball", "block", "route"])
         XCTAssertEqual(Inserting.ownButtons, ["path", "text", "symbol", "picture"])
         XCTAssertTrue(Inserting.ownButtons.allSatisfy(all.contains))
-        XCTAssertEqual(Set(Inserting.shapeKinds + Inserting.ownButtons), Set(all))
-        XCTAssertEqual(Inserting.shapeKinds.count + Inserting.ownButtons.count, all.count)
+        XCTAssertEqual(Set(Inserting.shapeKinds + Inserting.ownButtons), Set(placed))
+        XCTAssertEqual(Inserting.shapeKinds.count + Inserting.ownButtons.count, placed.count)
         XCTAssertEqual(Inserting.shapeKinds.first, "pill")
         let symbols = all.map(Inserting.symbol)
         XCTAssertFalse(symbols.contains("square"), "a kind has no symbol of its own")

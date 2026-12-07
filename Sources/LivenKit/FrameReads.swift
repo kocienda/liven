@@ -80,6 +80,7 @@ extension Scene {
     /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false) throws -> Bingo.Value {
         if r.second != nil { return try readPair(r, for: kept, at: t) }
+        if r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: parent, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
             if let k = r.copy {
@@ -89,6 +90,8 @@ extension Scene {
             throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
         }
         let target = actor(x)
+        // A joint is read off its use's skeleton, which the pass keeps whole.
+        if Bingo.jointReaders.contains(r.what) { return try jointValue(r, x, parent: parent, at: t) }
         // An answer of a pose or an outline is kept for the pass, so a thing read by many is worked out once.
         if keepsFrames, Scene.keptReaders.contains(r.what), let memo = PoseMemo.current {
             let key = PoseMemo.ReadKey(scene: ObjectIdentifier(self), what: r.what, thing: x, parent: parent, t: t.bitPattern,
@@ -339,6 +342,11 @@ extension Scene {
         }
         if r.what == "size", case .group = target {
             throw LivenError("`\(kept.path)`: `size('\(r.name)')`: \(Scene.groupHasNoSize(r.name))")
+        }
+        // A joint is worked out with its use's whole skeleton, so its read reaches every part and the use.
+        if Bingo.jointReaders.contains(r.what) {
+            guard let all = jointReach(target) else { throw LivenError("`\(kept.path)`: \(Scene.noJoint(r.what, r.name))") }
+            return all
         }
         if Bingo.outlineReaders.contains(r.what), let refusal = outlineRefusal(r.what, r.name, target) {
             throw LivenError("`\(kept.path)`: \(refusal)")

@@ -1,0 +1,122 @@
+# The figure standing at eight headings under one camera: the sheet that says whether its forms read from every side.
+# Each use stands on a short route of its own headed 0, 45, …, 315 degrees about y (0 toward the viewer, 90 the
+# picture's right), with `walk = 0`, so its feet stand together under it and its head looks along its heading.
+
+size = [1600, 520]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+
+[camera]
+at = [800, 150, 1400]
+look = [800, 125, 0]
+lens = 35
+
+# ---- headed 0
+[[shape]]
+kind = "route"
+id = "toward-0"
+through = [[170, 0, 0], [170.0000, 0, 10.0000]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-0"
+route = "toward-0"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 45
+[[shape]]
+kind = "route"
+id = "toward-45"
+through = [[350, 0, 0], [357.0711, 0, 7.0711]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-45"
+route = "toward-45"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 90
+[[shape]]
+kind = "route"
+id = "toward-90"
+through = [[530, 0, 0], [540.0000, 0, 0.0000]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-90"
+route = "toward-90"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 135
+[[shape]]
+kind = "route"
+id = "toward-135"
+through = [[710, 0, 0], [717.0711, 0, -7.0711]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-135"
+route = "toward-135"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 180
+[[shape]]
+kind = "route"
+id = "toward-180"
+through = [[890, 0, 0], [890.0000, 0, -10.0000]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-180"
+route = "toward-180"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 225
+[[shape]]
+kind = "route"
+id = "toward-225"
+through = [[1070, 0, 0], [1062.9289, 0, -7.0711]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-225"
+route = "toward-225"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 270
+[[shape]]
+kind = "route"
+id = "toward-270"
+through = [[1250, 0, 0], [1240.0000, 0, -0.0000]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-270"
+route = "toward-270"
+travel = 0
+with = { walk = 0 }
+
+# ---- headed 315
+[[shape]]
+kind = "route"
+id = "toward-315"
+through = [[1430, 0, 0], [1422.9289, 0, 7.0711]]
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "at-315"
+route = "toward-315"
+travel = 0
+with = { walk = 0 }

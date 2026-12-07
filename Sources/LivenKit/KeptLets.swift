@@ -94,7 +94,7 @@ extension Bingo.Program {
             case .call(let callee, let args):
                 let f = callee.name
                 // A reader is reached before a file's `fn` of its name, as `Context.call` reaches it.
-                if Bingo.readers.contains(f) { return false }
+                if Bingo.readers.contains(f) || Bingo.jointReaders.contains(f) { return false }
                 let fnKeeps: Bool
                 if functions[f] != nil {
                     fnKeeps = keeps(fnNamed: f)

@@ -29,11 +29,15 @@ final class FrameKeysTests: XCTestCase {
     func testTheOldKeysKeepTheirPlaceInTheOrder() {
         XCTAssertEqual(Array(Scene.frameKeys.prefix(4)), ["at", "size", "tilt", "opacity"])
         XCTAssertEqual(Array(Scene.frameKeys.prefix(13)), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z"])
-        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through", "depth"])
+        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through", "depth", "turn", "travel"])
     }
 
     func testEachKindTakesTheKeysItHas() {
         XCTAssertEqual(Scene.frameKeys(group: true, kind: nil), ["at", "tilt", "opacity", "scale", "skew", "z", "depth"])
+        // A part or a use of a member in depth turns in depth as well, and a use travels along a route; no shape does.
+        XCTAssertEqual(Scene.frameKeys(group: true, kind: nil, depth: true), ["at", "tilt", "opacity", "scale", "skew", "z", "depth", "turn", "travel"])
+        XCTAssertFalse(Scene.frameKeys(group: false, kind: "rect", depth: true).contains("turn"))
+        XCTAssertFalse(Scene.frameKeys(group: false, kind: "rect", depth: true).contains("travel"))
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z", "depth"])
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "disc"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "z", "depth"])
         XCTAssertEqual(Scene.frameKeys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z", "from", "to", "depth"])

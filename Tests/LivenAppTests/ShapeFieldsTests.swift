@@ -40,7 +40,7 @@ final class ShapeFieldsTests: XCTestCase {
             return try XCTUnwrap(image.dataProvider?.data as Data?)
         }
         var drawn = 0
-        for kind in ShapeKinds.all where kind.name != "crop" && kind.name != "picture" {
+        for kind in ShapeKinds.all where kind.name != "crop" && kind.name != "picture" && !ShapeKinds.uninserted.contains(kind.name) {
             let size = kind.name == "wave" ? "200" : "[240, 200]"
             func scene(_ extra: String, needs need: String? = nil) -> String {
                 // A line is placed by its two ends, and takes no `at` or `size`.
@@ -58,8 +58,9 @@ final class ShapeFieldsTests: XCTestCase {
                     // writes, and a text with no `case` reads as typed, and a core and its width are nothing until
                     // given, and a limb with no `swell` is straight-sided and with no `flat` round at both ends: none
                     // has a value to show as its default; nor a cast shade's `reach`, which it requires, nor a limb's
-                    // `lit`, which is two tones only when given, and its `shade`, its color's shade by the light.
-                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op", "reach"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat", "lit", "shade"].contains(field.key))
+                    // `lit`, which is two tones only when given, and its `shade`, its color's shade by the light, nor its
+                    // `far`, which takes its far tone only when given.
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op", "reach"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat", "lit", "shade", "far"].contains(field.key))
                     XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }

@@ -63,6 +63,11 @@ public final class Scene: Drawing {
         var path = ""
         /// How deep in the world it arrives and holds; nil leaves the depth it has.
         var depth: Double? = nil
+        /// For a part or use of a member in depth, the turn it arrives at and holds, eased the short way round; nil
+        /// leaves the turn it has.
+        var turn: Turn3? = nil
+        /// For a use that rides a route, how far along it the move arrives, px; nil leaves the travel it has.
+        var travel: Double? = nil
 
         func here(_ key: String) -> String { path.isEmpty ? "`\(key)`" : "`\(path).\(key)`" }
     }
@@ -222,6 +227,17 @@ public final class Scene: Drawing {
         var depth = 0.0
         var plane: SIMD3<Double>? = nil
         var stand = Stand.card
+        /// For a part or use of a member in depth, its turn at rest (`turn`), which its `tilt` is read after.
+        var turn = Turn3.none
+        /// For a part of a member in depth: it stands at its use's origin for the flat machinery, its `tilt` read as a
+        /// turn about z after its `turn` (`SkeletonRig.swift`).
+        var depthPart = false
+        /// For a use of a member in depth: its group's turn and tilt turn its root (`SkeletonRig.swift`).
+        var inDepthUse = false
+        /// For a use of a member in depth that rides a route: the route, and how far along it it stands at rest
+        /// (`travel`, px), which its acts, states and `frame.travel` move (`RouteShape.swift`).
+        var route: RouteRide? = nil
+        var travel = 0.0
     }
     /// How a thing stands in the world: a card on its own plane, a billboard that turns to the camera about the
     /// upright axis, or a thing held square to the camera at its written size.
@@ -259,6 +275,11 @@ public final class Scene: Drawing {
         /// How deep the thing stands in the world, its own and in its own space's units: what its acts and its
         /// `frame.depth` give. A pose taken into the frame keeps it as it is.
         var depth = 0.0
+        /// For a part or use of a member in depth, its turn: what its acts, its states and its `frame.turn` give, and
+        /// for a part its `tilt` after them, read as a turn about z.
+        var turn = Turn3.none
+        /// For a use that rides a route, how far along it it stands, px (`RouteShape.swift`).
+        var travel = 0.0
     }
 
     public let env: Env
@@ -364,6 +385,14 @@ public final class Scene: Drawing {
     func isFaceShape(_ n: Int) -> Bool { wobbleGiven[n] != nil }
     /// Each sprite's face, for a sprite whose cast member has one: its set, its place and the setting it rests in.
     private(set) var expandedFaces: [CastMembers.UseFace] = []
+    /// Each use of a member in depth by its group's index, with its parts and its skeleton (`SkeletonRig.swift`).
+    private(set) var useRigs: [Int: UseRig] = [:]
+    /// Each route by its name, its points in the world (`RouteShape.swift`).
+    private(set) var routes: [String: Route] = [:]
+    /// Each route's shape index, by its name.
+    private(set) var routeShapes: [String: Int] = [:]
+    /// Each form, a shape in a part of a use in depth, by shape index: the use and the part it stands in (`Forms3.swift`).
+    private(set) var formPlaces: [Int: FormPlace] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
     /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
     public private(set) var leftOut: [String: String] = [:]
@@ -382,6 +411,8 @@ public final class Scene: Drawing {
     let bakeLock = NSLock()
     /// How many frames, from the first, the `frame` formulas have been worked out at when the scene was read.
     var swept = 0
+    /// How many frames the load has worked each use in depth's skeleton out strictly through (`sweepSkeletons`).
+    var rigSwept = 0
     /// The movie's draw order as it changes in time: its stacks (`DrawOrder`), kept only where some member's
     /// `frame.z` sorts a stack again in each frame; nil for a movie whose order is its array's at every time.
     var depthOrder: DrawOrder?
@@ -419,6 +450,12 @@ public final class Scene: Drawing {
             case .word(let s): kind = 2; a = 0; b = 0; c = 0; word = s
             case .point3(let x, let y, let z): kind = 3; a = x.bitPattern; b = y.bitPattern; c = z.bitPattern; word = nil
             case .list(let parts): kind = 4; a = UInt64(parts.count); b = 0; c = 0; word = Bits.canonical(parts)
+            case .turn(let q):
+                let v = q.quaternion.vector
+                kind = 5; a = v.x.bitPattern; b = v.y.bitPattern; c = v.z.bitPattern; word = "\(v.w.bitPattern)"
+            case .transform(let m):
+                kind = 6; a = 0; b = 0; c = 0
+                word = (0..<4).flatMap { col in (0..<4).map { "\(m.matrix[col][$0].bitPattern)" } }.joined(separator: ":")
             }
         }
 
@@ -481,15 +518,16 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
     static func readFrame(_ t: Table, group: Bool, kind: String? = nil) throws -> [String: [Bingo.Kept]] {
         guard let raw = t.values["frame"] else { return [:] }
-        let allowed = frameKeys(group: group, kind: kind)
+        // A group's `turn` is read here and refused on a flat group once the scene knows which are in depth.
+        let allowed = frameKeys(group: group, kind: kind, depth: group)
         guard let table = raw as? [String: Any] else {
             throw LivenError("\(t.here("frame")) is \(BingoValues.shown(raw)): it is a table of formulas worked out in each frame, as `frame = { at = \"= pose + [0, t * 10]\" }`")
         }
@@ -745,7 +783,7 @@ public final class Scene: Drawing {
         func readMoves(_ s: Table, aspect: Double?, group: Bool, base: SceneFile.Address?, path: PathShape? = nil, shape: Shape? = nil, kind: String = "", track: (String, String) throws -> Along?) throws -> [Move] {
             var moves: [Move] = []
             for (k, m) in try s.tables("move").enumerated() {
-                try m.only((group ? ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"]) + ["color", "stroke", "stroke_width", "depth"])
+                try m.only((group ? ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"]) + ["color", "stroke", "stroke_width", "depth"] + (group ? ["turn", "travel"] : []))
                 let tint = try readPaint(m, shape: group ? nil : shape, kind: kind, accent: false)
                 let opacity = try Scene.opacity(m)
                 if opacity != nil, m.has("fade") {
@@ -791,6 +829,8 @@ public final class Scene: Drawing {
                     tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), opacity: opacity, tint: tint, skew: try Scene.skew(m), stretch: scale.two, arc: try m.number("arc", or: 0), ease: try ease(m), along: along, orient: orient,
                     address: base.map { SceneFile.Address($0.steps + [.key("move")] + (m.path.hasSuffix("]") ? [.index(k)] : [])) }, dTarget: dTarget, path: m.path))
                 moves[moves.count - 1].depth = try m.number("depth")
+                if group { moves[moves.count - 1].turn = try Scene.readTurn(m) }
+                if group { moves[moves.count - 1].travel = try m.number("travel") }
             }
             return moves
         }
@@ -1112,7 +1152,8 @@ public final class Scene: Drawing {
                     if g.has("scale") { throw LivenError("\(g.here("fit")) beside `scale`: `fit` sets the group's scale") }
                     if fit <= 0 { throw LivenError("\(g.here("fit")) must be more than 0") }
                 }
-                let at = on == nil ? try g.require("at", try g.numbers("at", count: [2])) : try g.numbers("at", count: [2]) ?? [0, 0]
+                // A use on a route stands where its travel puts it, and writes no `at`.
+                let at = on == nil && !g.has("route") ? try g.require("at", try g.numbers("at", count: [2])) : try g.numbers("at", count: [2]) ?? [0, 0]
                 // One number is the group's scale; two scale each axis alone, a negative one flipping it.
                 let scale = try Scene.scale(g, group: true)
                 let skew = try Scene.skew(g) ?? [0, 0]
@@ -1560,7 +1601,7 @@ public final class Scene: Drawing {
             var shadeDepth: Double?
             // A lit limb's shade side is its color's shade at the light's amount where it names none, worked out
             // here because a shape is made from its table alone.
-            if kind.name == "limb", s.has("lit"), !s.has("shade"), s.values["fill"] as? Bool != false {
+            if ["limb", "ball", "block"].contains(kind.name), s.has("lit"), !s.has("shade"), s.values["fill"] as? Bool != false {
                 let color = s.values["color"] == nil ? "blue" : s.values["color"] as? String
                 if let color, env.style.gradients[color] == nil {
                     let amount = (light ?? SceneLight.panel(style: env.style)).amount
@@ -1638,6 +1679,17 @@ public final class Scene: Drawing {
                     throw LivenError("`\(s.path).frame.\(key)`: a path built by `op` stands where its operands do, so its `frame` takes `opacity` and `z` alone; place and move them")
                 }
                 w = 1; h = 1
+            } else if shape is Form {
+                // A form stands where its use's joints put it, worked out on the picture in each frame
+                // (`Forms3.swift`): it takes nothing that places it in the frame.
+                try Scene.checkForm(s, kind: kind.name)
+                w = 1; h = 1
+            } else if shape is RouteShape {
+                // A route is drawn nowhere, its points in the world or its member's space: nothing places it.
+                for key in ["at", "corner", "size", "tilt", "skew", "pivot", "on", "fly", "move", "frame", "physics", "depth"] where s.has(key) {
+                    throw LivenError("\(s.here(key)): a route is drawn nowhere and stands where its `through` points are, so it takes no `\(key)`")
+                }
+                w = 1; h = 1
             } else if let line {
                 // A line and a limb are written by their ends: each stands at their middle, as long as they are
                 // apart, as tall as its stroke or its width and turned their way.
@@ -1656,7 +1708,7 @@ public final class Scene: Drawing {
             let skew = try Scene.skew(s) ?? [0, 0]
             let pivot = try Scene.pivot(s)
             var x: Double, y: Double
-            if (shape as? PathShape)?.op != nil {
+            if (shape as? PathShape)?.op != nil || shape is Form || shape is RouteShape {
                 x = 0; y = 0
             } else if let line {
                 (x, y) = line.middle
@@ -1888,6 +1940,23 @@ public final class Scene: Drawing {
             }
         }
 
+        // Each route in the world, by its name: a movie's points as written, a cast member's carried through its use
+        // at rest as a set's marks are, its radius by the same scale.
+        var routeWorlds: [String: Route] = [:]
+        var routeShapeIndex: [String: Int] = [:]
+        for (id, n) in ids {
+            guard let rs = shapeRest[n].shape as? RouteShape else { continue }
+            var points = rs.through, radius = rs.radius
+            if let g = shapeRest[n].parent {
+                points = try points.map { p in
+                    let q = try world(SIMD3(p.x, p.y, p.z), of: g)
+                    return Point3(q.x, env.height - q.y, -q.depth)
+                }
+                radius *= scale(try chain(g))
+            }
+            if let route = Route(through: points, radius: radius) { routeWorlds[id] = route; routeShapeIndex[id] = n }
+        }
+
         // The acts, from where each now stands.
         var groups: [Actor] = []
         var namingNotes: [String] = []
@@ -1912,6 +1981,43 @@ public final class Scene: Drawing {
             groups[groups.count - 1].rig = groupRigs[i]
             groups[groups.count - 1].z = try r.table.number("z")
             (groups[groups.count - 1].depth, groups[groups.count - 1].plane, groups[groups.count - 1].stand) = try Scene.readStanding(r.table)
+            // A part or a use of a member in depth turns in depth; every other group is flat, and turns by `tilt`.
+            let depthPart = groupRigs[i].map { !$0.isSlot && expanded.skeletons[$0.use] != nil } ?? false
+            let depthUse = expanded.skeletons[groupNames[i]] != nil
+            groups[groups.count - 1].depthPart = depthPart
+            groups[groups.count - 1].inDepthUse = depthUse
+            // A use of a member in depth may ride a route: it stands on the route at its `travel` and heads along it.
+            let framedTravel = (r.table.values["frame"] as? [String: Any])?["travel"] != nil
+            let movedTravel = try r.table.tables("move").contains { $0.has("travel") }
+            if let name = try r.table.string("route") {
+                guard depthUse else {
+                    throw LivenError("\(r.table.here("route")): a use of a member in depth rides a route, one whose parts' joints are three numbers; this group is not one")
+                }
+                guard let route = routeWorlds[name] else {
+                    let routeNames = routeWorlds.keys.sorted()
+                    throw LivenError("\(r.table.here("route")) names `\(name)`, which is no route's `id`" + (routeNames.isEmpty ? ": a route is a shape of `kind = \"route\"`" : " (there are: \(routeNames.joined(separator: ", ")))"))
+                }
+                for k in ["at", "depth"] where r.table.has(k) {
+                    throw LivenError("\(r.table.here(k)) beside `route`: a use on a route stands where its `travel` puts it")
+                }
+                let ahead = try r.table.number("ahead") ?? 0, travel = try r.table.number("travel") ?? 0
+                guard ahead.isFinite, travel.isFinite else {
+                    throw LivenError("\(r.table.here(ahead.isFinite ? "travel" : "ahead")) is a distance along the route, px")
+                }
+                groups[groups.count - 1].route = RouteRide(name: name, route: route, ahead: ahead)
+                groups[groups.count - 1].travel = travel
+            } else if let k = ["travel", "ahead"].first(where: { r.table.has($0) }) ?? (framedTravel ? "frame.travel" : movedTravel ? "move.travel" : nil) {
+                throw LivenError("\(r.table.here(k)) is how a use rides a route: give it `route`, a route's `id`")
+            }
+            if let turn = try Scene.readTurn(r.table) { groups[groups.count - 1].turn = turn }
+            if !depthPart, !depthUse {
+                let framed = (r.table.values["frame"] as? [String: Any])?["turn"] != nil
+                let moved = try r.table.tables("move").contains { $0.has("turn") }
+                if r.table.has("turn") || framed || moved {
+                    let key = r.table.has("turn") ? "turn" : framed ? "frame.turn" : "move.turn"
+                    throw LivenError("\(r.table.here(key)) turns a part or a use of a member in depth, whose parts' joints are three numbers; this group is flat, and turns by `tilt`")
+                }
+            }
             // A part is the cast member file's to name.
             if groupRigs[i] != nil { continue }
             // A cast member's use with no `id` is named for its cast member and its count, `phone#1`; drawn alone it is written nowhere.
@@ -2148,6 +2254,10 @@ public final class Scene: Drawing {
         self.paramTracks = tracks
         self.actors = actors
         self.groups = groups
+        self.useRigs = Scene.useRigs(expanded.skeletons, groupIndex: groupIndex, groups: groups)
+        self.routes = routeWorlds
+        self.routeShapes = routeShapeIndex
+        self.formPlaces = try Scene.formPlaces(actors: actors, groups: groups, useRigs: useRigs, table: { shapeRest[$0].table }, here: { "`\(shapeRest[$0].table.path)`" })
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }
@@ -2212,6 +2322,12 @@ public final class Scene: Drawing {
             // A thing whose formulas read only things that rest rests too; with no loop of reads, the walk ends.
             readersAtRest = restingReaders(reads: frameReadEdges)
         }
+        // A use's reaches and looks: what their formulas read joins its group's reads, for what stirs it, and a
+        // formula that reads what its own reach or look moves, or gives the wrong kind, is refused.
+        if useRigs.values.contains(where: { !$0.formulas.isEmpty }) {
+            for (x, ys) in try rigReadEdges() { frameReadEdges[x, default: []] += ys }
+            try checkRigFormulas()
+        }
         try checkStability()
         try checkStepReads()
         try checkPhysicsReads()
@@ -2228,7 +2344,11 @@ public final class Scene: Drawing {
         if let simulation { anchors = simulation.things.map(springAnchors) }
         // The draw order in time, built before the sweep, which keeps each frame's order on its row.
         let order = DrawOrder(
-            shapes: actors.map { DrawOrder.ShapeInput(group: $0.parent, writtenZ: $0.z, framed: $0.frame["z"] != nil, rank: $0.rank) },
+            // A form with no `z` of its own is ordered by how near it stands in each frame.
+            shapes: actors.indices.map { n in
+                let a = actors[n]
+                return DrawOrder.ShapeInput(group: a.parent, writtenZ: a.z, framed: a.frame["z"] != nil || (formPlaces[n] != nil && a.z == nil), rank: a.rank)
+            },
             groups: groups.map { g in
                 let role: DrawOrder.Role = g.castMember != nil ? .use : g.rig.map { $0.isSlot ? .slot : .part } ?? .movie
                 return DrawOrder.GroupInput(parent: g.parent, role: role, writtenZ: g.z, framed: g.frame["z"] != nil)
@@ -2453,9 +2573,14 @@ public final class Scene: Drawing {
     /// at any other time it is worked out from each live member's pose, which reads what is kept.
     func drawOrder(at t: Double) -> [Int]? {
         guard let depthOrder else { return nil }
-        if keepsFrames, let row = sweptRow(t) { return row.order }
+        // The sweep keeps no form's nearness, which its use's skeleton and the camera give in each frame.
+        if keepsFrames, formPlaces.isEmpty, let row = sweptRow(t) { return row.order }
         return depthOrder.frameOrder { thing in
-            Scene.orderOf(pose(actor(Scene.target(thing)), t)?.0)
+            // A form with no `z` of its own: nearer in front.
+            if case .shape(let n) = thing, formPlaces[n] != nil, actors[n].frame["z"] == nil, actors[n].z == nil {
+                return formNear(n, at: t).map { -$0 }
+            }
+            return Scene.orderOf(pose(actor(Scene.target(thing)), t)?.0)
         }
     }
 
@@ -2489,6 +2614,8 @@ public final class Scene: Drawing {
         let back = handedBack(a, at: now)
         var p = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         p.depth = a.depth
+        p.turn = a.turn
+        p.travel = a.travel
         let group = a.shape == nil
         /// A two-number `scale` of `k`, `u` of the way from 1: a shape's true scale, a group's `w` and `h`.
         func stretch(_ k: [Double], _ u: Double, from base: Pose) {
@@ -2538,6 +2665,8 @@ public final class Scene: Drawing {
         let written = (a.shape as? Tintable)?.written
         var rest = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         rest.depth = a.depth
+        rest.turn = a.turn
+        rest.travel = a.travel
         for m in a.moves {
             let leave = m.at + a.index * m.stagger
             let owned = back.map { leave < $0.local - 1e-9 } ?? false
@@ -2547,6 +2676,8 @@ public final class Scene: Drawing {
             after.tilt = m.tilt
             after.opacity = m.opacity ?? rest.opacity
             if let depth = m.depth { after.depth = depth }
+            if let turn = m.turn { after.turn = turn }
+            if let travel = m.travel { after.travel = travel }
             if let k = m.skew { after.skewX = k[0]; after.skewY = k[1] }
             if let k = m.stretch {
                 if group { after.w = rest.w * k[0]; after.h = rest.h * k[1] } else { after.sx = rest.sx * k[0]; after.sy = rest.sy * k[1] }
@@ -2600,6 +2731,8 @@ public final class Scene: Drawing {
                 if let f = m.fade { p.alpha = 1 - clamp((raw - f) / (1 - f)) }
                 if m.opacity != nil { p.opacity = lerp(rest.opacity, after.opacity, u) }
                 if m.depth != nil { p.depth = lerp(rest.depth, after.depth, u) }
+                if m.turn != nil { p.turn = rest.turn.mixed(with: after.turn, by: u) }
+                if m.travel != nil { p.travel = lerp(rest.travel, after.travel, u) }
                 if m.skew != nil {
                     p.skewX = lerp(rest.skewX, after.skewX, u)
                     p.skewY = lerp(rest.skewY, after.skewY, u)
@@ -2713,6 +2846,12 @@ public final class Scene: Drawing {
         p.alpha *= p.opacity
         // Its `frame` formulas, each given what the acts gave as `pose`.
         if frames, !a.frame.isEmpty { try applyFrame(a, to: &p, at: now, strict: strict) }
+        // A part of a member in depth stands at its use's origin and moves nothing there: its tilt, whatever gave it,
+        // is a turn about z after its turn, which the use's skeleton reads (`SkeletonRig.swift`).
+        if a.depthPart {
+            p.turn = Turn3.z(-p.tilt * .pi / 180) * p.turn
+            p.tilt = 0
+        }
         // The pivot, a named one at the box's size now; a tuck takes it to the center as it lands.
         if let pivot = a.pivot {
             let (px, py) = pivot.resolve(w: p.w, h: p.h)
@@ -2840,6 +2979,15 @@ public final class Scene: Drawing {
             // How deep it stands: one that is not finite keeps what the acts gave.
             case ("depth", .number(let d)):
                 if d.isFinite { p.depth = d; p.framed[key] = value }
+            // A part's or a use's turn in depth, three numbers of degrees about x, then y, then z.
+            case ("turn", .point3(let x, let y, let z)):
+                if x.isFinite, y.isFinite, z.isFinite { p.turn = Scene.turn(degrees: [x, y, z]); p.framed[key] = value }
+            case ("turn", .turn(let q)):
+                p.turn = q
+                p.framed[key] = value
+            // How far along its route a use stands: one that is not finite keeps what the acts gave.
+            case ("travel", .number(let d)):
+                if d.isFinite { p.travel = d; p.framed[key] = value }
             // A two-ended shape's ends, which place it once both are known, after every key.
             case ("from", .point(let x, let y)):
                 ends.from = (x, y)

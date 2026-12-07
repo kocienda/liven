@@ -51,8 +51,10 @@ public struct CastMemberFile {
     /// The members it holds: each `[[shape]]` of its full form that says `cast-member`, by its `id` and the member it
     /// names, in file order.
     public let holds: [(id: String, member: String)]
+    /// For a member in depth, its parts whose joints give three numbers, the joints of its skeleton; 0 for a flat member.
+    public let skeletonJoints: Int
     /// The keys a cast member file holds at its top level.
-    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "lines", "mark", "params", "pose", "shape", "slot", "template", "view"]
+    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "lines", "look", "mark", "params", "pose", "reach", "shape", "slot", "template", "view"]
 
     /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no cast member.
@@ -126,6 +128,7 @@ public struct CastMemberFile {
         self.views = order.filter { names("view").contains($0) } + names("view").filter { !order.contains($0) }
         self.setLine = (try? SetFile.read(values, member: name, order: order))??.line
         self.hazy = values["haze"] != nil
+        self.skeletonJoints = ((values["group"] as? [String: Any]) ?? [:]).values.filter { (($0 as? [String: Any])?["joint"] as? [Any])?.count == 3 }.count
         self.gestures = names("gesture")
         self.strides = ((values["gesture"] as? [String: Any]) ?? [:]).reduce(into: [:]) { out, g in
             if let stride = Table.double((g.value as? [String: Any])?["stride"]) { out[g.key] = stride }
@@ -153,6 +156,7 @@ public struct CastMemberFile {
             kinds.append("slots " + slots.map { s in s.size.count == 2 ? "\(s.name) (\(n(s.size[0])) × \(n(s.size[1])))" : s.name }.joined(separator: ", "))
         }
         if !holds.isEmpty { kinds.append("holds " + holds.map { "\($0.id) (\($0.member))" }.joined(separator: ", ")) }
+        if skeletonJoints > 0 { kinds.append("skeleton: \(skeletonJoints) joints") }
         if let face { kinds.append(face.isEmpty ? "face" : "face \(face)") }
         return kinds.isEmpty ? nil : "rig: " + kinds.joined(separator: "; ")
     }
@@ -450,6 +454,8 @@ enum CastMembers {
         var heldEntries: [String: SceneFile.Address] = [:]
         /// The places among `shapes` of every shape a held use made, which have no address.
         var heldShapes: Set<Int> = []
+        /// Each use of a member in depth, by the use's group: its skeleton, its parts in parent order (`SkeletonRig.swift`).
+        var skeletons: [String: UseSkeleton] = [:]
     }
 
     /// `beats` are the scene's, which a cast member's formulas may name whether or not the scene itself uses Bingo.
@@ -1071,6 +1077,32 @@ enum CastMembers {
             }
             // The eyes of a face are a part: its shapes are written about the point between the eyes.
             if let face { joints["eyes"] = face.at }
+            // A member whose parts give three-number joints is in depth: its parts stand at its use's origin for the
+            // flat machinery, its shapes are not moved into their parts' spaces, and its skeleton is kept for the scene.
+            var skeleton = try CastMembers.skeleton(of: partTables.map { ($0.part, $0.values) }, joints: joints, use: group, castMember: name)
+            // Its reaches and looks, each filled for this use, its `frame` formulas kept in the use's scope and reading
+            // the names of its cast member, as a part's are.
+            func aimTables(_ key: String) throws -> [(name: String, path: String, values: [String: Any])] {
+                guard let table = try file.table(key) else { return [] }
+                return try table.values.keys.sorted().map { n in
+                    let t = try table.require(n, try table.table(n))
+                    var d = try filled(t.values, at: t.path, thing: true) as? [String: Any] ?? [:]
+                    if let scope {
+                        try BingoValues.keepFrame(&d, at: t.path, in: scope)
+                        d = try BingoValues.evaluate(d, at: t.path, in: scope).0 as? [String: Any] ?? d
+                    }
+                    CastMembers.namespacing(&d, group: group)
+                    return (n, t.path, d)
+                }
+            }
+            try CastMembers.aims(reaches: try aimTables("reach"), looks: try aimTables("look"), into: &skeleton, castMember: name)
+            if let skeleton {
+                out.skeletons[group] = skeleton
+                for k in joints.keys { joints[k] = [0, 0] }
+                if let head = headWritten, head.by != [0, 0] {
+                    throw LivenError("\(use.here("head")): the cast member `\(name)` is in depth, so its `head` turns its part and does not move it")
+                }
+            }
             // The cast member's shapes, each `each` copied out where it stands.
             var made: [Made] = []
             let entries = try form.map { try file.table("form")?.table($0.name)?.tables("shape") ?? [] } ?? file.tables("shape")
@@ -1739,6 +1771,7 @@ enum CastMembers {
                     out.faces += x.faces
                     out.poses += x.poses
                     out.sets.merge(x.sets) { $1 }
+                    out.skeletons.merge(x.skeletons) { $1 }
                     out.liveParams.merge(x.liveParams) { $1 }
                     let base = out.shapes.count
                     out.takenShapes.formUnion(x.takenShapes.map { $0 + base })
@@ -1901,6 +1934,7 @@ enum CastMembers {
         var faces: [UseFace] = []
         var poses: [UsePoses] = []
         var sets: [String: SetFile] = [:]
+        var skeletons: [String: UseSkeleton] = [:]
         var liveParams: [String: [String: LiveParam]] = [:]
         var shapes: [Table] = []
         var indices: [Int?] = []

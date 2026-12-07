@@ -262,6 +262,7 @@ extension Scene {
         for x in groups.indices.map(Target.group) + actors.indices.map(Target.shape) where !hidden(actor(x)) {
             if let course = course(x, now: t) { out.courses.append(course) }
         }
+        out.courses += routeCourses(at: t, only: nil)
         return out
     }
 
@@ -271,7 +272,25 @@ extension Scene {
         let targets = groups.indices.filter { groups[$0].address == address }.map(Target.group)
             + actors.indices.filter { actors[$0].address == address }.map(Target.shape)
         return targets.compactMap { course($0, now: t) }
+            + routeCourses(at: t, only: address)
     }
+
+    /// Each route as a course seen at `t`, a tick every `Scene.routeTick` px along it from its first point and one
+    /// at its end, or only the route written at `only`.
+    func routeCourses(at t: Double, only: SceneFile.Address?) -> [Guides.Course] {
+        let lens = formLens(at: t)
+        return routes.keys.sorted().compactMap { name -> Guides.Course? in
+            guard let n = routeShapes[name], let route = routes[name], !hidden(actors[n]) else { return nil }
+            if let only, actors[n].address != only { return nil }
+            let count = Int((route.length / Scene.routeTick).rounded(.down))
+            let ds = (0...count).map { Double($0) * Scene.routeTick } + (route.length > Double(count) * Scene.routeTick + 1e-9 ? [route.length] : [])
+            let points = ds.map { d -> CGPoint? in lens.seen(route.point(at: d))?.point }
+            return Guides.Course(address: actors[n].address, copy: actors[n].copy?.index, points: points, now: 0)
+        }
+    }
+
+    /// How far apart a route's ticks stand as a course, px.
+    static let routeTick = 100.0
 
     /// Where the thing `x` stands in the frame at every frame, read from its runs: a thing whose `frame` formula
     /// writes `at`, where the sweep found it, taken through its group's place at that frame; a simulated thing,

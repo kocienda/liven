@@ -78,6 +78,9 @@ extension Scene {
         let near = intoPlan * Self.facing(camera, at: camera.near * (1 + 1e-6), width: W, height: H)
         for k in plan.items.indices {
             switch plan.items[k].source {
+            case .shape(let n) where formPlaces[n] != nil:
+                // A form kept by the store keeps the sheet it was set down on: its own, and a mark its form's.
+                if plan.items[k].plane == nil { plan.items[k].plane = formPlaces[n]?.over ?? n }
             case .shape, .edge, .echo, .light, .contact, .lamp:
                 if plan.items[k].plane == nil { plan.items[k].plane = Self.picturePlane }
             case .ground, .card:
@@ -90,6 +93,8 @@ extension Scene {
             switch plan.items[k].source {
             case .shape(let n), .edge(let n), .echo(let n, _):
                 if n < held.count, held[n] { continue }
+                // A form's lines are on the picture already, at the width it is seen at.
+                if formPlaces[n] != nil { continue }
             default: break
             }
             for j in plan.items[k].ops.indices {
@@ -435,11 +440,20 @@ extension Scene {
             let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
             func addShape(_ source: FramePlan.Source, _ n: Int, at then: Double, fade: Double, castsShadow: Bool, keep: FramePlan.Keep? = nil) throws {
                 let st = stood(n, at: then)
-                guard let s = try planned(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo, settingType: st == nil) else { return }
+                guard let s = try planned(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo, settingType: st == nil, lens: formLens(camera)) else { return }
                 let clips = shifted(s.clips), mine = moved?[n]
                 let flat = Transform3(s.transform.concatenating(mine ?? .identity).concatenating(outer))
-                out.append(FramePlan.Item(source: source, place: st.map { $0.space * flat } ?? flat, ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
-                                          keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved, plane: st?.plane))
+                var place = st.map { $0.space * flat } ?? flat, plane = st?.plane
+                // A form's outline is on the picture already: under a camera it is set down on a sheet square to the
+                // camera at its nearness, which fills the picture with the frame, so the depth buffer sets it in front
+                // of whatever it stands before. Its sheet is a plane of its own, and a mark lies on its form's.
+                if let near = s.near, let camera {
+                    let w = max(near, camera.near * (1 + 1e-6))
+                    place = fromWorld * Self.facing(camera, at: w, width: env.width, height: env.height) * flat
+                    plane = formPlaces[n]?.over ?? n
+                }
+                out.append(FramePlan.Item(source: source, place: place, ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
+                                          keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved, plane: plane))
             }
             func addEcho(_ echo: Echo, of owner: Actor, _ shapes: [Int]) throws {
                 let lt = owner.underClock ? ownTime(owner, t) : t
@@ -578,6 +592,8 @@ extension Scene {
         var clips: [FramePlan.Mask] = []
         var shadow: PaintShadow?
         var layered = false
+        /// For a form: how near it stands, the distance along the line of sight its sheet is set at under a camera.
+        var near: Double? = nil
     }
 
     /// What an actor is drawn inside at `t`, as `clip` narrows a context: each outline of its own `clip` and every
@@ -621,7 +637,7 @@ extension Scene {
     /// its own marks.
     /// `settingType` false leaves a line of type where it stands, for a thing that stands in the world, whose
     /// baseline falls on no row of the picture's pixels.
-    private func planned(of a: Actor, at t: Double, toPixels: CGAffineTransform, ground: Double, shadowScale: Double, scale: Double, fade: Double, castsShadow: Bool, memo: WobbleMemo?, settingType: Bool = true) throws -> Planned? {
+    private func planned(of a: Actor, at t: Double, toPixels: CGAffineTransform, ground: Double, shadowScale: Double, scale: Double, fade: Double, castsShadow: Bool, memo: WobbleMemo?, settingType: Bool = true, lens: FormLens? = nil) throws -> Planned? {
         // Nothing stands in a group that is not in the frame, which is asked once a pass however many it holds.
         if let i = a.parent, groupPose(i, t) == nil { return nil }
         guard let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t), let shape = framedShape(a, posed) else { return nil }
@@ -634,6 +650,18 @@ extension Scene {
         // Nothing of it is drawn: an item with no marks.
         guard p.alpha > 0 || !shape.composited else { return Planned(opacity: 0) }
         let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale, memo: memo)
+        // A form is drawn from its outline on the picture, worked out from its use's joints through the camera.
+        if case .shape(let n)? = a.target, formPlaces[n] != nil {
+            guard let drawn = formDrawn(n, p, at: t, lens: lens ?? formLens(at: t)) else { return nil }
+            var f = frame
+            f.w = drawn.w; f.h = drawn.h; f.restW = drawn.w
+            f.path = drawn.path; f.away = drawn.away; f.wobble = nil; f.geometry = 1
+            let ops: [PaintOp]
+            ops = try Scene.formOps(drawn, f, env)
+            let cast = a.shadow && castsShadow ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
+            return Planned(ops: ops, transform: drawn.transform, opacity: p.alpha, clips: clips, shadow: cast,
+                           layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered, near: drawn.sheet)
+        }
         var m = p.isPlain
             ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)
             : p.frameMatrix(group: false)

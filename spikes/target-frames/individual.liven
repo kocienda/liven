@@ -285,7 +285,7 @@ at = [1440, 127]
 size = 430
 
 [[shape]]                  # the staff, in the gripping hand's slot, across the palm: the palm behind it, the fingers in front
-in = "holding/held-right"
+in = "holding/hand-right/held"
 kind = "rect"
 shadow = false
 radius = 1.4
@@ -470,7 +470,7 @@ size = 1700
 [[go]]
 use = "hand-cupped"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
@@ -533,7 +533,7 @@ size = 1700
 [[go]]
 use = "hand-point"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
@@ -559,7 +559,7 @@ at = [506, 130]
 size = 1700
 
 [[shape]]
-in = "hand-grip/held-right"
+in = "hand-grip/hand-right/held"
 kind = "rect"
 shadow = false
 radius = 1.4
@@ -572,7 +572,7 @@ use = "hand-grip"
 to = "show"
 at = 0
 dur = 0.1
-params = { right_turn = 90 }   # `grip` is seen from the thumb's edge, where a staff is end on: turned to its palm
+params = { hand-right = { turn = 90 } }   # `grip` is seen from the thumb's edge, where a staff is end on: turned to its palm
 
 [[shape]]
 in = "page"
@@ -598,7 +598,7 @@ size = 1700
 [[go]]
 use = "hand-fist"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
@@ -626,7 +626,7 @@ size = 1700
 [[go]]
 use = "hand-thumb"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
@@ -1436,42 +1436,42 @@ at = [0, 110]
 [[go]]
 use = "closing-hand-1"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
 [[go]]
 use = "closing-hand-2"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
 [[go]]
 use = "closing-hand-3"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
 [[go]]
 use = "closing-hand-4"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
 [[go]]
 use = "closing-hand-5"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 
 [[go]]
 use = "closing-hand-6"
 to = "show"
-params = { right_turn = 0 }   # the word as it is seen: `show` itself turns an open hand to its palm
+params = { hand-right = { turn = 0 } }   # the word as it is seen: `show` itself turns an open hand to its palm
 at = 0
 dur = 0.1
 

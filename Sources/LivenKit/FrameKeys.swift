@@ -5,14 +5,17 @@ import Foundation
 struct FrameKey {
     /// The kinds of value a key's formula may give.
     enum Value {
-        case number, point, numberOrPoint, word, wordOrNumber, points
+        case number, point, numberOrPoint, word, wordOrNumber, points, point3
+        /// A turn in depth: three numbers of degrees, `[x, y, z]`, or a turn Bingo made.
+        case turn
 
         func accepts(_ v: Bingo.Value) -> Bool {
             switch (self, v) {
             case (.points, .list(let parts)):
                 return parts.allSatisfy { if case .point = $0 { return true } else { return false } }
             case (.number, .number), (.point, .point), (.numberOrPoint, .number), (.numberOrPoint, .point),
-                 (.word, .word), (.wordOrNumber, .word), (.wordOrNumber, .number): return true
+                 (.word, .word), (.wordOrNumber, .word), (.wordOrNumber, .number), (.point3, .point3),
+                 (.turn, .point3), (.turn, .turn): return true
             default: return false
             }
         }
@@ -26,6 +29,8 @@ struct FrameKey {
             case .word: return "a color word"
             case .wordOrNumber: return "a word or a number"
             case .points: return "a list of points"
+            case .point3: return "a point in depth, `[x, y, z]`"
+            case .turn: return "a turn, `[x, y, z]` degrees or `turning(…)`"
             }
         }
     }
@@ -52,7 +57,7 @@ extension Scene {
         FrameKey(name: "color", value: .word, group: false) { _, keys in keys.contains("color") },
         FrameKey(name: "stroke", value: .word, group: false) { _, keys in keys.contains("stroke") },
         FrameKey(name: "stroke_width", value: .number, group: false) { _, keys in keys.contains("stroke_width") },
-        FrameKey(name: "radius", value: .number, group: false) { kind, _ in ["rect", "polygon", "star", "path"].contains(kind) },
+        FrameKey(name: "radius", value: .number, group: false) { kind, _ in ["rect", "polygon", "star", "path", "ball", "block"].contains(kind) },
         // A share of an outline: every kind the paint keys paint gives one.
         FrameKey(name: "draw", value: .number, group: false) { _, keys in keys.contains("stroke") },
         FrameKey(name: "text", value: .wordOrNumber, group: false) { kind, _ in kind == "text" },
@@ -68,6 +73,10 @@ extension Scene {
         FrameKey(name: "through", value: .points, group: false) { kind, _ in kind == "path" },
         // How deep a thing stands in the world, in the units its `at` is written in (`World.swift`).
         FrameKey(name: "depth", value: .number, group: true) { _, _ in true },
+        // A part's or a use's turn in depth, `[x, y, z]` degrees (`SkeletonRig.swift`): a group of a member in depth alone.
+        FrameKey(name: "turn", value: .turn, group: true) { _, _ in false },
+        // How far along its route a use stands, px (`RouteShape.swift`): a use of a member in depth alone.
+        FrameKey(name: "travel", value: .number, group: true) { _, _ in false },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -77,10 +86,11 @@ extension Scene {
     static let poseFrameKeys: Set<String> = ["at", "size", "tilt", "opacity"]
 
     /// The `frame` keys a group takes, or a shape of `kind`, in the order they are worked out. A kind the engine
-    /// does not know takes the keys every shape takes.
-    public static func frameKeys(group: Bool, kind: String?) -> [String] {
+    /// does not know takes the keys every shape takes. `turn` and `travel` are a group's in `depth` alone: a part or a use of a
+    /// member in depth.
+    public static func frameKeys(group: Bool, kind: String?, depth: Bool = false) -> [String] {
         let keys = kind.flatMap { k in ShapeKinds.all.first { $0.name == k }?.keys } ?? []
-        return frameKeyTable.filter { group ? $0.group : $0.takes(kind ?? "", keys) }.map(\.name)
+        return frameKeyTable.filter { (group ? $0.group : $0.takes(kind ?? "", keys)) && (($0.name != "turn" && $0.name != "travel") || depth) }.map(\.name)
     }
 
     static func frameKey(_ name: String) -> FrameKey? { frameKeyTable.first { $0.name == name } }
@@ -114,6 +124,10 @@ extension Scene {
         case "text": return .word((a.shape as? Word)?.text ?? "")
         case "z": return .number(a.z ?? 0)
         case "depth": return .number(p.depth)
+        case "travel": return .number(p.travel)
+        case "turn":
+            let d = Scene.degrees(of: p.turn)
+            return .point3(d[0], d[1], d[2])
         // Where the acts have its ends: the pose's middle, length and tilt taken back to two points.
         case "from", "to":
             let ends = TwoEnds.ends(x: p.x, y: p.y, w: p.w, tilt: p.tilt)

@@ -90,7 +90,7 @@ size = 2600
 [[go]]
 use = "hand-2"
 to = "show"
-params = { right_turn = 0 }
+params = { hand-right = { turn = 0 } }
 at = 0
 dur = 0.05
 
@@ -125,7 +125,7 @@ use = "hand-3"
 to = "greet"
 at = 0
 dur = 0.05
-params = { right_turn = 0 }
+params = { hand-right = { turn = 0 } }
 
 [[shape]]
 like = "name"

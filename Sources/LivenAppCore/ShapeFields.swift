@@ -36,6 +36,8 @@ public struct ShapeField {
         case lengths
         /// A list of points, as a path's `through` is, typed `x y, x y, …`.
         case points
+        /// A list of points in depth, as a route's `through` is, typed `x y z, x y z, …`.
+        case points3
         /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
         case joins
         /// A list of things' names, as a boolean path's `of` is.
@@ -159,6 +161,7 @@ public enum ShapeFields {
             ShapeField("flat", "Flat End", .choice(["from", "to", "both"], none: true)),
             ShapeField("lit", "Lit", .slider(0...1, step: 0.01, places: 2)),
             ShapeField("shade", "Shade", .color),
+            ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),
         ] + paint(color: "blue"),
         "arc": [
             ShapeField("angles", "Angles", .pair(-720...720), required: true),
@@ -173,6 +176,18 @@ public enum ShapeFields {
             ShapeField("inner", "Inner", .slider(0.05...0.95, step: 0.05, places: 2), fallback: "0.4"),
             ShapeField("radius", "Radius", radius, fallback: "0"),
         ] + paint(color: "blue"),
+        // The forms of a member in depth, which stand only in its parts.
+        "ball": [ShapeField("radius", "Radius", radius, required: true)] + tones + paint(color: "blue"),
+        "block": [ShapeField("radius", "Radius", radius, fallback: "0")] + tones + paint(color: "blue"),
+        // A route, drawn nowhere, through points in depth.
+        "route": [ShapeField("through", "Through", .points3, required: true), ShapeField("radius", "Radius", radius, fallback: "0")],
+    ]
+
+    /// A form's tones: lit and shade, and how far behind its use's root joint it takes its far tone.
+    static let tones = [
+        ShapeField("lit", "Lit", .slider(0...1, step: 0.01, places: 2)),
+        ShapeField("shade", "Shade", .color),
+        ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),
     ]
 
     /// The fields of a kind; none for a kind the table does not know.
@@ -356,24 +371,24 @@ public enum FieldValue {
     }
 
     /// Points as the field shows them, "10 0, 70 0, 80 50"; empty where the file says none.
-    public static func pointsText(_ value: Any?) -> String {
+    public static func pointsText(_ value: Any?, dimension: Int = 2) -> String {
         guard let a = value as? [Any] else { return "" }
         let pairs = a.compactMap { ($0 as? [Any]).flatMap { p -> [Double]? in
             let n = p.compactMap { number($0) }
-            return n.count == 2 && p.count == 2 ? n : nil
+            return n.count == dimension && p.count == dimension ? n : nil
         } }
-        return pairs.count == a.count ? pairs.map { "\(number($0[0], places: 2)) \(number($0[1], places: 2))" }.joined(separator: ", ") : ""
+        return pairs.count == a.count ? pairs.map { $0.map { number($0, places: 2) }.joined(separator: " ") }.joined(separator: ", ") : ""
     }
 
-    /// Typed points: pairs apart by commas, each two numbers apart by a space, 2 to 256 of them, or nothing, which
-    /// removes the key; nil where it reads as neither.
-    public static func points(_ text: String) -> Any?? {
+    /// Typed points: points apart by commas, each `dimension` numbers apart by a space, 2 to 256 of them, or
+    /// nothing, which removes the key; nil where it reads as neither.
+    public static func points(_ text: String, dimension: Int = 2) -> Any?? {
         let s = text.trimmingCharacters(in: .whitespaces)
         if s.isEmpty { return .some(nil) }
         var out: [[Any]] = []
         for part in s.split(separator: ",") {
             let n = part.split(separator: " ").map { Double($0) }
-            guard n.count == 2, let pair = n as? [Double], pair.allSatisfy(\.isFinite) else { return nil }
+            guard n.count == dimension, let pair = n as? [Double], pair.allSatisfy(\.isFinite) else { return nil }
             out.append(written(pair))
         }
         guard (2...256).contains(out.count) else { return nil }

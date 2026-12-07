@@ -23,9 +23,8 @@
 #
 #   (ground ──) hips ── waist ── chest ── neck ── head
 #     │                │
-#     │                ├── arm-right ── forearm-right ── hand-right ── hand-form-right, the hand's own picture,
-#     │                │                                                and held-side-right, what it holds
-#     │                └── side-left ── arm-left ── forearm-left ── hand-left ── the same
+#     │                ├── arm-right ── forearm-right ── wrist-right ── hand-right, the held hand (`hand.toml`)
+#     │                └── side-left ── arm-left ── forearm-left ── wrist-left ── hand-left, the same
 #     ├── leg-right ── shin-right ── foot-right
 #     └── legs-left ── leg-left ── shin-left ── foot-left
 #
@@ -42,9 +41,11 @@
 # stripe and the trunk has no shade side: the neck has the chin's shade and the shirt each arm's narrow shadow.
 #
 #
-# THE HANDS. A hand is built in depth: its joints are points in the hand's own space, seen through one view, and
-# it is the hand of `spikes/hand-in-depth/`, carried in as that spike left it. The bingo block says how it is
-# worked out (THE HAND, IN DEPTH); this says what a movie and a pose are given.
+# THE HANDS. A hand is a member of its own, `hand.toml`, held twice: `hand-right` in the part `wrist-right` and
+# `hand-left` in `wrist-left`, each handed its settings below and the figure's measures by `with`. Its bingo block
+# says how it is worked out (THE HAND, IN DEPTH); this says what a movie and a pose are given. A pose sets a
+# hand's settings in its held use's `params` (`hand-right = { params = { turn = 180, lean = 98 } }`), and so does
+# a movie's go (`params = { hand-right = { turn = 0 } }`), since a setting that moves is never handed down.
 #
 # 1. BONES. Four fingers of three bones each and a thumb of three, on a palm of four bones and a wrist that is
 #    the forearm's end. A hand is THIRTEEN SETTINGS: the first finger's two bends, the other fingers' two bends
@@ -83,13 +84,13 @@
 # mirrors the left arm, and the hand's own picture is mirrored back, its handedness a sign in its formulas.
 #
 # A hand hangs with its thumb IN and its back out. A POSE THAT RAISES A HAND TURNS IT OVER BY ITS PARAMS, where
-# the hand once was mirrored: `greet`, `present`, `think`, `stride` and `sit` give `right_turn = 180` (`present`
-# the left's too), which shows a palm; `hold` gives 90, which turns `grip` from its thumb's edge to its palm, so
+# the hand once was mirrored: `greet`, `present`, `think`, `stride` and `sit` give the right hand `turn = 180`
+# (`present` the left's too), which shows a palm; `hold` gives 90, which turns `grip` from its thumb's edge to its palm, so
 # a staff lies across the palm with the fingers round it; `show` gives 180, an open hand held out with its palm to
 # us; `point` gives none, since a pointing hand is seen as its word is. The turn is added to the word's view, so a pose reads best with the
 # word it is written for.
 #
-# WHAT A HAND HOLDS: `held-right` and `held-left` are slots. What a movie puts in one sorts between the palm and
+# WHAT A HAND HOLDS: each hand's slot `held`, `<figure>/hand-right/held` to a movie. What a movie puts in one sorts between the palm and
 # the fingers by itself when the hand's word is `grip`: the palm and the fingers' first bones lie on one side of
 # it and the fingers' ends on the other, whichever side we see. The slot stands 11.6 down the hand from the
 # wrist, across the palm.
@@ -383,251 +384,6 @@ height = 240
 lines = "scale"
 
 bingo = """
-# ---- THE HAND, IN DEPTH. A hand is built in three dimensions: joints as points in the hand's own space, one
-# view, a limb on every bone, placed, toned and ordered by depth in each frame. It is the hand of
-# `spikes/hand-in-depth/`, carried in as that spike's round 4 left it, once for each hand.
-#
-# The hand's own space is right-handed, as everything in depth is: x across the palm, y along the fingers from
-# the wrist at 0, z out of the back of the hand, so a hand held up with its back to us has x to the right, y up
-# and z toward us. The hand is 25 long. THE MEASURES are a right hand's, its thumb's side at negative x, and a
-# left hand is their mirror: a joint's x is its measure's times -SG (TWO HANDS, below), and `pv` and `pd` take a
-# measure and make that joint of it.
-#
-# A VIEW turns the whole hand about its own y, the forearm's axis (T: 0 its back to us, 90 its thumb's edge, 180
-# its palm; a right hand's turn is positive, counter-clockwise seen from its fingertips, and a left hand's is the
-# mirror of that), then tips it about x so its fingers come toward us (P, a positive turn), then hangs it, a half
-# turn about z, since a hand at rest points down the frame; and projects it flat.
-# A vector of the hand's space is carried as what the view makes of it: a point in the picture and a depth. The
-# picture is flat art, y down and four to a unit, the wrist at its origin: EX, EY and EZ are the hand's three axes
-# as the view shows them there, DXY and DZ their depths, larger nearer us. A limb is written in that space from
-# the wrist, WR0; a path through points is written in a box of 240 with the wrist at its middle, O.
-#
-# THE SETTINGS: a hand's word is thirteen numbers, a row of WORDS.
-#   0 k1  the first finger's knuckle bend      1 p1  its finger bend (the tip joint follows at two thirds)
-#   2 kk  the other fingers' knuckle bend      3 pp  their finger bend          4 st  the step each finger adds
-#   5 sp  the spread between two fingers       6 ab  the thumb out from the first finger, in the palm's plane
-#   7 op  the thumb across the palm, which also rolls it     8 t1  the thumb's knuckle     9 t2  its tip joint
-#   10 T  the view's turn    11 P  the view's tip    12 whether the hand holds something
-# In the order relaxed, cupped, open, point, grip, fist, thumb.
-#
-# HOW IT IS WRITTEN. Every setting that may move in time (a hand's blend, curl, spread, thumb, turn and tip) is
-# read by `let`s that only `frame` formulas read, so a go or a pose eases any of them. Each finger and the thumb
-# is one `let` that holds a list, worked out once a frame, and every shape takes its numbers from that list by
-# place. What a finger's list holds, by place:
-#   0 to 3  its four joints, the knuckle first      4  its three bones' depths, each from the knuckle's
-#   5  its three bones' tones, each as `lit` gives it      6  its nail's six points      7  how far the nail's back is turned to us
-#   8  its knuckle's bend          9  how flat its knuckle's bump is drawn      10  its three bones' pads
-# The thumb's holds the same in places 0 to 7, then: 8 its depths' two numbers, 9 the web's five points, 10 its pads.
-#
-# TWO HANDS. What is the same for both is written once: the words, the measures, the nail, the webs, the knuckle,
-# the tones. What a hand's own settings reach is written twice, `_r` for our right and `_l` for our left, the
-# same formulas word for word. Four things make a hand its own:
-#   SG     its sign, the side of its own x its thumb is on: 1 our right, which is the figure's left hand, and
-#          -1 our left, its right. It is the hand's handedness: it mirrors the measures into the hand's joints
-#          (`pv`, `pd`) and gives the view's turn its sense (EX, EZ, DXY), and it is nowhere else.
-#   VIEW   its turn and its tip, one value: the word's own view and what the use adds (`right_turn`, `right_tip`).
-#          Everything a hand draws reads its view from here and from nowhere else.
-#   its light: a tone is the scene's light as the hand's own space sees it (THE LIGHT, below), turned by the
-#          hand's `lean`, so a hand a pose has raised is lit as the frame is.
-#   its order: the bones sort among themselves by `z` inside the hand's part (the fingers by `fz`, the palm
-#          PZ, the thumb TZ), and the part takes one `z` among the body's.
-#
-# THE SIZE. HK is the picture's scale: `hand` is the hand's length as it hangs at rest, and a slack hand's
-# fingers curl toward the palm, so they show shorter than they are; HFIT makes up the difference.
-let WR0 = [shoulder_x, 5 + arm_x + fore_x]
-let HFIT = 1.17
-let HK = hand_x * HFIT / 100
-# The individual has a `dot` of its own, a landmark's mark, so two points are multiplied by `dt`.
-fn dt(a, b) = x(a) * x(b) + y(a) * y(b)
-let WORDS = [[12, 22, 17, 28, 4, 3, 34, 24, 6, 12, 44, 0, 0], [12, 22, 17, 28, 4, 3, 38, 18, 6, 12, 0, 14, 0], [0, 2, 0, 2, 0, 9, 34, 6, -12, -4, 0, 0, 0], [0, 4, 86, 104, 0, 0, 42, 80, 42, 45, 80, 0, 0], [50, 86, 52, 88, 1, 0, 40, 85, 25, 40, 90, 0, 1], [84, 104, 86, 104, 0, 0, 38, 80, 12, 68, 15, 55, 0], [84, 104, 86, 104, 0, 0, 68, 10, -6, -18, 160, 0, 0]]
-let O = [120, 120]
-fn kx(f) = -5 + 3.3 * f
-fn ky(f) = if f == 0 then 11.5 else if f == 1 then 12.8 else if f == 2 then 12.3 else 10.6
-fn kz(f, c) = if f < 2 then 0 else if f == 2 then -0.5 * c else -1.3 * c
-fn fl(f) = if f == 0 then 9.8 else if f == 1 then 11 else if f == 2 then 10.3 else 8.2
-fn fr(f) = if f == 3 then 6.4 else 7.2
-fn rk(k) = if k == 0 then 1 else if k == 1 then 0.91 else if k == 2 then 0.8 else 0.68
-fn bl(f, b) = if b == 0 then 0.44 * fl(f) else if b == 1 then 0.3 * fl(f) else 0.26 * fl(f) - 0.18 * fr(f)
-fn nrm(A, B) = if dist(A, B) < 0.05 then [0, 1] else nr1(unit(B - A))
-fn nr1(u) = [0 - y(u), x(u)]
-fn pj(Us, Ws, j) = Us * x(j) + Ws * y(j)
-let LZ = z(light_from)
-let LM = 0.25 * len([x(light_from), y(light_from)])
-let LA = angle(project(light_from))
-# THE LIGHT. A bone's tone is worked out in two steps, so that a hand is lit as the frame is whatever way its arm
-# turns it. `lit` gives what the light will be multiplied by, a point in depth: across the picture, the side of
-# the bone we see, and in depth 1, each times what dims that bone. It reads no light, so a finger's list holds it
-# and is kept. `lum` then takes the scene's light, turned into the hand's own space by the angle `a`, and it is
-# called where a color is set, by `toneq_r`, `lineq_r` and the left's: the angle is the hand's `right_lean` or
-# `left_lean`, the hand's angle in the frame, which each pose that turns an arm states beside its tilts. No `let`
-# reads it. A formula could read the angle itself, `tilt('ground')` as the hand's part sees the member's root, and
-# be right for any tilt a movie gives; but a formula that reads another thing is not still, so each of a hand's 55
-# colors was then worked out at every frame of the movie, and the sheet's load went from 10 s to 63 s.
-fn lit(as, ad) = lit2(as * (ad / max(0.25, sqrt(max(0, 1 - ad * ad)))))
-fn lit2(g) = [x(g), y(g), 1]
-fn lum(q, a) = z(q) * LZ - LM * (x(q) * cos(a) + y(q) * sin(a))
-fn toneq_r(q) = tone(lum(q, LA + ($right_lean)))
-fn toneq_l(q) = tone(lum(q, LA + ($left_lean)))
-fn lineq_r(q) = line(lum(q, LA + ($right_lean)))
-fn lineq_l(q) = line(lum(q, LA + ($left_lean)))
-fn tone(l) = shade(skin_x, 0.5 * (1 - smooth(0.2, 0.5, l)))
-fn line(l) = shade(skin_x, 0.65 + 0.6 * (1 - smooth(0.2, 0.5, l)))
-let LINE = shade(skin_x, 0.65)
-let LW = 1.3
-fn crs2(a, b) = x(a) * y(b) - y(a) * x(b)
-fn pad(A, B, ps, amt) = pad2(crs2(unit(B - A), ps) * 0.25 * amt)
-fn pad2(c) = [max(0, 0 - c), max(0, c)]
-fn nailp(A, B, ns, Xs, r) = nl1(A + (B - A) * 0.52 + ns * (0.8 * r), (B - A) * 0.46, Xs * (0.6 * r))
-fn nl1(C, hv, wv) = [O + C - hv - wv, O + C + hv * 0.5 - wv, O + C + hv * 1.25, O + C + hv * 0.5 + wv, O + C - hv + wv, O + C - hv * 1.1]
-let TL0 = 5.2
-let TL1 = 4.0
-let TL2 = 2.9
-fn webp(A, B, Kw, C0) = web2(A, B, Kw, C0, B * 0.25 + Kw * 0.25 + ((B + Kw) * 0.5 + ((A + C0) * 0.5 - (B + Kw) * 0.5) * 0.42) * 0.5)
-fn web2(A, B, Kw, C0, M) = [O + B, O + M, O + Kw, O + (if dist(Kw, A) < dist(B, A) then A else C0), O + (if dist(Kw, A) < dist(B, A) then C0 else A)]
-fn webf(A, B) = wbf2(A[0], B[0], mix(A[0], A[1], 0.45), mix(B[0], B[1], 0.45))
-fn wbf2(Ka, Kb, Da, Db) = [O + Ka, O + Kb, O + Db, O + (Da + Db) * 0.25 + (Ka + Kb) * 0.25, O + Da]
-# The web's far side: as the thumb comes across the palm (w, 0 to 1), skin between the thumb's second bone and
-# the first finger's first, which from the thumb's edge would else show the ground through a hand half closed.
-fn webt(J1, J2, J3, K, F1, w) = [O + J1, O + mix(J1, J2, w), O + mix(J1, mix(J2, J3, 0.8), w), O + mix(K, F1, 0.9 * w), O + K]
-fn kr(f, e) = fr(f) * (1 + 0.2 * abs(e))
-fn kn(K, C, R, H) = kn2(K, nrm(C, K) * R, nr1(nrm(C, K)) * H)
-fn kn2(K, a, b) = [O + K + a, O + K + (a + b) * 0.7071, O + K + b, O + K + (b - a) * 0.7071, O + K - a, O + K - (a + b) * 0.7071, O + K - b, O + K + (a - b) * 0.7071]
-fn crs(a, b, c) = [O + a, O + a * 0.25 + b * 0.5 + c * 0.25, O + c]
-
-# ---- our right hand.
-let SG_r = 1
-let wi_r = if '$right' == 'relaxed' then 0 else if '$right' == 'cupped' then 1 else if '$right' == 'open' then 2 else if '$right' == 'point' then 3 else if '$right' == 'grip' then 4 else if '$right' == 'fist' then 5 else if '$right' == 'thumb' then 6 else 0
-let wj_r = if '$right_to' == 'relaxed' then 0 else if '$right_to' == 'cupped' then 1 else if '$right_to' == 'open' then 2 else if '$right_to' == 'point' then 3 else if '$right_to' == 'grip' then 4 else if '$right_to' == 'fist' then 5 else if '$right_to' == 'thumb' then 6 else wi_r
-let S_r = WORDS[wi_r]
-let S2_r = WORDS[wj_r]
-fn h_r(k) = S_r[k] + ($right_blend) * (S2_r[k] - S_r[k])
-let K1_r = h_r(0)
-let P1_r = h_r(1)
-let KK_r = h_r(2)
-let PP_r = h_r(3)
-let ST_r = h_r(4)
-let SP_r = h_r(5) + ($right_spread)
-let AB_r = h_r(6) + ($right_thumb)
-let OP_r = h_r(7)
-let T1_r = h_r(8)
-let T2_r = h_r(9)
-let VIEW_r = [h_r(10) + ($right_turn), h_r(11) + ($right_tip)]
-let T_r = VIEW_r[0]
-let P_r = VIEW_r[1]
-let HOLD_r = h_r(12)
-let EX_r = [0 - cos(T_r), 0 - SG_r * sin(T_r) * sin(P_r)] * 4
-let EY_r = [0, cos(P_r)] * 4
-let EZ_r = [SG_r * sin(T_r), 0 - cos(T_r) * sin(P_r)] * 4
-let DXY_r = [SG_r * sin(T_r) * cos(P_r), sin(P_r)]
-let DZ_r = cos(T_r) * cos(P_r)
-fn pv_r(X, Y, Z) = EX_r * (0 - SG_r * X) + EY_r * Y + EZ_r * Z
-fn pd_r(X, Y, Z) = (0 - SG_r * X) * x(DXY_r) + Y * y(DXY_r) + Z * DZ_r
-fn fa1n_r(f) = clamp((if f == 0 then K1_r + 0.1 * (KK_r - K1_r) else if f == 1 then KK_r + 0.12 * (K1_r - KK_r) else KK_r + (f - 1) * ST_r) + ($right_curl) * 90, -15, 92)
-fn fa2n_r(f) = clamp((if f == 0 then P1_r + 0.1 * (PP_r - P1_r) else if f == 1 then PP_r + 0.12 * (P1_r - PP_r) else PP_r + (f - 1) * 1.2 * ST_r) + ($right_curl) * 105, 0, 110)
-fn fspn_r(f, a1) = (f - 1.4) * SP_r * (1 - 0.85 * clamp(a1 / 70, 0, 1))
-let CLO_r = clamp((fa1n_r(1) + fa1n_r(2)) / 170, 0, 1)
-fn fin_r(f) = fin1_r(f, fa1n_r(f), fa2n_r(f), kx(f))
-fn fin1_r(f, a1, a2, X0) = fin2_r(f, a1, a2, X0, fspn_r(f, a1), pv_r(X0 * (1 - 0.05 * CLO_r), ky(f), kz(f, CLO_r)))
-fn fin2_r(f, a1, a2, X0, s, Ks) = fin3_r(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, pv_r(sin(s), cos(s), 0), pv_r(-0.035 * X0, 0, -1), [pd_r(sin(s), cos(s), 0), pd_r(-0.035 * X0, 0, -1)], pv_r(cos(s), 0 - sin(s), 0), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
-fn fin3_r(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4_r(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dt(v1 * 0.5, dv), dt(v1 + v2 * 0.5, dv), dt(v1 + v2 + v3 * 0.5, dv)])
-fn fin4_r(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone_r(a1, Us, Ws, dv), ftone_r(a12, Us, Ws, dv), ftone_r(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce_r(a1), [pad(J0, J1, Ws * cos(a1) - Us * sin(a1), 0.5), pad(J1, J2, Ws * cos(a12) - Us * sin(a12), 0.4), pad(J2, J3, Ws * cos(a3) - Us * sin(a3), 0.9)]]
-fn ftone_r(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
-let F0_r = fin_r(0)
-let F1_r = fin_r(1)
-let F2_r = fin_r(2)
-let F3_r = fin_r(3)
-let RS_r = if pd_r(1, 0, 0) > 0 then 1 else 0
-fn rank_r(f) = if RS_r == 1 then f else 3 - f
-let HS_r = if HOLD_r < 0.5 then 0 else if DZ_r >= 0 then 1 else -1
-fn fz_r(f, b, q) = if HS_r == 0 then rank_r(f) * 4 + q * 0.1 else if b == 0 then HS_r * 20 + rank_r(f) else rank_r(f) * 4 + q * 0.1 - HS_r * 20
-fn nz_r(f) = rank_r(f) * 4 + LW - HS_r * 20
-let PZ_r = if DZ_r >= 0 then 50 else -50
-fn tra_r(b) = if b == 0 then 8.2 + 1.5 * clamp(OP_r / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 7.0 else 5.6
-let WEBC_r = clamp(OP_r / 90, 0, 1) * smooth(0.25, 0.7, CLO_r)
-let TUX_r = 0 - sin(AB_r) * cos(OP_r)
-let TUZ_r = 0 - sin(AB_r) * sin(OP_r)
-fn thm_r(Cs, Us, Ud, W0s, W0d, Ns, Nd, r) = thm2_r(Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [TL0, 0], polar(TL1, T1_r), polar(TL2, T1_r + T2_r))
-fn thm2_r(Cs, Us, Ws, dv, Xs, v1, v2, v3) = thm3_r(Us, Ws, dv, Xs, Cs, Cs + pj(Us, Ws, v1), Cs + pj(Us, Ws, v1 + v2), Cs + pj(Us, Ws, v1 + v2 + v3), [dt(v1 * 0.5, dv), dt(v1 + v2 * 0.5, dv), dt(v1 + v2 + v3 * 0.5, dv)])
-fn thm3_r(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone_r(0, Us, Ws, dv), ttone_r(T1_r, Us, Ws, dv), ttone_r(T1_r + T2_r, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1_r + T2_r) - Ws * cos(T1_r + T2_r), Xs, 1.35), x(dv) * sin(T1_r + T2_r) - y(dv) * cos(T1_r + T2_r), dv, webp(J0, J1, pv_r(-4.8, 8.8 - 2.2 * clamp(OP_r / 90, 0, 1) + 2.6 * WEBC_r, -0.4 - 2 * WEBC_r), pv_r(-2.7, 2.2, 0)), [pad(J0, J1, Ws, 0.9), pad(J1, J2, Ws * cos(T1_r) - Us * sin(T1_r), 0.3), pad(J2, J3, Ws * cos(T1_r + T2_r) - Us * sin(T1_r + T2_r), 0.7)]]
-fn ttone_r(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an))
-let TH_r = thm_r(pv_r(-4.2, 2.2, -1), pv_r(TUX_r, cos(AB_r), TUZ_r), pd_r(TUX_r, cos(AB_r), TUZ_r), pv_r(cos(AB_r) * cos(OP_r), sin(AB_r), cos(AB_r) * sin(OP_r)), pd_r(cos(AB_r) * cos(OP_r), sin(AB_r), cos(AB_r) * sin(OP_r)), pv_r(sin(OP_r), 0, 0 - cos(OP_r)), pd_r(sin(OP_r), 0, 0 - cos(OP_r)), 30 + 0.8 * OP_r)
-let TON_r = if pd_r(-4.2, 2.2, -1) + (TL0 + 0.5 * TL1 * cos(T1_r)) * x(TH_r[8]) + 0.5 * TL1 * sin(T1_r) * y(TH_r[8]) > pd_r(-3.3, 9 + 3 * CLO_r, -3.5 * CLO_r) then 1 else 0
-let TZ_r = if TON_r == 1 then 100 else if DZ_r < 0 then -25 else -100
-fn mce_r(a1) = if DZ_r < 0 then -1 else clamp(mix(-0.5, cos(a1 / 2) * y(DXY_r) - sin(a1 / 2) * DZ_r - 0.5, smooth(10, 50, a1)), -1, -0.25)
-fn pc_r(f) = pv_r(0.5 * kx(f) - 0.2, 2.2, 0)
-let PT_r = lit(EY_r, sin(P_r))
-let PTONE_r = PT_r * (if DZ_r < 0 then 1 - 0.9 * smooth(0.3, 0.8, CLO_r) else 1)
-let KLON_r = if abs(DZ_r) < 0.3 then 0 else 1
-let PEON_r = if OP_r > 40 then (if DZ_r > 0.2 then 1 else 0) else 0
-let CRON_r = if DZ_r > -0.25 then 0 else if CLO_r > 0.5 then 0 else 1
-
-# ---- our left hand: the same, word for word, with the other sign.
-let SG_l = -1
-let wi_l = if '$left' == 'relaxed' then 0 else if '$left' == 'cupped' then 1 else if '$left' == 'open' then 2 else if '$left' == 'point' then 3 else if '$left' == 'grip' then 4 else if '$left' == 'fist' then 5 else if '$left' == 'thumb' then 6 else 0
-let wj_l = if '$left_to' == 'relaxed' then 0 else if '$left_to' == 'cupped' then 1 else if '$left_to' == 'open' then 2 else if '$left_to' == 'point' then 3 else if '$left_to' == 'grip' then 4 else if '$left_to' == 'fist' then 5 else if '$left_to' == 'thumb' then 6 else wi_l
-let S_l = WORDS[wi_l]
-let S2_l = WORDS[wj_l]
-fn h_l(k) = S_l[k] + ($left_blend) * (S2_l[k] - S_l[k])
-let K1_l = h_l(0)
-let P1_l = h_l(1)
-let KK_l = h_l(2)
-let PP_l = h_l(3)
-let ST_l = h_l(4)
-let SP_l = h_l(5) + ($left_spread)
-let AB_l = h_l(6) + ($left_thumb)
-let OP_l = h_l(7)
-let T1_l = h_l(8)
-let T2_l = h_l(9)
-let VIEW_l = [h_l(10) + ($left_turn), h_l(11) + ($left_tip)]
-let T_l = VIEW_l[0]
-let P_l = VIEW_l[1]
-let HOLD_l = h_l(12)
-let EX_l = [0 - cos(T_l), 0 - SG_l * sin(T_l) * sin(P_l)] * 4
-let EY_l = [0, cos(P_l)] * 4
-let EZ_l = [SG_l * sin(T_l), 0 - cos(T_l) * sin(P_l)] * 4
-let DXY_l = [SG_l * sin(T_l) * cos(P_l), sin(P_l)]
-let DZ_l = cos(T_l) * cos(P_l)
-fn pv_l(X, Y, Z) = EX_l * (0 - SG_l * X) + EY_l * Y + EZ_l * Z
-fn pd_l(X, Y, Z) = (0 - SG_l * X) * x(DXY_l) + Y * y(DXY_l) + Z * DZ_l
-fn fa1n_l(f) = clamp((if f == 0 then K1_l + 0.1 * (KK_l - K1_l) else if f == 1 then KK_l + 0.12 * (K1_l - KK_l) else KK_l + (f - 1) * ST_l) + ($left_curl) * 90, -15, 92)
-fn fa2n_l(f) = clamp((if f == 0 then P1_l + 0.1 * (PP_l - P1_l) else if f == 1 then PP_l + 0.12 * (P1_l - PP_l) else PP_l + (f - 1) * 1.2 * ST_l) + ($left_curl) * 105, 0, 110)
-fn fspn_l(f, a1) = (f - 1.4) * SP_l * (1 - 0.85 * clamp(a1 / 70, 0, 1))
-let CLO_l = clamp((fa1n_l(1) + fa1n_l(2)) / 170, 0, 1)
-fn fin_l(f) = fin1_l(f, fa1n_l(f), fa2n_l(f), kx(f))
-fn fin1_l(f, a1, a2, X0) = fin2_l(f, a1, a2, X0, fspn_l(f, a1), pv_l(X0 * (1 - 0.05 * CLO_l), ky(f), kz(f, CLO_l)))
-fn fin2_l(f, a1, a2, X0, s, Ks) = fin3_l(f, a1, a1 + a2, a1 + 1.67 * a2, Ks, pv_l(sin(s), cos(s), 0), pv_l(-0.035 * X0, 0, -1), [pd_l(sin(s), cos(s), 0), pd_l(-0.035 * X0, 0, -1)], pv_l(cos(s), 0 - sin(s), 0), polar(bl(f, 0), a1), polar(bl(f, 1), a1 + a2), polar(bl(f, 2), a1 + 1.67 * a2))
-fn fin3_l(f, a1, a12, a3, Ks, Us, Ws, dv, Xs, v1, v2, v3) = fin4_l(f, a1, a12, a3, Us, Ws, dv, Xs, Ks, Ks + pj(Us, Ws, v1), Ks + pj(Us, Ws, v1 + v2), Ks + pj(Us, Ws, v1 + v2 + v3), [dt(v1 * 0.5, dv), dt(v1 + v2 * 0.5, dv), dt(v1 + v2 + v3 * 0.5, dv)])
-fn fin4_l(f, a1, a12, a3, Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ftone_l(a1, Us, Ws, dv), ftone_l(a12, Us, Ws, dv), ftone_l(a3, Us, Ws, dv)], nailp(J2, J3, Us * sin(a3) - Ws * cos(a3), Xs, fr(f) * 0.19), x(dv) * sin(a3) - y(dv) * cos(a3), a1, mce_l(a1), [pad(J0, J1, Ws * cos(a1) - Us * sin(a1), 0.5), pad(J1, J2, Ws * cos(a12) - Us * sin(a12), 0.4), pad(J2, J3, Ws * cos(a3) - Us * sin(a3), 0.9)]]
-fn ftone_l(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an)) * (1 - 0.85 * smooth(110, 180, an) * (1 - smooth(0.3, 0.7, x(dv) * sin(an) - y(dv) * cos(an))))
-let F0_l = fin_l(0)
-let F1_l = fin_l(1)
-let F2_l = fin_l(2)
-let F3_l = fin_l(3)
-let RS_l = if pd_l(1, 0, 0) > 0 then 1 else 0
-fn rank_l(f) = if RS_l == 1 then f else 3 - f
-let HS_l = if HOLD_l < 0.5 then 0 else if DZ_l >= 0 then 1 else -1
-fn fz_l(f, b, q) = if HS_l == 0 then rank_l(f) * 4 + q * 0.1 else if b == 0 then HS_l * 20 + rank_l(f) else rank_l(f) * 4 + q * 0.1 - HS_l * 20
-fn nz_l(f) = rank_l(f) * 4 + LW - HS_l * 20
-let PZ_l = if DZ_l >= 0 then 50 else -50
-fn tra_l(b) = if b == 0 then 8.2 + 1.5 * clamp(OP_l / 90, 0, 1) else if b == 1 then 7.4 else if b == 2 then 7.0 else 5.6
-let WEBC_l = clamp(OP_l / 90, 0, 1) * smooth(0.25, 0.7, CLO_l)
-let TUX_l = 0 - sin(AB_l) * cos(OP_l)
-let TUZ_l = 0 - sin(AB_l) * sin(OP_l)
-fn thm_l(Cs, Us, Ud, W0s, W0d, Ns, Nd, r) = thm2_l(Cs, Us, W0s * cos(r) + Ns * sin(r), [Ud, W0d * cos(r) + Nd * sin(r)], Ns * cos(r) - W0s * sin(r), [TL0, 0], polar(TL1, T1_l), polar(TL2, T1_l + T2_l))
-fn thm2_l(Cs, Us, Ws, dv, Xs, v1, v2, v3) = thm3_l(Us, Ws, dv, Xs, Cs, Cs + pj(Us, Ws, v1), Cs + pj(Us, Ws, v1 + v2), Cs + pj(Us, Ws, v1 + v2 + v3), [dt(v1 * 0.5, dv), dt(v1 + v2 * 0.5, dv), dt(v1 + v2 + v3 * 0.5, dv)])
-fn thm3_l(Us, Ws, dv, Xs, J0, J1, J2, J3, Q) = [J0, J1, J2, J3, Q, [ttone_l(0, Us, Ws, dv), ttone_l(T1_l, Us, Ws, dv), ttone_l(T1_l + T2_l, Us, Ws, dv)], nailp(J2, J3, Us * sin(T1_l + T2_l) - Ws * cos(T1_l + T2_l), Xs, 1.35), x(dv) * sin(T1_l + T2_l) - y(dv) * cos(T1_l + T2_l), dv, webp(J0, J1, pv_l(-4.8, 8.8 - 2.2 * clamp(OP_l / 90, 0, 1) + 2.6 * WEBC_l, -0.4 - 2 * WEBC_l), pv_l(-2.7, 2.2, 0)), [pad(J0, J1, Ws, 0.9), pad(J1, J2, Ws * cos(T1_l) - Us * sin(T1_l), 0.3), pad(J2, J3, Ws * cos(T1_l + T2_l) - Us * sin(T1_l + T2_l), 0.7)]]
-fn ttone_l(an, Us, Ws, dv) = lit(Us * cos(an) + Ws * sin(an), x(dv) * cos(an) + y(dv) * sin(an))
-let TH_l = thm_l(pv_l(-4.2, 2.2, -1), pv_l(TUX_l, cos(AB_l), TUZ_l), pd_l(TUX_l, cos(AB_l), TUZ_l), pv_l(cos(AB_l) * cos(OP_l), sin(AB_l), cos(AB_l) * sin(OP_l)), pd_l(cos(AB_l) * cos(OP_l), sin(AB_l), cos(AB_l) * sin(OP_l)), pv_l(sin(OP_l), 0, 0 - cos(OP_l)), pd_l(sin(OP_l), 0, 0 - cos(OP_l)), 30 + 0.8 * OP_l)
-let TON_l = if pd_l(-4.2, 2.2, -1) + (TL0 + 0.5 * TL1 * cos(T1_l)) * x(TH_l[8]) + 0.5 * TL1 * sin(T1_l) * y(TH_l[8]) > pd_l(-3.3, 9 + 3 * CLO_l, -3.5 * CLO_l) then 1 else 0
-let TZ_l = if TON_l == 1 then 100 else if DZ_l < 0 then -25 else -100
-fn mce_l(a1) = if DZ_l < 0 then -1 else clamp(mix(-0.5, cos(a1 / 2) * y(DXY_l) - sin(a1 / 2) * DZ_l - 0.5, smooth(10, 50, a1)), -1, -0.25)
-fn pc_l(f) = pv_l(0.5 * kx(f) - 0.2, 2.2, 0)
-let PT_l = lit(EY_l, sin(P_l))
-let PTONE_l = PT_l * (if DZ_l < 0 then 1 - 0.9 * smooth(0.3, 0.8, CLO_l) else 1)
-let KLON_l = if abs(DZ_l) < 0.3 then 0 else 1
-let PEON_l = if OP_l > 40 then (if DZ_l > 0.2 then 1 else 0) else 0
-let CRON_l = if DZ_l > -0.25 then 0 else if CLO_l > 0.5 then 0 else 1
-
 # ---- the face. m is a mood, st a part's state, am its amount; s is 1 for our right side and -1 for our left; sh
 # is a feature's shape word; c is a channel, one number a part's drawing is worked out from.
 fn eq(a, b) = if a == b then 1 else 0
@@ -1272,65 +1028,6 @@ opacity = "$flesh"
 like = "flesh"
 color = "= skin_x"
 
-[template.hand-bone]       # the flesh on one bone of a hand, in the hand's own picture (`hand-form-right`): its
-kind = "limb"              # ends, and what else moves, are its `frame`'s
-shadow = false
-from = [0, 0]
-to = [0, 10]
-width = [14, 13]
-color = "= skin_x"
-opacity = "$flesh"
-
-# WHAT A SMALL HAND SHEDS. A figure under 530 tall draws its hands as their flesh alone: every bone's line, the
-# discs round the joints, the knuckles' ridge, the palm's edge and creases, and the nails are left out, 38 shapes
-# of a hand's 68. The flesh is never shed, the webs among it, since the outline the lines clip to is built of it.
-
-[template.hand-under]      # a bone's line: the same limb under it, wider by the line and cut square at its joints,
-like = "hand-bone"         # so only its two sides show, and only over flesh that lies behind
-color = "= LINE"
-shed_below = 530
-
-[template.hand-patch]      # a patch through points, in a box of 240 with the wrist at its middle
-kind = "path"
-shadow = false
-box = [240, 240]
-at = "= WR0"
-size = [240, 240]
-color = "= skin_x"
-opacity = "$flesh"
-
-[template.hand-nail]
-like = "hand-patch"
-through = [[0, 0], [0, 4], [3, 8], [6, 4], [6, 0], [3, -1]]
-joins = ["corner", "smooth", "smooth", "smooth", "corner", "smooth"]
-color = "= mix(skin_x, '#ffffff', 0.6)"
-shed_below = 530
-
-[template.hand-round]
-like = "hand-patch"
-through = [[8, 0], [6, 6], [0, 8], [-6, 6], [-8, 0], [-6, -6], [0, -8], [6, -6]]
-joins = "smooth"
-
-[template.hand-crease]
-like = "hand-patch"
-fill = false
-through = [[0, 0], [5, 2], [10, 0]]
-joins = ["corner", "smooth", "corner"]
-closed = false
-stroke = "= LINE"
-stroke_width = 1.3
-cap = "round"
-shed_below = 530
-
-[template.hand-fine]       # a hand's bone, in the hand's own picture
-like = "bone"
-from = [0, 0]
-to = [0, 10]
-swell = [-0.8, -0.8]
-width = "= [3 / HK, 2.6 / HK]"
-hide = "= if $bones > 0 then 0 else 1"
-z = 300
-
 [template.bone]            # a bone: thin, with a knob at each end
 kind = "limb"
 shadow = false
@@ -1915,7 +1612,7 @@ joint = "= [shoulder_x, 5 + arm_x]"
 in = "arm-right"
 tilt = 34
 
-[group.hand-right]         # the wrist
+[group.wrist-right]        # the wrist
 joint = "= [shoulder_x, 5 + arm_x + fore_x]"
 in = "forearm-right"
 tilt = -15
@@ -1936,49 +1633,14 @@ joint = "= [shoulder_x, 5 + arm_x]"
 in = "arm-left"
 tilt = 12
 
-[group.hand-left]
+[group.wrist-left]
 joint = "= [shoulder_x, 5 + arm_x + fore_x]"
 in = "forearm-left"
 tilt = 4
 z = 0
 
-# A HAND'S OWN PICTURE. Everything a hand draws is in `hand-form-right` or `hand-form-left`, which stands at the
-# wrist inside the hand's part and scales the hand's picture, 100 long, to the figure. The left one is flipped
-# back out of the mirror `side-left`, so a left hand is drawn true, its handedness in its own formulas (SG_l).
-
-[group.hand-form-right]
-joint = "= [shoulder_x, 5 + arm_x + fore_x]"
-in = "hand-right"
-scale = "= [HK, HK]"
-
-[group.hand-form-left]
-joint = "= [shoulder_x, 5 + arm_x + fore_x]"
-in = "hand-left"
-scale = "= [0 - HK, HK]"
-
-# WHAT A HAND HOLDS stands in `held-side-right` or `held-side-left`, a part at the wrist that a pose may mirror.
-# The poses that once turned a hand over by mirroring it, and now turn it by its params, mirror this part alone,
-# so what a movie has put in a slot stays where the movie drew it.
-
-[group.held-side-right]
-joint = "= [shoulder_x, 5 + arm_x + fore_x]"
-in = "hand-right"
-
-[group.held-side-left]
-joint = "= [shoulder_x, 5 + arm_x + fore_x]"
-in = "hand-left"
-
-[slot.held-right]          # what our right hand grips, between its palm and its fingers. A slot's place takes no
-at = [24.5, 81.6]          # formula, so this is the place in the build as written: [shoulder, 5 + arm + fore] and
-size = [40, 40]            # 11.6 on down the hand; a use of other measures moves what it holds by the difference
-in = "held-side-right"
-
-[slot.held-left]
-at = [24.5, 81.6]
-size = [40, 40]
-in = "held-side-left"
-
-# ---- poses
+# ---- poses. A pose turns a wrist by its tilt and sets its hand's settings in the held use's `params`; `mirror`
+# turns what the hand holds over.
 
 [pose.square]              # every bone hanging true: for measuring, never for a scene
 hips = { tilt = 0 }
@@ -1994,10 +1656,10 @@ shin-right = { tilt = 0 }
 foot-right = { tilt = 0 }
 arm-left = { tilt = 0 }
 forearm-left = { tilt = 0 }
-hand-left = { tilt = 0 }
+wrist-left = { tilt = 0 }
 arm-right = { tilt = 0 }
 forearm-right = { tilt = 0 }
-hand-right = { tilt = 0 }
+wrist-right = { tilt = 0 }
 skirt = { d = "M 55 41 L 145 41 C 151 62 162 92 170 113 C 148 122 52 122 30 113 C 38 92 49 62 55 41 Z" }
 coat-skirt = { d = "M 53 40 L 147 40 C 152 62 158 96 160 124 C 138 130 62 130 40 124 C 42 96 48 62 53 40 Z" }
 
@@ -2009,9 +1671,8 @@ neck = { tilt = 0 }
 head = { tilt = 0 }
 arm-right = { tilt = -90 }
 forearm-right = { tilt = 0 }
-hand-right = { tilt = -8 }
-held-side-right = { scale = [-1, 1] }
-params = { right_turn = 180, right_lean = 98 }
+wrist-right = { tilt = -8 }
+hand-right = { params = { mirror = -1, turn = 180, lean = 98 } }
 
 [pose.point]               # our right arm thrown out level, the body leaning after it, the other thumb in its pocket
 hips = { tilt = 2 }
@@ -2027,23 +1688,21 @@ shin-left = { tilt = 0 }
 foot-left = { tilt = -2 }
 arm-right = { tilt = -84 }
 forearm-right = { tilt = -7 }
-hand-right = { tilt = 4 }
-held-side-right = { scale = [-1, 1] }
-params = { right_lean = 93 }
+wrist-right = { tilt = 4 }
+hand-right = { params = { mirror = -1, lean = 93 } }
 arm-left = { tilt = -15 }
 forearm-left = { tilt = 34 }
-hand-left = { tilt = -26 }
+wrist-left = { tilt = -26 }
 
 [pose.hold]                # our right forearm bent up and out, the hand round a staff; the weight on our left leg
 arm-right = { tilt = -26 }
 forearm-right = { tilt = -96 }
-hand-right = { tilt = 37 }
-held-side-right = { scale = [-1, 1] }
-params = { right_turn = 90, right_lean = 90 }
+wrist-right = { tilt = 37 }
+hand-right = { params = { mirror = -1, turn = 90, lean = 90 } }
 head = { tilt = 8 }
 arm-left = { tilt = -6 }
 forearm-left = { tilt = 9 }
-hand-left = { tilt = 12 }
+wrist-left = { tilt = 12 }
 
 [pose.greet]               # our right hand raised open, the head toward it; the other arm easy
 hips = { tilt = 5 }
@@ -2056,12 +1715,11 @@ shin-right = { tilt = 16 }
 foot-right = { tilt = -4 }
 arm-right = { tilt = -52 }
 forearm-right = { tilt = -112 }
-hand-right = { tilt = 14 }
-held-side-right = { scale = [-1, 1] }
-params = { right_turn = 180, right_lean = 157 }
+wrist-right = { tilt = 14 }
+hand-right = { params = { mirror = -1, turn = 180, lean = 157 } }
 arm-left = { tilt = -12 }
 forearm-left = { tilt = 16 }
-hand-left = { tilt = -14 }
+wrist-left = { tilt = -14 }
 
 [pose.present]             # both hands apart and open, the elbows easy at the sides: this, here
 hips = { tilt = 3 }
@@ -2071,13 +1729,12 @@ neck = { tilt = 1 }
 head = { tilt = 3 }
 arm-right = { tilt = -24 }
 forearm-right = { tilt = -72 }
-hand-right = { tilt = -8 }
-held-side-right = { scale = [-1, 1] }
-held-side-left = { scale = [-1, 1] }
-params = { right_turn = 180, left_turn = 180, right_lean = 106, left_lean = -92 }
+wrist-right = { tilt = -8 }
+hand-right = { params = { mirror = -1, turn = 180, lean = 106 } }
+hand-left = { params = { mirror = -1, turn = 180, lean = -92 } }
 arm-left = { tilt = -20 }
 forearm-left = { tilt = -66 }
-hand-left = { tilt = -8 }
+wrist-left = { tilt = -8 }
 
 [pose.think]               # our right hand up at the chin (give it `point`: the first finger along the cheek), the
 hips = { tilt = 4 }        # other arm across the body under its elbow
@@ -2087,17 +1744,17 @@ neck = { tilt = 3 }
 head = { tilt = 6 }
 arm-right = { tilt = 20 }
 forearm-right = { tilt = 152 }
-hand-right = { tilt = -12 }
-held-side-right = { scale = [-1, 1] }
-params = { right_turn = 180, right_lean = -158, left_lean = 94 }
+wrist-right = { tilt = -12 }
+hand-right = { params = { mirror = -1, turn = 180, lean = -158 } }
+hand-left = { params = { lean = 94 } }
 arm-left = { tilt = 4 }
 forearm-left = { tilt = 82 }
-hand-left = { tilt = 6 }
+wrist-left = { tilt = 6 }
 
 [pose.tuck]                # our left hand (the figure's right) tucked into the front of a coat at the foot of the chest,
 arm-left = { tilt = -12 }  # the elbow out; the rest of the body as it rests. The hand is hidden, not drawn inside
 forearm-left = { tilt = 104 }
-hand-left = { scale = [0.01, 0.01] }
+wrist-left = { scale = [0.01, 0.01] }
 
 # `stride` is a walk toward our right, seen three quarters: the trunk upright and open to us, the legs crossing
 # under it as a walker's do from the side. Our left leg is the near one and leads, nearly straight, its heel down
@@ -2122,12 +1779,11 @@ foot-right = { tilt = -14, scale = [1, 1] }
 foot-shade-right = { opacity = 0 }
 arm-right = { tilt = -20 }
 forearm-right = { tilt = -16 }
-hand-right = { tilt = 4 }
-held-side-right = { scale = [-1, 1] }
-params = { right_turn = 180, right_lean = 28 }
+wrist-right = { tilt = 4 }
+hand-right = { params = { mirror = -1, turn = 180, lean = 28 } }
 arm-left = { tilt = -17 }
 forearm-left = { tilt = 12 }
-hand-left = { tilt = 4 }
+wrist-left = { tilt = 4 }
 skirt = { d = "M 55 41 L 145 41 C 150 62 158 92 164 110 C 140 121 56 124 30 116 C 40 92 49 62 55 41 Z" }
 coat-skirt = { d = "M 53 40 L 147 40 C 152 62 160 96 166 120 C 142 130 58 132 32 124 C 40 96 47 62 53 40 Z" }
 
@@ -2163,12 +1819,12 @@ shin-left = { tilt = -80 }
 foot-left = { tilt = 0, scale = [-1, 1] }
 arm-left = { tilt = 7 }
 forearm-left = { tilt = 44 }
-hand-left = { tilt = 28 }
+wrist-left = { tilt = 28 }
 arm-right = { tilt = -22 }
 forearm-right = { tilt = -118 }
-hand-right = { tilt = 12 }
-held-side-right = { scale = [-1, 1] }
-params = { right_turn = 180, right_lean = 125, left_lean = 76 }
+wrist-right = { tilt = 12 }
+hand-right = { params = { mirror = -1, turn = 180, lean = 125 } }
+hand-left = { params = { lean = 76 } }
 skirt = { d = "M 55 41 L 145 41 C 165 44 190 52 204 61 C 209 72 210 90 207 101 C 170 104 120 100 84 95 C 66 90 52 80 50 70 C 50 60 52 50 55 41 Z" }
 coat-skirt = { d = "M 53 40 L 147 40 C 163 44 180 51 190 59 C 195 70 196 88 193 101 C 160 105 116 102 82 97 C 64 92 50 82 48 70 C 48 60 50 50 53 40 Z" }
 coat-line = { opacity = 0 }
@@ -3825,514 +3481,14 @@ like = "cuff"
 in = "side-left"
 like = "epaulet"
 
-# OUR LEFT HAND, in depth: see THE HANDS in the header and the bingo block.
-# ---- THE OUTLINE: every piece of flesh in one. The lines and the nails are clipped to it, so a line shows only
-# where a nearer piece lies over a farther one and never against the ground.
-[[shape]]
-in = "hand-form-left"
-kind = "path"
-id = "sil-left"
-shadow = false
-hide = true
-color = "#000000"
-op = "union"
-of = ["th0-left", "web-left", "wbt-left", "th1-left", "th2-left", "m0-left", "m1-left", "m2-left", "m3-left", "kn0-left", "kn1-left", "kn2-left", "kn3-left", "wr-left", "heel-left", "f00-left", "f01-left", "f02-left", "f10-left", "f11-left", "f12-left", "f20-left", "f21-left", "f22-left", "f30-left", "f31-left", "f32-left", "wb0-left", "wb1-left", "wb2-left"]
-
-# ---- the thumb: three bones, each over its line, the web with the first, and the nail.
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-frame = { from = "= TH_l[0]", to = "= TH_l[1]", swell = "= TH_l[10][0]", color = "= lineq_l(TH_l[5][0])", width = "= [2 * tra_l(0) + LW, 2 * tra_l(1) + LW]", z = "= TZ_l + TH_l[4][0] * 0.1 - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "th0-left"
-frame = { from = "= TH_l[0]", to = "= TH_l[1]", width = "= [2 * tra_l(0), 2 * tra_l(1)]", swell = "= TH_l[10][0]", color = "= toneq_l(TH_l[5][0])", z = "= TZ_l + TH_l[4][0] * 0.1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-patch"
-id = "web-left"
-through = [[0, 0], [5, 2], [10, 0], [10, 10], [0, 10]]
-joins = ["corner", "smooth", "corner", "corner", "corner"]
-frame = { through = "= TH_l[9]", color = "= toneq_l(if DZ_l < 0 then PTONE_l else TH_l[5][0])", z = "= if DZ_l < 0 then PZ_l + 0.5 else TZ_l + TH_l[4][0] * 0.1 + 0.0005" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-patch"
-id = "wbt-left"
-through = [[0, 0], [0, 5], [0, 10], [10, 10], [10, 0]]
-joins = ["corner", "corner", "corner", "corner", "corner"]
-frame = { through = "= webt(TH_l[1], TH_l[2], TH_l[3], F0_l[0], F0_l[1], smooth(0, 0.04, WEBC_l))", color = "= toneq_l(TH_l[5][0])", z = "= min(TZ_l + TH_l[4][1] * 0.1, fz_l(0, 0, F0_l[4][0])) - 0.003" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * tra_l(1) + LW, 2 * tra_l(2) + LW]"
-frame = { from = "= TH_l[1]", to = "= TH_l[2]", swell = "= TH_l[10][1]", color = "= lineq_l(TH_l[5][1])", z = "= TZ_l + TH_l[4][1] * 0.1 - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "th1-left"
-width = "= [2 * tra_l(1), 2 * tra_l(2)]"
-frame = { from = "= TH_l[1]", to = "= TH_l[2]", color = "= toneq_l(TH_l[5][1])", swell = "= TH_l[10][1]", z = "= TZ_l + TH_l[4][1] * 0.1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "from"
-width = "= [2 * tra_l(2) + LW, 2 * tra_l(3) + LW]"
-frame = { from = "= TH_l[2]", to = "= TH_l[3]", swell = "= TH_l[10][2]", color = "= lineq_l(TH_l[5][2])", z = "= TZ_l + TH_l[4][2] * 0.1 - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "th2-left"
-width = "= [2 * tra_l(2), 2 * tra_l(3)]"
-frame = { from = "= TH_l[2]", to = "= TH_l[3]", color = "= toneq_l(TH_l[5][2])", swell = "= TH_l[10][2]", z = "= TZ_l + TH_l[4][2] * 0.1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-nail"
-clip = "sil-left"
-frame = { through = "= TH_l[6]", opacity = "= if TH_l[7] < 0.22 then 0 else 1", z = "= TZ_l + 5" }
-
-# ---- the palm: the knuckles' ridge and the thumb side's edge as lines, the four bones and their bumps, the
-# wrist, the heel, and the creases.
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-left"
-shed_below = 530
-frame = { through = "= kn(F0_l[0], pc_l(0), kr(0, F0_l[9]) + LW * 0.5, kr(0, F0_l[9]) * abs(F0_l[9]) + LW * 0.5)", opacity = "= if F0_l[8] < 28 then 0 else KLON_l", z = "= PZ_l - 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-left"
-shed_below = 530
-frame = { through = "= kn(F1_l[0], pc_l(1), kr(1, F1_l[9]) + LW * 0.5, kr(1, F1_l[9]) * abs(F1_l[9]) + LW * 0.5)", opacity = "= if F1_l[8] < 28 then 0 else KLON_l", z = "= PZ_l - 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-left"
-shed_below = 530
-frame = { through = "= kn(F2_l[0], pc_l(2), kr(2, F2_l[9]) + LW * 0.5, kr(2, F2_l[9]) * abs(F2_l[9]) + LW * 0.5)", opacity = "= if F2_l[8] < 28 then 0 else KLON_l", z = "= PZ_l - 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-left"
-shed_below = 530
-frame = { through = "= kn(F3_l[0], pc_l(3), kr(3, F3_l[9]) + LW * 0.5, kr(3, F3_l[9]) * abs(F3_l[9]) + LW * 0.5)", opacity = "= if F3_l[8] < 28 then 0 else KLON_l", z = "= PZ_l - 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [16 + LW, 17.2 + LW]"
-frame = { from = "= pv_l(-2.7, 2.2, 0)", to = "= pv_l(-5 * (1 - 0.05 * CLO_l), 11.5, 0)", opacity = "= PEON_l", z = "= PZ_l - 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "m0-left"
-flat = "to"
-frame = { from = "= pc_l(0)", to = "= F0_l[0]", width = "= [16, 2 * kr(0, F0_l[9])]", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "m1-left"
-flat = "to"
-frame = { from = "= pc_l(1)", to = "= F1_l[0]", width = "= [16, 2 * kr(1, F1_l[9])]", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "m2-left"
-flat = "to"
-frame = { from = "= pc_l(2)", to = "= F2_l[0]", width = "= [16, 2 * kr(2, F2_l[9])]", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "m3-left"
-flat = "to"
-frame = { from = "= pc_l(3)", to = "= F3_l[0]", width = "= [16, 2 * kr(3, F3_l[9])]", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-id = "kn0-left"
-frame = { through = "= kn(F0_l[0], pc_l(0), kr(0, F0_l[9]), kr(0, F0_l[9]) * abs(F0_l[9]))", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-id = "kn1-left"
-frame = { through = "= kn(F1_l[0], pc_l(1), kr(1, F1_l[9]), kr(1, F1_l[9]) * abs(F1_l[9]))", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-id = "kn2-left"
-frame = { through = "= kn(F2_l[0], pc_l(2), kr(2, F2_l[9]), kr(2, F2_l[9]) * abs(F2_l[9]))", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-round"
-id = "kn3-left"
-frame = { through = "= kn(F3_l[0], pc_l(3), kr(3, F3_l[9]), kr(3, F3_l[9]) * abs(F3_l[9]))", color = "= toneq_l(PTONE_l)", z = "= PZ_l" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "wr-left"
-width = 15.6
-frame = { from = "= pv_l(-2.5, 0.4, 0)", to = "= pv_l(2.5, 0.4, 0)", color = "= toneq_l(PT_l)", z = "= PZ_l + 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "heel-left"
-width = 17.6
-frame = { from = "= pv_l(3, 2.4, -0.7)", to = "= pv_l(4.4, 8.2, -0.6 - 0.6 * CLO_l)", color = "= toneq_l(PT_l)", z = "= PZ_l + 1" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-crease"
-clip = "sil-left"
-frame = { through = "= crs(pv_l(4.9, 9.2, -2), pv_l(1.2, 8.3, -2), pv_l(-2.4, 10.4, -2))", opacity = "= CRON_l", z = "= PZ_l + 2" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-crease"
-clip = "sil-left"
-frame = { through = "= crs(pv_l(-4.9, 8.4, -2), pv_l(-0.8, 8.4, -2), pv_l(2.8, 6.2, -2))", opacity = "= CRON_l", z = "= PZ_l + 2" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-crease"
-clip = "sil-left"
-frame = { through = "= crs(pv_l(-4.6, 8.9, -2), pv_l(-0.6, 7.2, -2.3), pv_l(-1, 1.8, -2))", opacity = "= CRON_l", z = "= PZ_l + 2" }
-
-# ---- the first finger: three bones, each over its line, and its nail.
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(0) * rk(0) + LW, 2 * fr(0) * rk(1) + LW]"
-frame = { from = "= F0_l[0]", to = "= F0_l[1]", swell = "= F0_l[10][0]", color = "= lineq_l(F0_l[5][0])", z = "= fz_l(0, 0, F0_l[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f00-left"
-width = "= [2 * fr(0) * rk(0), 2 * fr(0) * rk(1)]"
-frame = { from = "= F0_l[0]", to = "= F0_l[1]", color = "= toneq_l(F0_l[5][0])", swell = "= F0_l[10][0]", z = "= fz_l(0, 0, F0_l[4][0])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(0) * rk(1) + LW, 2 * fr(0) * rk(2) + LW]"
-frame = { from = "= F0_l[1]", to = "= F0_l[2]", swell = "= F0_l[10][1]", color = "= lineq_l(F0_l[5][1])", z = "= fz_l(0, 1, F0_l[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f01-left"
-width = "= [2 * fr(0) * rk(1), 2 * fr(0) * rk(2)]"
-frame = { from = "= F0_l[1]", to = "= F0_l[2]", color = "= toneq_l(F0_l[5][1])", swell = "= F0_l[10][1]", z = "= fz_l(0, 1, F0_l[4][1])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "from"
-width = "= [2 * fr(0) * rk(2) + LW, 2 * fr(0) * rk(3) + LW]"
-frame = { from = "= F0_l[2]", to = "= F0_l[3]", swell = "= F0_l[10][2]", color = "= lineq_l(F0_l[5][2])", z = "= fz_l(0, 2, F0_l[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f02-left"
-width = "= [2 * fr(0) * rk(2), 2 * fr(0) * rk(3)]"
-frame = { from = "= F0_l[2]", to = "= F0_l[3]", color = "= toneq_l(F0_l[5][2])", swell = "= F0_l[10][2]", z = "= fz_l(0, 2, F0_l[4][2])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-nail"
-clip = "sil-left"
-frame = { through = "= F0_l[6]", opacity = "= if F0_l[7] < 0.22 then 0 else 1", z = "= nz_l(0)" }
-
-# ---- the second finger.
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(1) * rk(0) + LW, 2 * fr(1) * rk(1) + LW]"
-frame = { from = "= F1_l[0]", to = "= F1_l[1]", swell = "= F1_l[10][0]", color = "= lineq_l(F1_l[5][0])", z = "= fz_l(1, 0, F1_l[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f10-left"
-width = "= [2 * fr(1) * rk(0), 2 * fr(1) * rk(1)]"
-frame = { from = "= F1_l[0]", to = "= F1_l[1]", color = "= toneq_l(F1_l[5][0])", swell = "= F1_l[10][0]", z = "= fz_l(1, 0, F1_l[4][0])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(1) * rk(1) + LW, 2 * fr(1) * rk(2) + LW]"
-frame = { from = "= F1_l[1]", to = "= F1_l[2]", swell = "= F1_l[10][1]", color = "= lineq_l(F1_l[5][1])", z = "= fz_l(1, 1, F1_l[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f11-left"
-width = "= [2 * fr(1) * rk(1), 2 * fr(1) * rk(2)]"
-frame = { from = "= F1_l[1]", to = "= F1_l[2]", color = "= toneq_l(F1_l[5][1])", swell = "= F1_l[10][1]", z = "= fz_l(1, 1, F1_l[4][1])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "from"
-width = "= [2 * fr(1) * rk(2) + LW, 2 * fr(1) * rk(3) + LW]"
-frame = { from = "= F1_l[2]", to = "= F1_l[3]", swell = "= F1_l[10][2]", color = "= lineq_l(F1_l[5][2])", z = "= fz_l(1, 2, F1_l[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f12-left"
-width = "= [2 * fr(1) * rk(2), 2 * fr(1) * rk(3)]"
-frame = { from = "= F1_l[2]", to = "= F1_l[3]", color = "= toneq_l(F1_l[5][2])", swell = "= F1_l[10][2]", z = "= fz_l(1, 2, F1_l[4][2])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-nail"
-clip = "sil-left"
-frame = { through = "= F1_l[6]", opacity = "= if F1_l[7] < 0.22 then 0 else 1", z = "= nz_l(1)" }
-
-# ---- the third finger.
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(2) * rk(0) + LW, 2 * fr(2) * rk(1) + LW]"
-frame = { from = "= F2_l[0]", to = "= F2_l[1]", swell = "= F2_l[10][0]", color = "= lineq_l(F2_l[5][0])", z = "= fz_l(2, 0, F2_l[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f20-left"
-width = "= [2 * fr(2) * rk(0), 2 * fr(2) * rk(1)]"
-frame = { from = "= F2_l[0]", to = "= F2_l[1]", color = "= toneq_l(F2_l[5][0])", swell = "= F2_l[10][0]", z = "= fz_l(2, 0, F2_l[4][0])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(2) * rk(1) + LW, 2 * fr(2) * rk(2) + LW]"
-frame = { from = "= F2_l[1]", to = "= F2_l[2]", swell = "= F2_l[10][1]", color = "= lineq_l(F2_l[5][1])", z = "= fz_l(2, 1, F2_l[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f21-left"
-width = "= [2 * fr(2) * rk(1), 2 * fr(2) * rk(2)]"
-frame = { from = "= F2_l[1]", to = "= F2_l[2]", color = "= toneq_l(F2_l[5][1])", swell = "= F2_l[10][1]", z = "= fz_l(2, 1, F2_l[4][1])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "from"
-width = "= [2 * fr(2) * rk(2) + LW, 2 * fr(2) * rk(3) + LW]"
-frame = { from = "= F2_l[2]", to = "= F2_l[3]", swell = "= F2_l[10][2]", color = "= lineq_l(F2_l[5][2])", z = "= fz_l(2, 2, F2_l[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f22-left"
-width = "= [2 * fr(2) * rk(2), 2 * fr(2) * rk(3)]"
-frame = { from = "= F2_l[2]", to = "= F2_l[3]", color = "= toneq_l(F2_l[5][2])", swell = "= F2_l[10][2]", z = "= fz_l(2, 2, F2_l[4][2])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-nail"
-clip = "sil-left"
-frame = { through = "= F2_l[6]", opacity = "= if F2_l[7] < 0.22 then 0 else 1", z = "= nz_l(2)" }
-
-# ---- the little finger.
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(3) * rk(0) + LW, 2 * fr(3) * rk(1) + LW]"
-frame = { from = "= F3_l[0]", to = "= F3_l[1]", swell = "= F3_l[10][0]", color = "= lineq_l(F3_l[5][0])", z = "= fz_l(3, 0, F3_l[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f30-left"
-width = "= [2 * fr(3) * rk(0), 2 * fr(3) * rk(1)]"
-frame = { from = "= F3_l[0]", to = "= F3_l[1]", color = "= toneq_l(F3_l[5][0])", swell = "= F3_l[10][0]", z = "= fz_l(3, 0, F3_l[4][0])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "both"
-width = "= [2 * fr(3) * rk(1) + LW, 2 * fr(3) * rk(2) + LW]"
-frame = { from = "= F3_l[1]", to = "= F3_l[2]", swell = "= F3_l[10][1]", color = "= lineq_l(F3_l[5][1])", z = "= fz_l(3, 1, F3_l[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f31-left"
-width = "= [2 * fr(3) * rk(1), 2 * fr(3) * rk(2)]"
-frame = { from = "= F3_l[1]", to = "= F3_l[2]", color = "= toneq_l(F3_l[5][1])", swell = "= F3_l[10][1]", z = "= fz_l(3, 1, F3_l[4][1])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-flat = "from"
-width = "= [2 * fr(3) * rk(2) + LW, 2 * fr(3) * rk(3) + LW]"
-frame = { from = "= F3_l[2]", to = "= F3_l[3]", swell = "= F3_l[10][2]", color = "= lineq_l(F3_l[5][2])", z = "= fz_l(3, 2, F3_l[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-bone"
-id = "f32-left"
-width = "= [2 * fr(3) * rk(2), 2 * fr(3) * rk(3)]"
-frame = { from = "= F3_l[2]", to = "= F3_l[3]", color = "= toneq_l(F3_l[5][2])", swell = "= F3_l[10][2]", z = "= fz_l(3, 2, F3_l[4][2])" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-nail"
-clip = "sil-left"
-frame = { through = "= F3_l[6]", opacity = "= if F3_l[7] < 0.22 then 0 else 1", z = "= nz_l(3)" }
-
-# ---- the lines round the joints: a disc at each, under both its bones.
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * tra_l(1) + LW, 2 * tra_l(1) + LW]"
-frame = { from = "= TH_l[1]", to = "= TH_l[1] + [0, 0.01]", color = "= lineq_l(TH_l[5][1])", z = "= TZ_l + min(TH_l[4][0], TH_l[4][1]) * 0.1 - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * tra_l(2) + LW, 2 * tra_l(2) + LW]"
-frame = { from = "= TH_l[2]", to = "= TH_l[2] + [0, 0.01]", color = "= lineq_l(TH_l[5][2])", z = "= TZ_l + min(TH_l[4][1], TH_l[4][2]) * 0.1 - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(0) * rk(1) + LW, 2 * fr(0) * rk(1) + LW]"
-frame = { from = "= F0_l[1]", to = "= F0_l[1] + [0, 0.01]", color = "= lineq_l(F0_l[5][1])", z = "= min(fz_l(0, 0, F0_l[4][0]), fz_l(0, 1, F0_l[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(0) * rk(2) + LW, 2 * fr(0) * rk(2) + LW]"
-frame = { from = "= F0_l[2]", to = "= F0_l[2] + [0, 0.01]", color = "= lineq_l(F0_l[5][2])", z = "= min(fz_l(0, 1, F0_l[4][1]), fz_l(0, 2, F0_l[4][2])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(1) * rk(1) + LW, 2 * fr(1) * rk(1) + LW]"
-frame = { from = "= F1_l[1]", to = "= F1_l[1] + [0, 0.01]", color = "= lineq_l(F1_l[5][1])", z = "= min(fz_l(1, 0, F1_l[4][0]), fz_l(1, 1, F1_l[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(1) * rk(2) + LW, 2 * fr(1) * rk(2) + LW]"
-frame = { from = "= F1_l[2]", to = "= F1_l[2] + [0, 0.01]", color = "= lineq_l(F1_l[5][2])", z = "= min(fz_l(1, 1, F1_l[4][1]), fz_l(1, 2, F1_l[4][2])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(2) * rk(1) + LW, 2 * fr(2) * rk(1) + LW]"
-frame = { from = "= F2_l[1]", to = "= F2_l[1] + [0, 0.01]", color = "= lineq_l(F2_l[5][1])", z = "= min(fz_l(2, 0, F2_l[4][0]), fz_l(2, 1, F2_l[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(2) * rk(2) + LW, 2 * fr(2) * rk(2) + LW]"
-frame = { from = "= F2_l[2]", to = "= F2_l[2] + [0, 0.01]", color = "= lineq_l(F2_l[5][2])", z = "= min(fz_l(2, 1, F2_l[4][1]), fz_l(2, 2, F2_l[4][2])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(3) * rk(1) + LW, 2 * fr(3) * rk(1) + LW]"
-frame = { from = "= F3_l[1]", to = "= F3_l[1] + [0, 0.01]", color = "= lineq_l(F3_l[5][1])", z = "= min(fz_l(3, 0, F3_l[4][0]), fz_l(3, 1, F3_l[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-under"
-clip = "sil-left"
-width = "= [2 * fr(3) * rk(2) + LW, 2 * fr(3) * rk(2) + LW]"
-frame = { from = "= F3_l[2]", to = "= F3_l[2] + [0, 0.01]", color = "= lineq_l(F3_l[5][2])", z = "= min(fz_l(3, 1, F3_l[4][1]), fz_l(3, 2, F3_l[4][2])) - 0.002" }
-
-# ---- the webs between the fingers, each just under the farther of its two first bones.
-[[shape]]
-in = "hand-form-left"
-like = "hand-patch"
-id = "wb0-left"
-through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
-joins = ["corner", "corner", "corner", "smooth", "corner"]
-frame = { through = "= webf(F0_l, F1_l)", color = "= toneq_l(F0_l[5][0])", z = "= min(fz_l(0, 0, F0_l[4][0]), fz_l(1, 0, F1_l[4][0])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-patch"
-id = "wb1-left"
-through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
-joins = ["corner", "corner", "corner", "smooth", "corner"]
-frame = { through = "= webf(F1_l, F2_l)", color = "= toneq_l(F1_l[5][0])", z = "= min(fz_l(1, 0, F1_l[4][0]), fz_l(2, 0, F2_l[4][0])) - 0.002" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-patch"
-id = "wb2-left"
-through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
-joins = ["corner", "corner", "corner", "smooth", "corner"]
-frame = { through = "= webf(F2_l, F3_l)", color = "= toneq_l(F2_l[5][0])", z = "= min(fz_l(2, 0, F2_l[4][0]), fz_l(3, 0, F3_l[4][0])) - 0.002" }
+# OUR LEFT HAND: the hand of `hand.toml`, held in the wrist, its sign -1 (see THE HANDS in the header).
+[[shape]]
+cast-member = "hand"
+id = "hand-left"
+in = "wrist-left"
+at = [0, 0]
+size = 240
+with = { sign = -1, word = "$left", to = "$left_to", blend = "$left_blend", curl = "$left_curl", spread = "$left_spread", thumb = "$left_thumb", turn = "$left_turn", tip = "$left_tip", lean = "$left_lean", hand = "= hand_x", shoulder = "= shoulder_x", arm = "= arm_x", fore = "= fore_x", skin = "= skin_x", flesh = "$flesh", bones = "$bones", bone = "$bone" }
 
 # ---- our right arm
 
@@ -4393,514 +3549,14 @@ like = "cuff"
 in = "chest"
 like = "epaulet"
 
-# OUR RIGHT HAND, in depth.
-# ---- THE OUTLINE: every piece of flesh in one. The lines and the nails are clipped to it, so a line shows only
-# where a nearer piece lies over a farther one and never against the ground.
-[[shape]]
-in = "hand-form-right"
-kind = "path"
-id = "sil-right"
-shadow = false
-hide = true
-color = "#000000"
-op = "union"
-of = ["th0-right", "web-right", "wbt-right", "th1-right", "th2-right", "m0-right", "m1-right", "m2-right", "m3-right", "kn0-right", "kn1-right", "kn2-right", "kn3-right", "wr-right", "heel-right", "f00-right", "f01-right", "f02-right", "f10-right", "f11-right", "f12-right", "f20-right", "f21-right", "f22-right", "f30-right", "f31-right", "f32-right", "wb0-right", "wb1-right", "wb2-right"]
-
-# ---- the thumb: three bones, each over its line, the web with the first, and the nail.
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-frame = { from = "= TH_r[0]", to = "= TH_r[1]", swell = "= TH_r[10][0]", color = "= lineq_r(TH_r[5][0])", width = "= [2 * tra_r(0) + LW, 2 * tra_r(1) + LW]", z = "= TZ_r + TH_r[4][0] * 0.1 - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "th0-right"
-frame = { from = "= TH_r[0]", to = "= TH_r[1]", width = "= [2 * tra_r(0), 2 * tra_r(1)]", swell = "= TH_r[10][0]", color = "= toneq_r(TH_r[5][0])", z = "= TZ_r + TH_r[4][0] * 0.1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-patch"
-id = "web-right"
-through = [[0, 0], [5, 2], [10, 0], [10, 10], [0, 10]]
-joins = ["corner", "smooth", "corner", "corner", "corner"]
-frame = { through = "= TH_r[9]", color = "= toneq_r(if DZ_r < 0 then PTONE_r else TH_r[5][0])", z = "= if DZ_r < 0 then PZ_r + 0.5 else TZ_r + TH_r[4][0] * 0.1 + 0.0005" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-patch"
-id = "wbt-right"
-through = [[0, 0], [0, 5], [0, 10], [10, 10], [10, 0]]
-joins = ["corner", "corner", "corner", "corner", "corner"]
-frame = { through = "= webt(TH_r[1], TH_r[2], TH_r[3], F0_r[0], F0_r[1], smooth(0, 0.04, WEBC_r))", color = "= toneq_r(TH_r[5][0])", z = "= min(TZ_r + TH_r[4][1] * 0.1, fz_r(0, 0, F0_r[4][0])) - 0.003" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * tra_r(1) + LW, 2 * tra_r(2) + LW]"
-frame = { from = "= TH_r[1]", to = "= TH_r[2]", swell = "= TH_r[10][1]", color = "= lineq_r(TH_r[5][1])", z = "= TZ_r + TH_r[4][1] * 0.1 - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "th1-right"
-width = "= [2 * tra_r(1), 2 * tra_r(2)]"
-frame = { from = "= TH_r[1]", to = "= TH_r[2]", color = "= toneq_r(TH_r[5][1])", swell = "= TH_r[10][1]", z = "= TZ_r + TH_r[4][1] * 0.1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "from"
-width = "= [2 * tra_r(2) + LW, 2 * tra_r(3) + LW]"
-frame = { from = "= TH_r[2]", to = "= TH_r[3]", swell = "= TH_r[10][2]", color = "= lineq_r(TH_r[5][2])", z = "= TZ_r + TH_r[4][2] * 0.1 - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "th2-right"
-width = "= [2 * tra_r(2), 2 * tra_r(3)]"
-frame = { from = "= TH_r[2]", to = "= TH_r[3]", color = "= toneq_r(TH_r[5][2])", swell = "= TH_r[10][2]", z = "= TZ_r + TH_r[4][2] * 0.1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-nail"
-clip = "sil-right"
-frame = { through = "= TH_r[6]", opacity = "= if TH_r[7] < 0.22 then 0 else 1", z = "= TZ_r + 5" }
-
-# ---- the palm: the knuckles' ridge and the thumb side's edge as lines, the four bones and their bumps, the
-# wrist, the heel, and the creases.
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-right"
-shed_below = 530
-frame = { through = "= kn(F0_r[0], pc_r(0), kr(0, F0_r[9]) + LW * 0.5, kr(0, F0_r[9]) * abs(F0_r[9]) + LW * 0.5)", opacity = "= if F0_r[8] < 28 then 0 else KLON_r", z = "= PZ_r - 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-right"
-shed_below = 530
-frame = { through = "= kn(F1_r[0], pc_r(1), kr(1, F1_r[9]) + LW * 0.5, kr(1, F1_r[9]) * abs(F1_r[9]) + LW * 0.5)", opacity = "= if F1_r[8] < 28 then 0 else KLON_r", z = "= PZ_r - 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-right"
-shed_below = 530
-frame = { through = "= kn(F2_r[0], pc_r(2), kr(2, F2_r[9]) + LW * 0.5, kr(2, F2_r[9]) * abs(F2_r[9]) + LW * 0.5)", opacity = "= if F2_r[8] < 28 then 0 else KLON_r", z = "= PZ_r - 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-color = "= LINE"
-clip = "sil-right"
-shed_below = 530
-frame = { through = "= kn(F3_r[0], pc_r(3), kr(3, F3_r[9]) + LW * 0.5, kr(3, F3_r[9]) * abs(F3_r[9]) + LW * 0.5)", opacity = "= if F3_r[8] < 28 then 0 else KLON_r", z = "= PZ_r - 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [16 + LW, 17.2 + LW]"
-frame = { from = "= pv_r(-2.7, 2.2, 0)", to = "= pv_r(-5 * (1 - 0.05 * CLO_r), 11.5, 0)", opacity = "= PEON_r", z = "= PZ_r - 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "m0-right"
-flat = "to"
-frame = { from = "= pc_r(0)", to = "= F0_r[0]", width = "= [16, 2 * kr(0, F0_r[9])]", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "m1-right"
-flat = "to"
-frame = { from = "= pc_r(1)", to = "= F1_r[0]", width = "= [16, 2 * kr(1, F1_r[9])]", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "m2-right"
-flat = "to"
-frame = { from = "= pc_r(2)", to = "= F2_r[0]", width = "= [16, 2 * kr(2, F2_r[9])]", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "m3-right"
-flat = "to"
-frame = { from = "= pc_r(3)", to = "= F3_r[0]", width = "= [16, 2 * kr(3, F3_r[9])]", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-id = "kn0-right"
-frame = { through = "= kn(F0_r[0], pc_r(0), kr(0, F0_r[9]), kr(0, F0_r[9]) * abs(F0_r[9]))", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-id = "kn1-right"
-frame = { through = "= kn(F1_r[0], pc_r(1), kr(1, F1_r[9]), kr(1, F1_r[9]) * abs(F1_r[9]))", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-id = "kn2-right"
-frame = { through = "= kn(F2_r[0], pc_r(2), kr(2, F2_r[9]), kr(2, F2_r[9]) * abs(F2_r[9]))", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-round"
-id = "kn3-right"
-frame = { through = "= kn(F3_r[0], pc_r(3), kr(3, F3_r[9]), kr(3, F3_r[9]) * abs(F3_r[9]))", color = "= toneq_r(PTONE_r)", z = "= PZ_r" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "wr-right"
-width = 15.6
-frame = { from = "= pv_r(-2.5, 0.4, 0)", to = "= pv_r(2.5, 0.4, 0)", color = "= toneq_r(PT_r)", z = "= PZ_r + 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "heel-right"
-width = 17.6
-frame = { from = "= pv_r(3, 2.4, -0.7)", to = "= pv_r(4.4, 8.2, -0.6 - 0.6 * CLO_r)", color = "= toneq_r(PT_r)", z = "= PZ_r + 1" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-crease"
-clip = "sil-right"
-frame = { through = "= crs(pv_r(4.9, 9.2, -2), pv_r(1.2, 8.3, -2), pv_r(-2.4, 10.4, -2))", opacity = "= CRON_r", z = "= PZ_r + 2" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-crease"
-clip = "sil-right"
-frame = { through = "= crs(pv_r(-4.9, 8.4, -2), pv_r(-0.8, 8.4, -2), pv_r(2.8, 6.2, -2))", opacity = "= CRON_r", z = "= PZ_r + 2" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-crease"
-clip = "sil-right"
-frame = { through = "= crs(pv_r(-4.6, 8.9, -2), pv_r(-0.6, 7.2, -2.3), pv_r(-1, 1.8, -2))", opacity = "= CRON_r", z = "= PZ_r + 2" }
-
-# ---- the first finger: three bones, each over its line, and its nail.
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(0) * rk(0) + LW, 2 * fr(0) * rk(1) + LW]"
-frame = { from = "= F0_r[0]", to = "= F0_r[1]", swell = "= F0_r[10][0]", color = "= lineq_r(F0_r[5][0])", z = "= fz_r(0, 0, F0_r[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f00-right"
-width = "= [2 * fr(0) * rk(0), 2 * fr(0) * rk(1)]"
-frame = { from = "= F0_r[0]", to = "= F0_r[1]", color = "= toneq_r(F0_r[5][0])", swell = "= F0_r[10][0]", z = "= fz_r(0, 0, F0_r[4][0])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(0) * rk(1) + LW, 2 * fr(0) * rk(2) + LW]"
-frame = { from = "= F0_r[1]", to = "= F0_r[2]", swell = "= F0_r[10][1]", color = "= lineq_r(F0_r[5][1])", z = "= fz_r(0, 1, F0_r[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f01-right"
-width = "= [2 * fr(0) * rk(1), 2 * fr(0) * rk(2)]"
-frame = { from = "= F0_r[1]", to = "= F0_r[2]", color = "= toneq_r(F0_r[5][1])", swell = "= F0_r[10][1]", z = "= fz_r(0, 1, F0_r[4][1])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "from"
-width = "= [2 * fr(0) * rk(2) + LW, 2 * fr(0) * rk(3) + LW]"
-frame = { from = "= F0_r[2]", to = "= F0_r[3]", swell = "= F0_r[10][2]", color = "= lineq_r(F0_r[5][2])", z = "= fz_r(0, 2, F0_r[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f02-right"
-width = "= [2 * fr(0) * rk(2), 2 * fr(0) * rk(3)]"
-frame = { from = "= F0_r[2]", to = "= F0_r[3]", color = "= toneq_r(F0_r[5][2])", swell = "= F0_r[10][2]", z = "= fz_r(0, 2, F0_r[4][2])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-nail"
-clip = "sil-right"
-frame = { through = "= F0_r[6]", opacity = "= if F0_r[7] < 0.22 then 0 else 1", z = "= nz_r(0)" }
-
-# ---- the second finger.
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(1) * rk(0) + LW, 2 * fr(1) * rk(1) + LW]"
-frame = { from = "= F1_r[0]", to = "= F1_r[1]", swell = "= F1_r[10][0]", color = "= lineq_r(F1_r[5][0])", z = "= fz_r(1, 0, F1_r[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f10-right"
-width = "= [2 * fr(1) * rk(0), 2 * fr(1) * rk(1)]"
-frame = { from = "= F1_r[0]", to = "= F1_r[1]", color = "= toneq_r(F1_r[5][0])", swell = "= F1_r[10][0]", z = "= fz_r(1, 0, F1_r[4][0])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(1) * rk(1) + LW, 2 * fr(1) * rk(2) + LW]"
-frame = { from = "= F1_r[1]", to = "= F1_r[2]", swell = "= F1_r[10][1]", color = "= lineq_r(F1_r[5][1])", z = "= fz_r(1, 1, F1_r[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f11-right"
-width = "= [2 * fr(1) * rk(1), 2 * fr(1) * rk(2)]"
-frame = { from = "= F1_r[1]", to = "= F1_r[2]", color = "= toneq_r(F1_r[5][1])", swell = "= F1_r[10][1]", z = "= fz_r(1, 1, F1_r[4][1])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "from"
-width = "= [2 * fr(1) * rk(2) + LW, 2 * fr(1) * rk(3) + LW]"
-frame = { from = "= F1_r[2]", to = "= F1_r[3]", swell = "= F1_r[10][2]", color = "= lineq_r(F1_r[5][2])", z = "= fz_r(1, 2, F1_r[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f12-right"
-width = "= [2 * fr(1) * rk(2), 2 * fr(1) * rk(3)]"
-frame = { from = "= F1_r[2]", to = "= F1_r[3]", color = "= toneq_r(F1_r[5][2])", swell = "= F1_r[10][2]", z = "= fz_r(1, 2, F1_r[4][2])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-nail"
-clip = "sil-right"
-frame = { through = "= F1_r[6]", opacity = "= if F1_r[7] < 0.22 then 0 else 1", z = "= nz_r(1)" }
-
-# ---- the third finger.
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(2) * rk(0) + LW, 2 * fr(2) * rk(1) + LW]"
-frame = { from = "= F2_r[0]", to = "= F2_r[1]", swell = "= F2_r[10][0]", color = "= lineq_r(F2_r[5][0])", z = "= fz_r(2, 0, F2_r[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f20-right"
-width = "= [2 * fr(2) * rk(0), 2 * fr(2) * rk(1)]"
-frame = { from = "= F2_r[0]", to = "= F2_r[1]", color = "= toneq_r(F2_r[5][0])", swell = "= F2_r[10][0]", z = "= fz_r(2, 0, F2_r[4][0])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(2) * rk(1) + LW, 2 * fr(2) * rk(2) + LW]"
-frame = { from = "= F2_r[1]", to = "= F2_r[2]", swell = "= F2_r[10][1]", color = "= lineq_r(F2_r[5][1])", z = "= fz_r(2, 1, F2_r[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f21-right"
-width = "= [2 * fr(2) * rk(1), 2 * fr(2) * rk(2)]"
-frame = { from = "= F2_r[1]", to = "= F2_r[2]", color = "= toneq_r(F2_r[5][1])", swell = "= F2_r[10][1]", z = "= fz_r(2, 1, F2_r[4][1])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "from"
-width = "= [2 * fr(2) * rk(2) + LW, 2 * fr(2) * rk(3) + LW]"
-frame = { from = "= F2_r[2]", to = "= F2_r[3]", swell = "= F2_r[10][2]", color = "= lineq_r(F2_r[5][2])", z = "= fz_r(2, 2, F2_r[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f22-right"
-width = "= [2 * fr(2) * rk(2), 2 * fr(2) * rk(3)]"
-frame = { from = "= F2_r[2]", to = "= F2_r[3]", color = "= toneq_r(F2_r[5][2])", swell = "= F2_r[10][2]", z = "= fz_r(2, 2, F2_r[4][2])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-nail"
-clip = "sil-right"
-frame = { through = "= F2_r[6]", opacity = "= if F2_r[7] < 0.22 then 0 else 1", z = "= nz_r(2)" }
-
-# ---- the little finger.
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(3) * rk(0) + LW, 2 * fr(3) * rk(1) + LW]"
-frame = { from = "= F3_r[0]", to = "= F3_r[1]", swell = "= F3_r[10][0]", color = "= lineq_r(F3_r[5][0])", z = "= fz_r(3, 0, F3_r[4][0]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f30-right"
-width = "= [2 * fr(3) * rk(0), 2 * fr(3) * rk(1)]"
-frame = { from = "= F3_r[0]", to = "= F3_r[1]", color = "= toneq_r(F3_r[5][0])", swell = "= F3_r[10][0]", z = "= fz_r(3, 0, F3_r[4][0])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "both"
-width = "= [2 * fr(3) * rk(1) + LW, 2 * fr(3) * rk(2) + LW]"
-frame = { from = "= F3_r[1]", to = "= F3_r[2]", swell = "= F3_r[10][1]", color = "= lineq_r(F3_r[5][1])", z = "= fz_r(3, 1, F3_r[4][1]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f31-right"
-width = "= [2 * fr(3) * rk(1), 2 * fr(3) * rk(2)]"
-frame = { from = "= F3_r[1]", to = "= F3_r[2]", color = "= toneq_r(F3_r[5][1])", swell = "= F3_r[10][1]", z = "= fz_r(3, 1, F3_r[4][1])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-flat = "from"
-width = "= [2 * fr(3) * rk(2) + LW, 2 * fr(3) * rk(3) + LW]"
-frame = { from = "= F3_r[2]", to = "= F3_r[3]", swell = "= F3_r[10][2]", color = "= lineq_r(F3_r[5][2])", z = "= fz_r(3, 2, F3_r[4][2]) - 0.001" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-bone"
-id = "f32-right"
-width = "= [2 * fr(3) * rk(2), 2 * fr(3) * rk(3)]"
-frame = { from = "= F3_r[2]", to = "= F3_r[3]", color = "= toneq_r(F3_r[5][2])", swell = "= F3_r[10][2]", z = "= fz_r(3, 2, F3_r[4][2])" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-nail"
-clip = "sil-right"
-frame = { through = "= F3_r[6]", opacity = "= if F3_r[7] < 0.22 then 0 else 1", z = "= nz_r(3)" }
-
-# ---- the lines round the joints: a disc at each, under both its bones.
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * tra_r(1) + LW, 2 * tra_r(1) + LW]"
-frame = { from = "= TH_r[1]", to = "= TH_r[1] + [0, 0.01]", color = "= lineq_r(TH_r[5][1])", z = "= TZ_r + min(TH_r[4][0], TH_r[4][1]) * 0.1 - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * tra_r(2) + LW, 2 * tra_r(2) + LW]"
-frame = { from = "= TH_r[2]", to = "= TH_r[2] + [0, 0.01]", color = "= lineq_r(TH_r[5][2])", z = "= TZ_r + min(TH_r[4][1], TH_r[4][2]) * 0.1 - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(0) * rk(1) + LW, 2 * fr(0) * rk(1) + LW]"
-frame = { from = "= F0_r[1]", to = "= F0_r[1] + [0, 0.01]", color = "= lineq_r(F0_r[5][1])", z = "= min(fz_r(0, 0, F0_r[4][0]), fz_r(0, 1, F0_r[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(0) * rk(2) + LW, 2 * fr(0) * rk(2) + LW]"
-frame = { from = "= F0_r[2]", to = "= F0_r[2] + [0, 0.01]", color = "= lineq_r(F0_r[5][2])", z = "= min(fz_r(0, 1, F0_r[4][1]), fz_r(0, 2, F0_r[4][2])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(1) * rk(1) + LW, 2 * fr(1) * rk(1) + LW]"
-frame = { from = "= F1_r[1]", to = "= F1_r[1] + [0, 0.01]", color = "= lineq_r(F1_r[5][1])", z = "= min(fz_r(1, 0, F1_r[4][0]), fz_r(1, 1, F1_r[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(1) * rk(2) + LW, 2 * fr(1) * rk(2) + LW]"
-frame = { from = "= F1_r[2]", to = "= F1_r[2] + [0, 0.01]", color = "= lineq_r(F1_r[5][2])", z = "= min(fz_r(1, 1, F1_r[4][1]), fz_r(1, 2, F1_r[4][2])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(2) * rk(1) + LW, 2 * fr(2) * rk(1) + LW]"
-frame = { from = "= F2_r[1]", to = "= F2_r[1] + [0, 0.01]", color = "= lineq_r(F2_r[5][1])", z = "= min(fz_r(2, 0, F2_r[4][0]), fz_r(2, 1, F2_r[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(2) * rk(2) + LW, 2 * fr(2) * rk(2) + LW]"
-frame = { from = "= F2_r[2]", to = "= F2_r[2] + [0, 0.01]", color = "= lineq_r(F2_r[5][2])", z = "= min(fz_r(2, 1, F2_r[4][1]), fz_r(2, 2, F2_r[4][2])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(3) * rk(1) + LW, 2 * fr(3) * rk(1) + LW]"
-frame = { from = "= F3_r[1]", to = "= F3_r[1] + [0, 0.01]", color = "= lineq_r(F3_r[5][1])", z = "= min(fz_r(3, 0, F3_r[4][0]), fz_r(3, 1, F3_r[4][1])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-under"
-clip = "sil-right"
-width = "= [2 * fr(3) * rk(2) + LW, 2 * fr(3) * rk(2) + LW]"
-frame = { from = "= F3_r[2]", to = "= F3_r[2] + [0, 0.01]", color = "= lineq_r(F3_r[5][2])", z = "= min(fz_r(3, 1, F3_r[4][1]), fz_r(3, 2, F3_r[4][2])) - 0.002" }
-
-# ---- the webs between the fingers, each just under the farther of its two first bones.
-[[shape]]
-in = "hand-form-right"
-like = "hand-patch"
-id = "wb0-right"
-through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
-joins = ["corner", "corner", "corner", "smooth", "corner"]
-frame = { through = "= webf(F0_r, F1_r)", color = "= toneq_r(F0_r[5][0])", z = "= min(fz_r(0, 0, F0_r[4][0]), fz_r(1, 0, F1_r[4][0])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-patch"
-id = "wb1-right"
-through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
-joins = ["corner", "corner", "corner", "smooth", "corner"]
-frame = { through = "= webf(F1_r, F2_r)", color = "= toneq_r(F1_r[5][0])", z = "= min(fz_r(1, 0, F1_r[4][0]), fz_r(2, 0, F2_r[4][0])) - 0.002" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-patch"
-id = "wb2-right"
-through = [[0, 0], [10, 0], [10, 10], [5, 6], [0, 10]]
-joins = ["corner", "corner", "corner", "smooth", "corner"]
-frame = { through = "= webf(F2_r, F3_r)", color = "= toneq_r(F2_r[5][0])", z = "= min(fz_r(2, 0, F2_r[4][0]), fz_r(3, 0, F3_r[4][0])) - 0.002" }
+# OUR RIGHT HAND: the hand of `hand.toml`, held in the wrist, its sign 1 (see THE HANDS in the header).
+[[shape]]
+cast-member = "hand"
+id = "hand-right"
+in = "wrist-right"
+at = [0, 0]
+size = 240
+with = { sign = 1, word = "$right", to = "$right_to", blend = "$right_blend", curl = "$right_curl", spread = "$right_spread", thumb = "$right_thumb", turn = "$right_turn", tip = "$right_tip", lean = "$right_lean", hand = "= hand_x", shoulder = "= shoulder_x", arm = "= arm_x", fore = "= fore_x", skin = "= skin_x", flesh = "$flesh", bones = "$bones", bone = "$bone" }
 
 # ---- THE SKELETON, shown by `bones`: the skull, the spine in its four runs, the rib cage, the collarbones, the
 # pelvis, and every limb's bone down to the fingers'
@@ -5097,207 +3753,3 @@ like = "humerus"
 [[shape]]
 in = "forearm-right"
 like = "radius"
-
-# the hands' bones: one to each knuckle across the palm and to the thumb's root, then three to each finger and
-# to the thumb, joint to joint as the view shows them
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F0_l[0]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F1_l[0]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F2_l[0]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F3_l[0]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= TH_l[0]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F0_l[0]", to = "= F0_l[1]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F0_l[1]", to = "= F0_l[2]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F0_l[2]", to = "= F0_l[3]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F1_l[0]", to = "= F1_l[1]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F1_l[1]", to = "= F1_l[2]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F1_l[2]", to = "= F1_l[3]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F2_l[0]", to = "= F2_l[1]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F2_l[1]", to = "= F2_l[2]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F2_l[2]", to = "= F2_l[3]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F3_l[0]", to = "= F3_l[1]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F3_l[1]", to = "= F3_l[2]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= F3_l[2]", to = "= F3_l[3]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= TH_l[0]", to = "= TH_l[1]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= TH_l[1]", to = "= TH_l[2]" }
-
-[[shape]]
-in = "hand-form-left"
-like = "hand-fine"
-frame = { from = "= TH_l[2]", to = "= TH_l[3]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F0_r[0]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F1_r[0]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F2_r[0]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= F3_r[0]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= [0, 0]", to = "= TH_r[0]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F0_r[0]", to = "= F0_r[1]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F0_r[1]", to = "= F0_r[2]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F0_r[2]", to = "= F0_r[3]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F1_r[0]", to = "= F1_r[1]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F1_r[1]", to = "= F1_r[2]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F1_r[2]", to = "= F1_r[3]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F2_r[0]", to = "= F2_r[1]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F2_r[1]", to = "= F2_r[2]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F2_r[2]", to = "= F2_r[3]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F3_r[0]", to = "= F3_r[1]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F3_r[1]", to = "= F3_r[2]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= F3_r[2]", to = "= F3_r[3]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= TH_r[0]", to = "= TH_r[1]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= TH_r[1]", to = "= TH_r[2]" }
-
-[[shape]]
-in = "hand-form-right"
-like = "hand-fine"
-frame = { from = "= TH_r[2]", to = "= TH_r[3]" }
-

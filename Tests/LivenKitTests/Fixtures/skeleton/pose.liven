@@ -1,0 +1,27 @@
+# One pose written both ways: `tilted` with a flat pose's tilts and `turned` with the turns about z they are read as.
+# The two arms stand at one place and are taken to their poses together; their joints agree at every moment.
+size = [400, 400]
+fps = 24
+end = 2
+
+[[shape]]
+cast-member = "pose-arm"
+id = "tilted"
+at = [200, 200]
+
+[[shape]]
+cast-member = "pose-arm"
+id = "turned"
+at = [200, 200]
+
+[[go]]
+use = "tilted"
+to = "tilted"
+at = 0.5
+dur = 1
+
+[[go]]
+use = "turned"
+to = "turned"
+at = 0.5
+dur = 1

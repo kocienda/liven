@@ -1,6 +1,8 @@
 import CoreGraphics
 import Foundation
+import LivenEngine
 import os
+import simd
 
 /// Bingo, the arithmetic a value may be written in: a string that starts with `=` is an expression, worked out when
 /// the file is read. It has numbers, points (`[x, y]`) and words (`'accent'`), `+ - * /`, unary minus, parentheses,
@@ -18,9 +20,14 @@ public enum Bingo {
         case word(String)
         /// A list of any values, `[a, b, c]`, taken apart by place, `v[0]`: what a `fn` gives that gives several.
         case list([Value])
+        /// A turn in depth, made by `turning` or read off a joint: composed by `*`, refused every other arithmetic.
+        case turn(Turn3)
+        /// A transform in depth, a move after a turn and perhaps a scale, made by `transform` or read off a joint:
+        /// composed by `*` and taken by no key.
+        case transform(Transform3)
 
         /// The value as a table holds a value read from a file: a `Double`, `[Double, Double]`, `[Double, Double, Double]`
-        /// or a `String`.
+        /// or a `String`. A turn is its three degrees, as `turn` writes one; a transform has none, every key refusing it.
         public var tomlValue: Any {
             switch self {
             case .number(let d): return d
@@ -28,6 +35,8 @@ public enum Bingo {
             case .point3(let x, let y, let z): return [x, y, z]
             case .word(let s): return s
             case .list(let parts): return parts.map(\.tomlValue)
+            case .turn(let q): return Scene.degrees(of: q)
+            case .transform: return description
             }
         }
 
@@ -39,6 +48,8 @@ public enum Bingo {
             case .point3: return "a point in three dimensions"
             case .word: return "a word"
             case .list: return "a list"
+            case .turn: return "a turn"
+            case .transform: return "a transform"
             }
         }
 
@@ -57,6 +68,8 @@ public enum Bingo {
             case .point3(let x, let y, let z): return "[\(CastMembers.written(x)), \(CastMembers.written(y)), \(CastMembers.written(z))]"
             case .word(let s): return "'\(s)'"
             case .list(let parts): return "[" + parts.map(\.description).joined(separator: ", ") + "]"
+            case .turn(let q): return Bingo.written(turn: q)
+            case .transform(let m): return Bingo.written(transform: m)
             }
         }
     }
@@ -244,6 +257,7 @@ public enum Bingo {
         private static let table = Table()
 
         static let place: Symbol = "place"
+        static let travel: Symbol = "travel"
         static let column: Symbol = "column"
     }
 
@@ -288,6 +302,10 @@ public enum Bingo {
     struct Callee {
         enum Kind {
             case reader, list, outline, ease, format, shotLength, sum, pair, vel
+            /// `route_at` and `route_heading`: a point and a heading of a route, read off the scene (`RouteShape.swift`).
+            case route
+            /// `joint`, `joint_seen`, `joint_turn` and `joint_frame`: a joint of a use in depth, read off the scene.
+            case joint
             case builtIn(Function)
             case unknown
         }
@@ -307,6 +325,8 @@ public enum Bingo {
             else if name == "sum" { kind = .sum }
             else if Bingo.pairReaders.contains(name) { kind = .pair }
             else if name == "vel" { kind = .vel }
+            else if Bingo.routeReaders.contains(name) { kind = .route }
+            else if Bingo.jointReaders.contains(name) { kind = .joint }
             else if let f = Bingo.functions[name] { kind = .builtIn(f) }
             else { kind = .unknown }
         }
@@ -646,7 +666,7 @@ public enum Bingo {
                 guard j >= 1, let reader = tokens[j - 1].name else { continue }
                 // A reader's first value is a name; a two-name reader's every quoted value is one.
                 let first = j == k - 1
-                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.outlineReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
+                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.outlineReaders.contains(reader) || Bingo.jointReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
                       let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true
@@ -1048,11 +1068,13 @@ public enum Bingo {
         /// The share of the outline an `along` or `heading` reads, as written: a closed outline wraps it, an open one
         /// holds it from 0 to 1.
         var share: Double? = nil
+        /// The point in depth a `joint_seen` reads in its part's space, `[x, y, z]`; nil for the joint itself.
+        var local: [Double]? = nil
     }
 
     /// Every call whose value may differ from one time to the next with the same `pose` and `place`: the readers of
     /// another thing and the two moments. A formula that makes none and reads no `t` is `Kept.still`.
-    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(clocked)
+    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(clocked).union(jointReaders)
 
     /// The calls whose value hangs on the clock itself rather than on another thing's pose: `vel`, a difference of
     /// motion over time, the two pair readers, which read the simulation's record, and the two moments. A file's own
@@ -1071,6 +1093,13 @@ public enum Bingo {
     /// copy last. Like `vel`, a file's own `let` or `fn` of the same name replaces them, so a scene that chose the
     /// name `length` before Liven had the reader keeps its own.
     static let outlineReaders: Set<String> = ["along", "heading", "length"]
+
+    /// The readers of a route, each `reader(d)`, the route of the use its thing is in, or `reader(name, d)`.
+    static let routeReaders: Set<String> = ["route_at", "route_heading"]
+
+    /// The readers of a joint of a use in depth, each `reader(name)`, and `joint_seen(name, p)` with a point of the
+    /// part's space: its place in the world, where the camera draws it, its turn and its transform in the world.
+    static let jointReaders: Set<String> = ["joint", "joint_seen", "joint_turn", "joint_frame"]
 
     /// Where an outline reader's copy is written among its values: after the share, or after the name for `length`.
     static func outlineCopyIndex(_ f: String) -> Int { f == "length" ? 1 : 2 }
@@ -1212,6 +1241,8 @@ public enum Bingo {
                     if Bingo.readers.contains(f) || (f == "vel" && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
                         out.append((f, name, copy, over(copy), e.offset, moment))
+                    } else if Bingo.jointReaders.contains(f), let first = args.first, case .quoted(let name) = first.kind {
+                        out.append((f, name, nil, nil, e.offset, moment))
                     } else if Bingo.outlineReaders.contains(f), scope.program.functions[f] == nil, let first = args.first, case .quoted(let name) = first.kind {
                         let k = Bingo.outlineCopyIndex(f)
                         let copy = args.count > k ? args[k] : nil
@@ -1270,6 +1301,10 @@ public enum Bingo {
         /// Whether the formula reads its thing's `place`, itself or through a `let` or `fn` it reads; a file's own
         /// `let place` is that `let`, not the thing's place.
         var readsPlace: Bool { inputs.place }
+
+        /// Whether the formula reads `travel`, the travel of the use on a route its thing is in, itself or through a
+        /// `let` or `fn` it reads: it changes where that use stirs, a group above its thing.
+        var readsTravel: Bool { inputs.travel }
 
         /// What a kept formula reads, as the formula answers it: whether it is still, reads time, `pose`, `place` or
         /// another moment, and the params moving in time that it reads.
@@ -1466,6 +1501,10 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "a finite value: this gives \(v)")
             case .point3(let x, let y, let z) where !(x.isFinite && y.isFinite && z.isFinite):
                 throw Failure(offset: offset, expected: "a finite value: this gives \(v)")
+            case .turn(let q) where !(q.quaternion.real.isFinite && q.quaternion.imag.x.isFinite && q.quaternion.imag.y.isFinite && q.quaternion.imag.z.isFinite):
+                throw Failure(offset: offset, expected: "a finite value: this gives a turn that is not")
+            case .transform(let m) where !(0..<4).allSatisfy({ c in (0..<4).allSatisfy { m.matrix[c][$0].isFinite } }):
+                throw Failure(offset: offset, expected: "a finite value: this gives a transform that is not")
             default: return v
             }
         }
@@ -1507,7 +1546,7 @@ public enum Bingo {
                 case .list(let p): parts = p
                 case .point(let x, let y): parts = [.number(x), .number(y)]
                 case .point3(let x, let y, let z): parts = [.number(x), .number(y), .number(z)]
-                case .number, .word:
+                case .number, .word, .turn, .transform:
                     throw Failure(offset: e.offset, expected: "a list, a point or a point in three dimensions to take a part of, not \(whole.kind) (\(whole))")
                 }
                 let at = try number(k, "the part to take")
@@ -1522,6 +1561,7 @@ public enum Bingo {
                 case .point3(let x, let y, let z): return .point3(-x, -y, -z)
                 case .word(let s): throw Failure(offset: e.offset, expected: "a number or a point to negate, not a word ('\(s)')")
                 case .list: throw Failure(offset: e.offset, expected: Bingo.listTaken)
+                case .turn, .transform: throw Failure(offset: e.offset, expected: "a number or a point to negate, not a turn or a transform: `inverse` undoes one")
                 }
             case .binary(let op, let a, let b):
                 return try finite(try Bingo.arithmetic(op, try value(a), try value(b), at: e.offset), at: e.offset)
@@ -1529,6 +1569,12 @@ public enum Bingo {
                 let lv = try value(a), rv = try value(b)
                 if case .list = lv { throw Failure(offset: e.offset, expected: Bingo.listTaken) }
                 if case .list = rv { throw Failure(offset: e.offset, expected: Bingo.listTaken) }
+                for v in [lv, rv] {
+                    switch v {
+                    case .turn, .transform: throw Failure(offset: e.offset, expected: "numbers for `\(op)`, not \(v.kind): a turn or a transform is not compared")
+                    default: break
+                    }
+                }
                 if case .word(let l) = lv, case .word(let r) = rv {
                     guard op == "==" || op == "!=" else {
                         throw Failure(offset: e.offset, expected: "numbers for `\(op)`: words are compared by == and != alone")
@@ -1687,6 +1733,14 @@ public enum Bingo {
             if let b = scope.beatIndex[symbol] { return .number(b) }
             // A thing's place is read after the file's own names and the beats, so a file that names `place` keeps it.
             if symbol == .place, let place = scope.now?.place { return place }
+            // The travel of the use on a route its thing is in, read off the scene, after the file's own names.
+            if symbol == .travel, let now = scope.now {
+                do {
+                    return try now.read(Read(what: "travel", name: "", copy: nil, offset: offset))
+                } catch let failure as Failure {
+                    throw Failure(offset: offset, expected: failure.expected)
+                }
+            }
             if let frame = scope.frame {
                 if reserved == .frameW { return .number(frame.w) }
                 if reserved == .frameH { return .number(frame.h) }
@@ -1704,6 +1758,7 @@ public enum Bingo {
         mutating func call(_ callee: Callee, _ args: [Expression], at offset: Int) throws -> Value {
             let f = callee.name
             if case .reader = callee.kind { return try read(f, args, at: offset) }
+            if case .joint = callee.kind { return try readJoint(f, args, at: offset) }
             if let fn = scope.program.functionIndex[callee.symbol] {
                 let entry = Active(fn: true, name: callee.symbol)
                 guard !active.contains(entry) else {
@@ -1736,6 +1791,8 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
             case .pair: return try readPair(f, args, at: offset)
             case .vel: return try read(f, args, at: offset)
+            case .route: return try readRoute(f, args, at: offset)
+            case .joint: return try readJoint(f, args, at: offset)
             case .builtIn(let found): builtIn = found
             case .unknown:
                 let there = (Array(scope.program.functions.keys) + Array(Bingo.functions.keys)).sorted()
@@ -2010,6 +2067,52 @@ public enum Bingo {
             }
         }
 
+        /// `joint(name)`, `joint_seen(name)` or `joint_seen(name, p)`, `joint_turn(name)` or `joint_frame(name)`: a
+        /// joint of a part of a use in depth, checked and handed to the frame's `read`.
+        mutating func readJoint(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            let two = f == "joint_seen"
+            guard let first = args.first, case .quoted(let name) = first.kind, !name.isEmpty, args.count == 1 || (two && args.count == 2) else {
+                throw Failure(offset: offset, expected: two
+                    ? "`joint_seen(name)` takes a part's name in quotes, and perhaps a point in depth of its space, as `joint_seen('foot', [0, -10, 12])`"
+                    : "`\(f)(name)` takes a part's name in quotes, as `\(f)('foot')`")
+            }
+            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            var local: [Double]?
+            if args.count == 2 {
+                guard case .point3(let x, let y, let z) = try value(args[1]) else {
+                    throw Failure(offset: args[1].offset, expected: "a point in depth of the part's space, `[x, y, z]`, for `joint_seen`'s second value")
+                }
+                local = [x, y, z]
+            }
+            do {
+                return try now.read(Read(what: f, name: name, copy: nil, offset: offset, local: local))
+            } catch let failure as Failure {
+                throw Failure(offset: offset, expected: failure.expected)
+            } catch {
+                throw Failure(offset: offset, expected: "\(error)")
+            }
+        }
+
+        /// `route_at(d)` and `route_heading(d)`, or with a route's name in quotes first: the point in depth `d` px
+        /// along the route, and its heading there in degrees about y, 0 toward +z, read off the scene.
+        mutating func readRoute(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            let named: String?
+            if args.count == 2, case .quoted(let name) = args[0].kind { named = name } else { named = nil }
+            guard args.count == 1 || named != nil else {
+                throw Failure(offset: offset, expected: "`\(f)(d)` takes a distance along the route of the use its thing rides with, or a route's name in quotes and a distance, as `\(f)('path', travel)`")
+            }
+            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            let d = try number(args[args.count - 1], "the distance along the route `\(f)` reads")
+            guard d.isFinite else { throw Failure(offset: args[args.count - 1].offset, expected: "a distance that is a number, not \(CastMembers.written(d))") }
+            do {
+                return try now.read(Read(what: f, name: named ?? "", copy: nil, offset: offset, share: d))
+            } catch let failure as Failure {
+                throw Failure(offset: offset, expected: failure.expected)
+            } catch {
+                throw Failure(offset: offset, expected: "\(error)")
+            }
+        }
+
         /// An outline reader's call, `along('track', f)`, `heading('track', f, k)` or `length('track')`, checked and
         /// handed to the frame's `read` with its share.
         mutating func readOutline(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
@@ -2096,6 +2199,13 @@ public enum Bingo {
         case ("-", .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x - u, y - v, z - w)
         case ("*", .point3(let x, let y, let z), .number(let k)), ("*", .number(let k), .point3(let x, let y, let z)): return .point3(x * k, y * k, z * k)
         case ("/", .point3(let x, let y, let z), .number(let k)): return .point3(x / k, y / k, z / k)
+        // A turn or a transform composes with one of its own kind by `*`, `x * y` doing `y` first, as `Transform3` does.
+        case ("*", .turn(let x), .turn(let y)): return .turn(x * y)
+        case ("*", .transform(let x), .transform(let y)): return .transform(x * y)
+        case (_, .turn, _), (_, _, .turn), (_, .transform, _), (_, _, .transform):
+            let kind = { (v: Value) -> Bool in if case .turn = v { return true }; if case .transform = v { return true }; return false }
+            let which = kind(a) ? a : b
+            throw Failure(offset: offset, expected: "values that go together: \(which.kind) takes no arithmetic but `*` with another \(which.kind == "a turn" ? "turn" : "transform"), which composes the two, not \(a.kind) \(op) \(b.kind)")
         default:
             let verb = ["+": "added to", "-": "taken from", "*": "multiplied by", "/": "divided by"][String(op)]!
             if op == "-" { throw Failure(offset: offset, expected: "values of one kind: \(b.kind) cannot be \(verb) \(a.kind)") }
@@ -2104,6 +2214,40 @@ public enum Bingo {
     }
 
     // MARK: - The functions
+
+    /// A turn as Bingo writes one, `turning([x, y, z])` of its degrees, each number written by `number`.
+    static func written(turn q: Turn3, number: (Double) -> String = CastMembers.written) -> String {
+        // Each to a billionth of a degree, so a quarter read back from its quaternion is written 90.
+        "turning([" + Scene.degrees(of: q).map { number((($0 * 1e9).rounded() / 1e9) + 0) }.joined(separator: ", ") + "])"
+    }
+
+    /// A transform as Bingo writes one: `transform([x, y, z], turning([a, b, c]))` where it is a move after a turn,
+    /// with `scaled k` after it where it scales by `k` alike on every axis, and else its matrix's three rows.
+    static func written(transform m: Transform3, number: (Double) -> String = CastMembers.written) -> String {
+        let c = m.matrix.columns
+        let axes = [SIMD3(c.0.x, c.0.y, c.0.z), SIMD3(c.1.x, c.1.y, c.1.z), SIMD3(c.2.x, c.2.y, c.2.z)]
+        let k = simd_length(axes[0])
+        let move = "[" + [c.3.x, c.3.y, c.3.z].map { number(abs($0) < 1e-9 ? 0 : $0) }.joined(separator: ", ") + "]"
+        let alike = k > 1e-12 && axes.allSatisfy { abs(simd_length($0) - k) <= 1e-9 * max(1, k) }
+            && abs(simd_dot(axes[0], axes[1])) <= 1e-9 * k * k && abs(simd_dot(axes[1], axes[2])) <= 1e-9 * k * k
+            && abs(simd_dot(axes[0], axes[2])) <= 1e-9 * k * k && simd_dot(simd_cross(axes[0], axes[1]), axes[2]) > 0
+        if alike {
+            let turn = Turn3(simd_quatd(simd_double3x3(axes[0] / k, axes[1] / k, axes[2] / k)))
+            let scaled = abs(k - 1) <= 1e-9 ? "" : " scaled \(number(k))"
+            return "transform(\(move), \(written(turn: turn, number: number)))" + scaled
+        }
+        let rows = (0..<3).map { r in "[" + (0..<4).map { number(m.matrix[$0][r]) }.joined(separator: ", ") + "]" }
+        return "transform rows [" + rows.joined(separator: ", ") + "]"
+    }
+
+    /// A turn or a transform as Bingo writes it, each number by `places`; any other value as `description`.
+    static func written(_ v: Value, places: (Double) -> String) -> String {
+        switch v {
+        case .turn(let q): return written(turn: q, number: places)
+        case .transform(let m): return written(transform: m, number: places)
+        default: return v.description
+        }
+    }
 
     /// The refusal of arithmetic or a comparison with a list.
     static let listTaken = "a number or a point, not a list: a list is taken apart by place, as `v[0]`"
@@ -2124,7 +2268,7 @@ public enum Bingo {
     /// The names Bingo has, which a `let`, a `fn` or a parameter may not take. A built-in function's name is not
     /// among them: a file's own `let` or `fn` of that name wins, so a function Liven adds later never stops a file
     /// that already chose its name.
-    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose", "ago", "at_time", "light_from", "light_amount", "light_sky", "light_shine"]).union(readers) }
+    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose", "ago", "at_time", "light_from", "light_amount", "light_sky", "light_shine"]).union(readers).union(jointReaders) }
 
     /// The functions that read a list, which `Context.call` reads before any value is worked out.
     static let listFunctions: Set<String> = ["count", "item", "total", "most", "least", "column"]
@@ -2400,7 +2544,7 @@ public enum Bingo {
                 case .number(let g): return .number(Double(i) * g)
                 case .point(let x, let y): return .point(Double(i) * x, Double(i) * y)
                 case .point3(let x, let y, let z): return .point3(Double(i) * x, Double(i) * y, Double(i) * z)
-                case .word, .list: throw Refusal(text: "takes one number or one point, not \(described(v))")
+                case .word, .list, .turn, .transform: throw Refusal(text: "takes one number or one point, not \(described(v))")
                 }
             }),
             ("grid", Function(signature: "grid(cols, gap)", gives: "the `i`th cell's point, `cols` to a row, `gap` a number or a point") { v, scope in
@@ -2411,7 +2555,7 @@ public enum Bingo {
                 switch v[1] {
                 case .number(let g): (gx, gy) = (g, g)
                 case .point(let x, let y): (gx, gy) = (x, y)
-                case .word, .point3, .list: throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))")
+                case .word, .point3, .list, .turn, .transform: throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))")
                 }
                 let c = Int(cols)
                 return .point(Double(i % c) * gx, Double(i / c) * gy)
@@ -2494,6 +2638,44 @@ public enum Bingo {
                 guard v.count == 2 else { let p = projected(x, y, z, lift: nil); return .point(p.x, p.y) }
                 guard case .number(let lift) = v[1] else { throw Refusal(text: "takes a number for its lift, not \(v[1].kind)") }
                 let p = projected(x, y, z, lift: lift); return .point(p.x, p.y)
+            }),
+            ("turning", Function(signature: "turning(p)", gives: "a turn of `p`'s degrees about x, then y, then z, as a part's `turn` reads them; `turning(axis, a)`, `a` degrees about the point in depth `axis`") { v, _ in
+                if v.count == 1, case .point3(let x, let y, let z) = v[0] { return .turn(Scene.turn(degrees: [x, y, z])) }
+                guard v.count == 2, case .point3(let x, let y, let z) = v[0], case .number(let a) = v[1] else {
+                    throw Refusal(text: "takes a point in depth of degrees, or an axis in depth and a number of degrees, not \(described(v))")
+                }
+                guard let axis = Direction3(x, y, z).unit else { throw Refusal(text: "takes an axis that is not `[0, 0, 0]`") }
+                return .turn(Turn3(about: axis, by: a * .pi / 180))
+            }),
+            ("turned", Function(signature: "turned(r, p)", gives: "the point in depth `p` turned by the turn `r`, or the turn `p` turned by `r` after it, `r * p`") { v, _ in
+                guard v.count == 2, case .turn(let r) = v[0] else { throw Refusal(text: "takes a turn and a point in depth or a turn, not \(described(v))") }
+                switch v[1] {
+                case .point3(let x, let y, let z): let p = r.turned(Point3(x, y, z)); return .point3(p.x, p.y, p.z)
+                case .turn(let q): return .turn(r * q)
+                default: throw Refusal(text: "takes a turn and a point in depth or a turn, not \(described(v))")
+                }
+            }),
+            ("transform", Function(signature: "transform(at, r)", gives: "a transform that turns by the turn `r` and then moves to the point in depth `at`") { v, _ in
+                guard v.count == 2, case .point3(let x, let y, let z) = v[0], case .turn(let r) = v[1] else {
+                    throw Refusal(text: "takes a point in depth and a turn, not \(described(v))")
+                }
+                return .transform(Transform3(turn: r, move: Direction3(x, y, z)))
+            }),
+            ("moved", Function(signature: "moved(m, p)", gives: "the point in depth `p` carried by the transform `m`") { v, _ in
+                guard v.count == 2, case .transform(let m) = v[0], case .point3(let x, let y, let z) = v[1] else {
+                    throw Refusal(text: "takes a transform and a point in depth, not \(described(v))")
+                }
+                let p = m.moved(Point3(x, y, z)); return .point3(p.x, p.y, p.z)
+            }),
+            ("inverse", Function(signature: "inverse(x)", gives: "the turn or the transform that undoes `x`: `x * inverse(x)` does nothing") { v, _ in
+                guard v.count == 1 else { throw Refusal(text: "takes one turn or one transform, not \(described(v))") }
+                switch v[0] {
+                case .turn(let r): return .turn(r.inverse)
+                case .transform(let m):
+                    guard let i = m.inverse else { throw Refusal(text: "takes a transform that can be undone, not one that flattens") }
+                    return .transform(i)
+                default: throw Refusal(text: "takes one turn or one transform, not \(described(v))")
+                }
             }),
             ("angle", Function(signature: "angle(p)", gives: "a point's direction in degrees, 0 to the right and 90 down; `polar(len(p), angle(p))` is `p`") { v, _ in
                 let p = try points(v, 1, "one point")[0]
@@ -2619,7 +2801,7 @@ public enum Bingo {
 
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
-                                "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
+                                "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
                                 "join", "format", "shot_length", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
@@ -2709,6 +2891,11 @@ public enum Bingo {
             "  along('name', f, k)    the point a share f of the way along its outline, in the reader's space; f wraps round a closed outline",
             "  heading('name', f, k)  the direction its outline runs there, in degrees, as `tilt` takes it",
             "  length('name', k)      its outline's length in px: `along('track', t * 120 / length('track'))` goes 120 px a second",
+            "  joint('part')            a part's joint of a use of a member in depth, its place in the world, [x, y, z]; `<use>/<part>` in a movie",
+            "  joint_seen('part', p)    where the camera draws the joint, or the point in depth `p` of the part's space, in the reader's space",
+            "  joint_turn('part')       the part's turn in the world, a turn; joint_frame('part'), its transform in the world",
+            "  A turn, made by turning([x, y, z]) or turning(axis, a), composes with a turn by `*`, `x * y` doing `y` first, and a",
+            "  transform, made by transform(at, r), with a transform; neither takes any other arithmetic, nor is compared.",
             "  ago(0.2, at('leader'))      where the leader stood 0.2 s ago: a follower; a thing may read its own past only if simulated",
             "  echo = { count = 6, gap = 0.04, fade = true } on a [[shape]] or a group draws its earlier selves behind it",
             "",

@@ -43,7 +43,7 @@ public enum ValueText {
             var place: Bingo.Value? = nil
             if let a {
                 guard key != "size" || a.shape != nil else { throw LivenError("`\(thing!)` is a group, which has no `size`: it is sized by `scale`") }
-                let takes = Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind)
+                let takes = Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind, depth: a.depthPart || a.inDepthUse)
                 guard takes.contains(key) else {
                     throw LivenError("`\(thing!)` is \(a.shape == nil ? "a group" : "a `\(a.kind)`"), which has no `\(key)` a formula sets: its `frame` takes \(takes.joined(separator: ", "))")
                 }
@@ -87,7 +87,7 @@ public enum ValueText {
         for k in keys {
             guard let run = scene.run(x, key: k) else {
                 let a = scene.actor(x)
-                let takes = Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind)
+                let takes = Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind, depth: a.depthPart || a.inDepthUse)
                 let has = Array(Set(takes + shown.keys)).sorted { a, b in
                     let order = Scene.frameKeys + Scene.simulatedKeys + shown.states
                     return (order.firstIndex(of: a) ?? .max, a) < (order.firstIndex(of: b) ?? .max, b)
@@ -120,6 +120,7 @@ public enum ValueText {
         case .point3(let x, let y, let z): return "[\(n(x)), \(n(y)), \(n(z))]"
         case .word: return v.description
         case .list(let parts): return "[" + parts.map(short).joined(separator: ", ") + "]"
+        case .turn, .transform: return Bingo.written(v, places: n)
         }
     }
 }

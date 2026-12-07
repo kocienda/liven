@@ -40,6 +40,12 @@ name = "painter-layers"
 movie = "painter/layers.liven"
 at = 1
 
+# A figure in depth of blocks, a ball and limbs, each by the outline the camera sees, in front of and behind a panel.
+[[look]]
+name = "painter-forms"
+movie = "painter/forms.liven"
+at = 1
+
 # Neomod's hard shadow under fills, lines, faded and flattened things, cut by a clip and falling in from the edge.
 [[look]]
 name = "painter-shadows"
@@ -388,3 +394,10 @@ name = "short-chirp"
 movie = "../Tests/LivenKitTests/Fixtures/vids/vhome-chirp.toml"
 at = 2.5
 styles = "shorts"
+
+# The depth mannequin on the engine's skeleton at eight headings under one camera, the fixture `SkeletonFixtureTests`
+# reads: limbs, balls and blocks by the outline the camera sees, in two tones, with their marks front and back.
+[[look]]
+name = "skeleton-turnaround"
+movie = "../Tests/LivenKitTests/Fixtures/skeleton/turnaround.liven"
+at = 0

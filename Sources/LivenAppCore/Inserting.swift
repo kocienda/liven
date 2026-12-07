@@ -75,9 +75,12 @@ public enum Inserting {
     public static let ownButtons = ["path", "text", "symbol", "picture"]
 
     /// The kinds the toolbar's Shape pull-down lists: every other kind of `ShapeKinds.all`, in the engine's order,
-    /// so a kind added to the engine is offered without another edit. What is shown of them follows the installed
-    /// presets (`Offering`).
-    public static var shapeKinds: [String] { ShapeKinds.all.map(\.name).filter { !ownButtons.contains($0) } }
+    /// so a kind added to the engine is offered without another edit, less those Insert places none of
+    /// (`ShapeKinds.uninserted`): the forms that stand only in a part of a member in depth, and a route. What is
+    /// shown of them follows the installed presets (`Offering`).
+    public static var shapeKinds: [String] {
+        ShapeKinds.all.map(\.name).filter { !ownButtons.contains($0) && !ShapeKinds.uninserted.contains($0) }
+    }
 
     /// The SF Symbol a kind is shown with, in the toolbar and its pull-down; a kind with none of its own yet has a
     /// plain square.
@@ -101,6 +104,9 @@ public enum Inserting {
         case "arc": return "rainbow"
         case "polygon": return "hexagon"
         case "star": return "star.leadinghalf.filled"
+        case "ball": return "circle.circle"
+        case "block": return "cube"
+        case "route": return "point.topleft.down.curvedto.point.bottomright.up"
         default: return "square"
         }
     }

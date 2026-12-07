@@ -1,0 +1,70 @@
+# The depth mannequin's scene on the engine's skeleton: round 3's route of `spikes/depth-mannequin/scene.liven` as a
+# route on the floor of the box set, and the figure of `props/skeleton-figure.toml` riding it by one number, its
+# `travel`, which two gos ease.
+#
+# It walks in from the left across the back of the room, rounds a corner toward the viewer, comes forward, and
+# stands; then rounds a tight turn on its feet and walks away from the viewer. Each stop is at a quarter of a stride,
+# where both its feet are down. `set.liven` is this movie with the figure taken out, which a reading of its cost
+# subtracts.
+
+size = [1280, 720]
+fps = 30
+end = 13
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[stills]
+entering = 1.3
+mid_walk = 2.2
+corner = 3.8
+coming = 4.9
+standing = 6.4
+turn_a = 8.2
+turn_b = 9.0
+away = 11.4
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+# ---- the route on the floor, in the world: across the back from the left, toward the viewer, a tight turn, and
+# away. The room's floor is the world's y = 0, its open front z = 0.
+[[shape]]
+kind = "route"
+id = "walk"
+through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350], [750, 0, -800]]
+radius = 60
+
+[[shape]]
+cast-member = "skeleton-figure"
+id = "man"
+route = "walk"
+travel = 27.5
+with = { stride = 110, walk = 1 }
+
+# ---- in: six strides round the corner and forward, to a stand. Then the turn and away.
+[state.near]
+man = { travel = 687.5 }
+
+[state.away]
+man = { travel = 1237.5 }
+
+[[go]]
+to = "near"
+at = 0.2
+dur = 5.6
+ease = [0.25, 0.1, 0.7, 0.9]
+
+[[go]]
+to = "away"
+at = 6.8
+dur = 5.8
+ease = [0.5, 0.15, 0.7, 0.9]

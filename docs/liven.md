@@ -1734,6 +1734,198 @@ to = "fist"                   # closes the left hand
 at = 1
 ```
 
+**A member in depth.** A cast member whose parts' joints give three numbers,
+`joint = [x, y, z]`, is a member in depth: a figure with a skeleton, whose
+parts turn about any axis and whose forms are drawn as the camera sees them.
+Its numbers are in the member's own space, right-handed with x right, y up
+and z toward the viewer, in px at the member's drawn height, as a set's marks
+are. It is all or none: once one part gives three numbers every part must,
+and a part that gives two is refused, naming it. A member whose joints give
+two numbers reads as it always has. `liven check` adds `skeleton: <n>
+joints` to its `rig:` line.
+
+A part's joint is where it turns. A part in depth, and a use of a member in
+depth, takes `turn = [x, y, z]`: degrees about the part's own x, then y,
+then z, as its parent stands, each positive counter-clockwise seen from its
+axis's tip. A `move`, a pose, a state and a `[[go]]` move `turn` as they
+move `tilt`, and a turn is eased the short way round between the two it
+goes from and to, so a quarter turn stays a quarter turn through its middle.
+`frame.turn` gives three numbers or a turn ("Turns and transforms", below).
+A `tilt` on a part or a use in depth, written, posed or a formula's, is one
+more turn about z after its `turn`: `tilt = a` is `turn = [0, 0, -a]`, since
+flat art's y runs down; so a flat pose's tilts carry over as they are. Its
+`at`, `scale` and `skew` are refused there, and `turn` is refused on a flat
+part, a flat use and a shape.
+
+```toml
+[group.root]
+joint = [0, 96, 0]            # three numbers: the member is in depth
+
+[group.thigh-right]
+in = "pelvis"
+joint = [-14, -6, 0]
+turn = [10, 0, 0]             # degrees about x, then y, then z
+
+[pose.sit]
+thigh-right = { turn = [80, 0, 0] }
+```
+
+A use in depth stands at its root: its place carried into the world (its
+`at` and `depth`, the frame's y turned over), scaled by its drawn size, every
+group above it counted, and turned by its own `tilt` and `turn`. A use held
+by a holder in depth stands at the holder part's joint and turns with it;
+held by a flat holder, it stands at the flat part as the frame has it, laid
+on the picture plane. Every joint is worked out once a frame, from the root
+down: each part's own turn, then each reach in name order, then each look in
+name order.
+
+**Reaches and looks.** A reach turns two bones so the end of the second lands
+on a target, as a leg plants a foot or an arm takes a cup; a look turns one
+part to face a point, as a head follows a thing.
+
+```toml
+[reach.leg-right]
+bones = ["thigh-right", "shin-right", "foot-right"]   # each in the one before
+space = "world"               # or "member", the default
+frame.target = "= …"          # a point in depth; or `target = [x, y, z]`
+bend = [0, 0, 1]              # the way the knee bends, in the thigh's parent's space; this is the default
+amount = 1                    # 0 to 1, or frame.amount: how far the reach replaces the parts' own turns
+
+[look.head]
+part = "head"
+space = "world"
+frame.toward = "= …"          # or `toward = [x, y, z]`
+forward = [0, 0, 1]           # the part's own axis that points at the target; the default
+up = [0, 1, 0]                # kept as upright as it can be; the default
+limit = 70                    # the most degrees it turns from its own pose; 180, none, by default
+```
+
+A reach keeps each bone's length; a target past its reach straightens the two
+toward it, held just short of straight. A target in the world holds still
+while the use moves, so a planted heel stays where it was put. A part in two
+reaches, or in a reach and a look, is refused naming both, and so is a target
+formula that reads a joint its own reach or look moves.
+
+**Forms.** A form is a shape `in` a part of a member in depth, drawn each
+frame as the outline the camera sees of it, through the movie's camera where
+it has one and as the frame is seen face on where it has none. There are three:
+
+- `limb`, between `from` and `to`, each a part's name, its joint, or three
+  numbers in its part's space, with `width`, `swell`, `belly` and `flat` as a
+  flat limb takes them, its two widths scaled as the camera scales each end.
+- `ball`, about `at`, a part's name or three numbers, of `radius` px.
+- `block`, about `at`, of `size = [w, h, d]` along its part's x, y and z, the
+  hull of its eight corners, each corner of the outline rounded by `radius`
+  px.
+
+Each takes the paint keys, and `frame.color`, `stroke`, `stroke_width`,
+`opacity`, `z`, `draw`, a ball's and a block's `radius` and a limb's `width`
+and `swell`. A form with no `z` of its own is drawn nearer in front, among
+its use's shapes, in each frame; a written `z` or `frame.z` places it as it
+places any shape. `ball` and `block` outside a part in depth are refused, and
+so is a limb there whose ends are flat. A form takes no `wobble`, `edge`,
+`core`, `clip`, `trace`, `op`, `echo`, `physics`, `cast` or `floor`, and none
+of the keys that place a flat shape (`corner`, `tilt`, `skew`, `pivot`,
+`on`, `stand`, `plane`, `depth` and the acts that move it); a use in depth
+takes no `floor`, since a contact shadow under forms is not drawn yet.
+
+**Tones.** `lit` and `shade` on a form split it in two tones by the light,
+the movie's `[light]` or the manner's fixed one: a limb along its bone as a
+flat limb is split, a ball by a line square to the light's way across it at
+`lit` of its width, and a block painted whole in `shade` with each face that
+is seen and turned to the light in its color. `shade` is the color's shade at
+the light's amount where it is left out. `far = <px>` takes the form's color
+and shade a step deeper by the manner's shade rule where its nearest point
+stands more than that far behind its use's root joint, the third tone of a
+figure whose far arm is behind it.
+
+**Marks.** Every other shape in a part in depth is a mark: flat art, written
+y down as every shape is, laid on a form of its part, which it names by `over
+= "<id>"`. `side`, `"front"` (the part's +z, and the default), `"back"`,
+`"left"`, `"right"`, `"top"`, `"bottom"` or three numbers in the part's
+space, says which way the plane it lies on faces; the plane goes through the
+form's middle and out to its surface, and the mark's `at`, `size` and `tilt`
+place it there in px. A mark with a `side` is drawn only while that side
+faces the camera; one with none shows from both sides. A mark is drawn just
+over its form and is never hidden by it. It takes no `wobble`, `edge`,
+`core`, `clip`, `trace`, `op`, `echo`, `physics`, `cast`, `floor`, `on`,
+`fly`, `tuck`, `stand`, `plane` or `depth`, and `over` and `side` anywhere
+but in a part in depth are refused.
+
+```toml
+[[shape]]
+in = "pelvis"
+id = "pelvis-block"
+kind = "block"
+at = [0, -12, 0]
+size = [46, 34, 30]
+radius = 6
+lit = 0.6
+far = 20
+
+[[shape]]
+in = "pelvis"
+over = "pelvis-block"         # a mark: flat art on its form
+side = "back"
+kind = "rect"
+at = [0, 4]
+size = [14, 8]
+```
+
+**Routes.** A route is a path a use of a member in depth rides by one
+number. `kind = "route"` is drawn nowhere: `through`, two or more points of
+three numbers, in the world (x right, y up, z toward the viewer, px, the
+frame on z = 0) for a movie's, or in its member's space for a set's, each
+inner corner rounded into an arc by `radius` px. A use writes `route` with
+the route's `id` and `travel`, px along it from its first point, which acts,
+states, gos and `frame.travel` move as they move `depth`; it stands at the
+route's point at `travel`, headed along it, turned about y, the heading read
+`ahead` px further on (0 by default). `at` and `depth` beside `route` are
+refused. A member's formulas read `travel`, the use's own this frame, and
+`route_at(d)` and `route_heading(d)`, its route's point in depth and heading
+(degrees about y, 0 toward +z) at `d` px, or `route_at('<id>', d)` and
+`route_heading('<id>', d)` for a route by name, so footsteps are worked out
+from the travel and planted by a reach. `still --guides` draws a route as a
+course with a tick every 100 px.
+
+```toml
+[[shape]]
+id = "path"
+kind = "route"
+through = [[-400, 0, -600], [0, 0, -200], [300, 0, -500]]
+radius = 120
+
+[[shape]]
+cast-member = "walker"
+id = "w"
+route = "path"
+travel = 0
+move = { at = 1, dur = 4, travel = 900 }
+```
+
+**Turns and transforms.** Bingo holds a turn and a transform as values beside
+a point in depth. `turning([x, y, z])` is a turn written as a part's `turn`
+is, and `turning(axis, a)` one of `a` degrees about the point in depth
+`axis`; `transform(at, r)` moves to `at` after the turn `r`. `*` composes
+two turns or two transforms, `x * y` doing `y` first; `turned(r, p)` turns a
+point in depth or composes a turn, `moved(m, p)` carries a point in depth by
+a transform, and `inverse(x)` undoes either. They take no other arithmetic
+and are not compared; a turn lands on a `turn` key as its three degrees, and
+a transform lands on no key. Four readers read a joint of a use in depth by
+its part's name in quotes, the member's own part in a member and
+`'<use>/<part>'` in a movie: `joint('p')`, its place in the world;
+`joint_seen('p')`, where the camera draws it, in the space `at` answers in
+for the reader, and `joint_seen('p', q)` the point in depth `q` of the
+part's space drawn the same way, which is how a flat shape is pinned to a
+place on a figure; `joint_turn('p')`, its turn in the world; and
+`joint_frame('p')`, its transform in the world. Each reads the whole
+skeleton of its use, so a part of a use or a reach of it that reads its own
+use is refused as a loop.
+
+`Tests/LivenKitTests/Fixtures/skeleton/` holds a figure written this way,
+walking a route on the box set under a camera, with its legs reaching for
+footsteps it works out from its travel.
+
 **A person's face.** A person of the cast draws no eyes, lids, brows or mouth
 of its own. It wears a face: its style's face set draws each part in a few
 named states, and a movie says which, by name. Three keys on a sprite set it,
@@ -2736,6 +2928,12 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `roty(p, a)` | a point in depth and an angle | `[x·cos a + z·sin a, y, −x·sin a + z·cos a]`: turned about the vertical, a point in front going to the frame's right |
 | `rotz(p, a)` | a point in depth and an angle | `[x·cos a − y·sin a, x·sin a + y·cos a, z]`: turned in the frame, counter-clockwise for `a` above 0, against `tilt` |
 | `project(p)`, `project(p, lift)` | a point in depth, and a number | the point `[x, −y]` of the frame, whose y runs down; with `lift`, `[x, −y·(1 + lift·z)]`, a nearer point drawn farther from `y = 0` |
+| `turning(p)`, `turning(axis, a)` | a point in depth of degrees; or a point in depth and an angle | a turn: about x, then y, then z, as a part's `turn`; or `a` degrees about `axis` ("A member in depth") |
+| `turned(r, p)` | a turn, and a point in depth or a turn | `p` turned by `r`, or the two turns composed, `p` first |
+| `transform(at, r)` | a point in depth and a turn | a transform: the turn `r`, then a move to `at` |
+| `moved(m, p)` | a transform and a point in depth | `p` carried by `m` |
+| `inverse(x)` | a turn or a transform | the one that undoes it |
+| `route_at(d)`, `route_heading(d)` | a number, after an optional route's `id` in quotes | in a member in depth on a route, the route's point in depth and its heading, degrees about y, 0 toward +z, `d` px along it |
 | `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
 | `unit(p)` | a point, in two dimensions or three | the point of length 1 in its direction, and the zero point for the zero point |
 | `dot(a, b)` | two points, or two points in depth | `ax·bx + ay·by` (`+ az·bz` in depth) |
@@ -2821,7 +3019,7 @@ frame a move that reached the same value draws:
 | `color` | a kind with a `color` | a color word: a role of the palette, `#rrggbb`, `#rrggbbaa` or a `mix` of two | the color its moves reached, else its own; a gradient's first color | `color = '= mix("teal", "violet", t / 3)'` |
 | `stroke` | a kind with an outline | a color word, as `color` | its stroke, as `color` | `stroke = '= if t < 1 then "teal" else "violet"'` |
 | `stroke_width` | a kind with an outline | a number of px, held to 0 and up; 0 draws no stroke | its width, a move's where one changed it, else 0 | `stroke_width = "= 4 + 2 * sin(t * 360)"` |
-| `radius` | `rect`, `polygon`, `star`, `path` | a number of px, held to 0 and up, in place of its `radius` | its `radius` as written | `radius = "= pose + 10 * t"` |
+| `radius` | `rect`, `polygon`, `star`, `path`, `ball`, `block` | a number of px, held to 0 and up, in place of its `radius` | its `radius` as written | `radius = "= pose + 10 * t"` |
 | `draw` | a kind with an outline | the share of its outline drawn, held from 0 to 1, in place of what its `draw` acts reveal | the share its `draw` acts have revealed; 1 with none | `draw = "= t / 2"` |
 | `text` | `text` | a word, or a number written as Bingo writes it, set as the line in this frame | the `text` as written | `text = "= format(t * 1000, 'count')"` |
 | `z` | every shape and group | a number: its place in front of or behind the things beside it in this frame, larger in front, ordered as the written `z` is | its `z` as written, else 0 | `z = "= if t < 1 then 1 else -1"` |
@@ -2829,6 +3027,8 @@ frame a move that reached the same value draws:
 | `width` | `limb` | a point, the widths at `from` and `to`, each held to 0 and up | its `width` as written, a point | `width = "= [30 - 10 * t, 22]"` |
 | `swell` | `limb` | a number for both sides, or a point for each | its `swell` as written, a point | `swell = "= 8 * t"` |
 | `through` | a `path` written `through` points | a list of exactly as many points as it is written through, in its box | its points as written, a list | `through = "= chest(yaw)"` |
+| `turn` | a part or a use of a member in depth | three numbers of degrees `[x, y, z]`, or a turn | its turn as its acts have it, three numbers | `turn = "= [0, 30 * sin(t * 360), 0]"` |
+| `travel` | a use of a member in depth on a route | a number of px along its route | its travel as its acts have it | `travel = "= 120 * t"` |
 
 A word for `color` or `stroke` that names no color is refused when the
 movie is read; so is a key the thing's kind does not have, naming the kind
@@ -2877,6 +3077,9 @@ optional copy number from 0 for a thing made by `each`:
 | `vel('name', k)` | how fast it moves now, a point in px/s ("Physics", below) |
 | `hit('a', ka, 'b', kb)` | when two colliding things first touched; the movie's end plus one second if never |
 | `overlaps('a', ka, 'b', kb)` | 1 while their bodies overlap now, else 0 |
+| `joint('part')` | a joint of a use of a member in depth, its place in the world, a point in depth; `'<use>/<part>'` in a movie ("A member in depth") |
+| `joint_seen('part')`, `joint_seen('part', p)` | where the camera draws the joint, or the point in depth `p` of the part's space, in the reader's space |
+| `joint_turn('part')`, `joint_frame('part')` | the part's turn in the world, and its transform |
 
 A name is quoted because an `id` may carry a hyphen, which bare would read
 as a minus: `at('window-2')`. It is found as a `clip` finds one: inside a
@@ -4131,6 +4334,9 @@ does not read. A formula that breaks at some frame names its use:
 | `arc` | `angles`, `close` and the paint keys | part of the ellipse in the box, from `angles[0]` to `angles[1]` degrees clockwise from 12 o'clock, open or closed by `close` |
 | `polygon` | `sides`, `radius` and the paint keys | a regular polygon of `sides` corners in the box, the first at 12 o'clock, filled in `color` (blue), its corners rounded by `radius` |
 | `star` | `points`, `inner`, `radius` and the paint keys | a star of `points` points in the box, the first at 12 o'clock, its inner corners at `inner` of the way out, filled in `color` (blue), its points and inner corners rounded by `radius` |
+| `ball` | `at`, `radius`, `lit`, `shade`, `far` and the paint keys | a sphere in a part of a member in depth, drawn as the circle the camera sees; see "A member in depth" |
+| `block` | `at`, `size`, `radius`, `lit`, `shade`, `far` and the paint keys | a box in a part of a member in depth, `size = [w, h, d]` along the part's axes, drawn as the outline the camera sees with its corners rounded by `radius`; see "A member in depth" |
+| `route` | `through`, `radius` | a path in depth a use of a member in depth rides by `travel`, drawn nowhere; see "A member in depth" |
 
 Every shape also takes the keys that place and time it (`at` or `corner`,
 `size`, `tilt`, `skew`, `pivot`, `opacity`, `in`, `on`, `clip`, the acts)

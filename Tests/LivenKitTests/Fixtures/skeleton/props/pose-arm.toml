@@ -1,0 +1,25 @@
+# An arm in depth: a shoulder and an elbow, each joint three numbers in the member's own space, y up, px at 100 tall.
+# One pose written twice, as a flat member writes it with `tilt` and as a turn about z, so the two give the same joints.
+about = "Two parts in depth, posed by a tilt and by a turn."
+height = 100
+
+[group.upper]
+joint = [0, 50, 0]
+
+[group.lower]
+in = "upper"
+joint = [0, 10, 0]
+
+[pose.tilted]
+upper = { tilt = 30 }
+lower = { tilt = -50 }
+
+[pose.turned]
+upper = { turn = [0, 0, -30] }
+lower = { turn = [0, 0, 50] }
+
+[[shape]]
+in = "lower"
+id = "hand"
+kind = "ball"
+radius = 5

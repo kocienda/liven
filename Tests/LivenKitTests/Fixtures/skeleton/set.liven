@@ -1,0 +1,26 @@
+# `scene.liven` with the figure taken out: the room, its route and its camera alone. A reading of the figure's cost
+# is the scene's time less this one's.
+
+size = [1280, 720]
+fps = 30
+end = 13
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+[[shape]]
+kind = "route"
+id = "walk"
+through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350], [750, 0, -800]]
+radius = 60

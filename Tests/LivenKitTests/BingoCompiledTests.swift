@@ -27,6 +27,7 @@ final class BingoCompiledTests: XCTestCase {
         case .point3(let x, let y, let z): return "q\(x.bitPattern),\(y.bitPattern),\(z.bitPattern)"
         case .word(let s): return "w'\(s)'"
         case .list(let parts): return "[" + parts.map(bits).joined(separator: ";") + "]"
+        case .turn, .transform: return "m\(Scene.Bits(v).a),\(Scene.Bits(v).b),\(Scene.Bits(v).c),\(Scene.Bits(v).word ?? "")"
         }
     }
 

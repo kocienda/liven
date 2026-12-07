@@ -157,6 +157,10 @@ final class PoseMemo {
     /// Each group's standing in the world as the pass has worked it out (`World.swift`), by group and exact time.
     var worlds: [FrameKey: Transform3] = [:]
 
+    /// Each use in depth's joints in the world as the pass has worked them out (`Scene.skeleton(of:at:)`), by use and
+    /// exact time; nil inside while the use is not in the frame.
+    var skeletons: [FrameKey: Scene.SkeletonPose?] = [:]
+
     struct ReadKey: Hashable {
         let scene: ObjectIdentifier
         /// `at`, `size`, `tilt`, `along`, `heading` or `length`.
