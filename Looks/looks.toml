@@ -159,6 +159,19 @@ name = "bounce"
 movie = "../Examples/bounce.liven"
 at = 0.9
 
+# The box set through its wide view: five planes to one vanishing point, the lady on its middle mark with her
+# shadow on its floor, and the label held over her.
+[[look]]
+name = "box-set"
+movie = "../Examples/box-set.liven"
+at = 3
+
+# The camera at the room's close view, between its push in and its way back.
+[[look]]
+name = "camera-push"
+movie = "../Examples/camera-push.liven"
+at = 4
+
 # Every bar grown, with its value and name.
 [[look]]
 name = "chart"
@@ -284,6 +297,12 @@ at = 1.7
 name = "walk"
 movie = "../Examples/walk.liven"
 at = 1.7
+
+# The lady at the room's front mark, her walk from the back done, larger for being nearer.
+[[look]]
+name = "walk-in-depth"
+movie = "../Examples/walk-in-depth.liven"
+at = 6.5
 
 # The cast at rest and both captions in.
 [[look]]

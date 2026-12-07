@@ -1,5 +1,7 @@
 import CoreGraphics
 import Foundation
+import LivenEngine
+import simd
 
 /// Where everything of a scene stands at one time, by its address in the scene file: what an editor hit-tests,
 /// outlines and snaps against. It is read from the same poses the drawing is painted from and changes nothing in it.
@@ -16,6 +18,47 @@ public struct SceneLayout {
     /// The order the frame at `time` draws its shapes in, as indices into `items`, back to front: given where a
     /// `frame.z` puts the shapes in an order of their own, nil where they are drawn in the order of `items`.
     public let drawOrder: [Int]?
+    /// The camera the frame at `time` is seen by; nil where the movie states none there, and the picture is flat.
+    public var camera: Camera? = nil
+    /// Under a camera, how it sees the picture plane, the world's z = 0, where a thing that says nothing of its
+    /// standing lies: the frame's coordinates on that plane to the picture in the frame's coordinates, to be
+    /// divided by w. Nil with no camera.
+    public var seen: Transform3? = nil
+
+    /// A point of the picture on the picture plane, in the frame's coordinates: where a new thing is put down under
+    /// the pointer. The point itself with no camera; nil where the camera's ray through it misses the plane.
+    public func inPlane(x: Double, y: Double) -> (x: Double, y: Double)? {
+        guard let seen else { return (x, y) }
+        return SceneLayout.back(seen, x, y)
+    }
+
+    /// A point of a plane, in the frame's coordinates, on the picture as `seen` shows it.
+    public func onPicture(x: Double, y: Double) -> (x: Double, y: Double) {
+        guard let seen else { return (x, y) }
+        return SceneLayout.forth(seen, x, y)
+    }
+
+    /// The point of the plane z = 0 that `seen` shows at a point of the picture: the camera's ray through the point
+    /// met with the plane, worked out as the inverse of the plane's map to the picture. Nil where the ray runs
+    /// beside the plane or meets it behind the eye.
+    static func back(_ seen: Transform3, _ x: Double, _ y: Double) -> (x: Double, y: Double)? {
+        let c = seen.matrix.columns
+        let h = simd_double3x3(columns: (SIMD3(c.0.x, c.0.y, c.0.w), SIMD3(c.1.x, c.1.y, c.1.w), SIMD3(c.3.x, c.3.y, c.3.w)))
+        let det = h.determinant
+        guard det != 0, det.isFinite else { return nil }
+        let q = h.inverse * SIMD3(x, y, 1)
+        guard q.z != 0 else { return nil }
+        let px = q.x / q.z, py = q.y / q.z
+        guard px.isFinite, py.isFinite, c.0.w * px + c.1.w * py + c.3.w > 0 else { return nil }
+        return (px, py)
+    }
+
+    /// The point of the picture `seen` shows a point of the plane z = 0 at.
+    static func forth(_ seen: Transform3, _ x: Double, _ y: Double) -> (x: Double, y: Double) {
+        let h = seen.homogeneous(Point3(x, y, 0))
+        guard h.w != 0 else { return (x, y) }
+        return (h.x / h.w, h.y / h.w)
+    }
 
     /// Which copy a thing is of its own `each`: `index` from 0, of `count`. Every copy keeps the address of the
     /// entry the file writes, so an edit to one is an edit to all.
@@ -36,12 +79,24 @@ public struct SceneLayout {
     /// Where a skew, a true scale, a pivot or an uneven group is in play, `affine` is the box's whole transform: it
     /// takes a point of the box, about its center, to the frame. `w` and `h` are then the box's own, before it, and
     /// `x`, `y` and `tilt` where it puts the center and the box's first axis.
+    ///
+    /// Under a camera all of that is said on the thing's own plane, in the frame's coordinates, as it is with none,
+    /// and `seen` carries the plane to the picture: `corners` and `contains(x:y:)` answer on the picture, where
+    /// the thing is drawn and the pointer is, and `frame`, `box` and `pivotInFrame` on the plane, where an edit is
+    /// written.
     public struct Outline: Equatable {
         public var x: Double, y: Double, w: Double, h: Double, tilt: Double
         /// The box's frame matrix; nil for a box placed by its center and tilt alone.
         public var affine: CGAffineTransform? = nil
         /// The pivot's point in the box, in px from its center: where its `at` stands. Zero with none.
         public var pivot = CGPoint.zero
+        /// Under a camera, the thing's plane in the frame's coordinates to the picture in the frame's coordinates,
+        /// to be divided by w. Nil with no camera.
+        public var seen: Transform3? = nil
+        /// Under a camera, the same for the plane the thing's `at` moves in: the plane of what it is in, at the
+        /// thing's depth. It is `seen` but for a thing turned by its own `plane` or to face the camera, whose `at`
+        /// is still written in the space of what it is in. Nil with no camera.
+        public var moves: Transform3? = nil
 
         public init(x: Double, y: Double, w: Double, h: Double, tilt: Double, affine: CGAffineTransform? = nil, pivot: CGPoint = .zero) {
             self.x = x; self.y = y; self.w = w; self.h = h; self.tilt = tilt; self.affine = affine; self.pivot = pivot
@@ -68,11 +123,12 @@ public struct SceneLayout {
             return (dx * cos(r) - dy * sin(r), dx * sin(r) + dy * cos(r))
         }
 
-        /// Where the pivot stands in the frame: the point its `at` places.
+        /// Where the pivot stands in the frame, on the thing's plane: the point its `at` places.
         public var pivotInFrame: (x: Double, y: Double) { frame(Double(pivot.x), Double(pivot.y)) }
 
-        /// The four corners in the frame, from the top left going clockwise as the unturned rect has them.
-        public var corners: [(x: Double, y: Double)] {
+        /// The four corners on the thing's plane, in the frame's coordinates, from the top left going clockwise as
+        /// the unturned rect has them. They are `corners` with no camera.
+        public var planeCorners: [(x: Double, y: Double)] {
             if affine != nil { return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)].map { frame($0.0, $0.1) } }
             let r = tilt * .pi / 180, c = cos(r), s = sin(r)
             return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)].map { p in
@@ -80,8 +136,57 @@ public struct SceneLayout {
             }
         }
 
-        /// Whether a point of the frame is inside it.
+        /// The four corners where the picture shows them, in the frame's coordinates, in `planeCorners`' order:
+        /// under a camera a quad, which need be no rect.
+        public var corners: [(x: Double, y: Double)] {
+            guard let seen else { return planeCorners }
+            return planeCorners.map { SceneLayout.forth(seen, $0.x, $0.y) }
+        }
+
+        /// A point of the thing's plane, in the frame's coordinates, where the picture shows it.
+        public func onPicture(x: Double, y: Double) -> (x: Double, y: Double) {
+            guard let seen else { return (x, y) }
+            return SceneLayout.forth(seen, x, y)
+        }
+
+        /// A point of the picture on the thing's plane, in the frame's coordinates: the camera's ray through the
+        /// point met with the plane. Nil where the ray misses the plane or meets it behind the eye. With no camera
+        /// it gives the point back.
+        public func inPlane(x: Double, y: Double) -> (x: Double, y: Double)? {
+            guard let seen else { return (x, y) }
+            return SceneLayout.back(seen, x, y)
+        }
+
+        /// A point of the picture on the plane the thing's `at` moves in, in the frame's coordinates: what a drag
+        /// that moves the thing reads, so the thing follows the pointer. `inPlane` but for a thing turned by its
+        /// own `plane` or to face the camera.
+        public func inMovePlane(x: Double, y: Double) -> (x: Double, y: Double)? {
+            guard let moves else { return inPlane(x: x, y: y) }
+            return SceneLayout.back(moves, x, y)
+        }
+
+        /// This outline for a drag that takes the thing up at a point of the picture where `held` is seen, a shape
+        /// in it or the thing itself: its `moves` set off to pass through the point taken up, on `held`'s plane,
+        /// so `inMovePlane` reads the drag where the pointer has hold of the thing and that point stays under the
+        /// pointer however far it stands from the thing's `at`. As it is with no camera, and where the point is on
+        /// no plane.
+        public func taken(x: Double, y: Double, on held: Outline) -> Outline {
+            guard let moves, let seen = held.seen, let back = moves.inverse, let q = held.inPlane(x: x, y: y) else { return self }
+            let h = back.matrix * (seen.matrix * SIMD4(q.x, q.y, 0, 1))
+            guard h.w != 0, (h.z / h.w).isFinite else { return self }
+            var out = self
+            out.moves = moves * .move(Direction3(0, 0, h.z / h.w))
+            return out
+        }
+
+        /// Whether a point of the picture is inside it: inside the quad the picture shows under a camera.
         public func contains(x px: Double, y py: Double) -> Bool {
+            if seen != nil {
+                guard let q = inPlane(x: px, y: py) else { return false }
+                var flat = self
+                flat.seen = nil
+                return flat.contains(x: q.x, y: q.y)
+            }
             if affine != nil {
                 let l = box(px, py)
                 return abs(l.x) <= w / 2 && abs(l.y) <= h / 2
@@ -167,7 +272,7 @@ public struct SceneLayout {
 
     /// The same layout, said of another time: what a quiet span's kept layout is for each time in it.
     func at(time t: Double) -> SceneLayout {
-        SceneLayout(width: width, height: height, time: t, items: items, origin: origin, drawOrder: drawOrder)
+        SceneLayout(width: width, height: height, time: t, items: items, origin: origin, drawOrder: drawOrder, camera: camera, seen: seen)
     }
 
     /// The item the scene file writes at `address`.
@@ -239,14 +344,25 @@ extension Scene {
         layoutMeasures += 1
         layoutLock.unlock()
         var items: [SceneLayout.Item] = []
+        // Under a camera each outline says how the camera sees its plane; with none nothing is asked.
+        let camera = camera(at: t)
+        let picture = camera.map { Scene.picture($0, width: env.width, height: env.height) }
+        let pictureSeen = picture.map { $0 * Transform3.frame(height: env.height) }
+        func seen(_ outline: SceneLayout.Outline?, _ x: Target) -> SceneLayout.Outline? {
+            guard var o = outline, let camera, let picture else { return outline }
+            let s = self.seen(x, at: t, camera: camera, picture: picture)
+            o.seen = s.plane
+            o.moves = s.moves
+            return o
+        }
 
         // A cast member drawn alone: its shapes are the file's, in no group a file writes, measured from the cast member's origin.
         if env.alone != nil, let use = groups.firstIndex(where: { $0.castMember != nil }) {
-            for a in actors {
+            for (n, a) in actors.enumerated() {
                 var outline: SceneLayout.Outline?
                 var drawn = false
                 if let (p, _) = framePose(a, t) {
-                    outline = self.outline(of: p)
+                    outline = seen(self.outline(of: p), .shape(n))
                     drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
                 }
                 items.append(SceneLayout.Item(
@@ -254,7 +370,8 @@ extension Scene {
                     outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(Scene.chainReadsPose)))
             }
             let g = groups[use]
-            return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt), drawOrder: drawOrder(at: t))
+            return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt), drawOrder: drawOrder(at: t),
+                               camera: camera, seen: pictureSeen)
         }
 
         // The shapes first, since a group's outline is made from what of it is drawn.
@@ -272,13 +389,13 @@ extension Scene {
             return h
         }
         shapeItems.reserveCapacity(actors.count)
-        for a in actors {
+        for (n, a) in actors.enumerated() {
             var outline: SceneLayout.Outline?
             var drawn = false
             let up = a.parent.map(handed)
             let hidden = a.hide || up?.hidden == true
             if let (p, _) = framePose(a, t) {
-                outline = self.outline(of: p)
+                outline = seen(self.outline(of: p), .shape(n))
                 drawn = !hidden && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
             }
             // A shape the cast member file wrote is its use's, in a part of it or in the use itself; a scene's own shape is
@@ -309,13 +426,30 @@ extension Scene {
             return reach
         }
         let above = groups.map(\.parent)
+        // Under a camera a shape may stand on another plane than a group above it, a wall in a room: the group's
+        // box is then about where the camera's rays through the shape's seen corners meet the group's own plane,
+        // so the group's outline holds what the picture shows of it.
+        let deep = camera != nil && standings.any
+        var groupSeen = [Transform3??](repeating: nil, count: deep ? groups.count : 0)
+        func seenPlane(ofGroup i: Int) -> Transform3? {
+            if let known = groupSeen[i] { return known }
+            let s = camera.flatMap { c in picture.map { self.seen(.group(i), at: t, camera: c, picture: $0).plane } }
+            groupSeen[i] = .some(s)
+            return s
+        }
         for n in actors.indices where shapeItems[n].drawn {
-            let corners = shapeItems[n].outline!.corners
+            let flat = shapeItems[n].outline!.planeCorners
+            let shown = deep ? shapeItems[n].outline!.corners : flat
+            let plane = deep ? self.plane(of: .shape(n)) : Scene.picturePlane
             var up = shapeItems[n].parent
             while let i = up {
                 up = above[i]
                 guard var reach = reaches[i] else { continue }
                 reaches[i] = nil
+                var corners = flat
+                if deep, self.plane(of: .group(i)) != plane {
+                    corners = seenPlane(ofGroup: i).map { s in shown.compactMap { SceneLayout.back(s, $0.x, $0.y) } } ?? []
+                }
                 for q in corners {
                     let lx: Double, ly: Double
                     if reach.affine != nil {
@@ -330,7 +464,7 @@ extension Scene {
                     reach.lo = (min(reach.lo.x, lx), min(reach.lo.y, ly))
                     reach.hi = (max(reach.hi.x, lx), max(reach.hi.y, ly))
                 }
-                reach.drawn = true
+                if !corners.isEmpty { reach.drawn = true }
                 reaches[i] = reach
             }
         }
@@ -348,7 +482,7 @@ extension Scene {
                         outline = SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: hi.x - lo.x, h: hi.y - lo.y, tilt: atan2(Double(m.b), Double(m.a)) * 180 / .pi, affine: m)
                     }
                     let kind: SceneLayout.Item.Kind = g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name)
-                    items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
+                    items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: seen(outline, .group(i)), drawn: drawn, holders: holders(g, t), origin: origin,
                                                   hidden: handed(i).hidden, locked: handed(i).locked, framed: g.frame.mapValues(Scene.chainReadsPose)))
                     continue
                 }
@@ -361,13 +495,14 @@ extension Scene {
                 }
             }
             let kind: SceneLayout.Item.Kind = g.castMember.map { .castMember(group: g.name, castMember: $0) } ?? .group(g.name)
-            items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
+            items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: seen(outline, .group(i)), drawn: drawn, holders: holders(g, t), origin: origin,
                                           hidden: handed(i).hidden, locked: handed(i).locked, copy: g.copy, copied: handed(i).copied, framed: g.frame.mapValues(Scene.chainReadsPose)))
         }
         // The shape items follow the groups', so an actor's item is its index past them.
         let base = items.count
         items += shapeItems
-        return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame, drawOrder: drawOrder(at: t)?.map { base + $0 })
+        return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame, drawOrder: drawOrder(at: t)?.map { base + $0 },
+                           camera: camera, seen: pictureSeen)
     }
 
     /// Whether an actor is in the group `g`, at any depth.

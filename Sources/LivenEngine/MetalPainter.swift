@@ -283,11 +283,15 @@ package final class MetalPainter {
     /// large that its supersampled target is past what a texture holds.
     func factor(_ width: Int, _ height: Int) throws -> Int {
         let longer = max(width, height)
-        if longer * Self.supersample <= Self.side { return Self.supersample }
         guard longer <= Self.side else {
             throw LivenError("the GPU painter paints a picture up to \(Self.side) px a side, not \(width) × \(height)")
         }
-        return 1
+        return Self.sampleFactor(width, height)
+    }
+
+    /// The same with nothing refused, for a plan that asks before its picture is painted.
+    package static func sampleFactor(_ width: Int, _ height: Int) -> Int {
+        max(width, height) * supersample <= side ? supersample : 1
     }
 
     /// A set of targets for a picture, from the pool where it has one of that size, so pictures painted on many

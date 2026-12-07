@@ -66,6 +66,8 @@ extension Scene {
         FrameKey(name: "swell", value: .numberOrPoint, group: false) { kind, _ in kind == "limb" },
         // A path's points, for a path written through points: its outline, built again from them in each frame.
         FrameKey(name: "through", value: .points, group: false) { kind, _ in kind == "path" },
+        // How deep a thing stands in the world, in the units its `at` is written in (`World.swift`).
+        FrameKey(name: "depth", value: .number, group: true) { _, _ in true },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -111,6 +113,7 @@ extension Scene {
         case "draw": return .number(drawn(a, t))
         case "text": return .word((a.shape as? Word)?.text ?? "")
         case "z": return .number(a.z ?? 0)
+        case "depth": return .number(p.depth)
         // Where the acts have its ends: the pose's middle, length and tilt taken back to two points.
         case "from", "to":
             let ends = TwoEnds.ends(x: p.x, y: p.y, w: p.w, tilt: p.tilt)

@@ -73,10 +73,11 @@ public enum Handle: CaseIterable, Equatable {
         return (o.x + p.x, o.y + p.y)
     }
 
-    /// The handle within `radius` pixels of a point of the frame, the tilt and skew handles first.
+    /// The handle within `radius` pixels of a point of the picture, the tilt and skew handles first: each handle
+    /// where the picture shows it, through the outline's `seen` under a camera.
     public static func hit(x: Double, y: Double, on o: SceneLayout.Outline, radius: Double, lift: Double) -> Handle? {
         ([.tilt, .skew] + allCases.filter(\.sizes)).first { h in
-            let p = h.point(on: o, lift: lift)
+            let on = h.point(on: o, lift: lift), p = o.onPicture(x: on.x, y: on.y)
             return abs(p.x - x) <= radius && abs(p.y - y) <= radius
         }
     }
@@ -100,10 +101,14 @@ public enum Handle: CaseIterable, Equatable {
         let center = (x: u.x != 0 ? anchor.x + u.x * w / 2 : 0, y: u.y != 0 ? anchor.y + u.y * h / 2 : 0)
         if let affine = o.affine {
             let m = CGAffineTransform(translationX: center.x, y: center.y).concatenating(affine)
-            return SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: w, h: h, tilt: o.tilt, affine: m, pivot: o.pivot)
+            var sized = SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: w, h: h, tilt: o.tilt, affine: m, pivot: o.pivot)
+            (sized.seen, sized.moves) = (o.seen, o.moves)
+            return sized
         }
         let c = Self.turned(center.x, center.y, by: o.tilt)
-        return SceneLayout.Outline(x: o.x + c.x, y: o.y + c.y, w: w, h: h, tilt: o.tilt)
+        var sized = SceneLayout.Outline(x: o.x + c.x, y: o.y + c.y, w: w, h: h, tilt: o.tilt)
+        (sized.seen, sized.moves) = (o.seen, o.moves)
+        return sized
     }
 
     /// The degrees the tilt handle dragged to a point turns the outline by: to a whole degree of the frame, or with

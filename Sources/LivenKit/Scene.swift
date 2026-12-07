@@ -61,6 +61,8 @@ public final class Scene: Drawing {
         var state: SceneSchedule.GoUse? = nil
         /// How an error names it: `shape[3].move[1]`, or `state.focus.card` for a made move.
         var path = ""
+        /// How deep in the world it arrives and holds; nil leaves the depth it has.
+        var depth: Double? = nil
 
         func here(_ key: String) -> String { path.isEmpty ? "`\(key)`" : "`\(path).\(key)`" }
     }
@@ -214,7 +216,16 @@ public final class Scene: Drawing {
         /// For a lit limb that names no `shade`: how deep its shade side is, the light's amount, so a `frame.color`
         /// carries its shade side with it. Nil for every other thing.
         var shadeDepth: Double? = nil
+        /// How deep it stands in the world at rest, in the units its `at` is written in, positive away from the
+        /// viewer (`depth`); the way its plane faces there, unit, nil for one that faces front (`plane`); and how it
+        /// stands (`stand`). Read under a camera alone (`World.swift`).
+        var depth = 0.0
+        var plane: SIMD3<Double>? = nil
+        var stand = Stand.card
     }
+    /// How a thing stands in the world: a card on its own plane, a billboard that turns to the camera about the
+    /// upright axis, or a thing held square to the camera at its written size.
+    enum Stand: String, CaseIterable { case card, billboard, held }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
         /// The opacity the moves so far have reached, which `pose` multiplies into `alpha` at its end.
@@ -245,6 +256,9 @@ public final class Scene: Drawing {
         var draw: Double? = nil
         /// A `frame.text` formula's line, in place of the text's own; nil where none gives one.
         var text: String? = nil
+        /// How deep the thing stands in the world, its own and in its own space's units: what its acts and its
+        /// `frame.depth` give. A pose taken into the frame keeps it as it is.
+        var depth = 0.0
     }
 
     public let env: Env
@@ -431,6 +445,16 @@ public final class Scene: Drawing {
     /// For each frame, the first frame of its quiet span, or itself where it shares with no other
     /// (`ChangeSpans.frameKeys`); set beside `changeSpans`.
     public private(set) var frameKeys: [Int] = []
+    /// The box the world rests in, which a camera's far limit is worked out from (`SceneCamera.camera`): the
+    /// frame's rect on z = 0.
+    private(set) var worldBox = Box3(.origin, .origin)
+    /// Which things stand off the picture plane, and the plane each lies on (`World.swift`).
+    private(set) var standings = Standings()
+    /// What `liven check` notes of things that stand in depth (`makePlaneNotes`).
+    private(set) var planeNotes: [String] = []
+    /// The movie's camera in time, where it states one and has no shots, and each drawn shot's, by shot.
+    private(set) var cameraTrack: CameraTrack?
+    private(set) var shotCameraTracks: [Int: CameraTrack] = [:]
     /// The `op = "union"` paths read only as a `clip` (`clipOnlyUnions`), by index into `actors`: each stands at its
     /// operands' boxes and is never combined to be clipped to (`clipParts`). Set once in `init`, before the sweep.
     private(set) var clipOnly: Set<Int> = []
@@ -457,9 +481,9 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -573,7 +597,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -624,6 +648,17 @@ public final class Scene: Drawing {
         poster = try time(t, "poster")
         if let poster, !poster.isFinite || poster < 0 {
             throw LivenError("`poster` is \(poster): it is the moment an exported movie shows as its poster, a beat's name or seconds from 0")
+        }
+        // A camera's moves read their times here, where the markers are known, a shot's in its shot's own time.
+        // A view a camera names is a set's, so they are kept here and the views resolved once the uses are expanded.
+        var movieTrack: CameraTrack?
+        var shotTracks: [Int: CameraTrack] = [:]
+        if let shots = env.shots {
+            for k in env.shotCameras.keys.sorted() {
+                shotTracks[k] = try CameraTrack.read(env.shotCameras[k]!, start: shots.shots[k].start, beats: shots.beats(ofShot: k, scene: beats), env: env, scope: scope)
+            }
+        } else if let camera = env.camera {
+            movieTrack = try CameraTrack.read(camera, start: 0, beats: beats, env: env, scope: scope)
         }
 
         let templates = try t.table("template")
@@ -710,7 +745,7 @@ public final class Scene: Drawing {
         func readMoves(_ s: Table, aspect: Double?, group: Bool, base: SceneFile.Address?, path: PathShape? = nil, shape: Shape? = nil, kind: String = "", track: (String, String) throws -> Along?) throws -> [Move] {
             var moves: [Move] = []
             for (k, m) in try s.tables("move").enumerated() {
-                try m.only((group ? ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"]) + ["color", "stroke", "stroke_width"])
+                try m.only((group ? ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"]) + ["color", "stroke", "stroke_width", "depth"])
                 let tint = try readPaint(m, shape: group ? nil : shape, kind: kind, accent: false)
                 let opacity = try Scene.opacity(m)
                 if opacity != nil, m.has("fade") {
@@ -755,6 +790,7 @@ public final class Scene: Drawing {
                     to: try m.numbers("to", count: [2]), size: size, scale: scale.one,
                     tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), opacity: opacity, tint: tint, skew: try Scene.skew(m), stretch: scale.two, arc: try m.number("arc", or: 0), ease: try ease(m), along: along, orient: orient,
                     address: base.map { SceneFile.Address($0.steps + [.key("move")] + (m.path.hasSuffix("]") ? [.index(k)] : [])) }, dTarget: dTarget, path: m.path))
+                moves[moves.count - 1].depth = try m.number("depth")
             }
             return moves
         }
@@ -901,6 +937,8 @@ public final class Scene: Drawing {
         // Reading takes two passes, because an anchor may name a shape further down the file: first where each
         // group and shape stands at rest, then the anchors, and only then the acts, which start from settled places.
         struct On { var id: String, part: String, key: String }
+        /// The uses whose members are sets, by the use's name: a `"<sprite>.<mark>"` names one of them.
+        var setSprites = Set<String>()
         struct Rest {
             var table: Table
             /// How an error names it: `group.phone`, `shape[3]`.
@@ -925,6 +963,18 @@ public final class Scene: Drawing {
         /// `on = "<id>"` or `"<id>.<part>"`: an id has no dot, so the last dot starts the part, and no dot is the box.
         func readOn(_ s: Table) throws -> On? {
             guard let v = try s.string("on") else { return nil }
+            // A set's mark is placed before anything else, the set at rest: in a shot, where everything is in the
+            // shot's group, it is the one `on` a thing may say.
+            if let dot = v.lastIndex(of: "."), setSprites.contains(String(v[..<dot])) {
+                if s.has("corner") { throw LivenError("\(s.here("on")) beside `corner`: with `on`, `at` is an offset from the mark") }
+                if let up = try s.string("in"), env.shots?.shotIndex(ofGroup: up) == nil {
+                    throw LivenError("\(s.here("on")) beside `in`: `on` places what is in no group; inside a group, `at` is in the group's space")
+                }
+                return On(id: String(v[..<dot]), part: String(v[v.index(after: dot)...]), key: s.here("on"))
+            }
+            if let up = try s.string("in"), env.shots?.shotIndex(ofGroup: up) != nil {
+                throw LivenError("\(s.here("on")) stands a thing on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
+            }
             if s.has("in") { throw LivenError("\(s.here("on")) beside `in`: `on` places what is in no group; inside a group, `at` is in the group's space") }
             if s.has("corner") { throw LivenError("\(s.here("on")) beside `corner`: with `on`, `at` is an offset from the part's center") }
             guard let dot = v.lastIndex(of: ".") else { return On(id: v, part: "box", key: s.here("on")) }
@@ -1007,6 +1057,7 @@ public final class Scene: Drawing {
         try CastMembers.sortByZ(&expanded, groups: ownGroups, templates: templates)
         LoadPhases.current?.mark("expand")
         leftOut = out
+        setSprites = Set(expanded.sets.keys).subtracting(out.keys)
         expandedFaces = expanded.faces
         let leftOutGroups = Set(out.keys)
         /// What a refusal of an unknown name adds where a `hide` formula left the thing out.
@@ -1118,6 +1169,225 @@ public final class Scene: Drawing {
             }
         }
 
+        // A set's marks and views: each a point of its member's space, y up and z toward the viewer, carried into
+        // the world through its sprite as it rests, by the groups' tables alone, so it is settled before any shape
+        // is made. A thing on a mark takes its `at` and `depth` from it in the space of the group it is in; a
+        // camera's view gives it where it stands and what it looks at.
+        func placement(_ i: Int) -> CGAffineTransform {
+            let g = groupRest[i]
+            return Scene.placement(Pose(x: g.x, y: g.y, w: g.w, h: g.h, tilt: g.tilt, skewX: g.skewX, skewY: g.skewY), group: true)
+        }
+        func scale(_ m: CGAffineTransform) -> Double { abs(Double(m.a * m.d - m.b * m.c)).squareRoot() }
+        var markDone = Set<Int>(), markBusy = Set<Int>()
+        /// Group `i`'s space into the frame, each group at and above it at rest, its mark settled.
+        func chain(_ i: Int?) throws -> CGAffineTransform {
+            var m = CGAffineTransform.identity, up = i, steps = 0
+            while let g = up, steps <= groupRest.count {
+                try settleMark(g)
+                m = m.concatenating(placement(g))
+                up = groupRest[g].parent
+                steps += 1
+            }
+            return m
+        }
+        /// How deep group `i`'s space lies in the world, away from the viewer, its own `depth` and those above it,
+        /// each times the scale of the groups above it.
+        func depthOf(_ i: Int?) throws -> Double {
+            guard let g = i else { return 0 }
+            let above = groupRest[g].parent
+            return try depthOf(above) + (try groupRest[g].table.number("depth") ?? 0) * scale(try chain(above))
+        }
+        /// Refuses a set read from a group placed `on` a shape's part, whose place is known only once the shapes are.
+        func atRest(_ i: Int?, _ key: String, _ what: String) throws {
+            var up = i, steps = 0
+            while let g = up, steps <= groupRest.count {
+                if let on = groupRest[g].on, !setSprites.contains(on.id) {
+                    throw LivenError("\(key) \(what), but `\(groupRest[g].label)` stands `on` a shape's part, whose place is known only after: place it by `at`")
+                }
+                up = groupRest[g].parent
+                steps += 1
+            }
+        }
+        /// A point of the set `sprite`'s member in the frame, and how deep it lies.
+        func world(_ p: SIMD3<Double>, of g: Int) throws -> (x: Double, y: Double, depth: Double) {
+            let m = try chain(g)
+            let q = CGPoint(x: p.x, y: -p.y).applying(m)
+            return (Double(q.x), Double(q.y), try depthOf(g) - p.z * scale(m))
+        }
+        /// The set use `name`'s group and set, or the refusal of a name that is none.
+        func setUse(_ name: String, _ key: String) throws -> (group: Int, set: SetFile) {
+            guard setSprites.contains(name), let g = groupIndex[name], let set = expanded.sets[name] else {
+                throw LivenError("\(key) names `\(name)`, which is no sprite whose member is a set" + leftOutNote(name))
+            }
+            return (g, set)
+        }
+        /// Where the mark `on` names stands, in the frame, and how deep.
+        func mark(_ on: On) throws -> (x: Double, y: Double, depth: Double) {
+            let (g, set) = try setUse(on.id, on.key)
+            guard let p = set.marks[on.part] else {
+                throw LivenError("\(on.key) names the mark `\(on.part)`, which `\(on.id)` does not have" + (set.marks.isEmpty ? ": its member has no `[mark]`" : " (it has: \(set.marks.keys.sorted().joined(separator: ", ")))"))
+            }
+            try atRest(g, on.key, "names a mark of `\(on.id)`")
+            return try world(p, of: g)
+        }
+        /// A place in the frame at a depth, in the space of group `parent`.
+        func into(_ parent: Int?, _ w: (x: Double, y: Double, depth: Double), _ key: String) throws -> (x: Double, y: Double, depth: Double) {
+            try atRest(parent, key, "places a thing on a mark")
+            let m = try chain(parent)
+            let s = scale(m)
+            guard s > 0 else { throw LivenError("\(key) places a thing on a mark inside a group of no size") }
+            let q = CGPoint(x: w.x, y: w.y).applying(m.inverted())
+            return (Double(q.x), Double(q.y), (w.depth - (try depthOf(parent))) / s)
+        }
+        /// `t` with each move that stands `on` a mark arriving there: its `to` and `depth`, an offset where written.
+        func marksInMoves(_ t: Table, parent: Int?) throws -> Table {
+            func one(_ m: [String: Any], _ path: String) throws -> [String: Any] {
+                guard let v = m["on"] as? String, let dot = v.lastIndex(of: "."), setSprites.contains(String(v[..<dot])) else { return m }
+                let mt = Table(m, path: path)
+                let on = On(id: String(v[..<dot]), part: String(v[v.index(after: dot)...]), key: mt.here("on"))
+                let placed = try into(parent, try mark(on), on.key)
+                let off = try mt.numbers("to", count: [2]) ?? [0, 0]
+                var out = m
+                out["on"] = nil
+                out["to"] = [placed.x + off[0], placed.y + off[1]]
+                out["depth"] = placed.depth + (try mt.number("depth") ?? 0)
+                return out
+            }
+            var values = t.values
+            if let m = values["move"] as? [String: Any] {
+                values["move"] = try one(m, t.path.isEmpty ? "move" : "\(t.path).move")
+            } else if let list = values["move"] as? [Any] {
+                values["move"] = try list.enumerated().map { k, e -> Any in
+                    guard let m = e as? [String: Any] else { return e }
+                    return try one(m, "\(t.path.isEmpty ? "move" : "\(t.path).move")[\(k)]")
+                }
+            } else {
+                return t
+            }
+            return Table(values, path: t.path, written: t.written)
+        }
+        func settleMark(_ i: Int) throws {
+            if markDone.contains(i) { return }
+            guard let on = groupRest[i].on, setSprites.contains(on.id) else { markDone.insert(i); return }
+            if markBusy.contains(i) { throw LivenError("\(on.key): `\(groupRest[i].label)` stands on a mark of `\(on.id)`, which stands on it in turn") }
+            markBusy.insert(i)
+            if groupRest[i].fit != nil { throw LivenError("\(groupRest[i].table.here("fit")) beside a mark: a mark is a place, with no width to fit") }
+            let placed = try into(groupRest[i].parent, try mark(on), on.key)
+            groupRest[i].x += placed.x
+            groupRest[i].y += placed.y
+            let t = groupRest[i].table
+            var values = t.values
+            values["on"] = nil
+            values["depth"] = placed.depth + (try t.number("depth") ?? 0)
+            groupRest[i].table = Table(values, path: t.path, written: t.written)
+            groupRest[i].on = nil
+            markBusy.remove(i)
+            markDone.insert(i)
+        }
+        if !setSprites.isEmpty {
+            for i in groupRest.indices {
+                try settleMark(i)
+                groupRest[i].table = try marksInMoves(groupRest[i].table, parent: groupRest[i].parent)
+            }
+            for n in expanded.shapes.indices {
+                let s = expanded.shapes[n]
+                var values = s.values
+                if let v = values["on"] as? String, let dot = v.lastIndex(of: "."), setSprites.contains(String(v[..<dot])) {
+                    let on = try readOn(s)!
+                    let parent = try group(s)
+                    let placed = try into(parent, try mark(on), on.key)
+                    let off = try s.numbers("at", count: [2]) ?? [0, 0]
+                    values["on"] = nil
+                    values["at"] = [placed.x + off[0], placed.y + off[1]]
+                    values["depth"] = placed.depth + (try s.number("depth") ?? 0)
+                }
+                let placed = Table(values, path: s.path, written: s.written)
+                expanded.shapes[n] = try marksInMoves(placed, parent: try group(placed))
+            }
+        }
+
+        /// The view a camera names, `<sprite>.<view>`, in the world: a shot's own sprite first, by its name there.
+        func view(_ written: String, _ key: String, shot k: Int?) throws -> (at: SIMD3<Double>, look: SIMD3<Double>, lens: Double?, roll: Double?, kind: SceneCamera.Kind?) {
+            guard let dot = written.lastIndex(of: ".") else {
+                throw LivenError("\(key) is \"\(written)\": a view is named by its sprite and its name, `<sprite>.<view>`")
+            }
+            let sprite = String(written[..<dot]), name = String(written[written.index(after: dot)...])
+            let local = k.flatMap { env.shots?.shots[$0].name }.map { CastMembers.scoped(sprite, in: $0) }
+            let (g, set) = try setUse(local.flatMap { setSprites.contains($0) ? $0 : nil } ?? sprite, key)
+            guard let v = set.views[name], let at = v.camera.at, let look = v.camera.look else {
+                throw LivenError("\(key) names the view `\(name)`, which `\(sprite)` does not have" + (set.views.isEmpty ? ": its member has no `[view]`" : " (it has: \(set.viewOrder.joined(separator: ", ")))"))
+            }
+            try atRest(g, key, "names a view of `\(sprite)`")
+            func lifted(_ p: SIMD3<Double>) throws -> SIMD3<Double> {
+                let q = try world(p, of: g)
+                return SIMD3(q.x, env.height - q.y, -q.depth)
+            }
+            return (try lifted(at), try lifted(look), v.camera.lens, v.camera.roll, v.camera.kind)
+        }
+        func resolveViews(_ track: inout CameraTrack, shot k: Int?) throws {
+            if let name = track.written.view {
+                let v = try view(name, "`\(track.written.path).view`", shot: k)
+                track.written.at = track.written.at ?? v.at
+                track.written.look = track.written.look ?? v.look
+                track.written.lens = track.written.lens ?? v.lens
+                track.written.roll = track.written.roll ?? v.roll
+                track.written.kind = track.written.kind ?? v.kind
+            }
+            for i in track.moves.indices {
+                guard let name = track.moves[i].view else { continue }
+                let path = track.written.listed ? "\(track.written.path).move[\(i)]" : "\(track.written.path).move"
+                let v = try view(name, "`\(path).view`", shot: k)
+                track.moves[i].to = track.moves[i].to ?? v.at
+                track.moves[i].look = track.moves[i].look ?? v.look
+                track.moves[i].lens = track.moves[i].lens ?? v.lens
+                track.moves[i].roll = track.moves[i].roll ?? v.roll
+            }
+        }
+        if let track = movieTrack {
+            var resolved = track
+            try resolveViews(&resolved, shot: nil)
+            movieTrack = resolved
+        }
+        for k in shotTracks.keys.sorted() {
+            var resolved = shotTracks[k]!
+            try resolveViews(&resolved, shot: k)
+            shotTracks[k] = resolved
+        }
+        // A go to a view is a move of the camera the frame at its time is seen by.
+        var viewGoes = false
+        for g in try t.tables("go") where g.has("view") {
+            let name = try g.require("view", try g.string("view"))
+            guard let at = try time(g, "at") else { throw LivenError("`\(g.path)` gives no `at`: a go says when it starts, seconds or a marker's name") }
+            let dur = try g.number("dur", or: motion.move)
+            guard dur >= 0, dur.isFinite else { throw LivenError("\(g.here("dur")) is 0 or more: its seconds") }
+            let k = env.shots.map { $0.shot(at: at) }
+            guard var track = k.map({ shotTracks[$0] }) ?? movieTrack else {
+                throw LivenError("\(g.here("view")): a go to a view moves the camera, and " + (k.map { "the shot `\(env.shots!.shots[$0].name)`" } ?? "the movie") + " states no `[camera]` at \(at) s")
+            }
+            let v = try view(name, g.here("view"), shot: k)
+            var move = CameraMove(at: at - track.start, dur: dur, ease: try ease(g))
+            move.to = v.at
+            move.look = v.look
+            move.lens = v.lens
+            move.roll = v.roll
+            track.moves.append(move)
+            if let k { shotTracks[k] = track } else { movieTrack = track }
+            viewGoes = true
+        }
+        // A camera with a view, or gone to one, is a camera again where its moves end.
+        func settled(_ track: inout CameraTrack) throws {
+            track.moves = track.moves.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
+            for local in [0.0] + track.moves.flatMap({ [$0.at, $0.at + $0.dur] }) {
+                _ = try track.values(at: local, width: env.width, height: env.height, strict: true)
+            }
+        }
+        if !setSprites.isEmpty || viewGoes {
+            if var track = movieTrack { try settled(&track); movieTrack = track }
+            for k in shotTracks.keys.sorted() { try settled(&shotTracks[k]!) }
+        }
+        cameraTrack = movieTrack
+        shotCameraTracks = shotTracks
+
         // The shapes at rest. A group's name and a shape's `id` are one set of names.
         /// The movie's shot whose group is the outermost above `parent`, or is `parent` itself. Every group's
         /// parent is known by now, so a shape's shot, and its light, are known before it is made.
@@ -1138,11 +1408,105 @@ public final class Scene: Drawing {
             }
             distances.append(d)
         }
+        // Haze: a set's `[haze]` gives each thing in its sprite's shot, or in a movie with no shots each thing, a
+        // distance by how far it rests from the camera's resting eye, worked out once here from the tables. A
+        // top-level thing and a thing that stands in depth take their own; a thing under a written `distance` keeps
+        // it. A thing's share is what it lacks of the haze above it, so each is pulled by its own distance.
+        var shapeHaze: [Int: Double] = [:]
+        let hazers = expanded.sets.keys.filter { setSprites.contains($0) && expanded.sets[$0]!.haze != nil && groupIndex[$0] != nil }.sorted()
+        if !hazers.isEmpty {
+            var asking: [Int?: (name: String, set: SetFile, eye: SIMD3<Double>, scale: Double)] = [:]
+            for name in hazers {
+                let g = groupIndex[name]!
+                let k = shot(under: g)
+                let set = expanded.sets[name]!
+                let place = k.map { "the shot `\(env.shots!.shots[$0].name)`" } ?? "the movie"
+                if let other = asking[k] {
+                    throw LivenError("`\(set.haze!.path)` of `\(name)` and that of `\(other.name)` both ask for haze in \(place): one set says how far things are, so leave one `[haze]` out")
+                }
+                guard env.light(ofShot: k) != nil else {
+                    throw LivenError("`\(set.haze!.path)` of `\(name)` gives far things the sky's tone, and \(place) stands under no light: give the movie, or its shot, a `[light]`")
+                }
+                guard let track = k.map({ shotTracks[$0] }) ?? movieTrack else {
+                    throw LivenError("`\(set.haze!.path)` of `\(name)` is measured from where the camera rests, and \(place) states no `[camera]`")
+                }
+                try atRest(g, "`\(set.haze!.path)`", "is measured through `\(name)`")
+                asking[k] = (name, set, track.written.rest(width: env.width, height: env.height).at, scale(try chain(g)))
+            }
+            let written = distances.indices.map { i -> Bool in
+                var up: Int? = i, steps = 0
+                while let g = up, steps <= groupRest.count { if distances[g] != nil { return true }; up = groupRest[g].parent; steps += 1 }
+                return false
+            }
+            /// Whether group `i` is a shot's own group.
+            func isShot(_ i: Int) -> Bool { groupRest[i].parent == nil && env.shots?.shotIndex(ofGroup: groupNames[i]) != nil }
+            /// Whether a thing in `parent` is top-level: in no group, or in its shot's group alone.
+            func topLevel(_ parent: Int?) -> Bool { parent.map(isShot) ?? true }
+            /// The haze of whatever is in `group`, all its distances together.
+            func above(_ group: Int?) -> Double {
+                var near = 1.0, g = group, seen = 0
+                while let i = g, seen <= groupRest.count { near *= 1 - (distances[i] ?? 0); g = groupRest[i].parent; seen += 1 }
+                return 1 - near
+            }
+            /// The share a thing at `w` takes under the haze asked in its shot, less what is above it.
+            func share(_ w: (x: Double, y: Double, depth: Double), _ k: Int?, above h: Double) -> Double? {
+                guard let ask = asking[k] else { return nil }
+                let gap = SIMD3(w.x, env.height - w.y, -w.depth) - ask.eye, d = (gap * gap).sum().squareRoot()
+                let mine = ask.set.hazeShare(at: d, scale: ask.scale)
+                guard mine > h, h < 1 else { return nil }
+                return 1 - (1 - mine) / (1 - h)
+            }
+            // The groups, each after the groups above it.
+            let order = groupRest.indices.sorted { a, b in
+                func depth(_ i: Int) -> Int { var n = 0, up = groupRest[i].parent; while let g = up, n <= groupRest.count { n += 1; up = groupRest[g].parent }; return n }
+                return (depth(a), a) < (depth(b), b)
+            }
+            for i in order where !written[i] && !isShot(i) {
+                let r = groupRest[i]
+                let deep = try r.table.number("depth") ?? 0
+                guard topLevel(r.parent) || deep != 0 || r.table.has("plane") else { continue }
+                if (try? atRest(r.parent, "", "")) == nil { continue }
+                let m = try chain(r.parent)
+                let depth = try depthOf(r.parent) + deep * scale(m)
+                var w: (x: Double, y: Double, depth: Double)
+                if r.on != nil {
+                    // Placed on a shape's part, whose place is known only after: measured on the camera's line of
+                    // sight at its depth.
+                    guard let ask = asking[shot(under: i)] else { continue }
+                    w = (ask.eye.x, env.height - ask.eye.y, depth)
+                } else {
+                    let q = CGPoint(x: r.x, y: r.y).applying(m)
+                    w = (Double(q.x), Double(q.y), depth)
+                }
+                if let own = share(w, shot(under: i), above: above(r.parent)) { distances[i] = own }
+            }
+            for n in expanded.shapes.indices {
+                let s = expanded.shapes[n]
+                guard case .success(let parent) = Result(catching: { try group(s) }), !(parent.map { written[$0] } ?? false) else { continue }
+                let own = (try? s.number("depth")).flatMap { $0 } ?? 0
+                guard topLevel(parent) || own != 0 || s.has("plane") else { continue }
+                if (try? atRest(parent, "", "")) == nil { continue }
+                guard let m = try? chain(parent), let base = try? depthOf(parent) else { continue }
+                let depth = base + own * scale(m)
+                var w: (x: Double, y: Double, depth: Double)
+                if s.has("on") {
+                    // Placed on a shape's part, whose place is known only after: measured on the camera's line of
+                    // sight at its depth.
+                    guard let ask = asking[shot(under: parent)] else { continue }
+                    w = (ask.eye.x, env.height - ask.eye.y, depth)
+                } else {
+                    let at = (try? s.numbers("at", count: [2])).flatMap { $0 } ?? [0, 0]
+                    let q = CGPoint(x: at[0], y: at[1]).applying(m)
+                    w = (Double(q.x), Double(q.y), depth)
+                }
+                if let h = share(w, shot(under: parent), above: above(parent)) { shapeHaze[n] = h }
+            }
+        }
         /// The pull of whatever is in `group`: its distance and every distance above it together, as
-        /// `1 − Π(1 − d)`, toward `light`'s sky; nil where it stands near.
-        func pull(in group: Int?, light: SceneLight?) -> Pull? {
+        /// `1 − Π(1 − d)`, toward `light`'s sky, `own` a shape's haze among them; nil where it stands near.
+        func pull(in group: Int?, light: SceneLight?, own: Double = 0) -> Pull? {
             guard let light else { return nil }
-            var near = 1.0, g = group, seen = 0
+            var near = 1 - own, g = group, seen = 0
             while let i = g, seen <= groupRest.count { near *= 1 - (distances[i] ?? 0); g = groupRest[i].parent; seen += 1 }
             return near < 1 ? Pull(sky: light.sky, share: 1 - near) : nil
         }
@@ -1151,6 +1515,7 @@ public final class Scene: Drawing {
             guard let pull else { return try body() }
             return try env.reading(in: env.style.pulled(toward: pull.sky, by: pull.share), body)
         }
+        let hazeOf = shapeHaze
         var shapeRest: [Rest] = []
         var ids: [String: Int] = [:]
         var names = Set(groupNames)
@@ -1229,7 +1594,7 @@ public final class Scene: Drawing {
                 }
             }
             // A far shape is made in its pulled style, so every color it resolves, its defaults too, is pulled.
-            let pulled = pull(in: parent, light: light)
+            let pulled = pull(in: parent, light: light, own: hazeOf[n] ?? 0)
             // That swaps the `Env`'s look, and a crop notes in the `Env` the cells the bindings lack, so those two
             // are made in the serial pass; every other kind reads the `Env` and writes nothing.
             let shape = pulled == nil && kind.name != "crop" ? try kind.make(s, env) : nil
@@ -1539,6 +1904,7 @@ public final class Scene: Drawing {
             if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink }
             groups[groups.count - 1].rig = groupRigs[i]
             groups[groups.count - 1].z = try r.table.number("z")
+            (groups[groups.count - 1].depth, groups[groups.count - 1].plane, groups[groups.count - 1].stand) = try Scene.readStanding(r.table)
             // A part is the cast member file's to name.
             if groupRigs[i] != nil { continue }
             // A cast member's use with no `id` is named for its cast member and its count, `phone#1`; drawn alone it is written nowhere.
@@ -1611,6 +1977,7 @@ public final class Scene: Drawing {
             }
             actors[actors.count - 1].isLabel = s.has("label-of")
             actors[actors.count - 1].z = try s.number("z")
+            (actors[actors.count - 1].depth, actors[actors.count - 1].plane, actors[actors.count - 1].stand) = try Scene.readStanding(s)
             actors[actors.count - 1].rank = expanded.ranks.isEmpty ? n : expanded.ranks[n]
             // A cast member's shapes are the cast member file's to name, and take no `id` in the scene.
             if r.address != nil, !actors[actors.count - 1].ofCastMember, first(r) {
@@ -1825,6 +2192,9 @@ public final class Scene: Drawing {
             shotOf = []
         }
         try checkClockFormulas()
+        // How each thing stands in the world, before anything is posed: a cast shade carried across planes reads it.
+        standings = try makeStandings()
+        try checkCastPlanes()
         LoadPhases.current?.mark("build")
 
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
@@ -1943,6 +2313,8 @@ public final class Scene: Drawing {
                 }
             }
         }
+        worldBox = makeWorldBox()
+        planeNotes = makePlaneNotes()
         changeSpans = makeChangeSpans()
         frameKeys = changeSpans.frameKeys(fps: env.fps, count: frames)
         // Last, once everything a pose reads is in place: what has stopped is posed once, across the cores.
@@ -2076,7 +2448,7 @@ public final class Scene: Drawing {
         guard let depthOrder else { return nil }
         if keepsFrames, let row = sweptRow(t) { return row.order }
         return depthOrder.frameOrder { thing in
-            Scene.depth(pose(actor(Scene.target(thing)), t)?.0)
+            Scene.orderOf(pose(actor(Scene.target(thing)), t)?.0)
         }
     }
 
@@ -2090,7 +2462,7 @@ public final class Scene: Drawing {
 
     /// A pose's `frame.z`: its place in the frame's draw order, nil where it has none (or the thing is not in the
     /// frame), which counts as its written `z`.
-    static func depth(_ p: Pose?) -> Double? {
+    static func orderOf(_ p: Pose?) -> Double? {
         guard case .number(let d)? = p?.framed["z"], d.isFinite else { return nil }
         return d
     }
@@ -2109,6 +2481,7 @@ public final class Scene: Drawing {
         // its `until` gives the place nothing, since the simulation owned the place then.
         let back = handedBack(a, at: now)
         var p = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
+        p.depth = a.depth
         let group = a.shape == nil
         /// A two-number `scale` of `k`, `u` of the way from 1: a shape's true scale, a group's `w` and `h`.
         func stretch(_ k: [Double], _ u: Double, from base: Pose) {
@@ -2157,6 +2530,7 @@ public final class Scene: Drawing {
         // `rest` is where the actor stands once every move so far has run its course: the next act starts from it.
         let written = (a.shape as? Tintable)?.written
         var rest = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
+        rest.depth = a.depth
         for m in a.moves {
             let leave = m.at + a.index * m.stagger
             let owned = back.map { leave < $0.local - 1e-9 } ?? false
@@ -2165,6 +2539,7 @@ public final class Scene: Drawing {
             if let size = m.size { after.w = size[0]; after.h = size[1] } else if let k = m.scale { after.w = rest.w * k; after.h = rest.h * k }
             after.tilt = m.tilt
             after.opacity = m.opacity ?? rest.opacity
+            if let depth = m.depth { after.depth = depth }
             if let k = m.skew { after.skewX = k[0]; after.skewY = k[1] }
             if let k = m.stretch {
                 if group { after.w = rest.w * k[0]; after.h = rest.h * k[1] } else { after.sx = rest.sx * k[0]; after.sy = rest.sy * k[1] }
@@ -2217,6 +2592,7 @@ public final class Scene: Drawing {
                 if let o = m.outline { p.outline = PathData.blend(o.from, o.to, u) }
                 if let f = m.fade { p.alpha = 1 - clamp((raw - f) / (1 - f)) }
                 if m.opacity != nil { p.opacity = lerp(rest.opacity, after.opacity, u) }
+                if m.depth != nil { p.depth = lerp(rest.depth, after.depth, u) }
                 if m.skew != nil {
                     p.skewX = lerp(rest.skewX, after.skewX, u)
                     p.skewY = lerp(rest.skewY, after.skewY, u)
@@ -2355,10 +2731,23 @@ public final class Scene: Drawing {
             }
             var outlines = a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) }
             // A cast shade's caster is moved away from the light, by its reach at the scale its group stands at.
-            if let reach = path.reach, let away = frameAway(a), !outlines.isEmpty {
-                let k = reach * (a.parent.map { frameScale(ofGroup: $0, at: now) } ?? 1)
-                var shift = CGAffineTransform(translationX: away.dx * k, y: away.dy * k)
-                outlines[0].path = outlines[0].path.copy(using: &shift) ?? outlines[0].path
+            // One on another plane than its receiver is carried along the light onto the receiver's plane.
+            if let reach = path.reach, outlines.count > 1 {
+                let caster = Target.shape(a.operands[0]), receiver = Target.shape(a.operands[1])
+                if onePlane(caster, receiver, at: now) {
+                    if let away = frameAway(a, at: now) {
+                        let k = reach * (a.parent.map { frameScale(ofGroup: $0, at: now) } ?? 1)
+                        var shift = CGAffineTransform(translationX: away.dx * k, y: away.dy * k)
+                        outlines[0].path = outlines[0].path.copy(using: &shift) ?? outlines[0].path
+                    }
+                } else {
+                    let box = outlines[0].path.boundingBoxOfPath
+                    if !box.isNull, var m = carried(from: caster, onto: receiver, light: a.light?.from ?? SceneLight.defaultFrom, center: CGPoint(x: box.midX, y: box.midY), at: now) {
+                        outlines[0].path = outlines[0].path.copy(using: &m) ?? outlines[0].path
+                    } else {
+                        outlines[0].path = CGMutablePath()
+                    }
+                }
             }
             var combined = PathShape.combine(op, outlines)
             // Its corners are the combined outline's, rounded in the frame's pixels at the scale its group stands at.
@@ -2441,6 +2830,9 @@ public final class Scene: Drawing {
             // A place in the draw order: one that is not finite keeps the written `z`, so the order is always a sort.
             case ("z", .number(let d)):
                 if d.isFinite { p.framed[key] = value }
+            // How deep it stands: one that is not finite keeps what the acts gave.
+            case ("depth", .number(let d)):
+                if d.isFinite { p.depth = d; p.framed[key] = value }
             // A two-ended shape's ends, which place it once both are known, after every key.
             case ("from", .point(let x, let y)):
                 ends.from = (x, y)
@@ -2875,8 +3267,9 @@ public final class Scene: Drawing {
     /// ellipse as wide as its footprint, the box its drawn shapes' outlines make in its lowest `ContactShadow.foot` of
     /// its height (a clipped one's cut to its clip's), and `ContactShadow.spread` of its height wider, as deep and
     /// moved across by the light's lean as `ContactShadow` says, laid on the floor's outline, in the floor's shade at
-    /// the thing's alpha. A thing under `ContactShadow.least` tall draws none.
-    func contact(_ o: Target, at t: Double) -> (path: CGPath, color: CGColor)? {
+    /// the thing's alpha. A thing under `ContactShadow.least` tall draws none. `on` is the floor where the shadow
+    /// lies on the floor's plane rather than the thing's, nil where the two are one.
+    func contact(_ o: Target, at t: Double) -> (path: CGPath, color: CGColor, on: Int?)? {
         let owner: Actor
         switch o {
         case .shape(let n): owner = actors[n]
@@ -2904,11 +3297,27 @@ public final class Scene: Drawing {
         let w = (foot.isNull ? box.width : foot.width) + ContactShadow.spread * box.height
         let mid = foot.isNull ? box.midX : foot.midX
         let size = min(w, box.height), deep = ContactShadow.depth * size
-        let across = (frameAway(owner)?.dx ?? 0) * ContactShadow.lean * size
-        let ellipse = CGPath(ellipseIn: CGRect(x: mid + across - w / 2, y: box.maxY - deep / 2, width: w, height: deep), transform: nil)
+        // Where the thing and its floor stand on one plane, the ellipse is laid under its foot there. Where they do
+        // not, it is laid on the floor's plane at the place there nearest its foot, leaning along the light laid on
+        // that plane, and drawn on the floor.
+        var center = CGPoint(x: mid, y: box.maxY), across = 0.0, on: Int? = nil
+        if let x = owner.target, !onePlane(x, .shape(floor), at: t) {
+            let foot = toWorld(x, at: t).applied(to: Point3(mid, box.maxY, 0))
+            let laid = toWorld(.shape(floor), at: t)
+            guard let foot, let back = laid.inverse, let o = laid.applied(to: Point3(0, 0, 0)),
+                  let normal = laid.applied(to: Direction3(0, 0, 1)).unit, let plane = Plane(through: o, normal: normal),
+                  let there = back.applied(to: plane.nearest(to: foot)) else { return nil }
+            center = CGPoint(x: there.x, y: there.y)
+            let from = back.applied(to: Direction3(owner.light?.from ?? SceneLight.defaultFrom)).vector
+            across = (Scene.frameAway(from)?.dx ?? 0) * ContactShadow.lean * size
+            on = floor
+        } else {
+            across = (frameAway(owner, at: t)?.dx ?? 0) * ContactShadow.lean * size
+        }
+        let ellipse = CGPath(ellipseIn: CGRect(x: center.x + across - w / 2, y: center.y - deep / 2, width: w, height: deep), transform: nil)
         let path = ellipse.intersection(ground, using: rule)
         guard !path.isEmpty, let color = (try? env.style.color(ink, alpha))?.pulled(by: owner.pull) else { return nil }
-        return (path, color)
+        return (path, color, on)
     }
 
     /// A plane's lamp at `t`: its steps, outermost first, each a disc about the lamp of its radius laid on the
@@ -2954,23 +3363,30 @@ public final class Scene: Drawing {
             frame.geometry = l.geometry
         }
         if case .shape(let n)? = a.target { frame.wobble = wobble(n, at: t, memo: memo) }
-        if (a.shape as? LimbShape)?.lit != nil { frame.away = away(a, p) }
+        if (a.shape as? LimbShape)?.lit != nil { frame.away = away(a, p, at: t) }
         return frame
     }
 
     /// The direction away from `a`'s light (or, on a panel, the manner's) across the frame, unit, in the frame's
     /// space, where y runs down and the light's runs up: `unit([-from.x, from.y])`. Nil where the light has no part
     /// across the frame.
-    func frameAway(_ a: Actor) -> CGVector? {
-        let from = a.light?.from ?? SceneLight.defaultFrom
+    func frameAway(_ a: Actor, at t: Double) -> CGVector? {
+        var from = a.light?.from ?? SceneLight.defaultFrom
+        // On a card a camera sees, the light is read across the card's own plane.
+        if let x = a.target { from = lightFrom(from, on: x, at: t) }
+        return Scene.frameAway(from)
+    }
+
+    /// The frame's way away from a light coming from `from`, read in the plane it lies on.
+    static func frameAway(_ from: SIMD3<Double>) -> CGVector? {
         let l = (from.x * from.x + from.y * from.y).squareRoot()
         return l > 1e-12 ? CGVector(dx: -from.x / l, dy: from.y / l) : nil
     }
 
     /// `frameAway` in the space `a` draws its outline in under `p`, taken back through the linear part of the
     /// transform `a` is placed with.
-    func away(_ a: Actor, _ p: Pose) -> CGVector? {
-        guard let f = frameAway(a) else { return nil }
+    func away(_ a: Actor, _ p: Pose, at t: Double) -> CGVector? {
+        guard let f = frameAway(a, at: t) else { return nil }
         let v = CGPoint(x: f.dx, y: f.dy)
         let m: CGAffineTransform
         if p.isPlain {
@@ -3230,6 +3646,7 @@ public final class Scene: Drawing {
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
         if let shots = env.shots { out.append(shots.summaryLine) }
         if let line = env.referral?.summary { out.append(line) }
+        if let line = SceneCamera.summary(movie: env.camera, shots: env.shotCameras) { out.append(line) }
         // How many distinct pictures the movie shows: after the shots and the referral, whose places are read.
         if !isStill { out.append("pictures: \(Set(frameKeys).count) in \(frames) frames") }
         if !beats.isEmpty {
@@ -3290,6 +3707,10 @@ public final class Scene: Drawing {
         if !namingNotes.isEmpty {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the movie draws as it is):")
             out += namingNotes.map { "  " + $0 }
+        }
+        if !planeNotes.isEmpty {
+            out.append("note: things that stand in depth (the movie draws as it is):")
+            out += planeNotes.map { "  " + $0 }
         }
         if !diagramNotes.isEmpty {
             out.append("note: diagrams drawn with something left out, cut or over their budget (the movie draws as it is):")

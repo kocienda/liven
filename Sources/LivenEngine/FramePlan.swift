@@ -108,6 +108,17 @@ package struct FramePlan {
         return most
     }
 
+    /// Whether what the store keeps of a thing, set down by `moved`, would be cut at another scale step in this
+    /// picture than it was kept at: a camera has brought it nearer or taken it farther. The plan that asks gives
+    /// such a thing afresh, so the picture is the one painted from nothing. Never so in a flat plan, whose kept
+    /// things are cut for the one transform they are kept under, nor for a thing kept whole, which is cut in each
+    /// picture. `world` is the plan's own, worked out once by a caller that asks of many things.
+    package func cutsAnew(_ kept: PaintStore.Kept, moved: Transform3?, world: Transform3) -> Bool {
+        guard deep, kept.marks != nil else { return false }
+        let by = Double(MetalPainter.sampleFactor(pixels.width, pixels.height))
+        return !kept.cutAsKept(moved: moved, world: world) { Tessellator.tolerance(stretch: Self.stretch(of: kept.box, through: world * $0), deviceScale: by) }
+    }
+
     /// What the operations reach in their own space: a fill's outline's box, a stroke's grown by half its width
     /// and as far as a miter or a square cap carries it past that, and a picture's rect.
     package static func reach(of ops: [PaintOp]) -> CGRect {
@@ -290,7 +301,8 @@ package struct FramePlan {
     /// What makes an item one that may be kept and used again: the shape it is of, whether it is the shape or
     /// its light edge, and the moment its shape and every shape it is drawn inside have stopped by. At any
     /// time past `from` the item is the same marks under the same transform, at the same alpha, inside the same
-    /// masks.
+    /// masks. Under a camera a kept item's place may be another picture's, which kept it first at the place its
+    /// own plan gave: the painter sets the kept rows down by the difference between the two.
     package struct Keep: Hashable {
         package var shape: Int
         package var edge = false

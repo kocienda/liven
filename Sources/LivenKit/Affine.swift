@@ -53,15 +53,16 @@ extension Scene {
     /// The ways a plane's `faces` may be named, each a direction in depth: x right, y up, z toward the viewer.
     static let facings: [(String, SIMD3<Double>)] = [("front", [0, 0, 1]), ("up", [0, 1, 0]), ("down", [0, -1, 0]), ("left", [-1, 0, 0]), ("right", [1, 0, 0])]
 
-    /// A shape's `faces`, the way it faces as a plane, unit; nil where it gives none.
-    static func faces(_ t: Table) throws -> SIMD3<Double>? {
-        guard let v = t.values["faces"] else { return nil }
-        let refusal = LivenError("\(t.here("faces")) is the way a plane faces: one of \(facings.map(\.0).joined(separator: ", ")), or [x, y, z], not all 0")
+    /// The way a plane faces, unit, as `key` writes it: a shape's `faces`, which sets its tone, or a thing's
+    /// `plane`, which stands it in the world. Nil where the table gives none.
+    static func faces(_ t: Table, key: String = "faces") throws -> SIMD3<Double>? {
+        guard let v = t.values[key] else { return nil }
+        let refusal = LivenError("\(t.here(key)) is the way a plane faces: one of \(facings.map(\.0).joined(separator: ", ")), or [x, y, z], not all 0")
         if let name = v as? String {
             guard let f = facings.first(where: { $0.0 == name }) else { throw refusal }
             return f.1
         }
-        guard let k = try? t.numbers("faces", count: [3]), k.contains(where: { $0 != 0 }) else { throw refusal }
+        guard let k = try? t.numbers(key, count: [3]), k.contains(where: { $0 != 0 }) else { throw refusal }
         return SceneLight.unit(SIMD3(k[0], k[1], k[2]))
     }
 

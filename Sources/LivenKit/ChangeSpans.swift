@@ -291,6 +291,9 @@ extension Scene {
             guard let own = stirs(of: a) else { return ChangeSpans(stirs: [], whole: true) }
             all += own
         }
+        // A camera that moves changes the whole picture while it does.
+        guard let seen = cameraStirs else { return ChangeSpans(stirs: [], whole: true) }
+        all += seen
         if let shots = env.shots {
             // A cut changes the ground, the card, the split's half and which things are drawn.
             for s in shots.shots { all.append(s.start...s.start) }

@@ -41,6 +41,7 @@ public enum Framing {
         case "width": return "Width"
         case "swell": return "Swell"
         case "through": return "Points"
+        case "depth": return "Depth in World"
         default: return key
         }
     }

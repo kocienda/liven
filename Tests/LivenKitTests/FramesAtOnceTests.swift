@@ -68,4 +68,42 @@ final class FramesAtOnceTests: XCTestCase {
         let frames = stride(from: 0, to: drawing.frames, by: 3).map { Double($0) / drawing.env.fps }
         try assertAtOnce(drawing, "wobble", frames: frames, times: 3)
     }
+
+    /// A movie seen by a camera that moves and turns by a formula is the same drawn beside other frames as alone.
+    func testAMovingCameraDrawnAtOnceIsTheSceneDrawnAlone() throws {
+        let text = """
+            size = [480, 320]
+            fps = 30
+            end = 2
+
+            [style]
+            name = "neomod"
+
+            [[shape]]
+            kind = "rect"
+            at = [240, 160]
+            size = [160, 100]
+            color = "red"
+            stroke = "cream"
+            stroke_width = 6
+
+            [[shape]]
+            kind = "disc"
+            at = [120, 90]
+            size = [60, 60]
+            color = "yellow"
+            move = { at = 0.2, dur = 1, to = [380, 240] }
+
+            [camera]
+            at = [240, 160, 700]
+            move = [{ at = 0, dur = 1.2, to = [420, 220, 420], look = [200, 160, 0], lens = 28 }, { at = 1.2, dur = 0.6, roll = 20 }]
+
+            [camera.frame]
+            look = "= pose + [0, 12 * sin(4 * t), 0]"
+
+            """
+        let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
+        let frames = stride(from: 0, to: drawing.frames, by: 3).map { Double($0) / drawing.env.fps }
+        try assertAtOnce(drawing, "moving camera", frames: frames, times: 3)
+    }
 }

@@ -398,20 +398,25 @@ final class CanvasView: NSView {
     /// thing, and a diamond beside it to skew it.
     private func drawHandles(_ o: SceneLayout.Outline, _ ctx: CGContext) {
         let lift = Double(Self.tiltLift) * pixelsPerPoint
-        let top = Handle.top.point(on: o, lift: lift), knob = Handle.tilt.point(on: o, lift: lift)
+        // Each handle stands on the outline's own plane, and is drawn where the picture shows it.
+        func shown(_ h: Handle) -> (x: Double, y: Double) {
+            let p = h.point(on: o, lift: lift)
+            return o.onPicture(x: p.x, y: p.y)
+        }
+        let top = shown(.top), knob = shown(.tilt)
         ctx.setLineDash(phase: 0, lengths: [])
         ctx.setLineWidth(1)
         ctx.setStrokeColor(selectionInk())
         ctx.move(to: viewPoint(top.x, top.y))
         ctx.addLine(to: viewPoint(knob.x, knob.y))
-        let skew = Handle.skew.point(on: o, lift: lift)
+        let skew = shown(.skew)
         ctx.move(to: viewPoint(knob.x, knob.y))
         ctx.addLine(to: viewPoint(skew.x, skew.y))
         ctx.strokePath()
         ctx.setFillColor(handlesOverridden ? TimelineRulerView.goTint.cgColor : NSColor.white.cgColor)
         let side = Self.handleSide
         for h in Handle.allCases {
-            let p = h.point(on: o, lift: lift), v = viewPoint(p.x, p.y)
+            let p = shown(h), v = viewPoint(p.x, p.y)
             let box = CGRect(x: (v.x - side / 2).rounded() + 0.5, y: (v.y - side / 2).rounded() + 0.5, width: side, height: side)
             switch h {
             case .tilt: ctx.addEllipse(in: box.insetBy(dx: -1, dy: -1))

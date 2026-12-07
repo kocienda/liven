@@ -1,0 +1,241 @@
+# A box set: a room made of five flat planes that run to one vanishing point, in the Neomod manner. The back wall
+# faces the viewer and has three openings of light; each side wall is one canted plane with a dark hanging repeated
+# down it, which is what measures the depth; the ceiling is ruled with a grid that narrows as it does; the floor is
+# one plate.
+#
+# The room is 1280 wide and 720 high about its origin, open at the front, and runs 1400 back from there.
+# Each plane is a part: it stands at its joint, turned by its `plane` and set back by its `depth`, and what is drawn
+# `in` it lies on it and narrows with it. A wall is written as its plane is seen face on, its far edge by the
+# shortest turn: the left wall's at its right, the right wall's at its left, the ceiling's at its bottom and the
+# floor's at its top.
+#
+# Its marks are the places a sprite stands on the floor, its views the two cameras it is seen by, and its haze takes
+# what is far toward the sky. Marks and views are written in the world's sense about the room's origin: x right,
+# y up, z toward the viewer.
+about = "a box set: a room of five planes, a back wall with three openings of light, side walls with hangings, a ruled ceiling and a floor"
+category = "things"
+label = "room"
+
+[template.flat]            # a plane: square, so two planes meet along their whole edge
+kind = "rect"
+shadow = false
+radius = 0
+
+[template.panel]           # what is on a plane: an opening, a hanging
+kind = "rect"
+shadow = false
+
+# ---- the five planes
+
+[group.back]
+joint = [0, 0]
+plane = "front"
+depth = 1400
+
+[group.left]               # the left wall faces right; its far edge is its right
+joint = [-640, 0]
+plane = "right"
+depth = 700
+
+[group.right]              # the right wall faces left; its far edge is its left
+joint = [640, 0]
+plane = "left"
+depth = 700
+
+[group.ceiling]            # faces down; its far edge is its bottom
+joint = [0, -360]
+plane = "down"
+depth = 700
+
+[group.ground]             # faces up; its far edge is its top
+joint = [0, 360]
+plane = "up"
+depth = 700
+
+# ---- the back wall and its three openings of light
+
+[[shape]]
+in = "back"
+like = "flat"
+color = "navy"
+at = [0, 0]
+size = [1280, 720]
+
+[[shape]]
+in = "back"
+like = "panel"
+color = "cream"
+at = [-380, -175]
+size = [200, 210]
+
+[[shape]]
+in = "back"
+like = "panel"
+color = "cream"
+at = [0, -175]
+size = [260, 210]
+
+[[shape]]
+in = "back"
+like = "panel"
+color = "cream"
+at = [380, -175]
+size = [200, 210]
+
+# ---- the left wall and its hangings, the same shape three times down it
+
+[[shape]]
+in = "left"
+like = "flat"
+color = "steel"
+at = [-640, 0]
+size = [1400, 720]
+
+[[shape]]
+in = "left"
+like = "panel"
+color = "maroon"
+at = [-1090, -40]
+size = [200, 440]
+
+[[shape]]
+in = "left"
+like = "panel"
+color = "maroon"
+at = [-640, -40]
+size = [200, 440]
+
+[[shape]]
+in = "left"
+like = "panel"
+color = "maroon"
+at = [-190, -40]
+size = [200, 440]
+
+# ---- the right wall and its hangings
+
+[[shape]]
+in = "right"
+like = "flat"
+color = "steel"
+at = [640, 0]
+size = [1400, 720]
+
+[[shape]]
+in = "right"
+like = "panel"
+color = "maroon"
+at = [1090, -40]
+size = [200, 440]
+
+[[shape]]
+in = "right"
+like = "panel"
+color = "maroon"
+at = [640, -40]
+size = [200, 440]
+
+[[shape]]
+in = "right"
+like = "panel"
+color = "maroon"
+at = [190, -40]
+size = [200, 440]
+
+# ---- the ceiling, ruled: three rules running back and four across
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "hood"
+at = [0, -360]
+size = [1280, 1400]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [-320, -360]
+size = [10, 1400]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [0, -360]
+size = [10, 1400]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [320, -360]
+size = [10, 1400]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [0, -885]
+size = [1280, 10]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [0, -535]
+size = [1280, 10]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [0, -185]
+size = [1280, 10]
+
+[[shape]]
+in = "ceiling"
+like = "flat"
+color = "steel"
+at = [0, 165]
+size = [1280, 10]
+
+# ---- the floor
+
+[[shape]]
+id = "floor"
+in = "ground"
+like = "flat"
+color = "plate"
+at = [0, 360]
+size = [1280, 1400]
+
+# ---- where a sprite stands, on the floor: back at the left, front at the right
+
+[mark.back]
+at = [-300, -360, -1150]
+
+[mark.middle]
+at = [0, -360, -650]
+
+[mark.front]
+at = [300, -360, -150]
+
+# ---- the two cameras
+
+[view.wide]                # from straight in front, where the open front more than fills the picture
+at = [0, 0, 1700]
+look = [0, 0, -700]
+lens = 50
+
+[view.close]               # just outside the open front, on whoever stands on `middle`
+at = [140, -180, 250]
+look = [0, -210, -650]
+lens = 55
+
+# ---- what is far takes the sky
+
+[haze]
+from = 2000
+to = 5000
+most = 0.45

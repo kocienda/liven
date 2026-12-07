@@ -556,6 +556,9 @@ gravity = [0, 1800]
 [narration]                # what `liven transcribe` makes the words from: "Narration", below
 script = "script.txt"
 
+[camera]                   # the movie seen in depth, through a lens: "A camera", below
+view = "room.wide"
+
 [template.small]           # shared keys; a shape takes them with `like = "small"`, table merged into table
 kind = "pill"
 size = [440, 116]
@@ -2234,6 +2237,75 @@ one nodding with a lolly at its right hand's socket and one walking, and a
 folder that opens with a document in its inside, from `props/rig-kid.toml` and
 `props/rig-folder.toml`.
 
+#### Sets
+
+A set is a cast member a movie stands things in and sees through a camera: a
+room, a street, a stage. Beside its shapes and parts it names the places a
+sprite stands, the views a camera takes and, where it wants one, a haze:
+
+```toml
+[mark.door]                    # a place a sprite stands, in the member's space: x right, y up, z toward the viewer
+at = [-300, 0, -900]
+
+[view.wide]                    # a camera's keys, in the same space
+at = [0, 420, 1600]
+look = [0, 380, -400]
+lens = 35
+
+[haze]                         # optional: far things take the sky
+from = 800                     # distance from the camera at which it starts, in the member's units
+to = 4000                      # distance at which it is `most`; more than `from`
+most = 0.5                     # 0 to 1; 0.5 when left out
+```
+
+A mark's and a view's points are written in the member's own space about its
+origin, with y up and z toward the viewer, as every point in depth is, while
+its flat drawing keeps y down. The sprite carries them into the world: a
+point `[x, y, z]` stands at the sprite's resting `at`, moved by `x` and `−y`
+times its scale through its tilt and flip, and by `z` times its scale toward
+the viewer, then through the sprite's own `depth` and `plane`. A mark takes
+`at` alone; a view takes a camera's `at`, `look`, `lens`, `roll` and `kind`,
+`at` and `look` required, and no `move`, `frame` or `view`. A `$param` in any
+of them is filled as the member's other values are.
+
+**Standing on a mark.** `on = "<sprite>.<mark>"` on a top-level shape, group
+or use places it on the mark, as `on` places a thing on a part: its `at` and
+`depth` are set from the mark when the movie is read, with the set at rest,
+and an `at` beside it is an offset on the picture plane, so `at = [0, -150]`
+stands a figure 150 above the mark. In a `move`, `on` stands for `to` and
+`depth`, and `to` beside it is the offset: a walk from one mark to another is
+a move with `on`. A mark that is not the member's is refused, naming the
+marks there are. A thing in a shot may say `on` too, naming one of the shot's
+own sprites unscoped, as a shot's things name one another; it is the one form
+of `on` a shot's thing takes, and a part of a shape stays refused there.
+
+**Seeing through a view.** A camera's `view`, a camera move's `view` and a
+go's `view` name `"<sprite>.<view>"`, and a view that is not the member's is
+refused, naming the views there are.
+
+**Haze.** `[haze]` gives every thing in the shot its sprite stands in, or in
+a movie with no shots every thing, a `distance` ("Far things: distance",
+below) by how far it rests from where the camera rests: none nearer than
+`from`, `most` at `to` and beyond, and between them in proportion, each
+measured in the member's units times the sprite's scale. It is worked out
+once, when the movie is read, so a push toward a far wall does not clear its
+haze. A written `distance` on a thing or above it wins. `[haze]` needs a
+camera and a light where its sprite stands, and two sets that ask for haze in
+one shot are refused.
+
+`liven check` on a member with marks or views prints a `set:` line after
+`rig:` and `face:`, as `set: marks back, front, middle; views wide, close;
+haze`. Drawn alone by `liven check`, `still` or `render`, and in the Cast's
+picture, a set is seen through its first view, or the one `--view` names, and
+a set with haze stands under a light of its own.
+
+`Examples/props/room.toml` is a box set: a back wall, two side walls, a
+ruled ceiling and a floor, each a part with its `plane` and `depth`, open at
+the picture plane, with three marks, two views and a haze.
+`Examples/box-set.liven` stands a figure of the built-in cast on its middle
+mark as a billboard, with her contact shadow on the room's floor and a held
+label over her.
+
 ### Clocks: a group's own time
 
 A group or a sprite may carry `clock`, a time of its own for everything
@@ -3188,6 +3260,7 @@ Each `[shot.<name>]` is one shot, and the shots run in the order the file writes
 | `scrim` | an overlay's own scrim, merged over `[shots].scrim` key by key |
 | `corner`, `inset`, `window` | a pip's own window, each over the `[shots]` key of its name |
 | `board` | the frame its board shows on the Storyboard: a marker's name, as `board = "hundred"`, or seconds in the shot's own time, as `board = 1.5` ("A shot's board", below) |
+| `camera` | its own camera, `[shot.<name>.camera]`, its keys over the movie's `[camera]`; refused in a `camera` or `footage` shot ("A camera", below) |
 | `shape`, `group` | its things: `[[shot.<name>.shape]]` and `[shot.<name>.group.<g>]`, written as a movie's own are |
 
 #### The six kinds
@@ -3323,6 +3396,77 @@ The folder holds:
 **Two timelines.** The slates make the animatic a second longer for every shot, so the list writes each shot's in, out and length twice: on the video's own timeline, which the shots' videos are cut on, and on the animatic's, where shot number `n` starts `n` slates later and its slate one slate before that.
 
 `--no-movies`, `--no-list` and `--no-animatic` leave a part out. The command takes the load options `render` does: `--style`, `--styles`, `--props`, `--moves`, `--fonts`, `--behaviors`, `--bingo`, `--bind`, `--data` and `--words`. Everything is read and planned before anything is written, so these are refused with nothing written: a movie with no shots, nothing chosen, H.264 for the videos where a split or an overlay is to be written, since H.264 has no alpha and would fill what must be transparent with the ground (a pip's video is opaque, so H.264 serves it), and `--codec` with `--no-movies`. A failure part way removes what the export wrote. It ends on a report: the videos in their format, the camera's shots and the footage with no video, each shot left out and why, the list, the animatic and whether it carries its take, and whether the times are estimated.
+
+### A camera
+
+A movie is drawn flat, the frame seen face on, until it states a camera. A movie that states `[camera]` is seen through a lens: the frame is the picture plane of a world in depth, things stand in front of it and behind it ("The world: depth, plane and stand", below), and the camera may stand anywhere, look anywhere and move.
+
+```toml
+[camera]                       # the movie's; [shot.<name>.camera] is a shot's, its keys over the movie's
+at = [540, 960, 1500]          # where it stands, in the world: x right, y up, z toward the viewer
+look = [540, 960, 0]           # the point it looks at
+lens = 50                      # focal length in mm, on 35 mm film across the frame's longer side; more than 0
+roll = 0                       # degrees, counter-clockwise
+kind = "perspective"           # or "orthographic"
+view = "room.wide"             # a set's view: gives at, look, lens, roll and kind; a key written beside it wins
+
+move = { at = 1.0, dur = 2.0, to = [540, 900, 700], look = [540, 800, -600], lens = 35 }
+
+[camera.frame]                 # formulas worked out in each frame, after the moves
+look = "= [540 + 40 * sin(t), 960, 0]"
+```
+
+A point in the world is three numbers, x right, y up and z toward the viewer, in the frame's units, with the frame laid on z = 0: its top left corner is `[0, H, 0]` and its bottom right `[W, 0, 0]` for a frame `W` by `H`. So a camera's y runs up where a flat thing's `at` runs down.
+
+**The defaults** make a bare `[camera]` see exactly the flat picture: `look` is the frame's middle, `[W/2, H/2, 0]`; `lens` is 50; `at` is straight in front of the middle, `[W/2, H/2, max(W, H) · lens / 36]`, as far back as lays the film's 36 mm across the frame's longer side on the picture plane; `roll` is 0 and `kind` is `"perspective"`. A movie that adds `[camera]` and nothing else is drawn as it was, line widths and all, and changes only as its keys move. Under `"orthographic"` the lens still says what is seen: the height a perspective lens of that focal length sees at the distance from `at` to `look`.
+
+`at` and `look` are three numbers and not the same point; `lens` is more than 0; `kind` is one of its two words. Every value is read before any formula is worked out, so a `=` value is refused on `at`, `look`, `lens`, `roll` and `kind` and anywhere in a `move`: a camera's values in time are a `move`'s or `[camera.frame]`'s. A key outside these eight is refused.
+
+**In time** a camera moves by the means everything else does:
+
+- **`move`**, one table or a list, timed as a thing's move is: `at`, a time or a marker, `dur`, the style's move when left out, and `ease`, any curve, the in-out cubic when left out. `to` is where the camera arrives, with `look`, `lens` and `roll`, or a `view`, with any of them beside it winning; a move gives at least one of the five. Each key a move gives is eased from where it rests to the move's value and holds there; a key it does not give stays where it was. So a push is a move with `to`, a pan a move with `look`, a zoom a move with `lens`.
+- **`[camera.frame]`** sets `at`, `look`, `lens` or `roll` by a formula in each frame, after the moves, `pose` the value the moves gave the key. It reads `t`, the movie's markers and its `bingo` block. It reads no thing, `at(…)`, `size(…)`, `along(…)` and the rest, and a formula that does is refused: a camera's formula reads the time and the movie's own values, never a thing.
+- **A go to a view**: a top-level `[[go]]` with `view` in place of `to` and `use`, and `at`, `dur` and `ease`, as `view = "room.close"`, moves the camera to the set's view at that time. It belongs to the camera of the shot its time falls in, or the movie's, and a go to a view where no camera stands is refused.
+
+A camera's `kind` never changes in time. A camera's moves stir the whole picture in their stretches, and a `[camera.frame]` formula the whole movie, so a moving camera costs what a moving thing over the whole frame does.
+
+**A shot's camera.** In a movie with shots, `[shot.<name>.camera]` is a shot's own: its keys stand over the movie's key by key, a `move` it gives replaces the movie's, and it runs on the shot's own time, from the shot's start, as the shot's things do. A shot that gives none takes the movie's, also on the shot's time. A `camera` or `footage` shot takes none: a real camera films it, and a `[shot.<name>.camera]` there is refused. A split's camera sees the whole frame, and its half stays a cut of the picture, so the default camera's vanishing point is the frame's middle and not the half's; give the split its own camera, with `at` and `look` over its half, where that is wrong for it.
+
+**Near and far** are worked out in each frame, never written: the far limit is four times as far as the farthest corner of the resting world is from the eye, and never less than the frame's diagonal, and the near limit is the far one over 50,000. A thing more than that, four times the resting world's reach, from the eye is cut. So is a thing that flies in from far beyond the world as it rests.
+
+**What stays the picture's.** The style's ground, the camera's cards, an overlay's scrim and a pip's window are the picture's, not the world's: each is drawn square to the camera, filling the frame as it does flat, whatever the camera does. A poster of panels is flat, so a movie with a `[camera]` shows one frame as its poster.
+
+`liven check` says what the camera is on a `camera:` line: its kind and lens, as `camera: perspective, 50 mm`, or the view it is seen through, as ``camera: the view `room.wide` ``, with how many shots give their own. `Examples/camera-push.liven` pushes from a room's wide view to its close one and back by two gos.
+
+### The world: depth, plane and stand
+
+Under a camera every thing stands somewhere in the world. Three keys say where and how, on a shape, a group, a use and a cast member's part:
+
+| Key | Takes | Default | In time |
+|---|---|---|---|
+| `depth` | a number, positive away from the viewer, in the units of the space its `at` is written in | 0 | a `move`'s `depth`, a state's, `frame.depth` |
+| `plane` | `"front"`, `"up"`, `"down"`, `"left"`, `"right"` or `[x, y, z]`, not all 0 | `"front"` | fixed |
+| `stand` | `"card"`, `"billboard"` or `"held"` | `"card"` | fixed |
+
+- **`depth`** is how far behind the picture plane a thing stands, times the scale of the groups above it: `depth = 400` on a top-level thing stands it 400 units back, and on a thing in a group scaled by 0.5, 200. `at` stays two numbers, the place on the thing's own plane. A `move` with `depth` arrives there and holds, eased as its `to` is; a move without it leaves the depth where it rests.
+- **`plane`** turns a card to face a way in the world, about its own `at`, by the shortest turn that takes `front` to it. So a floor, `up`, is drawn as seen from above with its far edge at the top; a ceiling, `down`, with its far edge at the bottom; a left wall, which faces `right`, with its far edge at its right. `[0, 0, -1]`, facing away, turns about the upright. A plane inside a mirrored group turns with the mirror, so a left wall becomes a right wall.
+- **`stand`** says how a thing faces the camera. A **card** is flat art laid on its plane, and cants and narrows as the camera moves about it. A **billboard** stands at its place in the world and turns about the upright to face the eye, so it is seen from the front however the camera stands, and grows and shrinks with its distance: a figure that walks toward the camera. A **held** thing faces the camera square and keeps its written size wherever it stands, as a label does. What is above a billboard or a held thing places it and does not tilt it.
+
+`plane` beside `stand = "billboard"` or `"held"` is refused, since such a thing faces the camera; so is a `stand` inside a billboard or a held thing, which already faces it. `depth` and `plane` inside one are allowed and compose. Neither `plane` nor `stand` takes a formula or a state; a `=` value there is worked out once, when the movie is read. Under no camera the three keys are read and checked and draw nothing differently, and `liven check` notes it once.
+
+Depth composes as places do: a group's depth and plane carry everything in it, and a thing's own are laid over its group's. `Examples/props/room.toml` is a room built so, five planes of a cast member, each a part with its own `plane` and `depth`.
+
+**"In the frame" means on the thing's plane.** A thing's pose, outline, clip, trace, light edge and lamp are worked out flat exactly as in a flat movie, and lie on the thing's own plane; only the picture carries that plane into the world. So `at`, `size`, `along`, a `clip`, `on` and `floor` all answer in the frame's coordinates on the plane of the thing they read. A formula on one plane that reads a thing on another gets numbers from the other plane, which is seldom what was meant: `liven check` notes a `frame` formula, a `clip`, a `trace` or a move's `along` that names a thing standing on another plane. No formula reads a thing's place in the world, nor the camera.
+
+**What is in front.** Things that share a plane keep their listed order, as they do flat, and `z` sorts them as it does flat. Planes are ordered by depth, far to near, and where planes cross the depth settles it. Two things that are both not opaque and cross, and a faded plane with a faded thing on it, are ordered by their middles' depths, which can be wrong where they cross: keep what is faded off what it would cross.
+
+**Lines.** A line drawn on a card narrows with it under a camera, cut in its plane, so a thing that comes toward the camera grows whole, its lines with it. A held thing's lines keep their written width on the picture.
+
+**The style's shadow** stays what it is flat, an offset in the picture's pixels whatever a thing's depth; a set states a light, under which it is not drawn ("Light: a scene's own", below).
+
+A cast member's form, its `shed_below` and its line factor are chosen from its written `size` and the groups above it when the movie is read, as they are flat. The camera changes none of them, so a sprite does not change its form as the camera nears it.
+
+`Examples/walk-in-depth.liven` walks a billboard from a room's back mark to its front one, growing as she comes, with no scale written.
 
 ### Physics
 
@@ -3645,6 +3789,35 @@ name, shows at the opacity that thing stands at in each frame, so a lamp
 that comes on fades its steps in with it and a lamp that is out tints
 nothing. A shape that names a lamp has an outline, and stands under a
 light.
+
+#### The light in the world
+
+Under a camera ("A camera", above) the light's `from` is a direction in the
+world, and the rules above hold on every plane:
+
+- **A lit limb on a card** takes its lit side from the light turned into
+  its card's plane, so a limb on a left wall is lit as a thing on that wall
+  is. `faces`, `lamp`, `facing(n)` and `light_from` read as they do flat:
+  `faces` already says a way in the world, and the four names are fixed for
+  the movie.
+- **A billboard and a held thing** take the light as a thing facing the
+  viewer does, however they have turned to face the camera: a billboard is
+  flat art that always shows its front, and its shade side is part of that
+  art, so a camera move changes none of its tones.
+- **A contact shadow** whose thing and floor stand on one plane is drawn as
+  it is flat. Where they stand on different planes, as a billboard on a
+  room's floor does, the ellipse is laid on the floor's plane about the
+  place the thing's foot meets it, leaning along the light laid on that
+  plane, and drawn on the floor, after it.
+- **A cast shade** whose caster stands on another plane than its receiver
+  is the caster's outline carried along the light onto the receiver's plane
+  and laid on the receiver's outline; on one plane it is the `reach` above.
+  The cast `path` itself stands on its receiver's plane: one that does not
+  is refused, so write it in the group its receiver is in. A light parallel
+  to the receiver's plane, or a caster on the far side of it from the light,
+  casts nothing.
+- **Haze** is a set's: its `[haze]` gives far things a `distance` by how far
+  they rest from the camera ("Sets", under "Cast members").
 
 #### A scene, worked
 

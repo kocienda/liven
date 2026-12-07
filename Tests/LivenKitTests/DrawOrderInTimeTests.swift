@@ -178,7 +178,7 @@ final class DrawOrderInTimeTests: XCTestCase {
         var swapped = 0
         for k in s.sweptFrames.indices {
             let t = Double(k) / 30
-            let worked = order.frameOrder { thing in Scene.depth((try? s.posed(s.actor(Scene.target(thing)), t, strict: false))??.0) }
+            let worked = order.frameOrder { thing in Scene.orderOf((try? s.posed(s.actor(Scene.target(thing)), t, strict: false))??.0) }
             XCTAssertEqual(s.sweptRow(t)?.order, worked, "frame \(k)")
             if worked != nil { swapped += 1 }
         }

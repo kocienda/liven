@@ -208,7 +208,7 @@ public struct Shots: Equatable, Sendable {
 
     /// The keys of `[shots]`, and of a `[shot.<name>]` table.
     static let shotsKeys = ["shoot", "side", "scrim", "corner", "inset", "window", "about"]
-    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board", "light"]
+    static let shotKeys = ["kind", "note", "cue", "on", "edge", "nth", "length", "side", "scrim", "corner", "inset", "window", "shape", "group", "diagram", "board", "light", "camera"]
     /// The keys of a `pip`'s window.
     static let windowKeys = ["corner", "inset", "window"]
     /// The keys of a `[scene.<name>]` table.
@@ -309,6 +309,9 @@ public struct Shots: Equatable, Sendable {
             if !kind.drawn {
                 for key in ["shape", "group", "diagram"] where s.has(key) {
                     throw LivenError("\(s.here(key)) is in a \(kind.rawValue) shot, which Liven draws nothing for: make it a \"graphic\", \"split\", \"overlay\" or \"pip\"")
+                }
+                if s.has("camera") {
+                    throw LivenError("\(s.here("camera")) is in a \(kind.rawValue) shot, which a real camera films: leave it out")
                 }
             }
             let holds = try checkThings(s)
@@ -575,6 +578,20 @@ public struct Shots: Equatable, Sendable {
             func lifted(_ d: [String: Any]) -> [String: Any] {
                 var d = d
                 CastMembers.scopingNames(&d, ids: names, group: shot.name)
+                // A mark, `<name>.<mark>`, names one of the shot's things, by its name in the shot; a move's too.
+                func scopedOn(_ v: Any?) -> Any? {
+                    guard let v = v as? String, let dot = v.lastIndex(of: "."), names.contains(String(v[..<dot])) else { return v }
+                    return CastMembers.scoped(String(v[..<dot]), in: shot.name) + String(v[dot...])
+                }
+                if d["on"] != nil { d["on"] = scopedOn(d["on"]) }
+                if var m = d["move"] as? [String: Any], m["on"] != nil {
+                    m["on"] = scopedOn(m["on"]); d["move"] = m
+                } else if let list = d["move"] as? [Any] {
+                    d["move"] = list.map { e -> Any in
+                        guard var m = e as? [String: Any], m["on"] != nil else { return e }
+                        m["on"] = scopedOn(m["on"]); return m
+                    }
+                }
                 if let up = d["in"] as? String {
                     if names.contains(up) { d["in"] = CastMembers.scoped(up, in: shot.name) }
                 } else {
@@ -803,9 +820,18 @@ public struct Shots: Equatable, Sendable {
     /// its `group` a table of groups, none of them standing `on` an anchor, since each is in the shot's group.
     static func checkThings(_ s: Table) throws -> Bool {
         var holds = false
+        // The one `on` a shot's thing may say names one of the shot's own things and a part of it, a set's mark,
+        // which `Scene.init` refuses where that thing is no set's sprite.
+        var names = Set<String>()
+        for shape in (try? s.tables("shape")) ?? [] { if let id = shape.values["id"] as? String { names.insert(id) } }
+        if let groups = try? s.table("group") { names.formUnion(groups.values.keys) }
+        func mark(_ v: Any?) -> Bool {
+            guard let v = v as? String, let dot = v.lastIndex(of: ".") else { return false }
+            return names.contains(String(v[..<dot]))
+        }
         for shape in try s.tables("shape") {
             holds = true
-            if shape.has("on") {
+            if shape.has("on"), !mark(shape.values["on"]) {
                 throw LivenError("\(shape.here("on")) stands a thing on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
             }
         }
@@ -819,7 +845,7 @@ public struct Shots: Equatable, Sendable {
             for name in groups.values.keys.sorted() {
                 holds = true
                 guard let g = try? groups.table(name) else { throw LivenError("\(groups.here(name)) is a group, so a table") }
-                if g.has("on") {
+                if g.has("on"), !mark(g.values["on"]) {
                     throw LivenError("\(g.here("on")) stands a group on an anchor, but a shot's things are in the shot: place it with `at` in the shot's own space")
                 }
             }

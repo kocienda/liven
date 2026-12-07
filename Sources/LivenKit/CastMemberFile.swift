@@ -33,6 +33,13 @@ public struct CastMemberFile {
     /// tall. A gesture with no `stride`, or one still to be filled from a param, has none here.
     public let strides: [String: Double]
     public let slots: [Slot]
+    /// Its set: its marks and its views, by name, the views in the order the file writes them.
+    public let marks: [String]
+    public let views: [String]
+    /// The line `liven check` prints of its set, nil for a member with no mark, view or haze.
+    public let setLine: String?
+    /// Whether it asks for haze, `[haze]`, which a member drawn alone is drawn under a light for.
+    public let hazy: Bool
     /// The face set its `[face]` names; empty for a `[face]` that names none, which wears its style's; nil for a member
     /// with no `[face]`.
     public let face: String?
@@ -42,7 +49,7 @@ public struct CastMemberFile {
         public let size: [Double]
     }
     /// The keys a cast member file holds at its top level.
-    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
+    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "lines", "mark", "params", "pose", "shape", "slot", "template", "view"]
 
     /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no cast member.
@@ -102,6 +109,11 @@ public struct CastMemberFile {
         // A member with a face has the part `eyes`, the group its face's eyes are in, as one that writes the group has.
         self.parts = values["face"] != nil ? Array(Set(names("group") + ["eyes"])).sorted() : names("group")
         self.poses = names("pose")
+        self.marks = names("mark")
+        let order = SetFile.viewOrder(in: text)
+        self.views = order.filter { names("view").contains($0) } + names("view").filter { !order.contains($0) }
+        self.setLine = (try? SetFile.read(values, member: name, order: order))??.line
+        self.hazy = values["haze"] != nil
         self.gestures = names("gesture")
         self.strides = ((values["gesture"] as? [String: Any]) ?? [:]).reduce(into: [:]) { out, g in
             if let stride = Table.double((g.value as? [String: Any])?["stride"]) { out[g.key] = stride }
@@ -378,6 +390,8 @@ enum CastMembers {
         var rigs: [String: Rig] = [:]
         /// Each use's poses, for a use whose cast member has any.
         var poses: [UsePoses] = []
+        /// Each use's set, by the use's name, for a use whose member has marks, views or haze.
+        var sets: [String: SetFile] = [:]
         /// The plays asked of uses drawn in a smaller form, which rests: one line each for `liven check`'s note.
         var notes: [String] = []
         /// For a group a take made, the name it takes, by the group's name.
@@ -900,6 +914,13 @@ enum CastMembers {
                 return scope
             }
             if !live.isEmpty { out.liveParams[group] = live }
+            // Its set, read from its values with its params filled, given back by the use's name and kept in no
+            // entry's work.
+            if SetFile.keys.contains(where: { file.has($0) }) {
+                var raw: [String: Any] = [:]
+                for k in SetFile.keys { if let v = file.values[k] { raw[k] = try filled(v, at: "\(name).\(k)") } }
+                if let set = try SetFile.read(raw, member: name) { out.sets[group] = set }
+            }
             // The cast member's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
             // in, or in the use. Made in every form, so every address a scene writes resolves; in a smaller form
             // nothing is in them.
@@ -1513,6 +1534,7 @@ enum CastMembers {
                 out.heads += x.heads
                 out.faces += x.faces
                 out.poses += x.poses
+                out.sets.merge(x.sets) { $1 }
                 out.liveParams.merge(x.liveParams) { $1 }
                 let base = out.shapes.count
                 out.takenShapes.formUnion(x.takenShapes.map { $0 + base })
@@ -1595,6 +1617,7 @@ enum CastMembers {
         var heads: [UseHead] = []
         var faces: [UseFace] = []
         var poses: [UsePoses] = []
+        var sets: [String: SetFile] = [:]
         var liveParams: [String: [String: LiveParam]] = [:]
         var shapes: [Table] = []
         var indices: [Int?] = []

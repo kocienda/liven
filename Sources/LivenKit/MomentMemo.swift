@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LivenEngine
 
 /// Each `frame` formula's value by thing, key and exact time, kept for one pass on one thread: one `sweepFrames`
 /// call or one `paint`, and only for a scene that reads another moment (`Scene.hasMoments`). Within a pass a value
@@ -152,6 +153,9 @@ final class PoseMemo {
     /// Each thing's pose in the frame as `Scene.framePose` answered it in the pass, by thing and exact time; nil inside
     /// while the thing is not in the frame. Used only by a scene that keeps frames (`Scene.keepsFrames`).
     var frame: [FrameKey: (Scene.Pose, Double?)?] = [:]
+
+    /// Each group's standing in the world as the pass has worked it out (`World.swift`), by group and exact time.
+    var worlds: [FrameKey: Transform3] = [:]
 
     struct ReadKey: Hashable {
         let scene: ObjectIdentifier

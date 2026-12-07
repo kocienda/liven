@@ -1,0 +1,45 @@
+size = [1280, 720]
+fps = 30
+end = 4
+
+[style]
+name = "neomod"
+
+# A box set: `props/room.toml`, five flat planes that run to one vanishing point, seen through its own wide view.
+# A lady stands on the room's `middle` mark as a billboard, a flat thing that always faces the camera, with her
+# contact shadow on the room's floor, and a label is held over her: it stands in the room where she does and is
+# drawn at its written size however far that is.
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+# She stands 300 high; her `at` beside the mark lifts her middle half that, so her feet are on the floor.
+[[shape]]
+cast-member = "lady"
+id = "lady"
+on = "room.middle"
+at = [0, -150]
+size = 300
+stand = "billboard"
+floor = "room/floor"
+appear = { at = 0.4, dur = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label"
+text = "THE BOX SET"
+on = "room.middle"
+at = [0, -335]
+size = 40
+color = "letter"
+shadow = false
+stand = "held"
+appear = { at = 1.0, dur = 0.5 }

@@ -63,6 +63,44 @@ extension Scene {
         }
     }
 
+    /// A plan's items as they stand under the movie's camera. Every item of a shape, its edge, echo, light, contact
+    /// shadow and lamp among them, says its plane, the picture plane, so they keep their listed order among
+    /// themselves. The picture's own items are set down square to the camera (`facing`): the ground, with a card or
+    /// a scrim among its marks, just inside the far limit, and a pip's window just inside the near one, so the
+    /// clipper cuts neither and the frame's rect fills the picture whatever the camera. And every line is cut in
+    /// its plane, so it grows and shrinks with its thing, and is kept as a flat picture's is; but a held thing's,
+    /// which is widened on the picture as the thing is held at its size.
+    private func stand(_ plan: inout FramePlan, under camera: Camera) {
+        let held = standings.held
+        let W = env.width, H = env.height
+        let intoPlan = Transform3.frame(height: H).inverse ?? .identity
+        let far = intoPlan * Self.facing(camera, at: camera.far * (1 - 1e-6), width: W, height: H)
+        let near = intoPlan * Self.facing(camera, at: camera.near * (1 + 1e-6), width: W, height: H)
+        for k in plan.items.indices {
+            switch plan.items[k].source {
+            case .shape, .edge, .echo, .light, .contact, .lamp:
+                if plan.items[k].plane == nil { plan.items[k].plane = Self.picturePlane }
+            case .ground, .card:
+                plan.items[k].place = far * plan.items[k].place
+            case .window:
+                plan.items[k].place = near * plan.items[k].place
+            case .pile, .tray:
+                break
+            }
+            switch plan.items[k].source {
+            case .shape(let n), .edge(let n), .echo(let n, _):
+                if n < held.count, held[n] { continue }
+            default: break
+            }
+            for j in plan.items[k].ops.indices {
+                if case .stroke(let path, var style, let ink, let box, let lineSpace) = plan.items[k].ops[j], !style.narrows {
+                    style.narrows = true
+                    plan.items[k].ops[j] = .stroke(path, style, ink: ink, box: box, lineSpace: lineSpace)
+                }
+            }
+        }
+    }
+
     /// The affine each shape takes from the things `moved` names: its own and every group's above it, the
     /// innermost first. Nil where nothing is moved.
     private func movedShapes(_ moved: [SceneFile.Address: CGAffineTransform]) -> [CGAffineTransform?]? {
@@ -97,13 +135,13 @@ extension Scene {
         var plan = FramePlan(width: env.width, height: env.height, pixels: px)
         // What `makeCanvas` scales a picture by; a picture at the frame's own size is not scaled.
         if scale != 1 { plan.toPixels = CGAffineTransform(scaleX: Double(px.width) / env.width, y: Double(px.height) / env.height) }
-        if deep { plan.camera = Self.faceOn(width: env.width, height: env.height) }
+        plan.camera = deep ? Self.faceOn(width: env.width, height: env.height) : camera(at: t)
         if let store { plan.view = store.view(PaintStore.Config(plan), things: actors.count) }
         let there = groundAlpha(t)
         addGround(to: &plan, t, ground: ground, alpha: there)
-        try addShapes(to: &plan, t, ground: there, shadowScale: 1, scale: scale, outer: .identity, keeps: true, moved: movedShapes(moved))
+        try addShapes(to: &plan, t, ground: there, shadowScale: 1, scale: scale, outer: .identity, keeps: true, moved: movedShapes(moved), world: !deep && plan.camera != nil && standings.any, store: store)
         addWindow(to: &plan, t)
-        if deep { topLevelPlanes(&plan) }
+        if deep { topLevelPlanes(&plan) } else if let camera = plan.camera { stand(&plan, under: camera) }
         return plan
     }
 
@@ -111,6 +149,7 @@ extension Scene {
     /// they stand at the panel's own time, under the panel's transform, none clipped to its panel.
     func plan(at t: Double, panels: [Panel]) throws -> FramePlan {
         let px = (width: Int(env.width), height: Int(env.height))
+        if hasCamera { throw LivenError("a poster of panels is flat: a movie with a `[camera]` shows one frame as its poster") }
         var plan = FramePlan(width: env.width, height: env.height, pixels: px)
         addGround(to: &plan, t, ground: true, alpha: 1)
         for panel in panels {
@@ -318,12 +357,36 @@ extension Scene {
     /// `moved` is the affine each shape under a thing the Stage is moving takes, in the frame's space: its marks,
     /// its echoes and its light edge take it after their own transform, and so does its outline wherever it is
     /// a mask. Such an item is not kept as it stands, and one already kept is set down moved.
-    private func addShapes(to plan: inout FramePlan, _ t: Double, ground: Double, shadowScale: Double, scale: Double, outer: CGAffineTransform, keeps: Bool, moved: [CGAffineTransform?]? = nil) throws {
+    ///
+    /// With `world`, the plan is seen by the movie's camera and something stands off the picture plane: each
+    /// item of a thing with a standing is set down by it, its flat place taken into the world and back into the
+    /// frame's coordinates, and says the plane it lies on; its clips are laid on that plane with it. An item of a
+    /// thing with none is left as it is flat, on the picture plane.
+    private func addShapes(to plan: inout FramePlan, _ t: Double, ground: Double, shadowScale: Double, scale: Double, outer: CGAffineTransform, keeps: Bool, moved: [CGAffineTransform?]? = nil, world: Bool = false, store: PaintStore? = nil) throws {
+        let camera = plan.camera
+        let toWorld = Transform3.frame(height: env.height), fromWorld = toWorld.inverse ?? .identity
+        /// Shape `n`'s standing at `then`, as a transform of the frame's coordinates, and its plane.
+        func stood(_ n: Int, at then: Double) -> (space: Transform3, plane: Int)? {
+            guard world, let s = standing(of: .shape(n), at: then, camera: camera) else { return nil }
+            return (fromWorld * s.world * toWorld, s.plane)
+        }
+        /// Whether shape `n`'s standing turns with the camera, so what the store keeps of it was kept at another
+        /// place than it stands at now.
+        func facing(_ n: Int) -> Bool { world && n < standings.facing.count && standings.facing[n] }
         let half = env.shots.flatMap { splitHalf($0.shots[$0.shot(at: t)]) }
         let toPixels = outer.concatenating(plan.toPixels)
         let scissor = half.map { $0.applying(toPixels) }
         let facts = paintFacts
         let view = keeps ? plan.view : nil
+        // The plan's space to the picture, by which a kept thing's scale step now is worked out under a camera.
+        let deep = plan.deep
+        let seen = deep ? plan.world : .identity
+        /// Whether a kept thing may now be cut at another scale step: never in a flat plan, nor for one not moved
+        /// under the world it was cut under, which is nearly every kept thing of nearly every picture. Asked here,
+        /// of the kept thing where it lies, so only the few a camera or a gesture has moved are worked out.
+        func mayCutAnew(_ world: Transform3?, moved: Transform3?) -> Bool {
+            deep && (moved != nil || world?.matrix != seen.matrix)
+        }
         let shot = shotOf.isEmpty ? nil : env.shots.map { $0.shot(at: t) }
         // Whether a shape that casts the style's shadow casts one over the ground as it stands at `t`.
         let cast = frameShadow(ground: ground, shadowScale: shadowScale, scale: scale)
@@ -346,7 +409,8 @@ extension Scene {
         // Nothing before the last kept shape that hides everything under it is painted, so nothing before it
         // in the frame's order is planned: the painter would leave it out.
         var start = 0
-        for n in view?.covers ?? [] where (place?[n] ?? n) > start && !facts.hidden[n] && t > facts.from[n] {
+        // In the world a thing listed earlier may stand in front, so the painter settles what is hidden there.
+        for n in (world ? [] : view?.covers ?? []) where (place?[n] ?? n) > start && !facts.hidden[n] && t > facts.from[n] {
             if let shot, let k = shotOf[n], k != shot { continue }
             if moved?[n] != nil { continue }
             if let kept = view?.shapes[n], kept.cast == (actors[n].shadow && cast != nil) { start = place?[n] ?? n }
@@ -370,10 +434,12 @@ extension Scene {
             var out: [FramePlan.Item] = []
             let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
             func addShape(_ source: FramePlan.Source, _ n: Int, at then: Double, fade: Double, castsShadow: Bool, keep: FramePlan.Keep? = nil) throws {
-                guard let s = try standing(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo) else { return }
+                let st = stood(n, at: then)
+                guard let s = try planned(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo, settingType: st == nil) else { return }
                 let clips = shifted(s.clips), mine = moved?[n]
-                out.append(FramePlan.Item(source: source, place: Transform3(s.transform.concatenating(mine ?? .identity).concatenating(outer)), ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
-                                          keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved))
+                let flat = Transform3(s.transform.concatenating(mine ?? .identity).concatenating(outer))
+                out.append(FramePlan.Item(source: source, place: st.map { $0.space * flat } ?? flat, ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
+                                          keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved, plane: st?.plane))
             }
             func addEcho(_ echo: Echo, of owner: Actor, _ shapes: [Int]) throws {
                 let lt = owner.underClock ? ownTime(owner, t) : t
@@ -388,7 +454,8 @@ extension Scene {
             func addLamp(_ n: Int) {
                 guard actors[n].lamp != nil else { return }
                 for (j, step) in lampSteps(n, at: t).enumerated() {
-                    out.append(FramePlan.Item(source: .lamp(n, j), place: Transform3(outer), ops: [.fill(step.path, rule: .winding, ink: .color(step.color), box: step.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
+                    let st = stood(n, at: t)
+                    out.append(FramePlan.Item(source: .lamp(n, j), place: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), ops: [.fill(step.path, rule: .winding, ink: .color(step.color), box: step.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct, plane: st?.plane))
                 }
             }
             try PoseMemo.during { try FrameLetMemo.during(keepsFrames) { try MomentMemo.during(hasMoments) { for spot in range {
@@ -407,21 +474,30 @@ extension Scene {
                     // Each contact shadow it starts, filled behind all of its thing.
                     for (j, o) in (contactAt[n] ?? []).enumerated() {
                         guard let c = contact(o, at: t) else { continue }
-                        out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer), ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct))
+                        // One laid on a floor on another plane stands on the floor.
+                        let st = stood(c.on ?? n, at: t)
+                        out.append(FramePlan.Item(source: .contact(n, j), place: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct, plane: st?.plane))
                     }
                     for e in edgeAt[n] ?? [] {
-                        let stopped = keeps && t > facts.from[e]
-                        if stopped, let kept = view?.edges[e] {
-                            let clips = shifted(kept.clips)
-                            out.append(FramePlan.Item(source: .edge(e), clips: clips.clips, clipMoment: t, clipSpace: Transform3(outer), scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[e].map { Transform3($0) }, clipsMoved: clips.moved))
+                        // A light edge that turns with the camera is planned afresh in each picture.
+                        let stopped = keeps && t > facts.from[e] && !facing(e)
+                        // One a camera has brought to another scale step is forgotten and planned afresh, to be
+                        // cut at its step now.
+                        let edgeMoved = moved?[e].map { Transform3($0) }
+                        if stopped, let kept = view?.edges[e], let view, mayCutAnew(kept.world, moved: edgeMoved), plan.cutsAnew(kept, moved: edgeMoved, world: seen) {
+                            store?.stale(kept.keep, in: view.set)
+                        } else if stopped, let kept = view?.edges[e] {
+                            let clips = shifted(kept.clips), st = stood(e, at: t)
+                            out.append(FramePlan.Item(source: .edge(e), clips: clips.clips, clipMoment: t, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: edgeMoved, clipsMoved: clips.moved, plane: st?.plane))
                             continue
                         }
                         // The edge is moved in the frame, under a panel's transform as everything of the frame
                         // is, and drawn inside what its shape is drawn inside.
                         guard let edge = edgeOp(e, at: t, memo: memo), let clips = masks(of: actors[e], at: t, memo: memo) else { continue }
                         let now = shifted(clips), mine = moved?[e]
-                        out.append(FramePlan.Item(source: .edge(e), place: Transform3(edge.shift.concatenating(mine ?? .identity).concatenating(outer)), ops: [edge.op], clips: now.clips, clipMoment: t, clipSpace: Transform3(outer), scissor: scissor, route: .direct,
-                                                  keep: stopped && mine == nil && !now.moved ? FramePlan.Keep(shape: e, edge: true, from: facts.from[e]) : nil, clipsMoved: now.moved))
+                        let flat = Transform3(edge.shift.concatenating(mine ?? .identity).concatenating(outer)), st = stood(e, at: t)
+                        out.append(FramePlan.Item(source: .edge(e), place: st.map { $0.space * flat } ?? flat, ops: [edge.op], clips: now.clips, clipMoment: t, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: .direct,
+                                                  keep: stopped && mine == nil && !now.moved ? FramePlan.Keep(shape: e, edge: true, from: facts.from[e]) : nil, clipsMoved: now.moved, plane: st?.plane))
                     }
                     if let light = light(actors[n], t) {
                         // A white line 3 px wide about the cell under a white glow, which is the
@@ -429,8 +505,9 @@ extension Scene {
                         let lit = Float(0.9 * light.lit)
                         let line = CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil)
                         let glow = PaintShadow(dx: 0, dy: 0, blur: Scene.lightBlur * scale, color: SIMD4(lit, lit, lit, lit))
-                        out.append(FramePlan.Item(source: .light(n), place: Transform3(outer), ops: [.stroke(line, StrokeStyle(width: 3), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit)), box: light.rect.size, lineSpace: nil)],
-                                                  shadow: glow, scissor: scissor, route: .layered))
+                        let st = stood(n, at: t)
+                        out.append(FramePlan.Item(source: .light(n), place: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), ops: [.stroke(line, StrokeStyle(width: 3), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit)), box: light.rect.size, lineSpace: nil)],
+                                                  shadow: glow, scissor: scissor, route: .layered, plane: st?.plane))
                     }
                 }
                 let stopped = keeps && t > facts.from[n]
@@ -438,9 +515,32 @@ extension Scene {
                     // One made over another ground, with a shadow where there is none now or the other way
                     // round, is not this frame's: the shape is planned afresh and not kept again.
                     let shadow = actors[n].shadow ? cast : nil
-                    if kept.cast == (shadow != nil) {
+                    // A thing that turns with the camera was kept where it stood then: it is set down where it
+                    // stands now by the difference, worked from the place the store kept, or planned afresh where
+                    // that place has no inverse.
+                    var setDown = moved?[n].map { Transform3($0) }
+                    let st = stood(n, at: t)
+                    var again = false
+                    if facing(n), let st, let flat = flatPlace(of: n, at: t) {
+                        let now = st.space * Transform3(flat.concatenating(moved?[n] ?? .identity).concatenating(outer))
+                        if !Scene.samePlace(now, kept.place) {
+                            if let back = kept.place.inverse { setDown = now * back } else { again = true }
+                        } else {
+                            setDown = nil
+                        }
+                    }
+                    // One a camera has brought to another scale step is forgotten and planned afresh, to be cut
+                    // at its step now and kept there, so the picture is the one painted from nothing and the next
+                    // one finds it kept.
+                    if !again, let view, mayCutAnew(kept.world, moved: setDown), plan.cutsAnew(kept, moved: setDown, world: seen) {
+                        store?.stale(kept.keep, in: view.set)
+                        try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true, keep: FramePlan.Keep(shape: n, from: facts.from[n]))
+                        addLamp(n)
+                        continue
+                    }
+                    if kept.cast == (shadow != nil), !again {
                         let clips = shifted(kept.clips)
-                        out.append(FramePlan.Item(source: .shape(n), shadow: shadow, clips: clips.clips, clipMoment: t, clipSpace: Transform3(outer), scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: moved?[n].map { Transform3($0) }, clipsMoved: clips.moved))
+                        out.append(FramePlan.Item(source: .shape(n), shadow: shadow, clips: clips.clips, clipMoment: t, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: .direct, keep: kept.keep, stored: true, moved: setDown, clipsMoved: clips.moved, plane: st?.plane))
                     } else {
                         try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true)
                     }
@@ -468,10 +568,10 @@ extension Scene {
         return PaintShadow(dx: 0, dy: -shadow.dy * shadowScale * scale, blur: abs(shadow.blur * shadowScale * scale), color: SIMD4(0, 0, 0, Float(min(shadow.alpha * ground, 1))))
     }
 
-    /// How a shape stands in a plan: its kind's operations, the transform from its own space to the frame's, its
+    /// How a shape is planned: its kind's operations, the transform from its own space to the frame's, its
     /// alpha, what it is drawn inside, the shadow it casts in the picture's pixels, and whether its marks are
     /// flattened first.
-    private struct Standing {
+    private struct Planned {
         var ops: [PaintOp] = []
         var transform: CGAffineTransform = .identity
         var opacity = 1.0
@@ -513,13 +613,15 @@ extension Scene {
         return out
     }
 
-    /// How a shape stands at `t`: nil where nothing of it is drawn because the
+    /// How a shape is planned at `t`: nil where nothing of it is drawn because the
     /// shape is not posed, is dark, has typed nothing or stands inside a shape that is not in the frame, which is
     /// no item at all. It stands as its kind's marks, with the style's shadow where it casts one: in the
     /// picture's pixels, where Core Graphics' offset counts up and the picture's counts down, so a shadow written
     /// as falling below falls down the picture. A kind that is not composited fades and casts for itself, in
     /// its own marks.
-    private func standing(of a: Actor, at t: Double, toPixels: CGAffineTransform, ground: Double, shadowScale: Double, scale: Double, fade: Double, castsShadow: Bool, memo: WobbleMemo?) throws -> Standing? {
+    /// `settingType` false leaves a line of type where it stands, for a thing that stands in the world, whose
+    /// baseline falls on no row of the picture's pixels.
+    private func planned(of a: Actor, at t: Double, toPixels: CGAffineTransform, ground: Double, shadowScale: Double, scale: Double, fade: Double, castsShadow: Bool, memo: WobbleMemo?, settingType: Bool = true) throws -> Planned? {
         // Nothing stands in a group that is not in the frame, which is asked once a pass however many it holds.
         if let i = a.parent, groupPose(i, t) == nil { return nil }
         guard let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t), let shape = framedShape(a, posed) else { return nil }
@@ -530,14 +632,14 @@ extension Scene {
         if shown == 0 { return nil }
         guard let clips = masks(of: a, at: t, memo: memo) else { return nil }
         // Nothing of it is drawn: an item with no marks.
-        guard p.alpha > 0 || !shape.composited else { return Standing(opacity: 0) }
+        guard p.alpha > 0 || !shape.composited else { return Planned(opacity: 0) }
         let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale, memo: memo)
         var m = p.isPlain
             ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)
             : p.frameMatrix(group: false)
         let ops = try shape.ops(frame, env)
-        guard shape.composited else { return Standing(ops: ops, transform: m, clips: clips) }
-        if let word = shape as? Word, word.setAsType(frame) {
+        guard shape.composited else { return Planned(ops: ops, transform: m, clips: clips) }
+        if settingType, let word = shape as? Word, word.setAsType(frame) {
             // Core Text sets a line of type with its baseline on a whole pixel of the picture, the next one
             // down from where it was asked for, and a line that stands between two reads as another weight.
             // Only an upright line: one that is turned is set where it stands.
@@ -548,7 +650,7 @@ extension Scene {
             }
         }
         let cast = a.shadow && castsShadow ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
-        return Standing(ops: ops, transform: m, opacity: p.alpha, clips: clips, shadow: cast, layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered)
+        return Planned(ops: ops, transform: m, opacity: p.alpha, clips: clips, shadow: cast, layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered)
     }
 
     /// Shape `n`'s light edge at `t` as one stroke: its outline as it stands in the

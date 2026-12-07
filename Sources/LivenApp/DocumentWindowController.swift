@@ -204,8 +204,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private enum Drag {
         /// A rectangle dragged out on empty canvas, from a point in scene pixels; with Shift it adds.
         case marquee(from: CGPoint, adds: Bool)
-        /// The selection moved, from the point pressed.
-        case move(from: CGPoint, layout: SceneLayout)
+        /// The selection moved, from the point pressed, on the outline of the thing pressed: under a camera the
+        /// pointer is read on the plane that thing's `at` moves in.
+        case move(from: CGPoint, layout: SceneLayout, plane: SceneLayout.Outline?)
         /// A handle of the lone selected thing, on its outline as the press found it.
         case handle(Handle, outline: SceneLayout.Outline, layout: SceneLayout, keepsAspect: Bool)
         /// An anchor or a handle of the path in point editing, as the press found it.
@@ -1461,8 +1462,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func show(_ selection: Selection, in layout: SceneLayout) {
         let indices = selection.indices(in: layout)
         canvas.outlines = indices.compactMap { layout.items[$0].outline }
-        canvas.points = editing.map { ($0.framed, chosen) } ?? pen.map { ($0.outline.subs.map(\.points), []) }
-        canvas.sketch = pen?.outline.data.cgPath()
+        canvas.points = editing.map { (pictured($0.framed, of: $0.address, in: layout), chosen) }
+            ?? pen.map { (pictured($0.outline.subs.map(\.points), in: layout), []) }
+        canvas.sketch = pen.map { pictured($0.outline.data.cgPath(), in: layout) }
         canvas.penPath = selection.addresses.count == 1
             ? shownScene?.penPath(selection.addresses[0], at: shownTime) : nil
         canvas.courses = selection.addresses.count == 1
@@ -1496,8 +1498,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A press with the pen: a point placed, whose handles a drag pulls; or the path closed or ended.
     private func pressedPen(at p: CGPoint, clicks: Int) {
-        guard var drawn = pen else { return }
-        let result = drawn.press(x: Double(p.x), y: Double(p.y), clicks: clicks, radius: handleReach)
+        // A new path lies on the picture plane: under a camera the press is read there.
+        guard var drawn = pen, let q = layout?.inPlane(x: Double(p.x), y: Double(p.y)) ?? (layout == nil ? (Double(p.x), Double(p.y)) : nil) else { return }
+        let result = drawn.press(x: q.x, y: q.y, clicks: clicks, radius: handleReach)
         pen = drawn
         switch result {
         case .placed:
@@ -1586,8 +1589,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// that; with Option on a segment it adds a point there; on empty canvas it starts a rectangle that selects.
     private func pressedPoints(at p: CGPoint, clicks: Int, keys: NSEvent.ModifierFlags, layout: SceneLayout) {
         guard let target = editing else { return }
-        let x = Double(p.x), y = Double(p.y), shift = keys.contains(.shift)
-        if let grip = target.hit(x: x, y: y, radius: handleReach) {
+        // The path's points stand on its own plane: under a camera the press is read there.
+        let on = plane(of: target.address, in: layout).map { $0.inPlane(x: Double(p.x), y: Double(p.y)) } ?? (Double(p.x), Double(p.y))
+        let shift = keys.contains(.shift)
+        if let (x, y) = on, let grip = target.hit(x: x, y: y, radius: handleReach) {
             if case .anchor(let r) = grip {
                 if clicks >= 2 { return performPoints("Switch Point", target.switching(r)) }
                 if shift {
@@ -1597,7 +1602,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 }
             }
             drag = .points(grip, target: target, layout: layout)
-        } else if keys.contains(.option), let at = target.segment(x: x, y: y, radius: handleReach) {
+        } else if keys.contains(.option), let (x, y) = on, let at = target.segment(x: x, y: y, radius: handleReach) {
             let (outline, ref) = target.adding(sub: at.sub, from: at.from, t: at.t)
             chosen = [ref]
             return performPoints("Add Point", outline)
@@ -1614,6 +1619,54 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         perform(PointEditing.edit(name, outline, of: target.address))
     }
 
+    /// The outline of the thing at `address`, whose `seen` carries its plane to the picture under a camera.
+    private func plane(of address: SceneFile.Address, in layout: SceneLayout?) -> SceneLayout.Outline? {
+        layout.flatMap { l in l.index(of: address).flatMap { l.items[$0].outline } }
+    }
+
+    /// A path's points, said on the plane of the thing at `address`, where the picture shows them.
+    private func pictured(_ paths: [[Guides.Point]], of address: SceneFile.Address, in layout: SceneLayout?) -> [[Guides.Point]] {
+        guard let o = plane(of: address, in: layout), o.seen != nil else { return paths }
+        func at(_ p: CGPoint) -> CGPoint {
+            let q = o.onPicture(x: Double(p.x), y: Double(p.y))
+            return CGPoint(x: q.x, y: q.y)
+        }
+        return paths.map { $0.map { Guides.Point(anchor: at($0.anchor), incoming: $0.incoming.map(at), outgoing: $0.outgoing.map(at)) } }
+    }
+
+    /// The pen's points, said on the picture plane, where the picture shows them.
+    private func pictured(_ paths: [[Guides.Point]], in layout: SceneLayout?) -> [[Guides.Point]] {
+        guard let layout, layout.seen != nil else { return paths }
+        func at(_ p: CGPoint) -> CGPoint {
+            let q = layout.onPicture(x: Double(p.x), y: Double(p.y))
+            return CGPoint(x: q.x, y: q.y)
+        }
+        return paths.map { $0.map { Guides.Point(anchor: at($0.anchor), incoming: $0.incoming.map(at), outgoing: $0.outgoing.map(at)) } }
+    }
+
+    /// The pen's sketch, said on the picture plane, where the picture shows it: each of its points through the
+    /// camera, so its ends and corners stand under the pointer.
+    private func pictured(_ path: CGPath, in layout: SceneLayout?) -> CGPath {
+        guard let layout, layout.seen != nil else { return path }
+        func at(_ p: CGPoint) -> CGPoint {
+            let q = layout.onPicture(x: Double(p.x), y: Double(p.y))
+            return CGPoint(x: q.x, y: q.y)
+        }
+        let out = CGMutablePath()
+        path.applyWithBlock { e in
+            let p = e.pointee.points
+            switch e.pointee.type {
+            case .moveToPoint: out.move(to: at(p[0]))
+            case .addLineToPoint: out.addLine(to: at(p[0]))
+            case .addQuadCurveToPoint: out.addQuadCurve(to: at(p[1]), control: at(p[0]))
+            case .addCurveToPoint: out.addCurve(to: at(p[2]), control1: at(p[0]), control2: at(p[1]))
+            case .closeSubpath: out.closeSubpath()
+            @unknown default: break
+            }
+        }
+        return out
+    }
+
     /// A drag of the path's points drawn at the playhead without saving, the points where the drag has them.
     private func previewPoints(_ edit: Edit, _ outline: PointEditing.Outline, _ target: PointEditing.Target) {
         pending = edit
@@ -1622,7 +1675,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self.canvas.image = image
             self.canvas.onion = nil
         }
-        canvas.points = (PointEditing.Target(address: target.address, outline: outline, transform: target.transform).framed, chosen)
+        canvas.points = (pictured(PointEditing.Target(address: target.address, outline: outline, transform: target.transform).framed, of: target.address, in: layout), chosen)
     }
 
     /// How near a handle a press must be, and how far the tilt handle stands off the top edge, in scene pixels.
@@ -1661,7 +1714,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // A press on what is already selected keeps the selection, so all of it can be dragged.
             let selected = layout.items[target].address.map { selection.addresses.contains($0) } ?? false
             if shift || !selected { selection.click(x: x, y: y, shift: shift, in: layout) }
-            if !shift { drag = .move(from: p, layout: layout) }
+            // The drag is read where the pointer has hold of the thing: on the shape under it.
+            let held = Selection.topmost(x: x, y: y, in: layout).flatMap { layout.items[$0].outline }
+            if !shift { drag = .move(from: p, layout: layout, plane: layout.items[target].outline.map { o in held.map { o.taken(x: x, y: y, on: $0) } ?? o }) }
         } else {
             if !shift { selection.click(x: x, y: y, shift: false, in: layout) }
             drag = .marquee(from: p, adds: shift)
@@ -1680,16 +1735,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let reach = Double(CanvasView.snapReach) * canvas.pixelsPerPoint
         let gesture: Gesture, layout: SceneLayout
         var guides: [Snapping.Guide] = []
+        // Under a camera a gesture is read on the plane of the thing in hand, in the frame's coordinates, so each
+        // edit writes what it writes with none. A pointer whose ray misses that plane moves nothing. Snapping is
+        // to lines of the picture, so a gesture read on a plane the camera sees does not snap.
+        func on(_ o: SceneLayout.Outline?, _ p: CGPoint, moving: Bool = false) -> (x: Double, y: Double)? {
+            guard let o else { return (Double(p.x), Double(p.y)) }
+            return moving ? o.inMovePlane(x: Double(p.x), y: Double(p.y)) : o.inPlane(x: Double(p.x), y: Double(p.y))
+        }
         switch drag {
         case .marquee(let from, _):
             canvas.marquee = CGRect(x: min(from.x, p.x), y: min(from.y, p.y), width: abs(p.x - from.x), height: abs(p.y - from.y))
             return
         case .pen:
-            pen?.pull(x: x, y: y)
+            guard let q = self.layout.map({ $0.inPlane(x: x, y: y) }) ?? (x, y) else { return }
+            pen?.pull(x: q.x, y: q.y)
             return showSelection()
         case .points(let grip, let target, let l):
-            var dx = x - Double(pressedAt.x), dy = y - Double(pressedAt.y)
-            if snaps, let i = l.index(of: target.address) {
+            let plane = plane(of: target.address, in: l)
+            guard let a = on(plane, pressedAt), let b = on(plane, p) else { return }
+            var dx = b.x - a.x, dy = b.y - a.y
+            if snaps, plane?.seen == nil, let i = l.index(of: target.address) {
                 let s = target.snapped(grip, dx: dx, dy: dy, to: Snapping.lines(in: l, except: [i]), reach: reach)
                 (dx, dy, guides) = (s.dx, s.dy, s.guides)
             }
@@ -1705,11 +1770,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             }
             previewPoints(PointEditing.edit(name, outline, of: target.address), outline, target)
             return
-        case .move(let from, let l):
-            var dx = x - Double(from.x), dy = y - Double(from.y)
+        case .move(let from, let l, let plane):
+            guard let a = on(plane, from, moving: true), let b = on(plane, p, moving: true) else { return }
+            var dx = b.x - a.x, dy = b.y - a.y
             let moving = selection.indices(in: l)
             let boxes = moving.compactMap { l.items[$0].outline.map(Selection.bounds) }
-            if snaps, let first = boxes.first {
+            if snaps, plane?.seen == nil, let first = boxes.first {
                 let s = Snapping.move(boxes.dropFirst().reduce(first) { $0.union($1) }, dx: dx, dy: dy,
                                       to: Snapping.lines(in: l, except: moving), reach: reach)
                 (dx, dy, guides) = (s.dx, s.dy, s.guides)
@@ -1717,14 +1783,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             gesture = .move(dx: dx.rounded(), dy: dy.rounded())
             layout = l
         case .handle(.tilt, let o, let l, _):
+            guard let q = on(o, p) else { return }
+            (x, y) = q
             gesture = .turn(by: Handle.turn(o, to: x, y, steps: shift))
             layout = l
         case .handle(.skew, let o, let l, _):
+            guard let q = on(o, p) else { return }
+            (x, y) = q
             gesture = .skew(x: Handle.skew(o, to: x, y, lift: handleLift, steps: shift))
             layout = l
         case .handle(let h, let o, let l, let keeps):
+            guard let q = on(o, p) else { return }
+            (x, y) = q
             // A handle snaps where the outline stands upright and unskewed, so its edges are the lines it meets.
-            if snaps, o.tilt == 0, o.affine == nil {
+            if snaps, o.tilt == 0, o.affine == nil, o.seen == nil {
                 let s = Snapping.point(x: x, y: y, to: Snapping.lines(in: l, except: selection.indices(in: l)), reach: reach)
                 (x, y, guides) = (s.x, s.y, s.guides)
             }
@@ -1821,7 +1893,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if case .marquee(_, let adds) = drag {
             guard let rect = canvas.marquee, rect.width > 0 || rect.height > 0, let layout else { return }
             if let target = editing {
-                chosen = adds ? chosen.union(target.refs(in: rect)) : target.refs(in: rect)
+                // The rectangle is the picture's, and so are the anchors it takes.
+                let shown = pictured(target.framed, of: target.address, in: layout)
+                let taken = Set(shown.enumerated().flatMap { s, sub in sub.indices.filter { rect.contains(sub[$0].anchor) }.map { PointEditing.Ref(s, $0) } })
+                chosen = adds ? chosen.union(taken) : taken
             } else {
                 selection.select(in: rect, shift: adds, in: layout)
             }
@@ -2604,7 +2679,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
               !files.isEmpty, let scene = doc.sceneURL else { return false }
         // A cast member or a picture goes where it is dropped on the frame, and to the frame's center from anywhere else.
         let p = canvas.convert(point, from: nil)
-        let at = canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil
+        // A thing dropped on the frame goes on the picture plane under the pointer, which a camera's ray finds.
+        let at: CGPoint? = canvas.frameRect.contains(p) ? {
+            let q = canvas.scenePoint(p)
+            guard let layout else { return q }
+            return layout.inPlane(x: Double(q.x), y: Double(q.y)).map { CGPoint(x: $0.x, y: $0.y) }
+        }() : nil
         let library = Settings().library
         let blank = self.blank
         let placed = files.filter { DropRouting.fate(of: $0, on: surface, blank: blank, scene: scene, library: library) == .placed }

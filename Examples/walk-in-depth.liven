@@ -1,0 +1,33 @@
+size = [1280, 720]
+fps = 30
+end = 7
+
+[style]
+name = "neomod"
+
+# A walk in depth: a lady starts on the room's `back` mark and walks to its `front` mark, by one move whose `on`
+# names where it arrives, with her `walk` played five times on the way. She is a billboard, so she faces the camera
+# the whole way, and she grows as she comes because she is nearer, with no `scale` written anywhere. Her `at`
+# beside her mark, and the move's `to` beside its mark, lift her middle half her height so her feet are on the floor.
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+[[shape]]
+cast-member = "lady"
+id = "lady"
+on = "room.back"
+at = [0, -150]
+size = 300
+stand = "billboard"
+floor = "room/floor"
+move = { at = 1, dur = 5, on = "room.front", to = [0, -150], ease = "linear" }
+play = { gesture = "walk", at = 1, count = 5 }

@@ -149,6 +149,8 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     // The light is read before the shots are lifted, which drops their tables, and before any formula.
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
     let lights = try SceneLight.read(values, shots: shots, style: style, frame: (size[0], size[1]))
+    // The camera is read as the light is, and for the same reasons.
+    let cameras = try SceneCamera.read(values, shots: shots, frame: (size[0], size[1]))
     var bound = bindings
     if let cells = try t.table("cells") {
         for k in cells.values.keys where bound.cells[k] == nil {
@@ -159,6 +161,8 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     env.styles = styles
     env.light = lights.movie
     env.shotLights = lights.shots
+    env.camera = cameras.movie
+    env.shotCameras = cameras.shots
     env.memory = memory
     env.sources = [url] + (referred.referral?.files ?? []) + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
     env.referral = referred.referral

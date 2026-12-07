@@ -784,7 +784,7 @@ extension Scene {
         for k in first..<count {
             if k == due {
                 if let depthOrder {
-                    order = depthOrder.frameOrder { thing in Scene.depth(segment.runs[Scene.target(thing)]?.entry(at: k)?.entry.pose?.0) }
+                    order = depthOrder.frameOrder { thing in Scene.orderOf(segment.runs[Scene.target(thing)]?.entry(at: k)?.entry.pose?.0) }
                 }
                 due = next.next()
             }

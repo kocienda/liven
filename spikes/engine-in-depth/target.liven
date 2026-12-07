@@ -1,0 +1,88 @@
+# The target under a camera: the box set of `props/room.toml`, a copy of `Examples/props/room.toml`, drawn twice
+# its size on the tall frame, with six people of `../target-frames/props/individual.toml` standing in it as
+# billboards, two to each of its marks, and a camera that pushes from the room's wide view to its close one and
+# then pans across the room for the rest of the movie. The people are the record's own castings, found through
+# `refer` for their templates; they are flat, cards that face the camera, until the solid kinds make them solid.
+#
+# This is what the record reads: `just liven timing spikes/engine-in-depth/target.liven --frames 0..270 --repeat 2`.
+
+refer = "../target-frames/individual.liven"
+
+size = [1080, 1920]
+fps = 30
+end = 9
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+move = [
+  { at = 0.5, dur = 4, view = "room.close" },
+  { at = 4.5, dur = 4.5, look = [900, 560, -1300], ease = "in-out-quad" },
+]
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [540, 960]
+scale = 2
+
+# ---- six people, two to a mark, each lifted half its height so its feet are on the floor
+
+[[shape]]
+like = "man"
+id = "man"
+on = "room.back"
+at = [-130, -320]
+size = 640
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+like = "woman"
+id = "woman"
+on = "room.back"
+at = [130, -320]
+size = 640
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+like = "stocky"
+id = "stocky"
+on = "room.middle"
+at = [-150, -320]
+size = 640
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+like = "elder"
+id = "elder"
+on = "room.middle"
+at = [150, -320]
+size = 640
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+like = "slight"
+id = "slight"
+on = "room.front"
+at = [-150, -320]
+size = 640
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+like = "uncle"
+id = "uncle"
+on = "room.front"
+at = [150, -320]
+size = 640
+stand = "billboard"
+floor = "room/floor"

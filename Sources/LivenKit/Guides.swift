@@ -219,16 +219,18 @@ public extension Drawing {
 
 extension Scene {
     /// The guides at `t`: every `path` written with `d` that is in the frame and not hidden, at its outline then,
-    /// and every move along a path, wherever the thing that moves is at `t`.
+    /// and every move along a path, wherever the thing that moves is at `t`. Under a camera each is where the
+    /// picture shows it: a path's and a pen's points through how the camera sees the thing's plane, a track's
+    /// through the plane the thing's `at` moves in.
     public func guides(at t: Double) -> Guides {
         var out = Guides()
-        for a in actors {
+        for (n, a) in actors.enumerated() {
             guard !hidden(a), let place = place(a, t) else { continue }
-            out.paths.append(Guides.Path(address: a.address, subpaths: Guides.points(place.data, place.transform)))
+            out.paths.append(Guides.Path(address: a.address, subpaths: shown(Guides.points(place.data, place.transform), of: .shape(n), at: t)))
         }
-        for a in actors where !hidden(a) && a.draws.contains(where: \.hand) {
+        for (n, a) in actors.enumerated() where !hidden(a) && a.draws.contains(where: \.hand) {
             guard let strokes = penStrokes(a, t) else { continue }
-            out.pens.append(Guides.Pen(address: a.address, strokes: strokes))
+            out.pens.append(Guides.Pen(address: a.address, strokes: shown(strokes, of: .shape(n), at: t)))
         }
         for a in groups + actors where !hidden(a) {
             for m in a.moves {
@@ -244,11 +246,15 @@ extension Scene {
                 }
                 let steps = max(16, min(400, Int(length / 3)))
                 let parent = a.parent.map { framePose(groups[$0], t)?.0 ?? restFrame(groups[$0]) }
-                let points = (0...steps).map { k -> CGPoint in
+                let moves = a.target.flatMap { seen($0, at: t)?.moves }
+                let points = (0...steps).compactMap { k -> CGPoint? in
                     let q = travel(along, Double(k) / Double(steps), from: start, parent: a.parent, at: t)
-                    guard let g = parent else { return CGPoint(x: q.x, y: q.y) }
-                    let f = Scene.mapped(Pose(x: q.x, y: q.y, w: 1, h: 1, tilt: 0), through: g, group: false)
-                    return CGPoint(x: f.x, y: f.y)
+                    var p = CGPoint(x: q.x, y: q.y)
+                    if let g = parent {
+                        let f = Scene.mapped(Pose(x: q.x, y: q.y, w: 1, h: 1, tilt: 0), through: g, group: false)
+                        p = CGPoint(x: f.x, y: f.y)
+                    }
+                    return moves.map { Scene.shown(p, through: $0) } ?? p
                 }
                 out.tracks.append(Guides.Track(address: a.address, points: points))
             }
@@ -270,10 +276,11 @@ extension Scene {
     /// Where the thing `x` stands in the frame at every frame, read from its runs: a thing whose `frame` formula
     /// writes `at`, where the sweep found it, taken through its group's place at that frame; a simulated thing,
     /// where the bake has it, and where its acts hold it before the handover. Nil for a thing moved by neither.
+    /// Under a camera each point is where the picture of its own frame shows it.
     func course(_ x: Target, now t: Double) -> Guides.Course? {
         let a = actor(x)
         let fps = env.fps
-        let points: [CGPoint?]
+        var points: [CGPoint?]
         if a.frame["at"]?.isEmpty == false, let at = run(x, key: "at") {
             points = at.values.enumerated().map { k, v in
                 guard case .point(let px, let py)? = v else { return nil }
@@ -293,13 +300,20 @@ extension Scene {
         } else {
             return nil
         }
+        if hasCamera {
+            points = points.enumerated().map { k, p in
+                guard let p, let s = seen(x, at: Double(k) / fps) else { return p }
+                return Scene.shown(p, through: s.moves)
+            }
+        }
         let now = Int((t * fps + 1e-9).rounded(.down))
         return Guides.Course(address: a.address, copy: a.copy?.index, points: points, now: max(0, min(points.count - 1, now)))
     }
 
     /// Where the `path` at `address`, written with `d`, stands at `t`: its outline then, in its box's space, and the
-    /// transform that lays the box in the frame. Nil for anything else and for one not in the frame. The canvas's
-    /// point editing draws and picks with it, as `--guides` does.
+    /// transform that lays the box in the frame, on the path's own plane under a camera. Nil for anything else and
+    /// for one not in the frame. The canvas's point editing draws and picks with it, through the outline's `seen`
+    /// under a camera, as `--guides` does.
     public func pathPlace(_ address: SceneFile.Address, at t: Double) -> Guides.Place? {
         actors.first { $0.address == address }.flatMap { place($0, t) }
     }
@@ -310,9 +324,26 @@ extension Scene {
     }
 
     /// The pen path of the text at `address`, written by hand, where it stands in the frame at `t`; nil for anything
-    /// else. The canvas draws it over a selected text as `--guides` does.
+    /// else, and under a camera where the picture shows it. The canvas draws it over a selected text as `--guides`
+    /// does.
     public func penPath(_ address: SceneFile.Address, at t: Double) -> [[CGPoint]]? {
-        actors.first { $0.address == address && $0.draws.contains(where: \.hand) }.flatMap { penStrokes($0, t) }
+        actors.firstIndex { $0.address == address && $0.draws.contains(where: \.hand) }.flatMap { n in
+            penStrokes(actors[n], t).map { shown($0, of: .shape(n), at: t) }
+        }
+    }
+
+    /// A path's points where the picture at `t` shows them: through how the camera sees the plane `x` lies on. As
+    /// they are at a flat moment.
+    private func shown(_ subpaths: [[Guides.Point]], of x: Target, at t: Double) -> [[Guides.Point]] {
+        guard let s = seen(x, at: t)?.plane else { return subpaths }
+        func at(_ p: CGPoint) -> CGPoint { Scene.shown(p, through: s) ?? p }
+        return subpaths.map { $0.map { Guides.Point(anchor: at($0.anchor), incoming: $0.incoming.map(at), outgoing: $0.outgoing.map(at)) } }
+    }
+
+    /// A pen's strokes where the picture at `t` shows them, as `shown(_:of:at:)` shows a path's points.
+    private func shown(_ strokes: [[CGPoint]], of x: Target, at t: Double) -> [[CGPoint]] {
+        guard let s = seen(x, at: t)?.plane else { return strokes }
+        return strokes.map { $0.compactMap { Scene.shown($0, through: s) } }
     }
 
     /// A text written by hand: its pen path's strokes where they stand in the frame at `t`, a letter wiped on

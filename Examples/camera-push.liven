@@ -1,0 +1,40 @@
+size = [1280, 720]
+fps = 30
+end = 8
+
+[style]
+name = "neomod"
+
+# A camera push: the camera starts at the room's `wide` view, goes to its `close` view on the lady and comes back,
+# each by a `[[go]]` that names the view. Nothing in the room moves; the walls' hangings and the ceiling's rules
+# slide past one another as the camera does.
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+[[shape]]
+cast-member = "lady"
+id = "lady"
+on = "room.middle"
+at = [0, -150]
+size = 300
+stand = "billboard"
+floor = "room/floor"
+
+[[go]]
+view = "room.close"
+at = 1
+dur = 2.5
+
+[[go]]
+view = "room.wide"
+at = 4.5
+dur = 2.5

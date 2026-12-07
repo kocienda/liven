@@ -58,6 +58,16 @@ public final class Env {
         guard let shot else { return light }
         return shotLights[shot]
     }
+    /// The movie's own camera, where it states one. Nil is a flat movie, unless a shot states its own.
+    var camera: SceneCamera?
+    /// Each shot's camera by its index among the movie's shots, where the shot or the movie states one and the
+    /// shot is one Liven draws.
+    var shotCameras: [Int: SceneCamera] = [:]
+    /// The camera written for the shot at `shot`, or outside every shot (nil) the movie's.
+    func camera(ofShot shot: Int?) -> SceneCamera? {
+        guard let shot else { return camera }
+        return shotCameras[shot]
+    }
     /// Where the scene file is: a `picture` shape's path is relative to it.
     public let folder: URL
     /// Where cast members are, when the caller says; else `props/` beside the scene file.

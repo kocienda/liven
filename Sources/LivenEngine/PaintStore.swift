@@ -65,6 +65,16 @@ package final class PaintStore {
         /// camera orders it by and works its tolerance from.
         package var place: Transform3 = .identity
         package var box: CGRect = .null
+        /// The world it was cut under, seen through a camera: where a picture's is the same and the thing is not
+        /// moved, it is cut at the step it was kept at, with nothing to work out.
+        package var world: Transform3?
+
+        /// Whether it would be cut at the step it was kept at, set down by `moved` in a picture whose world is
+        /// `world`: known at once where nothing has changed, else worked out by `cut`, the tolerance at a place.
+        package func cutAsKept(moved: Transform3?, world: Transform3, cut: (Transform3) -> Double) -> Bool {
+            if moved == nil, let under = self.world, under.matrix == world.matrix { return true }
+            return cut((moved ?? .identity) * place) == tolerance
+        }
         /// Whether its marks in the arena were made wholly opaque, at an opacity of 1 (`FramePlan.opaque(_:)` of
         /// its operations); its shadow is the picture's to judge.
         package var opaque = false

@@ -45,7 +45,7 @@ import Foundation
 /// placed in it at one place: so the member is drawn at one size and one place whatever `pose`, `play` or `visit`
 /// asks, and a gesture that reaches out stays in the frame. Off, the frame is fitted to what this drawing shows
 /// alone, as above. Beside a movie the frame is the movie's either way.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], steady: Bool = false, bake: BakeExtent = .whole) throws -> Scene {
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], view chosen: String? = nil, steady: Bool = false, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -151,6 +151,16 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     }
     if let file = style.file { sources.append(file) }
     with.merge(given) { $1 }
+    // A set is seen through its first view, or the one asked for, and a set that asks for haze stands under a light.
+    let member = try? CastMemberFile(name: name, text: text)
+    if let chosen, member?.views.contains(chosen) != true {
+        let views = member?.views ?? []
+        throw LivenError("the view `\(chosen)` is not one of \(name)'s" + (views.isEmpty ? ": it has no `[view]`" : " (it has: \(views.joined(separator: ", ")))"))
+    }
+    let shownView = chosen ?? member?.views.first
+    if light == nil, member?.hazy == true {
+        light = SceneLight.panel(style: style)
+    }
 
     func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent, pose: String? = pose, play gesture: String? = gesture, visit: String? = visit) throws -> Scene {
         var placed: [String: Any] = ["cast-member": name, "at": at]
@@ -161,6 +171,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         for key in ["expression", "face", "head"] { if let value = wearing[key] { placed[key] = value } }
         if let expression { placed["expression"] = expression }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
+        if let shownView { values["camera"] = ["view": "\(name)#1.\(shownView)"] }
         if let visit { values["go"] = Visit.goes(use: "\(name)#1", to: visit) }
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
@@ -174,6 +185,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
         env.styles = styles
         env.light = light
+        env.camera = try SceneCamera.read(values, shots: nil, frame: (size[0], size[1])).movie
         env.data = data
         env.referral = referral
         env.referredFolders = referral?.folders ?? []

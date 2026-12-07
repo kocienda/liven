@@ -69,6 +69,8 @@ extension Scene {
     struct Picture: Equatable {
         var at: [Double], size: [Double]?, scale: [Double], tilt: Double, skew: [Double], opacity: Double
         var color: PaintSource? = nil, stroke: PaintSource? = nil, strokeWidth: Double? = nil, d: String? = nil
+        /// How deep it stands in the world.
+        var depth = 0.0
     }
 
     /// A picture with its paint resolved over what the shape is written with, and its outline.
@@ -109,8 +111,8 @@ extension Scene {
     }
 
     /// The keys a state's entry may give a shape and a group: what a move can change, as an absolute target.
-    static let stateShapeKeys = ["at", "size", "scale", "tilt", "skew", "opacity", "color", "stroke", "stroke_width", "d"]
-    static let stateGroupKeys = ["at", "scale", "tilt", "skew", "opacity"]
+    static let stateShapeKeys = ["at", "size", "scale", "tilt", "skew", "opacity", "color", "stroke", "stroke_width", "d", "depth"]
+    static let stateGroupKeys = ["at", "scale", "tilt", "skew", "opacity", "depth"]
 
     /// Reads `[state.*]`, each use's poses and `[[go]]`, makes each go's moves and merges them into the things'
     /// moves by start time. A go that names a `use` takes that use's things to one of its poses or `rest`; a go that
@@ -135,11 +137,11 @@ extension Scene {
             if let i = groupIndex[key] {
                 let g = groups[i], o = groupOrigins[i]
                 made = Thing(name: key, group: true, index: i, origin: o,
-                             rest: Shown(picture: Picture(at: [g.x - o.x, g.y - o.y], size: nil, scale: [g.w, g.h], tilt: g.tilt, skew: [g.skewX, g.skewY], opacity: g.opacity), tint: Tint(), outline: nil))
+                             rest: Shown(picture: Picture(at: [g.x - o.x, g.y - o.y], size: nil, scale: [g.w, g.h], tilt: g.tilt, skew: [g.skewX, g.skewY], opacity: g.opacity, depth: g.depth), tint: Tint(), outline: nil))
             } else if let n = ids[key] {
                 let a = actors[n], o = shapeOrigins[n]
                 made = Thing(name: key, group: false, index: n, origin: o,
-                             rest: Shown(picture: Picture(at: [a.x - o.x, a.y - o.y], size: [a.w, a.h], scale: [1, 1], tilt: a.tilt, skew: [a.skewX, a.skewY], opacity: a.opacity),
+                             rest: Shown(picture: Picture(at: [a.x - o.x, a.y - o.y], size: [a.w, a.h], scale: [1, 1], tilt: a.tilt, skew: [a.skewX, a.skewY], opacity: a.opacity, depth: a.depth),
                                          tint: (a.shape as? Tintable)?.written ?? Tint(), outline: (a.shape as? PathShape)?.data))
             } else {
                 let there = (groupNames + ids.keys).sorted()
@@ -213,7 +215,14 @@ extension Scene {
         var rigNotes: [String] = []
         let posed = uses.filter { !$0.poses.isEmpty }
         for (k, g) in try t.tables("go").enumerated() {
-            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head", "params"])
+            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head", "params", "view"])
+            // A go to a set's view moves the camera, and is read as a camera's move where the cameras are.
+            if g.has("view") {
+                if let key = ["to", "use", "stagger", "expression", "face", "head", "params"].first(where: g.has) {
+                    throw LivenError("\(g.here(key)) beside `view`: a go to a view moves the camera, so it takes `view`, `at`, `dur` and `ease` alone")
+                }
+                continue
+            }
             let use = try g.string("use")
             let to = try g.string("to")
             let expression = try g.string("expression").map { (name: $0, here: g.here("expression")) }
@@ -416,6 +425,7 @@ extension Scene {
                          to: [shown.picture.at[0] + th.origin.x, shown.picture.at[1] + th.origin.y], size: shown.picture.size, scale: nil,
                          tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: go.ease)
             m.scaleTo = shown.picture.scale
+            m.depth = shown.picture.depth
             m.state = SceneSchedule.GoUse(go: go.index, state: go.state, address: go.address, use: go.use, face: go.label)
             m.path = path
             if !th.paint.isEmpty {
@@ -582,6 +592,7 @@ extension Scene {
         if let tilt = try e.number("tilt") { shown.picture.tilt = tilt }
         if let skew = try Scene.skew(e) { shown.picture.skew = skew }
         if let o = try Scene.opacity(e) { shown.picture.opacity = o }
+        if let depth = try e.number("depth") { shown.picture.depth = depth }
         guard !thing.group else { return }
         if let tint = try r.paint(e, actor.shape, actor.kind) {
             shown.tint = tint.over(shown.tint)

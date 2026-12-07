@@ -684,6 +684,8 @@ final class PaintPicture {
         let view = plan.view
         var item = plan.items[i]
         var kept: PaintStore.Kept?
+        // Where a fresh item's kept rows stand at another place than the item's own: the difference.
+        var keptMove: Transform3?
         if item.stored {
             guard let keep = item.keep, let k = view?.kept(keep) else { throw LivenError("the GPU painter was told \(item.source) is kept, and it is not") }
             kept = k
@@ -710,6 +712,7 @@ final class PaintPicture {
             var made = PaintStore.Kept(keep: keep, cast: (item.shadow?.color.w ?? 0) > 0, covers: plan.covers(item), clips: item.clips,
                                        tolerance: tolerance, place: item.place, box: reach)
             made.rect = FramePlan.solidRect(item)
+            if plan.deep { made.world = world }
             if lies(item) {
                 let scratch = Stream()
                 castLog = []
@@ -722,12 +725,23 @@ final class PaintPicture {
                 made.item = item
                 kept = try store.keep(made, vertices: [], slots: [], in: view.set, device: device)
             }
+            // Under a camera another picture may have kept the thing first, at the place its own plan gave it:
+            // the kept rows are set down here by the difference, and where that place has no inverse the item is
+            // painted from its own marks.
+            if plan.deep, let k = kept, let marks = k.marks, !marks.slots.isEmpty, !Self.same(k.place, item.place) {
+                if let back = k.place.inverse {
+                    keptMove = item.place * back
+                } else {
+                    kept = nil
+                }
+            }
         }
         if let marks = kept?.marks {
-            // Seen through a camera, a kept thing now drawn at another scale step is drawn as kept this once and
+            // Seen through a camera, a kept thing now drawn at another scale step is the plan's to give afresh
+            // (`FramePlan.cutsAnew`). One a plan gives as stored all the same is drawn as kept this once and
             // forgotten, so the next picture cuts it again at its new step.
             if plan.deep, item.stored, let k = kept, let keep = item.keep, let view,
-               cutTolerance((item.moved ?? .identity) * k.place, over: k.box) != k.tolerance {
+               !k.cutAsKept(moved: item.moved, world: world, cut: { cutTolerance($0, over: k.box) }) {
                 store.stale(keep, in: view.set)
             }
             for var draw in marks.draws {
@@ -737,7 +751,7 @@ final class PaintPicture {
                 body.add(draw)
             }
             if let cell, !marks.slots.isEmpty { clipPatches.append((marks.slots, cell)) }
-            if let moved = item.moved, !marks.slots.isEmpty {
+            if let moved = keptMove ?? item.moved, !marks.slots.isEmpty {
                 if plan.deep {
                     deepMovePatches.append((marks.slots, moved))
                 } else {
@@ -760,6 +774,12 @@ final class PaintPicture {
             painted.direct += 1
             try marks(item.ops, of: item.source, through: m, tolerance: tolerance, opacity: item.opacity, shift: SIMD2(0, 0), shadow: item.shadow, scissor: item.scissor, cell: cell, into: body, flattening: false)
         }
+    }
+
+    /// Whether two places differ by no more than 1e-9 in any element.
+    static func same(_ a: Transform3, _ b: Transform3) -> Bool {
+        let d = a.matrix - b.matrix
+        return [d.columns.0, d.columns.1, d.columns.2, d.columns.3].allSatisfy { abs($0).max() <= 1e-9 }
     }
 
     // MARK: The encoding
