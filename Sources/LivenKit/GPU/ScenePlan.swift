@@ -55,7 +55,7 @@ extension Scene {
         }
         for k in plan.items.indices {
             switch plan.items[k].source {
-            case .shape(let n), .edge(let n), .echo(let n, _), .light(let n), .contact(let n, _), .lamp(let n, _):
+            case .shape(let n), .edge(let n), .echo(let n, _), .light(let n), .glow(let n), .contact(let n, _), .lamp(let n, _):
                 plan.items[k].plane = plane(of: n)
             case .ground, .card, .window, .pile, .tray:
                 break
@@ -81,7 +81,7 @@ extension Scene {
             case .shape(let n) where formPlaces[n] != nil:
                 // A form kept by the store keeps the sheet it was set down on: its own, and a mark its form's.
                 if plan.items[k].plane == nil { plan.items[k].plane = formPlane(n) }
-            case .shape, .edge, .echo, .light, .contact, .lamp:
+            case .shape, .edge, .echo, .light, .glow, .contact, .lamp:
                 if plan.items[k].plane == nil { plan.items[k].plane = Self.picturePlane }
             case .ground, .card:
                 plan.items[k].place = far * plan.items[k].place
@@ -91,7 +91,7 @@ extension Scene {
                 break
             }
             switch plan.items[k].source {
-            case .shape(let n), .edge(let n), .echo(let n, _):
+            case .shape(let n), .edge(let n), .echo(let n, _), .glow(let n):
                 if n < held.count, held[n] { continue }
                 // A form's lines are on the picture already, at the width it is seen at.
                 if formPlaces[n] != nil { continue }
@@ -141,6 +141,8 @@ extension Scene {
         // What `makeCanvas` scales a picture by; a picture at the frame's own size is not scaled.
         if scale != 1 { plan.toPixels = CGAffineTransform(scaleX: Double(px.width) / env.width, y: Double(px.height) / env.height) }
         plan.camera = deep ? Self.faceOn(width: env.width, height: env.height) : camera(at: t)
+        // A camera with an aperture keeps the picture's depth and blurs it by its focus.
+        if !deep, plan.camera != nil { plan.focus = focus(at: t) }
         if let store { plan.view = store.view(PaintStore.Config(plan), things: actors.count) }
         let there = groundAlpha(t)
         addGround(to: &plan, t, ground: ground, alpha: there)
@@ -466,6 +468,12 @@ extension Scene {
                     place = fromWorld * Self.facing(camera, at: w, width: env.width, height: env.height) * flat
                     plane = formPlane(n)
                 }
+                // Its glow first, under it: the same marks flattened, of which only their blurred light is set down.
+                // It is planned afresh in every picture and never kept.
+                if let glow = s.glow {
+                    out.append(FramePlan.Item(source: .glow(n), place: place, ops: s.ops, opacity: s.opacity, shadow: glow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: .glow,
+                                              clipsMoved: clips.moved, plane: plane))
+                }
                 out.append(FramePlan.Item(source: source, place: place, ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
                                           keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved, plane: plane))
             }
@@ -532,13 +540,14 @@ extension Scene {
                         // line's own shadow, with no offset.
                         let lit = Float(0.9 * light.lit)
                         let line = CGPath(roundedRect: light.rect, cornerWidth: 12, cornerHeight: 12, transform: nil)
-                        let glow = PaintShadow(dx: 0, dy: 0, blur: Scene.lightBlur * scale, color: SIMD4(lit, lit, lit, lit))
+                        let glow = PaintShadow(dx: 0, dy: 0, blur: Scene.lightBlur * scale, color: SIMD4(lit, lit, lit, lit), light: true)
                         let st = stood(n, at: t)
                         out.append(FramePlan.Item(source: .light(n), place: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), ops: [.stroke(line, StrokeStyle(width: 3), ink: .color(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: light.lit)), box: light.rect.size, lineSpace: nil)],
                                                   shadow: glow, scissor: scissor, route: .layered, plane: st?.plane))
                     }
                 }
-                let stopped = keeps && t > facts.from[n]
+                // A glowing shape is planned afresh in every picture: its glow is drawn from its marks.
+                let stopped = keeps && t > facts.from[n] && actors[n].glow == nil
                 if stopped, let kept = view?.shapes[n] {
                     // One made over another ground, with a shadow where there is none now or the other way
                     // round, is not this frame's: the shape is planned afresh and not kept again.
@@ -606,6 +615,8 @@ extension Scene {
         var clips: [FramePlan.Mask] = []
         var shadow: PaintShadow?
         var layered = false
+        /// Its glow, as light cast at no offset in the picture's pixels; nil for a shape with none, or none showing.
+        var glow: PaintShadow? = nil
         /// For a form: how near it stands, the distance along the line of sight its sheet is set at under a camera.
         var near: Double? = nil
         /// For a mesh: its own space into the world, which places it at its true place, under a camera or not.
@@ -687,7 +698,15 @@ extension Scene {
             ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)
             : p.frameMatrix(group: false)
         let ops = try shape.ops(frame, env)
-        guard shape.composited else { return Planned(ops: ops, transform: m, clips: clips) }
+        // Its glow, in the picture's pixels as the style's shadow is: the amount a `frame.glow` gives in place of the
+        // written one, and none at all at 0.
+        let glow = a.glow.flatMap { g -> PaintShadow? in
+            var amount = g.amount
+            if case .number(let d)? = p.framed["glow"] { amount = d }
+            guard amount > 0 else { return nil }
+            return PaintShadow(dx: 0, dy: 0, blur: g.blur * shadowScale * scale, color: MetalPainter.flat(g.ink, opacity: amount), light: true)
+        }
+        guard shape.composited else { return Planned(ops: ops, transform: m, clips: clips, glow: glow) }
         if settingType, let word = shape as? Word, word.setAsType(frame) {
             // Core Text sets a line of type with its baseline on a whole pixel of the picture, the next one
             // down from where it was asked for, and a line that stands between two reads as another weight.
@@ -699,7 +718,7 @@ extension Scene {
             }
         }
         let cast = a.shadow && castsShadow ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
-        return Planned(ops: ops, transform: m, opacity: p.alpha, clips: clips, shadow: cast, layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered)
+        return Planned(ops: ops, transform: m, opacity: p.alpha, clips: clips, shadow: cast, layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered, glow: glow)
     }
 
     /// Shape `n`'s light edge at `t` as one stroke: its outline as it stands in the

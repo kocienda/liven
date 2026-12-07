@@ -184,6 +184,8 @@ public final class Scene: Drawing {
         var physics: Physics? = nil
         /// Its `echo`: its earlier selves drawn behind it; nil for a thing with none.
         var echo: Echo? = nil
+        /// Its `glow`: its coverage blurred about it in a color, drawn just under it as light; nil for a shape with none.
+        var glow: Glow? = nil
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
         /// The nearest cast member use at or above it with params that move in time, by group index: whose params
@@ -295,6 +297,8 @@ public final class Scene: Drawing {
     /// The `poster`: the moment an exported movie shows as its poster frame and its picture, a beat's name or
     /// seconds; nil where the movie writes none.
     public let poster: Double?
+    /// The `shutter` and its `samples`: how each written frame is averaged across its open time; nil for one instant.
+    public let shutter: Shutter?
     /// The `[[go]]`s, earliest first, each worked into made moves of the things its state changes.
     let goes: [SceneSchedule.Go]
     /// Each use's params that move in time, by the use's group index (`ParamTracks.swift`).
@@ -537,7 +541,7 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead"]
 
@@ -642,6 +646,35 @@ public final class Scene: Drawing {
         return out
     }
 
+    /// A shape's `glow`: its own coverage blurred `blur` px about it, at no offset, in `ink` at `amount`, drawn just
+    /// under it as light, which the rule that a shadow darkens a place once does not count.
+    struct Glow {
+        var ink: CGColor
+        var blur: Double
+        var amount: Double
+    }
+
+    /// A shape's `glow`, its color resolved in `style`, a role or hex; nil where it gives none.
+    static func readGlow(_ t: Table, _ style: Style) throws -> Glow? {
+        guard let raw = t.values["glow"] else { return nil }
+        guard raw is [String: Any], let g = try t.table("glow") else {
+            throw LivenError("\(t.here("glow")) is \(BingoValues.shown(raw)): it is a table, as `glow = { color = \"amber\", blur = 24, amount = 1 }`")
+        }
+        try g.only(["color", "blur", "amount"])
+        guard let color = try g.string("color") else { throw LivenError("\(g.path) needs `color`: a role of the style or hex, as `color = \"amber\"`") }
+        let blur = try g.number("blur", or: 16)
+        guard blur > 0, blur <= 400 else { throw LivenError("\(g.here("blur")) is \(BingoValues.shown(blur)): a glow's blur is px above 0, at most 400") }
+        let amount = try g.number("amount", or: 1)
+        guard (0...1).contains(amount) else { throw LivenError("\(g.here("amount")) is \(BingoValues.shown(amount)): a glow's amount is from 0, none, to 1") }
+        return Glow(ink: try style.color(color), blur: blur, amount: amount)
+    }
+
+    /// A group's or a use's `glow`, refused: a glow is one shape's, since nothing flattens a group to glow as one.
+    static func refuseGroupGlow(_ t: Table) throws {
+        guard t.has("glow") else { return }
+        throw LivenError("\(t.here("glow")): a glow is one shape's, and a group or a cast member's use does not glow as one; give `glow` to the shapes inside it")
+    }
+
     /// A table's `opacity`, from 0 (not there) to 1 (as painted); nil where it gives none.
     static func opacity(_ t: Table) throws -> Double? {
         guard let o = try t.number("opacity") else { return nil }
@@ -654,7 +687,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -703,6 +736,7 @@ public final class Scene: Drawing {
         }
         self.stills = stills
         poster = try time(t, "poster")
+        shutter = try Shutter.read(t)
         if let poster, !poster.isFinite || poster < 0 {
             throw LivenError("`poster` is \(poster): it is the moment an exported movie shows as its poster, a beat's name or seconds from 0")
         }
@@ -1144,7 +1178,7 @@ public final class Scene: Drawing {
                     let writtenName = read.groupWritten[name] ?? name
                     if writtenName.contains(".") { throw LivenError("`group.\"\(writtenName)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
                     if g.has("pivot") { throw LivenError("\(g.here("pivot")): a group turns about its origin; `pivot` is for a shape") }
-                    try g.only(Scene.groupKeys)
+                    try Scene.refuseGroupGlow(g); try g.only(Scene.groupKeys)
                     if let use = tables[name] { throw LivenError("\(use.here("id")): `\(name)` is already a group's name or another shape's `id`") }
                     tables[name] = g
                 }
@@ -1156,7 +1190,7 @@ public final class Scene: Drawing {
                     let g = env.shots?.path(ofGroup: name).map { Table(written.values, path: $0, written: written.written) } ?? written
                     if name.contains(".") { throw LivenError("`group.\"\(name)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
                     if g.has("pivot") { throw LivenError("\(g.here("pivot")): a group turns about its origin; `pivot` is for a shape") }
-                    try g.only(Scene.groupKeys)
+                    try Scene.refuseGroupGlow(g); try g.only(Scene.groupKeys)
                     if let use = tables[name] { throw LivenError("\(use.here("id")): `\(name)` is already a group's name or another shape's `id`") }
                     tables[name] = g
                 }
@@ -2094,6 +2128,9 @@ public final class Scene: Drawing {
             // Under a scene's light the style's shadow is off, a label's too: the light draws its own shadows.
             actors[actors.count - 1].light = r.light
             actors[actors.count - 1].pull = r.pull
+            // A glow's color is read as the thing's own colors are, pulled toward the sky where it stands far.
+            actors[actors.count - 1].glow = try reading(r.pull) { try Scene.readGlow(s, env.style) }
+            try Scene.checkFramedGlow(actors[actors.count - 1], s)
             if r.light != nil { actors[actors.count - 1].shadow = false }
             actors[actors.count - 1].shadeDepth = shadeDepths[n]
             if let f = try floorShape(s, own: n, light: r.light) { actors[actors.count - 1].floor = f.shape; actors[actors.count - 1].contactInk = f.ink }
@@ -3053,6 +3090,9 @@ public final class Scene: Drawing {
             // How far along its route a use stands: one that is not finite keeps what the acts gave.
             case ("travel", .number(let d)):
                 if d.isFinite { p.travel = d; p.framed[key] = value }
+            // How much of its glow shows, from 0 to 1.
+            case ("glow", .number(let d)):
+                p.framed[key] = .number(clamp(d))
             // A two-ended shape's ends, which place it once both are known, after every key.
             case ("from", .point(let x, let y)):
                 ends.from = (x, y)
@@ -3884,6 +3924,12 @@ public final class Scene: Drawing {
     /// The shot list, where the scene is written as a movie with shots.
     public var shots: Shots? { env.shots }
 
+    /// Whether `lo` and `hi` lie in one quiet span, so every time between them shows one picture.
+    public func holdsPicture(from lo: Double, to hi: Double) -> Bool {
+        guard let span = changeSpans.span(at: lo) else { return false }
+        return changeSpans.span(at: hi) == span
+    }
+
     /// Each sprite's face, for a sprite whose cast member has one, in the order the sprites are written.
     public var faces: [FaceListing] { expandedFaces.map(FaceListing.init) }
 
@@ -3893,6 +3939,7 @@ public final class Scene: Drawing {
         if let shots = env.shots { out.append(shots.summaryLine) }
         if let line = env.referral?.summary { out.append(line) }
         if let line = SceneCamera.summary(movie: env.camera, shots: env.shotCameras) { out.append(line) }
+        if let shutter { out.append(shutter.line) }
         // How many distinct pictures the movie shows: after the shots and the referral, whose places are read.
         if !isStill { out.append("pictures: \(Set(frameKeys).count) in \(frames) frames") }
         if !beats.isEmpty {

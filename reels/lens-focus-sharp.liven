@@ -1,0 +1,49 @@
+# The Lens reel's focus, Before: the box set (`props/room.toml`) through its wide view, a lady on its back mark, a
+# gal on its middle one and a gent on its front one, every one sharp. `Scripts/make-reel.sh` draws it at 0.9 s as
+# the still `stills/lens-focus-sharp.png`; `lens-focus-rack.liven` is the same through an aperture.
+
+size = [880, 520]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [440, 260]
+
+[[shape]]
+cast-member = "lady"
+id = "back"
+on = "room.back"
+at = [0, -150]
+size = 300
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+cast-member = "gal"
+id = "middle"
+on = "room.middle"
+at = [0, -150]
+size = 300
+stand = "billboard"
+floor = "room/floor"
+
+[[shape]]
+cast-member = "gent"
+id = "front"
+on = "room.front"
+at = [0, -150]
+size = 300
+stand = "billboard"
+floor = "room/floor"

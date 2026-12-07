@@ -203,6 +203,8 @@ final class MannerInstructionsTests: XCTestCase {
         (" " + ClaudeCode.holding, ""),
         // And `address`, which places art on a mesh, and `toned`, which paints it in its mesh's two tones, after a
         // shape's `behave`.
+        // And a shape's `glow`, after them.
+        ("address, toned, glow", "address, toned"),
         ("echo, behave, address, toned", "echo, behave"),
     ]
 
@@ -219,7 +221,9 @@ final class MannerInstructionsTests: XCTestCase {
                     "in, on, clip, floor, faces, lamp, trace": "in, on, clip, trace",
                     // And a group's `distance`, after its `floor`.
                     "in, on, clip, floor, distance, trace": "in, on, clip, trace"]
-        return [(lines[at] + "\n" + lines[at + 1] + "\n", "")] + cast.map { ($0.key, $0.value) }
+        // And the line on a shape's `glow`, after the keys every shape takes.
+        let glow = lines.first { $0.hasPrefix("a shape's glow") }.map { [($0 + "\n", "")] } ?? []
+        return [(lines[at] + "\n" + lines[at + 1] + "\n", "")] + glow + cast.map { ($0.key, $0.value) }
     }
 
     /// The lines of `liven bingo` for the turns and transforms and the readers of a joint, which Bingo gained after

@@ -538,6 +538,8 @@ size = [1080, 1920]        # the Stage's size; the default
 fps = 30                   # the tempo, frames a second; the default
 end = 4.2                  # only for a movie nothing tucks or exits from
 poster = "sessions"        # the frame an exported movie shows as its picture; a time
+shutter = 0.5              # the share of a frame's time the shutter is open, 0 to 1: a written frame blurs what moves; 0 by default
+samples = 8                # how many pictures a shuttered frame averages, 2 to 32; the default
 
 [style]
 name = "tug"               # the default; `[style.palette]` and the rest override it
@@ -627,6 +629,22 @@ poster changes no frame, and a shot's video from Export Shots… carries it only
 where the shot holds its frame. A time before 0, and a marker the movie does
 not write, are refused.
 
+`shutter` blurs what moves in every picture Liven writes. It is the share of
+a frame's time the shutter stands open, from 0 to 1: with `shutter = 0.5`
+at 30 fps a frame is the average of `samples` pictures, 8 by default and from
+2 to 32, spread evenly across the 1/60 s from the frame's own time, so a
+thing that crosses the frame in that time is drawn as the streak it would
+leave on film and a thing at rest stays sharp. It reaches every written
+picture: `liven render` and `liven still`, `liven export`, Export Video…,
+Export Folder…, Export Stills, Export Shots…'s videos and its animatic. The
+Stage plays one picture a frame, as fast as it can, and the Document pane
+says so beside the two fields. A frame whose open time lies inside one quiet
+span is drawn once, so a still stretch costs what it did; a frame that moves
+costs `samples` pictures. A simulated thing stands on the straight line
+between the two steps of its bake around each sample's time. `shutter = 0`
+and no `shutter` draw the same picture, byte for byte. A `shutter` outside 0
+to 1 and a `samples` that is not a whole number from 2 to 32 are refused.
+
 A time is seconds, a marker's name, or a marker and an offset (`"snap+0.3"`).
 A number written in digits may stand where the marker does (`"2+0.3"`),
 which is what a cast member's time param leaves behind.
@@ -670,7 +688,11 @@ movie's thing whose formula shows it writes `true` in the formula's place.
 A shape with neither `fly` nor `appear` is there from frame 0. `stagger` is
 multiplied by the shape's place in the file (or its `index`), so six shapes
 with `stagger = 0.05` leave one after another. `shadow = false` drops the
-style's shadow under one shape. `opacity`, from 0 (not there) to 1 (as
+style's shadow under one shape. Shadows do not stack: where two shapes'
+shadows overlap, the ground under them darkens once, as one light would
+darken it, and a shape painted over a shadow clears it where it paints; a
+soft shadow, one with `blur`, takes the darker of the shadows that reach a
+pixel. `opacity`, from 0 (not there) to 1 (as
 painted, the default), is how much of a shape or a group shows at rest; a
 group's multiplies its shapes', so a shape at 0.5 in a group at 0.5 shows at
 a quarter, and every fade an act gives multiplies with it.
@@ -3143,6 +3165,7 @@ frame a move that reached the same value draws:
 | `through` | a `path` written `through` points | a list of exactly as many points as it is written through, in its box | its points as written, a list | `through = "= chest(yaw)"` |
 | `turn` | a part or a use of a member in depth | three numbers of degrees `[x, y, z]`, or a turn | its turn as its acts have it, three numbers | `turn = "= [0, 30 * sin(t * 360), 0]"` |
 | `travel` | a use of a member in depth on a route | a number of px along its route | its travel as its acts have it | `travel = "= 120 * t"` |
+| `glow` | a shape with a `glow` | a number from 0 to 1, how much of its glow shows, in place of its `amount` | its `amount` as written | `glow = "= clamp(t - 1, 0, 1)"` |
 
 A word for `color` or `stroke` that names no color is refused when the
 movie is read; so is a key the thing's kind does not have, naming the kind
@@ -3781,6 +3804,8 @@ lens = 50                      # focal length in mm, on 35 mm film across the fr
 roll = 0                       # degrees, counter-clockwise
 kind = "perspective"           # or "orthographic"
 view = "room.wide"             # a set's view: gives at, look, lens, roll and kind; a key written beside it wins
+aperture = 12                  # how blurred, in px at 1080, a thing far behind the focus is drawn; 0 by default, everything sharp
+focus = 1500                   # the distance from the camera, along its line of sight, drawn sharp; its look by default
 
 move = { at = 1.0, dur = 2.0, to = [540, 900, 700], look = [540, 800, -600], lens = 35 }
 
@@ -3792,17 +3817,19 @@ A point in the world is three numbers, x right, y up and z toward the viewer, in
 
 **The defaults** make a bare `[camera]` see exactly the flat picture: `look` is the frame's middle, `[W/2, H/2, 0]`; `lens` is 50; `at` is straight in front of the middle, `[W/2, H/2, max(W, H) · lens / 36]`, as far back as lays the film's 36 mm across the frame's longer side on the picture plane; `roll` is 0 and `kind` is `"perspective"`. A movie that adds `[camera]` and nothing else is drawn as it was, line widths and all, and changes only as its keys move. Under `"orthographic"` the lens still says what is seen: the height a perspective lens of that focal length sees at the distance from `at` to `look`.
 
-`at` and `look` are three numbers and not the same point, nor nearer to each other than 0.001 px, where a move or a formula brings them as where they are written; `roll` is reduced to its remainder of 360 before it is used, so a huge roll is the turn it ends on; `lens` is more than 0; `kind` is one of its two words. Every value is read before any formula is worked out, so a `=` value is refused on `at`, `look`, `lens`, `roll` and `kind` and anywhere in a `move`: a camera's values in time are a `move`'s or `[camera.frame]`'s. A key outside these eight is refused.
+`at` and `look` are three numbers and not the same point, nor nearer to each other than 0.001 px, where a move or a formula brings them as where they are written; `roll` is reduced to its remainder of 360 before it is used, so a huge roll is the turn it ends on; `lens` is more than 0; `kind` is one of its two words. Every value is read before any formula is worked out, so a `=` value is refused on `at`, `look`, `lens`, `roll`, `kind`, `aperture` and `focus` and anywhere in a `move`: a camera's values in time are a `move`'s or `[camera.frame]`'s. A key outside these ten is refused.
 
 **In time** a camera moves by the means everything else does:
 
-- **`move`**, one table or a list, timed as a thing's move is: `at`, a time or a marker, `dur`, the style's move when left out, and `ease`, any curve, the in-out cubic when left out. `to` is where the camera arrives, with `look`, `lens` and `roll`, or a `view`, with any of them beside it winning; a move gives at least one of the five. Each key a move gives is eased from where it rests to the move's value and holds there; a key it does not give stays where it was. So a push is a move with `to`, a pan a move with `look`, a zoom a move with `lens`.
-- **`[camera.frame]`** sets `at`, `look`, `lens` or `roll` by a formula in each frame, after the moves, `pose` the value the moves gave the key. It reads `t`, the movie's markers and its `bingo` block. It reads no thing, `at(…)`, `size(…)`, `along(…)` and the rest, and a formula that does is refused: a camera's formula reads the time and the movie's own values, never a thing.
+- **`move`**, one table or a list, timed as a thing's move is: `at`, a time or a marker, `dur`, the style's move when left out, and `ease`, any curve, the in-out cubic when left out. `to` is where the camera arrives, with `look`, `lens`, `roll`, `aperture` and `focus`, or a `view`, with any of them beside it winning; a move gives at least one of the seven. Each key a move gives is eased from where it rests to the move's value and holds there; a key it does not give stays where it was. So a push is a move with `to`, a pan a move with `look`, a zoom a move with `lens`.
+- **`[camera.frame]`** sets `at`, `look`, `lens`, `roll`, `aperture` or `focus` by a formula in each frame, after the moves, `pose` the value the moves gave the key. It reads `t`, the movie's markers and its `bingo` block. It reads no thing, `at(…)`, `size(…)`, `along(…)` and the rest, and a formula that does is refused: a camera's formula reads the time and the movie's own values, never a thing.
 - **A go to a view**: a top-level `[[go]]` with `view` in place of `to` and `use`, and `at`, `dur` and `ease`, as `view = "room.close"`, moves the camera to the set's view at that time. It belongs to the camera of the shot its time falls in, or the movie's, and a go to a view where no camera stands is refused.
 
-A camera's `kind` never changes in time. A camera's moves stir the whole picture in their stretches, and a `[camera.frame]` formula the whole movie, so a moving camera costs what a moving thing over the whole frame does.
+A camera's `kind` never changes in time. Its `aperture` and `focus` move as its other keys do: a `move` eases them, so a rack focus is a move with `focus`, and `[camera.frame]` sets them by formula. A camera's moves stir the whole picture in their stretches, and a `[camera.frame]` formula the whole movie, so a moving camera costs what a moving thing over the whole frame does.
 
 Under a moving camera a frame is held by how it looks, never byte for byte: the painter keeps what it cut for a neighboring scale step, so a frame drawn after others may differ from the same frame drawn alone in a few pixels by a few levels, which no viewer sees. `FramesAtOnceTests` holds `Examples/camera-push.liven` drawn on many threads at once to the frames drawn alone by `LookTolerance.standard`, as a look is held.
+
+**Focus.** A camera with an `aperture` above 0 draws what stands at its `focus` sharp and blurs the rest by how far it stands from it: a pixel whose depth is `s` from the eye is blurred by `aperture × |s − focus| / s` px at 1080, held to 24, so a thing far behind the focus is blurred by about the aperture and a thing near the eye more, up to the most. `focus` is a distance from the camera along its line of sight, more than 0, and by default the distance to its `look`, which it follows as the camera moves until a `focus` is given. Each pixel's blur weighs its neighbors by their own depth, so a sharp thing's edge does not smear into a blurred ground behind it. It is in every picture, the Stage's included. `aperture = 0`, and a movie with no camera, draw exactly the picture they did and keep no depth for it. A negative aperture and a focus at or below 0 are refused, as written and where a move or a formula brings them. `liven check`'s `camera:` line names the aperture and the focus where an aperture is stated.
 
 **A shot's camera.** In a movie with shots, `[shot.<name>.camera]` is a shot's own: its keys stand over the movie's key by key, a `move` it gives replaces the movie's, and it runs on the shot's own time, from the shot's start, as the shot's things do. A shot that gives none takes the movie's, also on the shot's time. A `camera` or `footage` shot takes none: a real camera films it, and a `[shot.<name>.camera]` there is refused. A split's camera sees the whole frame, and its half stays a cut of the picture, so the default camera's vanishing point is the frame's middle and not the half's; give the split its own camera, with `at` and `look` over its half, where that is wrong for it.
 
@@ -4774,6 +4801,34 @@ edge = true
 at = [540, 960]
 size = [300, 300]
 ```
+
+#### Glow
+
+`glow` on a shape draws light round it: its own coverage, blurred, in a
+color, under the shape and at no offset. It is a table of `color`, a role of
+the style or hex, which it needs, `blur`, how far the light spreads in px of
+the frame, as the style's shadow's `blur` is (16 by default, above 0 and at
+most 400), and `amount`, how much of it shows, from 0, none, to 1, the
+default. `frame.glow` sets the amount in each frame, so a lamp that comes on
+is a formula of `t`, and a glow fades with its shape's `opacity`. A glow is
+light, not a shadow, so the rule that a shadow darkens a place once leaves it
+alone, and a shape may cast both.
+
+```toml
+[[shape]]                  # a neon legend that comes on after a second and hums
+kind = "text"
+text = "OPEN"
+color = "#ff5fa8"
+glow = { color = "#ff5fa8", blur = 28 }
+frame = { glow = "= clamp(t - 1, 0, 1) * (0.75 + 0.25 * sin(7 * t))" }
+at = [540, 960]
+size = 200
+```
+
+A glow is one shape's: a group and a cast member's use that write `glow` are
+refused, and so are a form, a mark and a route; give it to the shapes inside.
+A `frame.glow` on a shape with no `glow` is refused, since it has no color
+or blur to show.
 
 #### Lines, arcs, polygons and stars
 

@@ -1,0 +1,287 @@
+# THE LENS REEL. What the lens can now do, as four passages, each Before on the left and After on the right, drawn by
+# the same build. Each passage is a shot of its own `length`, with the feature's name and its keys as a title over
+# both halves and a label under each.
+#
+#     Scripts/make-reel.sh lens        (or `just reel lens`)
+#
+# draws the reel's small movies as stills, renders this movie to `reels/out/lens.mp4` and writes one frame of each
+# passage as `reels/out/lens.png`. Three of the four keys are a whole movie's or a camera's, so one movie cannot hold
+# both halves of their passages: the shutter, the focus and the shadows are each two stills, drawn from
+# `lens-*.liven` beside this file at 0.9 s, mid-move, as the Light reel's raking shadow is. The glow is a shape's, so
+# its passage is drawn here, live: the built-in bulb beside `props/bulb-glow.toml`, the same bulb with `glow`.
+
+size = [1920, 1080]
+fps = 30
+
+[style]
+name = "neomod"
+
+[shots]
+about = "The Lens reel: a shutter, a glow, a focus and shadows that do not stack, each Before beside After."
+
+# ---- SHUTTER: a ball thrown across and a star spinning, one instant a frame beside film's half-open shutter.
+[shot.shutter]
+kind = "graphic"
+note = "One instant a frame beside shutter = 0.5"
+length = 6
+
+  [[shot.shutter.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Shutter"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.shutter.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a movie's shutter = 0 to 1, and samples = 2 to 32 (8)"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.shutter.shape]]
+  kind = "picture"
+  id = "plain"
+  path = "stills/lens-shutter-plain.png"
+  shadow = false
+  at = [480, 560]
+  size = [880, 520]
+
+  [[shot.shutter.shape]]
+  kind = "picture"
+  id = "open"
+  path = "stills/lens-shutter-open.png"
+  shadow = false
+  at = [1440, 560]
+  size = [880, 520]
+
+  [[shot.shutter.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: one instant a frame"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.shutter.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: shutter = 0.5"
+  at = [1440, 960]
+  size = [800, 44]
+
+# ---- GLOW: the built-in bulb's stacked halo beside the same bulb with glow, both lit at 1 s, and a neon legend.
+[shot.glow]
+kind = "graphic"
+note = "Stacked clear strokes beside glow, and a neon legend"
+length = 8
+
+  [[shot.glow.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Glow"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.glow.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a shape's glow = { color, blur, amount }, and frame.glow"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.glow.shape]]
+  cast-member = "bulb"
+  id = "stacked"
+  at = [480, 500]
+  size = 400
+
+  [[shot.glow.shape]]
+  cast-member = "bulb-glow"
+  id = "glowing"
+  at = [1440, 500]
+  size = 400
+
+  [[shot.glow.shape]]
+  kind = "text"
+  id = "sign"
+  color = "#ff5fa8"
+  shadow = false
+  font = "IBMPlexSans-Bold"
+  text = "OPEN"
+  at = [480, 810]
+  size = [600, 96]
+
+  [[shot.glow.shape]]
+  kind = "text"
+  id = "neon"
+  color = "#ff5fa8"
+  shadow = false
+  font = "IBMPlexSans-Bold"
+  text = "OPEN"
+  at = [1440, 810]
+  size = [600, 96]
+  glow = { color = "#ff5fa8", blur = 28 }
+  frame.glow = "= clamp(t - 1, 0, 1) * (0.75 + 0.25 * sin(7 * t))"
+
+  [[shot.glow.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: a halo of stacked clear strokes"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.glow.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: glow, coming on by frame.glow"
+  at = [1440, 960]
+  size = [800, 44]
+
+# Both bulbs are switched on one second into the passage, which starts at 6 s.
+[[go]]
+use = "glow/stacked"
+to = "lit"
+at = 7
+dur = 0.6
+
+[[go]]
+use = "glow/glowing"
+to = "lit"
+at = 7
+dur = 0.6
+
+# ---- FOCUS: the box set all sharp beside a rack focus from its back mark to its front one.
+[shot.focus]
+kind = "graphic"
+note = "All sharp beside an aperture racked from the back mark to the front"
+length = 6
+
+  [[shot.focus.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Focus"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.focus.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a camera's aperture, in px at 1080, and focus, eased by a move"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.focus.shape]]
+  kind = "picture"
+  id = "sharp"
+  path = "stills/lens-focus-sharp.png"
+  shadow = false
+  at = [480, 560]
+  size = [880, 520]
+
+  [[shot.focus.shape]]
+  kind = "picture"
+  id = "rack"
+  path = "stills/lens-focus-rack.png"
+  shadow = false
+  at = [1440, 560]
+  size = [880, 520]
+
+  [[shot.focus.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: every mark sharp"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.focus.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: aperture = 20, racked to the front"
+  at = [1440, 960]
+  size = [800, 44]
+
+# ---- SHADOWS: the raking row as the painter before drew it, doubled where shadows overlap, beside it drawn now.
+[shot.shadows]
+kind = "graphic"
+note = "Overlapping shadows darkened twice beside once"
+length = 6
+
+  [[shot.shadows.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Shadows that do not stack"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.shadows.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "no key: a shadow darkens a pixel once, in every picture"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.shadows.shape]]
+  kind = "picture"
+  id = "stacked"
+  path = "stills/lens-shadows-before.png"
+  shadow = false
+  at = [480, 560]
+  size = [880, 520]
+
+  [[shot.shadows.shape]]
+  kind = "picture"
+  id = "single"
+  path = "stills/lens-shadows-after.png"
+  shadow = false
+  at = [1440, 560]
+  size = [880, 520]
+
+  [[shot.shadows.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: darkened twice where they overlap"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.shadows.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: darkened once"
+  at = [1440, 960]
+  size = [800, 44]

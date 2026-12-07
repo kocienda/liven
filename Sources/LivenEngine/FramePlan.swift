@@ -19,6 +19,32 @@ package struct FramePlan {
     package var camera: Camera?
     /// Where the plan's items stand in the world, under a camera; nil for the frame, laid on z = 0 with y up.
     package var space: Transform3?
+    /// The camera's focus, under a camera with an aperture; nil, everything sharp and the depth thrown away.
+    package var focus: Focus?
+
+    /// What stands sharp and how much the rest blurs: what stands `distance` from the camera along its line of
+    /// sight is sharp, and a thing at the distance `s` is blurred by `aperture · |s − distance| / s` px at 1080,
+    /// `aperture` for what stands far behind, more for what stands near, never more than `most`.
+    package struct Focus: Equatable {
+        package var distance: Double
+        package var aperture: Double
+        package init(distance: Double, aperture: Double) {
+            self.distance = distance
+            self.aperture = aperture
+        }
+
+        /// The most a pixel is blurred, in px at 1080.
+        package static let most = 24.0
+        /// The picture's shorter side its blurs are said at.
+        package static let side = 1080.0
+
+        /// The blur in px of a picture `w` by `h` of a thing `s` from the camera.
+        package func blur(at s: Double, width w: Int, height h: Int) -> Double {
+            let k = Double(min(w, h)) / Self.side
+            guard s > 0 else { return Self.most * k }
+            return min(Self.most, aperture * abs(s - distance) / s) * k
+        }
+    }
 
     package init(width: Double, height: Double, pixels: (width: Int, height: Int), toPixels: CGAffineTransform = .identity, items: [Item] = [], view: PaintStore.View? = nil,
                  camera: Camera? = nil, space: Transform3? = nil) {
@@ -248,6 +274,8 @@ package struct FramePlan {
         case card
         /// The light of shape `n`'s cell.
         case light(Int)
+        /// Shape `n`'s glow, drawn just under it.
+        case glow(Int)
         /// The `j`th contact shadow drawn before shape `n`.
         case contact(Int, Int)
         /// The `j`th step of the lamp tinting shape `n`, drawn right after it.
@@ -266,6 +294,9 @@ package struct FramePlan {
         case direct
         /// Its operations are flattened into a layer, which is then set down as one quad.
         case layered
+        /// Its operations are flattened into a layer of which only its shadow, a glow, is set down: the blurred
+        /// light of its coverage, under the item that draws the marks themselves.
+        case glow
     }
 
     /// How an item with operations reaches the picture.
@@ -553,7 +584,7 @@ package struct FramePlan {
         for item in items {
             switch item.route {
             case .direct: out.direct += 1
-            case .layered: out.layered += 1
+            case .layered, .glow: out.layered += 1
             }
         }
         return out

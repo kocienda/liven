@@ -30,7 +30,8 @@ package enum Shaders {
         float2 spare;    // for a layer, its cell's far corner, in texels
         uint kind;       // 0 flat, 1 linear gradient, 2 radial gradient, 3 image, 4 tinted image, 5 a layer,
                          // 6 a layer's shadow
-        uint ramp;       // a gradient's row of the ramp texture
+        uint ramp;       // a gradient's row of the ramp texture; for a soft shadow, with `pad`, the bits of the floats
+                         // that take its texel to its layer's: the cast's offset in texels
         uint flags;      // bit 0: hidden; bit 1: inside masks, whose coverage is in the clip texture;
                          // bit 2: a shadow read from a blurred page, which holds coverage alone; bit 3: a line
                          // widened on screen; bit 4: already in the picture's pixels; bit 5: a mark's hard shadow
@@ -193,7 +194,65 @@ package enum Shaders {
                                    sampler samples [[sampler(0)]],
                                    sampler smooth [[sampler(1)]],
                                    sampler detailed [[sampler(2)]]) {
-        return shade(in, slots[in.slot], frame, image, ramps, clips, smooth, detailed);
+        Slot s = slots[in.slot];
+        float4 color = shade(in, s, frame, image, ramps, clips, smooth, detailed);
+        // A picture's, a layer's or a layer's shadow's clear texel paints nothing, so it neither clears nor sets the
+        // stencil's shadow bit: what is under it keeps the shadow it has. (A mask's slot is clear and must count.)
+        if (s.kind >= 3u && s.kind <= 6u && color.a <= 0.0) { discard_fragment(); }
+        return color;
+    }
+
+    // What a fragment of the main pass writes in a picture that holds a soft shadow: its color, and into the
+    // shadows' amount what it takes away from it (the shaded pipeline's blend scales the amount by one less its
+    // alpha) or, for a shadow, the shadow itself (taken as the larger).
+    struct Shaded {
+        float4 color [[color(0)]];
+        float4 amount [[color(1)]];
+    };
+
+    fragment Shaded paint_shaded_fragment(Raster in [[stage_in]],
+                                          const device Slot *slots [[buffer(1)]],
+                                          constant Frame &frame [[buffer(2)]],
+                                          texture2d<float> image [[texture(0)]],
+                                          texture2d<float> ramps [[texture(1)]],
+                                          texture2d<float> clips [[texture(2)]],
+                                          sampler samples [[sampler(0)]],
+                                          sampler smooth [[sampler(1)]],
+                                          sampler detailed [[sampler(2)]]) {
+        Slot s = slots[in.slot];
+        float4 color = shade(in, s, frame, image, ramps, clips, smooth, detailed);
+        if (s.kind >= 3u && s.kind <= 6u && color.a <= 0.0) { discard_fragment(); }
+        Shaded out;
+        out.color = color;
+        out.amount = float4(0.0, 0.0, 0.0, color.a);
+        return out;
+    }
+
+    // A shadow, soft or hard, in a picture that holds a soft one: its premultiplied color taken into the amount. A
+    // soft shadow under its own layer is painted into the picture instead, as it always was, so a half-clear layer
+    // shows its own shadow through it and is not darkened by it: the amount is laid over everything left in it.
+    fragment Shaded paint_soft_fragment(Raster in [[stage_in]],
+                                        const device Slot *slots [[buffer(1)]],
+                                        constant Frame &frame [[buffer(2)]],
+                                        texture2d<float> image [[texture(0)]],
+                                        texture2d<float> ramps [[texture(1)]],
+                                        texture2d<float> clips [[texture(2)]],
+                                        texture2d<float> layer [[texture(3)]],
+                                        sampler samples [[sampler(0)]],
+                                        sampler smooth [[sampler(1)]],
+                                        sampler detailed [[sampler(2)]]) {
+        Slot s = slots[in.slot];
+        float4 color = shade(in, s, frame, image, ramps, clips, smooth, detailed);
+        if (color.a <= 0.0) { discard_fragment(); }
+        float under = 0.0;
+        if (s.kind == 6u && (s.flags & 4u)) {
+            float2 texel = in.position.xy + s.g0 + float2(as_type<float>(s.ramp), as_type<float>(s.pad));
+            if (texel.x >= s.g1.x && texel.y >= s.g1.y && texel.x < s.spare.x && texel.y < s.spare.y && layer.read(uint2(texel)).a > 0.0) { under = 1.0; }
+        }
+        Shaded out;
+        out.color = color * under;
+        out.amount = color * (1.0 - under);
+        return out;
     }
 
     // A group's marks again, after the group is painted, writing their depth and no color: only where a fragment
@@ -276,8 +335,7 @@ package enum Shaders {
         return i == 0u ? row.color : (i == 1u ? row.shade : row.deeper[i - 2u]);
     }
 
-    fragment float4 surface_fragment(SurfaceRaster in [[stage_in]],
-                                     constant SurfaceRow &row [[buffer(1)]]) {
+    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row) {
         // Which of the two the surface is here: its own color or its pattern's, by its address, a stripe or a band
         // of the pattern every other cell of twice its count.
         bool patterned = false;
@@ -307,6 +365,19 @@ package enum Shaders {
         return surface_tone(row, patterned, i);
     }
 
+    fragment float4 surface_fragment(SurfaceRaster in [[stage_in]],
+                                     constant SurfaceRow &row [[buffer(1)]]) {
+        return surface_color(in, row);
+    }
+
+    fragment Shaded surface_shaded_fragment(SurfaceRaster in [[stage_in]],
+                                            constant SurfaceRow &row [[buffer(1)]]) {
+        Shaded out;
+        out.color = surface_color(in, row);
+        out.amount = float4(0.0, 0.0, 0.0, out.color.a);
+        return out;
+    }
+
     struct Whole {
         float4 position [[position]];
     };
@@ -334,6 +405,121 @@ package enum Shaders {
             }
         }
         return sum / float(reduce.by * reduce.by);
+    }
+
+    // The same with the shadows' amount laid on each texel first, as a premultiplied color over it: what the
+    // shadows leave of the texel, and their color.
+    fragment float4 reduce_shaded_fragment(Whole in [[stage_in]],
+                                           texture2d<float> picture [[texture(0)]],
+                                           texture2d<float> amount [[texture(1)]],
+                                           constant Reduce &reduce [[buffer(0)]]) {
+        uint2 corner = uint2(in.position.xy) * reduce.by;
+        float4 sum = float4(0.0);
+        for (uint y = 0; y < reduce.by; y++) {
+            for (uint x = 0; x < reduce.by; x++) {
+                float4 shadow = amount.read(corner + uint2(x, y));
+                sum += picture.read(corner + uint2(x, y)) * (1.0 - shadow.a) + shadow;
+            }
+        }
+        return sum / float(reduce.by * reduce.by);
+    }
+
+    struct Focus {
+        float distance;  // what stands sharp, from the camera along its line of sight
+        float aperture;  // the blur in this picture's px of what stands far behind the focus
+        float most;      // the most px a pixel is blurred
+        float near;      // the camera's near and far limits, which the depth runs between
+        float far;
+        uint orthographic;
+        uint by;         // the depth's texels a side to a pixel
+        uint count;      // the samples a pixel gathers
+    };
+
+    // How far from the camera a depth stands: the depth reversed, 1 at the near limit and 0 at the far one.
+    float focus_distance(float d, constant Focus &f) {
+        if (f.orthographic != 0u) { return f.near + (1.0 - d) * (f.far - f.near); }
+        return f.near * f.far / (f.near + d * (f.far - f.near));
+    }
+
+    // The px a thing that far from the camera is blurred by.
+    float focus_blur(float s, constant Focus &f) {
+        return min(f.most, f.aperture * abs(s - f.distance) / max(s, 1e-6));
+    }
+
+    // A pixel's depth: the nearest of its block's samples, the depth reversed, so a pixel an edge crosses is the
+    // nearer thing's and keeps that thing's focus.
+    float focus_nearest(depth2d_ms<float, access::read> depth, uint2 p, uint by) {
+        float d = 0.0;
+        uint n = depth.get_num_samples();
+        for (uint y = 0; y < by; y++) {
+            for (uint x = 0; x < by; x++) {
+                for (uint s = 0; s < n; s++) { d = max(d, depth.read(p * by + uint2(x, y), s)); }
+            }
+        }
+        return d;
+    }
+    float focus_nearest(depth2d<float, access::read> depth, uint2 p, uint by) {
+        float d = 0.0;
+        for (uint y = 0; y < by; y++) { for (uint x = 0; x < by; x++) { d = max(d, depth.read(p * by + uint2(x, y))); } }
+        return d;
+    }
+
+    // Each pixel's distance from the camera, read once before the blur gathers it many times.
+    fragment float focus_distance_fragment(Whole in [[stage_in]],
+                                           depth2d_ms<float, access::read> depth [[texture(0)]],
+                                           constant Focus &f [[buffer(0)]]) {
+        return focus_distance(focus_nearest(depth, uint2(in.position.xy), f.by), f);
+    }
+    fragment float focus_distance_single_fragment(Whole in [[stage_in]],
+                                                  depth2d<float, access::read> depth [[texture(0)]],
+                                                  constant Focus &f [[buffer(0)]]) {
+        return focus_distance(focus_nearest(depth, uint2(in.position.xy), f.by), f);
+    }
+
+    // A pixel gathered from what its neighbors' own blurs reach it with. Each neighbor spreads over its own blur,
+    // so one counts where it reaches; one behind the pixel spreads no farther than the pixel's own blur, so a
+    // blurred ground does not run over a sharp thing in front of it, and a sharp thing, which spreads nowhere,
+    // does not smear into the ground. A first look at a few neighbors finds how far the nearer ones reach, and
+    // the gathering spreads its samples over that.
+    fragment float4 focus_fragment(Whole in [[stage_in]],
+                                   texture2d<float> picture [[texture(0)]],
+                                   texture2d<float> distances [[texture(1)]],
+                                   constant Focus &f [[buffer(0)]]) {
+        float2 at = in.position.xy;
+        int2 size = int2(picture.get_width(), picture.get_height());
+        uint2 p = uint2(at);
+        float sp = distances.read(p).r;
+        float cp = focus_blur(sp, f);
+        // A turn of its own for each pixel, so the samples' pattern is noise and not rings.
+        float turn = 6.2831853 * fract(52.9829189 * fract(0.06711056 * at.x + 0.00583715 * at.y));
+        float reach = cp;
+        for (uint i = 0; i < 16u; i++) {
+            float r = f.most * sqrt((float(i) + 0.5) / 16.0);
+            float a = float(i) * 2.3999632 + turn;
+            int2 q = int2(at + r * float2(cos(a), sin(a)));
+            if (q.x < 0 || q.y < 0 || q.x >= size.x || q.y >= size.y) { continue; }
+            float sq = distances.read(uint2(q)).r;
+            if (sq <= sp) {
+                float cq = focus_blur(sq, f);
+                if (cq >= r) { reach = max(reach, cq); }
+            }
+        }
+        float4 sum = picture.read(p);
+        if (reach < 0.5) { return sum; }
+        float weight = 1.0;
+        for (uint i = 0; i < f.count; i++) {
+            float r = reach * sqrt((float(i) + 0.5) / float(f.count));
+            float a = float(i) * 2.3999632 + turn;
+            int2 q = int2(at + r * float2(cos(a), sin(a)));
+            if (q.x < 0 || q.y < 0 || q.x >= size.x || q.y >= size.y) { continue; }
+            float sq = distances.read(uint2(q)).r;
+            float cq = focus_blur(sq, f);
+            float spread = sq > sp ? min(cq, cp) : cq;
+            float w = saturate(spread - r + 0.5);
+            sum += w * picture.read(uint2(q));
+            weight += w;
+        }
+        return sum / weight;
     }
 
     struct Blur {

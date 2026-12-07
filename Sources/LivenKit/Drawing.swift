@@ -63,6 +63,12 @@ public protocol Drawing {
     /// picture; itself for a frame that shares its picture with no other (`ChangeSpans`). Every frame its own for a
     /// drawing that cannot say.
     var frameKeys: [Int] { get }
+    /// The movie's `shutter`, which every written picture honors (`exposure(at:scale:ground:)`); nil for one instant a
+    /// frame, and for any drawing that is not a movie.
+    var shutter: Shutter? { get }
+    /// Whether every time from `lo` to `hi` shows one picture: both in the same quiet span (`ChangeSpans`). False for
+    /// a drawing that cannot say.
+    func holdsPicture(from lo: Double, to hi: Double) -> Bool
 }
 
 public extension Drawing {
@@ -81,6 +87,8 @@ public extension Drawing {
     var storyboard: Storyboard? { nil }
     var faces: [FaceListing] { [] }
     var frameKeys: [Int] { Array(0..<frames) }
+    var shutter: Shutter? { nil }
+    func holdsPicture(from lo: Double, to hi: Double) -> Bool { false }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The frame numbers a writer draws: `frames` clamped to the drawing's, or every frame where nil.
     func stretch(_ frames: Range<Int>?) -> Range<Int> {
@@ -92,7 +100,7 @@ public extension Drawing {
     var shotFrames: [Range<Int>]? { shots?.frames(fps: env.fps, count: frames) }
     /// The files it was drawn from: the scene, its style file, its cast members and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
-    func writeFrame(at t: Double, to url: URL) throws { try writePNG(try image(at: t, panels: []), to: url) }
+    func writeFrame(at t: Double, to url: URL) throws { try writePNG(try exposure(at: t), to: url) }
 
     /// The pixels of an image drawn at `scale`: the frame's size times it, to the nearest pixel.
     func pixels(scale: Double) throws -> (width: Int, height: Int) {
@@ -104,7 +112,7 @@ public extension Drawing {
     /// `writeFrame(at:to:)` writes, byte for byte.
     func writeFrame(at t: Double, scale: Double, ground: Bool, to url: URL) throws {
         if scale == 1 && ground { return try writeFrame(at: t, to: url) }
-        try writePNG(try image(at: t, scale: scale, ground: ground), to: url)
+        try writePNG(try exposure(at: t, scale: scale, ground: ground), to: url)
     }
 
     /// What a caller needs to lay the frames over a movie, as one line of JSON.

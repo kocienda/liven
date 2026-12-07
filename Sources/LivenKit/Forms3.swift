@@ -307,11 +307,11 @@ extension Scene {
     }
 
     /// The keys a form does not take, each needing a meaning in depth of its own.
-    static let formRefused = ["wobble", "edge", "core", "clip", "trace", "op", "echo", "physics", "cast", "floor",
+    static let formRefused = ["wobble", "edge", "core", "clip", "trace", "op", "echo", "physics", "cast", "floor", "glow",
                               "corner", "tilt", "skew", "pivot", "on", "fly", "move", "tuck", "stand", "plane", "depth", "toned"]
     /// The keys a mark does not take: it is flat art laid on its form, placed in its plane by `at`, `size` and `tilt`.
     /// A `clip` and an `op` are taken only by art over a mesh, among art at its own address (`markCombined`).
-    static let markRefused = ["wobble", "edge", "core", "trace", "echo", "physics", "cast", "floor",
+    static let markRefused = ["wobble", "edge", "core", "trace", "echo", "physics", "cast", "floor", "glow",
                               "on", "fly", "tuck", "stand", "plane", "depth"]
     /// The keys a mark takes only over a mesh: art there is clipped and combined in its flat plane before it is lifted.
     static let markCombined = ["clip", "op"]

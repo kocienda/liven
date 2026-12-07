@@ -29,7 +29,7 @@ final class FrameKeysTests: XCTestCase {
     func testTheOldKeysKeepTheirPlaceInTheOrder() {
         XCTAssertEqual(Array(Scene.frameKeys.prefix(4)), ["at", "size", "tilt", "opacity"])
         XCTAssertEqual(Array(Scene.frameKeys.prefix(13)), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z"])
-        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through", "depth", "turn", "travel"])
+        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through", "depth", "turn", "travel", "glow"])
     }
 
     func testEachKindTakesTheKeysItHas() {
@@ -38,12 +38,12 @@ final class FrameKeysTests: XCTestCase {
         XCTAssertEqual(Scene.frameKeys(group: true, kind: nil, depth: true), ["at", "tilt", "opacity", "scale", "skew", "z", "depth", "turn", "travel"])
         XCTAssertFalse(Scene.frameKeys(group: false, kind: "rect", depth: true).contains("turn"))
         XCTAssertFalse(Scene.frameKeys(group: false, kind: "rect", depth: true).contains("travel"))
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z", "depth"])
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "disc"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "z", "depth"])
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z", "from", "to", "depth"])
-        XCTAssertEqual(Array(Scene.frameKeys(group: false, kind: "limb").suffix(5)), ["from", "to", "width", "swell", "depth"])
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "text"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "text", "z", "depth"])
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "symbol"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "z", "depth"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z", "depth", "glow"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "disc"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "z", "depth", "glow"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z", "from", "to", "depth", "glow"])
+        XCTAssertEqual(Array(Scene.frameKeys(group: false, kind: "limb").suffix(6)), ["from", "to", "width", "swell", "depth", "glow"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "text"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "draw", "text", "z", "depth", "glow"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "symbol"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "z", "depth", "glow"])
         for kind in ["polygon", "star", "path"] {
             XCTAssertTrue(Scene.frameKeys(group: false, kind: kind).contains("radius"), kind)
         }

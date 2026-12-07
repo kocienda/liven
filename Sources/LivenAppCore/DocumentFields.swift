@@ -72,6 +72,33 @@ public enum DocumentFields {
         "\(TimeText.seconds(until)) s · \(frames) frame\(frames == 1 ? "" : "s")"
     }
 
+    /// Shutter: the top-level `shutter`, 0 to 1; 0 takes the key away, which is one instant a frame.
+    public static func shutter(_ open: Double) -> Edit {
+        Edit("Shutter") { file in
+            let open = min(1, max(0, (open * 100).rounded() / 100))
+            if open == 0 {
+                if file.value(at: "shutter") != nil { try file.remove(at: "shutter") }
+            } else {
+                try file.set(open, at: "shutter")
+            }
+        }
+    }
+
+    /// Samples: the top-level `samples`, held to 2 to 32; the default, 8, takes the key away.
+    public static func samples(_ count: Int) -> Edit {
+        Edit("Samples") { file in
+            let count = min(Shutter.sampleRange.upperBound, max(Shutter.sampleRange.lowerBound, count))
+            if count == Shutter.defaultSamples {
+                if file.value(at: "samples") != nil { try file.remove(at: "samples") }
+            } else {
+                try file.set(count, at: "samples")
+            }
+        }
+    }
+
+    /// What the Document pane says once under the shutter's fields: the Stage does not play it.
+    public static let shutterNote = "The shutter blurs what is written: movies, frames and stills. The Stage plays one picture a frame."
+
     /// The style the scene is drawn in: "tug · built-in", "paper · paper.toml".
     public static func style(_ style: Style) -> String {
         "\(style.name) · \(style.file?.lastPathComponent ?? "built-in")"

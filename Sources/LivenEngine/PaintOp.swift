@@ -30,12 +30,16 @@ public struct PaintShadow: Hashable {
     public var blur: Double
     /// Premultiplied, sRGB-encoded.
     public var color: SIMD4<Float>
+    /// Whether it is light rather than shade, a glow: painted onto the picture as it is cast, and never counted by
+    /// the rule that a shadow darkens a pixel once.
+    public var light: Bool
 
-    public init(dx: Double, dy: Double, blur: Double, color: SIMD4<Float>) {
+    public init(dx: Double, dy: Double, blur: Double, color: SIMD4<Float>, light: Bool = false) {
         self.dx = dx
         self.dy = dy
         self.blur = blur
         self.color = color
+        self.light = light
     }
 }
 

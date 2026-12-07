@@ -164,7 +164,7 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
     }
     try writeMovie(width: Int(env.width), height: Int(env.height), fps: env.fps, ground: env.style.ground.color, frames: stretch.count, to: url, format: format, progress: progress, poster: poster) { n in
         let t = Double(stretch.lowerBound + n) / env.fps
-        let image = try drawing.image(at: t, panels: [])
+        let image = try drawing.exposure(at: t)
         guard let fade = drawing.fadeOut else { return (image, 1) }
         return (image, 1 - clamp((t - fade.at) / fade.dur))
     }

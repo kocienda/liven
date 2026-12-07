@@ -51,6 +51,18 @@ import LivenKit
         }
         sized(length, Pane.content, 14)
 
+        // The shutter is written pictures' alone, and the pane says so once under its fields.
+        let shutter = ValueField(in: 0...1, step: 0.05, fraction: 2, width: Pane.wideField, get: { CGFloat(drawing()?.shutter?.open ?? 0) },
+                                 set: { edit(DocumentFields.shutter(Double($0))) })
+        shutter.isDefault = { drawing()?.shutter == nil }
+        let samples = ValueField(in: CGFloat(Shutter.sampleRange.lowerBound)...CGFloat(Shutter.sampleRange.upperBound), width: Pane.wideField,
+                                 get: { CGFloat(drawing()?.shutter?.samples ?? Shutter.defaultSamples) },
+                                 set: { edit(DocumentFields.samples(Int($0))) })
+        samples.isDefault = { drawing()?.shutter == nil }
+        let shutterRow = Beside([Captioned("Shutter", width: Pane.wideField, shutter), Captioned("Samples", width: Pane.wideField, samples)],
+                                gap: 12, height: Pane.control + 16)
+        let shutterNote = paneNote(DocumentFields.shutterNote)
+
         let style = StylePopUp(current: { [weak doc] in
             doc?.scene?.file.map { Styling.current(in: $0, drawing: drawing()) } ?? drawing()?.env.style.name ?? "tug"
         }, set: { [weak doc] in
@@ -74,7 +86,7 @@ import LivenKit
             return [caption]
         }
         var rows: [NSView] = [canvasLabel, canvas, dimensions] + from("size") + [LabelRow("Tempo", rate)] + from("fps")
-            + (isPile ? [] : [endRow]) + [length, styleLabel, style] + from("style.name")
+            + (isPile ? [] : [endRow]) + [length] + (isPile ? [] : [shutterRow, shutterNote]) + [styleLabel, style] + from("style.name")
         if let why {
             rows.forEach(dim)
             rows.insert(paneNote(why), at: 0)

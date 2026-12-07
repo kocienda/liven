@@ -89,6 +89,17 @@ package final class MetalPainter {
     let stencils: [DepthKey: MTLDepthStencilState]
     /// The format of the main pass's and the layer pages' depth and stencil, one texture.
     package static let depthStencilFormat = MTLPixelFormat.depth32Float_stencil8
+    /// The stencil's bits that count the masks a mark is drawn inside, and the one that says a hard shadow has
+    /// darkened a sample since it was last painted.
+    static let clipBits: UInt32 = 0x7F
+    static let shadowBit: UInt32 = 0x80
+    /// The most masks one mark may be drawn inside: what the count's bits hold.
+    package static let clipMost = Int(clipBits)
+
+    /// A clip deeper than the stencil's count can hold, refused.
+    static func checkClips(_ count: Int, _ source: Any) throws {
+        guard count <= clipMost else { throw LivenError("\(source) is drawn inside \(count) clips, and the GPU painter holds at most \(clipMost)") }
+    }
 
     /// A kind of draw, and whether its pass settles what is in front by depth: the main pass of a picture seen
     /// through a camera alone.
@@ -101,6 +112,28 @@ package final class MetalPainter {
     let reduceSurface: MTLRenderPipelineState
     /// One direction of the blur a soft shadow is made by.
     let blur: MTLRenderPipelineState
+    /// Each pixel's distance from the camera, read from a picture's kept depth; and the reduced picture blurred by
+    /// it about a camera's focus, into a texture and onto a surface.
+    let focusDistance: MTLRenderPipelineState
+    let focus: MTLRenderPipelineState
+    let focusSurface: MTLRenderPipelineState
+    /// The main pass's pipelines for a picture that holds a soft shadow, which keeps its shadows' amount in a second
+    /// target: each the one above writing that target too, and `soft` writing it alone.
+    struct Shaded {
+        /// A mark, clearing the shadows' amount by as much as it covers.
+        let paint: MTLRenderPipelineState
+        let masking: MTLRenderPipelineState
+        let depthWriting: MTLRenderPipelineState
+        let surfacePaint: MTLRenderPipelineState
+        let surfaceDepth: MTLRenderPipelineState
+        /// A shadow, its premultiplied color taken into the amount channel by channel as the larger, or under its
+        /// own layer painted onto the picture.
+        let soft: MTLRenderPipelineState
+        /// The picture reduced with its shadows laid on it, into a texture and onto a surface.
+        let reduce: MTLRenderPipelineState
+        let reduceSurface: MTLRenderPipelineState
+    }
+    let shaded: Shaded
     /// Texel on pixel.
     let nearest: MTLSamplerState
     /// Between texels: a gradient's ramp.
@@ -181,6 +214,13 @@ package final class MetalPainter {
         box.colorAttachments[0].pixelFormat = .rgba8Unorm
         let boxSurface = box.copy() as! MTLRenderPipelineDescriptor
         boxSurface.colorAttachments[0].pixelFormat = .bgra8Unorm
+        let distance = box.copy() as! MTLRenderPipelineDescriptor
+        distance.fragmentFunction = try function(samples > 1 ? "focus_distance_fragment" : "focus_distance_single_fragment")
+        distance.colorAttachments[0].pixelFormat = .r32Float
+        let focusing = box.copy() as! MTLRenderPipelineDescriptor
+        focusing.fragmentFunction = try function("focus_fragment")
+        let focusingSurface = focusing.copy() as! MTLRenderPipelineDescriptor
+        focusingSurface.colorAttachments[0].pixelFormat = .bgra8Unorm
         let soften = MTLRenderPipelineDescriptor()
         soften.vertexFunction = try function("blur_vertex")
         soften.fragmentFunction = try function("blur_fragment")
@@ -190,6 +230,43 @@ package final class MetalPainter {
         solid.fragmentFunction = try function("surface_fragment")
         let solidDepth = solid.copy() as! MTLRenderPipelineDescriptor
         solidDepth.colorAttachments[0].writeMask = []
+        // The shaded set: a second target of the shadows' amount, premultiplied. What paints scales it by what it
+        // leaves showing (zero times its source, plus one less its alpha times what is there); a shadow takes the
+        // larger of the two, channel by channel.
+        func shading(_ d: MTLRenderPipelineDescriptor, _ fragment: String?, clears: Bool) throws -> MTLRenderPipelineDescriptor {
+            let s = d.copy() as! MTLRenderPipelineDescriptor
+            if let fragment { s.fragmentFunction = try function(fragment) }
+            let amount = s.colorAttachments[1]!
+            amount.pixelFormat = .rgba8Unorm
+            if clears {
+                amount.isBlendingEnabled = true
+                amount.rgbBlendOperation = .add
+                amount.alphaBlendOperation = .add
+                amount.sourceRGBBlendFactor = .zero
+                amount.sourceAlphaBlendFactor = .zero
+                amount.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                amount.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            } else {
+                amount.writeMask = []
+            }
+            return s
+        }
+        let shadedPaint = try shading(paint, "paint_shaded_fragment", clears: true)
+        let shadedMask = try shading(mask, nil, clears: false)
+        let shadedDepth = try shading(depth, nil, clears: false)
+        let shadedSolid = try shading(solid, "surface_shaded_fragment", clears: true)
+        let shadedSolidDepth = try shading(solidDepth, nil, clears: false)
+        let soft = try shading(paint, "paint_soft_fragment", clears: true)
+        soft.colorAttachments[1].rgbBlendOperation = .max
+        soft.colorAttachments[1].alphaBlendOperation = .max
+        soft.colorAttachments[1].sourceRGBBlendFactor = .one
+        soft.colorAttachments[1].sourceAlphaBlendFactor = .one
+        soft.colorAttachments[1].destinationRGBBlendFactor = .one
+        soft.colorAttachments[1].destinationAlphaBlendFactor = .one
+        let shadedBox = box.copy() as! MTLRenderPipelineDescriptor
+        shadedBox.fragmentFunction = try function("reduce_shaded_fragment")
+        let shadedBoxSurface = shadedBox.copy() as! MTLRenderPipelineDescriptor
+        shadedBoxSurface.colorAttachments[0].pixelFormat = .bgra8Unorm
         do {
             main = try device.makeRenderPipelineState(descriptor: paint)
             masking = try device.makeRenderPipelineState(descriptor: mask)
@@ -201,6 +278,13 @@ package final class MetalPainter {
             reduce = try device.makeRenderPipelineState(descriptor: box)
             reduceSurface = try device.makeRenderPipelineState(descriptor: boxSurface)
             blur = try device.makeRenderPipelineState(descriptor: soften)
+            focusDistance = try device.makeRenderPipelineState(descriptor: distance)
+            focus = try device.makeRenderPipelineState(descriptor: focusing)
+            focusSurface = try device.makeRenderPipelineState(descriptor: focusingSurface)
+            shaded = Shaded(paint: try device.makeRenderPipelineState(descriptor: shadedPaint), masking: try device.makeRenderPipelineState(descriptor: shadedMask),
+                            depthWriting: try device.makeRenderPipelineState(descriptor: shadedDepth), surfacePaint: try device.makeRenderPipelineState(descriptor: shadedSolid),
+                            surfaceDepth: try device.makeRenderPipelineState(descriptor: shadedSolidDepth), soft: try device.makeRenderPipelineState(descriptor: soft),
+                            reduce: try device.makeRenderPipelineState(descriptor: shadedBox), reduceSurface: try device.makeRenderPipelineState(descriptor: shadedBoxSurface))
         } catch {
             throw LivenError("the GPU painter's pipelines could not be made: \(error.localizedDescription)")
         }
@@ -210,18 +294,34 @@ package final class MetalPainter {
         // drawn where it stands no farther than what has written its depth, and a group's marks again write it. A
         // surface settles by depth in every pass, flat or not: it writes its depth as it paints, and art laid on it
         // is drawn where it stands no farther, writing none.
+        //
+        // The count keeps the stencil's seven low bits (`clipBits`), and its top bit (`shadowBit`) says a hard
+        // shadow has darkened the sample since anything was last painted there: a shadow is drawn only where the bit
+        // is clear and sets it, and anything that paints clears it, so overlapping shadows darken a sample once and a
+        // shadow falling across a shape painted before its caster still shows.
+        //
+        // A soft shadow has no edge a bit can hold, so it is counted by amount: it touches neither the stencil nor
+        // the picture, and takes the larger of itself and what is there in the shadows' own target (`Shaded`),
+        // which anything painted clears by as much as it covers and which is laid on the picture as it is reduced.
         var states: [DepthKey: MTLDepthStencilState] = [:]
-        for (mode, passed) in [(Draw.Mode.paint, MTLStencilOperation.keep), (.push, .incrementClamp), (.pop, .decrementClamp), (.depth, .keep), (.solid, .keep), (.onSurface, .keep)] {
+        let modes: [(Draw.Mode, MTLStencilOperation, read: UInt32, write: UInt32)] = [
+            (.paint, .zero, Self.clipBits, Self.shadowBit), (.cast, .invert, 0xFF, Self.shadowBit), (.soft, .keep, Self.clipBits, 0), (.light, .keep, Self.clipBits, 0),
+            (.push, .incrementClamp, Self.clipBits, Self.clipBits), (.pop, .decrementClamp, Self.clipBits, Self.clipBits),
+            (.depth, .keep, Self.clipBits, 0), (.solid, .zero, Self.clipBits, Self.shadowBit), (.onSurface, .zero, Self.clipBits, Self.shadowBit),
+        ]
+        for (mode, passed, read, write) in modes {
             for deep in [false, true] {
                 let face = MTLStencilDescriptor()
                 face.stencilCompareFunction = .equal
                 face.depthStencilPassOperation = passed
+                face.readMask = read
+                face.writeMask = write
                 let d = MTLDepthStencilDescriptor()
                 d.frontFaceStencil = face
                 d.backFaceStencil = face
                 // Reversed z: the nearer is the greater.
                 let surface = mode == .solid || mode == .onSurface
-                d.depthCompareFunction = surface || deep && (mode == .paint || mode == .depth) ? .greaterEqual : .always
+                d.depthCompareFunction = surface || deep && (mode == .paint || mode == .cast || mode == .soft || mode == .light || mode == .depth) ? .greaterEqual : .always
                 d.isDepthWriteEnabled = mode == .solid || deep && mode == .depth
                 guard let state = device.makeDepthStencilState(descriptor: d) else { throw LivenError("the GPU painter could not make its stencil states") }
                 states[DepthKey(mode: mode, deep: deep)] = state
@@ -269,6 +369,13 @@ package final class MetalPainter {
         let resolved: MTLTexture
         /// The picture, at its own pixels.
         let picture: MTLTexture
+        /// The shadows' amount, supersampled and resolved, made the first time a picture of the size holds a soft
+        /// shadow.
+        var shade: (color: MTLTexture, resolved: MTLTexture)?
+        /// Kept for a picture painted with a focus, made the first time a picture of the size has one: the depth and
+        /// stencil with their own memory, each pixel's distance read from it, and the picture reduced before it is
+        /// blurred.
+        var focus: Focusing?
 
         init(width: Int, height: Int, by: Int, color: MTLTexture, depthStencil: MTLTexture, resolved: MTLTexture, picture: MTLTexture) {
             self.width = width; self.height = height; self.by = by
@@ -352,6 +459,37 @@ package final class MetalPainter {
         pool.append(targets)
         if pool.count > Self.pooled { pool.removeFirst() }
         lock.unlock()
+    }
+
+    /// The target of the shadows' amount for a set of targets, made once and kept with them: cleared to nothing in
+    /// each picture that paints it, and only by a picture that holds a soft shadow.
+    func shade(of targets: Targets) throws -> (color: MTLTexture, resolved: MTLTexture) {
+        if let shade = targets.shade { return shade }
+        let w = targets.width * targets.by, h = targets.height * targets.by
+        let scratch: MTLStorageMode = device.hasUnifiedMemory ? .memoryless : .private
+        let resolved = try texture(.rgba8Unorm, w, h, usage: [.renderTarget, .shaderRead])
+        let color = samples > 1 ? try texture(.rgba8Unorm, w, h, samples: samples, usage: .renderTarget, storage: scratch) : resolved
+        targets.shade = (color, resolved)
+        return (color, resolved)
+    }
+
+    /// The targets a picture painted with a focus keeps, made once and kept with them.
+    func focus(of targets: Targets) throws -> Focusing {
+        if let focus = targets.focus { return focus }
+        let w = targets.width * targets.by, h = targets.height * targets.by
+        let made = Focusing(depthStencil: try texture(Self.depthStencilFormat, w, h, samples: samples, usage: [.renderTarget, .shaderRead]),
+                            distances: try texture(.r32Float, targets.width, targets.height, usage: [.renderTarget, .shaderRead]),
+                            reduced: try texture(.rgba8Unorm, targets.width, targets.height, usage: [.renderTarget, .shaderRead]))
+        targets.focus = made
+        return made
+    }
+
+    /// What a picture blurred about a focus keeps: its depth and stencil, supersampled, each pixel's distance from
+    /// the camera and the picture reduced, at its own pixels.
+    struct Focusing {
+        let depthStencil: MTLTexture
+        let distances: MTLTexture
+        let reduced: MTLTexture
     }
 
     // MARK: Textures
@@ -441,6 +579,16 @@ package final class MetalPainter {
         package enum Mode {
             /// A mark, where the stencil's count is `stencil`.
             case paint
+            /// A hard shadow, where the stencil's count is `stencil` and no shadow has darkened the sample since
+            /// anything was last painted there.
+            case cast
+            /// A soft shadow, where the count is `stencil`: its amount taken as the larger of it and what is there,
+            /// laid on the picture when the picture is reduced.
+            case soft
+            /// Light, a glow: painted as a mark is where the count is `stencil`, clearing the shadows' amount by as
+            /// much as it covers but leaving the stencil's shadow bit as it is, so a faint halo never lets a later
+            /// shadow darken a place a second time.
+            case light
             /// A mask: one more where the count is `stencil`.
             case push
             /// A mask taken back: one fewer where the count is `stencil`.

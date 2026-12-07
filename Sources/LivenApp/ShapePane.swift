@@ -151,15 +151,16 @@ import UniformTypeIdentifiers
     static let fontKeys = ["font", "case", "tracking", "align"]
 
     /// The panes of a kind's own fields; none for a kind with none. A text's are its text and color, then the Font
-    /// section, then the rest of its paint.
+    /// section, then the rest of its paint. A kind that glows ends on its glow's fields.
     static func panes(of kind: String, _ ctx: Inspecting) -> [NSView] {
+        let glow: [NSView] = ShapeFields.glows(kind) ? [PaneStack(nil, ShapeFields.glow.flatMap { held($0, ctx) })] : []
         let fields = ShapeFields.of(kind)
         if kind == "text", ctx.document?.isCastMember != true, let first = fields.firstIndex(where: { fontKeys.contains($0.key) }) {
             let before = fields[..<first].flatMap { held($0, ctx) }
             let after = fields[first...].filter { !fontKeys.contains($0.key) }.flatMap { held($0, ctx) }
-            return [PaneStack(nil, before), ctx.held(PaneStack("Font", fontSection(fields, ctx)), StateFields.allows(.font))] + (after.isEmpty ? [] : [PaneStack(nil, after)])
+            return [PaneStack(nil, before), ctx.held(PaneStack("Font", fontSection(fields, ctx)), StateFields.allows(.font))] + (after.isEmpty ? [] : [PaneStack(nil, after)]) + glow
         }
-        return [ShapePane.fields(of: kind, ctx)].compactMap { $0 }
+        return [ShapePane.fields(of: kind, ctx)].compactMap { $0 } + glow
     }
 
     /// The pane of a kind's own fields; nil for a kind with none.

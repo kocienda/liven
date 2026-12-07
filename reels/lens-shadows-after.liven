@@ -1,0 +1,27 @@
+# The Lens reel's shadows, After: the Light reel's raking row (`light-shadow-raking.liven`), drawn by today's painter,
+# where two shadows that fall on one pixel darken it once. `Scripts/make-reel.sh` draws it as the still
+# `stills/lens-shadows-after.png`, the right half of the passage; the left half, `stills/lens-shadows-before.png`, is
+# the same row as the painter before drew it, with the bell's and the robot's shadows doubled where they overlap.
+
+size = [880, 520]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+shadow = { dx = 24 }
+
+[[shape]]
+cast-member = "clock"
+at = [170, 250]
+size = 200
+
+[[shape]]
+cast-member = "bell"
+at = [440, 250]
+size = 200
+
+[[shape]]
+cast-member = "robot"
+at = [710, 250]
+size = 200

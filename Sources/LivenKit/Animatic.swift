@@ -201,7 +201,7 @@ public struct Animatic {
         case .slate(let shot, let frame): return try slateImage(shot: shot, frame: frame)
         case .shot(let shot, let frame):
             if let card = cards[shot] { return card }
-            return try drawing.image(at: Double(frame) / drawing.env.fps, panels: [])
+            return try drawing.exposure(at: Double(frame) / drawing.env.fps)
         }
     }
 

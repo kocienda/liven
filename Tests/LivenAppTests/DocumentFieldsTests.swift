@@ -19,6 +19,8 @@ final class DocumentFieldsTests: XCTestCase {
         XCTAssertEqual(DocumentFields.canvas(width: 1, height: 1).name, "Stage Size")
         XCTAssertEqual(DocumentFields.frameRate(FrameRates.standard[4]).name, "Tempo")
         XCTAssertEqual(DocumentFields.end("4").name, "End")
+        XCTAssertEqual(DocumentFields.shutter(0.5).name, "Shutter")
+        XCTAssertEqual(DocumentFields.samples(4).name, "Samples")
     }
 
     func testCanvasWritesOnlyTheSize() throws {
@@ -85,6 +87,19 @@ final class DocumentFieldsTests: XCTestCase {
         XCTAssertEqual(DocumentFields.end(in: try SceneFile(text: new)), "")
         XCTAssertEqual(try made(DocumentFields.end("4"), on: new), "size = [960, 1080]\nfps = 30\nend = 4\n")
         XCTAssertEqual(try made(DocumentFields.end("  "), on: new), new)
+    }
+
+    func testTheShutterAndItsSamplesWriteTheirKeysAndTheDefaultsRemoveThem() throws {
+        let new = SceneText.new(width: 960, height: 1080)
+        let open = try made(DocumentFields.shutter(0.5), on: new)
+        XCTAssertEqual(open, new + "shutter = 0.5\n")
+        XCTAssertEqual(try made(DocumentFields.shutter(0), on: open), new, "0 takes the key away")
+        XCTAssertEqual(try made(DocumentFields.shutter(1.7), on: new), new + "shutter = 1\n", "held to 1")
+        let four = try made(DocumentFields.samples(4), on: open)
+        XCTAssertEqual(four, open + "samples = 4\n")
+        XCTAssertEqual(try made(DocumentFields.samples(8), on: four), open, "8, the default, takes the key away")
+        XCTAssertEqual(try made(DocumentFields.samples(99), on: open), open + "samples = 32\n", "held to 32")
+        XCTAssertTrue(DocumentFields.shutterNote.contains("The Stage plays one picture a frame"))
     }
 
     func testATimeIsANumberOnlyWhenItIsDigits() {

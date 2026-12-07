@@ -79,6 +79,7 @@ final class FramePlanTests: XCTestCase {
         switch item.route {
         case .direct: return "direct"
         case .layered: return "layered"
+        case .glow: return "glow"
         }
     }
 

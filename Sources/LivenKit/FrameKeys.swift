@@ -77,6 +77,8 @@ extension Scene {
         FrameKey(name: "turn", value: .turn, group: true) { _, _ in false },
         // How far along its route a use stands, px (`RouteShape.swift`): a use of a member in depth alone.
         FrameKey(name: "travel", value: .number, group: true) { _, _ in false },
+        // How much of a shape's `glow` shows, from 0 to 1, in place of its written `amount`.
+        FrameKey(name: "glow", value: .number, group: false) { _, _ in true },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -127,6 +129,7 @@ extension Scene {
         case "z": return .number(a.z ?? 0)
         case "depth": return .number(p.depth)
         case "travel": return .number(p.travel)
+        case "glow": return .number(a.glow?.amount ?? 0)
         case "turn":
             let d = Scene.degrees(of: p.turn)
             return .point3(d[0], d[1], d[2])
@@ -186,6 +189,12 @@ extension Scene {
         if a.type != nil { throw LivenError("\(t.here("type")): a text with a `frame.text` takes no `type`, \(why)") }
         if !a.draws.isEmpty { throw LivenError("\(t.here("draw")): a text with a `frame.text` takes no `draw`, its own or a move's, \(why)") }
         if a.frame["draw"] != nil { throw LivenError("\(t.here("frame.draw")): a text with a `frame.text` takes no `frame.draw`, \(why)") }
+    }
+
+    /// A `frame.glow` sets the amount of a glow the shape gives: one with no `glow` has no color or blur to show.
+    static func checkFramedGlow(_ a: Actor, _ t: Table) throws {
+        guard a.frame["glow"] != nil, a.glow == nil else { return }
+        throw LivenError("\(t.here("frame.glow")): `frame.glow` sets how much of the shape's `glow` shows, and the shape gives none; write its `glow = { color = …, blur = … }`")
     }
 
     /// A line or a limb whose `frame.from` or `frame.to` places it is placed by its ends alone: no `frame.at`,

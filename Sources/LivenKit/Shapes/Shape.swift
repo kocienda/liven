@@ -147,6 +147,7 @@ public enum ShapeKinds {
             lines.append("         keys: \(k.keys.joined(separator: ", "))")
         }
         lines.append("every shape also takes: \(Scene.shapeKeys.joined(separator: ", "))")
+        lines.append("a shape's glow = { color, blur, amount }: its own coverage blurred blur px (16) about it in color, a role or hex, at amount (0 to 1, 1), drawn under it as light; frame.glow sets the amount; a form, a mark, a route, a group and a use take none")
         lines.append("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a cast member's use takes them too, with cast-member, id, with and size")
         return lines.joined(separator: "\n")
     }

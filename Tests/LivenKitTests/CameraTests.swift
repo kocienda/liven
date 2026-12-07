@@ -98,7 +98,7 @@ final class CameraTests: XCTestCase {
         XCTAssertTrue(refusal(head + "[camera]\nkind = \"fisheye\"\n").contains("`camera.kind` is \"fisheye\": a camera's kind is \"perspective\" or \"orthographic\""))
         XCTAssertTrue(refusal(head + "[camera]\nlens = \"= 20 + 15\"\n").contains("`camera.lens` is fixed where it is written, so it takes a value, not `=`"))
         XCTAssertTrue(refusal(head + "[camera]\nmove = { at = 1, to = \"= [0, 0, 900]\" }\n").contains("`camera.move.to` takes a value, not `=`"))
-        XCTAssertTrue(refusal(head + "[camera]\nmove = { at = 1, dur = 2 }\n").contains("`camera.move` gives none of `to`, `look`, `lens`, `roll` and `view`"))
+        XCTAssertTrue(refusal(head + "[camera]\nmove = { at = 1, dur = 2 }\n").contains("`camera.move` gives none of `to`, `look`, `lens`, `roll`, `view`, `aperture` and `focus`"))
         XCTAssertTrue(refusal(head + "[camera]\nmove = [{ at = 1, lens = 35 }, { at = 2, zoom = 3 }]\n").contains("`camera.move[1].zoom` is not a key here"))
         XCTAssertTrue(refusal(head + "[camera]\nmove = 4\n").contains("`camera.move` is a camera's move, one table or a list of them"))
         XCTAssertTrue(refusal(head + "[camera.frame]\nkind = \"= 1\"\n").contains("`camera.frame.kind` is not a key a camera's formula sets"))

@@ -415,3 +415,10 @@ at = 0
 name = "reel-light"
 movie = "../reels/light.liven"
 at = 6
+
+# The Lens reel's glow passage, four seconds in: the built-in bulb with its halo of stacked clear strokes on the left,
+# and the same bulb with `glow` on the right, its glass breathing by `frame.glow`, over a pink neon legend.
+[[look]]
+name = "reel-lens"
+movie = "../reels/lens.liven"
+at = 10

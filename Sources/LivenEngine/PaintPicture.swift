@@ -32,7 +32,7 @@ final class PaintPicture {
 
         /// A run that follows the last one in the buffer, under its textures and its scissor, is one call with it.
         func add(_ draw: MetalPainter.Draw) {
-            if draw.mode == .paint || draw.mode == .depth, let last = draws.last, last.mode == draw.mode, last.kept == draw.kept, last.stencil == draw.stencil, last.texture === draw.texture, last.layer == draw.layer, last.blurred == draw.blurred,
+            if draw.mode == .paint || draw.mode == .cast || draw.mode == .soft || draw.mode == .light || draw.mode == .depth, let last = draws.last, last.mode == draw.mode, last.kept == draw.kept, last.stencil == draw.stencil, last.texture === draw.texture, last.layer == draw.layer, last.blurred == draw.blurred,
                last.scissor == draw.scissor, last.first + last.count == draw.first, last.page == nil || draw.page == nil || last.page == draw.page {
                 draws[draws.count - 1].count += draw.count
                 draws[draws.count - 1].page = last.page ?? draw.page
@@ -152,6 +152,10 @@ final class PaintPicture {
     var layerPages: [Stream] = []
     /// The cells of each page whose coverage is blurred for a soft shadow, with how far.
     var softs: [[(cell: CGRect, sigma: Double)]] = []
+    /// The target of the shadows' amount, where the picture holds a soft shadow.
+    var shade: (color: MTLTexture, resolved: MTLTexture)?
+    /// The kept depth and the reduced picture, where the picture is blurred about a camera's focus.
+    var focusTargets: MetalPainter.Focusing?
     let whole: CGRect
     /// While an item's marks are made to be kept, each row that is a mark's shadow, with how solid its mark is.
     var castLog: [(slot: Int, alpha: Float)]?
@@ -390,6 +394,7 @@ final class PaintPicture {
                 mask(mesh, .push)
                 opened.append(mesh)
                 level += 1
+                try MetalPainter.checkClips(level, source)
                 continue
             case .endClip:
                 guard let mesh = opened.popLast() else { throw LivenError("\(source) ends a clip it did not begin") }
@@ -477,7 +482,9 @@ final class PaintPicture {
                 cast.color = shadow.color * slot.color.w
                 cast.offset = shift + SIMD2(Float(shadow.dx), Float(shadow.dy))
                 castLog?.append((s.slots.count, slot.color.w))
-                s.add(mesh, cast, draw, lines: lines)
+                var casting = draw
+                casting.mode = shadow.light ? .light : .cast
+                s.add(mesh, cast, casting, lines: lines)
             }
             s.add(mesh, slot, draw, lines: lines)
         }
@@ -567,7 +574,9 @@ final class PaintPicture {
     /// `opacity`, texel on pixel, over their shadow, which is the cell's alpha, blurred where the shadow is soft, in
     /// the shadow's color at the shadow's offset. The cell holds what of the picture the marks reach, and for a soft
     /// shadow as far again as its blur spreads them.
-    func layer(_ ops: [PaintOp], of source: FramePlan.Source, through m: Through, tolerance: Double, opacity: Double, shadow: PaintShadow?, scissor: CGRect?, level: Int, cell: Cell?, into s: Stream) throws {
+    /// With `body` false only the shadow is set down, and the layer itself is not: a glow under the marks its item's
+    /// shape paints for itself.
+    func layer(_ ops: [PaintOp], of source: FramePlan.Source, through m: Through, tolerance: Double, opacity: Double, shadow: PaintShadow?, scissor: CGRect?, level: Int, cell: Cell?, into s: Stream, body: Bool = true) throws {
         guard !FramePlan.holdsSurface(ops) else { throw LivenError("the GPU painter never flattens a surface, and \(source) asks for it") }
         var box = CGRect.null, held = CGRect.null
         // Under a camera the layer's quads stand on the plane of what it holds, or where that plane cannot be read
@@ -623,10 +632,20 @@ final class PaintPicture {
             if sigma > 0 {
                 slot.flags |= PaintSlot.blurred
                 draw.blurred = true
+                // A glow is light, painted as it is cast; a shadow is counted, by the stencil's bit where it is hard
+                // and by its amount where it is soft, but on a layer's page, whose picture is the layer's own, a soft
+                // one is painted as it is cast.
+                draw.mode = cast.light ? .light : layerPages.contains(where: { $0 === s }) ? .paint : .soft
+                // Where the cast's texel takes it to its layer's: the offset in texels, as the shader reads it.
+                slot.ramp = (Float(dx) * scale).bitPattern
+                slot.pad = (Float(dy) * scale).bitPattern
                 softs[place.page].append((CGRect(x: place.x, y: place.y, width: w, height: h), sigma))
+            } else {
+                draw.mode = cast.light ? .light : .cast
             }
             s.quad(rect.insetBy(dx: -Double(margin), dy: -Double(margin)).offsetBy(dx: dx, dy: dy).insetBy(dx: -1, dy: -1), slot, draw)
         }
+        guard body else { return }
         var slot = MetalPainter.screenSlot()
         if let depth { Self.stand(&slot, on: depth, shifted: (0, 0)) }
         clip(&slot, cell)
@@ -682,7 +701,8 @@ final class PaintPicture {
     }
 
     /// The items in the order their groups are painted, each marked where it ends a group whose marks are to write
-    /// their depth before the next: under a camera, every group but the last. Under a camera the wholly opaque
+    /// their depth before the next: under a camera, every group but the last, and the last too where the picture is
+    /// blurred about a focus, which reads every depth. Under a camera the wholly opaque
     /// groups go first, far to near, and then the rest, far to near, so what fades or casts a shadow is painted
     /// against everything opaque behind it, which a plane's mean depth alone cannot promise; a group is deferred
     /// whole, so the written order on a plane is kept exactly, and so is a run of groups at one depth, deferred
@@ -728,7 +748,7 @@ final class PaintPicture {
         }
         var sequence: [(index: Int, ends: Bool)] = []
         for (g, group) in groups.enumerated() {
-            for (k, i) in group.enumerated() { sequence.append((i, plan.deep && g < groups.count - 1 && k == group.count - 1)) }
+            for (k, i) in group.enumerated() { sequence.append((i, plan.deep && (g < groups.count - 1 || plan.focus != nil) && k == group.count - 1)) }
         }
         return sequence
     }
@@ -757,8 +777,9 @@ final class PaintPicture {
             try paintItem(i)
             if ends {
                 joinSurfaces(from: groupStart)
-                // A surface wrote its depth as it painted, and is not drawn again.
-                for var draw in body.draws[groupStart ..< body.draws.count] where draw.surface == nil {
+                // A surface wrote its depth as it painted, and is not drawn again; a shadow writes none, nor a glow,
+                // light painted as it is cast.
+                for var draw in body.draws[groupStart ..< body.draws.count] where draw.surface == nil && draw.mode != .cast && draw.mode != .soft && draw.mode != .light {
                     if draw.mode == .paint { draw.mode = .depth }
                     body.add(draw)
                 }
@@ -871,6 +892,7 @@ final class PaintPicture {
             }
         }
         var cell: Cell?
+        try MetalPainter.checkClips(item.clips.count, item.source)
         switch enter(item) {
         case .open: break
         case let .cell(c): cell = c
@@ -941,6 +963,9 @@ final class PaintPicture {
         case .layered:
             painted.layered += 1
             try layer(item.ops, of: item.source, through: m, tolerance: tolerance, opacity: item.opacity, shadow: item.shadow, scissor: item.scissor, level: 0, cell: cell, into: body)
+        case .glow:
+            painted.layered += 1
+            try layer(item.ops, of: item.source, through: m, tolerance: tolerance, opacity: item.opacity, shadow: item.shadow, scissor: item.scissor, level: 0, cell: cell, into: body, body: false)
         case .direct:
             painted.direct += 1
             try marks(item.ops, of: item.source, through: m, tolerance: tolerance, opacity: item.opacity, shift: SIMD2(0, 0), shadow: item.shadow, scissor: item.scissor, cell: cell, into: body, flattening: false)
@@ -959,7 +984,7 @@ final class PaintPicture {
     /// pass settles what is in front by depth, and `depthWriting` is the pipeline its `.depth` draws use: the main
     /// pass of a picture seen through a camera alone, whatever its pages' frame says.
     func encode(_ draws: [MetalPainter.Draw], in encoder: MTLRenderCommandEncoder, vertices: [PaintVertex], slots: [PaintSlot], lines: [PaintLine] = [], kept: (vertices: MTLBuffer, slots: MTLBuffer, lines: MTLBuffer?)? = nil, w: Int, h: Int, paint: MTLRenderPipelineState, mask: MTLRenderPipelineState,
-                deep: Bool = false, depthWriting: MTLRenderPipelineState? = nil, clips: [MTLTexture], rest: [MTLTexture] = [], layers: [MTLTexture] = [], blurs: [MTLTexture?] = []) throws -> Int {
+                deep: Bool = false, depthWriting: MTLRenderPipelineState? = nil, clips: [MTLTexture], rest: [MTLTexture] = [], layers: [MTLTexture] = [], blurs: [MTLTexture?] = [], shaded: Bool = false) throws -> Int {
         if vertices.isEmpty, kept == nil, !draws.contains(where: { $0.surface != nil }) { return 0 }
         var own: (vertices: MTLBuffer, slots: MTLBuffer)?
         if !vertices.isEmpty {
@@ -996,6 +1021,7 @@ final class PaintPicture {
         encoder.setFragmentSamplerState(painter.detailed, index: 2)
         encoder.setFragmentTexture(rampTexture, index: 1)
         encoder.setFragmentTexture(blank, index: 2)
+        encoder.setFragmentTexture(blank, index: 3)
         let bounds = CGRect(x: 0, y: 0, width: w * by, height: h * by)
         let whole = MTLScissorRect(x: 0, y: 0, width: w * by, height: h * by)
         var mode: MetalPainter.Draw.Mode?, page: Int?, drawn = 0, reading: Bool?
@@ -1018,7 +1044,7 @@ final class PaintPicture {
             }
             encoder.setScissorRect(scissor)
             if let surface = draw.surface {
-                try encode(surface, mode: draw.mode, stencil: draw.stencil, in: encoder, deep: deep)
+                try encode(surface, mode: draw.mode, stencil: draw.stencil, in: encoder, deep: deep, shaded: shaded)
                 drawn += 1
                 // The next ordinary draw binds its own pipeline, state and buffers.
                 mode = nil
@@ -1027,8 +1053,14 @@ final class PaintPicture {
             }
             if mode != draw.mode, let state = painter.stencils[MetalPainter.DepthKey(mode: draw.mode, deep: deep)] {
                 switch draw.mode {
-                case .paint:
-                    encoder.setRenderPipelineState(paint)
+                case .paint, .cast, .light:
+                    // In a picture that keeps its shadows' amount, a hard shadow is taken into it as a soft one is, so
+                    // the two darken a sample once between them.
+                    encoder.setRenderPipelineState(shaded && draw.mode == .cast ? painter.shaded.soft : paint)
+                    if deep { encoder.setDepthBias(0, slopeScale: 0, clamp: 0) }
+                case .soft:
+                    guard shaded else { continue }
+                    encoder.setRenderPipelineState(painter.shaded.soft)
                     if deep { encoder.setDepthBias(0, slopeScale: 0, clamp: 0) }
                 case .push, .pop: encoder.setRenderPipelineState(mask)
                 case .solid, .onSurface: continue
@@ -1050,6 +1082,8 @@ final class PaintPicture {
             encoder.setStencilReferenceValue(draw.stencil)
             var read = draw.texture
             if let p = draw.layer, p < layers.count { read = (draw.blurred ? blurs[p] : nil) ?? layers[p] }
+            // A soft shadow reads its own layer too, to tell where the layer lies over it.
+            if draw.mode == .soft, let p = draw.layer, p < layers.count { encoder.setFragmentTexture(layers[p], index: 3) }
             encoder.setFragmentTexture(read, index: 0)
             encoder.drawPrimitives(type: .triangle, vertexStart: draw.first, vertexCount: draw.count)
             drawn += 1
@@ -1059,10 +1093,14 @@ final class PaintPicture {
 
     /// One surface's draw: its pipeline, its state, its buffers and its row, and art laid on a surface drawn a
     /// sliver nearer than it stands, so the two never round to one depth.
-    func encode(_ surface: MetalPainter.Draw.Surface, mode: MetalPainter.Draw.Mode, stencil: UInt32, in encoder: MTLRenderCommandEncoder, deep: Bool) throws {
+    func encode(_ surface: MetalPainter.Draw.Surface, mode: MetalPainter.Draw.Mode, stencil: UInt32, in encoder: MTLRenderCommandEncoder, deep: Bool, shaded: Bool = false) throws {
         guard let state = painter.stencils[MetalPainter.DepthKey(mode: mode, deep: deep)] else { return }
         let buffers = try surface.mesh.buffers(on: device)
-        encoder.setRenderPipelineState(surface.depthOnly ? painter.surfaceDepth : painter.surfacePaint)
+        if shaded {
+            encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.surfaceDepth : painter.shaded.surfacePaint)
+        } else {
+            encoder.setRenderPipelineState(surface.depthOnly ? painter.surfaceDepth : painter.surfacePaint)
+        }
         encoder.setDepthStencilState(state)
         if mode == .onSurface, surface.row.flags & PaintSurfaceRow.art != 0 {
             encoder.setDepthBias(MetalPainter.depthBias, slopeScale: MetalPainter.depthSlopeBias, clamp: 0)
@@ -1250,19 +1288,36 @@ final class PaintPicture {
         } else {
             pass.colorAttachments[0].storeAction = .store
         }
-        pass.stencilAttachment.texture = targets.depthStencil
+        // A picture blurred about a focus keeps its depth, which the focus reads; any other throws it away.
+        let depthStencil = focusTargets?.depthStencil ?? targets.depthStencil
+        pass.stencilAttachment.texture = depthStencil
         pass.stencilAttachment.loadAction = .clear
         pass.stencilAttachment.clearStencil = 0
         pass.stencilAttachment.storeAction = .dontCare
-        pass.depthAttachment.texture = targets.depthStencil
+        pass.depthAttachment.texture = depthStencil
         pass.depthAttachment.loadAction = .clear
         pass.depthAttachment.clearDepth = 0
-        pass.depthAttachment.storeAction = .dontCare
+        pass.depthAttachment.storeAction = focusTargets == nil ? .dontCare : .store
+        if let shade {
+            // The shadows' amount, cleared to none.
+            pass.colorAttachments[1].texture = shade.color
+            pass.colorAttachments[1].loadAction = .clear
+            pass.colorAttachments[1].clearColor = MTLClearColorMake(0, 0, 0, 0)
+            if painter.samples > 1 {
+                pass.colorAttachments[1].resolveTexture = shade.resolved
+                pass.colorAttachments[1].storeAction = .multisampleResolve
+            } else {
+                pass.colorAttachments[1].storeAction = .store
+            }
+        }
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { throw LivenError("the GPU painter could not start its main pass") }
         if !plan.deep { encoder.setDepthClipMode(.clamp) }
         let kept = try keptBuffers()
-        let drawn = try encode(body.draws, in: encoder, vertices: body.vertices, slots: body.slots, lines: body.lines, kept: kept, w: width, h: height, paint: painter.main, mask: painter.masking,
-                               deep: plan.deep, depthWriting: painter.depthWriting, clips: clipTextures, rest: restPages, layers: layers.layers, blurs: layers.blurs)
+        let shaded = shade != nil
+        let drawn = try encode(body.draws, in: encoder, vertices: body.vertices, slots: body.slots, lines: body.lines, kept: kept, w: width, h: height,
+                               paint: shaded ? painter.shaded.paint : painter.main, mask: shaded ? painter.shaded.masking : painter.masking,
+                               deep: plan.deep, depthWriting: shaded ? painter.shaded.depthWriting : painter.depthWriting, clips: clipTextures, rest: restPages, layers: layers.layers, blurs: layers.blurs,
+                               shaded: shaded)
         encoder.endEncoding()
         return drawn
     }
@@ -1280,21 +1335,69 @@ final class PaintPicture {
             }
             final = on
         }
-        down.colorAttachments[0].texture = final
+        // A picture blurred about a focus is reduced first into a texture the focus reads.
+        down.colorAttachments[0].texture = focusTargets?.reduced ?? final
         down.colorAttachments[0].loadAction = .dontCare
         down.colorAttachments[0].storeAction = .store
         guard let reducer = commands.makeRenderCommandEncoder(descriptor: down) else { throw LivenError("the GPU painter could not start its reducing pass") }
         var factor = UInt32(by)
-        reducer.setRenderPipelineState(surface == nil ? painter.reduce : painter.reduceSurface)
+        let onSurface = surface != nil && focusTargets == nil
+        if let shade {
+            reducer.setRenderPipelineState(onSurface ? painter.shaded.reduceSurface : painter.shaded.reduce)
+            reducer.setFragmentTexture(shade.resolved, index: 1)
+        } else {
+            reducer.setRenderPipelineState(onSurface ? painter.reduceSurface : painter.reduce)
+        }
         reducer.setFragmentTexture(targets.resolved, index: 0)
         reducer.setFragmentBytes(&factor, length: MemoryLayout<UInt32>.stride, index: 0)
         reducer.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         reducer.endEncoding()
+        if let focusTargets, let focus = plan.focus, let camera = plan.camera {
+            try blur(commands, focus, camera: camera, from: focusTargets, onto: final)
+        }
         if final.storageMode == .managed, let blit = commands.makeBlitCommandEncoder() {
             blit.synchronize(resource: final)
             blit.endEncoding()
         }
     }
+
+    /// The picture blurred about the camera's focus by the depth the main pass kept, onto `final`.
+    func blur(_ commands: MTLCommandBuffer, _ focus: FramePlan.Focus, camera: Camera, from kept: MetalPainter.Focusing, onto final: MTLTexture) throws {
+        let k = Double(min(width, height)) / FramePlan.Focus.side
+        var orthographic: UInt32 = 0
+        if case .orthographic = camera.lens { orthographic = 1 }
+        var row = PaintFocus(distance: Float(focus.distance), aperture: Float(focus.aperture * k), most: Float(FramePlan.Focus.most * k),
+                             near: Float(camera.near), far: Float(camera.far), orthographic: orthographic, by: UInt32(by), count: Self.focusSamples)
+        // Each pixel's distance, the nearest its samples hold, read once; then the picture gathered by it.
+        for (target, state, source) in [(kept.distances, painter.focusDistance, kept.depthStencil), (final, surface == nil ? painter.focus : painter.focusSurface, kept.reduced)] {
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = target
+            pass.colorAttachments[0].loadAction = .dontCare
+            pass.colorAttachments[0].storeAction = .store
+            guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { throw LivenError("the GPU painter could not start its focus pass") }
+            encoder.setRenderPipelineState(state)
+            encoder.setFragmentTexture(source, index: 0)
+            if target !== kept.distances { encoder.setFragmentTexture(kept.distances, index: 1) }
+            encoder.setFragmentBytes(&row, length: MemoryLayout<PaintFocus>.stride, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            encoder.endEncoding()
+        }
+    }
+
+    /// The row the focus pass reads, as `Focus` in the shaders.
+    struct PaintFocus {
+        var distance: Float
+        var aperture: Float
+        var most: Float
+        var near: Float
+        var far: Float
+        var orthographic: UInt32
+        var by: UInt32
+        var count: UInt32
+    }
+
+    /// The samples a pixel blurred about a focus gathers.
+    static let focusSamples: UInt32 = 64
 
     // MARK: The whole picture
 
@@ -1303,6 +1406,9 @@ final class PaintPicture {
         try paintItems()
 
         let targets = try painter.targets(width, height, by: by)
+        // A picture that holds a soft shadow keeps its shadows' amount in a target of its own.
+        shade = body.draws.contains(where: { $0.mode == .soft }) ? try painter.shade(of: targets) : nil
+        focusTargets = plan.deep && plan.focus != nil ? try painter.focus(of: targets) : nil
         try makeRamps()
         guard let commands = painter.queue.makeCommandBuffer() else { throw LivenError("the GPU painter could not start a picture") }
         let layers = try paintLayerPages(commands)

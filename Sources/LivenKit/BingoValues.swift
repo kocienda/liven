@@ -596,7 +596,7 @@ enum BingoValues {
         scope.light = env.light
         // The block's `let`s that cannot change are worked out once for the whole movie.
         scope = scope.keepingLets()
-        for key in ["end", "clear", "stills", "poster", "state", "go"] {
+        for key in ["end", "clear", "stills", "poster", "shutter", "samples", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
             values[key] = worked

@@ -53,7 +53,7 @@ struct SetFile {
         if let views = try file.table("view") {
             for name in views.values.keys.sorted() {
                 let v = try views.require(name, try views.table(name))
-                for key in ["move", "frame", "view"] where v.has(key) {
+                for key in ["move", "frame", "view", "aperture", "focus"] where v.has(key) {
                     throw LivenError("\(v.here(key)): a view is where a camera stands and what it sees, so it takes no `\(key)`")
                 }
                 for key in ["at", "look"] where !v.has(key) {

@@ -1,0 +1,30 @@
+# The Lens reel's shutter, After: the ball and the star of `lens-shutter-plain.liven` with `shutter = 0.5`, film's half-open
+# shutter, so each written frame averages eight pictures across half its time. `Scripts/make-reel.sh` draws it at
+# 0.9 s, mid-move, as the still `stills/lens-shutter-open.png`, the right half of the reel's passage.
+
+size = [880, 520]
+fps = 30
+end = 2
+shutter = 0.5
+
+[style]
+name = "neomod"
+
+[[shape]]
+kind = "disc"
+id = "ball"
+color = "orange"
+at = [100, 170]
+size = 90
+move = { at = 0.75, dur = 0.3, to = [780, 170], ease = "linear" }
+
+[[shape]]
+kind = "star"
+id = "star"
+color = "amber"
+points = 5
+inner = 0.45
+radius = 4
+at = [440, 360]
+size = 180
+frame.tilt = "= 900 * t"

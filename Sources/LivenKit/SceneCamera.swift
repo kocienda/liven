@@ -24,6 +24,10 @@ struct SceneCamera: @unchecked Sendable {
     /// Its roll in degrees, counter-clockwise, as written.
     var roll: Double?
     var kind: Kind?
+    /// Its aperture, the blur in px at 1080 of what stands far behind its focus; 0 or nil, everything sharp.
+    var aperture: Double?
+    /// The distance from the camera along its line of sight that stands sharp; nil, the distance to its `look`.
+    var focus: Double?
     /// A set's view it takes its keys from, as written: `<sprite>.<view>`.
     var view: String?
     /// Its moves as written, one table each, in the file's order.
@@ -38,15 +42,15 @@ struct SceneCamera: @unchecked Sendable {
     var listed = false
 
     /// The keys a camera's table takes.
-    static let keys = ["at", "look", "lens", "roll", "kind", "view", "move", "frame"]
+    static let keys = ["at", "look", "lens", "roll", "kind", "view", "aperture", "focus", "move", "frame"]
     /// The keys with one value, each fixed where it is written.
-    static let fixedKeys = ["at", "look", "lens", "roll", "kind", "view"]
+    static let fixedKeys = ["at", "look", "lens", "roll", "kind", "view", "aperture", "focus"]
     /// The keys a camera's move takes: when, how long and by what curve, and where the camera arrives.
-    static let moveKeys = ["at", "dur", "ease", "to", "look", "lens", "roll", "view"]
+    static let moveKeys = ["at", "dur", "ease", "to", "look", "lens", "roll", "view", "aperture", "focus"]
     /// What a move may give: one of these, or it goes nowhere.
-    static let arrivalKeys = ["to", "look", "lens", "roll", "view"]
+    static let arrivalKeys = ["to", "look", "lens", "roll", "view", "aperture", "focus"]
     /// The keys a camera's `frame` formulas set.
-    static let frameKeys = ["at", "look", "lens", "roll"]
+    static let frameKeys = ["at", "look", "lens", "roll", "aperture", "focus"]
 
     static let defaultLens = 50.0
 
@@ -102,7 +106,7 @@ struct SceneCamera: @unchecked Sendable {
                 }
             }
             guard arrivalKeys.contains(where: { m.has($0) }) else {
-                throw LivenError("`\(m.path)` gives none of `to`, `look`, `lens`, `roll` and `view`: a camera's move says where it arrives")
+                throw LivenError("`\(m.path)` gives none of `to`, `look`, `lens`, `roll`, `view`, `aperture` and `focus`: a camera's move says where it arrives")
             }
         }
         if let frame = t.values["frame"] {
@@ -142,6 +146,8 @@ struct SceneCamera: @unchecked Sendable {
             throw LivenError("\(t.here("lens")) is a focal length in millimeters, as on 35 mm film across the frame's longer side, so more than 0")
         }
         camera.roll = try t.number("roll")
+        camera.aperture = try readAperture(try t.number("aperture"), at: t.here("aperture"))
+        camera.focus = try readFocus(try t.number("focus"), at: t.here("focus"))
         if let word = try t.string("kind") {
             guard let kind = Kind(rawValue: word) else {
                 throw LivenError("\(t.here("kind")) is \"\(word)\": a camera's kind is \"perspective\" or \"orthographic\"")
@@ -160,6 +166,24 @@ struct SceneCamera: @unchecked Sendable {
             }
         }
         return camera
+    }
+
+    /// An aperture as written: 0 or more, the blur in px at 1080 of what stands far behind the focus.
+    static func readAperture(_ value: Double?, at here: String) throws -> Double? {
+        guard let value else { return nil }
+        guard value >= 0, value.isFinite else {
+            throw LivenError("\(here) is \(value): an aperture is 0 or more, the blur in px at 1080 of what stands far behind the focus, 0 keeping everything sharp")
+        }
+        return value
+    }
+
+    /// A focus as written: a distance from the camera along its line of sight, more than 0.
+    static func readFocus(_ value: Double?, at here: String) throws -> Double? {
+        guard let value else { return nil }
+        guard value > 0, value.isFinite else {
+            throw LivenError("\(here) is \(value): a focus is a distance from the camera along its line of sight, in px of the world, so more than 0")
+        }
+        return value
     }
 
     /// The camera at rest, before any move: each key as written or at its default. It looks at the frame's middle
@@ -217,10 +241,18 @@ struct SceneCamera: @unchecked Sendable {
         } else {
             line = "camera: \((shown.kind ?? .perspective).rawValue), \(mm) mm"
         }
+        if let aperture = shown.aperture, aperture > 0 {
+            line += ", aperture \(Self.shown(aperture)), focus " + (shown.focus.map { "at \(Self.shown($0)) px" } ?? "at its look")
+        }
         if movie == nil { line += ", in shots alone" }
         if own > 0 { line += own == 1 ? ", 1 shot has its own" : ", \(own) shots have their own" }
         return line
     }
+}
+
+extension SceneCamera {
+    /// A number as `liven check` says it: whole where it is whole.
+    static func shown(_ d: Double) -> String { d == d.rounded() && abs(d) < 1e15 ? String(Int(d)) : String(d) }
 }
 
 /// One move of a camera, its time read: when it starts in the camera's own time, how long it runs, its curve and
@@ -233,6 +265,8 @@ struct CameraMove {
     var look: SIMD3<Double>?
     var lens: Double?
     var roll: Double?
+    var aperture: Double?
+    var focus: Double?
     /// A set's view it goes to, as written.
     var view: String?
 }
@@ -254,6 +288,17 @@ struct CameraTrack: @unchecked Sendable {
         var lens: Double
         var roll: Double
         var kind: SceneCamera.Kind
+        /// The blur in px at 1080 of what stands far behind the focus; 0, everything sharp.
+        var aperture: Double = 0
+        /// The distance that stands sharp; nil while it follows the distance to `look`.
+        var focus: Double?
+
+        /// The distance that stands sharp: the one given, or the distance from the camera to what it looks at.
+        var focusDistance: Double {
+            if let focus { return focus }
+            let d = look - at
+            return (d.x * d.x + d.y * d.y + d.z * d.z).squareRoot()
+        }
     }
 
     /// Why a camera's formula may not read a thing.
@@ -293,6 +338,8 @@ struct CameraTrack: @unchecked Sendable {
                 throw LivenError("\(m.here("lens")) is a focal length in millimeters, so more than 0")
             }
             move.roll = try m.number("roll")
+            move.aperture = try SceneCamera.readAperture(try m.number("aperture"), at: m.here("aperture"))
+            move.focus = try SceneCamera.readFocus(try m.number("focus"), at: m.here("focus"))
             move.view = try m.string("view")
             track.moves.append(move)
         }
@@ -329,7 +376,7 @@ struct CameraTrack: @unchecked Sendable {
     /// camera, is refused; in a draw such a formula's key keeps what the moves gave.
     func values(at local: Double, width: Double, height: Double, strict: Bool) throws -> Values {
         let rest = written.rest(width: width, height: height)
-        var v = Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind)
+        var v = Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind, aperture: written.aperture ?? 0, focus: written.focus)
         for m in moves where local > m.at || (m.dur == 0 && local >= m.at) {
             let raw = m.dur > 0 ? min(1, (local - m.at) / m.dur) : 1
             let u = m.ease?.value(raw) ?? inOutCubic(raw)
@@ -337,6 +384,9 @@ struct CameraTrack: @unchecked Sendable {
             if let look = m.look { v.look += (look - v.look) * u }
             if let lens = m.lens { v.lens += (lens - v.lens) * u }
             if let roll = m.roll { v.roll += (roll - v.roll) * u }
+            if let aperture = m.aperture { v.aperture += (aperture - v.aperture) * u }
+            // A focus eased from where it stood, which follows the camera's look until a focus is given.
+            if let focus = m.focus { v.focus = v.focusDistance + (focus - v.focusDistance) * u }
         }
         // A move that brings the camera to where it looks leaves no line of sight: refused when the movie is read.
         if SceneCamera.sightless(v.at, v.look), strict {
@@ -369,6 +419,20 @@ struct CameraTrack: @unchecked Sendable {
         v.look = try point("look", v.look)
         v.lens = try number("lens", v.lens)
         v.roll = try number("roll", v.roll)
+        let aperture = try number("aperture", v.aperture)
+        if aperture >= 0 {
+            v.aperture = aperture
+        } else if strict {
+            throw LivenError("`\(written.path).frame.aperture` gives \(aperture) at \(local) s: an aperture is 0 or more")
+        }
+        if frame["focus"] != nil {
+            let focus = try number("focus", v.focusDistance)
+            if focus > 0 {
+                v.focus = focus
+            } else if strict {
+                throw LivenError("`\(written.path).frame.focus` gives \(focus) at \(local) s: a focus is a distance from the camera, so more than 0")
+            }
+        }
         if !(v.lens > 0) {
             if strict { throw LivenError("`\(written.path).frame.lens` gives \(v.lens) at \(local) s: a focal length is more than 0") }
             v.lens = moved.lens
@@ -389,6 +453,18 @@ extension Scene {
     /// The camera the frame at `t` is seen by: the movie's, or in a movie with shots the one of the shot `t` is in,
     /// its keys over the movie's. Nil where none is stated, and for a shot a real camera films: the picture is flat.
     func camera(at t: Double) -> Camera? {
+        guard let v = cameraValues(at: t) else { return nil }
+        return SceneCamera.camera(at: v.at, look: v.look, lens: v.lens, roll: v.roll, kind: v.kind, width: env.width, height: env.height, world: worldBox)
+    }
+
+    /// The focus the frame at `t` is painted with: nil where no camera sees it or its aperture is 0.
+    func focus(at t: Double) -> FramePlan.Focus? {
+        guard let v = cameraValues(at: t), v.aperture > 0 else { return nil }
+        return FramePlan.Focus(distance: v.focusDistance, aperture: v.aperture)
+    }
+
+    /// The values of the camera the frame at `t` is seen by, as `camera(at:)` says which.
+    func cameraValues(at t: Double) -> CameraTrack.Values? {
         var written: SceneCamera?
         if let shots = env.shots {
             let k = shots.shot(at: t)
@@ -400,9 +476,8 @@ extension Scene {
         guard let written else { return nil }
         let track = (env.shots != nil ? shotCameraTracks[env.shots!.shot(at: t)] : cameraTrack) ?? CameraTrack(written: written, start: 0)
         let rest = track.written.rest(width: env.width, height: env.height)
-        let v = (try? track.values(at: t - track.start, width: env.width, height: env.height, strict: false))
-            ?? CameraTrack.Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind)
-        return SceneCamera.camera(at: v.at, look: v.look, lens: v.lens, roll: v.roll, kind: v.kind, width: env.width, height: env.height, world: worldBox)
+        return (try? track.values(at: t - track.start, width: env.width, height: env.height, strict: false))
+            ?? CameraTrack.Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind, aperture: track.written.aperture ?? 0, focus: track.written.focus)
     }
 
     /// The cameras' stirs in the movie's time: each move's stretch, and for a camera with a formula that is not

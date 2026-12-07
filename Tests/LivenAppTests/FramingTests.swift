@@ -18,12 +18,12 @@ final class FramingTests: XCTestCase {
     }
 
     func testTheKeysAndTheirWords() {
-        // `z` was appended to the keys after these lists were written, so it ends each one; a line's ends after it.
+        // `z` was appended to the keys after these lists were written, and `glow` after it, so they end each one; a line's ends after it.
         XCTAssertEqual(Framing.keys(group: true), ["at", "tilt", "opacity", "scale", "skew", "z", "depth"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z", "depth"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "text").map(Framing.label), ["Position", "Size", "Angle", "Opacity", "Scale", "Skew", "Color", "Stroke", "Stroke Width", "Drawn", "Text", "Depth", "Depth in World"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z", "from", "to", "depth"])
-        XCTAssertEqual(Framing.keys(group: false, kind: "limb").suffix(5).map(Framing.label), ["From", "To", "Width", "Swell", "Depth in World"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "z", "depth", "glow"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "text").map(Framing.label), ["Position", "Size", "Angle", "Opacity", "Scale", "Skew", "Color", "Stroke", "Stroke Width", "Drawn", "Text", "Depth", "Depth in World", "Glow"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw", "z", "from", "to", "depth", "glow"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "limb").suffix(6).map(Framing.label), ["From", "To", "Width", "Swell", "Depth in World", "Glow"])
     }
 
     func testTheFormulasAreListedInOrderAndFromATemplate() throws {

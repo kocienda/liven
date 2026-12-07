@@ -212,6 +212,20 @@ public enum ShapeFields {
 
     /// The fields of a kind; none for a kind the table does not know.
     public static func of(_ kind: String) -> [ShapeField] { table[kind] ?? [] }
+
+    /// A shape's glow, which every kind takes but those Insert places none of, the forms of a member in depth and a
+    /// route: its color, a role or hex, its blur in px and its amount, written as the keys of its `glow` table
+    /// (`Scene.readGlow`). The color says there is a glow, so taking it away takes the whole glow away.
+    public static let glow: [ShapeField] = [
+        ShapeField("glow.color", "Glow", .color),
+        ShapeField("glow.blur", "Glow Blur", .number(0.5...400, step: 1, places: 1), fallback: "16"),
+        ShapeField("glow.amount", "Glow Amount", .slider(0...1, step: 0.01, places: 2), fallback: "1"),
+    ]
+
+    /// Whether a shape of `kind` takes a glow: a kind the engine knows, and not one Insert places none of.
+    public static func glows(_ kind: String) -> Bool {
+        ShapeKinds.all.contains { $0.name == kind } && !ShapeKinds.uninserted.contains(kind)
+    }
 }
 
 /// What a field reads and writes for the thing at an address.
@@ -219,7 +233,12 @@ public enum FieldValue {
     /// The value a key has for the thing: the file's, or for a shape that is `like` a template and does not say it,
     /// the template's. Nil where neither says it, and the engine's default holds.
     public static func written(_ key: String, of thing: SceneFile.Address, in file: SceneFile) -> Any? {
-        Placing.current(thing + key, file)
+        Placing.current(address(key, of: thing), file)
+    }
+
+    /// Where a field's key is in the thing: a key, or a dotted key's tables down to it, as `glow.color` is.
+    public static func address(_ key: String, of thing: SceneFile.Address) -> SceneFile.Address {
+        SceneFile.Address(thing.steps + key.split(separator: ".").map { .key(String($0)) })
     }
 
     /// The kind of the shape at an address, its own or its template's.
@@ -236,7 +255,22 @@ public enum FieldValue {
     /// its template says the key; nil removes the key the thing has, and changes nothing where it has none.
     public static func set(_ key: String, named label: String, to value: Any?, of thing: SceneFile.Address) -> Edit {
         Edit(label, needs: [thing]) { file in
-            let at = thing + key
+            let at = address(key, of: thing)
+            // A key of a table the thing has none of starts the table with it, as `glow = { color = "amber" }`; and
+            // the glow's color taken away takes the glow, which is nothing without it. So a glow's blur or amount on
+            // a shape with no glow writes nothing: a glow table with no color is one the engine refuses.
+            if at.steps.count > thing.steps.count + 1 {
+                let table = SceneFile.Address(Array(at.steps.dropLast()))
+                if value == nil, key == "glow.color" {
+                    if file.value(at: table) != nil { try file.remove(at: table) }
+                    return
+                }
+                if key.hasPrefix("glow."), key != "glow.color", file.value(at: table) == nil { return }
+                if let value, file.value(at: table) == nil, case .key(let last)? = at.steps.last {
+                    try file.set([last: value], at: table)
+                    return
+                }
+            }
             if let value {
                 try file.set(value, at: at)
             } else if file.value(at: at) != nil {

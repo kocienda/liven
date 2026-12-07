@@ -1701,7 +1701,7 @@ enum CastMembers {
                     }
                     // A use in a movie's shot reads its markers in the shot's own time; a held use reads its holder's.
                     let beats = input.beats ?? env.shots?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
-                    try use.only(useKeys)
+                    try Scene.refuseGroupGlow(use); try use.only(useKeys)
                     let labeled = try use.bool("label")
                     if name.isEmpty || name.contains("/") || name.contains(".") {
                         throw LivenError("\(use.here("cast-member")): a cast member's name is its file's name without `.toml`, with no dot and no slash")
