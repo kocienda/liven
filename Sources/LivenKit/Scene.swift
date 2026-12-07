@@ -1621,6 +1621,12 @@ public final class Scene: Drawing {
             let parent = try group(s)
             let light = env.light(ofShot: shot(under: parent))
             var shadeDepth: Double?
+            // A mesh's tones past its shade, its pattern's tones and its shine, worked out in the style as written
+            // under its light, as its shade is below, before the shade is filled in.
+            if kind.name == "mesh" {
+                let lit = light ?? SceneLight.panel(style: env.style)
+                s = try MeshShape.ramps(s, amount: lit.amount, strength: lit.shine, style: env.style)
+            }
             // A lit limb's shade side is its color's shade at the light's amount where it names none, worked out
             // here because a shape is made from its table alone. A mesh is always lit in two tones.
             if ["limb", "ball", "block"].contains(kind.name) && s.has("lit") || kind.name == "mesh", !s.has("shade"), s.values["fill"] as? Bool != false {
@@ -3001,6 +3007,14 @@ public final class Scene: Drawing {
                     // A lit limb's shade side follows its color where it names none: worked out in the style as
                     // written, then pulled.
                     if let depth = a.shadeDepth { tint.dark = rgb(try Shade.of(word, depth: depth, style: env.style)).pulled(by: a.pull) }
+                    // A mesh's tones past its shade and its shine follow it too, by the rules they were made by.
+                    if let mesh = a.shape as? MeshShape {
+                        let lit = a.light ?? SceneLight.panel(style: env.style)
+                        if let depth = a.shadeDepth, mesh.toneCount > 2 {
+                            tint.deeper = try MeshShape.deeper(word, shade: nil, tones: mesh.toneCount, amount: depth, style: env.style).map { rgb($0).pulled(by: a.pull) }
+                        }
+                        if mesh.shine > 0 { tint.shine = rgb(try MeshShape.shineColor(word, strength: lit.shine, style: env.style)).pulled(by: a.pull) }
+                    }
                 } else {
                     tint.stroke = .color(c)
                 }

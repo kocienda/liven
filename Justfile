@@ -150,6 +150,11 @@ _check-tests RECIPE *ARGS:
 looks *ARGS:
     ./check-looks {{ARGS}}
 
+# An arc's reel: draw its small movies' stills, render `reels/<arc>.liven` to `reels/out/<arc>.mp4` and write its sheet.
+[group('build')]
+reel ARC:
+    Scripts/make-reel.sh {{ARC}}
+
 # Every lane runs even after one goes red, and the reds are named together at the end, so one red lane never hides
 # the verdict of the next. Each lane is a unit on the call's block (declared in .tugtool/config.toml).
 # The tests, then the looks.

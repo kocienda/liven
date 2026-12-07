@@ -242,7 +242,7 @@ extension Scene {
         var side: Direction3? = nil
         /// For a mark over a mesh, the address on the mesh its art is laid about.
         var address: SurfaceAddress? = nil
-        /// For a mark over a mesh, whether its art is painted in its mesh's two tones.
+        /// For a mark over a mesh, whether its art is painted in its mesh's tones.
         var toned = false
     }
 
@@ -268,6 +268,9 @@ extension Scene {
         /// The paint of what the light does not fall on, and where its color falls: a ball's lit side, past the line
         /// square to the light's way; a block's faces turned to the light. Nil draws it in its color alone.
         var shade: Fill? = nil
+        /// A mesh's tones past its shade and its shine's color, which a `frame.color` replaces as it does the shade.
+        var deeper: [Fill] = []
+        var shineFill: Fill? = nil
         var lit: Lit? = nil
         /// For a mesh: the transform from its own space into the world, which places its item, and its surface.
         var solid: Transform3? = nil
@@ -296,6 +299,10 @@ extension Scene {
             var filled = true
             /// Art's stroke beside its fill, cut flat and lifted as the fill is.
             var stroke: SurfaceMesh? = nil
+            /// Its tones blended rather than stepped, its cap of shine's width, 0 for none, and its pattern.
+            var smooth = false
+            var shine = 0.0
+            var pattern: SurfacePaint.Pattern? = nil
         }
     }
 
@@ -411,7 +418,7 @@ extension Scene {
                     throw LivenError("\(t.here("stroke")): a mark over a mesh is flat art in one color, and takes no gradient")
                 }
                 if let v = t.values["toned"] {
-                    guard let toned = v as? Bool else { throw LivenError("\(t.here("toned")) is true or false: whether the art is painted in its mesh's two tones") }
+                    guard let toned = v as? Bool else { throw LivenError("\(t.here("toned")) is true or false: whether the art is painted in its mesh's tones") }
                     out[n]?.toned = toned
                 }
                 guard let a = try? t.numbers("address", count: [2]), a.allSatisfy(\.isFinite), (0...1).contains(a[0]) else {
@@ -423,7 +430,7 @@ extension Scene {
             } else if t.has("address") {
                 throw LivenError("\(t.here("address")): a mark lies on a \(actors[form].kind) by its `side`; an `address` places art on a mesh")
             } else if t.has("toned") {
-                throw LivenError("\(t.here("toned")): a mark lies on a \(actors[form].kind) in its own color; `toned` paints art over a mesh in the mesh's two tones")
+                throw LivenError("\(t.here("toned")): a mark lies on a \(actors[form].kind) in its own color; `toned` paints art over a mesh in the mesh's tones")
             } else {
                 for key in markCombined where t.has(key) {
                     throw LivenError("\(t.here(key)): a mark lies on its form as the camera sees it, and takes no `\(key)`; art over a mesh takes one")

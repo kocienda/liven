@@ -1,0 +1,139 @@
+about = "an egg in depth: a surface lofted from rings, with two eyes and a mouth laid on it and three locks grown from its crown"
+category = "things"
+height = 240
+
+# THE EGG IN DEPTH, as the reels draw it: a copy of the mesh fixture's egg, one surface lofted from rings along an
+# axis, the flat art that lies on it by its address, and the locks rooted on it. No test reads this copy; the reels'
+# passages set its light keys through the params below, each left at what draws the egg as the fixture does.
+#
+# SPACE. The member's own: x to the egg's left (the picture's right while it faces the viewer), y up, z out of its
+# front, px at 240 tall. The one part, `head`, stands at the origin, the egg's middle; a use's `turn` turns it.
+#
+# ADDRESSES. A place on the egg is `[along, around]`: along from 0 at the axis's first point (its foot) to 1 at its
+# last (its crown), around in degrees from 0 at its front (+z) toward 90 at its left (+x). Flat art laid at an address
+# has its own x along `around` and its own y down `along`.
+#
+# LOCKS. Each lock's axis is written in its root's frame at its address: x around, y along toward the crown, z out
+# along the egg's normal, starting at [0, 0, 0]. A lock that leaves along z and then falls toward -y curls forward.
+
+[params]
+tones = 2         # how many tones the egg's surface steps through, 2 to 5
+smooth = false    # whether the tones blend into one another
+shine = 0         # the shine cap's width, 0 for none
+bands = 0         # 1 lays the manner's pair of shine bands on the egg by hand, as flat art
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+tones = "$tones"
+smooth = "$smooth"
+shine = "$shine"
+
+# ---- the face: flat art on the egg
+[[shape]]
+in = "head"
+id = "eye-right"
+kind = "disc"
+over = "egg"
+address = [0.62, -22]
+at = [0, 0]
+size = [20, 20]
+color = "black"
+
+[[shape]]
+in = "head"
+id = "eye-left"
+kind = "disc"
+over = "egg"
+address = [0.62, 22]
+at = [0, 0]
+size = [20, 20]
+color = "black"
+
+[[shape]]
+in = "head"
+id = "mouth"
+kind = "path"
+over = "egg"
+address = [0.4, 0]
+box = [44, 16]
+at = [0, 0]
+size = [44, 16]
+d = "M 0 2 Q 22 20 44 2 Q 22 10 0 2 Z"
+color = "ink"
+
+# ---- the manner's shine laid by hand: a long band and a short one at the upper left, in the cream's own shine, left
+# out unless a use asks for them with `bands`
+[[shape]]
+in = "head"
+id = "band-long"
+kind = "rect"
+over = "egg"
+address = [0.8, -48]
+at = [0, 0]
+size = [12, 48]
+radius = 6
+tilt = 35
+color = "cream-shine"
+hide = "= 1 - $bands"
+
+[[shape]]
+in = "head"
+id = "band-short"
+kind = "rect"
+over = "egg"
+address = [0.76, -32]
+at = [0, 0]
+size = [12, 24]
+radius = 6
+tilt = 35
+color = "cream-shine"
+hide = "= 1 - $bands"
+
+# ---- the locks: meshes grown from the crown, curling forward
+[[shape]]
+in = "head"
+id = "lock-right"
+kind = "mesh"
+over = "egg"
+address = [0.95, -30]
+axis = [[0, 0, 0], [0, 4, 14], [0, -6, 26], [0, -20, 28]]
+rings = [{ at = 0, size = [14, 14] }, { at = 0.5, size = [10, 10] }, { at = 1, size = [0, 0] }]
+color = "bakelite"
+
+[[shape]]
+in = "head"
+id = "lock-middle"
+kind = "mesh"
+over = "egg"
+address = [0.97, 0]
+axis = [[0, 0, 0], [0, 4, 16], [0, -6, 30], [0, -22, 32]]
+rings = [{ at = 0, size = [14, 14] }, { at = 0.5, size = [10, 10] }, { at = 1, size = [0, 0] }]
+color = "bakelite"
+
+[[shape]]
+in = "head"
+id = "lock-left"
+kind = "mesh"
+over = "egg"
+address = [0.95, 30]
+axis = [[0, 0, 0], [0, 4, 14], [0, -6, 26], [0, -20, 28]]
+rings = [{ at = 0, size = [14, 14] }, { at = 0.5, size = [10, 10] }, { at = 1, size = [0, 0] }]
+color = "bakelite"

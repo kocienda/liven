@@ -40,6 +40,7 @@ final class StyleTextTests: XCTestCase {
             XCTAssertEqual(back.ground.pitch, style.ground.pitch)
             XCTAssertEqual(back.ground.lineAlpha, style.ground.lineAlpha)
             XCTAssertEqual(back.shadow.blur, style.shadow.blur)
+            XCTAssertEqual(back.shadow.dx, style.shadow.dx)
             XCTAssertEqual(back.motion.spin, style.motion.spin)
             XCTAssertEqual(back.font, style.font)
             XCTAssertEqual(back.drawing, style.drawing, name)
@@ -50,7 +51,7 @@ final class StyleTextTests: XCTestCase {
         let tug = try Style.load(name: "tug", dir: nil, overrides: [:]).toml
         XCTAssertTrue(tug.hasPrefix("name = \"tug\"\n\n[ground]\ncolor = \"#16181c\"\n"))
         XCTAssertTrue(tug.contains("\nblue = \"#3b82f6\"\nblue-dark = \"#1d4fb8\"\n"))
-        XCTAssertTrue(tug.contains("\n[shadow]\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
+        XCTAssertTrue(tug.contains("\n[shadow]\ndx = 0.0\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
         XCTAssertTrue(tug.contains("\n[type]\nfont = \"IBMPlexSans-Bold\"\n\n[drawing]\nheight = 240.0\nline = 6.0\ndetail = 4.0\nfine = 3.0\nedge = 4.0\nedge_offset = [3.0, 3.5]\nedge_tone = 1.0\n"))
         XCTAssertTrue(tug.contains("\n[[drawing.size]]\nheight = 24.0\nline = 1.0\nedge = 0.75\nedge_offset = [0.5, 0.75]\nedge_tone = 0.6\n\n[label]\n"))
         // The label's table follows the drawing's rows, every key written, and the pen's follows it, every key written
@@ -85,10 +86,14 @@ final class StyleTextTests: XCTestCase {
         XCTAssertEqual(file.file?.lastPathComponent, "paper.toml")
 
         // A scene is the style it is drawn in, under its own overrides; `--style` draws it in another.
-        let scene = try write("size = [100, 100]\n[style]\nname = \"paper\"\nshadow.blur = 7\n", "scene.liven")
+        let scene = try write("size = [100, 100]\n[style]\nname = \"paper\"\nshadow.blur = 7\nshadow.dx = 12\n", "scene.liven")
         let drawn = try Style.resolve(scene.path, styles: styles)
         XCTAssertEqual(drawn.name, "paper")
         XCTAssertEqual(drawn.shadow.blur, 7)
+        // The shadow stands to the right by the `dx` the movie writes, and straight down where none is written.
+        XCTAssertEqual(drawn.shadow.dx, 12)
+        XCTAssertEqual(drawn.toml.components(separatedBy: "\n[shadow]\n")[1].hasPrefix("dx = 12.0\n"), true)
+        XCTAssertEqual(file.shadow.dx, 0)
         XCTAssertEqual(drawn.ground.color, "#f4efe6")
         XCTAssertEqual(try Style.resolve(scene.path, style: "liven", styles: styles).ground.pattern, "dots")
         XCTAssertTrue(message { _ = try Style.resolve("paper", style: "liven", styles: styles) }.contains("--style is for a movie"))

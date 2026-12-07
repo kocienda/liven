@@ -25,6 +25,8 @@ public struct Style {
         public var use = "first"
     }
     public struct Shadow {
+        /// How far the shadow stands to the right, in px; 0, straight down, by default.
+        public var dx = 0.0
         public var dy = -10.0
         public var blur = 30.0
         public var alpha = 0.55
@@ -526,7 +528,8 @@ public struct Style {
             for k in p.values.keys { palette[k] = try p.require(k, try p.string(k)) }
         }
         if let s = try t.table("shadow") {
-            try s.only(["dy", "blur", "alpha"])
+            try s.only(["dx", "dy", "blur", "alpha"])
+            shadow.dx = try s.number("dx", or: shadow.dx)
             shadow.dy = try s.number("dy", or: shadow.dy)
             shadow.blur = try s.number("blur", or: shadow.blur)
             shadow.alpha = try s.number("alpha", or: shadow.alpha)

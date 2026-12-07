@@ -197,6 +197,30 @@ final class GPUPainterTests: XCTestCase {
         }
     }
 
+    /// A style's shadow with a positive `dx` stands to the right of what casts it, hard and blurred alike, and with
+    /// none it falls straight down, as dark on the left as on the right.
+    func testAStylesShadowStandsToTheRightByItsDx() throws {
+        func picture(dx: Double, blur: Double) throws -> (right: Int, left: Int) {
+            let text = "size = [200, 200]\n[style]\nname = \"tug\"\n[style.ground]\ncolor = \"#808080\"\npattern = \"plain\"\n"
+                + "[style.shadow]\ndx = \(dx)\ndy = 0\nblur = \(blur)\nalpha = 1\n"
+                + "[[shape]]\nkind = \"disc\"\ncolor = \"#ffffff\"\nat = [100, 100]\nsize = [60, 60]\n"
+            let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
+            let bitmap = try LookBitmap(try drawing.image(at: 0, scale: 1, ground: true))
+            func red(_ x: Int, _ y: Int) -> Int { Int(bitmap.bytes[(y * bitmap.width + x) * 4]) }
+            // Just past the disc's edge on either side, on its middle line.
+            return (red(140, 100), red(60, 100))
+        }
+        let hard = try picture(dx: 20, blur: 0)
+        XCTAssertLessThan(hard.right, 0x40, "the hard shadow stands to the right")
+        XCTAssertEqual(hard.left, 0x80, accuracy: 2, "nothing falls to the left")
+        let soft = try picture(dx: 20, blur: 8)
+        XCTAssertLessThan(soft.right, 0x70, "the blurred shadow stands to the right")
+        XCTAssertGreaterThan(soft.left, soft.right + 0x20, "and far less of it to the left")
+        let straight = try picture(dx: 0, blur: 0)
+        XCTAssertEqual(straight.right, 0x80, accuracy: 2, "with no dx and no dy the shadow hides under its disc")
+        XCTAssertEqual(straight.left, 0x80, accuracy: 2)
+    }
+
     // MARK: Native marks
 
     /// A plan of marks alone on a `side` by `side` picture.

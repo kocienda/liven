@@ -3,13 +3,24 @@ import CoreGraphics
 import LivenEngine
 
 /// A mesh: a surface lofted from rings along an axis in a part of a member in depth (`Loft`), drawn at its true
-/// place in the world with its depth written as it paints, in two tones stepped by the light. It is lofted once
-/// when the movie is read, and every use whose rings give the same numbers shares the one surface.
+/// place in the world with its depth written as it paints, in tones stepped by the light: two by default, up to five
+/// with `tones`, blended with `smooth`, with a cap of `shine` where it most faces the light and a `[pattern]` laid
+/// by its address in its own tones. It is lofted once when the movie is read, and every use whose rings give the
+/// same numbers shares the one surface.
 struct MeshShape: Form {
     let paint: Paint
     let tones: FormTones
     /// The share of a sphere's width the light falls on: the facing past which a fragment is in color.
     let lit: Double
+    /// How many tones the light steps it in, 2 to 5, and whether they blend into one another.
+    let toneCount: Int
+    let smooth: Bool
+    /// The width of its cap of shine, 0 for none to 1 for the whole side facing the light.
+    let shine: Double
+    /// Its tones past its shade, near and far; its shine's color, near and far; and its pattern, near and far.
+    let deeper: [Fill], farDeeper: [Fill]?
+    let shineFill: Fill?, farShineFill: Fill?
+    let pattern: Pattern?, farPattern: Pattern?
     /// The surface as its rings and axis are written: in its part's space, or for a lock in its root's frame, where
     /// the scene lofts it again once its host is lofted (`Scene.rootedMeshes`).
     let loft: Loft
@@ -91,6 +102,39 @@ struct MeshShape: Form {
         case nil: throw LivenError("\(t.here("fill")): a `mesh` is drawn by its surface, which is always filled")
         }
         tones = try FormTones(toned, env, paint: paint, kind: "mesh")
+        toneCount = try whole("tones", 2)
+        guard (2 ... SurfacePaint.mostTones).contains(toneCount) else {
+            throw LivenError("\(t.here("tones")) is how many tones the light steps a mesh in, a whole number from 2 to \(SurfacePaint.mostTones)")
+        }
+        smooth = try t.bool("smooth")
+        shine = try t.number("shine") ?? 0
+        guard (0...1).contains(shine) else {
+            throw LivenError("\(t.here("shine")) is the width of a mesh's cap of shine, from 0 for none to 1 for the whole side facing the light")
+        }
+        let written = try Pattern.Written(t)
+        if let written {
+            guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {
+                throw LivenError("`\(t.path).pattern.color` is a color, a role or hex: a pattern is laid in flat tones of one color, and takes no gradient")
+            }
+        }
+        // Its ramps as the build worked them out in the style as written (`MeshShape.ramps`), read here in the
+        // style it is made in, so a pulled mesh's tones are pulled; and each a step deeper for its far tone.
+        let style = env.style, hasFar = tones.far != nil
+        func fills(_ key: String) throws -> [Fill] {
+            try ((t.values[key] as? [String]) ?? []).map { try Fill.named($0, style, at: t.here(key)) }
+        }
+        func farFills(_ key: String) throws -> [Fill]? {
+            guard hasFar else { return nil }
+            return try ((t.values[key] as? [String]) ?? []).map {
+                try Fill.named(try Shade.of($0, depth: FormTones.farDepth, style: style), style, at: t.here(key))
+            }
+        }
+        deeper = try fills(Self.rampKey)
+        farDeeper = try farFills(Self.rampKey)
+        shineFill = try fills(Self.shineKey).first
+        farShineFill = try farFills(Self.shineKey)?.first
+        pattern = try written.map { Pattern(written: $0, ramp: try fills(Self.patternRampKey)) }
+        farPattern = try written.flatMap { w in try farFills(Self.patternRampKey).map { Pattern(written: w, ramp: $0) } }
         let spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: .near)
         do {
             (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
@@ -99,6 +143,90 @@ struct MeshShape: Form {
             let key = words.contains("axis") ? "axis" : words.contains("around") ? "around" : words.contains("steps") ? "steps" : "rings"
             throw LivenError("\(t.here(key)): \(words)")
         }
+    }
+}
+
+extension MeshShape {
+    /// A mesh's pattern: a second color laid by its address, `count` stripes along its axis, bands round it or
+    /// checks of both, slid round by `turn` degrees, in its color's tones.
+    struct Pattern {
+        /// The pattern as its table writes it.
+        struct Written {
+            static let kinds: [String: SurfacePaint.Pattern.Kind] = ["stripes": .stripes, "bands": .bands, "checks": .checks]
+            var kind: SurfacePaint.Pattern.Kind
+            var count: Int
+            var color: String
+            var turn: Double
+
+            /// The mesh's `[pattern]`, read with its refusals; nil where it writes none.
+            init?(_ t: Table) throws {
+                guard t.has("pattern") else { return nil }
+                guard let p = try? t.table("pattern") else {
+                    throw LivenError("\(t.here("pattern")) is a table, `{ kind, count, color, turn }`")
+                }
+                try p.only(["kind", "count", "color", "turn"])
+                let name = try p.require("kind", try p.string("kind"))
+                guard let kind = Self.kinds[name] else {
+                    throw LivenError("\(p.here("kind")) is `stripes` along the axis, `bands` round it or `checks`, and `\(name)` is none of them")
+                }
+                let count = try p.require("count", try p.number("count"))
+                guard count == count.rounded(), (1...64).contains(count) else {
+                    throw LivenError("\(p.here("count")) is how many stripes, bands or checks of the pattern's color, a whole number from 1 to 64")
+                }
+                let color = try p.require("color", try p.string("color"))
+                let turn = try p.number("turn") ?? 0
+                guard turn.isFinite else { throw LivenError("\(p.here("turn")) is the degrees the pattern slides round") }
+                self.kind = kind
+                self.count = Int(count)
+                self.color = color
+                self.turn = turn
+            }
+        }
+
+        var written: Written
+        /// Its color and its deeper tones, as many as the mesh's.
+        var ramp: [Fill]
+    }
+
+    /// The keys the build writes onto a mesh's table, which no file writes: its tones past its shade, its pattern's
+    /// tones and its shine's color, each as hex in the style as written.
+    static let rampKey = "tone-ramp", patternRampKey = "pattern-ramp", shineKey = "shine-color"
+
+    /// A mesh's table with its ramps worked out (`rampKey`, `patternRampKey`, `shineKey`), under a light of
+    /// `amount` and `strength`: tone k of its color k times `amount` deep by `Shade`, as its shade is one time, or
+    /// where it writes a `shade`, that shade k - 1 times `amount` deep; its pattern's color and that color's tones by
+    /// the same rule; and its shine its color tinted toward its `-shine` role, or `cream` where the style names none,
+    /// by the light's strength. A key a mesh writes wrongly is left for the mesh to refuse.
+    static func ramps(_ t: Table, amount: Double, strength: Double, style: Style) throws -> Table {
+        guard t.values["fill"] as? Bool != false, let color = t.values["color"] == nil ? "blue" : t.values["color"] as? String,
+              style.gradients[color] == nil else { return t }
+        let count = (t.values["tones"].flatMap(Table.double)).flatMap { $0 == $0.rounded() && (2...Double(SurfacePaint.mostTones)).contains($0) ? Int($0) : nil } ?? 2
+        var values = t.values
+        values[rampKey] = try deeper(color, shade: t.values["shade"] as? String, tones: count, amount: amount, style: style)
+        if let pattern = try? Pattern.Written(t), style.gradients[pattern.color] == nil, let first = try? style.hex(pattern.color) {
+            values[patternRampKey] = try [first] + (1 ..< count).map { try Shade.of(pattern.color, depth: Double($0) * amount, style: style) }
+        }
+        if let shine = t.values["shine"].flatMap(Table.double), shine > 0 {
+            values[shineKey] = [try shineColor(color, strength: strength, style: style)]
+        }
+        return Table(values, path: t.path, written: t.written)
+    }
+
+    /// `color`'s tones past its shade, as hex, for a mesh of `tones`: from the color, or from a written `shade`.
+    static func deeper(_ color: String, shade: String?, tones: Int, amount: Double, style: Style) throws -> [String] {
+        guard tones > 2 else { return [] }
+        if let shade, style.gradients[shade] == nil {
+            return try (2 ..< tones).map { try Shade.of(shade, depth: Double($0 - 1) * amount, style: style) }
+        }
+        return try (2 ..< tones).map { try Shade.of(color, depth: Double($0) * amount, style: style) }
+    }
+
+    /// `color`'s shine, as hex: tinted toward its `-shine` role where the style names one, or `cream`, by `strength`.
+    static func shineColor(_ color: String, strength: Double, style: Style) throws -> String {
+        let toward = !color.hasPrefix("#") && style.has("\(color)-shine") ? "\(color)-shine" : "cream"
+        let mixed = Ink.mix(rgb(try style.hex(color)), rgb(try style.hex(toward)), min(max(strength, 0), 1))
+        let k = Ink.components(mixed)
+        return Shade.write(SIMD3(k[0], k[1], k[2]), alpha: nil)
     }
 }
 
@@ -228,8 +356,16 @@ extension Scene {
         var drawn = FormDrawn(shape: mesh, w: x1 - x0, h: y1 - y0, transform: CGAffineTransform(translationX: (x0 + x1) / 2, y: (y0 + y1) / 2),
                               path: nil, near: near, sheet: near, away: nil, paint: far ? mesh.tones.farPaint ?? mesh.paint : mesh.paint)
         drawn.shade = far ? mesh.tones.farShade ?? mesh.tones.shade : mesh.tones.shade
+        drawn.deeper = far ? mesh.farDeeper ?? mesh.deeper : mesh.deeper
+        drawn.shineFill = far ? mesh.farShineFill ?? mesh.shineFill : mesh.shineFill
         drawn.solid = part
-        drawn.surface = FormDrawn.Surface(mesh: surface,threshold: 1 - 2 * mesh.lit, toWorld: part, light: light ?? .near, band: outermostUse(use))
+        drawn.surface = FormDrawn.Surface(mesh: surface, threshold: 1 - 2 * mesh.lit, toWorld: part, light: light ?? .near, band: outermostUse(use))
+        drawn.surface?.smooth = mesh.smooth
+        drawn.surface?.shine = mesh.shine
+        if let pattern = far ? mesh.farPattern ?? mesh.pattern : mesh.pattern {
+            let ramp = pattern.ramp.compactMap { fill -> CGColor? in if case .color(let c) = fill { c } else { nil } }
+            drawn.surface?.pattern = SurfacePaint.Pattern(kind: pattern.written.kind, count: pattern.written.count, turn: pattern.written.turn, ramp: ramp)
+        }
         return drawn
     }
 
@@ -261,12 +397,40 @@ extension Scene {
         var drawn = FormDrawn(shape: actors[n].shape!, w: x1 - x0, h: y1 - y0, transform: CGAffineTransform(translationX: (x0 + x1) / 2, y: (y0 + y1) / 2),
                               path: nil, near: form.near - 1e-6, sheet: form.sheet, away: nil, paint: paint)
         drawn.solid = solid
-        // Toned art takes its mesh's step and its shade, so a patch of the mesh's color is its two tones.
+        // Toned art takes its mesh's step, smoothing and shine, in its own color's tones: a patch of the mesh's color
+        // in the mesh's own, so it is the mesh's tones exactly, and any other color in its tones worked out by
+        // `Shade` under its light as a mesh's are.
         let toned = formPlaces[n]?.toned == true
-        if toned { drawn.shade = form.shade }
+        if toned {
+            if case .color(let own)? = paint.fill, case .color(let host)? = form.paint?.fill, Ink.components(own) != Ink.components(host),
+               let tones = try? artTones(own, count: mesh.toneCount, light: actors[n].light) {
+                drawn.shade = .color(tones.shade)
+                drawn.deeper = tones.deeper.map { .color($0) }
+                drawn.shineFill = form.shineFill == nil ? nil : .color(tones.shine)
+            } else {
+                drawn.shade = form.shade
+                drawn.deeper = form.deeper
+                drawn.shineFill = form.shineFill
+            }
+        }
         drawn.surface = FormDrawn.Surface(mesh: art, threshold: toned ? surface.threshold : 0, toWorld: surface.toWorld, light: surface.light, band: surface.band,
                                           art: true, toned: toned, filled: filled != nil, stroke: filled == nil ? nil : stroked)
+        if toned {
+            drawn.surface?.smooth = surface.smooth
+            drawn.surface?.shine = surface.shine
+        }
         return drawn
+    }
+
+    /// Toned art's own tones in `color`, its shade, its tones past it to make `count` and its shine, by `Shade` and
+    /// the shine's rule under `light` (the manner's fixed light where it has none), as a mesh's are worked out.
+    func artTones(_ color: CGColor, count: Int, light: SceneLight?) throws -> (shade: CGColor, deeper: [CGColor], shine: CGColor) {
+        let lit = light ?? SceneLight.panel(style: env.style)
+        let k = Ink.components(color)
+        let hex = Shade.write(SIMD3(k[0], k[1], k[2]), alpha: nil)
+        let shade = rgb(try Shade.of(hex, depth: lit.amount, style: env.style))
+        let deeper = try MeshShape.deeper(hex, shade: nil, tones: count, amount: lit.amount, style: env.style).map { rgb($0) }
+        return (shade, deeper, rgb(try MeshShape.shineColor(hex, strength: lit.shine, style: env.style)))
     }
 
     /// Whether art `n`'s flat outline has stopped by `t`, past the last stir of it and of its operands and its clip
@@ -303,15 +467,20 @@ extension Scene {
         return flat
     }
 
-    /// A drawn mesh's one mark: its surface in its color and shade as the frame `f` paints them; art in its color
-    /// alone, or toned in its color and its mesh's shade, its fill and then its stroke.
+    /// A drawn mesh's one mark: its surface in its color and its tones as the frame `f` paints them, its shine and
+    /// its pattern; art in its color alone, or toned in its color's tones stepped as its mesh is, its fill and then
+    /// its stroke. A `frame.color` on a mesh carries its tones and its shine with it.
     static func meshOps(_ surface: FormDrawn.Surface, _ drawn: FormDrawn, _ f: ShapeFrame) throws -> [PaintOp] {
         guard let own = drawn.paint?.at(f) else { return [] }
         var shade: CGColor?
         if !surface.art, let dark = f.tint?.dark { shade = dark } else if case .color(let c)? = drawn.shade { shade = c }
+        func flat(_ fill: Fill?) -> CGColor? { if case .color(let c)? = fill { c } else { nil } }
+        let deeper = (!surface.art ? f.tint?.deeper : nil) ?? drawn.deeper.compactMap(flat)
+        let shine = ((!surface.art ? f.tint?.shine : nil) ?? flat(drawn.shineFill)).flatMap { surface.shine > 0 ? SurfacePaint.Shine(color: $0, width: surface.shine) : nil }
         func painted(_ mesh: SurfaceMesh, _ color: CGColor) -> PaintOp {
-            .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold, art: surface.art,
-                                        toWorld: surface.toWorld, light: surface.light, band: surface.band))
+            .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold,
+                                        deeper: deeper, smooth: surface.smooth, shine: shine, pattern: surface.art ? nil : surface.pattern,
+                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band))
         }
         var ops: [PaintOp] = []
         if surface.filled, case .color(let color)? = own.fill { ops.append(painted(surface.mesh, color)) }

@@ -329,16 +329,31 @@ public struct Loft: Sendable {
 
     /// The surface as triangles: the grid, a row an along and its samples round, and a flat cap fanned to the
     /// ring's middle at each end that does not close at a point, its vertices its own with the axis's normal.
+    ///
+    /// Each vertex carries its address, which a pattern is laid by. Since an address goes once round, the last
+    /// column of each row closes on a copy of the row's first vertex at 360°, laid after the grid, and each cap's
+    /// ring does the same; each of a cap's triangles has a middle of its own, at the around between its two ring
+    /// vertices, so a stripe meets the cap's middle as a slice. The copies stand where their originals do, so the
+    /// triangles are those of a mesh without them.
     package func mesh() -> SurfaceMesh {
         let around = spec.around
         var positions = grid.map { SIMD3<Float>($0) }
         var normals = gridNormals.map { SIMD3<Float>($0) }
+        var addresses = gridAddresses.map { SIMD2<Float>(Float($0.along), Float($0.around)) }
         var indices: [UInt32] = []
         let rows = alongs.count
+        // Each row's first vertex again, at 360°.
+        let seam = UInt32(positions.count)
+        for r in 0 ..< rows {
+            positions.append(positions[r * around])
+            normals.append(normals[r * around])
+            addresses.append(SIMD2<Float>(Float(alongs[r]), 360))
+        }
         for r in 0 ..< rows - 1 {
             for c in 0 ..< around {
-                let a = UInt32(r * around + c), b = UInt32(r * around + (c + 1) % around)
-                let d = a + UInt32(around), e = b + UInt32(around)
+                let a = UInt32(r * around + c), d = a + UInt32(around)
+                let closes = c + 1 == around
+                let b = closes ? seam + UInt32(r) : a + 1, e = closes ? seam + UInt32(r + 1) : d + 1
                 indices += [a, b, e, a, e, d]
             }
         }
@@ -347,19 +362,26 @@ public struct Loft: Sendable {
             let station = spec.stations[end == 0 ? 0 : spec.stations.count - 1]
             let middle = frame.center + station.shift.x * simd_cross(frame.tangent, frame.front) + station.shift.y * frame.front
             let n = SIMD3<Float>(end == 0 ? -frame.tangent : frame.tangent)
+            let along = Float(alongs[end])
+            // The ring, closed on a copy of its first vertex at 360°, then a middle a triangle.
             let base = UInt32(positions.count)
-            positions.append(SIMD3<Float>(middle))
-            normals.append(n)
-            for c in 0 ..< around {
-                positions.append(SIMD3<Float>(grid[end * around + c]))
+            for c in 0 ... around {
+                positions.append(SIMD3<Float>(grid[end * around + c % around]))
                 normals.append(n)
+                addresses.append(SIMD2<Float>(along, Float(360 * Double(c) / Double(around))))
+            }
+            let middles = UInt32(positions.count)
+            for c in 0 ..< around {
+                positions.append(SIMD3<Float>(middle))
+                normals.append(n)
+                addresses.append(SIMD2<Float>(along, Float(360 * (Double(c) + 0.5) / Double(around))))
             }
             for c in 0 ..< UInt32(around) {
-                let a = base + 1 + c, b = base + 1 + (c + 1) % UInt32(around)
-                indices += end == 0 ? [base, b, a] : [base, a, b]
+                let a = base + c, b = base + c + 1, m = middles + c
+                indices += end == 0 ? [m, b, a] : [m, a, b]
             }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices)
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
     }
 
     // MARK: The smooth functions

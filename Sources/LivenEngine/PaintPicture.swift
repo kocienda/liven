@@ -501,12 +501,31 @@ final class PaintPicture {
         }
         row.color = MetalPainter.flat(paint.color, opacity: opacity)
         if paint.art { row.flags |= PaintSurfaceRow.art }
+        // Every ramp as long as the surface's own, a short one carried on in its last tone.
+        let tones = paint.shade == nil ? 1 : min(2 + paint.deeper.count, SurfacePaint.mostTones)
+        func ramp(_ colors: [CGColor]) -> [SIMD4<Float>] {
+            guard let last = colors.last else { return [] }
+            return (0 ..< tones).map { MetalPainter.flat($0 < colors.count ? colors[$0] : last, opacity: opacity) }
+        }
+        if let pattern = paint.pattern, pattern.count > 0, !pattern.ramp.isEmpty {
+            row.patternKind = pattern.kind.rawValue
+            row.patternCount = Float(pattern.count)
+            row.patternTurn = Float(pattern.turn)
+            row.setPattern(ramp(pattern.ramp))
+        }
         if let shade = paint.shade {
             // Two tones stepped by the light: the mesh's normals carried into the world by the inverse transpose
             // of its turn and stretch, so a stretched mesh keeps its step square to the light.
             row.flags |= PaintSurfaceRow.toned
             row.shade = MetalPainter.flat(shade, opacity: opacity)
             row.threshold = Float(paint.threshold)
+            row.tones = UInt32(tones)
+            row.setDeeper(ramp([paint.color, shade] + paint.deeper).dropFirst(2).map { $0 })
+            if paint.smooth { row.flags |= PaintSurfaceRow.smooth }
+            if let shine = paint.shine, shine.width > 0 {
+                row.shine = MetalPainter.flat(shine.color, opacity: opacity)
+                row.shineEdge = Float(shine.edge)
+            }
             row.normals = Self.normals(of: paint.toWorld)
             let l = paint.light.vector, length = simd_length(l)
             let unit = length > 0 ? l / length : SIMD3(0, 0, 1)

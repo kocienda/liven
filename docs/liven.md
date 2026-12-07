@@ -233,7 +233,7 @@ key and draws nothing by it.
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient), second, second_line, use
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Neomod's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then the roles of Tooled's, retired, that Neomod lacks
-[shadow]   dy, blur, alpha
+[shadow]   dx, dy, blur, alpha (dx moves the shadow across, positive to the right, for a raking light; 0 by default)
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
@@ -1901,6 +1901,22 @@ behind it, itself included. It takes `opacity`, `z`, `hide` and
 key a form is refused. It is lofted once when the movie is read and shared
 by every use with the same measures, so a turning mesh cuts nothing.
 
+Four keys say how the light falls on a mesh, each fixed for the mesh and
+set by a member's params as any value is. `tones` (2 to 5, 2 by default)
+steps it in that many tones from its color, each a step deeper by the same
+rule as its shade ("Light: a scene's own"), or from a `shade` it names, each
+a step deeper than the one before. `smooth = true` blends between the tones
+in place of a hard edge. `shine` (0 to 1, 0 by default) lays a cap of shine
+where the surface faces the light most, its width how much of the lit side
+it covers, in the color's `-shine` role, or `cream` where the style names
+none, tinted toward it by the light's `shine`. `pattern = { kind, count,
+color, turn }` lays a second color by the address: `kind` is `stripes` along
+the axis, `bands` round it or `checks` of both, `count` (1 to 64) how many
+of the color's, `color` a role or hex and never a gradient, and `turn` the
+degrees the pattern slides round, 0 by default. The pattern is stepped in
+the mesh's tones as the mesh is, so a stripe in shade takes its color's
+shade.
+
 A place on a mesh is its *address*, `[along, around]`: along its axis from 0
 to 1, and around it in degrees from 0 at its front (the part's +z) toward 90
 at the part's +x. A mesh with `over = "<mesh id>"` and `address` is grown
@@ -1913,10 +1929,12 @@ painted in its own color, untoned, turns with the surface, narrows toward
 its edge and is hidden where the surface turns it away. Its `stroke` is cut
 flat at the art's own size and lifted as its fill is, so a shut eye's arc or
 a mouth's line narrows and hides with the surface too; a `draw` on such a
-stroke is refused. With `toned = true` it is painted in the mesh's two
-tones, its own color where the mesh is lit and the mesh's shade where it is
-not, stepped where the mesh steps, so a lid or a cheek in the skull's color
-is not seen as a patch; the default is untoned, as an eye or a mouth wants.
+stroke is refused. With `toned = true` it is painted in the mesh's tones,
+stepped, blended and capped with shine where the mesh is: art in the mesh's
+own color takes the mesh's very tones, so a lid or a cheek in the skull's
+color is not seen as a patch, and art in another color takes that color's
+tones, worked out under the light as a mesh's are; the default is untoned,
+as an eye or a mouth wants.
 Over a mesh a mark is refused `side` and a gradient, and `address` over anything
 but a mesh is refused. Art over a mesh takes `clip` and `op` among art over
 the same mesh at the same address: the outlines are combined and cut in

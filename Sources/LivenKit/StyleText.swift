@@ -53,7 +53,7 @@ public extension Style {
         if ground.use != "first" { lines.append("use = \(Self.quoted(ground.use))") }
         lines += ["", "[palette]"]
         for role in palette.keys.sorted() { lines.append("\(Self.key(role)) = \(Self.quoted(palette[role]!))") }
-        lines += ["", "[shadow]", "dy = \(shadow.dy)", "blur = \(shadow.blur)", "alpha = \(shadow.alpha)"]
+        lines += ["", "[shadow]", "dx = \(shadow.dx)", "dy = \(shadow.dy)", "blur = \(shadow.blur)", "alpha = \(shadow.alpha)"]
         lines += ["", "[motion]", "flight = \(motion.flight)", "tuck = \(motion.tuck)", "clear = \(motion.clear)",
                   "move = \(motion.move)", "spin = \(motion.spin)"]
         lines += ["", "[type]", "font = \(Self.quoted(font))"]

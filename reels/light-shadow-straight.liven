@@ -1,0 +1,25 @@
+# The Light reel's raking shadow, Before: a row of the built-in cast on Neomod's panel, each throwing the look's one
+# hard shadow straight down. `Scripts/make-reel.sh` draws it as the still `stills/light-shadow-straight.png`, which
+# the reel places as the left half of its passage; `light-shadow-raking.liven` is the same row with a `dx`.
+
+size = [880, 520]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[[shape]]
+cast-member = "clock"
+at = [170, 250]
+size = 200
+
+[[shape]]
+cast-member = "bell"
+at = [440, 250]
+size = 200
+
+[[shape]]
+cast-member = "robot"
+at = [710, 250]
+size = 200

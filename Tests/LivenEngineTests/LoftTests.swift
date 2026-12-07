@@ -68,22 +68,35 @@ final class LoftTests: XCTestCase {
         assertNear(loft.point(at: SurfaceAddress(0, 30)), Point3(0, 0, 0), 1e-9, "the closed end, a point")
         assertNear(loft.normal(at: SurfaceAddress(0, 30)), Direction3(0, -1, 0), 1e-9, "the normal at the closed end")
         let mesh = loft.mesh()
-        // No cap at the closed end, a cap of its own vertices at the open one.
-        XCTAssertEqual(mesh.positions.count, 3 * 16 + 17)
+        // No cap at the closed end, a cap of its own vertices at the open one: its ring closed on a copy of its
+        // first vertex and a middle a triangle. Each of the grid's three rows closes on a copy of its own.
+        XCTAssertEqual(mesh.positions.count, 3 * 16 + 3 + (17 + 16))
         for k in 0 ..< 16 { XCTAssertEqual(mesh.normals[k], SIMD3(0, -1, 0)) }
     }
 
     func testAFlatCapIsCapped() throws {
         let mesh = try Loft(upright([ring(0, 40, 40), ring(1, 40, 40)], around: 16, steps: 2)).mesh()
-        XCTAssertEqual(mesh.positions.count, 3 * 16 + 2 * 17)
+        XCTAssertEqual(mesh.positions.count, 3 * 16 + 3 + 2 * (17 + 16))
         XCTAssertEqual(mesh.indices.count, 2 * 16 * 6 + 2 * 16 * 3)
         let starts = zip(mesh.positions, mesh.normals).filter { $0.0 == SIMD3(0, 0, 0) }
-        XCTAssertEqual(starts.map(\.1), [SIMD3(0, -1, 0)], "the bottom cap's middle, facing down the axis")
+        XCTAssertEqual(starts.map(\.1), Array(repeating: SIMD3(0, -1, 0), count: 16), "the bottom cap's middles, facing down the axis")
         let ends = zip(mesh.positions, mesh.normals).filter { $0.0 == SIMD3(0, 100, 0) }
-        XCTAssertEqual(ends.map(\.1), [SIMD3(0, 1, 0)], "the top cap's middle, facing up it")
+        XCTAssertEqual(ends.map(\.1), Array(repeating: SIMD3(0, 1, 0), count: 16), "the top cap's middles, facing up it")
         // Each cap's ring is its own, every vertex facing along the axis.
-        XCTAssertEqual(mesh.normals.filter { $0 == SIMD3(0, -1, 0) }.count, 17)
-        XCTAssertEqual(mesh.normals.filter { $0 == SIMD3(0, 1, 0) }.count, 17)
+        XCTAssertEqual(mesh.normals.filter { $0 == SIMD3(0, -1, 0) }.count, 17 + 16)
+        XCTAssertEqual(mesh.normals.filter { $0 == SIMD3(0, 1, 0) }.count, 17 + 16)
+        // Each of a cap's middles at the around between its triangle's two ring vertices, on the cap's along.
+        let middles = zip(mesh.positions, mesh.addresses).filter { $0.0 == SIMD3(0, 0, 0) }.map(\.1)
+        XCTAssertEqual(middles, (0 ..< 16).map { SIMD2<Float>(0, Float(360 * (Double($0) + 0.5) / 16)) })
+    }
+
+    /// A cap's triangles and the grid's are those of a mesh with no copies: each triangle's corners stand where they
+    /// stood, so the picture is the same.
+    func testTheCopiesStandWhereTheirOriginalsDo() throws {
+        let mesh = try Loft(upright([ring(0, 40, 40), ring(1, 40, 40)], around: 16, steps: 2)).mesh()
+        let corners = Set(mesh.indices.map { k -> [Float] in let p = mesh.positions[Int(k)]; return [p.x, p.y, p.z] })
+        let grid = Set((0 ..< 3 * 16).map { k -> [Float] in let p = mesh.positions[k]; return [p.x, p.y, p.z] })
+        XCTAssertEqual(corners, grid.union([[0, 0, 0], [0, 100, 0]]), "every corner a grid vertex or a cap's middle")
     }
 
     func testTheFrameAtAnAddressIsAroundAlongAndOut() throws {
@@ -125,12 +138,21 @@ final class LoftTests: XCTestCase {
         let loft = try Loft(egg)
         let mesh = loft.mesh()
         let addresses = loft.gridAddresses
-        XCTAssertEqual(addresses.count, mesh.positions.count, "a closed loft is its grid")
+        // A closed loft is its grid and a copy of each row's first vertex, at 360°.
+        let rows = addresses.count / 24
+        XCTAssertEqual(addresses.count + rows, mesh.positions.count, "a closed loft is its grid and its seam")
         for (k, address) in addresses.enumerated() {
             let p = loft.point(at: address), v = mesh.positions[k]
             let got = Point3(Double(v.x), Double(v.y), Double(v.z))
             assertNear(got, p, 1e-6 * max(1, simd_length(p.vector)), "vertex \(k)")
             XCTAssertLessThanOrEqual(angle(SIMD3<Double>(mesh.normals[k]), loft.normal(at: address).vector), 1e-3, "the normal of vertex \(k)")
+            XCTAssertEqual(mesh.addresses[k], SIMD2<Float>(Float(address.along), Float(address.around)), "the address of vertex \(k)")
+        }
+        for r in 0 ..< rows {
+            let k = addresses.count + r
+            XCTAssertEqual(mesh.positions[k], mesh.positions[r * 24], "the seam of row \(r) stands on its first vertex")
+            XCTAssertEqual(mesh.normals[k], mesh.normals[r * 24])
+            XCTAssertEqual(mesh.addresses[k], SIMD2<Float>(mesh.addresses[r * 24].x, 360), "the seam of row \(r) is at 360°")
         }
         XCTAssertGreaterThan(loft.finestStep, 0)
     }

@@ -84,6 +84,7 @@ public enum Styling {
         StyleField(section: .ground, key: "line", label: "Line", control: .color),
         StyleField(section: .ground, key: "line_alpha", label: "Line Alpha", control: .number(0...1, step: 0.05, places: 2)),
         StyleField(section: .ground, key: "line_width", label: "Line Width", control: .number(0...40, step: 0.5, places: 1)),
+        StyleField(section: .shadow, key: "dx", label: "Across", control: .number(-400...400, step: 1, places: 0)),
         StyleField(section: .shadow, key: "dy", label: "Offset", control: .number(-400...400, step: 1, places: 0)),
         StyleField(section: .shadow, key: "blur", label: "Blur", control: .number(0...400, step: 1, places: 0)),
         StyleField(section: .shadow, key: "alpha", label: "Alpha", control: .number(0...1, step: 0.05, places: 2)),
@@ -113,6 +114,7 @@ public enum Styling {
         case (.ground, "line"): return style.ground.line
         case (.ground, "line_alpha"): return style.ground.lineAlpha
         case (.ground, "line_width"): return style.ground.lineWidth
+        case (.shadow, "dx"): return style.shadow.dx
         case (.shadow, "dy"): return style.shadow.dy
         case (.shadow, "blur"): return style.shadow.blur
         case (.shadow, "alpha"): return style.shadow.alpha

@@ -2,6 +2,10 @@
 .swiftpm/
 *.mov
 *.png
+# A reel's stills are pictures it places, drawn by Scripts/make-reel.sh and kept beside it; what the script renders
+# from a reel is not.
+!reels/stills/*.png
+reels/out/
 # A spike's reference pictures are other people's work, kept on the user's disk and described in the spike's notes,
 # so the notes stand without them (spikes/README.md).
 spikes/*/reference/

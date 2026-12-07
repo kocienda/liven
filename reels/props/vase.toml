@@ -1,0 +1,29 @@
+about = "a vase in depth: one plain surface lofted from rings, with no art on it"
+category = "things"
+height = 240
+
+# A PLAIN LOFTED BODY, for the reels' patterns passage: the same rings as `vase-patterned.toml`, which writes a
+# pattern on them, so the two stand side by side as the body with and without one.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall. The one part, `body`, stands at
+# the origin, the vase's middle; a use's `turn` turns it.
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "vase"
+kind = "mesh"
+axis = [[0, -120, 0], [0, 120, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.01, size = [110, 110] },
+  { at = 0.25, size = [170, 170] },
+  { at = 0.55, size = [150, 150] },
+  { at = 0.8, size = [80, 80] },
+  { at = 0.95, size = [96, 96] },
+  { at = 1, size = [0, 0] },
+]
+color = "orange"
+lit = 0.55

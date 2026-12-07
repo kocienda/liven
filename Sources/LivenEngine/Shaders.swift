@@ -215,13 +215,14 @@ package enum Shaders {
         return color;
     }
 
-    // A vertex of a surface in depth, in the surface's own space: 24 bytes.
+    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 32 bytes.
     struct SurfaceVertex {
         packed_float3 position;
         packed_float3 normal;
+        packed_float2 address;  // along, a share, and around, in degrees; zeros off a loft
     };
 
-    // How one surface is painted in one picture: 192 bytes.
+    // How one surface is painted in one picture: 368 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -232,12 +233,22 @@ package enum Shaders {
         float threshold;   // the color where the normal's dot with the light is past it, else the shade
         float depthScale;  // flat: depth = depthOffset + depthScale * z, the band of surfaces it settles among
         float depthOffset;
-        uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface
+        uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface; bit 3: smooth
+        float4 deeper[3];  // the tones past the shade, as the color is
+        float4 shine;      // the cap's color, as the color is
+        float4 pattern[5]; // the pattern's color and its deeper tones, as the color is
+        uint tones;        // the tones painted, 2 to 5
+        float shineEdge;   // the cap is painted where the normal's dot with the light is past it; past 1, none
+        uint patternKind;  // 0: none; 1: stripes along the axis; 2: bands round it; 3: checks
+        float patternCount;
+        float patternTurn; // degrees the pattern slides round
+        uint pad0, pad1, pad2;
     };
 
     struct SurfaceRaster {
         float4 position [[position, invariant]];
         float3 normal;     // in the world
+        float2 address;
     };
 
     vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
@@ -255,14 +266,45 @@ package enum Shaders {
             out.position = float4((px.x / frame.size.x * 2.0 - 1.0) * h.w, (1.0 - px.y / frame.size.y * 2.0) * h.w, h.z, h.w);
         }
         out.normal = (row.normals * float4(float3(v.normal), 0.0)).xyz;
+        out.address = float2(v.address);
         return out;
+    }
+
+    // Tone `i` of the surface's own ramp or of its pattern's.
+    float4 surface_tone(constant SurfaceRow &row, bool patterned, uint i) {
+        if (patterned) { return row.pattern[i]; }
+        return i == 0u ? row.color : (i == 1u ? row.shade : row.deeper[i - 2u]);
     }
 
     fragment float4 surface_fragment(SurfaceRaster in [[stage_in]],
                                      constant SurfaceRow &row [[buffer(1)]]) {
-        if (!(row.flags & 1u)) { return row.color; }
+        // Which of the two the surface is here: its own color or its pattern's, by its address, a stripe or a band
+        // of the pattern every other cell of twice its count.
+        bool patterned = false;
+        if (row.patternKind != 0u) {
+            float cells = 2.0 * row.patternCount;
+            float a = floor((in.address.y + row.patternTurn) / 360.0 * cells);
+            float b = floor(in.address.x * cells);
+            float k = row.patternKind == 1u ? a : (row.patternKind == 2u ? b : a + b);
+            patterned = k - 2.0 * floor(k * 0.5) >= 1.0;
+        }
+        if (!(row.flags & 1u)) { return patterned ? row.pattern[0] : row.color; }
         float3 n = normalize(in.normal);
-        return dot(n, row.light.xyz) > row.threshold ? row.color : row.shade;
+        float d = dot(n, row.light.xyz);
+        if (d > row.shineEdge) { return row.shine; }
+        // The first edge at the threshold, the rest spread evenly from it to the side turned fully from the light.
+        uint last = max(row.tones, 2u) - 1u;
+        float span = (row.threshold + 1.0) / float(last);
+        if (row.flags & 8u) {
+            // Smooth: each edge the middle of a blend a span wide between the tones on either side of it.
+            float q = span > 0.0 ? clamp((row.threshold - d) / span + 0.5, 0.0, float(last)) : (d > row.threshold ? 0.0 : float(last));
+            uint i = uint(floor(q));
+            return mix(surface_tone(row, patterned, i), surface_tone(row, patterned, min(i + 1u, last)), q - floor(q));
+        }
+        if (d > row.threshold) { return surface_tone(row, patterned, 0u); }
+        if (last == 1u) { return surface_tone(row, patterned, 1u); }
+        uint i = span > 0.0 ? min(1u + uint(floor((row.threshold - d) / span)), last) : last;
+        return surface_tone(row, patterned, i);
     }
 
     struct Whole {
@@ -391,7 +433,8 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 192 bytes.
+/// How one surface is painted in one picture, as the shaders read it: 368 bytes. Made as it is, it paints a surface
+/// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
     package var normals = matrix_identity_float4x4
@@ -402,12 +445,41 @@ package struct PaintSurfaceRow {
     package var depthScale: Float = 0
     package var depthOffset: Float = 0.5
     package var flags: UInt32 = 0
+    package var deeper0 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper1 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper2 = SIMD4<Float>(0, 0, 0, 0)
+    package var shine = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern0 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern1 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern2 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern3 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern4 = SIMD4<Float>(0, 0, 0, 0)
+    package var tones: UInt32 = 2
+    /// Past 1, so no normal reaches it: no shine.
+    package var shineEdge: Float = 2
+    package var patternKind: UInt32 = 0
+    package var patternCount: Float = 0
+    package var patternTurn: Float = 0
+    package var pad0: UInt32 = 0, pad1: UInt32 = 0, pad2: UInt32 = 0
 
     package init() {}
 
     package static let toned: UInt32 = 1
     package static let flat: UInt32 = 2
     package static let art: UInt32 = 4
+    package static let smooth: UInt32 = 8
+
+    /// Sets the deeper tones past the shade, the third onward of a ramp.
+    package mutating func setDeeper(_ tones: [SIMD4<Float>]) {
+        let t = tones + Array(repeating: SIMD4<Float>(0, 0, 0, 0), count: max(0, 3 - tones.count))
+        (deeper0, deeper1, deeper2) = (t[0], t[1], t[2])
+    }
+
+    /// Sets the pattern's ramp, its color first.
+    package mutating func setPattern(_ tones: [SIMD4<Float>]) {
+        let t = tones + Array(repeating: SIMD4<Float>(0, 0, 0, 0), count: max(0, 5 - tones.count))
+        (pattern0, pattern1, pattern2, pattern3, pattern4) = (t[0], t[1], t[2], t[3], t[4])
+    }
 }
 
 /// What the shaders are told of the picture and the target they paint into: 96 bytes.

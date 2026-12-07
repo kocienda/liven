@@ -41,6 +41,8 @@ public struct ShapeField {
         /// A mesh's rings, each typed `at w d` for an ellipse or `at r0 r1 r2 …` for radii, then `+ x d` for a
         /// shift, apart by semicolons.
         case rings
+        /// A mesh's pattern, typed `kind count color` and then a turn in degrees, as `stripes 4 red 45`.
+        case pattern
         /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
         case joins
         /// A list of things' names, as a boolean path's `of` is.
@@ -192,6 +194,10 @@ public enum ShapeFields {
             ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),
             ShapeField("over", "Over", .word),
             ShapeField("address", "Address", .pair(-100000...100000)),
+            ShapeField("tones", "Tones", .number(2...5, step: 1, places: 0), fallback: "2"),
+            ShapeField("smooth", "Smooth", .flag, fallback: "false"),
+            ShapeField("shine", "Shine", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
+            ShapeField("pattern", "Pattern", .pattern),
         ] + paint(color: "blue"),
         // A route, drawn nowhere, through points in depth.
         "route": [ShapeField("through", "Through", .points3, required: true), ShapeField("radius", "Radius", radius, fallback: "0")],
@@ -407,6 +413,32 @@ public enum FieldValue {
         }
         guard (2...256).contains(out.count) else { return nil }
         return .some(out)
+    }
+
+    /// A mesh's pattern as the field shows it: its kind, count and color, and its turn where it has one; empty where
+    /// the file says none.
+    public static func patternText(_ value: Any?) -> String {
+        let table: [String: Any]
+        if let d = value as? [String: Any] { table = d } else if let pairs = value as? [(String, Any)] { table = Dictionary(pairs, uniquingKeysWith: { a, _ in a }) } else { return "" }
+        guard let kind = table["kind"] as? String, let count = number(table["count"]), let color = table["color"] as? String else { return "" }
+        var text = "\(kind) \(number(count, places: 0)) \(color)"
+        if let turn = number(table["turn"]), turn != 0 { text += " \(number(turn, places: 2))" }
+        return text
+    }
+
+    /// A typed pattern, as `patternText` shows it: `stripes`, `bands` or `checks`, a whole count, a color and an
+    /// optional turn; nothing removes the key; nil where it reads as none.
+    public static func pattern(_ text: String) -> Any?? {
+        let words = text.split(separator: " ").map(String.init)
+        if words.isEmpty { return .some(nil) }
+        guard (3...4).contains(words.count), ["stripes", "bands", "checks"].contains(words[0]),
+              let count = Double(words[1]), count == count.rounded(), count >= 1 else { return nil }
+        var table: [(String, Any)] = [("kind", words[0]), ("count", written([count])[0]), ("color", words[2])]
+        if words.count == 4 {
+            guard let turn = Double(words[3]), turn.isFinite else { return nil }
+            table.append(("turn", written([turn])[0]))
+        }
+        return .some(table)
     }
 
     /// A mesh's rings as the field shows them: each `at w d` or `at r0 r1 r2 …`, then `+ x d` where shifted, apart

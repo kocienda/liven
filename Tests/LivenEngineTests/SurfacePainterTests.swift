@@ -8,7 +8,7 @@ import XCTest
 final class SurfacePainterTests: XCTestCase {
     /// The row is laid out as the shaders read it.
     func testTheSurfaceRowIsTheShadersOwn() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 192)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 368)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.place), 0)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.normals), 64)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.light), 128)
@@ -18,7 +18,46 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.depthScale), 180)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.depthOffset), 184)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.flags), 188)
-        XCTAssertEqual(SurfaceMesh.vertexStride, 24)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.deeper0), 192)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.deeper2), 224)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.shine), 240)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.pattern0), 256)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.pattern4), 320)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.tones), 336)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.shineEdge), 340)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternKind), 344)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternCount), 348)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternTurn), 352)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.pad2), 364)
+        XCTAssertEqual(SurfaceMesh.vertexStride, 32)
+    }
+
+    /// A row made as it is paints two tones and nothing more: the tones the shader steps through are two, no normal
+    /// reaches the shine's edge and there is no pattern.
+    func testARowAsMadeIsTwoTonesAlone() {
+        let row = PaintSurfaceRow()
+        XCTAssertEqual(row.tones, 2)
+        XCTAssertGreaterThan(row.shineEdge, 1)
+        XCTAssertEqual(row.patternKind, 0)
+        XCTAssertEqual(row.flags & PaintSurfaceRow.smooth, 0)
+    }
+
+    /// A surface's vertices go to the GPU with their addresses, eight floats a vertex; a surface made with none
+    /// carries zeros.
+    func testAVertexCarriesItsAddress() throws {
+        let device = try XCTUnwrap(MTLCreateSystemDefaultDevice(), "no Metal device")
+        let mesh = SurfaceMesh(positions: [SIMD3(1, 2, 3), SIMD3(4, 5, 6), SIMD3(7, 8, 9)], normals: Array(repeating: SIMD3(0, 0, 1), count: 3),
+                               indices: [0, 1, 2], addresses: [SIMD2(0, 0), SIMD2(0.5, 90), SIMD2(1, 360)])
+        let vertices = try mesh.buffers(on: device).vertices
+        XCTAssertEqual(vertices.length, 3 * SurfaceMesh.vertexStride)
+        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 24)
+        XCTAssertEqual((0 ..< 8).map { floats[8 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90])
+        XCTAssertEqual(floats[22], 1)
+        XCTAssertEqual(floats[23], 360)
+        let bare = SurfaceMesh(positions: [SIMD3(1, 2, 3)], normals: [SIMD3(0, 0, 1)], indices: [0, 0, 0])
+        XCTAssertEqual(bare.addresses, [SIMD2(0, 0)])
+        let joined = SurfaceJoins.shared.joined([mesh, bare])
+        XCTAssertEqual(joined.addresses, mesh.addresses + [SIMD2(0, 0)], "a join keeps each vertex's address")
     }
 
     // MARK: Helpers
@@ -257,5 +296,120 @@ final class SurfacePainterTests: XCTestCase {
         let expected = projected(Point3(100 * cos(phi), 0, 50 * sin(phi))).0
         let split = try XCTUnwrap((100 ... 199).first { at($0, 100)[2] > 127 })
         XCTAssertLessThanOrEqual(abs(split - expected), 2, "the split's column, \(split) against \(expected)")
+    }
+
+    // MARK: Tones, shine and pattern
+
+    /// Which of `colors`, each RGB, a pixel is nearest.
+    func nearest(_ got: [Int], _ colors: [[Int]]) -> Int {
+        colors.indices.min { a, b in
+            (0 ..< 3).reduce(0) { $0 + (got[$1] - colors[a][$1]) * (got[$1] - colors[a][$1]) }
+                < (0 ..< 3).reduce(0) { $0 + (got[$1] - colors[b][$1]) * (got[$1] - colors[b][$1]) }
+        }!
+    }
+
+    func sphere(_ paint: SurfacePaint) -> FramePlan.Item {
+        FramePlan.Item(source: .shape(0), place: .identity, ops: [.surface(sphere(radius: 80), paint)], route: .direct)
+    }
+
+    /// Lit from the left, a sphere of four tones runs from its color through its shade and two deeper across its
+    /// middle row, each in turn, and its first edge stands where two tones put it, down its middle.
+    func testFourTonesStepAcrossTheSphereInTurn() throws {
+        let paint = SurfacePaint(color: red, shade: blue, threshold: 0, deeper: [green, white], light: Direction3(-1, 0, 0))
+        let at = try self.paint(deep([sphere(paint)])).at
+        var seen: [Int] = []
+        for x in 0 ..< 200 where at(x, 100)[3] > 250 {
+            let k = nearest(at(x, 100), [[255, 0, 0], [0, 0, 255], [0, 255, 0], [255, 255, 255]])
+            if seen.last != k { seen.append(k) }
+        }
+        XCTAssertEqual(seen, [0, 1, 2, 3], "color, shade, then the two deeper, left to right")
+        let split = try XCTUnwrap((60 ... 140).first { at($0, 100)[2] > 127 })
+        XCTAssertLessThanOrEqual(abs(split - 100), 1, "the first edge's column")
+        // The further edges evenly spread: where the normal is a third and two thirds of the way turned away.
+        for (third, tone) in [(1.0 / 6, 1), (3.0 / 6, 2), (5.0 / 6, 3)] {
+            let (x, y) = projected(Point3(80 * third, 0, 80 * (1 - third * third).squareRoot()))
+            XCTAssertEqual(nearest(at(x, y), [[255, 0, 0], [0, 0, 255], [0, 255, 0], [255, 255, 255]]), tone, "the normal turned \(third) away")
+        }
+    }
+
+    /// Smooth, two tones blend across a span about the edge: half and half at the edge, the color alone well toward
+    /// the light, and the red falling steadily across the row.
+    func testSmoothBlendsTheTonesAcrossTheEdge() throws {
+        let paint = SurfacePaint(color: red, shade: blue, threshold: 0, smooth: true, light: Direction3(-1, 0, 0))
+        let at = try self.paint(deep([sphere(paint)])).at
+        let middle = at(100, 100)
+        XCTAssertTrue((90 ... 165).contains(middle[0]) && (90 ... 165).contains(middle[2]), "the edge is half and half: \(middle)")
+        let (x, y) = projected(Point3(-64, 0, 48))
+        assertShows(at(x, y), 0, "a normal turned 0.8 toward the light")
+        let reds = (0 ..< 200).filter { at($0, 100)[3] > 250 }.map { at($0, 100)[0] }
+        XCTAssertEqual(reds, reds.sorted(by: >), "the red never rises across the row")
+    }
+
+    /// Lit from the eye, a cap of shine stands where the sphere most faces the light, and the color around it.
+    func testTheShineIsACapAboutTheLight() throws {
+        let paint = SurfacePaint(color: red, shade: blue, threshold: 0, shine: .init(color: white, width: 0.3), light: Direction3(0, 0, 1))
+        let at = try self.paint(deep([sphere(paint)])).at
+        XCTAssertEqual(Array(at(100, 100).prefix(3)), [255, 255, 255], "the cap, facing the light")
+        let (x, y) = projected(Point3(48, 0, 64))
+        assertShows(at(x, y), 0, "a normal turned 0.6 from it, past the cap")
+        let none = SurfacePaint(color: red, shade: blue, threshold: 0, shine: .init(color: white, width: 0), light: Direction3(0, 0, 1))
+        assertShows(try self.paint(deep([sphere(none)])).at(100, 100), 0, "no cap at a width of 0")
+    }
+
+    /// An upright cylinder 100 across and 120 tall, its front toward the camera.
+    func cylinder() throws -> SurfaceMesh {
+        let ring = LoftSpec.Ring.ellipse(w: 100, d: 100)
+        return try Loft(LoftSpec(axis: [Point3(0, -60, 0), Point3(0, 60, 0)], stations: [.init(at: 0, ring: ring), .init(at: 1, ring: ring)],
+                                 around: 32, steps: 1)).mesh()
+    }
+
+    func patterned(_ pattern: SurfacePaint.Pattern, shade: CGColor? = nil, light: Direction3 = Direction3(0, 0, 1)) throws -> FramePlan.Item {
+        let paint = SurfacePaint(color: red, shade: shade, threshold: 0, pattern: pattern, light: light)
+        return FramePlan.Item(source: .shape(0), place: .identity, ops: [.surface(try cylinder(), paint)], route: .direct)
+    }
+
+    /// One stripe runs along the axis from the back round to the front, the other half the cylinder's own color,
+    /// and a turn slides it round.
+    func testStripesRunAlongTheAxisAndTurnRound() throws {
+        let at = try paint(deep([try patterned(.init(kind: .stripes, count: 1, ramp: [blue]))])).at
+        let (rx, ry) = projected(Point3(30, 0, 40)), (lx, ly) = projected(Point3(-30, 0, 40))
+        assertShows(at(rx, ry), 0, "from the front round to the right, the color")
+        assertShows(at(lx, ly), 2, "from the back round to the front on the left, the stripe")
+        let turned = try paint(deep([try patterned(.init(kind: .stripes, count: 1, turn: 180, ramp: [blue]))])).at
+        assertShows(turned(rx, ry), 2, "turned half round, the stripe on the right")
+        assertShows(turned(lx, ly), 0, "and the color on the left")
+    }
+
+    /// A stripe turned to stand across the front, where the address closes on itself, is whole: no sliver of the
+    /// other color where the ring's last column meets its first.
+    func testAStripeAcrossTheSeamIsWhole() throws {
+        let at = try paint(deep([try patterned(.init(kind: .stripes, count: 1, turn: 90, ramp: [blue]))])).at
+        for x in 80 ... 120 { assertShows(at(x, 100), 0, "column \(x) of the front") }
+    }
+
+    /// Bands ring the axis, and toned, the pattern steps in its own tones where the cylinder steps in its own.
+    func testBandsRingTheAxisInTheirOwnTones() throws {
+        let at = try paint(deep([try patterned(.init(kind: .bands, count: 2, ramp: [blue, green]), shade: white, light: Direction3(-1, 0, 0))])).at
+        func near(_ p: Point3) -> Int {
+            let (x, y) = projected(p)
+            return nearest(at(x, y), [[255, 0, 0], [255, 255, 255], [0, 0, 255], [0, 255, 0]])
+        }
+        XCTAssertEqual(near(Point3(-30, 15, 40)), 0, "lit, between the bands: the color")
+        XCTAssertEqual(near(Point3(30, 15, 40)), 1, "turned away, between the bands: the shade")
+        XCTAssertEqual(near(Point3(-30, -15, 40)), 2, "lit, on a band: the pattern's color")
+        XCTAssertEqual(near(Point3(30, -15, 40)), 3, "turned away, on a band: the pattern's shade")
+    }
+
+    /// Checks are a stripe's cells and a band's together: a cell's neighbors round and along are the other color.
+    func testChecksAlternateRoundAndAlong() throws {
+        let at = try paint(deep([try patterned(.init(kind: .checks, count: 1, ramp: [blue]))])).at
+        func near(_ p: Point3) -> Int {
+            let (x, y) = projected(p)
+            return nearest(at(x, y), [[255, 0, 0], [0, 0, 255]])
+        }
+        XCTAssertEqual(near(Point3(30, -30, 40)), 0)
+        XCTAssertEqual(near(Point3(30, 30, 40)), 1)
+        XCTAssertEqual(near(Point3(-30, -30, 40)), 1)
+        XCTAssertEqual(near(Point3(-30, 30, 40)), 0)
     }
 }

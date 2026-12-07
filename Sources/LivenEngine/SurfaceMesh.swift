@@ -4,11 +4,14 @@ import Metal
 import simd
 
 /// A surface in depth: triangles over vertices in the surface's own space, each vertex with the surface's normal
-/// there. It never changes once made, so its vertices go to the GPU once a device and every picture after reads the
+/// there and its address on the surface, `(along, around)`, which a pattern is laid by. It never changes once made,
+/// so its vertices go to the GPU once a device and every picture after reads the
 /// same buffers: a surface that turns is the same mesh under another place.
 public final class SurfaceMesh {
     package let positions: [SIMD3<Float>]
     package let normals: [SIMD3<Float>]
+    /// Each vertex's address on its loft, `along` a share and `around` in degrees; zeros where the surface has none.
+    package let addresses: [SIMD2<Float>]
     /// Three to a triangle, into `positions`.
     package let indices: [UInt32]
     /// What the vertices reach in the surface's own space.
@@ -26,10 +29,12 @@ public final class SurfaceMesh {
     private let lock = NSLock()
     private var uploaded: (device: ObjectIdentifier, vertices: MTLBuffer, indices: MTLBuffer)?
 
-    package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32]) {
+    package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil) {
         precondition(positions.count == normals.count, "a surface has one normal a vertex")
+        precondition(addresses.map { $0.count == positions.count } ?? true, "a surface has one address a vertex")
         self.positions = positions
         self.normals = normals
+        self.addresses = addresses ?? Array(repeating: .zero, count: positions.count)
         self.indices = indices
         bounds = Box3(holding: positions.map { Point3(Double($0.x), Double($0.y), Double($0.z)) }) ?? Box3(.origin, .origin)
         Self.counter.lock.lock()
@@ -38,8 +43,9 @@ public final class SurfaceMesh {
         Self.counter.lock.unlock()
     }
 
-    /// The bytes of a vertex as the shaders read it: its place, then its normal, each three floats.
-    package static let vertexStride = 24
+    /// The bytes of a vertex as the shaders read it: its place and its normal, each three floats, then its address,
+    /// two.
+    package static let vertexStride = 32
 
     /// The surface's vertices, interleaved, and its indices, as buffers on `device`: made the first time a device
     /// asks and kept.
@@ -48,8 +54,11 @@ public final class SurfaceMesh {
         defer { lock.unlock() }
         if let uploaded, uploaded.device == ObjectIdentifier(device) { return (uploaded.vertices, uploaded.indices) }
         var interleaved: [Float] = []
-        interleaved.reserveCapacity(positions.count * 6)
-        for (p, n) in zip(positions, normals) { interleaved += [p.x, p.y, p.z, n.x, n.y, n.z] }
+        interleaved.reserveCapacity(positions.count * 8)
+        for k in positions.indices {
+            let p = positions[k], n = normals[k], a = addresses[k]
+            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y]
+        }
         guard !interleaved.isEmpty, !indices.isEmpty,
               let vertices = interleaved.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
               let indexBuffer = indices.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else {
@@ -81,17 +90,19 @@ package final class SurfaceJoins {
             return kept
         }
         lock.unlock()
-        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], indices: [UInt32] = []
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = [], indices: [UInt32] = []
         positions.reserveCapacity(meshes.reduce(0) { $0 + $1.positions.count })
         normals.reserveCapacity(positions.capacity)
+        addresses.reserveCapacity(positions.capacity)
         indices.reserveCapacity(meshes.reduce(0) { $0 + $1.indices.count })
         for mesh in meshes {
             let base = UInt32(positions.count)
             positions += mesh.positions
             normals += mesh.normals
+            addresses += mesh.addresses
             indices += mesh.indices.map { $0 + base }
         }
-        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices)
+        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
         lock.lock()
         defer { lock.unlock() }
         if let kept = joins[key] { return kept }
@@ -101,14 +112,25 @@ package final class SurfaceJoins {
     }
 }
 
-/// How a surface is painted in one picture: its color and, toned, its shade, the light it is stepped by, how its
-/// normals reach the world, and the band of surfaces that settle among themselves by depth in a flat picture.
+/// How a surface is painted in one picture: its color and, toned, its shade and any deeper tones, the light it is
+/// stepped by, a cap of shine and a pattern laid by address, how its normals reach the world, and the band of
+/// surfaces that settle among themselves by depth in a flat picture. Made with none of the ramp, the shine or the
+/// pattern, it paints a surface in its color and its shade alone, as every surface was painted before them.
 public struct SurfacePaint {
     package var color: CGColor
     /// The tone painted where the surface faces from the light; nil for one tone.
     package var shade: CGColor?
     /// The surface is its color where its normal's dot with the light is past this, and its shade elsewhere.
     package var threshold: Double
+    /// The tones past the shade, each deeper, at most three: a toned surface paints `2 + deeper.count` tones, its
+    /// first edge at `threshold` and the rest spread evenly from there to the side turned fully from the light.
+    package var deeper: [CGColor]
+    /// The tones blended into one another across the facing rather than stepped.
+    package var smooth: Bool
+    /// A stepped cap where the surface most faces the light, painted over every tone and the pattern; nil for none.
+    package var shine: Shine?
+    /// A second color laid by the surface's address in its own tones; nil for none.
+    package var pattern: Pattern?
     /// Flat art laid on another surface: painted over that surface, writing no depth, in its color alone or, with a
     /// shade, stepped by the light as the surface it lies on is.
     package var art: Bool
@@ -120,15 +142,59 @@ public struct SurfacePaint {
     /// painted in the order their first surface is. A picture seen through a camera reads none of it.
     package var band: Int
 
-    package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, art: Bool = false, toWorld: Transform3 = .identity,
+    package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
+                 shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
                  light: Direction3 = Direction3(0, 0, 1), band: Int = 0) {
         self.color = color
         self.shade = shade
         self.threshold = threshold
+        self.deeper = deeper
+        self.smooth = smooth
+        self.shine = shine
+        self.pattern = pattern
         self.art = art
         self.toWorld = toWorld
         self.light = light
         self.band = band
+    }
+
+    /// The most tones a surface is painted in: its color, its shade and three deeper.
+    package static let mostTones = 5
+
+    /// A cap of shine: painted in `color` where the surface's normal is within `width` of a quarter turn of the
+    /// light, so 0 paints none and 1 the whole side facing it.
+    package struct Shine {
+        package var color: CGColor
+        package var width: Double
+
+        package init(color: CGColor, width: Double) {
+            self.color = color
+            self.width = width
+        }
+
+        /// The dot with the light past which the cap is painted.
+        package var edge: Double { cos(min(max(width, 0), 1) * .pi / 2) }
+    }
+
+    /// A pattern laid by address: `count` stripes of its color running along the axis, `count` bands ringing it, or
+    /// checks of both, each as wide as the gap beside it, slid round by `turn` degrees. `ramp` is its color and its
+    /// deeper tones, as many as the surface it lies on paints.
+    package struct Pattern {
+        package enum Kind: UInt32 {
+            case stripes = 1, bands = 2, checks = 3
+        }
+
+        package var kind: Kind
+        package var count: Int
+        package var turn: Double
+        package var ramp: [CGColor]
+
+        package init(kind: Kind, count: Int, turn: Double = 0, ramp: [CGColor]) {
+            self.kind = kind
+            self.count = count
+            self.turn = turn
+            self.ramp = ramp
+        }
     }
 }
 
@@ -200,7 +266,7 @@ package final class SurfaceCache {
     }
 
     static func bytes(of mesh: SurfaceMesh) -> Int {
-        mesh.positions.count * 2 * MemoryLayout<SIMD3<Float>>.stride + mesh.indices.count * MemoryLayout<UInt32>.stride
+        mesh.positions.count * (2 * MemoryLayout<SIMD3<Float>>.stride + MemoryLayout<SIMD2<Float>>.stride) + mesh.indices.count * MemoryLayout<UInt32>.stride
     }
 
     static func bytes(of spec: LoftSpec) -> Int {

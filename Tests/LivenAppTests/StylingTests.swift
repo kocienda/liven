@@ -417,6 +417,7 @@ final class StylingTests: XCTestCase {
         pink = "#ff4f8b"
 
         [shadow]
+        dx = 0
         dy = -10
         blur = 30
         alpha = 0.55

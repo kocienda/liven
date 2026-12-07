@@ -178,6 +178,9 @@ import LivenKit
         case .rings:
             return [entry({ FieldValue.ringsText($0) }) { FieldValue.rings($0) }]
 
+        case .pattern:
+            return [entry({ FieldValue.patternText($0) }) { FieldValue.pattern($0) }]
+
         case .joins:
             return [entry({ FieldValue.joinsText($0) }) { FieldValue.joins($0) }]
 

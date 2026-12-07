@@ -593,7 +593,7 @@ extension Scene {
     private func frameShadow(ground: Double, shadowScale: Double, scale: Double) -> PaintShadow? {
         let shadow = env.style.shadow
         guard shadow.alpha * ground > 0 else { return nil }
-        return PaintShadow(dx: 0, dy: -shadow.dy * shadowScale * scale, blur: abs(shadow.blur * shadowScale * scale), color: SIMD4(0, 0, 0, Float(min(shadow.alpha * ground, 1))))
+        return PaintShadow(dx: shadow.dx * shadowScale * scale, dy: -shadow.dy * shadowScale * scale, blur: abs(shadow.blur * shadowScale * scale), color: SIMD4(0, 0, 0, Float(min(shadow.alpha * ground, 1))))
     }
 
     /// How a shape is planned: its kind's operations, the transform from its own space to the frame's, its

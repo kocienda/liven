@@ -1,0 +1,26 @@
+# The Light reel's raking shadow, After: `light-shadow-straight.liven`'s row with the look's shadow moved to the
+# right by `dx`, as a light low on the left would throw it. `Scripts/make-reel.sh` draws it as the still
+# `stills/light-shadow-raking.png`, which the reel places as the right half of its passage.
+
+size = [880, 520]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+shadow = { dx = 24 }
+
+[[shape]]
+cast-member = "clock"
+at = [170, 250]
+size = 200
+
+[[shape]]
+cast-member = "bell"
+at = [440, 250]
+size = 200
+
+[[shape]]
+cast-member = "robot"
+at = [710, 250]
+size = 200

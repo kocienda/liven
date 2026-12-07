@@ -1,0 +1,362 @@
+# THE LIGHT REEL. What light on a surface in depth can now do, as four passages, each the same scene twice: Before on
+# the left, drawn with the new keys left out, and After on the right, drawn with them written, by the same build. Each
+# passage is a shot of its own `length`, with the feature's name and its keys as a title over both halves and a label
+# under each.
+#
+#     Scripts/make-reel.sh light        (or `just reel light`)
+#
+# draws the two stills of the last passage, renders this movie to `reels/out/light.mp4` and writes one frame of each
+# passage as `reels/out/light.png`. The cast is `props/` beside this file: a copy of the mesh fixture's egg, with its
+# light keys as params, and a plain lofted vase with a patterned twin. A scene's light is fixed for the movie, so where
+# a passage shows the light moving across a surface the surface turns under it instead.
+
+size = [1920, 1080]
+fps = 30
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#2f4f5a"
+from = [-0.9, 0.4, 0.3]
+amount = 1
+shine = 1
+
+[camera]
+
+[shots]
+about = "The Light reel: tones, shine, patterns and a raking shadow, each Before beside After."
+
+# ---- TONES: the egg's surface in more tones than two, and blended.
+[shot.tones]
+kind = "graphic"
+note = "Two tones beside three, five and five blended"
+length = 12
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Tones"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh's tones = 2 to 5, and smooth = true"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.tones.shape]]
+  cast-member = "egg"
+  id = "before"
+  at = [480, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+
+  [[shot.tones.shape]]
+  cast-member = "egg"
+  id = "three"
+  with = { tones = 3 }
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+  exit = { at = 4, dur = 0.01 }
+
+  [[shot.tones.shape]]
+  cast-member = "egg"
+  id = "five"
+  with = { tones = 5 }
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+  appear = { at = 4, dur = 0.01 }
+  exit = { at = 8, dur = 0.01 }
+
+  [[shot.tones.shape]]
+  cast-member = "egg"
+  id = "smooth"
+  with = { tones = 5, smooth = true }
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+  appear = { at = 8, dur = 0.01 }
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: two tones"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "after-three"
+  color = "letter"
+  shadow = false
+  text = "After: tones = 3"
+  at = [1440, 960]
+  size = [800, 44]
+  exit = { at = 4, dur = 0.01 }
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "after-five"
+  color = "letter"
+  shadow = false
+  text = "After: tones = 5"
+  at = [1440, 960]
+  size = [800, 44]
+  appear = { at = 4, dur = 0.01 }
+  exit = { at = 8, dur = 0.01 }
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "after-smooth"
+  color = "letter"
+  shadow = false
+  text = "After: tones = 5, smooth = true"
+  at = [1440, 960]
+  size = [800, 44]
+  appear = { at = 8, dur = 0.01 }
+
+# ---- SHINE: no shine, the engine's cap, and the manner's pair of bands laid by hand, the egg rocking under the light.
+[shot.shine]
+kind = "graphic"
+note = "No shine beside the cap and the pair of bands laid by hand"
+length = 12
+
+  [[shot.shine.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Shine"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.shine.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh's shine = 0 to 1, in its color's -shine, as strong as the light's shine"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.shine.shape]]
+  cast-member = "egg"
+  id = "before"
+  at = [320, 560]
+  size = 420
+  frame.turn = "= [10 * sin(0.9 * t), 50 * sin(0.6 * t), 0]"
+
+  [[shot.shine.shape]]
+  cast-member = "egg"
+  id = "cap"
+  with = { shine = 0.4 }
+  at = [960, 560]
+  size = 420
+  frame.turn = "= [10 * sin(0.9 * t), 50 * sin(0.6 * t), 0]"
+
+  [[shot.shine.shape]]
+  cast-member = "egg"
+  id = "bands"
+  with = { bands = 1 }
+  at = [1600, 560]
+  size = 420
+  frame.turn = "= [10 * sin(0.9 * t), 50 * sin(0.6 * t), 0]"
+
+  [[shot.shine.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: no shine"
+  at = [320, 960]
+  size = [560, 44]
+
+  [[shot.shine.shape]]
+  kind = "text"
+  id = "cap-label"
+  color = "letter"
+  shadow = false
+  text = "After: shine = 0.4"
+  at = [960, 960]
+  size = [560, 44]
+
+  [[shot.shine.shape]]
+  kind = "text"
+  id = "bands-label"
+  color = "letter"
+  shadow = false
+  text = "By hand: the manner's bands"
+  at = [1600, 960]
+  size = [560, 44]
+
+# ---- PATTERNS: a plain lofted body beside the same in stripes, bands and checks, turning.
+[shot.patterns]
+kind = "graphic"
+note = "A plain body beside stripes, bands and checks"
+length = 12
+
+  [[shot.patterns.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Patterns"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.patterns.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh's pattern = { kind, count, color, turn }"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.patterns.shape]]
+  cast-member = "vase"
+  id = "before"
+  at = [480, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+
+  [[shot.patterns.shape]]
+  cast-member = "vase-patterned"
+  id = "stripes"
+  with = { kind = "stripes", count = 8, turn = 20 }
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+  exit = { at = 4, dur = 0.01 }
+
+  [[shot.patterns.shape]]
+  cast-member = "vase-patterned"
+  id = "bands"
+  with = { kind = "bands", count = 5 }
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+  appear = { at = 4, dur = 0.01 }
+  exit = { at = 8, dur = 0.01 }
+
+  [[shot.patterns.shape]]
+  cast-member = "vase-patterned"
+  id = "checks"
+  with = { kind = "checks", count = 6 }
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 30 * t, 0]"
+  appear = { at = 8, dur = 0.01 }
+
+  [[shot.patterns.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: no pattern"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.patterns.shape]]
+  kind = "text"
+  id = "after-stripes"
+  color = "letter"
+  shadow = false
+  text = "After: stripes, count 8, turn 20"
+  at = [1440, 960]
+  size = [800, 44]
+  exit = { at = 4, dur = 0.01 }
+
+  [[shot.patterns.shape]]
+  kind = "text"
+  id = "after-bands"
+  color = "letter"
+  shadow = false
+  text = "After: bands, count 5"
+  at = [1440, 960]
+  size = [800, 44]
+  appear = { at = 4, dur = 0.01 }
+  exit = { at = 8, dur = 0.01 }
+
+  [[shot.patterns.shape]]
+  kind = "text"
+  id = "after-checks"
+  color = "letter"
+  shadow = false
+  text = "After: checks, count 6"
+  at = [1440, 960]
+  size = [800, 44]
+  appear = { at = 8, dur = 0.01 }
+
+# ---- RAKING SHADOW: a style's key, so each half is a small movie of its own drawn as a still by the script.
+[shot.shadow]
+kind = "graphic"
+note = "The look's shadow straight down beside the same with a dx"
+length = 6
+
+  [[shot.shadow.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Raking shadow"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.shadow.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a style's [shadow] dx, in px to the right"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.shadow.shape]]
+  kind = "picture"
+  id = "straight"
+  path = "stills/light-shadow-straight.png"
+  shadow = false
+  at = [480, 560]
+  size = [880, 520]
+
+  [[shot.shadow.shape]]
+  kind = "picture"
+  id = "raking"
+  path = "stills/light-shadow-raking.png"
+  shadow = false
+  at = [1440, 560]
+  size = [880, 520]
+
+  [[shot.shadow.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: straight down"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.shadow.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: dx = 24"
+  at = [1440, 960]
+  size = [800, 44]

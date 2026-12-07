@@ -150,6 +150,20 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertEqual(FieldValue.ringsText([["at": 0, "size": [10, 20]], ["at": 1, "radii": [1, 2, 3], "shift": [4, 5]]]), "0 10 20; 1 1 2 3 + 4 5")
     }
 
+    /// A mesh's pattern is typed `kind count color` and an optional turn, and shown as it is typed.
+    func testAPatternIsTypedAsItsKindCountColorAndTurn() throws {
+        let typed = try XCTUnwrap(FieldValue.pattern("stripes 4 red 45") as? [(String, Any)])
+        XCTAssertEqual(typed.map(\.0), ["kind", "count", "color", "turn"])
+        XCTAssertEqual(FieldValue.patternText(typed), "stripes 4 red 45")
+        XCTAssertEqual(FieldValue.patternText(["kind": "bands", "count": 2, "color": "cream"]), "bands 2 cream")
+        XCTAssertEqual((FieldValue.pattern("checks 1 cream") as? [(String, Any)])?.count, 3)
+        XCTAssertNil(FieldValue.pattern("spots 4 red"), "a kind it does not draw")
+        XCTAssertNil(FieldValue.pattern("bands 1.5 red"), "a count that is not whole")
+        XCTAssertNil(FieldValue.pattern("bands 0 red"), "no bands")
+        XCTAssertNil(FieldValue.pattern("bands 2"), "no color")
+        XCTAssertNotNil(FieldValue.pattern(""), "nothing removes the key")
+    }
+
     func testNumbersCropsSpansAndPathsAreReadAndWrittenAsTheFileHasThem() {
         XCTAssertEqual(FieldValue.number(24), 24)
         XCTAssertEqual(FieldValue.number(0.24), 0.24)

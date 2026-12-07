@@ -103,6 +103,9 @@ struct Tint {
     var color: Ink? = nil
     /// A `page`'s darker tone, or a lit limb's shade side, which follows its color.
     var dark: CGColor? = nil
+    /// A mesh's tones past its shade and its shine, which follow its color as its shade does.
+    var deeper: [CGColor]? = nil
+    var shine: CGColor? = nil
     var stroke: Ink? = nil
     var strokeWidth: Double? = nil
 
@@ -111,12 +114,14 @@ struct Tint {
         var t = base ?? Tint()
         if let color { t.color = color }
         if let dark { t.dark = dark }
+        if let deeper { t.deeper = deeper }
+        if let shine { t.shine = shine }
         if let stroke { t.stroke = stroke }
         if let strokeWidth { t.strokeWidth = strokeWidth }
         return t
     }
 
-    var isEmpty: Bool { color == nil && dark == nil && stroke == nil && strokeWidth == nil }
+    var isEmpty: Bool { color == nil && dark == nil && deeper == nil && shine == nil && stroke == nil && strokeWidth == nil }
 
     /// `target`'s members blended `u` of the way from where they stand (`rest`, or as written where `rest` has
     /// none) laid over `rest`: what a move or an accent shows in mid-flight.

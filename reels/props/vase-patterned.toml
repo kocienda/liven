@@ -1,0 +1,34 @@
+about = "a vase in depth with a pattern on its surface: stripes, bands or checks, by its `kind` param"
+category = "things"
+height = 240
+
+# A LOFTED BODY WITH A PATTERN, for the reels' patterns passage: `vase.toml`'s rings with a `pattern` written on
+# them, the kind chosen by the use, so one member draws the stripes, the bands and the checks.
+#
+# SPACE. As `vase.toml`'s: x to its left, y up, z out of its front, px at 240 tall, the part `body` at the origin.
+
+[params]
+kind = "stripes"   # stripes, bands or checks
+count = 6          # how many of each around or along
+turn = 0           # how far a stripe leans, in degrees
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "vase"
+kind = "mesh"
+axis = [[0, -120, 0], [0, 120, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.01, size = [110, 110] },
+  { at = 0.25, size = [170, 170] },
+  { at = 0.55, size = [150, 150] },
+  { at = 0.8, size = [80, 80] },
+  { at = 0.95, size = [96, 96] },
+  { at = 1, size = [0, 0] },
+]
+color = "orange"
+lit = 0.55
+pattern = { kind = "$kind", count = "$count", color = "cream", turn = "$turn" }

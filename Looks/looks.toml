@@ -408,3 +408,10 @@ at = 0
 name = "mesh-egg"
 movie = "../Tests/LivenKitTests/Fixtures/mesh/egg.liven"
 at = 0
+
+# The Light reel's tones passage, the egg turned 180° under a side light: two tones on the left and five stepped on
+# the right, each tone a step deeper than the one before, with the passage's title, keys and labels.
+[[look]]
+name = "reel-light"
+movie = "../reels/light.liven"
+at = 6
