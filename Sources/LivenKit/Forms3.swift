@@ -242,6 +242,8 @@ extension Scene {
         var side: Direction3? = nil
         /// For a mark over a mesh, the address on the mesh its art is laid about.
         var address: SurfaceAddress? = nil
+        /// For a mark over a mesh, whether its art is painted in its mesh's two tones.
+        var toned = false
     }
 
     /// One form or mark as it is drawn at a moment: its kind with its widths and radii on the picture, its box, the
@@ -272,7 +274,7 @@ extension Scene {
         var surface: Surface? = nil
 
         enum Lit {
-            /// A region the color is filled into, clipped to: the outline is filled in color within it.
+            /// A region the color is filled into: the outline cut to it is filled in color.
             case side(CGPath)
             /// Faces filled in color, within the outline.
             case faces(CGPath)
@@ -288,15 +290,24 @@ extension Scene {
             var band: Int
             /// Flat art laid on a mesh: in its color alone, over its mesh.
             var art = false
+            /// Art laid `toned`: in its color and its mesh's shade, stepped as its mesh is.
+            var toned = false
+            /// Whether `mesh` is art's fill; art with no fill has its stroke there.
+            var filled = true
+            /// Art's stroke beside its fill, cut flat and lifted as the fill is.
+            var stroke: SurfaceMesh? = nil
         }
     }
 
     /// The keys a form does not take, each needing a meaning in depth of its own.
     static let formRefused = ["wobble", "edge", "core", "clip", "trace", "op", "echo", "physics", "cast", "floor",
-                              "corner", "tilt", "skew", "pivot", "on", "fly", "move", "tuck", "stand", "plane", "depth"]
+                              "corner", "tilt", "skew", "pivot", "on", "fly", "move", "tuck", "stand", "plane", "depth", "toned"]
     /// The keys a mark does not take: it is flat art laid on its form, placed in its plane by `at`, `size` and `tilt`.
-    static let markRefused = ["wobble", "edge", "core", "clip", "trace", "op", "echo", "physics", "cast", "floor",
+    /// A `clip` and an `op` are taken only by art over a mesh, among art at its own address (`markCombined`).
+    static let markRefused = ["wobble", "edge", "core", "trace", "echo", "physics", "cast", "floor",
                               "on", "fly", "tuck", "stand", "plane", "depth"]
+    /// The keys a mark takes only over a mesh: art there is clipped and combined in its flat plane before it is lifted.
+    static let markCombined = ["clip", "op"]
     /// The ways a mark's `side` names, in its part's space.
     static let markSides: [String: Direction3] = ["front": .near, "back": Direction3(0, 0, -1), "left": Direction3(-1, 0, 0),
                                                   "right": .right, "top": .up, "bottom": Direction3(0, -1, 0)]
@@ -365,7 +376,7 @@ extension Scene {
                 marks.append(n)
             } else if a.shape != nil {
                 let t = table(n)
-                for key in ["over", "side", "address"] where t.has(key) {
+                for key in ["over", "side", "address", "toned"] where t.has(key) {
                     throw LivenError("\(t.here(key)): a mark lies on a form, in a part of a member whose joints give three numbers")
                 }
                 if a.shape is LimbShape, t.has("far") {
@@ -387,11 +398,21 @@ extension Scene {
             out[n]?.over = form
             // Over a mesh, a mark is flat art laid about an address on its surface; over another form, on a side.
             if actors[form].shape is MeshShape {
-                for key in ["side", "stroke", "stroke_width"] where t.has(key) {
-                    throw LivenError("\(t.here(key)): a mark over a mesh is flat art laid on its surface at its `address`, and takes no `\(key)`")
+                if t.has("side") {
+                    throw LivenError("\(t.here("side")): a mark over a mesh is flat art laid on its surface at its `address`, and takes no `side`")
+                }
+                if t.has("stroke"), t.has("draw") {
+                    throw LivenError("\(t.here("draw")): a stroke over a mesh is lifted onto it whole, and takes no `draw`")
                 }
                 if case .gradient? = (actors[n].shape as? Outlined)?.paint.fill {
                     throw LivenError("\(t.here("color")): a mark over a mesh is flat art in one color, and takes no gradient")
+                }
+                if case .gradient? = (actors[n].shape as? Outlined)?.paint.stroke {
+                    throw LivenError("\(t.here("stroke")): a mark over a mesh is flat art in one color, and takes no gradient")
+                }
+                if let v = t.values["toned"] {
+                    guard let toned = v as? Bool else { throw LivenError("\(t.here("toned")) is true or false: whether the art is painted in its mesh's two tones") }
+                    out[n]?.toned = toned
                 }
                 guard let a = try? t.numbers("address", count: [2]), a.allSatisfy(\.isFinite), (0...1).contains(a[0]) else {
                     throw LivenError(t.has("address") ? "\(t.here("address")) is `[along, around]`: the share of the mesh's axis from 0 to 1, and degrees from its front"
@@ -401,6 +422,25 @@ extension Scene {
                 out[n]?.address = SurfaceAddress(a[0], turned < 0 ? turned + 360 : turned)
             } else if t.has("address") {
                 throw LivenError("\(t.here("address")): a mark lies on a \(actors[form].kind) by its `side`; an `address` places art on a mesh")
+            } else if t.has("toned") {
+                throw LivenError("\(t.here("toned")): a mark lies on a \(actors[form].kind) in its own color; `toned` paints art over a mesh in the mesh's two tones")
+            } else {
+                for key in markCombined where t.has(key) {
+                    throw LivenError("\(t.here(key)): a mark lies on its form as the camera sees it, and takes no `\(key)`; art over a mesh takes one")
+                }
+            }
+        }
+        // Art over a mesh is clipped and combined in its flat plane about its address, so what it names is art over
+        // the same mesh at the same address.
+        for n in marks where out[n]?.address != nil {
+            let t = table(n)
+            func shares(_ m: Int) -> Bool { out[m]?.over == out[n]?.over && out[m]?.address == out[n]?.address }
+            if let c = actors[n].clip, !shares(c) {
+                throw LivenError("\(t.here("clip")) names `\(try t.string("clip") ?? "")`, which is not art over the same mesh at the same `address`: art over a mesh is clipped only by art laid at its own address")
+            }
+            let of = (t.values["of"] as? [Any])?.compactMap { $0 as? String } ?? []
+            for (i, m) in actors[n].operands.enumerated() where !shares(m) {
+                throw LivenError("`\(t.path).of[\(i)]` names `\(i < of.count ? of[i] : "")`, which is not art over the same mesh at the same `address`: art over a mesh is combined only with art laid at its own address")
             }
         }
         try meshRoots(actors: actors, places: &out, table: table)
@@ -621,8 +661,9 @@ extension Scene {
         let box = CGSize(width: f.w, height: f.h)
         let body: [PaintOp]
         switch drawn.lit {
-        case .side(let side)?: body = [.beginClip(side, rule: .winding)] + paint.fillOps(path, w: f.w, h: f.h) + [.endClip]
-        case .faces(let faces)?: body = [.beginClip(path, rule: .winding)] + paint.fillOps(faces, w: f.w, h: f.h) + [.endClip]
+        // Each lit region is the outline cut to it, a second fill and no clip, so a resting form is kept.
+        case .side(let side)?: body = paint.fillOps(path.intersection(side, using: .winding), w: f.w, h: f.h)
+        case .faces(let faces)?: body = paint.fillOps(faces.intersection(path, using: .winding), w: f.w, h: f.h)
         case nil: body = []
         }
         return [.fill(path, rule: .winding, ink: shade, box: box)] + body + paint.strokeOps(path, w: f.w, h: f.h, drawn: f.drawn)

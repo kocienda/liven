@@ -239,30 +239,83 @@ extension Scene {
     /// and the eye. Its box on the picture is its lifted art's.
     func meshArtDrawn(_ n: Int, over: Int, mesh: MeshShape, form: FormDrawn, address: SurfaceAddress, at t: Double, lens: FormLens) -> FormDrawn? {
         guard let solid = form.solid, let surface = form.surface, let (own, _) = self.pose(actors[n], t),
-              let outlined = framedShape(actors[n], own) as? Outlined, let flat = Scene.placed(outlined.outline(w: own.w, h: own.h), by: own) else { return nil }
+              let outlined = framedShape(actors[n], own) as? Outlined, let flat = meshArtOutline(n, at: t) else { return nil }
         let loft = rootedMeshes[over]?.loft ?? mesh.loft
-        let triangles = TessellationCache.shared.fill(flat, rule: .winding, tolerance: 0.25)
-        guard !triangles.isEmpty else { return nil }
-        let art = SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, maxEdge: SurfaceArt.edgeShare * loft.gridStep(at: address))
+        let maxEdge = SurfaceArt.edgeShare * loft.gridStep(at: address), paint = outlined.paint
+        // Its fill and its stroke each cut flat at the art's own scale, in its part's px, and lifted alike: kept by the
+        // cache where its flat outline has stopped, and lifted for this frame alone where it still moves.
+        let keep = meshArtRests(n, at: t)
+        func lifted(_ triangles: [Tessellator.Point]) -> SurfaceMesh? {
+            triangles.isEmpty ? nil : SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, maxEdge: maxEdge, keep: keep)
+        }
+        let filled = paint.fill == nil ? nil : lifted(TessellationCache.shared.fill(flat, rule: .winding, tolerance: 0.25))
+        let stroked = paint.stroke == nil || paint.width <= 0 ? nil
+            : lifted(TessellationCache.shared.stroke(flat, StrokeStyle(width: paint.width, cap: paint.cap, join: paint.join, dash: paint.dash), lineSpace: nil, tolerance: 0.25))
+        guard let art = filled ?? stroked else { return nil }
         var seen: [CGPoint] = []
-        for corner in art.bounds.corners {
+        for corner in art.bounds.corners + (filled == nil ? [] : stroked?.bounds.corners ?? []) {
             guard let sc = lens.seen(solid.moved(corner)) else { return nil }
             seen.append(sc.point)
         }
         let x0 = seen.map(\.x).min()!, x1 = seen.map(\.x).max()!, y0 = seen.map(\.y).min()!, y1 = seen.map(\.y).max()!
         var drawn = FormDrawn(shape: actors[n].shape!, w: x1 - x0, h: y1 - y0, transform: CGAffineTransform(translationX: (x0 + x1) / 2, y: (y0 + y1) / 2),
-                              path: nil, near: form.near - 1e-6, sheet: form.sheet, away: nil, paint: outlined.paint)
+                              path: nil, near: form.near - 1e-6, sheet: form.sheet, away: nil, paint: paint)
         drawn.solid = solid
-        drawn.surface = FormDrawn.Surface(mesh: art, threshold: 0, toWorld: surface.toWorld, light: surface.light, band: surface.band, art: true)
+        // Toned art takes its mesh's step and its shade, so a patch of the mesh's color is its two tones.
+        let toned = formPlaces[n]?.toned == true
+        if toned { drawn.shade = form.shade }
+        drawn.surface = FormDrawn.Surface(mesh: art, threshold: toned ? surface.threshold : 0, toWorld: surface.toWorld, light: surface.light, band: surface.band,
+                                          art: true, toned: toned, filled: filled != nil, stroke: filled == nil ? nil : stroked)
         return drawn
     }
 
-    /// A drawn mesh's one mark: its surface in its color and shade as the frame `f` paints them; art in its color alone.
+    /// Whether art `n`'s flat outline has stopped by `t`, past the last stir of it and of its operands and its clip
+    /// (`RestPoses.artFlat`). Nothing is known at rest before the rest poses are made.
+    func meshArtRests(_ n: Int, at t: Double) -> Bool {
+        guard let settle = restPoses?.artFlat[n] else { return false }
+        return t > settle
+    }
+
+    /// The flat outline of art `n` over a mesh at `t`, in its part's space about its address: its own outline as its
+    /// pose places it, or for a path built by `op` its operands' combined, and cut to its `clip`'s, all art at the same
+    /// address, so the surface lifts one outline. Nil where any of them is not posed.
+    func meshArtOutline(_ n: Int, at t: Double, depth: Int = 0) -> CGPath? {
+        guard depth <= actors.count else { return nil }
+        let a = actors[n]
+        let rule = (a.shape as? PathShape)?.rule ?? .winding
+        var flat: CGPath
+        if let op = (a.shape as? PathShape)?.op, !a.operands.isEmpty {
+            var parts: [(path: CGPath, rule: CGPathFillRule)] = []
+            for m in a.operands {
+                guard let part = meshArtOutline(m, at: t, depth: depth + 1) else { return nil }
+                parts.append((part, (actors[m].shape as? PathShape)?.rule ?? .winding))
+            }
+            flat = PathShape.combine(op, parts)
+        } else {
+            guard let (own, _) = pose(a, t), let outlined = framedShape(a, own) as? Outlined,
+                  let placed = Scene.placed(outlined.outline(w: own.w, h: own.h), by: own) else { return nil }
+            flat = placed
+        }
+        if let c = a.clip {
+            guard let clip = meshArtOutline(c, at: t, depth: depth + 1) else { return nil }
+            flat = PathShape.combine(.intersect, [(flat, rule), (clip, (actors[c].shape as? PathShape)?.rule ?? .winding)])
+        }
+        return flat
+    }
+
+    /// A drawn mesh's one mark: its surface in its color and shade as the frame `f` paints them; art in its color
+    /// alone, or toned in its color and its mesh's shade, its fill and then its stroke.
     static func meshOps(_ surface: FormDrawn.Surface, _ drawn: FormDrawn, _ f: ShapeFrame) throws -> [PaintOp] {
-        guard let own = drawn.paint, case .color(let color)? = own.at(f).fill else { return [] }
+        guard let own = drawn.paint?.at(f) else { return [] }
         var shade: CGColor?
-        if let dark = f.tint?.dark { shade = dark } else if case .color(let c)? = drawn.shade { shade = c }
-        let paint = SurfacePaint(color: color, shade: surface.art ? nil : shade ?? color, threshold: surface.threshold, art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band)
-        return [.surface(surface.mesh, paint)]
+        if !surface.art, let dark = f.tint?.dark { shade = dark } else if case .color(let c)? = drawn.shade { shade = c }
+        func painted(_ mesh: SurfaceMesh, _ color: CGColor) -> PaintOp {
+            .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold, art: surface.art,
+                                        toWorld: surface.toWorld, light: surface.light, band: surface.band))
+        }
+        var ops: [PaintOp] = []
+        if surface.filled, case .color(let color)? = own.fill { ops.append(painted(surface.mesh, color)) }
+        if surface.art, let line = surface.stroke ?? (surface.filled ? nil : surface.mesh), case .color(let color)? = own.stroke { ops.append(painted(line, color)) }
+        return ops
     }
 }

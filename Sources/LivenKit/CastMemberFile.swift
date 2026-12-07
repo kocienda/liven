@@ -53,6 +53,25 @@ public struct CastMemberFile {
     public let holds: [(id: String, member: String)]
     /// For a member in depth, its parts whose joints give three numbers, the joints of its skeleton; 0 for a flat member.
     public let skeletonJoints: Int
+    /// Whether it is a member in depth that rides a route: its `bingo` block or a formula of it reads `travel`,
+    /// `route_at` or `route_heading`, which only a use that writes `route` answers.
+    public let ridesRoute: Bool
+    /// Whether the uncommented `bingo` block or any formula in `values` names `travel`, `route_at` or `route_heading`.
+    static func readsRoute(_ values: [String: Any]) -> Bool {
+        let names = #/\b(travel|route_at|route_heading)\b/#
+        func reads(_ v: Any, key: String?) -> Bool {
+            switch v {
+            case let s as String:
+                if key == "bingo" { return Bingo.uncommented(s).contains(names) }
+                return BingoValues.isExpression(s) && s.contains(names)
+            case let d as [String: Any]: return d.contains { reads($0.value, key: $0.key) }
+            case let a as [Any]: return a.contains { reads($0, key: nil) }
+            default: return false
+            }
+        }
+        return reads(values, key: nil)
+    }
+
     /// The keys a cast member file holds at its top level.
     static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "lines", "look", "mark", "params", "pose", "reach", "shape", "slot", "template", "view"]
 
@@ -129,6 +148,7 @@ public struct CastMemberFile {
         self.setLine = (try? SetFile.read(values, member: name, order: order))??.line
         self.hazy = values["haze"] != nil
         self.skeletonJoints = ((values["group"] as? [String: Any]) ?? [:]).values.filter { (($0 as? [String: Any])?["joint"] as? [Any])?.count == 3 }.count
+        self.ridesRoute = skeletonJoints > 0 && CastMemberFile.readsRoute(values)
         self.gestures = names("gesture")
         self.strides = ((values["gesture"] as? [String: Any]) ?? [:]).reduce(into: [:]) { out, g in
             if let stride = Table.double((g.value as? [String: Any])?["stride"]) { out[g.key] = stride }

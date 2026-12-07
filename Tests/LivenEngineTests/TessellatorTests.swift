@@ -326,6 +326,21 @@ final class TessellatorTests: XCTestCase {
 
     // MARK: The cache
 
+    func testTheCacheSaysWhatItCutAndWhatItFound() {
+        let cache = TessellationCache(cap: 1 << 20)
+        let disc = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 100, height: 100), transform: nil)
+        var asked = TessellationCache.Asked()
+        _ = cache.fill(disc, rule: .winding, tolerance: 0.1, asked: &asked)
+        _ = cache.fill(disc, rule: .winding, tolerance: 0.1, asked: &asked)
+        _ = cache.stroke(disc, StrokeStyle(width: 4), lineSpace: nil, tolerance: 0.1, asked: &asked)
+        _ = cache.screenStroke(disc, StrokeStyle(width: 4), lineSpace: nil, tolerance: 0.1, asked: &asked)
+        _ = cache.screenStroke(disc, StrokeStyle(width: 4), lineSpace: nil, tolerance: 0.1, asked: &asked)
+        XCTAssertEqual(asked.cut, 3)
+        XCTAssertEqual(asked.found, 2)
+        XCTAssertEqual(asked.total, 5)
+        XCTAssertEqual(cache.tessellations, asked.cut)
+    }
+
     func testCache() {
         let cache = TessellationCache(cap: 1 << 20)
         let disc = CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 100, height: 100), transform: nil)

@@ -201,8 +201,9 @@ final class MannerInstructionsTests: XCTestCase {
         ("  facing(n)                how squarely a face whose normal is `n` is turned to the light: `dot(unit(n), light_from)`, from -1 to 1; `n` is a point in depth, or a point of the frame, whose y runs down, read as `[x, −y, 0]`\n", ""),
         // A member that holds a member the cast has rather than drawing it again.
         (" " + ClaudeCode.holding, ""),
-        // And `address`, which places art on a mesh, after a shape's `behave`.
-        ("echo, behave, address", "echo, behave"),
+        // And `address`, which places art on a mesh, and `toned`, which paints it in its mesh's two tones, after a
+        // shape's `behave`.
+        ("echo, behave, address, toned", "echo, behave"),
     ]
 
     /// The two lines of `liven shapes` for a kind added after the goldens were taken, the `limb`.

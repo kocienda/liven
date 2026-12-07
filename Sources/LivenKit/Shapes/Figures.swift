@@ -199,8 +199,10 @@ struct LimbShape: Figure, TwoEnded {
         let paint = self.paint.at(f)
         guard let shade = shadeAt(f), let band = litBand(f) else { return paint.ops(path, f) }
         let box = CGSize(width: f.w, height: f.h)
-        return [.fill(path, rule: .winding, ink: shade, box: box), .beginClip(band, rule: .winding)]
-            + paint.fillOps(path, w: f.w, h: f.h) + [.endClip]
+        // The lit side is a fill of its own, the outline cut to the band, so the limb is two plain fills and no
+        // clip, which lets a resting one be kept.
+        return [.fill(path, rule: .winding, ink: shade, box: box)]
+            + paint.fillOps(path.intersection(band, using: .winding), w: f.w, h: f.h)
             + paint.strokeOps(path, w: f.w, h: f.h, drawn: f.drawn)
     }
 

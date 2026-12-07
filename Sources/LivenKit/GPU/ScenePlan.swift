@@ -154,7 +154,7 @@ extension Scene {
     /// they stand at the panel's own time, under the panel's transform, none clipped to its panel.
     func plan(at t: Double, panels: [Panel]) throws -> FramePlan {
         let px = (width: Int(env.width), height: Int(env.height))
-        if hasCamera { throw LivenError("a poster of panels is flat: a movie with a `[camera]` shows one frame as its poster") }
+        if statesCamera { throw LivenError("a poster of panels is flat: a movie with a `[camera]` shows one frame as its poster") }
         var plan = FramePlan(width: env.width, height: env.height, pixels: px)
         addGround(to: &plan, t, ground: true, alpha: 1)
         for panel in panels {
@@ -438,6 +438,15 @@ extension Scene {
         func items(_ range: Range<Int>) throws -> [FramePlan.Item] {
             var out: [FramePlan.Item] = []
             let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
+            // The one sheet the forms of a use that gives a `z` share at a moment: its nearest form's nearness.
+            var zSheets: [Int: [Double: Double]] = [:]
+            func zSheet(_ n: Int, at then: Double) -> Double? {
+                guard let u = formPlaces[n]?.use, formZUses.contains(u) else { return nil }
+                if let w = zSheets[u]?[then] { return w }
+                let w = formPlaces.compactMap { m, place in place.use == u && place.over == nil && !(actors[m].shape is MeshShape) ? formNear(m, at: then) : nil }.min()
+                if let w { zSheets[u, default: [:]][then] = w }
+                return w
+            }
             func addShape(_ source: FramePlan.Source, _ n: Int, at then: Double, fade: Double, castsShadow: Bool, keep: FramePlan.Keep? = nil) throws {
                 let st = stood(n, at: then)
                 guard let s = try planned(of: actors[n], at: then, toPixels: toPixels, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: castsShadow, memo: memo, settingType: st == nil, lens: formLens(camera)) else { return }
@@ -453,7 +462,7 @@ extension Scene {
                     place = Transform3((mine ?? .identity).concatenating(outer)) * fromWorld * solid
                     plane = formPlane(n)
                 } else if let near = s.near, let camera {
-                    let w = max(near, camera.near * (1 + 1e-6))
+                    let w = max(zSheet(n, at: then) ?? near, camera.near * (1 + 1e-6))
                     place = fromWorld * Self.facing(camera, at: w, width: env.width, height: env.height) * flat
                     plane = formPlane(n)
                 }
@@ -608,8 +617,12 @@ extension Scene {
     /// outline cut to what its `draw` has reached and stroked `trace_width` wide. Nil where `clip` answers false,
     /// which leaves nothing of the actor to draw.
     private func masks(of a: Actor, at t: Double, memo: WobbleMemo?) -> [FramePlan.Mask]? {
-        if a.clip == nil, a.trace == nil, a.parent == nil { return [] }
-        var outlines = a.clip.map { [$0] } ?? []
+        // Art over a mesh is cut to its `clip` in its flat plane before it is lifted (`meshArtOutline`), so the
+        // painter has no clip of its own to cut it by.
+        var own = a.clip
+        if case .shape(let n)? = a.target, formPlaces[n]?.address != nil { own = nil }
+        if own == nil, a.trace == nil, a.parent == nil { return [] }
+        var outlines = own.map { [$0] } ?? []
         var lines = a.trace.map { [$0] } ?? []
         var up = a.parent
         while let i = up {

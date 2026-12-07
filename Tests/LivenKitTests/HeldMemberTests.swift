@@ -124,8 +124,7 @@ final class HeldMemberTests: XCTestCase {
         let layout = try fixture("held.liven").layout(at: 0)
         XCTAssertEqual(layout.items.compactMap { $0.address?.description }.sorted(), ["shape[0]", "shape[1]"])
         // Drawn alone, the figure's held use is its entry, and what it holds is the hand's, addressed nowhere.
-        let drawing = try loadDrawing(castMember: held.appendingPathComponent("props/held-figure.toml"))
-        let alone = try XCTUnwrap(drawing as? Scene)
+        let alone = try loadDrawing(castMember: held.appendingPathComponent("props/held-figure.toml"))
         let hand = try XCTUnwrap(alone.groups.first { $0.name.hasSuffix("/hand-left") })
         XCTAssertEqual(hand.address?.description, "shape[3]")
         let insides = alone.groups.filter { $0.name.hasPrefix(hand.name + "/") }

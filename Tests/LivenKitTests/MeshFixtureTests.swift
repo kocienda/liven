@@ -84,6 +84,26 @@ final class MeshFixtureTests: XCTestCase {
         XCTAssertLessThan(seconds, 2.5)
     }
 
+    func testRestingEggsAreKeptAndPaintedInFewDraws() throws {
+        let s = try load("egg.liven")
+        // Every surface of the sheet: each egg, the art laid on it and its locks, all at rest.
+        let surfaces = s.actors.indices.filter { s.formPlaces[$0] != nil && (s.actors[$0].shape is MeshShape || s.formPlaces[$0]?.address != nil) }
+        XCTAssertEqual(surfaces.count, 63)
+        let cold = try s.image(at: 0.5, scale: 1, ground: true)
+        let timing = PaintTiming()
+        let warm = try PaintTiming.during(timing) { try s.image(at: 0.5, scale: 1, ground: true) }
+        let picture = try XCTUnwrap(timing.pictures.first)
+        // A warm picture paints every surface from what the store keeps, worked out by no plan, and the surfaces of
+        // one use under one paint are one draw.
+        XCTAssertEqual(picture.kept, surfaces.count)
+        XCTAssertEqual(picture.direct, picture.kept + 1, "every item painted is kept but the ground")
+        XCTAssertLessThan(picture.draws, surfaces.count / 2)
+        // And it is the picture painted from nothing.
+        XCTAssertTrue(LookComparison.compare(try LookBitmap(warm), try LookBitmap(cold)).passes)
+        s.dropRestPoses()
+        XCTAssertTrue(LookComparison.compare(try LookBitmap(warm), try LookBitmap(try s.image(at: 0.5, scale: 1, ground: true))).passes)
+    }
+
     func testOneWorkerAndManyLoadTheEggAlike() throws {
         for name in ["egg.liven", "turning.liven"] {
             let url = folder.appendingPathComponent(name)

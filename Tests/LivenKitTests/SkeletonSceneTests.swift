@@ -210,6 +210,106 @@ final class SkeletonSceneTests: XCTestCase {
         assertNear(try joint(s, "h/held", "root", at: 0), Point3(210, 200, 0))
     }
 
+    /// A member in depth held in a part of a member in depth stands at the part's joint moved by its `at`, written
+    /// in the part's space as flat art is, x right and y down, and carried by the holder's drawn scale: the egg held
+    /// at `[100, 0]` stands 200 px to the right of the one held at none in a holder drawn twice its height, and the
+    /// two pictures differ.
+    func testAHeldMemberInDepthIsMovedByItsAt() throws {
+        let egg = try String(contentsOf: package.appendingPathComponent("Tests/LivenKitTests/Fixtures/mesh/props/egg.toml"), encoding: .utf8)
+        func holder(_ at: String) -> String {
+            """
+            height = 100
+
+            [group.skull]
+            joint = [0, 50, 0]
+
+            [[shape]]
+            in = "skull"
+            kind = "ball"
+            radius = 4
+
+            [[shape]]
+            cast-member = "egg"
+            id = "held"
+            in = "skull"
+            size = 50
+            \(at)
+            """
+        }
+        let text = "size = [800, 600]\nfps = 24\nend = 1\n\n[camera]\n\n[[shape]]\ncast-member = \"holder\"\nid = \"h\"\nat = [300, 400]\nsize = 200\n"
+        func root(_ at: String) throws -> (Point3, CGImage) {
+            let s = try scene(text, props: ["holder": holder(at), "egg": egg])
+            guard case .group(let u)? = s.named["h/held"] else { throw LivenError("no held use") }
+            let pose = try XCTUnwrap(s.skeleton(of: u, at: 0))
+            return (pose.root.moved(.origin), try s.image(at: 0, scale: 1, ground: true))
+        }
+        let (none, nonePicture) = try root("")
+        let (right, rightPicture) = try root("at = [100, 0]")
+        let (down, _) = try root("at = [0, 80]")
+        // The skull's joint is 50 up the holder at twice its height: (300, 200 + 100) in the world.
+        assertNear(none, Point3(300, 300, 0), accuracy: 1e-6)
+        assertNear(right, Point3(500, 300, 0), accuracy: 1e-6)
+        assertNear(down, Point3(300, 140, 0), accuracy: 1e-6)
+        XCTAssertNotEqual(nonePicture.dataProvider?.data as Data?, rightPicture.dataProvider?.data as Data?, "the held egg's `at` moves the picture")
+    }
+
+    /// A flat member held in a part of a member in depth stands where the camera draws that part's joint, with no
+    /// camera and with one, and follows the part when the holder's root turns: the built-in `lock` held in the
+    /// `hand-right` of a figure whose arm reaches out to its right and toward the viewer.
+    func testAFlatMemberHeldInAPartOfAMemberInDepthFollowsThePart() throws {
+        let figure = """
+        height = 240
+
+        [group.chest]
+        joint = [0, 160, 0]
+
+        [group.upper-right]
+        in = "chest"
+        joint = [30, 0, 0]
+        turn = [0, 0, -60]
+
+        [group.hand-right]
+        in = "upper-right"
+        joint = [0, -70, 20]
+
+        [[shape]]
+        in = "chest"
+        kind = "ball"
+        radius = 30
+
+        [[shape]]
+        cast-member = "lock"
+        id = "held"
+        in = "hand-right"
+        at = [6, 4]
+        size = 40
+        """
+        func movie(camera: Bool, turn: Double) -> String {
+            "size = [1280, 720]\nfps = 24\nend = 1\n\n[style]\nname = \"neomod\"\n\(camera ? "\n[camera]\nat = [640, 500, 1400]\nlook = [640, 300, 0]\n" : "")\n[[shape]]\ncast-member = \"figure\"\nid = \"f\"\nat = [640, 600]\nsize = 240\nturn = [0, \(turn), 0]\n"
+        }
+        /// Where the held lock's own place is drawn, and where the camera draws the hand's joint moved by its `at`.
+        func places(camera: Bool, turn: Double) throws -> (held: CGPoint, joint: CGPoint) {
+            let s = try scene(movie(camera: camera, turn: turn), props: ["figure": figure])
+            guard case .group(let u)? = s.named["f"], case .group(let hand)? = s.named["f/hand-right"],
+                  case .group(let held)? = s.named["f/held"] else { throw LivenError("no figure, hand or held lock") }
+            XCTAssertNotNil(s.heldFlat[held], "the lock is held flat in a part in depth")
+            let pose = try XCTUnwrap(s.skeleton(of: u, at: 0.5))
+            let joint = try XCTUnwrap(s.formLens(at: 0.5).seen(try XCTUnwrap(pose.world(ofGroup: hand)).moved(Point3(6, -4, 0)))).point
+            let p = try XCTUnwrap(s.groupPose(held, 0.5)?.0)
+            var shown = CGPoint(x: p.x, y: p.y)
+            if let seen = s.seen(.group(held), at: 0.5) { shown = try XCTUnwrap(Scene.shown(shown, through: seen.plane)) }
+            return (shown, joint)
+        }
+        for camera in [false, true] {
+            let still = try places(camera: camera, turn: 0), turned = try places(camera: camera, turn: 60)
+            for (name, p) in [("still", still), ("turned", turned)] {
+                XCTAssertEqual(p.held.x, p.joint.x, accuracy: 1e-6, "\(name), camera \(camera): x")
+                XCTAssertEqual(p.held.y, p.joint.y, accuracy: 1e-6, "\(name), camera \(camera): y")
+            }
+            XCTAssertGreaterThan(hypot(still.held.x - turned.held.x, still.held.y - turned.held.y), 5, "camera \(camera): the lock follows the hand as the root turns")
+        }
+    }
+
     func testTurnsWrittenAsDegreesReadBack() {
         for d in [[0.0, 0, 0], [10, 20, 30], [-45, 60, 170], [90, 0, -90]] {
             let back = Scene.degrees(of: Scene.turn(degrees: d))

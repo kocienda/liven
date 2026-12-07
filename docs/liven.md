@@ -1773,9 +1773,18 @@ thigh-right = { turn = [80, 0, 0] }
 A use in depth stands at its root: its place carried into the world (its
 `at` and `depth`, the frame's y turned over), scaled by its drawn size, every
 group above it counted, and turned by its own `tilt` and `turn`. A use held
-by a holder in depth stands at the holder part's joint and turns with it;
-held by a flat holder, it stands at the flat part as the frame has it, laid
-on the picture plane. Every joint is worked out once a frame, from the root
+by a holder in depth stands at the holder part's joint, moved by its `at`
+(written in the part's space as flat art in it is, x right and y down), and
+turns with it; held by a flat holder, it stands at the flat part as the frame
+has it, laid on the picture plane. A flat member held in a part of a member
+in depth stands where the camera sees that part's joint, moved by its `at`:
+square to the camera at the scale a thing there is seen at, times the
+holder's drawn size, tilted by the part's turn as the camera sees it, and in
+front of what that joint is in front of. A movie that holds a member in
+depth and states no `[camera]` is seen as it is under a bare one, which
+faces the frame and fills the picture with it: its meshes are settled by
+depth and its forms by their sheets, so adding `[camera]` changes nothing.
+Every joint is worked out once a frame, from the root
 down: each part's own turn, then each reach in name order, then each look in
 name order.
 
@@ -1822,7 +1831,9 @@ Each takes the paint keys, and `frame.color`, `stroke`, `stroke_width`,
 `opacity`, `z`, `draw`, a ball's and a block's `radius` and a limb's `width`
 and `swell`. A form with no `z` of its own is drawn nearer in front, among
 its use's shapes, in each frame; a written `z` or `frame.z` places it as it
-places any shape. `ball` and `block` outside a part in depth are refused, and
+places any shape, and under a camera, where a use's forms are otherwise each
+set down at their own nearness, every form of a use one of whose forms gives
+a `z` is set down on one sheet, its nearest, so the order wins; a mark that gives none stays just in front of its form. `ball` and `block` outside a part in depth are refused, and
 so is a limb there whose ends are flat. A form takes no `wobble`, `edge`,
 `core`, `clip`, `trace`, `op`, `echo`, `physics`, `cast` or `floor`, and none
 of the keys that place a flat shape (`corner`, `tilt`, `skew`, `pivot`,
@@ -1899,10 +1910,26 @@ and z out along the surface's normal. A mark with `over` a mesh is flat art
 laid on its surface: it takes `address`, required, and its `at` and `size`
 place it about that point in px, its x around and its y down the axis; it is
 painted in its own color, untoned, turns with the surface, narrows toward
-its edge and is hidden where the surface turns it away. Over a mesh a mark
-is refused `side`, `stroke`, `stroke_width` and a gradient, and `address` over anything
-but a mesh is refused. A mesh, or art on one, in a group with `clip` or
-`trace` is refused.
+its edge and is hidden where the surface turns it away. Its `stroke` is cut
+flat at the art's own size and lifted as its fill is, so a shut eye's arc or
+a mouth's line narrows and hides with the surface too; a `draw` on such a
+stroke is refused. With `toned = true` it is painted in the mesh's two
+tones, its own color where the mesh is lit and the mesh's shade where it is
+not, stepped where the mesh steps, so a lid or a cheek in the skull's color
+is not seen as a patch; the default is untoned, as an eye or a mouth wants.
+Over a mesh a mark is refused `side` and a gradient, and `address` over anything
+but a mesh is refused. Art over a mesh takes `clip` and `op` among art over
+the same mesh at the same address: the outlines are combined and cut in
+their shared flat plane before the surface lifts them, so an eye written as
+an `op = "intersect"` of hidden discs, with its iris clipped to it, is
+carried whole. Art at another address named by a `clip` or an `of` is
+refused, and a mark over any other form takes neither. A mesh, or art on
+one, in a group with `clip` or `trace` is refused.
+
+A mark, over a mesh or any other form, takes a written `scale`, one number
+or two, read as `frame.scale` is in each frame: `scale = [-1, 1]` mirrors
+the right half of a face from its left. No other shape takes a written
+`scale`; it is scaled by `frame.scale` or by its group.
 
 ```toml
 [[shape]]
@@ -1981,7 +2008,10 @@ part's space drawn the same way, which is how a flat shape is pinned to a
 place on a figure; `joint_turn('p')`, its turn in the world; and
 `joint_frame('p')`, its transform in the world. Each reads the whole
 skeleton of its use, so a part of a use or a reach of it that reads its own
-use is refused as a loop.
+use is refused as a loop. `at` and `size` of a form, a mesh or a mark on one
+are refused when the movie is read: each is drawn as its skeleton stands in
+depth, through the camera, and has no flat place or size that is where it is
+drawn, so read where its part is seen with `joint_seen`.
 
 `Tests/LivenKitTests/Fixtures/skeleton/` holds a figure written this way,
 walking a route on the box set under a camera, with its legs reaching for
@@ -2220,7 +2250,12 @@ stands in the frame. Given a movie that uses the cast member, it is drawn in tha
 movie's style, size and markers with that sprite's `with`, at the center of the
 frame, for the movie's `end`. Given none, it is drawn with its params'
 defaults in the built-in look, on a frame fitted to its shapes at rest, or in
-the pose it is drawn in, so a lid a pose lifts is drawn whole. A
+the pose it is drawn in, so a lid a pose lifts is drawn whole. A member in depth
+is fitted to what it draws: each form's outline as the frame sees it with no
+camera, and each mesh's box, its bounds' corners as the frame sees them. A
+member in depth whose formulas read `travel`, `route_at` or `route_heading`
+rides a route, so alone it is drawn standing at the start of one, a straight
+route from its place toward the viewer at `travel` 0, which it faces. A
 sprite's `clock` comes with it, as its `with` does, so beside a movie the cast member
 plays on its sprite's clock; alone, on the frame's. A
 time that names a marker nothing supplies reads as 0 there, where a movie
@@ -3739,7 +3774,7 @@ A point in the world is three numbers, x right, y up and z toward the viewer, in
 
 **The defaults** make a bare `[camera]` see exactly the flat picture: `look` is the frame's middle, `[W/2, H/2, 0]`; `lens` is 50; `at` is straight in front of the middle, `[W/2, H/2, max(W, H) · lens / 36]`, as far back as lays the film's 36 mm across the frame's longer side on the picture plane; `roll` is 0 and `kind` is `"perspective"`. A movie that adds `[camera]` and nothing else is drawn as it was, line widths and all, and changes only as its keys move. Under `"orthographic"` the lens still says what is seen: the height a perspective lens of that focal length sees at the distance from `at` to `look`.
 
-`at` and `look` are three numbers and not the same point; `lens` is more than 0; `kind` is one of its two words. Every value is read before any formula is worked out, so a `=` value is refused on `at`, `look`, `lens`, `roll` and `kind` and anywhere in a `move`: a camera's values in time are a `move`'s or `[camera.frame]`'s. A key outside these eight is refused.
+`at` and `look` are three numbers and not the same point, nor nearer to each other than 0.001 px, where a move or a formula brings them as where they are written; `roll` is reduced to its remainder of 360 before it is used, so a huge roll is the turn it ends on; `lens` is more than 0; `kind` is one of its two words. Every value is read before any formula is worked out, so a `=` value is refused on `at`, `look`, `lens`, `roll` and `kind` and anywhere in a `move`: a camera's values in time are a `move`'s or `[camera.frame]`'s. A key outside these eight is refused.
 
 **In time** a camera moves by the means everything else does:
 
@@ -3749,9 +3784,11 @@ A point in the world is three numbers, x right, y up and z toward the viewer, in
 
 A camera's `kind` never changes in time. A camera's moves stir the whole picture in their stretches, and a `[camera.frame]` formula the whole movie, so a moving camera costs what a moving thing over the whole frame does.
 
+Under a moving camera a frame is held by how it looks, never byte for byte: the painter keeps what it cut for a neighboring scale step, so a frame drawn after others may differ from the same frame drawn alone in a few pixels by a few levels, which no viewer sees. `FramesAtOnceTests` holds `Examples/camera-push.liven` drawn on many threads at once to the frames drawn alone by `LookTolerance.standard`, as a look is held.
+
 **A shot's camera.** In a movie with shots, `[shot.<name>.camera]` is a shot's own: its keys stand over the movie's key by key, a `move` it gives replaces the movie's, and it runs on the shot's own time, from the shot's start, as the shot's things do. A shot that gives none takes the movie's, also on the shot's time. A `camera` or `footage` shot takes none: a real camera films it, and a `[shot.<name>.camera]` there is refused. A split's camera sees the whole frame, and its half stays a cut of the picture, so the default camera's vanishing point is the frame's middle and not the half's; give the split its own camera, with `at` and `look` over its half, where that is wrong for it.
 
-**Near and far** are worked out in each frame, never written: the far limit is four times as far as the farthest corner of the resting world is from the eye, and never less than the frame's diagonal, and the near limit is the far one over 50,000. A thing more than that, four times the resting world's reach, from the eye is cut. So is a thing that flies in from far beyond the world as it rests.
+**Near and far** are worked out in each frame, never written: the far limit is four times as far as the farthest corner of the resting world is from the eye, the resting world taking in every route a use rides with the rider along it, and never less than the frame's diagonal, and the near limit is the far one over 50,000. A thing more than that, four times the resting world's reach, from the eye is cut. So is a thing that flies in from far beyond the world as it rests.
 
 **What stays the picture's.** The style's ground, the camera's cards, an overlay's scrim and a pip's window are the picture's, not the world's: each is drawn square to the camera, filling the frame as it does flat, whatever the camera does. A poster of panels is flat, so a movie with a `[camera]` shows one frame as its poster.
 
@@ -4075,7 +4112,9 @@ gradient, and a body (`fill = false` is refused).
   outline,
   in the floor's color in shade at the light's amount, and drawn just
   before the thing's first shape. A thing drawn under 80 px tall has none.
-  `floor` is a scene's: under no light it is refused.
+  `floor` is a scene's: under no light it is refused. Once the thing and
+  its floor have stopped moving, the shadow is worked out once and kept
+  for every later frame, unless the thing has a `clip`.
 
 #### Far things: distance
 
@@ -4127,7 +4166,9 @@ world, and the rules above hold on every plane:
   it is flat. Where they stand on different planes, as a billboard on a
   room's floor does, the ellipse is laid on the floor's plane about the
   place the thing's foot meets it, leaning along the light laid on that
-  plane, and drawn on the floor, after it.
+  plane, and drawn on the floor, after it. The foot is found as the thing
+  stands facing front, so a billboard's shadow stays where it stands
+  however the camera moves round it.
 - **A cast shade** whose caster stands on another plane than its receiver
   is the caster's outline carried along the light onto the receiver's plane
   and laid on the receiver's outline; on one plane it is the `reach` above.
@@ -7858,7 +7899,10 @@ The engine has one painter, written in Metal, and the references are its
 own. `--sheets <dir>` also writes `<name>.png` for each look checked, its
 reference, how it draws now and where the two differ, side by side. A shape
 kind says how it is painted in `ops`, the marks the painter paints.
-`liven timing <movie>` says where a picture's time went. A picture asked of
+`liven timing <movie>` says where a picture's time went, and how many meshes
+it asked of the tessellation cache, those cut because the cache held none and
+those found there apart: a warm picture of a camera move that brings nothing
+to another scale step cuts none. A picture asked of
 a Mac with no Metal device is refused with a plain error.
 
 `liven timing <movie> --load` says how long the movie takes to read, which is

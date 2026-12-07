@@ -169,3 +169,54 @@ struct DrawOrder {
         return order.indices.allSatisfy({ order[$0] == $0 }) ? nil : order
     }
 }
+
+/// A scene's draw order kept from when everything in it and its camera have stopped (`Scene.orderSettle`): past
+/// then every form stands at the nearness it stood at and every `frame.z` gives what it gave, so the order worked
+/// out the first time is the order of every later frame, and a warm picture of resting forms works out none of their
+/// outlines to sort them. Read by frames on several threads at once, so behind a lock; two threads that ask at once
+/// both work it out, and work out the same order.
+final class OrderKeep {
+    private let lock = NSLock()
+    /// The settle, worked out once: nil where nothing is kept, outer nil before it is worked out.
+    private var settle: Double??
+    /// The kept order, nil kept for the array's own: outer nil before it is worked out.
+    private var order: [Int]??
+
+    /// The time past which the order is kept, worked out by `make` the first time it is asked.
+    func settle(_ make: () -> Double?) -> Double? {
+        lock.lock()
+        if let known = settle {
+            lock.unlock()
+            return known
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        settle = .some(made)
+        lock.unlock()
+        return made
+    }
+
+    /// The kept order, worked out by `make` the first time it is asked.
+    func answer(_ make: () -> [Int]?) -> [Int]? {
+        lock.lock()
+        if let known = order {
+            lock.unlock()
+            return known
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        order = .some(made)
+        lock.unlock()
+        return made
+    }
+
+    /// Everything kept is dropped.
+    func empty() {
+        lock.lock()
+        settle = nil
+        order = nil
+        lock.unlock()
+    }
+}

@@ -31,6 +31,8 @@ enum BingoValues {
         }
         if behaves(values["shape"]) { return true }
         if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["behave"] != nil }) { return true }
+        // A mark's written `scale` is kept as its `frame.scale` in the pass (`markScale`).
+        if let shapes = values["shape"] as? [Any], shapes.contains(where: { ($0 as? [String: Any]).map { $0["over"] != nil && $0["scale"] != nil } ?? false }) { return true }
         func formula(_ any: Any) -> Bool {
             if let s = any as? String { return s.drop { $0 == " " || $0 == "\t" }.first == "=" }
             if let d = any as? [String: Any] { return d.values.contains(where: formula) }
@@ -158,6 +160,7 @@ enum BingoValues {
     /// that is no formula is refused, a list the file writes itself among them: a thing has one formula per key.
     /// Which keys it may have is the scene's to say.
     static func keepFrame(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
+        if values["kind"] != nil, values["over"] != nil, values["scale"] != nil { try markScale(&values, at: path) }
         guard let raw = values["frame"] else { return }
         guard let table = raw as? [String: Any] else {
             throw LivenError("`\(path).frame` is \(shown(raw)): it is a table of formulas worked out in each frame, as `frame = { at = \"= pose + [0, t * 10]\" }`")
@@ -190,6 +193,26 @@ enum BingoValues {
             kept[k] = chain
         }
         values["frame"] = kept
+    }
+
+    /// A mark's written `scale`, read as `frame.scale` is: moved into its `frame` as the formula of its value, which
+    /// it then is in every frame. Only a mark, flat art laid on a form by `over`, takes one; the scene refuses a
+    /// written `scale` on any other shape.
+    static func markScale(_ values: inout [String: Any], at path: String) throws {
+        var frame = values["frame"] as? [String: Any] ?? [:]
+        if frame["scale"] != nil { throw LivenError("`\(path).scale` stands beside `frame.scale`, which sets it in every frame: write one") }
+        let refusal = LivenError("`\(path).scale` is one number or two, `[x, y]`, a negative number flipping its axis")
+        let k: [Double]
+        if let one = Table.double(values["scale"]) {
+            k = [one]
+        } else {
+            guard let two = values["scale"] as? [Any], two.count == 2 else { throw refusal }
+            k = two.compactMap(Table.double)
+        }
+        guard k.count == ((values["scale"] as? [Any])?.count ?? 1), k.allSatisfy(\.isFinite) else { throw refusal }
+        frame["scale"] = k.count == 1 ? "= \(k[0])" : "= [\(k[0]), \(k[1])]"
+        values["scale"] = nil
+        values["frame"] = frame
     }
 
     /// A shape's, cast member use's or group's `behave`, taken out of `values` and put on the thing: each use (a name, a table

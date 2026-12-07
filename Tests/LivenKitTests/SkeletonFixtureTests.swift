@@ -47,6 +47,58 @@ final class SkeletonFixtureTests: XCTestCase {
         }
     }
 
+    /// Under the camera, a `z` written on the pelvis's block sets it in front of the thighs that grow from it: at
+    /// 4.9 s, as the figure comes toward the viewer, no pixel of either thigh is drawn over the pelvis. The thighs are
+    /// told apart by drawing the scene twice with them in two colors; a pixel that differs is a thigh's.
+    func testAPelvisWithAZAboveItsThighsShowsNoThighOverIt() throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-pelvis-z-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try FileManager.default.copyItem(at: folder, to: scratch)
+        let member = scratch.appendingPathComponent("props/skeleton-figure.toml")
+        let written = try String(contentsOf: member, encoding: .utf8)
+        let t = 4.9
+        func picture(thighs color: String) throws -> (Scene, [UInt8]) {
+            var text = written.replacingOccurrences(of: "id = \"pelvis-block\"\n", with: "id = \"pelvis-block\"\nz = 1\n")
+            for side in ["left", "right"] {
+                let ends = "from = \"thigh-\(side)\"\nto = \"shin-\(side)\"\n"
+                XCTAssertTrue(text.contains(ends))
+                text = text.replacingOccurrences(of: ends, with: ends + "color = \"\(color)\"\n")
+            }
+            try Data(text.utf8).write(to: member)
+            let s = try XCTUnwrap(try loadDrawing(scene: scratch.appendingPathComponent("scene.liven")) as? Scene)
+            let image = try s.image(at: t, scale: 1, ground: true)
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+            let context = try XCTUnwrap(CGContext(data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return (s, bytes)
+        }
+        let (s, magenta) = try picture(thighs: "#ff00ff")
+        let (_, green) = try picture(thighs: "#00ff00")
+        guard case .shape(let n)? = s.named["man/pelvis-block"] else { return XCTFail("no shape `man/pelvis-block`") }
+        let p = try XCTUnwrap(s.framePose(s.actors[n], t)).0
+        let drawn = try XCTUnwrap(s.formDrawn(n, p, at: t, lens: s.formLens(at: t)), "the pelvis is not drawn")
+        var onPicture = drawn.transform
+        let pelvis = try XCTUnwrap(drawn.path?.copy(using: &onPicture), "the pelvis is drawn by no outline")
+        let width = Int(s.env.width)
+        let box = pelvis.boundingBoxOfPath.integral
+        var inside = 0, over = 0, thigh = 0
+        for y in max(0, Int(box.minY))..<min(Int(s.env.height), Int(box.maxY)) {
+            for x in max(0, Int(box.minX))..<min(width, Int(box.maxX)) {
+                let c = CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5)
+                // Well inside the pelvis's outline, clear of its antialiased edge.
+                guard [(-1.5, 0.0), (1.5, 0), (0, -1.5), (0, 1.5), (0, 0)].allSatisfy({ pelvis.contains(CGPoint(x: c.x + $0.0, y: c.y + $0.1)) }) else { continue }
+                inside += 1
+                let i = (y * width + x) * 4
+                if (0..<3).contains(where: { magenta[i + $0] != green[i + $0] }) { over += 1 }
+            }
+        }
+        for i in Swift.stride(from: 0, to: magenta.count, by: 4) where (0..<3).contains(where: { magenta[i + $0] != green[i + $0] }) { thigh += 1 }
+        XCTAssertGreaterThan(inside, 200, "the pelvis is too small to read")
+        XCTAssertGreaterThan(thigh, 200, "the thighs are not drawn")
+        XCTAssertEqual(over, 0, "thigh pixels drawn over the pelvis")
+    }
+
     func testAWarmLoadAfterAnEditToTheFigureEqualsACold() throws {
         let url = folder.appendingPathComponent("scene.liven")
         let memory = LoadMemory()

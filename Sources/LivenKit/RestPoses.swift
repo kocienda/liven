@@ -23,6 +23,9 @@ final class RestPoses {
     static let parallelThreshold = 2_000
 
     let shapeOwn: [Double], shapeFrame: [Double], groupOwn: [Double], groupFrame: [Double]
+    /// For each mark laid on a mesh as art, the end of the last stir of its flat outline (`Scene.flatArtStirs`): after
+    /// it, the art lifted onto the surface no longer changes, however the surface turns.
+    let artFlat: [Int: Double]
     /// Kept after the own settle: the pose in its group's space, nil inside where it is not in the frame then; nil
     /// outside where nothing is kept.
     private(set) var shapeLocal: [Kept??], groupLocal: [Kept??]
@@ -32,11 +35,12 @@ final class RestPoses {
     private(set) var outlines: [(path: CGPath, rule: CGPathFillRule)??]
     private(set) var lineScales: [Scene.LineScale?]
 
-    private init(shapeOwn: [Double], shapeFrame: [Double], groupOwn: [Double], groupFrame: [Double]) {
+    private init(shapeOwn: [Double], shapeFrame: [Double], groupOwn: [Double], groupFrame: [Double], artFlat: [Int: Double]) {
         self.shapeOwn = shapeOwn
         self.shapeFrame = shapeFrame
         self.groupOwn = groupOwn
         self.groupFrame = groupFrame
+        self.artFlat = artFlat
         shapeLocal = Array(repeating: nil, count: shapeOwn.count)
         shapeInFrame = Array(repeating: nil, count: shapeOwn.count)
         outlines = Array(repeating: nil, count: shapeOwn.count)
@@ -78,7 +82,11 @@ final class RestPoses {
         }
         let groupFrame = scene.groups.indices.map { max(groupOwn[$0], above(scene.groups[$0].parent)) }
         let shapeFrame = scene.actors.indices.map { max(shapeOwn[$0], above(scene.actors[$0].parent)) }
-        let rest = RestPoses(shapeOwn: shapeOwn, shapeFrame: shapeFrame, groupOwn: groupOwn, groupFrame: groupFrame)
+        var artFlat: [Int: Double] = [:]
+        for (n, place) in scene.formPlaces where place.address != nil && place.over != nil {
+            artFlat[n] = settle(scene.flatArtStirs(of: scene.actors[n]))
+        }
+        let rest = RestPoses(shapeOwn: shapeOwn, shapeFrame: shapeFrame, groupOwn: groupOwn, groupFrame: groupFrame, artFlat: artFlat)
         let until = scene.until
         let small = scene.groups.count + scene.actors.count < parallelThreshold && !Cores.ignoresFloors
         let workers = small ? 1 : max(1, workers)

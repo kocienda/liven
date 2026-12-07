@@ -94,6 +94,27 @@ extension Scene {
         return stirs(of: a, memo: &memo, path: &path)
     }
 
+    /// The stirs of art `a` laid on a mesh, as flat art in its part's space: its own acts' and formulas', and those of
+    /// its operands and its clip, but not its use's, its parts' or the camera's, which carry the art where the surface
+    /// goes and leave its outline as it is. Nil where its outline changes throughout.
+    func flatArtStirs(of a: Actor) -> [ClosedRange<Double>]? {
+        var memo: [Target: [ClosedRange<Double>]?] = [:]
+        var path = Set<Target>()
+        func walk(_ a: Actor, depth: Int) -> [ClosedRange<Double>]? {
+            guard depth <= actors.count, var own = actStirs(of: a, memo: &memo, path: &path, asForm: false) else { return nil }
+            for m in a.operands {
+                guard let operand = walk(actors[m], depth: depth + 1) else { return nil }
+                own += operand
+            }
+            if let c = a.clip {
+                guard let clip = walk(actors[c], depth: depth + 1) else { return nil }
+                own += clip
+            }
+            return own
+        }
+        return walk(a, depth: 0)
+    }
+
     /// Every shape's and group's stirs (`stirs(of:)`), worked out once, each thing read many times by the things
     /// that read it sharing one walk.
     func workThingStirs() -> [Target: [ClosedRange<Double>]?] {
@@ -139,7 +160,7 @@ extension Scene {
     }
 
     /// A thing's stirs from its own acts alone, or nil where it stirs the whole movie.
-    private func actStirs(of a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
+    private func actStirs(of a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>, asForm: Bool = true) -> [ClosedRange<Double>]? {
         let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
         var eased: [ClosedRange<Double>] = []
         var readsThings = false
@@ -160,9 +181,16 @@ extension Scene {
                 if kept.readsThings { readsThings = true }
             }
         }
+        // A flat use held in a part of a use in depth stands at the part's joint: it stirs wherever its holder does.
+        if case .group(let g)? = a.target, let h = heldFlat[g] {
+            for u in formGroups(ofUse: h.use) {
+                guard let s = stirs(of: groups[u], memo: &memo, path: &path) else { return nil }
+                eased += s
+            }
+        }
         // A form stands where its use's joints put it, seen by the camera: it stirs wherever its use, any part of it,
         // a use it is held by or the camera does, whichever of them is above it.
-        if case .shape(let n)? = a.target, let place = formPlaces[n] {
+        if asForm, case .shape(let n)? = a.target, let place = formPlaces[n] {
             for g in formGroups(ofUse: place.use) {
                 guard let s = stirs(of: groups[g], memo: &memo, path: &path) else { return nil }
                 eased += s

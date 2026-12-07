@@ -232,18 +232,25 @@ final class BingoTurnValueTests: XCTestCase {
     }
 
     func testJointSeenUnderTheFlatCameraIsTheJointsPlaceInTheFrame() throws {
-        let dot = "\n[[shape]]\nid = \"dot\"\nkind = \"rect\"\nat = [0, 0]\nsize = [4, 4]\nframe.at = \"= joint_seen('a/lower')\"\n"
+        // A movie with a member in depth and no camera is seen by a bare one, a perspective lens; an orthographic
+        // camera projects as the flat lens does, so it is what holds the flat camera's answer.
+        let dot = "\n[[shape]]\nid = \"dot\"\nkind = \"rect\"\nat = [0, 0]\nsize = [4, 4]\nframe.at = \"= joint_seen('a/lower')\"\n\n[camera]\nkind = \"orthographic\"\n"
         let s = try scene(movie(dot), arm: arm())
+        func near(_ v: Bingo.Value, _ x: Double, _ y: Double, line: UInt = #line) {
+            guard case .point(let a, let b) = v else { return XCTFail("\(v) is no point", line: line) }
+            XCTAssertEqual(a, x, accuracy: 1e-9, line: line)
+            XCTAssertEqual(b, y, accuracy: 1e-9, line: line)
+        }
         for t in [0.0, 0.5, 1.0] {
             // The flat world stands the frame on its plane with y up: the frame's place is the joint's x and 400 − y.
             let elbow = try world(s, "lower", at: t).moved(.origin)
-            XCTAssertEqual(try read(s, "joint_seen", "lower", at: t), .point(elbow.x, 400 - elbow.y))
+            near(try read(s, "joint_seen", "lower", at: t), elbow.x, 400 - elbow.y)
             let p = try XCTUnwrap(s.framePose(try shape(s, "dot"), t)).0
             XCTAssertEqual(p.x, elbow.x, accuracy: 1e-9)
             XCTAssertEqual(p.y, 400 - elbow.y, accuracy: 1e-9)
             // A point of the part's space, carried by its world first.
             let below = try world(s, "lower", at: t).moved(Point3(0, -10, 0))
-            XCTAssertEqual(try read(s, "joint_seen", "lower", local: [0, -10, 0], at: t), .point(below.x, 400 - below.y))
+            near(try read(s, "joint_seen", "lower", local: [0, -10, 0], at: t), below.x, 400 - below.y)
         }
     }
 

@@ -127,6 +127,9 @@ extension Scene {
             return .number(at)
         case "size":
             if case .group = x { throw Bingo.Failure(offset: r.offset, expected: Scene.groupHasNoSize(r.name)) }
+            if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
+        case "at":
+            if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
         case "vel":
             // A velocity has no place, so it is taken into the reader's space by the group's mapping less its origin.
             let v = velocity(x, at: t)
@@ -206,6 +209,18 @@ extension Scene {
     static func hasNoOutline(_ what: String, _ name: String, kind: String?) -> String {
         let thing = kind.map { "a `\($0)`" } ?? "a group or a cast member's use"
         return "`\(what)('\(name)', …)`: `\(name)` is \(thing), which has no outline: a `path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star` has one, and a shape inside a cast member's use is read as `<use>/<id>`"
+    }
+
+    /// The refusal of `at` or `size` of a form, a mesh or a mark on one: each is drawn as its use's skeleton stands in
+    /// depth, through the camera, and has no flat place or size of its own that is where it is drawn.
+    static func inDepthHasNoPlace(_ what: String, _ name: String, kind: String, part: String) -> String {
+        "`\(what)('\(name)')`: `\(name)` is a `\(kind)` drawn in depth, which has no flat \(what == "size" ? "size" : "place"): read where its part is seen with `joint_seen('\(part)')`"
+    }
+
+    /// Whether `x` is a form, a mesh or a mark on one that `at` or `size` cannot read, the refusal's words where it is.
+    func inDepthRefusal(_ what: String, _ name: String, _ x: Target) -> String? {
+        guard what == "at" || what == "size", case .shape(let n) = x, let place = formPlaces[n], let rig = useRigs[place.use] else { return nil }
+        return Scene.inDepthHasNoPlace(what, name, kind: actors[n].kind, part: label(.group(rig.parts[place.part])))
     }
 
     /// Whether `x` gives an outline an outline reader can measure, the refusal's words where it does not.
@@ -294,6 +309,9 @@ extension Scene {
         if what == "size", targets.contains(where: { if case .group = $0 { return true } else { return false } }) {
             throw LivenError("`\(kept.path)`: `size('\(name)', …)`: \(Scene.groupHasNoSize(name))")
         }
+        if let refusal = targets.lazy.compactMap({ self.inDepthRefusal(what, name, $0) }).first {
+            throw LivenError("`\(kept.path)`: \(refusal)")
+        }
         if Bingo.outlineReaders.contains(what), let refusal = targets.lazy.compactMap({ self.outlineRefusal(what, name, $0) }).first {
             throw LivenError("`\(kept.path)`: \(refusal)")
         }
@@ -343,6 +361,7 @@ extension Scene {
         if r.what == "size", case .group = target {
             throw LivenError("`\(kept.path)`: `size('\(r.name)')`: \(Scene.groupHasNoSize(r.name))")
         }
+        if let refusal = inDepthRefusal(r.what, r.name, target) { throw LivenError("`\(kept.path)`: \(refusal)") }
         // A joint is worked out with its use's whole skeleton, so its read reaches every part and the use.
         if Bingo.jointReaders.contains(r.what) {
             guard let all = jointReach(target) else { throw LivenError("`\(kept.path)`: \(Scene.noJoint(r.what, r.name))") }

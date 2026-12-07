@@ -369,6 +369,12 @@ public final class Scene: Drawing {
     /// the contact shadows drawn just before it: each before the first shape of its thing drawn, not hidden.
     private(set) var contactOwners: [Target] = []
     private(set) var contactStarts: [Int: [Target]] = [:]
+    /// Per contact owner, the shapes its contact shadow is found from (`contactShapes`), listed once at load.
+    private(set) var contactShapeList: [Target: [Int]] = [:]
+    /// The contact shadows worked out once their thing and floor have stopped (`ContactKeep`).
+    let contactKept = ContactKeep()
+    /// The draw order kept from when everything and the camera stop (`orderSettle`).
+    let orderKept = OrderKeep()
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]
@@ -387,12 +393,21 @@ public final class Scene: Drawing {
     private(set) var expandedFaces: [CastMembers.UseFace] = []
     /// Each use of a member in depth by its group's index, with its parts and its skeleton (`SkeletonRig.swift`).
     private(set) var useRigs: [Int: UseRig] = [:]
+    /// Whether the movie holds a member in depth and states no camera, so it is seen by a bare `[camera]`: one path
+    /// for every member in depth, its surfaces settled by depth and its forms by their sheets.
+    private(set) var impliedCamera = false
+    /// Each flat use held in a part of a use in depth, by its group's index: that use and the part's group, whose
+    /// joint it stands at (`SkeletonRig.swift`).
+    private(set) var heldFlat: [Int: (use: Int, part: Int)] = [:]
     /// Each route by its name, its points in the world (`RouteShape.swift`).
     private(set) var routes: [String: Route] = [:]
     /// Each route's shape index, by its name.
     private(set) var routeShapes: [String: Int] = [:]
     /// Each form, a shape in a part of a use in depth, by shape index: the use and the part it stands in (`Forms3.swift`).
     private(set) var formPlaces: [Int: FormPlace] = [:]
+    /// The uses in depth among whose forms one gives a `z`, written or in each frame: under a camera every form and
+    /// mark of such a use is set down on one sheet, so its draw order, and not the depth buffer, decides among them.
+    private(set) var formZUses: Set<Int> = []
     /// Each lock lofted where it grows from its host, by shape index.
     private(set) var rootedMeshes: [Int: Rooted] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
@@ -513,6 +528,8 @@ public final class Scene: Drawing {
     /// Works every pose out as though none were kept: what a test compares the kept poses with.
     func dropRestPoses() {
         restPoses = nil
+        contactKept.empty()
+        orderKept.empty()
         paintStore.empty()
     }
 
@@ -520,7 +537,7 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead"]
 
@@ -1595,6 +1612,9 @@ public final class Scene: Drawing {
             let kind = try ShapeKinds.kind(try s.require("kind", try s.string("kind")))
             if s.has("fit") { throw LivenError("\(s.here("fit")): only a group can `fit`; a shape has its `size`") }
             if s.has("clock") { throw LivenError("\(s.here("clock")): a shape takes no `clock`; put it in a group of one, which runs everything inside on the clock") }
+            if s.has("scale") {
+                throw LivenError("\(s.here("scale")): a shape is sized by its `size` and scaled by `frame.scale` or its group; a written `scale` is a mark's, flat art laid on a form by `over`")
+            }
             try s.only(kindKeys[kind.name] ?? Set(Scene.shapeKeys + kind.keys + CastMembers.internalShapeKeys))
             let wobble = s.has("wobble-seed") || s.has("wobble-rank") ? (name: try s.string("wobble-seed"), rank: try s.number("wobble-rank")) : nil
             // Its group, and so its shot and its light, before it is made: what is made under a light reads it.
@@ -2257,9 +2277,12 @@ public final class Scene: Drawing {
         self.actors = actors
         self.groups = groups
         self.useRigs = Scene.useRigs(expanded.skeletons, groupIndex: groupIndex, groups: groups)
+        self.impliedCamera = !useRigs.isEmpty && env.camera == nil && env.shotCameras.isEmpty
+        self.heldFlat = Scene.heldFlat(useRigs: useRigs, held: Set(expanded.heldGroups.compactMap { groupIndex[$0] }), groups: groups)
         self.routes = routeWorlds
         self.routeShapes = routeShapeIndex
         self.formPlaces = try Scene.formPlaces(actors: actors, groups: groups, useRigs: useRigs, table: { shapeRest[$0].table }, here: { "`\(shapeRest[$0].table.path)`" })
+        self.formZUses = Set(formPlaces.filter { actors[$0.key].z != nil || actors[$0.key].frame["z"] != nil }.map(\.value.use))
         try Scene.checkMeshMasks(actors: actors, groups: groups, here: { "`\(shapeRest[$0].table.path)`" })
         self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, table: { shapeRest[$0].table })
         func momentary(_ a: Actor) -> Bool {
@@ -2386,7 +2409,9 @@ public final class Scene: Drawing {
         contactOwners = actors.indices.filter { actors[$0].floor != nil && !hidden(actors[$0]) }.map(Target.shape)
             + groups.indices.filter { groups[$0].floor != nil && !hidden(groups[$0]) }.map(Target.group)
         for o in contactOwners {
-            if let start = contactShapes(o).first { contactStarts[start, default: []].append(o) }
+            let shapes = contactShapes(o)
+            contactShapeList[o] = shapes
+            if let start = shapes.first { contactStarts[start, default: []].append(o) }
         }
         if env.style.drawing.wobble > 0 {
             // A shape's thing is the innermost part of a rig it is in, else the outermost cast member use, else its own
@@ -2579,9 +2604,31 @@ public final class Scene: Drawing {
         guard let depthOrder else { return nil }
         // The sweep keeps no form's nearness, which its use's skeleton and the camera give in each frame.
         if keepsFrames, formPlaces.isEmpty, let row = sweptRow(t) { return row.order }
+        // Once everything and the camera have stopped, the order is the one it was the first time it was asked.
+        if restPoses != nil, let settle = orderKept.settle({ orderSettle }), t > settle { return orderKept.answer { workedOrder(depthOrder, at: t) } }
+        return workedOrder(depthOrder, at: t)
+    }
+
+    /// The time past which nothing changes the draw order: the latest frame settle of every shape and group and the
+    /// end of the camera's last stir. Nil where something never stops, where there are no rest poses, or in a movie
+    /// with shots, whose cameras and things are each shot's own.
+    var orderSettle: Double? {
+        guard let rest = restPoses, env.shots == nil, let stirs = cameraStirs else { return nil }
+        let settle = max(rest.shapeFrame.max() ?? -.infinity, rest.groupFrame.max() ?? -.infinity, stirs.map(\.upperBound).max() ?? -.infinity)
+        return settle < .infinity ? settle : nil
+    }
+
+    /// The draw order at `t`, worked out from each live member's pose and each form's nearness.
+    func workedOrder(_ depthOrder: DrawOrder, at t: Double) -> [Int]? {
         return depthOrder.frameOrder { thing in
             // A form with no `z` of its own: nearer in front.
-            if case .shape(let n) = thing, formPlaces[n] != nil, actors[n].frame["z"] == nil, actors[n].z == nil {
+            if case .shape(let n) = thing, let place = formPlaces[n], actors[n].frame["z"] == nil, actors[n].z == nil {
+                // A mark with none, over a form that gives one, is just in front of its form: on the one sheet such a
+                // use's forms share, the order alone keeps it over its form.
+                if let f = place.over, f >= 0, actors[f].frame["z"] != nil || actors[f].z != nil,
+                   let z = (actors[f].frame["z"] != nil ? Scene.orderOf(pose(actors[f], t)?.0) : nil) ?? actors[f].z {
+                    return z.nextUp
+                }
                 return formNear(n, at: t).map { -$0 }
             }
             return Scene.orderOf(pose(actor(Scene.target(thing)), t)?.0)
@@ -3191,6 +3238,7 @@ public final class Scene: Drawing {
     /// `framePose` worked out.
     private func workedFramePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
         if let kept = restPoses?.inFrame(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
+        if case .group(let g)? = a.target, let h = heldFlat[g] { return heldFlatPose(a, h, t) }
         guard let (l, since) = pose(a, t) else { return nil }
         guard let i = a.parent else { return (l, since) }
         guard let (g, groupSince) = groupPose(i, t) else { return nil }
@@ -3414,8 +3462,9 @@ public final class Scene: Drawing {
     static let lightBlur = 18.0
 
     /// The shapes whose box a contact shadow is found from: a shape's own, or each shape under a group or a use
-    /// that is not hidden and not its label, in the file's order.
+    /// that is not hidden and not its label, in the file's order. A contact owner's are listed once at load.
     func contactShapes(_ o: Target) -> [Int] {
+        if let listed = contactShapeList[o] { return listed }
         switch o {
         case .shape(let n): return [n]
         case .group(let g): return actors.indices.filter { isUnder($0, group: g) && !hidden(actors[$0]) && !actors[$0].isLabel }
@@ -3427,8 +3476,31 @@ public final class Scene: Drawing {
     /// its height (a clipped one's cut to its clip's), and `ContactShadow.spread` of its height wider, as deep and
     /// moved across by the light's lean as `ContactShadow` says, laid on the floor's outline, in the floor's shade at
     /// the thing's alpha. A thing under `ContactShadow.least` tall draws none. `on` is the floor where the shadow
-    /// lies on the floor's plane rather than the thing's, nil where the two are one.
+    /// lies on the floor's plane rather than the thing's, nil where the two are one. Once the thing and its floor
+    /// have stopped it is worked out once and kept (`ContactKeep`).
     func contact(_ o: Target, at t: Double) -> (path: CGPath, color: CGColor, on: Int?)? {
+        if let settle = contactSettle(o), t > settle {
+            return contactKept.answer(o) { workedContact(o, at: t) }
+        }
+        return workedContact(o, at: t)
+    }
+
+    /// When the contact shadow of `o` stops changing: the latest frame settle of its shapes and its floor, nil where
+    /// none is kept, for a thing with a clip, one that never stops or a scene whose poses are worked out afresh; −∞ for a
+    /// thing and floor that never move.
+    func contactSettle(_ o: Target) -> Double? {
+        guard let rest = restPoses, let floor = actor(o).floor else { return nil }
+        var settle = rest.shapeFrame[floor]
+        for n in contactShapes(o) {
+            guard actors[n].clip == nil else { return nil }
+            settle = max(settle, rest.shapeFrame[n])
+        }
+        return settle < .infinity ? settle : nil
+    }
+
+    /// A thing's contact shadow at `t`, worked out.
+    func workedContact(_ o: Target, at t: Double) -> (path: CGPath, color: CGColor, on: Int?)? {
+        ContactCount.count()
         let owner: Actor
         switch o {
         case .shape(let n): owner = actors[n]
@@ -3458,11 +3530,12 @@ public final class Scene: Drawing {
         let size = min(w, box.height), deep = ContactShadow.depth * size
         // Where the thing and its floor stand on one plane, the ellipse is laid under its foot there. Where they do
         // not, it is laid on the floor's plane at the place there nearest its foot, leaning along the light laid on
-        // that plane, and drawn on the floor.
+        // that plane, and drawn on the floor. Both are read as they stand with no camera turning them, so a
+        // billboard's shadow lies where it stands however the camera moves round it.
         var center = CGPoint(x: mid, y: box.maxY), across = 0.0, on: Int? = nil
         if let x = owner.target, !onePlane(x, .shape(floor), at: t) {
-            let foot = toWorld(x, at: t).applied(to: Point3(mid, box.maxY, 0))
-            let laid = toWorld(.shape(floor), at: t)
+            let foot = restingWorld(x, at: t).applied(to: Point3(mid, box.maxY, 0))
+            let laid = restingWorld(.shape(floor), at: t)
             guard let foot, let back = laid.inverse, let o = laid.applied(to: Point3(0, 0, 0)),
                   let normal = laid.applied(to: Direction3(0, 0, 1)).unit, let plane = Plane(through: o, normal: normal),
                   let there = back.applied(to: plane.nearest(to: foot)) else { return nil }

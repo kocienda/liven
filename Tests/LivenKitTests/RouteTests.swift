@@ -197,6 +197,47 @@ final class RouteSceneTests: XCTestCase {
         XCTAssertEqual(course.ticks, Int(length / 100) + 1 + (length.truncatingRemainder(dividingBy: 100) > 1e-9 ? 1 : 0))
     }
 
+    /// A use that walks far away from the viewer on a route, in a movie with no set, stays inside the camera's
+    /// limits all the way to the route's far end: the world's box takes in the route and its rider along it, so the
+    /// far limit is never nearer than the rider.
+    func testAFigureWalkingAwayWithNoSetIsWholeAtItsFarEnd() throws {
+        let text = """
+            size = [400, 400]
+            fps = 24
+            end = 2
+
+            [camera]
+
+            [[shape]]
+            kind = "route"
+            id = "away"
+            through = [[200, 0, -100], [200, 0, -9000]]
+
+            [[shape]]
+            cast-member = "arm"
+            id = "a"
+            route = "away"
+            frame.travel = "= t * 4500"
+
+            """
+        let s = try scene(text)
+        guard case .group(let u)? = s.named["a"] else { return XCTFail("no use `a`") }
+        let last = Double(s.frames - 1) / s.env.fps
+        for t in [0, 1, last] {
+            let camera = try XCTUnwrap(s.camera(at: t))
+            let forward = camera.axes.forward
+            let pose = try XCTUnwrap(s.skeleton(of: u, at: t))
+            for w in pose.worlds + [pose.root] {
+                let p = w.moved(.origin)
+                let depth = (p - camera.eye).dot(forward)
+                XCTAssertGreaterThan(depth, camera.near, "a joint at \(t) s stands nearer than the near limit")
+                XCTAssertLessThan(depth, camera.far, "a joint at \(t) s stands past the far limit")
+            }
+        }
+        // It did walk far: past where the frame alone would have set the far limit.
+        XCTAssertLessThan(try joint(s, "upper", at: last).z, -8000)
+    }
+
     func testRefusals() throws {
         assertRefused(movie("travel = 0\nat = [10, 10]"), says: "beside `route`")
         assertRefused(movie("depth = 5"), says: "beside `route`")

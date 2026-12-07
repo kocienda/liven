@@ -152,34 +152,57 @@ final class MeshArtTests: XCTestCase {
     }
 
     func testAnEyeOnACurveLosesNoPixel() throws {
-        let s = try head(70)
+        // Under an orthographic camera, the flat lens's own projection.
+        let s = try scene(movie() + "\n[camera]\nkind = \"orthographic\"\n", member: member(turn: "turn = [0, 70, 0]", more: eye()))
         let egg = try XCTUnwrap(s.actors.indices.first { s.actors[$0].shape is MeshShape })
         let loft = try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft
-        // The disc's rim carried onto the surface by the surface's own lengths at the address, and onto the picture.
+        let place = try XCTUnwrap(s.formPlaces[egg])
+        let part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
+        // The disc's rim carried onto the surface by the surface's own lengths at the address, stood off it by the
+        // art's lift as the art is, and onto the picture.
         let address = SurfaceAddress(0.6, 0)
         let ways = loft.tangents(at: address)
         let rim = try (0 ..< 720).map { k -> CGPoint in
             let a = Double(k) / 720 * 2 * Double.pi
             let x = 10 * cos(a), y = 10 * sin(a)
-            return try seen(s, SurfaceAddress(address.along - y / ways.perShare, address.around + x / ways.perDegree))
+            let (p, normal) = loft.pointAndNormal(at: SurfaceAddress(address.along - y / ways.perShare, address.around + x / ways.perDegree))
+            return try XCTUnwrap(s.formLens(at: 0).seen(part.moved(Point3(p + SurfaceArt.lift * normal)))).point
         }
         let outline = CGMutablePath()
         outline.addLines(between: rim)
         outline.closeSubpath()
-        let box = outline.boundingBoxOfPath.insetBy(dx: -3, dy: -3)
-        var inside = 0
-        for y in Int(box.minY) ... Int(box.maxY) {
-            for x in Int(box.minX) ... Int(box.maxX) where outline.contains(CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5)) { inside += 1 }
+        /// How far a point stands from the rim.
+        func off(_ q: CGPoint) -> Double {
+            zip(rim, rim.dropFirst() + [rim[0]]).map { a, b in
+                let d = CGPoint(x: b.x - a.x, y: b.y - a.y), l = max(1e-12, d.x * d.x + d.y * d.y)
+                let u = max(0, min(1, ((q.x - a.x) * d.x + (q.y - a.y) * d.y) / l))
+                return hypot(q.x - a.x - u * d.x, q.y - a.y - u * d.y)
+            }.min()!
         }
-        let black = try blackPatch(s, from: try seen(s, address))
+        // Where the cut lost a piece, a pixel well inside the outline shows the surface, and where it strayed, a pixel
+        // well outside shows the eye. The rim's own pixels, within half a px of it, are the painter's rasterization.
+        let px = try pixels(s)
+        let box = outline.boundingBoxOfPath.insetBy(dx: -3, dy: -3)
+        var inside = 0, lost: [CGPoint] = [], strayed: [CGPoint] = []
+        for y in Int(box.minY) ... Int(box.maxY) {
+            for x in Int(box.minX) ... Int(box.maxX) {
+                let q = CGPoint(x: Double(x) + 0.5, y: Double(y) + 0.5), within = outline.contains(q), black = isBlack(px.at(x, y))
+                if within { inside += 1 }
+                guard off(q) > 0.5 else { continue }
+                if within, !black { lost.append(q) }
+                if !within, black { strayed.append(q) }
+            }
+        }
         XCTAssertGreaterThan(inside, 50, "the eye's outline encloses \(inside) pixels")
-        XCTAssertLessThanOrEqual(abs(Double(black - inside)), 0.03 * Double(inside), "\(black) black pixels against \(inside) the outline encloses")
+        XCTAssertEqual(lost, [], "pixels inside the eye's outline that show no eye")
+        XCTAssertEqual(strayed, [], "pixels outside the eye's outline that show the eye")
     }
 
     func testWhatAMarkOverAMeshIsRefused() {
         assertRefused(member(more: eye(more: "side = \"front\"\n")), says: "a mark over a mesh is flat art laid on its surface at its `address`, and takes no `side`")
         assertRefused(member(more: eye().replacingOccurrences(of: "address = [0.6, 0]\n", with: "")), says: "lies on a mesh: give it `address = [along, around]`")
-        assertRefused(member(more: eye(more: "stroke = \"#ffffff\"\n")), says: "takes no `stroke`")
+        assertRefused(member(more: eye(more: "stroke = \"#ffffff\"\ndraw = { at = 0, dur = 0.5 }\n")), says: "a stroke over a mesh is lifted onto it whole, and takes no `draw`")
+        assertRefused(member(more: eye(more: "toned = 1\n")), says: "is true or false")
         assertRefused(member(more: eye("[2, 0]")), says: "is `[along, around]`")
         let gradient = eye().replacingOccurrences(of: "color = \"#000000\"", with: "color = { from = \"#000000\", to = \"#ffffff\" }")
         assertRefused(member(more: gradient), says: "a mark over a mesh is flat art in one color, and takes no gradient")

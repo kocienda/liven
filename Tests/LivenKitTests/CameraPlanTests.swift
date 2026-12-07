@@ -194,6 +194,34 @@ final class CameraPlanTests: XCTestCase {
         XCTAssertEqual(timing.pictures.map(\.kept), Array(repeating: 2, count: timing.pictures.count))
     }
 
+    func testACameraPanCutsNothingBetweenScaleSteps() throws {
+        let s = try scene(trucked())
+        _ = try s.image(at: 0.2, scale: 1, ground: true)
+        _ = try s.image(at: 0.3, scale: 1, ground: true)
+        // Painted in order across the pan, a picture that brings nothing to another scale step finds every mesh it
+        // asks for and cuts none, which is what `liven timing` prints as its cut.
+        let times = Array(stride(from: 0.5, through: 2.6, by: 0.1))
+        var steps = try scaleSteps(s, 0.3)
+        var between: [Int] = []
+        for (i, t) in times.enumerated() {
+            let now = try scaleSteps(s, t)
+            if now == steps { between.append(i) }
+            steps = now
+        }
+        let timing = PaintTiming()
+        try PaintTiming.during(timing) {
+            for t in times { _ = try s.image(at: t, scale: 1, ground: true) }
+        }
+        XCTAssertFalse(between.isEmpty, "the pan crosses a step in every frame")
+        for i in between {
+            let picture = timing.pictures[i]
+            XCTAssertEqual(picture.cut, 0, "cut at \(times[i])")
+            XCTAssertEqual(picture.found, picture.meshes, "at \(times[i])")
+        }
+        let line = PaintTiming.line(at: times[between[0]], warm: true, timing.pictures[between[0]])
+        XCTAssertTrue(line.contains("(0 cut, \(timing.pictures[between[0]].found) found)"), line)
+    }
+
     /// The scale step each of a picture's items is cut at, as the painter chooses it: the power of two its most
     /// stretched corner falls in. Read from a plan made with no store, so every item says its marks.
     func scaleSteps(_ s: Scene, _ t: Double) throws -> [Double] {
@@ -234,6 +262,10 @@ final class CameraPlanTests: XCTestCase {
         XCTAssertTrue(Set(asked).isSubset(of: crossing), "asked at \(asked), crossings at \(crossing.sorted())")
         XCTAssertFalse(asked.isEmpty, "a push to a closer view crosses a scale step")
         XCTAssertLessThan(asked.count, timing.pictures.count, "the push cuts in every frame")
+        // And between crossings a picture cuts nothing: a contact shadow laid on the floor is the one outline
+        // however the camera moves, so what a picture asks beyond a resting picture is found.
+        let cutting = zip(frames.dropFirst(), timing.pictures).filter { $0.1.cut > 0 }.map(\.0)
+        XCTAssertTrue(Set(cutting).isSubset(of: crossing), "cut at \(cutting), crossings at \(crossing.sorted())")
     }
 
     func testAHeldLinesWidthIsThePictures() throws {

@@ -339,8 +339,10 @@ final class FormsTests: XCTestCase {
                 XCTAssertNotNil(try mark(plain), "camera \(withCamera), \(heading)°: a mark with no side shows from both")
             }
         }
-        // Face on and under the flat camera, the front mark is its rect, 20 by 10, at the block's middle.
-        let front = try XCTUnwrap(try mark(try scene(movie(), props: ["forms": marked(heading: 0, side: "front")])))
+        // Face on and under an orthographic camera, the flat lens's own projection, the front mark is its rect, 20 by
+        // 10, at the block's middle. (A movie that states no camera sees a member in depth through a bare one, in
+        // perspective, where the mark is that rect scaled by its nearness.)
+        let front = try XCTUnwrap(try mark(try scene(movie() + "\n[camera]\nkind = \"orthographic\"\n", props: ["forms": marked(heading: 0, side: "front")])))
         XCTAssertEqual(front.w, 20, accuracy: 1e-6)
         XCTAssertEqual(front.h, 10, accuracy: 1e-6)
         XCTAssertEqual(front.transform.tx, 200, accuracy: 1e-6)
@@ -352,6 +354,18 @@ final class FormsTests: XCTestCase {
         // so the depth buffer never sets the block in front of it.
         for withCamera in [false, true] {
             let s = try scene(movie(camera: withCamera), props: ["forms": marked(heading: 0, side: "front")])
+            let badge = try pixel(s, 200, 200), block = try pixel(s, 200, 212)
+            XCTAssertTrue(badge.0 > 200 && badge.2 < 60, "camera \(withCamera): the badge \(badge)")
+            XCTAssertTrue(block.2 > block.0, "camera \(withCamera): the block \(block)")
+        }
+    }
+
+    func testAMarkIsPaintedOverAFormThatGivesAZ() throws {
+        // The same badge on a block that writes a `z`: under a camera every form and mark of its use is set down on one
+        // sheet and the draw order decides among them, so the badge, which writes none, still paints over its form.
+        let lifted = marked(heading: 0, side: "front").replacingOccurrences(of: "kind = \"block\"\n", with: "kind = \"block\"\nz = 5\n")
+        for withCamera in [false, true] {
+            let s = try scene(movie(camera: withCamera), props: ["forms": lifted])
             let badge = try pixel(s, 200, 200), block = try pixel(s, 200, 212)
             XCTAssertTrue(badge.0 > 200 && badge.2 < 60, "camera \(withCamera): the badge \(badge)")
             XCTAssertTrue(block.2 > block.0, "camera \(withCamera): the block \(block)")
@@ -389,6 +403,28 @@ final class FormsTests: XCTestCase {
             let left = try pixel(s, 196, 225), right = try pixel(s, 204, 225)
             XCTAssertTrue(left.0 > 200 && left.2 < 60, "camera \(withCamera): left \(left)")
             XCTAssertTrue(right.2 > 200 && right.0 < 60, "camera \(withCamera): right \(right)")
+        }
+    }
+
+    func testARestingLitLimbOrBlockIsKept() throws {
+        let shaded = { (member: String) in
+            member.replacingOccurrences(of: "color = \"blue\"", with: "color = \"#ff0000\"\nshade = \"#0000ff\"\nlit = 0.5")
+        }
+        let flat = "size = [400, 400]\nend = 1\n" + light("[-1, 0, 0.3]")
+            + "\n[[shape]]\nkind = \"limb\"\nid = \"arm\"\nfrom = [150, 200]\nto = [250, 200]\nwidth = 40\ncolor = \"#ff0000\"\nshade = \"#0000ff\"\nlit = 0.5\n"
+        var scenes = [("a flat limb", try scene(flat, props: [:]))]
+        for withCamera in [false, true] {
+            scenes.append(("an arm, camera \(withCamera)", try scene(movie(camera: withCamera, more: light("[-1, 0, 0.3]")), props: ["forms": shaded(arm)])))
+            scenes.append(("a block, camera \(withCamera)", try scene(movie(camera: withCamera, more: light("[-1, 0.5, 0.3]")), props: ["forms": shaded(block(turn: "turn = [20, 30, 0]"))])))
+        }
+        for (what, s) in scenes {
+            _ = try s.image(at: 0.5, scale: 1, ground: true)
+            // A warm picture of it at rest paints it from what the store keeps, two plain fills and no clip.
+            let timing = PaintTiming()
+            _ = try PaintTiming.during(timing) { try s.image(at: 0.6, scale: 1, ground: true) }
+            let picture = try XCTUnwrap(timing.pictures.first)
+            XCTAssertGreaterThanOrEqual(picture.kept, 1, what)
+            XCTAssertEqual(picture.clips, 0, what)
         }
     }
 
@@ -445,6 +481,23 @@ final class FormsTests: XCTestCase {
         assertRefused(movie(), props: ["forms": marked(heading: 0, side: nil).replacingOccurrences(of: "over = \"box\"", with: "over = \"box\"\nwobble = false")], says: "takes no `wobble`")
         assertRefused("size = [400, 400]\n\n[[shape]]\nkind = \"rect\"\nat = [1, 1]\nsize = [2, 2]\nover = \"x\"\n", props: [:], says: "a mark lies on a form")
         assertRefused("size = [400, 400]\n\n[[shape]]\nkind = \"limb\"\nfrom = [1, 1]\nto = [2, 2]\nwidth = 2\nfar = 5\n", props: [:], says: "only in a part of a member in depth")
+    }
+
+    /// `at` and `size` of a form are refused when the movie is read: a form is drawn as its skeleton stands in depth,
+    /// and its flat pose is not where it is drawn. The refusal says what reads where it is seen.
+    func testAtAndSizeOfAFormAreRefusedNamingJointSeen() {
+        for what in ["at", "size"] {
+            let reader = movie("arm", camera: true) + """
+
+            [[shape]]
+            kind = "disc"
+            at = [0, 0]
+            size = [4, 4]
+            frame.\(what) = "= \(what)('f/arm')"
+            """
+            let words = what == "at" ? "place" : "size"
+            assertRefused(reader, props: ["arm": arm], says: "`\(what)('f/arm')`: `f/arm` is a `limb` drawn in depth, which has no flat \(words): read where its part is seen with `joint_seen('f/upper')`")
+        }
     }
 
     func testTheFormKindsAreListed() {

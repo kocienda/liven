@@ -86,11 +86,17 @@ public struct Loft: Sendable {
     private let fronts: [SIMD3<Double>]
     /// The axis's tangent at each tabulated sample.
     private let tangentsAt: [SIMD3<Double>]
+    /// The axis's point at each tabulated sample.
+    private let pointsAt: [SIMD3<Double>]
+    /// Each span's three knot times past its first, which depend on the knots alone.
+    private let spanTimes: [SIMD3<Double>]
     private let length: Double
     /// Whether the first and last rings close at a point.
     private let closedStart: Bool, closedEnd: Bool
     /// The grid, a row an `along` and `around` samples a row, in the order `mesh()` lays its vertices.
     private var grid: [SIMD3<Double>]
+    /// The normal at each of the grid's vertices, in the same order: what the mesh is painted with there.
+    private var gridNormals: [SIMD3<Double>] = []
     private let alongs: [Double]
 
     /// Samples a span the axis's length and frames are tabulated at.
@@ -129,6 +135,8 @@ public struct Loft: Sendable {
         let points = spec.axis.map(\.vector)
         let knots = [2 * points[0] - points[1]] + points + [2 * points[points.count - 1] - points[points.count - 2]]
         self.knots = knots
+        let spanTimes = Self.spanTimes(knots)
+        self.spanTimes = spanTimes
 
         // The length, tabulated along every span.
         let spans = points.count - 1
@@ -147,6 +155,7 @@ public struct Loft: Sendable {
 
         // The ring frame, carried from its first front without twist.
         let tangents = samples.map { Self.tangent(knots, at: $0.u, spans: spans) }
+        let sampled = samples.map { Self.curve(knots, at: $0.u) }
         var front = Self.square(spec.front.vector, to: tangents[0])
         if simd_length(front) < 1e-9 || abs(simd_dot(simd_normalize(spec.front.vector), tangents[0])) > cos(8 * Double.pi / 180) {
             front = Self.square(SIMD3(0, -1, 0), to: tangents[0])
@@ -154,11 +163,11 @@ public struct Loft: Sendable {
         }
         var fronts = [simd_normalize(front)]
         for k in 1 ..< samples.count {
-            fronts.append(Self.carried(fronts[k - 1], from: Self.curve(knots, at: samples[k - 1].u), tangent: tangents[k - 1],
-                                       to: Self.curve(knots, at: samples[k].u), tangent: tangents[k]))
+            fronts.append(Self.carried(fronts[k - 1], from: sampled[k - 1], tangent: tangents[k - 1], to: sampled[k], tangent: tangents[k]))
         }
         self.fronts = fronts
         tangentsAt = tangents
+        pointsAt = sampled
 
         // The grid, sampled once for the bounds and the finest step.
         var alongs: [Double] = []
@@ -190,6 +199,14 @@ public struct Loft: Sendable {
         grid = made
         bounds = Box3(holding: made.map { Point3($0) }) ?? Box3(.origin, .origin)
         finestStep = finest.isFinite ? finest : 0
+        gridNormals = gridAddresses.map { normal(at: $0).vector }
+    }
+
+    /// The bytes this loft holds besides its spec: its axis tables, its grid and the grid's normals.
+    package var heldBytes: Int {
+        let v = MemoryLayout<SIMD3<Double>>.stride
+        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count) * v
+            + samples.count * MemoryLayout<(u: Double, length: Double)>.stride + alongs.count * MemoryLayout<Double>.stride
     }
 
     // MARK: Addresses
@@ -211,6 +228,59 @@ public struct Loft: Sendable {
         let out = position(at: SurfaceAddress(along, a.around)) - frame.center
         if simd_length(out) > 1e-12 { return Direction3(simd_normalize(out)) }
         return Direction3(along < 0.5 ? -frame.tangent : frame.tangent)
+    }
+
+    /// The point at an address and the outward normal there, as `point(at:)` and `normal(at:)` give them, worked out
+    /// together for half the price: the point and its two neighbors around share one frame of the axis, and the way
+    /// along is measured from the point to one neighbor along, toward the middle at the far end, where `normal(at:)`
+    /// measures it between two. The normal differs from `normal(at:)`'s by about the step along, a hundred-thousandth.
+    package func pointAndNormal(at a: SurfaceAddress) -> (point: SIMD3<Double>, normal: SIMD3<Double>) {
+        let along = min(max(a.along, 0), 1)
+        let frame = axisFrame(along: along)
+        let side = simd_cross(frame.tangent, frame.front)
+        func placed(_ around: Double) -> SIMD3<Double> {
+            let offset = ringOffset(along: along, around: around)
+            return frame.center + offset.x * side + offset.y * frame.front
+        }
+        let p = placed(a.around)
+        if along <= 0, closedStart { return (p, -frame.tangent) }
+        if along >= 1, closedEnd { return (p, frame.tangent) }
+        let hd = 1e-3, hs = 1e-5
+        let aroundWay = (placed(a.around + hd) - placed(a.around - hd)) / (2 * hd)
+        let next = along + hs <= 1 ? along + hs : along - hs
+        let alongWay = (position(at: SurfaceAddress(next, a.around)) - p) / (next - along)
+        let n = simd_cross(aroundWay, alongWay)
+        if simd_length(n) > 1e-12 { return (p, simd_normalize(n)) }
+        let out = p - frame.center
+        if simd_length(out) > 1e-12 { return (p, simd_normalize(out)) }
+        return (p, along < 0.5 ? -frame.tangent : frame.tangent)
+    }
+
+    /// The normal the surface's mesh is painted with at an address: its grid's normals blended across the triangle
+    /// of the cell that holds it, as the painter blends them, so a step of tone falls on art laid there where it
+    /// falls on the surface.
+    package func paintedNormal(at a: SurfaceAddress) -> Direction3 {
+        let rows = alongs.count, around = spec.around
+        guard rows >= 2, gridNormals.count >= rows * around else { return normal(at: a) }
+        let along = min(max(a.along, 0), 1)
+        // The last row at or before `along`, found by halves: the rows rise.
+        var lo = 0, hi = rows - 1
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if alongs[mid] <= along { lo = mid } else { hi = mid }
+        }
+        let r = max(0, min(rows - 2, alongs[hi] <= along ? hi : lo))
+        let span = alongs[r + 1] - alongs[r]
+        let v = span > 0 ? min(max((along - alongs[r]) / span, 0), 1) : 0
+        var turned = a.around.truncatingRemainder(dividingBy: 360)
+        if turned < 0 { turned += 360 }
+        let x = turned / 360 * Double(around)
+        let c = min(Int(x), around - 1), u = min(max(x - Double(c), 0), 1)
+        func at(_ row: Int, _ col: Int) -> SIMD3<Double> { gridNormals[row * around + col % around] }
+        // The cell's two triangles as `mesh()` lays them: a, b, e below its diagonal and a, e, d above it.
+        let a0 = at(r, c), b = at(r, c + 1), d = at(r + 1, c), e = at(r + 1, c + 1)
+        let n = u >= v ? (1 - u) * a0 + (u - v) * b + v * e : (1 - v) * a0 + u * e + (v - u) * d
+        return simd_length(n) > 1e-12 ? Direction3(simd_normalize(n)) : normal(at: a)
     }
 
     /// The surface's two ways at an address, each a unit direction with its length: `around` per degree and `along`
@@ -262,7 +332,7 @@ public struct Loft: Sendable {
     package func mesh() -> SurfaceMesh {
         let around = spec.around
         var positions = grid.map { SIMD3<Float>($0) }
-        var normals = gridAddresses.map { SIMD3<Float>(normal(at: $0).vector) }
+        var normals = gridNormals.map { SIMD3<Float>($0) }
         var indices: [UInt32] = []
         let rows = alongs.count
         for r in 0 ..< rows - 1 {
@@ -323,8 +393,8 @@ public struct Loft: Sendable {
         let t = span > 0 ? (target - samples[lo].length) / span : 0
         let u = samples[lo].u + (samples[hi].u - samples[lo].u) * t
         let spans = spec.axis.count - 1
-        let center = Self.curve(knots, at: u), tangent = Self.tangent(knots, at: u, spans: spans)
-        let front = Self.carried(fronts[lo], from: Self.curve(knots, at: samples[lo].u), tangent: tangentsAt[lo], to: center, tangent: tangent)
+        let center = Self.curve(knots, spanTimes, at: u), tangent = Self.tangent(knots, spanTimes, at: u, spans: spans)
+        let front = Self.carried(fronts[lo], from: pointsAt[lo], tangent: tangentsAt[lo], to: center, tangent: tangent)
         return (center, tangent, front)
     }
 
@@ -334,25 +404,38 @@ public struct Loft: Sendable {
         let stations = spec.stations
         var i = 0
         while i < stations.count - 2, along > stations[i + 1].at { i += 1 }
-        let at = stations.map(\.at)
-        func o(_ k: Int) -> SIMD2<Double> { Self.offset(stations[k], around: around) }
+        // The four rings the span reads, each worked out once: the span's two and the one beyond each, where there is one.
+        let first = max(i - 1, 0), last = min(i + 2, stations.count - 1)
+        let theta = Self.radians(around), sine = sin(theta), cosine = cos(theta)
+        var rings = (SIMD2<Double>.zero, SIMD2<Double>.zero, SIMD2<Double>.zero, SIMD2<Double>.zero)
+        withUnsafeMutableBytes(of: &rings) { raw in
+            let o = raw.bindMemory(to: SIMD2<Double>.self)
+            for k in first ... last { o[k - first] = Self.offset(stations[k], theta: theta, sine: sine, cosine: cosine) }
+        }
+        func o(_ k: Int) -> SIMD2<Double> {
+            switch k - first {
+            case 0: return rings.0
+            case 1: return rings.1
+            case 2: return rings.2
+            default: return rings.3
+            }
+        }
         func slope(_ k: Int) -> SIMD2<Double> {
             let lo = max(k - 1, 0), hi = min(k + 1, stations.count - 1)
-            return (o(hi) - o(lo)) / (at[hi] - at[lo])
+            return (o(hi) - o(lo)) / (stations[hi].at - stations[lo].at)
         }
-        let h = at[i + 1] - at[i]
-        let t = min(max((along - at[i]) / h, 0), 1)
+        let h = stations[i + 1].at - stations[i].at
+        let t = min(max((along - stations[i].at) / h, 0), 1)
         let t2 = t * t, t3 = t2 * t
         let h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2
         return h00 * o(i) + h10 * h * slope(i) + h01 * o(i + 1) + h11 * h * slope(i + 1)
     }
 
     /// One station's ring at an angle: across and forward of the axis, shift included.
-    private static func offset(_ station: LoftSpec.Station, around: Double) -> SIMD2<Double> {
-        let theta = radians(around)
+    private static func offset(_ station: LoftSpec.Station, theta: Double, sine: Double, cosine: Double) -> SIMD2<Double> {
         switch station.ring {
         case let .ellipse(w, d):
-            return station.shift + SIMD2(w / 2 * sin(theta), d / 2 * cos(theta))
+            return station.shift + SIMD2(w / 2 * sine, d / 2 * cosine)
         case let .radii(radii):
             let m = radii.count
             var x = theta / (2 * .pi) * Double(m)
@@ -361,7 +444,7 @@ public struct Loft: Sendable {
             func r(_ j: Int) -> Double { radii[((j % m) + m) % m] }
             let p0 = r(k - 1), p1 = r(k), p2 = r(k + 1), p3 = r(k + 2)
             let radius = 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f)
-            return station.shift + radius * SIMD2(sin(theta), cos(theta))
+            return station.shift + radius * SIMD2(sine, cosine)
         }
     }
 
@@ -393,15 +476,14 @@ public struct Loft: Sendable {
 
     /// The centripetal Catmull-Rom curve through the knots at `u`, span `floor(u)` running between knots `u + 1` and
     /// `u + 2` (the first and last knots are the reflections).
-    private static func curve(_ knots: [SIMD3<Double>], at u: Double) -> SIMD3<Double> {
+    private static func curve(_ knots: [SIMD3<Double>], _ times: [SIMD3<Double>]? = nil, at u: Double) -> SIMD3<Double> {
         let spans = knots.count - 3
         let span = min(max(Int(floor(u)), 0), spans - 1)
         let s = min(max(u - Double(span), 0), 1)
         let p0 = knots[span], p1 = knots[span + 1], p2 = knots[span + 2], p3 = knots[span + 3]
         let t0 = 0.0
-        let t1 = t0 + max(sqrt(simd_distance(p0, p1)), 1e-9)
-        let t2 = t1 + max(sqrt(simd_distance(p1, p2)), 1e-9)
-        let t3 = t2 + max(sqrt(simd_distance(p2, p3)), 1e-9)
+        let times = times?[span] ?? spanTime(p0, p1, p2, p3)
+        let t1 = times.x, t2 = times.y, t3 = times.z
         let t = t1 + (t2 - t1) * s
         let a1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1
         let a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2
@@ -412,10 +494,22 @@ public struct Loft: Sendable {
     }
 
     /// The curve's unit tangent at `u`, by a central difference, one-sided at an end.
-    private static func tangent(_ knots: [SIMD3<Double>], at u: Double, spans: Int) -> SIMD3<Double> {
+    private static func tangent(_ knots: [SIMD3<Double>], _ times: [SIMD3<Double>]? = nil, at u: Double, spans: Int) -> SIMD3<Double> {
         let h = 1e-6
         let lo = max(u - h, 0), hi = min(u + h, Double(spans))
-        let d = curve(knots, at: hi) - curve(knots, at: lo)
+        let d = curve(knots, times, at: hi) - curve(knots, times, at: lo)
         return simd_length(d) > 0 ? simd_normalize(d) : SIMD3(0, 1, 0)
+    }
+
+    /// A span's knot times past its first, centripetal: each the one before plus the square root of the distance.
+    private static func spanTime(_ p0: SIMD3<Double>, _ p1: SIMD3<Double>, _ p2: SIMD3<Double>, _ p3: SIMD3<Double>) -> SIMD3<Double> {
+        let t1 = max(sqrt(simd_distance(p0, p1)), 1e-9)
+        let t2 = t1 + max(sqrt(simd_distance(p1, p2)), 1e-9)
+        let t3 = t2 + max(sqrt(simd_distance(p2, p3)), 1e-9)
+        return SIMD3(t1, t2, t3)
+    }
+
+    private static func spanTimes(_ knots: [SIMD3<Double>]) -> [SIMD3<Double>] {
+        (0 ..< max(knots.count - 3, 0)).map { spanTime(knots[$0], knots[$0 + 1], knots[$0 + 2], knots[$0 + 3]) }
     }
 }

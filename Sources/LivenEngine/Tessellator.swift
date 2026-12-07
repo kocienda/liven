@@ -386,32 +386,58 @@ package final class TessellationCache {
     /// How many times a path was tessellated because the cache did not hold it.
     package var tessellations: Int { lock.lock(); defer { lock.unlock() }; return made }
 
+    /// What a picture asked of the cache: the tessellations cut because it held none, and those found there.
+    package struct Asked: Equatable {
+        package var cut = 0, found = 0
+        package init() {}
+        /// Every ask, cut or found.
+        package var total: Int { cut + found }
+    }
+
     package func fill(_ path: CGPath, rule: CGPathFillRule, tolerance: Double) -> [Tessellator.Point] {
+        var asked = Asked()
+        return fill(path, rule: rule, tolerance: tolerance, asked: &asked)
+    }
+
+    package func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Tessellator.Point] {
+        var asked = Asked()
+        return stroke(path, style, lineSpace: lineSpace, tolerance: tolerance, asked: &asked)
+    }
+
+    /// The same, counting in `asked` whether it was cut or found.
+    package func fill(_ path: CGPath, rule: CGPathFillRule, tolerance: Double, asked: inout Asked) -> [Tessellator.Point] {
         var hash = Hash()
         hash.mix(1)
         hash.mix(rule == .evenOdd ? 1 : 0)
         hash.add(tolerance)
         hash.add(path)
-        return kept(hash.key) { Tessellator.fill(path, rule: rule, tolerance: tolerance) }
+        return kept(hash.key, &asked) { Tessellator.fill(path, rule: rule, tolerance: tolerance) }
     }
 
-    package func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> [Tessellator.Point] {
+    /// The same, counting in `asked` whether it was cut or found.
+    package func stroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double, asked: inout Asked) -> [Tessellator.Point] {
         var hash = Hash()
         hash.mix(2)
         hash.add(style, lineSpace: lineSpace)
         hash.add(tolerance)
         hash.add(path)
-        return kept(hash.key) { Tessellator.stroke(path, style, lineSpace: lineSpace, tolerance: tolerance) }
+        return kept(hash.key, &asked) { Tessellator.stroke(path, style, lineSpace: lineSpace, tolerance: tolerance) }
     }
 
     /// A stroke widened on the picture: its triangles and a `PaintLine` beside each vertex (`Tessellator.screenStroke`).
     package func screenStroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double) -> (points: [Tessellator.Point], lines: [PaintLine]) {
+        var asked = Asked()
+        return screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance, asked: &asked)
+    }
+
+    /// The same, counting in `asked` whether it was cut or found.
+    package func screenStroke(_ path: CGPath, _ style: StrokeStyle, lineSpace: CGAffineTransform?, tolerance: Double, asked: inout Asked) -> (points: [Tessellator.Point], lines: [PaintLine]) {
         var hash = Hash()
         hash.mix(3)
         hash.add(style, lineSpace: lineSpace)
         hash.add(tolerance)
         hash.add(path)
-        let made = keptWithLines(hash.key) { Tessellator.screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance) }
+        let made = keptWithLines(hash.key, &asked) { Tessellator.screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance) }
         return (made.triangles, made.lines)
     }
 
@@ -425,21 +451,23 @@ package final class TessellationCache {
 
     /// The triangles under `key`, made by `make` where the cache has none. They are made outside the lock: two
     /// threads that ask for one path at once both make it, and make the same thing.
-    private func kept(_ key: Key, _ make: () -> [Tessellator.Point]) -> [Tessellator.Point] {
-        keptWithLines(key) { (make(), []) }.triangles
+    private func kept(_ key: Key, _ asked: inout Asked, _ make: () -> [Tessellator.Point]) -> [Tessellator.Point] {
+        keptWithLines(key, &asked) { (make(), []) }.triangles
     }
 
     /// The same, for a tessellation that keeps lines beside its triangles.
-    private func keptWithLines(_ key: Key, _ make: () -> (points: [Tessellator.Point], lines: [PaintLine])) -> (triangles: [Tessellator.Point], lines: [PaintLine]) {
+    private func keptWithLines(_ key: Key, _ asked: inout Asked, _ make: () -> (points: [Tessellator.Point], lines: [PaintLine])) -> (triangles: [Tessellator.Point], lines: [PaintLine]) {
         lock.lock()
         tick += 1
         if entries[key] != nil {
             entries[key]!.used = tick
             let entry = entries[key]!
             lock.unlock()
+            asked.found += 1
             return (entry.triangles, entry.lines)
         }
         lock.unlock()
+        asked.cut += 1
         let (triangles, lines) = make()
         let entry = Entry(triangles: triangles, lines: lines, used: 0)
         lock.lock()

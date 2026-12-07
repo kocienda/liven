@@ -60,6 +60,47 @@ public final class SurfaceMesh {
     }
 }
 
+/// Surfaces painted under one row joined into one mesh, so they are one draw: made the first time a list of meshes is
+/// asked for and kept by their ids, which no other mesh shares. A list of resting surfaces is the same list in every
+/// picture, so it is joined once; past `most` lists the joins kept are dropped and made again as they are asked.
+package final class SurfaceJoins {
+    package static let shared = SurfaceJoins()
+    /// The most joins kept at once.
+    package static let most = 1024
+
+    private let lock = NSLock()
+    private var joins: [[UInt64]: SurfaceMesh] = [:]
+
+    /// `meshes` as one mesh, their vertices one after another and each one's indices moved past those before it.
+    package func joined(_ meshes: [SurfaceMesh]) -> SurfaceMesh {
+        if meshes.count == 1 { return meshes[0] }
+        let key = meshes.map(\.id)
+        lock.lock()
+        if let kept = joins[key] {
+            lock.unlock()
+            return kept
+        }
+        lock.unlock()
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], indices: [UInt32] = []
+        positions.reserveCapacity(meshes.reduce(0) { $0 + $1.positions.count })
+        normals.reserveCapacity(positions.capacity)
+        indices.reserveCapacity(meshes.reduce(0) { $0 + $1.indices.count })
+        for mesh in meshes {
+            let base = UInt32(positions.count)
+            positions += mesh.positions
+            normals += mesh.normals
+            indices += mesh.indices.map { $0 + base }
+        }
+        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices)
+        lock.lock()
+        defer { lock.unlock() }
+        if let kept = joins[key] { return kept }
+        if joins.count >= Self.most { joins = [:] }
+        joins[key] = made
+        return made
+    }
+}
+
 /// How a surface is painted in one picture: its color and, toned, its shade, the light it is stepped by, how its
 /// normals reach the world, and the band of surfaces that settle among themselves by depth in a flat picture.
 public struct SurfacePaint {
@@ -68,7 +109,8 @@ public struct SurfacePaint {
     package var shade: CGColor?
     /// The surface is its color where its normal's dot with the light is past this, and its shade elsewhere.
     package var threshold: Double
-    /// Flat art laid on another surface: painted in its color alone, over that surface, writing no depth.
+    /// Flat art laid on another surface: painted over that surface, writing no depth, in its color alone or, with a
+    /// shade, stepped by the light as the surface it lies on is.
     package var art: Bool
     /// The surface's own space to the world, by whose inverse transpose its normals reach the world.
     package var toWorld: Transform3
@@ -92,34 +134,46 @@ public struct SurfacePaint {
 
 /// The surfaces a process makes, shared by everything that asks for an equal one, and how many it has made: a
 /// picture reads the count before and after it is painted, so a turning surface is seen to make none.
+///
+/// It holds at most its cap in bytes, every byte it keeps counted: each mesh, each loft's tables, each spec its key
+/// holds and each key itself. An art's key holds a digest of its triangles rather than the triangles, so a key costs
+/// the same whatever the art's size. Past the cap, the least recently used of both kinds go until it is an eighth
+/// under.
 package final class SurfaceCache {
     package static let shared = SurfaceCache()
 
     private struct Entry {
         var loft: Loft
         var mesh: SurfaceMesh
+        var size: Int
         var used: UInt64
+    }
 
-        var size: Int { mesh.positions.count * 2 * MemoryLayout<SIMD3<Float>>.stride + mesh.indices.count * MemoryLayout<UInt32>.stride }
+    /// Art lifted onto a surface, by the surface's spec, the address, a digest of the art's triangles and the edge it
+    /// is cut to.
+    private struct ArtKey: Hashable {
+        var spec: LoftSpec
+        var address: SurfaceAddress
+        var digest: TriangleDigest
+        var maxEdge: Double
+    }
+
+    private struct Art {
+        var mesh: SurfaceMesh
+        var size: Int
+        var used: UInt64
     }
 
     private let lock = NSLock()
     private var count = 0
     private let cap: Int
     private var entries: [LoftSpec: Entry] = [:]
-    /// Art lifted onto a surface, by the surface's spec, the address, the art's triangles and the edge it is cut to.
-    private struct ArtKey: Hashable {
-        var spec: LoftSpec
-        var address: SurfaceAddress
-        var triangles: [SIMD2<Float>]
-        var maxEdge: Double
-    }
-    private var arts: [ArtKey: (mesh: SurfaceMesh, used: UInt64)] = [:]
+    private var arts: [ArtKey: Art] = [:]
+    private var loftHeld = 0
     private var artHeld = 0
-    private var held = 0
     private var tick: UInt64 = 0
 
-    /// A cache that holds at most `cap` bytes of meshes: a quarter of a gigabyte for the process's own.
+    /// A cache that holds at most `cap` bytes: a quarter of a gigabyte for the process's own.
     package init(cap: Int = 1 << 28) {
         self.cap = max(0, cap)
     }
@@ -131,36 +185,61 @@ package final class SurfaceCache {
         return count
     }
 
-    /// Art lifted onto `loft` at `address` (`SurfaceArt.lift`), made the first time it is asked for and shared after,
-    /// so art that rests on a surface that turns is lifted once.
-    package func art(triangles: [SIMD2<Float>], on loft: Loft, at address: SurfaceAddress, maxEdge: Double) -> SurfaceMesh {
-        let key = ArtKey(spec: loft.spec, address: address, triangles: triangles, maxEdge: maxEdge)
+    /// The bytes the cache holds, lofts and art together, keys counted.
+    package var heldBytes: Int {
         lock.lock()
-        tick += 1
-        if arts[key] != nil {
-            arts[key]!.used = tick
-            let mesh = arts[key]!.mesh
+        defer { lock.unlock() }
+        return loftHeld + artHeld
+    }
+
+    /// The bytes the cache's lifted art holds, keys counted.
+    package var artHeldBytes: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return artHeld
+    }
+
+    static func bytes(of mesh: SurfaceMesh) -> Int {
+        mesh.positions.count * 2 * MemoryLayout<SIMD3<Float>>.stride + mesh.indices.count * MemoryLayout<UInt32>.stride
+    }
+
+    static func bytes(of spec: LoftSpec) -> Int {
+        var n = MemoryLayout<LoftSpec>.stride + spec.axis.count * MemoryLayout<Point3>.stride + spec.stations.count * MemoryLayout<LoftSpec.Station>.stride
+        for station in spec.stations { if case .radii(let r) = station.ring { n += r.count * MemoryLayout<Double>.stride } }
+        return n
+    }
+
+    /// Art lifted onto `loft` at `address` (`SurfaceArt.lift`). Art at rest is asked with `keep`: made the first time
+    /// and shared after, so art that rests on a surface that turns is lifted once. Art that moves is lifted for the
+    /// asking and stored nowhere, since a frame that moves it asks for triangles no other frame will.
+    package func art(triangles: [SIMD2<Float>], on loft: Loft, at address: SurfaceAddress, maxEdge: Double, keep: Bool) -> SurfaceMesh {
+        guard keep else {
+            let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge)
+            lock.lock()
+            count += 1
             lock.unlock()
             return mesh
         }
+        let key = ArtKey(spec: loft.spec, address: address, digest: TriangleDigest(triangles), maxEdge: maxEdge)
+        lock.lock()
+        tick += 1
+        if let kept = arts[key] {
+            arts[key]!.used = tick
+            lock.unlock()
+            return kept.mesh
+        }
         lock.unlock()
         let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge)
-        let size = mesh.positions.count * 2 * MemoryLayout<SIMD3<Float>>.stride + mesh.indices.count * MemoryLayout<UInt32>.stride
+        let size = Self.bytes(of: mesh) + MemoryLayout<ArtKey>.stride + Self.bytes(of: loft.spec)
         lock.lock()
         defer { lock.unlock() }
         count += 1
         if let kept = arts[key] { return kept.mesh }
         guard size <= cap else { return mesh }
-        arts[key] = (mesh, tick)
+        tick += 1
+        arts[key] = Art(mesh: mesh, size: size, used: tick)
         artHeld += size
-        if artHeld > cap {
-            let floor = cap - cap / 8
-            for (old, kept) in arts.sorted(by: { $0.value.used < $1.value.used }) where old != key {
-                guard artHeld > floor else { break }
-                artHeld -= kept.mesh.positions.count * 2 * MemoryLayout<SIMD3<Float>>.stride + kept.mesh.indices.count * MemoryLayout<UInt32>.stride
-                arts[old] = nil
-            }
-        }
+        trim()
         return mesh
     }
 
@@ -169,33 +248,60 @@ package final class SurfaceCache {
     package func mesh(for spec: LoftSpec) throws -> (Loft, SurfaceMesh) {
         lock.lock()
         tick += 1
-        if entries[spec] != nil {
+        if let kept = entries[spec] {
             entries[spec]!.used = tick
-            let entry = entries[spec]!
             lock.unlock()
-            return (entry.loft, entry.mesh)
+            return (kept.loft, kept.mesh)
         }
         lock.unlock()
         let loft = try Loft(spec)
         let mesh = loft.mesh()
+        let size = Self.bytes(of: mesh) + loft.heldBytes + 2 * Self.bytes(of: spec)
         lock.lock()
         defer { lock.unlock() }
         count += 1
         if let kept = entries[spec] { return (kept.loft, kept.mesh) }
-        let entry = Entry(loft: loft, mesh: mesh, used: tick)
-        guard entry.size <= cap else { return (loft, mesh) }
+        guard size <= cap else { return (loft, mesh) }
         tick += 1
-        entries[spec] = Entry(loft: loft, mesh: mesh, used: tick)
-        held += entry.size
-        if held > cap {
-            // The least recently used go until the cache is an eighth under its cap.
-            let floor = cap - cap / 8
-            for (old, kept) in entries.sorted(by: { $0.value.used < $1.value.used }) where old != spec {
-                guard held > floor else { break }
-                held -= kept.size
-                entries[old] = nil
-            }
-        }
+        entries[spec] = Entry(loft: loft, mesh: mesh, size: size, used: tick)
+        loftHeld += size
+        trim()
         return (loft, mesh)
+    }
+
+    /// Past the cap, the least recently used of either kind go until the cache is an eighth under it; the one just
+    /// stored, the most recent, goes last. Called with the lock held.
+    private func trim() {
+        guard loftHeld + artHeld > cap else { return }
+        let floor = cap - cap / 8
+        var all: [(used: UInt64, spec: LoftSpec?, art: ArtKey?)] = entries.map { ($0.value.used, $0.key, nil) } + arts.map { ($0.value.used, nil, $0.key) }
+        all.sort { $0.used < $1.used }
+        for old in all {
+            guard loftHeld + artHeld > floor else { break }
+            if let spec = old.spec, let gone = entries.removeValue(forKey: spec) { loftHeld -= gone.size }
+            if let key = old.art, let gone = arts.removeValue(forKey: key) { artHeld -= gone.size }
+        }
+    }
+}
+
+/// A digest of a list of art triangles: their count and two independent 64-bit hashes of their bytes, so a key that
+/// stands for thousands of points costs a few words and two lists that differ share a digest with no reasonable odds.
+struct TriangleDigest: Hashable {
+    let count: Int
+    let a: UInt64, b: UInt64
+
+    init(_ triangles: [SIMD2<Float>]) {
+        count = triangles.count
+        // FNV-1a over each coordinate's bits, and a multiply-xorshift mix of the same words from another seed.
+        var a: UInt64 = 0xcbf2_9ce4_8422_2325, b: UInt64 = 0x9e37_79b9_7f4a_7c15
+        for p in triangles {
+            let bits = UInt64(p.x.bitPattern) | UInt64(p.y.bitPattern) << 32
+            a = (a ^ (bits & 0xffff_ffff)) &* 0x0000_0100_0000_01b3
+            a = (a ^ (bits >> 32)) &* 0x0000_0100_0000_01b3
+            b = (b ^ bits) &* 0xbf58_476d_1ce4_e5b9
+            b ^= b >> 31
+        }
+        self.a = a
+        self.b = b
     }
 }

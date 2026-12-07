@@ -10,14 +10,23 @@ final class FramesAtOnceTests: XCTestCase {
         try XCTUnwrap(image.dataProvider?.data) as Data
     }
 
-    /// `frames` of a drawing drawn on many threads at once, each `times` over, are the frames drawn alone.
-    func assertAtOnce(_ drawing: Drawing, _ name: String, frames: [Double], times: Int, file: StaticString = #filePath, line: UInt = #line) throws {
-        let alone = try frames.map { try pixels(try drawing.image(at: $0, panels: [])) }
+    /// `frames` of a drawing drawn on many threads at once, each `times` over, are the frames drawn alone: the same
+    /// bytes, or with `byLook`, pictures that look the same by `LookTolerance.standard`.
+    func assertAtOnce(_ drawing: Drawing, _ name: String, frames: [Double], times: Int, byLook: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+        let alone = try frames.map { try drawing.image(at: $0, panels: []) }
+        let aloneBytes = try alone.map { try pixels($0) }
+        let aloneLooks = try byLook ? alone.map { try LookBitmap($0) } : []
         var wrong: Set<Int> = []
         let lock = NSLock()
         DispatchQueue.concurrentPerform(iterations: frames.count * times) { n in
             let k = n % frames.count
-            if let data = try? self.pixels(try drawing.image(at: frames[k], panels: [])), data == alone[k] { return }
+            if let image = try? drawing.image(at: frames[k], panels: []) {
+                if byLook {
+                    if let now = try? LookBitmap(image), LookComparison.compare(aloneLooks[k], now).passes { return }
+                } else if let data = try? self.pixels(image), data == aloneBytes[k] {
+                    return
+                }
+            }
             lock.lock()
             wrong.insert(k)
             lock.unlock()
@@ -105,5 +114,14 @@ final class FramesAtOnceTests: XCTestCase {
         let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
         let frames = stride(from: 0, to: drawing.frames, by: 3).map { Double($0) / drawing.env.fps }
         try assertAtOnce(drawing, "moving camera", frames: frames, times: 3)
+    }
+
+    /// Under a camera that pushes in and out, a frame drawn beside others may differ from the frame drawn alone in a
+    /// few bytes, since the painter keeps triangles cut for a neighboring scale step: performance over pixel-perfect
+    /// frames. It never differs in how it looks.
+    func testACameraPushDrawnAtOnceLooksLikeTheSceneDrawnAlone() throws {
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/camera-push.liven"))
+        let frames = stride(from: 0, to: drawing.frames, by: max(1, drawing.frames / 24)).map { Double($0) / drawing.env.fps }
+        try assertAtOnce(drawing, "camera-push.liven", frames: frames, times: 3, byLook: true)
     }
 }

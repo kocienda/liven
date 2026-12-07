@@ -212,8 +212,10 @@ public extension Settings {
     /// gives the preset. It throws, remembering nothing, where the folder's manifest is missing or does not read.
     @discardableResult
     func addPreset(_ folder: URL) throws -> Preset {
+        // One spelling of the folder, the standardized one, both kept and given back, so the two compare equal.
+        let folder = folder.standardizedFileURL
         let preset = try Preset(folder: folder)
-        presetFolders = presetFolders.filter { $0.lastPathComponent != preset.id } + [folder.standardizedFileURL]
+        presetFolders = presetFolders.filter { $0.lastPathComponent != preset.id } + [folder]
         return preset
     }
 

@@ -25,6 +25,9 @@ public final class PaintTiming {
         /// The meshes the picture asked the tessellation cache for, cut or found there: none for a picture of
         /// kept things alone.
         public var meshes = 0
+        /// Of those, the meshes cut because the cache held none, and the meshes found there: a camera move that
+        /// brings nothing to another scale step cuts none.
+        public var cut = 0, found = 0
         /// The sets of masks whose coverage was painted for the picture's items to be drawn inside.
         public var clips = 0
         /// The surface draws the picture made, and the surfaces made while it was planned and painted: none for a
@@ -71,7 +74,7 @@ public final class PaintTiming {
     public static func line(at t: Double, warm: Bool, moved: Bool = false, _ p: Picture) -> String {
         let total = p.plan + p.tessellate + p.encode + p.gpu + p.readback
         return head(t, warm, moved: moved) + String(format: "%8.2f ms: plan %.2f, tessellate %.2f, encode %.2f, gpu %.2f, readback %.2f", total, p.plan, p.tessellate, p.encode, p.gpu, p.readback)
-            + "; items: \(p.direct) direct, \(p.layered) layered, \(p.kept) kept; \(p.draws) draws, \(p.slots) slots, \(p.triangles) triangles, \(p.meshes) meshes; \(p.clips) clips in \(p.clipPages) pages, \(p.layerPages) layer pages; \(p.surfaces) surfaces, \(p.surfacesMade) made"
+            + "; items: \(p.direct) direct, \(p.layered) layered, \(p.kept) kept; \(p.draws) draws, \(p.slots) slots, \(p.triangles) triangles, \(p.meshes) meshes (\(p.cut) cut, \(p.found) found); \(p.clips) clips in \(p.clipPages) pages, \(p.layerPages) layer pages; \(p.surfaces) surfaces, \(p.surfacesMade) made"
     }
 
     /// The line for the shaders' compile.

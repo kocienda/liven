@@ -355,6 +355,78 @@ extension Scene {
         return out
     }
 
+    /// The flat uses held in a part of a use in depth, by group index, each with that use and the part's group. A
+    /// held use that is itself in depth is not one: its skeleton stands at the part (`UseRig.holder`).
+    static func heldFlat(useRigs: [Int: UseRig], held: Set<Int>, groups: [Actor]) -> [Int: (use: Int, part: Int)] {
+        let partOf = useRigs.values.reduce(into: [Int: Int]()) { m, r in for p in r.parts { m[p] = r.use } }
+        var out: [Int: (use: Int, part: Int)] = [:]
+        for g in held where useRigs[g] == nil {
+            guard let p = groups[g].parent, let use = partOf[p] else { continue }
+            out[g] = (use, p)
+        }
+        return out
+    }
+
+    /// Where a flat held use stands in the world at `t`: at its part's joint, moved by its own `at` written in the
+    /// part's space as flat art in it is, x right and y down; and the part's x axis there. Nil while the holder is not
+    /// in the frame.
+    func heldFlatJoint(_ a: Actor, _ h: (use: Int, part: Int), _ t: Double) -> (at: Point3, axis: Direction3, scale: Double)? {
+        guard let (l, _) = pose(a, t), let up = skeleton(of: h.use, at: t), let part = up.world(ofGroup: h.part) else { return nil }
+        return (part.moved(Point3(l.x, -l.y, 0)), part.applied(to: Direction3.right), Scene.drawnScale(up.root))
+    }
+
+    /// A flat held use's pose in the frame at `t`, as the flat lens sees it: at its part's joint moved by its `at`, at
+    /// its own scale times the holder's drawn scale, and tilted by its own tilt and the part's x axis as the frame
+    /// shows it. Under a camera its standing (`World.swift`) sets it down where the camera sees that joint.
+    func heldFlatPose(_ a: Actor, _ h: (use: Int, part: Int), _ t: Double) -> (Pose, Double?)? {
+        guard let (l, since) = pose(a, t), let (g, groupSince) = groupPose(h.part, t),
+              let (q, axis, s) = heldFlatJoint(a, h, t) else { return nil }
+        var p = l
+        p.matrix = nil
+        p.x = q.x
+        p.y = env.height - q.y
+        p.w = l.w * s
+        p.h = l.h * s
+        p.px = l.px * s
+        p.py = l.py * s
+        p.tilt = l.tilt + atan2(-axis.y, axis.x) * 180 / .pi
+        p.alpha = l.alpha * g.alpha
+        return (p, groupSince == nil ? nil : since)
+    }
+
+    /// A flat held use's standing under `camera` at `t`: its flat place, `c`, carried to its joint in the world, `q`,
+    /// square to the camera at the scale a thing on the picture plane is seen at from there, and turned in the
+    /// picture by how far the camera's view of the part's x axis is from the flat lens's. With no camera it is moved
+    /// to its joint's depth alone.
+    func heldFlatWorld(_ a: Actor, _ h: (use: Int, part: Int), at t: Double, camera: Camera?) -> Transform3? {
+        guard let (p, _) = framePose(a, t), let (q, axis, _) = heldFlatJoint(a, h, t) else { return nil }
+        let c = Point3(p.x, env.height - p.y, 0)
+        let toQ = Transform3.move(q - .origin), fromC = Transform3.move(.origin - c)
+        guard let camera else { return toQ * fromC }
+        let (r, u, f) = camera.axes
+        let k: Double
+        switch camera.lens {
+        case .perspective(let field): k = (q - camera.eye).dot(f) * tan(field / 2) * 2 / env.height
+        case .orthographic(let tall): k = tall / env.height
+        }
+        // The part's x axis on the picture, y down, against the flat lens's.
+        let picture = Scene.picture(camera, width: env.width, height: env.height)
+        let h0 = picture.homogeneous(q), h1 = picture.homogeneous(q + axis)
+        var turn = 0.0
+        if h0.w > 0, h1.w > 0 {
+            let dx = h1.x / h1.w - h0.x / h0.w, dy = h1.y / h1.w - h0.y / h0.w
+            if dx * dx + dy * dy > 1e-18 { turn = atan2(dy, dx) - atan2(-axis.y, axis.x) }
+        }
+        let square = Transform3(simd_double4x4(columns: (
+            SIMD4(r.vector * k, 0),
+            SIMD4(u.vector * k, 0),
+            SIMD4(-f.vector * k, 0),
+            SIMD4(0, 0, 0, 1)
+        )))
+        // A turn by `turn` on the picture, y down, is one by `-turn` in the frame laid y up.
+        return toQ * square * .turn(.z(-turn)) * fromC
+    }
+
     /// Every joint of the use in depth whose group is `use`, in the world at `t`: its root, then each part in parent
     /// order with its own turn, its `tilt` read as a turn about z after it. Nil for a group that is no use in depth,
     /// and while the use or a part of it is not in the frame. Kept in the pass's `PoseMemo`.
@@ -434,9 +506,10 @@ extension Scene {
         guard let (own, _) = pose(groups[rig.use], t) else { return nil }
         let root: Transform3
         if let holder = rig.holder {
-            // Held in a part of a use in depth: at that part's joint, at its own scale, turned by its own turn.
+            // Held in a part of a use in depth: at that part's joint moved by its own `at`, written in the part's
+            // space as flat art in it is, x right and y down, then at its own scale and turned by its own turn.
             guard let up = skeleton(of: holder.use, at: t), let part = up.world(ofGroup: holder.part) else { return nil }
-            root = part * .scale(own.w, own.h, own.w) * .turn(own.turn)
+            root = part * .move(Direction3(Double(own.x), -Double(own.y), 0)) * .scale(own.w, own.h, own.w) * .turn(own.turn)
         } else if let ride = groups[rig.use].route {
             // On a route: at its point at the use's travel, headed along it, at the scale it is drawn at.
             guard let (frame, _) = groupPose(rig.use, t) else { return nil }

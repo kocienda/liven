@@ -121,8 +121,8 @@ final class PaintPicture {
     /// The main pass's.
     let body = Stream()
     var tessellating = 0.0
-    /// How many meshes the picture asks the tessellation cache for, cut or found.
-    var meshes = 0
+    /// The meshes the picture asks the tessellation cache for, cut and found apart.
+    var asked = TessellationCache.Asked()
     /// A row of the ramp texture for each gradient the picture names.
     var rampOf: [ObjectIdentifier: UInt32] = [:], ramps: [UInt8] = []
     /// A pixel of the picture is `by` pixels a side of what is painted, which is what an outline is flattened for.
@@ -306,8 +306,7 @@ final class PaintPicture {
             // Each part is counted at the mask's level where the count still stands at the level, so where parts
             // overlap the count rises once: the mask covers where any part does.
             for part in mask.parts {
-                let mesh = TessellationCache.shared.fill(part.path, rule: part.rule, tolerance: tolerance)
-                meshes += 1
+                let mesh = TessellationCache.shared.fill(part.path, rule: part.rule, tolerance: tolerance, asked: &asked)
                 if mesh.isEmpty { continue }
                 pages[p].draws.append(MetalPainter.Draw(texture: blank, first: maskVertices.count, count: mesh.count, scissor: area, mode: .push, stencil: UInt32(level)))
                 for point in mesh { maskVertices.append(PaintVertex(x: point.x, y: point.y, slot: n)) }
@@ -369,13 +368,11 @@ final class PaintPicture {
             var lines: Int?, lineScale: Float = 1
             switch op {
             case let .fill(path, rule, paint, box):
-                mesh = TessellationCache.shared.fill(path, rule: rule, tolerance: tolerance)
-                meshes += 1
+                mesh = TessellationCache.shared.fill(path, rule: rule, tolerance: tolerance, asked: &asked)
                 ink = paint
                 size = box
             case let .stroke(path, style, paint, box, lineSpace) where plan.deep && !style.narrows:
-                let made = TessellationCache.shared.screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance)
-                meshes += 1
+                let made = TessellationCache.shared.screenStroke(path, style, lineSpace: lineSpace, tolerance: tolerance, asked: &asked)
                 mesh = made.points
                 lines = s.lines.count
                 s.lines += made.lines
@@ -383,15 +380,13 @@ final class PaintPicture {
                 ink = paint
                 size = box
             case let .stroke(path, style, paint, box, lineSpace):
-                mesh = TessellationCache.shared.stroke(path, style, lineSpace: lineSpace, tolerance: tolerance)
-                meshes += 1
+                mesh = TessellationCache.shared.stroke(path, style, lineSpace: lineSpace, tolerance: tolerance, asked: &asked)
                 ink = paint
                 size = box
             case let .beginClip(path, rule):
                 // One more mask, in the shape's own space, inside the item's own.
-                let mesh = TessellationCache.shared.fill(path, rule: rule, tolerance: tolerance)
+                let mesh = TessellationCache.shared.fill(path, rule: rule, tolerance: tolerance, asked: &asked)
                 tessellating += PaintTiming.since(began)
-                meshes += 1
                 mask(mesh, .push)
                 opened.append(mesh)
                 level += 1
@@ -506,7 +501,7 @@ final class PaintPicture {
         }
         row.color = MetalPainter.flat(paint.color, opacity: opacity)
         if paint.art { row.flags |= PaintSurfaceRow.art }
-        if let shade = paint.shade, !paint.art {
+        if let shade = paint.shade {
             // Two tones stepped by the light: the mesh's normals carried into the world by the inverse transpose
             // of its turn and stretch, so a stretched mesh keeps its step square to the light.
             row.flags |= PaintSurfaceRow.toned
@@ -742,6 +737,7 @@ final class PaintPicture {
         for (i, ends) in order {
             try paintItem(i)
             if ends {
+                joinSurfaces(from: groupStart)
                 // A surface wrote its depth as it painted, and is not drawn again.
                 for var draw in body.draws[groupStart ..< body.draws.count] where draw.surface == nil {
                     if draw.mode == .paint { draw.mode = .depth }
@@ -749,6 +745,44 @@ final class PaintPicture {
                 }
                 groupStart = body.draws.count
             }
+        }
+        joinSurfaces(from: groupStart)
+    }
+
+    /// A group of surfaces in as few draws as their rows allow. Where the group's draws from `start` on are all
+    /// surfaces, those that paint solid, writing their depth, go first, since the depth buffer settles them whatever
+    /// their order and what is laid over them is tested against them, and those under one row are one draw of their
+    /// meshes joined (`SurfaceJoins`). The rest keep their order, and a run of them under one row is one draw. A group
+    /// holding any flat mark is left as it is. A picture painted from nothing and a warm one join alike, so the two
+    /// are the same draws; the surfaces of resting things are the same meshes in every picture, joined once.
+    func joinSurfaces(from start: Int) {
+        let count = body.draws.count - start
+        guard count > 1 else { return }
+        let draws = Array(body.draws[start...])
+        guard draws.allSatisfy({ $0.surface != nil }) else { return }
+        func solid(_ d: MetalPainter.Draw) -> Bool {
+            d.mode == .solid && !d.surface!.depthOnly && d.surface!.row.flags & PaintSurfaceRow.art == 0
+        }
+        /// Whether two draws paint alike but for their meshes.
+        func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
+            guard a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
+                  a.surface!.depthOnly == b.surface!.depthOnly else { return false }
+            var x = a.surface!.row, y = b.surface!.row
+            return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
+        }
+        var runs: [(draw: MetalPainter.Draw, meshes: [SurfaceMesh])] = []
+        for d in draws where solid(d) {
+            if let k = runs.firstIndex(where: { alike($0.draw, d) }) { runs[k].meshes.append(d.surface!.mesh) } else { runs.append((d, [d.surface!.mesh])) }
+        }
+        let solids = runs.count
+        for d in draws where !solid(d) {
+            if runs.count > solids, alike(runs[runs.count - 1].draw, d) { runs[runs.count - 1].meshes.append(d.surface!.mesh) } else { runs.append((d, [d.surface!.mesh])) }
+        }
+        guard runs.count < count else { return }
+        body.draws.removeLast(count)
+        for var run in runs {
+            run.draw.surface!.mesh = SurfaceJoins.shared.joined(run.meshes)
+            body.draws.append(run.draw)
         }
     }
 
@@ -813,6 +847,8 @@ final class PaintPicture {
                 whole.clipsMoved = item.clipsMoved
                 if let moved = item.moved { whole.place = moved * whole.place }
                 item = whole
+                // Its surfaces are drawn from what the store keeps of it, and counted kept.
+                if FramePlan.holdsSurface(whole.ops) { painted.kept += 1 }
             }
         }
         var cell: Cell?
@@ -1256,7 +1292,9 @@ final class PaintPicture {
         try reduce(commands, from: targets)
 
         timing.tessellate = tessellating
-        timing.meshes = meshes
+        timing.meshes = asked.total
+        timing.cut = asked.cut
+        timing.found = asked.found
         timing.encode = PaintTiming.since(start) - tessellating
         let committed = PaintTiming.now()
         commands.commit()

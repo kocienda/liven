@@ -71,6 +71,7 @@ extension Scene {
             var up = start, steps = 0
             while let g = up, steps <= groups.count {
                 if groups[g].stand != .card { return (g, groups[g].stand) }
+                if heldFlat[g] != nil { return (g, .held) }
                 up = groups[g].parent
                 steps += 1
             }
@@ -83,7 +84,8 @@ extension Scene {
         }
         s.facing = actors.map { $0.stand != .card || facer(above: $0.parent) != nil }
         s.held = actors.map { $0.stand == .held || facer(above: $0.parent)?.stand == .held }
-        s.groups = groups.map(Scene.stands)
+        // A flat use held in a part of a use in depth stands at the part's joint, as a held thing does.
+        s.groups = groups.indices.map { Scene.stands(groups[$0]) || heldFlat[$0] != nil }
         s.shapes = actors.map(Scene.stands)
         s.groupPlane = [Int](repeating: Scene.picturePlane, count: groups.count)
         // A group's plane is its own or the one above it; each is asked once, the groups above it first.
@@ -129,10 +131,10 @@ extension Scene {
 
     /// The standings at and above group `g` at `t`, outermost first, as one transform; the identity where none of
     /// them has one. Kept for a pass in its `PoseMemo`, beside the group's pose in the frame: a pass sees by one
-    /// camera at each time, so the time is the key.
+    /// camera at each time, so the time is the key, and a standing read with no camera is never kept there.
     private func world(ofGroup g: Int, at t: Double, camera: Camera?) -> Transform3 {
         guard standings.groupPlane[g] != Scene.picturePlane else { return .identity }
-        let memo = PoseMemo.current
+        let memo = camera == nil ? nil : PoseMemo.current
         let key = PoseMemo.FrameKey(scene: ObjectIdentifier(self), thing: .group(g), t: t.bitPattern)
         if let known = memo?.worlds[key] { return known }
         let above = groups[g].parent.map { world(ofGroup: $0, at: t, camera: camera) } ?? .identity
@@ -147,6 +149,7 @@ extension Scene {
     /// face the eye, and a held thing square to the camera at its written size, as a thing on the picture plane
     /// is seen by the default camera. With no camera they face front at their size.
     private func own(_ a: Actor, above: Transform3, at t: Double, camera: Camera?) -> Transform3 {
+        if case .group(let g)? = a.target, let h = heldFlat[g] { return heldFlatWorld(a, h, at: t, camera: camera) ?? above }
         if a.stand == .card { return above * card(a, at: t) }
         guard let (p, _) = framePose(a, t) else { return above }
         let scale = a.parent.map { frameScale(ofGroup: $0, at: t) } ?? 1
@@ -251,7 +254,7 @@ extension Scene {
         }
         var steps = 0
         while let g = up, steps <= groups.count {
-            if groups[g].stand != .card { return true }
+            if groups[g].stand != .card || heldFlat[g] != nil { return true }
             up = groups[g].parent
             steps += 1
         }
@@ -274,6 +277,14 @@ extension Scene {
     func toWorld(_ x: Target, at t: Double) -> Transform3 {
         let f = Transform3.frame(height: env.height)
         guard plane(of: x) != Scene.picturePlane, let camera = camera(at: t), let s = standing(of: x, at: t, camera: camera) else { return f }
+        return s.world * f
+    }
+
+    /// The same as it stands with no camera turning it, a billboard and a held thing facing front, at a moment a
+    /// camera sees: what a contact shadow is laid by, so it stays where its thing stands as the camera moves.
+    func restingWorld(_ x: Target, at t: Double) -> Transform3 {
+        let f = Transform3.frame(height: env.height)
+        guard plane(of: x) != Scene.picturePlane, camera(at: t) != nil, let s = standing(of: x, at: t, camera: nil) else { return f }
         return s.world * f
     }
 
@@ -349,11 +360,12 @@ extension Scene {
         return Turn3(from: .near, to: unit)
     }
 
-    /// The box the world rests in: the frame's rect on z = 0, and every drawn thing that stands off the picture
+    /// The box the world rests in: the frame's rect on z = 0, every drawn thing that stands off the picture
     /// plane as it stands at the movie's start and at its end, each by a square that holds its box however it is
-    /// turned in its plane.
+    /// turned in its plane, and every route a use rides, its rider held at each point along it (`ridersBox`).
     func makeWorldBox() -> Box3 {
         var box = Box3(Point3(0, 0, 0), Point3(env.width, env.height, 0))
+        if let riders = ridersBox() { box = box.union(riders) }
         guard standings.any else { return box }
         let toWorld = Transform3.frame(height: env.height)
         PoseMemo.during {
@@ -364,6 +376,33 @@ extension Scene {
                     let corners = [(-r, -r), (r, -r), (r, r), (-r, r)].map { s.world.moved(toWorld.moved(Point3(p.x + $0.0, p.y + $0.1, 0))) }
                     guard corners.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }), let held = Box3(holding: corners) else { continue }
                     box = box.union(held)
+                }
+            }
+        }
+        return box
+    }
+
+    /// Every route a use rides, sampled along its length, each point the center of a cube that holds the rider
+    /// however it turns: twice the reach of its joints from its root at the movie's start, which leaves room for the
+    /// forms on them. A rider may be anywhere along its route at some moment, so the whole route is taken in.
+    func ridersBox() -> Box3? {
+        var box: Box3?
+        PoseMemo.during {
+            for (g, group) in groups.enumerated() {
+                guard let ride = group.route else { continue }
+                var reach = 0.0
+                if let pose = skeleton(of: g, at: 0) {
+                    let root = pose.root.moved(.origin)
+                    for w in pose.worlds { reach = max(reach, w.moved(.origin).distance(to: root)) }
+                }
+                let r = 2 * reach
+                guard r.isFinite, ride.route.length.isFinite else { continue }
+                let samples = 32
+                for k in 0...samples {
+                    let p = ride.route.point(at: ride.route.length * Double(k) / Double(samples))
+                    guard p.x.isFinite, p.y.isFinite, p.z.isFinite else { continue }
+                    let cube = Box3(Point3(p.x - r, p.y - r, p.z - r), Point3(p.x + r, p.y + r, p.z + r))
+                    box = box.map { $0.union(cube) } ?? cube
                 }
             }
         }

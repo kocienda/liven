@@ -155,8 +155,8 @@ struct SceneCamera: @unchecked Sendable {
         // A view gives the keys left out, so only a camera with none is known to look at where it stands.
         if camera.view == nil {
             let rest = camera.rest(width: frame.0, height: frame.1)
-            if rest.at == rest.look {
-                throw LivenError("\(t.here("at")) is where \(t.here("look")) is: a camera looks from one point at another")
+            if SceneCamera.sightless(rest.at, rest.look) {
+                throw LivenError("\(t.here("at")) is where \(t.here("look")) is, or nearer to it than \(SceneCamera.leastSight) px: a camera looks from one point at another")
             }
         }
         return camera
@@ -186,7 +186,18 @@ struct SceneCamera: @unchecked Sendable {
             // What a lens of that focal length sees at the distance it looks from.
             optics = .orthographic(height: 2 * eye.distance(to: target) * tan(field / 2))
         }
-        return Camera(eye: eye, target: target, up: .up, lens: optics, near: near, far: far, roll: roll * .pi / 180)
+        // A roll is reduced to one turn first, so a huge one is the turn it ends on rather than one that overflows.
+        return Camera(eye: eye, target: target, up: .up, lens: optics, near: near, far: far, roll: roll.truncatingRemainder(dividingBy: 360) * .pi / 180)
+    }
+
+    /// The least distance a camera may stand from what it looks at, in px: nearer, an orthographic camera's picture
+    /// is too small to hold anything and a line of sight has no sure direction.
+    static let leastSight = 1e-3
+
+    /// Whether a camera at `at` looking at `look` stands too near it to see (`leastSight`).
+    static func sightless(_ at: SIMD3<Double>, _ look: SIMD3<Double>) -> Bool {
+        let d = at - look
+        return !((d.x * d.x + d.y * d.y + d.z * d.z).squareRoot() >= leastSight)
     }
 
     /// How many times farther than its near limit a camera's far limit is.
@@ -328,7 +339,7 @@ struct CameraTrack: @unchecked Sendable {
             if let roll = m.roll { v.roll += (roll - v.roll) * u }
         }
         // A move that brings the camera to where it looks leaves no line of sight: refused when the movie is read.
-        if v.at == v.look, strict {
+        if SceneCamera.sightless(v.at, v.look), strict {
             throw LivenError("`\(written.path)` stands where it looks at \(local) s: a camera looks from one point at another")
         }
         guard !frame.isEmpty else { return v }
@@ -362,7 +373,7 @@ struct CameraTrack: @unchecked Sendable {
             if strict { throw LivenError("`\(written.path).frame.lens` gives \(v.lens) at \(local) s: a focal length is more than 0") }
             v.lens = moved.lens
         }
-        if v.at == v.look {
+        if SceneCamera.sightless(v.at, v.look) {
             if strict { throw LivenError("`\(written.path)` stands where it looks at \(local) s: a camera looks from one point at another") }
             v.at = moved.at
             v.look = moved.look
@@ -378,11 +389,13 @@ extension Scene {
     /// The camera the frame at `t` is seen by: the movie's, or in a movie with shots the one of the shot `t` is in,
     /// its keys over the movie's. Nil where none is stated, and for a shot a real camera films: the picture is flat.
     func camera(at t: Double) -> Camera? {
-        let written: SceneCamera?
+        var written: SceneCamera?
         if let shots = env.shots {
-            written = env.shotCameras[shots.shot(at: t)]
+            let k = shots.shot(at: t)
+            written = env.shotCameras[k]
+            if written == nil, impliedCamera, shots.shots[k].kind.drawn { written = SceneCamera(path: "camera") }
         } else {
-            written = env.camera
+            written = env.camera ?? (impliedCamera ? SceneCamera(path: "camera") : nil)
         }
         guard let written else { return nil }
         let track = (env.shots != nil ? shotCameraTracks[env.shots!.shot(at: t)] : cameraTrack) ?? CameraTrack(written: written, start: 0)
@@ -411,8 +424,12 @@ extension Scene {
         return all
     }
 
+    /// Whether the movie, or any shot of it, is seen by a camera: one it states, or the bare one a member in depth
+    /// is seen by where none is stated (`impliedCamera`).
+    var hasCamera: Bool { statesCamera || impliedCamera }
+
     /// Whether the movie, or any shot of it, states a camera.
-    var hasCamera: Bool { env.camera != nil || !env.shotCameras.isEmpty }
+    var statesCamera: Bool { env.camera != nil || !env.shotCameras.isEmpty }
 
     /// The frame set down square to `camera` at the distance `w` along its line of sight, a unit of the frame a
     /// unit of the picture: the frame's coordinates, x right and y down, into the world, by the camera's own right

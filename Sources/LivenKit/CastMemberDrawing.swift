@@ -162,6 +162,9 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         light = SceneLight.panel(style: style)
     }
 
+    // A member in depth drawn alone with no view of its own is seen by an orthographic camera facing the frame, the
+    // flat lens's own projection, so it is drawn at the size it is measured at; known once the probe is read.
+    var inDepth = false
     func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent, pose: String? = pose, play gesture: String? = gesture, visit: String? = visit) throws -> Scene {
         var placed: [String: Any] = ["cast-member": name, "at": at]
         if let useSize { placed["size"] = useSize }
@@ -170,8 +173,19 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if let gesture { placed["play"] = ["gesture": gesture, "at": 0.0] }
         for key in ["expression", "face", "head"] { if let value = wearing[key] { placed[key] = value } }
         if let expression { placed["expression"] = expression }
-        var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
-        if let shownView { values["camera"] = ["view": "\(name)#1.\(shownView)"] }
+        var shapes: [[String: Any]] = [placed]
+        // A member that rides a route is drawn alone standing at the start of one: a straight route from its place in
+        // the world toward the viewer, so it faces out and its walk reads a route it is on. Drawn nowhere.
+        if member?.ridesRoute == true {
+            let id = "\(name)-route"
+            shapes[0]["at"] = nil
+            shapes[0]["route"] = id
+            shapes[0]["travel"] = 0.0
+            let x = at[0], y = size[1] - at[1]
+            shapes.append(["kind": "route", "id": id, "through": [[x, y, 0.0], [x, y, 1000.0]]])
+        }
+        var values: [String: Any] = ["size": size, "fps": fps, "shape": shapes]
+        if let shownView { values["camera"] = ["view": "\(name)#1.\(shownView)"] } else if inDepth { values["camera"] = ["kind": "orthographic"] }
         if let visit { values["go"] = Visit.goes(use: "\(name)#1", to: visit) }
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
@@ -198,6 +212,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     // Once to see what the cast member holds: where its shapes rest, and when its last act is over. A written `end` keeps
     // a cast member whose shapes never leave from being refused for it, and 0 is as good as any here.
     let probe = try build(size: size ?? [2, 2], at: size.map { [$0[0] / 2, $0[1] / 2] } ?? [0, 0], end: end ?? 0, bake: .later)
+    inDepth = !probe.useRigs.isEmpty
     if end == nil, !probe.isStill {
         let over = probe.schedule.items.flatMap(\.acts).map(\.end).filter(\.isFinite).max() ?? 0
         end = max(over, visit == nil ? 0 : Visit.end) + 0.5
@@ -220,6 +235,19 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
             return (a.x, a.y, a.w, a.h, a.tilt)
         }
         for (t, (n, a)) in moments.flatMap({ t in probe.actors.enumerated().map { (t, $0) } }) {
+            // A route is drawn nowhere and claims no place.
+            if a.shape is RouteShape { continue }
+            // A form or a mark in depth by what it draws: its outline as the flat lens sees it, a mesh's box of its
+            // bounds' projected corners, and nothing where it is not drawn.
+            if probe.formPlaces[n] != nil {
+                guard let (p, _) = probe.framePose(a, t), let drawn = probe.formDrawn(n, p, at: t, lens: probe.formLens(nil)) else { continue }
+                let local = drawn.path ?? (drawn.surface == nil ? (drawn.shape as? Outlined)?.outline(w: drawn.w, h: drawn.h) : nil)
+                let box = (local?.boundingBoxOfPath ?? CGRect(x: -drawn.w / 2, y: -drawn.h / 2, width: drawn.w, height: drawn.h)).applying(drawn.transform)
+                guard !box.isNull, !box.isInfinite else { continue }
+                lo = (min(lo.x, box.minX), min(lo.y, box.minY))
+                hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))
+                continue
+            }
             if let box = probe.frameOutline(n, t)?.path.boundingBoxOfPath, !box.isNull, !box.isInfinite, !box.isEmpty || probe.isFaceShape(n) {
                 lo = (min(lo.x, box.minX), min(lo.y, box.minY))
                 hi = (max(hi.x, box.maxX), max(hi.y, box.maxY))

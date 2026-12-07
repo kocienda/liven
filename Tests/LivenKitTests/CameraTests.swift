@@ -106,6 +106,31 @@ final class CameraTests: XCTestCase {
         XCTAssertEqual(refusal(head + "[camera]\nmove = { at = 1, dur = 2, lens = 35 }\n"), "")
     }
 
+    /// A camera nearer to what it looks at than a thousandth of a px draws nothing, so it is refused as one standing
+    /// where it looks is; a thousandth away is kept.
+    func testACameraNearerThanAThousandthToItsLookIsRefused() throws {
+        let head = "size = [400, 400]\n"
+        for kind in ["perspective", "orthographic"] {
+            XCTAssertTrue(refusal(head + "[camera]\nkind = \"\(kind)\"\nat = [200, 200, 0.00001]\nlook = [200, 200, 0]\n").contains("`camera.at` is where `camera.look` is, or nearer to it than 0.001 px"))
+            XCTAssertTrue(refusal(head + "[camera]\nkind = \"\(kind)\"\nat = [200, 200, 600]\nmove = { at = 0.5, to = [200, 200, 0.0001] }\nlook = [200, 200, 0]\n").contains("`camera` stands where it looks at "))
+            XCTAssertEqual(refusal(head + "[camera]\nkind = \"\(kind)\"\nat = [200, 200, 0.002]\nlook = [200, 200, 0]\n"), "")
+        }
+    }
+
+    /// A roll is one turn whatever it is written as: a huge roll draws as its remainder of 360, not as nothing.
+    func testAHugeRollIsItsRemainder() throws {
+        let roll = 1e308, rest = 1e308.truncatingRemainder(dividingBy: 360)
+        let huge = try scene(square + "[camera]\nroll = \(roll)\n")
+        let reduced = try scene(square + "[camera]\nroll = \(rest)\n")
+        let a = try XCTUnwrap(huge.camera(at: 0)), b = try XCTUnwrap(reduced.camera(at: 0))
+        XCTAssertEqual(a.roll, b.roll)
+        XCTAssertTrue(a.roll.isFinite)
+        XCTAssertEqual(try picture(huge).bytes, try picture(reduced).bytes)
+        // And it draws something: the square at the middle is not the ground at the corner.
+        let seen = try picture(huge)
+        XCTAssertNotEqual(pixel(seen, 200, 200), pixel(seen, 5, 5))
+    }
+
     /// The square's movie, four seconds at ten frames a second, with a camera 600 back from the frame's middle.
     var timed: String {
         "end = 4\nfps = 10\n" + square + "[camera]\nat = [200, 200, 600]\nlook = [200, 200, 0]\n"
