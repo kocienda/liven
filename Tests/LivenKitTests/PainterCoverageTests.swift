@@ -19,6 +19,13 @@ final class PainterCoverageTests: XCTestCase {
                 out.append(url.standardizedFileURL)
             }
         }
+        // And every other movie a look draws as it is written, with no style, styles or bindings handed in: the
+        // fixtures' sheets among them.
+        for look in try LookSet(contentsOf: package.appendingPathComponent("Looks/looks.toml")).looks {
+            guard case .movie(let m) = look.source, m.style == nil, m.styles == nil, m.bind == nil else { continue }
+            let url = m.file.standardizedFileURL
+            if !out.contains(url) { out.append(url) }
+        }
         return out.sorted { $0.path < $1.path }
     }
 
@@ -38,6 +45,7 @@ final class PainterCoverageTests: XCTestCase {
         case is LimbShape, is LimbForm: "limb"
         case is BallShape: "ball"
         case is BlockShape: "block"
+        case is MeshShape: "mesh"
         case is RouteShape: "route"
         case is ArcShape: "arc"
         case is PolygonShape: "polygon"
@@ -66,6 +74,6 @@ final class PainterCoverageTests: XCTestCase {
         // is drawn nowhere, so it gives a painter nothing to compare; `RouteSceneTests` hold it.
         let named = Set(ShapeKinds.all.map(\.name)).subtracting(["crop", "route"])
         XCTAssertEqual(named.subtracting(seen), [], "kinds in no movie the painters are compared on")
-        XCTAssertEqual(seen.subtracting(named), [], "shapes of a kind this test cannot name")
+        XCTAssertEqual(seen.subtracting(ShapeKinds.all.map(\.name)), [], "shapes of a kind this test cannot name")
     }
 }

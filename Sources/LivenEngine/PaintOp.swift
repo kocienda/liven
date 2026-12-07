@@ -56,6 +56,9 @@ public enum PaintOp {
     /// Everything up to the matching `endLayer` is flattened, then drawn at `opacity` over its own shadow.
     case beginLayer(opacity: Double, shadow: PaintShadow?)
     case endLayer
+    /// A surface in depth, its triangles in its own space set down by the item's place, painted as `paint` says,
+    /// writing its depth as it paints so it hides its own far side and what stands behind it.
+    case surface(SurfaceMesh, SurfacePaint)
 }
 
 extension PaintOp {

@@ -175,6 +175,9 @@ import LivenKit
         case .points3:
             return [entry({ FieldValue.pointsText($0, dimension: 3) }) { FieldValue.points($0, dimension: 3) }]
 
+        case .rings:
+            return [entry({ FieldValue.ringsText($0) }) { FieldValue.rings($0) }]
+
         case .joins:
             return [entry({ FieldValue.joinsText($0) }) { FieldValue.joins($0) }]
 

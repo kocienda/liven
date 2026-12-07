@@ -135,6 +135,9 @@ package struct FramePlan {
                 if !reach.isNull, !reach.isInfinite { reach = reach.insetBy(dx: -grow, dy: -grow) }
             case let .image(_, rect, _, _):
                 reach = rect.standardized
+            case let .surface(mesh, _):
+                let b = mesh.bounds
+                reach = CGRect(x: b.min.x, y: b.min.y, width: b.max.x - b.min.x, height: b.max.y - b.min.y)
             default:
                 break
             }
@@ -142,6 +145,32 @@ package struct FramePlan {
             box = box.union(reach)
         }
         return box
+    }
+
+    /// Whether any of the operations is a surface.
+    package static func holdsSurface(_ ops: [PaintOp]) -> Bool {
+        ops.contains { if case .surface = $0 { true } else { false } }
+    }
+
+    /// Where an item reaches in its own space, as points: the eight corners of the box holding its surfaces where it
+    /// holds one, else the four corners of what its operations reach (`reach(of:)`), at z 0. None for an item that
+    /// reaches nothing.
+    package static func corners(of item: Item) -> [Point3] {
+        corners(of: item.ops)
+    }
+
+    /// The same of operations.
+    package static func corners(of ops: [PaintOp]) -> [Point3] {
+        var points: [Point3] = []
+        for op in ops { if case let .surface(mesh, _) = op { points += mesh.bounds.corners } }
+        if !points.isEmpty, let held = Box3(holding: points) { return held.corners }
+        return corners(of: reach(of: ops))
+    }
+
+    /// The four corners of a box in a shape's space, at z 0; none for a null or endless one.
+    package static func corners(of box: CGRect) -> [Point3] {
+        guard !box.isNull, !box.isInfinite else { return [] }
+        return [Point3(box.minX, box.minY, 0), Point3(box.maxX, box.minY, 0), Point3(box.minX, box.maxY, 0), Point3(box.maxX, box.maxY, 0)]
     }
 
     /// The items gathered into the groups they are painted in, in the order the groups are painted. The items that
@@ -165,6 +194,14 @@ package struct FramePlan {
     /// where every corner stands at it, so groups on one plane face on to the camera stand at one depth and keep
     /// their listed order. Every key is 0 flat.
     package func keyedGroups(world: Transform3, extent: (Item) -> (place: Transform3, box: CGRect)?) -> [(key: Double, indices: [Int])] {
+        keyedGroups(world: world, reaching: { item in
+            guard let (place, box) = extent(item), !box.isNull, !box.isInfinite else { return nil }
+            return (place, Self.holdsSurface(item.ops) ? Self.corners(of: item) : Self.corners(of: box))
+        })
+    }
+
+    /// The same, with where each item stands told as its place and the points it reaches in its own space.
+    package func keyedGroups(world: Transform3, reaching: (Item) -> (place: Transform3, corners: [Point3])?) -> [(key: Double, indices: [Int])] {
         guard deep else { return items.indices.map { (0, [$0]) } }
         var gathered: [(indices: [Int], sum: Double, count: Int, least: Double, most: Double)] = []
         var ofPlane: [Int: Int] = [:]
@@ -178,10 +215,10 @@ package struct FramePlan {
                 gathered.append(([i], 0, 0, .infinity, -.infinity))
                 if let plane = item.plane { ofPlane[plane] = g }
             }
-            guard let (place, box) = extent(item), !box.isNull, !box.isInfinite else { continue }
+            guard let (place, corners) = reaching(item) else { continue }
             let m = world * place
-            for corner in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY), CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
-                let h = m.homogeneous(Point3(Double(corner.x), Double(corner.y), 0))
+            for corner in corners {
+                let h = m.homogeneous(corner)
                 guard h.w > 1e-6 else { continue }
                 let depth = h.z / h.w
                 gathered[g].sum += depth
@@ -243,6 +280,8 @@ package struct FramePlan {
     /// Everything else is flattened: several marks that fade or cast a shadow, any soft shadow, and a hard
     /// shadow of a gradient or a picture, whose alpha the shadow must follow.
     package static func way(_ ops: [PaintOp], opacity: Double, shadow: PaintShadow?) -> Way {
+        // A surface fades by its own two draws and casts no shadow: it is never flattened.
+        if holdsSurface(ops) { return .direct }
         let cast = shadow.flatMap { $0.color.w > 0 ? $0 : nil }
         var layers = false, pictures = false
         for op in ops {
@@ -435,6 +474,16 @@ package struct FramePlan {
     /// or on it that is painted before it. A group with an item whose extent is not known, or reaches without end,
     /// is kept; an item that reaches nothing paints nothing, and says nothing of its group.
     package func unhidden(_ groups: [[Int]], rect: (Item) -> (rect: CGRect, place: Transform3)?, extent: (Item) -> (place: Transform3, box: CGRect)?) -> [[Int]] {
+        unhidden(groups, rect: rect, reaching: { item in
+            guard let (place, box) = extent(item) else { return nil }
+            if box.isInfinite { return (place, nil) }
+            return (place, Self.holdsSurface(item.ops) ? Self.corners(of: item) : Self.corners(of: box))
+        })
+    }
+
+    /// The same, with where each item stands told as its place and the points it reaches in its own space: nil
+    /// points for an item that reaches without end.
+    package func unhidden(_ groups: [[Int]], rect: (Item) -> (rect: CGRect, place: Transform3)?, reaching: (Item) -> (place: Transform3, corners: [Point3]?)?) -> [[Int]] {
         guard let camera else { return groups }
         var found: (group: Int, at: Int, plane: Plane)?
         search: for g in groups.indices.reversed() {
@@ -459,11 +508,10 @@ package struct FramePlan {
             // The farthest toward the eye any corner of the group stands from the cover's plane.
             var nearest = -Double.infinity
             for i in group {
-                guard let (place, box) = extent(items[i]), !box.isInfinite else { nearest = .infinity; break }
-                if box.isNull { continue }
+                guard let (place, reached) = reaching(items[i]), let corners = reached else { nearest = .infinity; break }
                 let m = inWorld * place
-                for p in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY), CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
-                    nearest = max(nearest, side * found.plane.distance(to: m.moved(Point3(Double(p.x), Double(p.y), 0))))
+                for p in corners {
+                    nearest = max(nearest, side * found.plane.distance(to: m.moved(p)))
                 }
             }
             if nearest < -slack || (nearest <= slack && g < found.group) { continue }
@@ -485,6 +533,7 @@ package struct FramePlan {
         ops.allSatisfy { op in
             switch op {
             case let .fill(_, _, .color(color), _), let .stroke(_, _, .color(color), _, _): return color.alpha >= 1
+            case let .surface(_, paint): return paint.color.alpha >= 1
             default: return false
             }
         }

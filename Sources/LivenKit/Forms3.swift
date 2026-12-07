@@ -5,7 +5,8 @@ import LivenEngine
 /// A form: a shape `in` a part of a member in depth, written in measures of the member and drawn by the outline the
 /// camera sees of it. Each frame the scene works its outline out on the picture, the frame's x right and y down, from
 /// its use's skeleton (`Scene.skeleton(of:at:)`) through the camera of the moment, or the flat camera where the movie
-/// states none (`Scene.formDrawn`). Three kinds: a `limb` between two joints, a `ball` and a `block`.
+/// states none (`Scene.formDrawn`). Three kinds: a `limb` between two joints, a `ball` and a `block`; and a `mesh`
+/// (`Meshes.swift`), drawn by its surface at its true place rather than by an outline.
 protocol Form: Shape {
     /// Its paint, as a `path`'s.
     var paint: Paint { get }
@@ -236,7 +237,11 @@ extension Scene {
         var use: Int
         var part: Int
         var over: Int? = nil
+        /// For a lock, the mesh of its part it grows from, kept apart from `over` so it is drawn as a mesh and holds marks.
+        var root: Int? = nil
         var side: Direction3? = nil
+        /// For a mark over a mesh, the address on the mesh its art is laid about.
+        var address: SurfaceAddress? = nil
     }
 
     /// One form or mark as it is drawn at a moment: its kind with its widths and radii on the picture, its box, the
@@ -262,12 +267,27 @@ extension Scene {
         /// square to the light's way; a block's faces turned to the light. Nil draws it in its color alone.
         var shade: Fill? = nil
         var lit: Lit? = nil
+        /// For a mesh: the transform from its own space into the world, which places its item, and its surface.
+        var solid: Transform3? = nil
+        var surface: Surface? = nil
 
         enum Lit {
             /// A region the color is filled into, clipped to: the outline is filled in color within it.
             case side(CGPath)
             /// Faces filled in color, within the outline.
             case faces(CGPath)
+        }
+
+        /// A mesh's surface as it is drawn: its triangles, the facing past which it is in color, its place in the
+        /// world for its normals, the way toward the light, and the band it settles its depth in under the flat camera.
+        struct Surface {
+            var mesh: SurfaceMesh
+            var threshold: Double
+            var toWorld: Transform3
+            var light: Direction3
+            var band: Int
+            /// Flat art laid on a mesh: in its color alone, over its mesh.
+            var art = false
         }
     }
 
@@ -345,7 +365,7 @@ extension Scene {
                 marks.append(n)
             } else if a.shape != nil {
                 let t = table(n)
-                for key in ["over", "side"] where t.has(key) {
+                for key in ["over", "side", "address"] where t.has(key) {
                     throw LivenError("\(t.here(key)): a mark lies on a form, in a part of a member whose joints give three numbers")
                 }
                 if a.shape is LimbShape, t.has("far") {
@@ -362,11 +382,37 @@ extension Scene {
                 return id == name || id.hasSuffix("/" + name)
             }
             guard let form else {
-                throw LivenError("\(t.here("over")) names `\(name)`, which is no form's `id` in the mark's own part: a mark lies on a limb, a ball or a block of its part")
+                throw LivenError("\(t.here("over")) names `\(name)`, which is no form's `id` in the mark's own part: a mark lies on a limb, a ball, a block or a mesh of its part")
             }
             out[n]?.over = form
+            // Over a mesh, a mark is flat art laid about an address on its surface; over another form, on a side.
+            if actors[form].shape is MeshShape {
+                for key in ["side", "stroke", "stroke_width"] where t.has(key) {
+                    throw LivenError("\(t.here(key)): a mark over a mesh is flat art laid on its surface at its `address`, and takes no `\(key)`")
+                }
+                if case .gradient? = (actors[n].shape as? Outlined)?.paint.fill {
+                    throw LivenError("\(t.here("color")): a mark over a mesh is flat art in one color, and takes no gradient")
+                }
+                guard let a = try? t.numbers("address", count: [2]), a.allSatisfy(\.isFinite), (0...1).contains(a[0]) else {
+                    throw LivenError(t.has("address") ? "\(t.here("address")) is `[along, around]`: the share of the mesh's axis from 0 to 1, and degrees from its front"
+                                                      : "`\(t.path)` lies on a mesh: give it `address = [along, around]`, the share of the mesh's axis from 0 to 1 and degrees from its front")
+                }
+                let turned = a[1].truncatingRemainder(dividingBy: 360)
+                out[n]?.address = SurfaceAddress(a[0], turned < 0 ? turned + 360 : turned)
+            } else if t.has("address") {
+                throw LivenError("\(t.here("address")): a mark lies on a \(actors[form].kind) by its `side`; an `address` places art on a mesh")
+            }
         }
+        try meshRoots(actors: actors, places: &out, table: table)
         return out
+    }
+
+    /// The plane form or mark `n`'s item lies on: its form's, and a lock's its first host's, so a mesh, the locks that
+    /// grow from it and the marks over any of them are one group under a camera.
+    func formPlane(_ n: Int) -> Int {
+        var m = formPlaces[n]?.over ?? n, steps = 0
+        while let h = formPlaces[m]?.root, steps <= Scene.rootChain { m = h; steps += 1 }
+        return m
     }
 
     /// The use's scale on the world, member px to world units: the mean length of its root's three axes.
@@ -385,7 +431,7 @@ extension Scene {
     /// in a frame where any of its points is at or behind the eye.
     func formDrawn(_ n: Int, _ p: Pose, at t: Double, lens: FormLens) -> FormDrawn? {
         guard let place = formPlaces[n], let rig = useRigs[place.use], let pose = skeleton(of: place.use, at: t) else { return nil }
-        if let over = place.over { return markDrawn(n, over: over, side: place.side, at: t, lens: lens) }
+        if let over = place.over { return markDrawn(n, over: over, side: place.side, address: place.address, at: t, lens: lens) }
         let part = pose.worlds[place.part]
         let s = Scene.drawnScale(pose.root)
         let world = { (q: FormPoint) in Scene.formWorld(q, rig: rig, pose: pose, part: part) }
@@ -487,6 +533,8 @@ extension Scene {
                 drawn.lit = .faces(faces)
             }
             return drawn
+        case let mesh as MeshShape:
+            return meshDrawn(mesh, rooted: rootedMeshes[n], use: place.use, part: part, light: light, lens: lens, isFar: isFar)
         default:
             return nil
         }
@@ -505,9 +553,13 @@ extension Scene {
     /// Mark `n` laid on form `over` facing `side` as it is drawn at `t`: its outline in its own px, as its pose in its
     /// part places it, flattened and carried onto the plane through the form's center facing `side`, set out to the
     /// form's surface, and through the camera onto the picture. Nil while its side faces away from the eye.
-    func markDrawn(_ n: Int, over: Int, side: Direction3?, at t: Double, lens: FormLens) -> FormDrawn? {
+    func markDrawn(_ n: Int, over: Int, side: Direction3?, address: SurfaceAddress? = nil, at t: Double, lens: FormLens) -> FormDrawn? {
         guard let place = formPlaces[over], let rig = useRigs[place.use], let pose = skeleton(of: place.use, at: t),
               let (formPose, _) = framePose(actors[over], t), let form = formDrawn(over, formPose, at: t, lens: lens) else { return nil }
+        if let mesh = actors[over].shape as? MeshShape {
+            guard let address else { return nil }
+            return meshArtDrawn(n, over: over, mesh: mesh, form: form, address: address, at: t, lens: lens)
+        }
         let part = pose.worlds[place.part]
         let world = { (q: FormPoint) in Scene.formWorld(q, rig: rig, pose: pose, part: part) }
         let normal = side ?? .near
@@ -562,6 +614,7 @@ extension Scene {
     /// A drawn form's or mark's marks in the frame `f`: an outline in its paint, or where it is lit in two tones,
     /// filled in its shade and then in its color where the light falls; a limb draws itself.
     static func formOps(_ drawn: FormDrawn, _ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        if let surface = drawn.surface { return try meshOps(surface, drawn, f) }
         guard let path = drawn.path, let own = drawn.paint else { return try drawn.shape.ops(f, env) }
         let paint = own.at(f)
         guard let shade = f.tint?.dark.map({ Fill.color($0) }) ?? drawn.shade else { return paint.ops(path, f) }

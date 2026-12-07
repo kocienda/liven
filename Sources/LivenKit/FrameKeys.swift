@@ -90,7 +90,9 @@ extension Scene {
     /// member in depth.
     public static func frameKeys(group: Bool, kind: String?, depth: Bool = false) -> [String] {
         let keys = kind.flatMap { k in ShapeKinds.all.first { $0.name == k }?.keys } ?? []
-        return frameKeyTable.filter { (group ? $0.group : $0.takes(kind ?? "", keys)) && (($0.name != "turn" && $0.name != "travel") || depth) }.map(\.name)
+        let names = frameKeyTable.filter { (group ? $0.group : $0.takes(kind ?? "", keys)) && (($0.name != "turn" && $0.name != "travel") || depth) }.map(\.name)
+        // A mesh is lofted once when the movie is read: a formula paints it and orders it, and no more.
+        return !group && kind == "mesh" ? names.filter { meshFrameKeys.contains($0) } : names
     }
 
     static func frameKey(_ name: String) -> FrameKey? { frameKeyTable.first { $0.name == name } }

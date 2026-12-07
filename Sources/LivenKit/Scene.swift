@@ -393,6 +393,8 @@ public final class Scene: Drawing {
     private(set) var routeShapes: [String: Int] = [:]
     /// Each form, a shape in a part of a use in depth, by shape index: the use and the part it stands in (`Forms3.swift`).
     private(set) var formPlaces: [Int: FormPlace] = [:]
+    /// Each lock lofted where it grows from its host, by shape index.
+    private(set) var rootedMeshes: [Int: Rooted] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
     /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
     public private(set) var leftOut: [String: String] = [:]
@@ -518,7 +520,7 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead"]
 
@@ -1600,8 +1602,8 @@ public final class Scene: Drawing {
             let light = env.light(ofShot: shot(under: parent))
             var shadeDepth: Double?
             // A lit limb's shade side is its color's shade at the light's amount where it names none, worked out
-            // here because a shape is made from its table alone.
-            if ["limb", "ball", "block"].contains(kind.name), s.has("lit"), !s.has("shade"), s.values["fill"] as? Bool != false {
+            // here because a shape is made from its table alone. A mesh is always lit in two tones.
+            if ["limb", "ball", "block"].contains(kind.name) && s.has("lit") || kind.name == "mesh", !s.has("shade"), s.values["fill"] as? Bool != false {
                 let color = s.values["color"] == nil ? "blue" : s.values["color"] as? String
                 if let color, env.style.gradients[color] == nil {
                     let amount = (light ?? SceneLight.panel(style: env.style)).amount
@@ -1682,7 +1684,7 @@ public final class Scene: Drawing {
             } else if shape is Form {
                 // A form stands where its use's joints put it, worked out on the picture in each frame
                 // (`Forms3.swift`): it takes nothing that places it in the frame.
-                try Scene.checkForm(s, kind: kind.name)
+                if shape is MeshShape { try Scene.checkMesh(s) } else { try Scene.checkForm(s, kind: kind.name) }
                 w = 1; h = 1
             } else if shape is RouteShape {
                 // A route is drawn nowhere, its points in the world or its member's space: nothing places it.
@@ -2258,6 +2260,8 @@ public final class Scene: Drawing {
         self.routes = routeWorlds
         self.routeShapes = routeShapeIndex
         self.formPlaces = try Scene.formPlaces(actors: actors, groups: groups, useRigs: useRigs, table: { shapeRest[$0].table }, here: { "`\(shapeRest[$0].table.path)`" })
+        try Scene.checkMeshMasks(actors: actors, groups: groups, here: { "`\(shapeRest[$0].table.path)`" })
+        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, table: { shapeRest[$0].table })
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }

@@ -165,6 +165,11 @@ final class PaintPicture {
     var deepMovePatches: [(rows: Range<Int>, by: Transform3)] = []
     var keptTriangles = 0, keptRows = 0
     var painted = (direct: 0, layered: 0, kept: 0)
+    /// In a flat picture, each band of surfaces' depth as a function of the frame's z: `offset + scale · z`, within
+    /// its own share of the depth range (`settleBands(_:)`).
+    var bands: [Int: (scale: Double, offset: Double)] = [:]
+    /// The surface draws the main pass issued.
+    var surfaceDraws = 0
 
     /// The ramps of the picture's gradients, made before the passes that read them.
     var rampTexture: MTLTexture
@@ -414,6 +419,10 @@ final class PaintPicture {
                 continue
             case .endLayer:
                 throw LivenError("\(source) ends a layer it did not begin")
+            case let .surface(mesh, paint):
+                guard !flattening else { throw LivenError("the GPU painter never flattens a surface, and \(source) asks for it") }
+                surface(mesh, paint, through: m, opacity: opacity, scissor: scissor, level: level, into: s)
+                continue
             case let .image(image, rect, tint, alpha):
                 // The picture across its rect, the right way up; with a tint, the tint wherever the picture has
                 // alpha.
@@ -480,6 +489,64 @@ final class PaintPicture {
         guard opened.isEmpty else { throw LivenError("\(source) begins a clip it does not end") }
     }
 
+    /// A surface's draws: one that writes its depth as it paints where it is opaque; where it fades, one into depth
+    /// alone and then one in color where it is nearest, so its far side never shows through it; and art laid on
+    /// a surface, one in color over it, writing none.
+    func surface(_ mesh: SurfaceMesh, _ paint: SurfacePaint, through m: Through, opacity: Double, scissor: CGRect?, level: Int, into s: Stream) {
+        var row = PaintSurfaceRow()
+        if plan.deep {
+            row.place = MetalPainter.float(m.total.matrix)
+        } else {
+            // The frame's z kept, which the surface's band is read along.
+            row.place = MetalPainter.float((Transform3(plan.toPixels) * m.place).matrix)
+            row.flags |= PaintSurfaceRow.flat
+            let band = bands[paint.band] ?? (0, 0.5)
+            row.depthScale = Float(band.scale)
+            row.depthOffset = Float(band.offset)
+        }
+        row.color = MetalPainter.flat(paint.color, opacity: opacity)
+        if paint.art { row.flags |= PaintSurfaceRow.art }
+        if let shade = paint.shade, !paint.art {
+            // Two tones stepped by the light: the mesh's normals carried into the world by the inverse transpose
+            // of its turn and stretch, so a stretched mesh keeps its step square to the light.
+            row.flags |= PaintSurfaceRow.toned
+            row.shade = MetalPainter.flat(shade, opacity: opacity)
+            row.threshold = Float(paint.threshold)
+            row.normals = Self.normals(of: paint.toWorld)
+            let l = paint.light.vector, length = simd_length(l)
+            let unit = length > 0 ? l / length : SIMD3(0, 0, 1)
+            row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
+        }
+        var draw = MetalPainter.Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level))
+        if paint.art {
+            draw.mode = .onSurface
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
+            s.add(draw)
+        } else if row.color.w >= 1 {
+            draw.mode = .solid
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
+            s.add(draw)
+        } else {
+            draw.mode = .solid
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: true)
+            s.add(draw)
+            draw.mode = .onSurface
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
+            s.add(draw)
+        }
+    }
+
+    /// The matrix that carries a mesh's normals into the world: the inverse transpose of the upper 3×3 of its
+    /// place there, its fourth row and column zero.
+    static func normals(of toWorld: Transform3) -> simd_float4x4 {
+        let m = toWorld.matrix
+        let upper = simd_double3x3(columns: (SIMD3(m.columns.0.x, m.columns.0.y, m.columns.0.z),
+                                             SIMD3(m.columns.1.x, m.columns.1.y, m.columns.1.z),
+                                             SIMD3(m.columns.2.x, m.columns.2.y, m.columns.2.z)))
+        let n = simd_determinant(upper) == 0 ? upper : upper.inverse.transpose
+        return MetalPainter.float(simd_double4x4(columns: (SIMD4(n.columns.0, 0), SIMD4(n.columns.1, 0), SIMD4(n.columns.2, 0), SIMD4(0, 0, 0, 0))))
+    }
+
     // MARK: A layer
 
     /// Marks flattened: painted at an alpha of 1 into a cell of a layer page, then set down in `s` as one quad at
@@ -487,6 +554,7 @@ final class PaintPicture {
     /// the shadow's color at the shadow's offset. The cell holds what of the picture the marks reach, and for a soft
     /// shadow as far again as its blur spreads them.
     func layer(_ ops: [PaintOp], of source: FramePlan.Source, through m: Through, tolerance: Double, opacity: Double, shadow: PaintShadow?, scissor: CGRect?, level: Int, cell: Cell?, into s: Stream) throws {
+        guard !FramePlan.holdsSurface(ops) else { throw LivenError("the GPU painter never flattens a surface, and \(source) asks for it") }
         var box = CGRect.null, held = CGRect.null
         // Under a camera the layer's quads stand on the plane of what it holds, or where that plane cannot be read
         // off the picture, at the depth of the nearest corner of what it holds.
@@ -616,12 +684,15 @@ final class PaintPicture {
                 break
             }
         }
-        let extent = { (item: FramePlan.Item) -> (place: Transform3, box: CGRect)? in
-            guard item.stored else { return (item.place, FramePlan.reach(of: item.ops)) }
+        // A surface kept whole is ordered by the corners of its own box in depth, as one that moves is.
+        let reaching = { (item: FramePlan.Item) -> (place: Transform3, corners: [Point3])? in
+            guard item.stored else { return (item.place, FramePlan.corners(of: item)) }
             guard let keep = item.keep, let kept = view?.kept(keep) else { return nil }
-            return ((item.moved ?? .identity) * kept.place, kept.box)
+            let place = (item.moved ?? .identity) * kept.place
+            if kept.marks == nil, let whole = kept.item, FramePlan.holdsSurface(whole.ops) { return (place, FramePlan.corners(of: whole)) }
+            return (place, FramePlan.corners(of: kept.box))
         }
-        let ordered = plan.keyedGroups(world: world, extent: extent).map { ($0.key, $0.indices.filter { $0 >= firstItem }) }.filter { !$0.1.isEmpty }
+        let ordered = plan.keyedGroups(world: world, reaching: reaching).map { ($0.key, $0.indices.filter { $0 >= firstItem }) }.filter { !$0.1.isEmpty }
         var groups = ordered.map(\.1)
         if plan.deep {
             // Runs of groups at one depth, in order.
@@ -639,7 +710,7 @@ final class PaintPicture {
                 guard item.stored else { return FramePlan.solidRect(item).map { ($0, item.place) } }
                 guard item.opacity == 1, item.clips.isEmpty, item.scissor == nil, let keep = item.keep, let kept = view?.kept(keep), let rect = kept.rect else { return nil }
                 return (rect, (item.moved ?? .identity) * kept.place)
-            }, extent: extent)
+            }, reaching: { reaching($0).map { ($0.place, $0.corners) } })
         }
         var sequence: [(index: Int, ends: Bool)] = []
         for (g, group) in groups.enumerated() {
@@ -666,16 +737,61 @@ final class PaintPicture {
     func paintItems() throws {
         // Where the group being painted began among the main pass's draws.
         var groupStart = body.draws.count
-        for (i, ends) in sequence() {
+        let order = sequence()
+        settleBands(order)
+        for (i, ends) in order {
             try paintItem(i)
             if ends {
-                for var draw in body.draws[groupStart ..< body.draws.count] {
+                // A surface wrote its depth as it painted, and is not drawn again.
+                for var draw in body.draws[groupStart ..< body.draws.count] where draw.surface == nil {
                     if draw.mode == .paint { draw.mode = .depth }
                     body.add(draw)
                 }
                 groupStart = body.draws.count
             }
         }
+    }
+
+    /// In a flat picture, the depth each band of surfaces is painted at (`SurfacePaint.band`): numbered by where
+    /// its first surface comes in `order`, band `k` of `n` takes its share about `(k + 1)/(n + 1)`, its surfaces'
+    /// least and greatest z in the frame across it, the nearer greater. A later band stands over every earlier one
+    /// and the surfaces of one band settle among themselves by depth; flat marks write none.
+    func settleBands(_ order: [(index: Int, ends: Bool)]) {
+        guard !plan.deep else { return }
+        var ranges: [(lo: Double, hi: Double)] = [], numbered: [Int: Int] = [:]
+        for (i, _) in order {
+            guard let (place, ops) = resolved(i) else { continue }
+            for op in ops {
+                guard case let .surface(mesh, paint) = op else { continue }
+                let k = numbered[paint.band] ?? ranges.count
+                if k == ranges.count {
+                    numbered[paint.band] = k
+                    ranges.append((.infinity, -.infinity))
+                }
+                for corner in mesh.bounds.corners {
+                    let z = place.moved(corner).z
+                    ranges[k].lo = min(ranges[k].lo, z)
+                    ranges[k].hi = max(ranges[k].hi, z)
+                }
+            }
+        }
+        let n = Double(ranges.count)
+        for (band, k) in numbered {
+            // Short of the share's ends, so two bands never meet.
+            let center = (Double(k) + 1) / (n + 1), half = 0.45 / (n + 1)
+            let span = ranges[k].hi - ranges[k].lo
+            let scale = span > 1e-12 && span.isFinite ? 2 * half / span : 0
+            bands[band] = (scale, scale == 0 ? center : center - half - ranges[k].lo * scale)
+        }
+    }
+
+    /// Item `i`'s place and marks, a stored one's read from what the store keeps of it whole; nil for one kept as
+    /// marks, which holds no surface.
+    func resolved(_ i: Int) -> (place: Transform3, ops: [PaintOp])? {
+        let item = plan.items[i]
+        guard item.stored else { return (item.place, item.ops) }
+        guard let keep = item.keep, let kept = plan.view?.kept(keep), kept.marks == nil, let whole = kept.item else { return nil }
+        return ((item.moved ?? .identity) * whole.place, whole.ops)
     }
 
     /// One item of the plan into the main pass's stream: from the store where it is kept, kept now where it has
@@ -789,7 +905,7 @@ final class PaintPicture {
     /// pass of a picture seen through a camera alone, whatever its pages' frame says.
     func encode(_ draws: [MetalPainter.Draw], in encoder: MTLRenderCommandEncoder, vertices: [PaintVertex], slots: [PaintSlot], lines: [PaintLine] = [], kept: (vertices: MTLBuffer, slots: MTLBuffer, lines: MTLBuffer?)? = nil, w: Int, h: Int, paint: MTLRenderPipelineState, mask: MTLRenderPipelineState,
                 deep: Bool = false, depthWriting: MTLRenderPipelineState? = nil, clips: [MTLTexture], rest: [MTLTexture] = [], layers: [MTLTexture] = [], blurs: [MTLTexture?] = []) throws -> Int {
-        if vertices.isEmpty, kept == nil { return 0 }
+        if vertices.isEmpty, kept == nil, !draws.contains(where: { $0.surface != nil }) { return 0 }
         var own: (vertices: MTLBuffer, slots: MTLBuffer)?
         if !vertices.isEmpty {
             guard let vertexBuffer = vertices.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
@@ -830,7 +946,7 @@ final class PaintPicture {
         var mode: MetalPainter.Draw.Mode?, page: Int?, drawn = 0, reading: Bool?
         for draw in draws {
             // The store's vertices and rows, or the picture's own.
-            if reading != draw.kept {
+            if draw.surface == nil, reading != draw.kept {
                 guard let from = draw.kept ? kept.map({ ($0.vertices, $0.slots) }) : own else { continue }
                 encoder.setVertexBuffer(from.0, offset: 0, index: 0)
                 encoder.setVertexBuffer(from.1, offset: 0, index: 1)
@@ -846,12 +962,21 @@ final class PaintPicture {
                 scissor = MTLScissorRect(x: Int(r.minX), y: Int(r.minY), width: Int(r.width), height: Int(r.height))
             }
             encoder.setScissorRect(scissor)
+            if let surface = draw.surface {
+                try encode(surface, mode: draw.mode, stencil: draw.stencil, in: encoder, deep: deep)
+                drawn += 1
+                // The next ordinary draw binds its own pipeline, state and buffers.
+                mode = nil
+                reading = nil
+                continue
+            }
             if mode != draw.mode, let state = painter.stencils[MetalPainter.DepthKey(mode: draw.mode, deep: deep)] {
                 switch draw.mode {
                 case .paint:
                     encoder.setRenderPipelineState(paint)
                     if deep { encoder.setDepthBias(0, slopeScale: 0, clamp: 0) }
                 case .push, .pop: encoder.setRenderPipelineState(mask)
+                case .solid, .onSurface: continue
                 case .depth:
                     guard let depthWriting else { continue }
                     encoder.setRenderPipelineState(depthWriting)
@@ -875,6 +1000,28 @@ final class PaintPicture {
             drawn += 1
         }
         return drawn
+    }
+
+    /// One surface's draw: its pipeline, its state, its buffers and its row, and art laid on a surface drawn a
+    /// sliver nearer than it stands, so the two never round to one depth.
+    func encode(_ surface: MetalPainter.Draw.Surface, mode: MetalPainter.Draw.Mode, stencil: UInt32, in encoder: MTLRenderCommandEncoder, deep: Bool) throws {
+        guard let state = painter.stencils[MetalPainter.DepthKey(mode: mode, deep: deep)] else { return }
+        let buffers = try surface.mesh.buffers(on: device)
+        encoder.setRenderPipelineState(surface.depthOnly ? painter.surfaceDepth : painter.surfacePaint)
+        encoder.setDepthStencilState(state)
+        if mode == .onSurface, surface.row.flags & PaintSurfaceRow.art != 0 {
+            encoder.setDepthBias(MetalPainter.depthBias, slopeScale: MetalPainter.depthSlopeBias, clamp: 0)
+        } else {
+            encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
+        }
+        encoder.setStencilReferenceValue(stencil)
+        encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
+        var row = surface.row
+        encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
+        encoder.setFragmentBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: buffers.indices, indexBufferOffset: 0)
+        encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
+        surfaceDraws += 1
     }
 
     /// The ramp texture of the picture's gradients, a row a gradient.
@@ -1145,6 +1292,7 @@ final class PaintPicture {
         timing.clips = cells
         timing.slots = keptRows + body.slots.count + layerPages.reduce(0) { $0 + $1.slots.count }
         timing.triangles = keptTriangles + (body.vertices.count + layerPages.reduce(0) { $0 + $1.vertices.count }) / 3
+        timing.surfaces = surfaceDraws
         return image
     }
 }

@@ -106,6 +106,7 @@ public enum Inserting {
         case "star": return "star.leadinghalf.filled"
         case "ball": return "circle.circle"
         case "block": return "cube"
+        case "mesh": return "oval.portrait"
         case "route": return "point.topleft.down.curvedto.point.bottomright.up"
         default: return "square"
         }

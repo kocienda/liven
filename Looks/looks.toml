@@ -401,3 +401,10 @@ styles = "shorts"
 name = "skeleton-turnaround"
 movie = "../Tests/LivenKitTests/Fixtures/skeleton/turnaround.liven"
 at = 0
+
+# The lofted egg at eight headings and once tipped, under a side light: its surface in two tones, the eyes and mouth
+# laid on it hidden past its edge, and the locks grown from its crown, the fixture `MeshFixtureTests` reads.
+[[look]]
+name = "mesh-egg"
+movie = "../Tests/LivenKitTests/Fixtures/mesh/egg.liven"
+at = 0

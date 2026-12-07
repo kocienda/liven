@@ -1,0 +1,80 @@
+# The egg in depth at eight headings and once tipped, under one camera facing the frame and a side light: the sheet
+# that says whether a lofted surface, the art laid on it and the locks grown from it read from every side. Each use is
+# turned about y by its heading (0 toward the viewer, 90 the picture's right); the last is tipped toward the viewer
+# too. `MeshFixtureTests` reads it, and the look `mesh-egg` draws it.
+
+size = [2400, 420]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.4]
+
+[camera]
+
+# ---- headed 0
+[[shape]]
+cast-member = "egg"
+id = "at-0"
+at = [150, 210]
+turn = [0, 0, 0]
+
+# ---- headed 45
+[[shape]]
+cast-member = "egg"
+id = "at-45"
+at = [412, 210]
+turn = [0, 45, 0]
+
+# ---- headed 90
+[[shape]]
+cast-member = "egg"
+id = "at-90"
+at = [674, 210]
+turn = [0, 90, 0]
+
+# ---- headed 135
+[[shape]]
+cast-member = "egg"
+id = "at-135"
+at = [936, 210]
+turn = [0, 135, 0]
+
+# ---- headed 180
+[[shape]]
+cast-member = "egg"
+id = "at-180"
+at = [1198, 210]
+turn = [0, 180, 0]
+
+# ---- headed 225
+[[shape]]
+cast-member = "egg"
+id = "at-225"
+at = [1460, 210]
+turn = [0, 225, 0]
+
+# ---- headed 270
+[[shape]]
+cast-member = "egg"
+id = "at-270"
+at = [1722, 210]
+turn = [0, 270, 0]
+
+# ---- headed 315
+[[shape]]
+cast-member = "egg"
+id = "at-315"
+at = [1984, 210]
+turn = [0, 315, 0]
+
+# ---- tipped toward the viewer and turned
+[[shape]]
+cast-member = "egg"
+id = "tipped"
+at = [2246, 210]
+turn = [30, 30, 0]

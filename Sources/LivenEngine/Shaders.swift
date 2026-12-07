@@ -215,6 +215,56 @@ package enum Shaders {
         return color;
     }
 
+    // A vertex of a surface in depth, in the surface's own space: 24 bytes.
+    struct SurfaceVertex {
+        packed_float3 position;
+        packed_float3 normal;
+    };
+
+    // How one surface is painted in one picture: 192 bytes.
+    struct SurfaceRow {
+        float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
+                           // picture's pixels with z kept as the frame's
+        float4x4 normals;  // the surface's space to the world for a normal: the inverse transpose of its turn
+        float4 light;      // the unit way toward the light in the world
+        float4 color;      // premultiplied, sRGB-encoded, the item's opacity folded in
+        float4 shade;      // the same, painted where the surface faces from the light
+        float threshold;   // the color where the normal's dot with the light is past it, else the shade
+        float depthScale;  // flat: depth = depthOffset + depthScale * z, the band of surfaces it settles among
+        float depthOffset;
+        uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface
+    };
+
+    struct SurfaceRaster {
+        float4 position [[position, invariant]];
+        float3 normal;     // in the world
+    };
+
+    vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
+                                        const device SurfaceVertex *vertices [[buffer(0)]],
+                                        constant SurfaceRow &row [[buffer(1)]],
+                                        constant Frame &frame [[buffer(2)]]) {
+        SurfaceVertex v = vertices[id];
+        float4 h = row.place * float4(float3(v.position), 1.0);
+        SurfaceRaster out;
+        if (row.flags & 2u) {
+            float2 px = h.xy;
+            out.position = float4(px.x / frame.size.x * 2.0 - 1.0, 1.0 - px.y / frame.size.y * 2.0, row.depthOffset + row.depthScale * h.z, 1.0);
+        } else {
+            float2 px = h.xy / h.w;
+            out.position = float4((px.x / frame.size.x * 2.0 - 1.0) * h.w, (1.0 - px.y / frame.size.y * 2.0) * h.w, h.z, h.w);
+        }
+        out.normal = (row.normals * float4(float3(v.normal), 0.0)).xyz;
+        return out;
+    }
+
+    fragment float4 surface_fragment(SurfaceRaster in [[stage_in]],
+                                     constant SurfaceRow &row [[buffer(1)]]) {
+        if (!(row.flags & 1u)) { return row.color; }
+        float3 n = normalize(in.normal);
+        return dot(n, row.light.xyz) > row.threshold ? row.color : row.shade;
+    }
+
     struct Whole {
         float4 position [[position]];
     };
@@ -339,6 +389,25 @@ package struct PaintSlot {
 
     /// The place of a row already in the picture's pixels, at a depth of 0.5.
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
+}
+
+/// How one surface is painted in one picture, as the shaders read it: 192 bytes.
+package struct PaintSurfaceRow {
+    package var place = matrix_identity_float4x4
+    package var normals = matrix_identity_float4x4
+    package var light = SIMD4<Float>(0, 0, 1, 0)
+    package var color = SIMD4<Float>(1, 1, 1, 1)
+    package var shade = SIMD4<Float>(1, 1, 1, 1)
+    package var threshold: Float = 0
+    package var depthScale: Float = 0
+    package var depthOffset: Float = 0.5
+    package var flags: UInt32 = 0
+
+    package init() {}
+
+    package static let toned: UInt32 = 1
+    package static let flat: UInt32 = 2
+    package static let art: UInt32 = 4
 }
 
 /// What the shaders are told of the picture and the target they paint into: 96 bytes.

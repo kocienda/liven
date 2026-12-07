@@ -38,6 +38,9 @@ public struct ShapeField {
         case points
         /// A list of points in depth, as a route's `through` is, typed `x y z, x y z, …`.
         case points3
+        /// A mesh's rings, each typed `at w d` for an ellipse or `at r0 r1 r2 …` for radii, then `+ x d` for a
+        /// shift, apart by semicolons.
+        case rings
         /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
         case joins
         /// A list of things' names, as a boolean path's `of` is.
@@ -179,6 +182,17 @@ public enum ShapeFields {
         // The forms of a member in depth, which stand only in its parts.
         "ball": [ShapeField("radius", "Radius", radius, required: true)] + tones + paint(color: "blue"),
         "block": [ShapeField("radius", "Radius", radius, fallback: "0")] + tones + paint(color: "blue"),
+        "mesh": [
+            ShapeField("axis", "Axis", .points3, required: true),
+            ShapeField("rings", "Rings", .rings, required: true),
+            ShapeField("around", "Around", .number(8...256, step: 1, places: 0), fallback: "32"),
+            ShapeField("steps", "Steps", .number(1...64, step: 1, places: 0), fallback: "8"),
+            ShapeField("lit", "Lit", .slider(0...1, step: 0.01, places: 2), fallback: "0.5"),
+            ShapeField("shade", "Shade", .color),
+            ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),
+            ShapeField("over", "Over", .word),
+            ShapeField("address", "Address", .pair(-100000...100000)),
+        ] + paint(color: "blue"),
         // A route, drawn nowhere, through points in depth.
         "route": [ShapeField("through", "Through", .points3, required: true), ShapeField("radius", "Radius", radius, fallback: "0")],
     ]
@@ -392,6 +406,53 @@ public enum FieldValue {
             out.append(written(pair))
         }
         guard (2...256).contains(out.count) else { return nil }
+        return .some(out)
+    }
+
+    /// A mesh's rings as the field shows them: each `at w d` or `at r0 r1 r2 …`, then `+ x d` where shifted, apart
+    /// by semicolons; empty where the file says none or says what the field cannot.
+    public static func ringsText(_ value: Any?) -> String {
+        guard let a = value as? [Any] else { return "" }
+        var out: [String] = []
+        for item in a {
+            let ring: [String: Any]
+            if let d = item as? [String: Any] { ring = d } else if let pairs = item as? [(String, Any)] { ring = Dictionary(pairs, uniquingKeysWith: { a, _ in a }) } else { return "" }
+            guard let at = number(ring["at"]) else { return "" }
+            func numbers(_ v: Any?) -> [Double]? {
+                guard let list = v as? [Any] else { return nil }
+                let n = list.compactMap { number($0) }
+                return n.count == list.count ? n : nil
+            }
+            guard let measures = numbers(ring["size"]) ?? numbers(ring["radii"]) else { return "" }
+            var text = ([at] + measures).map { number($0, places: 2) }.joined(separator: " ")
+            if let shift = numbers(ring["shift"]), shift.count == 2 { text += " + " + shift.map { number($0, places: 2) }.joined(separator: " ") }
+            out.append(text)
+        }
+        return out.joined(separator: "; ")
+    }
+
+    /// Typed rings, as `ringsText` shows them: two or more, each `at` and then two numbers, an ellipse's `size`, or
+    /// three or more, its `radii`, and an optional `+ x d` shift; nothing removes the key; nil where it reads as
+    /// neither.
+    public static func rings(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        var out: [Any] = []
+        for part in s.split(separator: ";") {
+            let halves = part.split(separator: "+", omittingEmptySubsequences: false)
+            guard (1...2).contains(halves.count) else { return nil }
+            let main = halves[0].split(separator: " ").map { Double($0) }
+            guard main.count >= 3, let n = main as? [Double], n.allSatisfy(\.isFinite) else { return nil }
+            var ring: [(String, Any)] = [("at", written([n[0]])[0])]
+            ring.append((n.count == 3 ? "size" : "radii", written(Array(n.dropFirst()))))
+            if halves.count == 2 {
+                let shift = halves[1].split(separator: " ").map { Double($0) }
+                guard shift.count == 2, let d = shift as? [Double], d.allSatisfy(\.isFinite) else { return nil }
+                ring.append(("shift", written(d)))
+            }
+            out.append(ring)
+        }
+        guard out.count >= 2 else { return nil }
         return .some(out)
     }
 

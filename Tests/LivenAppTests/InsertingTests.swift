@@ -187,8 +187,8 @@ final class InsertingTests: XCTestCase {
     func testTheToolbarOffersEveryKindOnceEachWithASymbolOfItsOwn() {
         let all = ShapeKinds.all.map(\.name)
         let placed = all.filter { !ShapeKinds.uninserted.contains($0) }
-        XCTAssertEqual(ShapeKinds.inDepth, ["ball", "block"])
-        XCTAssertEqual(ShapeKinds.uninserted, ["ball", "block", "route"])
+        XCTAssertEqual(ShapeKinds.inDepth, ["ball", "block", "mesh"])
+        XCTAssertEqual(ShapeKinds.uninserted, ["ball", "block", "mesh", "route"])
         XCTAssertEqual(Inserting.ownButtons, ["path", "text", "symbol", "picture"])
         XCTAssertTrue(Inserting.ownButtons.allSatisfy(all.contains))
         XCTAssertEqual(Set(Inserting.shapeKinds + Inserting.ownButtons), Set(placed))

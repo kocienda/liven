@@ -80,7 +80,7 @@ extension Scene {
             switch plan.items[k].source {
             case .shape(let n) where formPlaces[n] != nil:
                 // A form kept by the store keeps the sheet it was set down on: its own, and a mark its form's.
-                if plan.items[k].plane == nil { plan.items[k].plane = formPlaces[n]?.over ?? n }
+                if plan.items[k].plane == nil { plan.items[k].plane = formPlane(n) }
             case .shape, .edge, .echo, .light, .contact, .lamp:
                 if plan.items[k].plane == nil { plan.items[k].plane = Self.picturePlane }
             case .ground, .card:
@@ -447,10 +447,15 @@ extension Scene {
                 // A form's outline is on the picture already: under a camera it is set down on a sheet square to the
                 // camera at its nearness, which fills the picture with the frame, so the depth buffer sets it in front
                 // of whatever it stands before. Its sheet is a plane of its own, and a mark lies on its form's.
-                if let near = s.near, let camera {
+                if let solid = s.solid {
+                    // A mesh stands at its true place in the world, carried into the frame's coordinates, and a gesture
+                    // or a panel moves it in the frame's plane as it moves a form's outline.
+                    place = Transform3((mine ?? .identity).concatenating(outer)) * fromWorld * solid
+                    plane = formPlane(n)
+                } else if let near = s.near, let camera {
                     let w = max(near, camera.near * (1 + 1e-6))
                     place = fromWorld * Self.facing(camera, at: w, width: env.width, height: env.height) * flat
-                    plane = formPlaces[n]?.over ?? n
+                    plane = formPlane(n)
                 }
                 out.append(FramePlan.Item(source: source, place: place, ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
                                           keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved, plane: plane))
@@ -594,6 +599,8 @@ extension Scene {
         var layered = false
         /// For a form: how near it stands, the distance along the line of sight its sheet is set at under a camera.
         var near: Double? = nil
+        /// For a mesh: its own space into the world, which places it at its true place, under a camera or not.
+        var solid: Transform3? = nil
     }
 
     /// What an actor is drawn inside at `t`, as `clip` narrows a context: each outline of its own `clip` and every
@@ -658,9 +665,10 @@ extension Scene {
             f.path = drawn.path; f.away = drawn.away; f.wobble = nil; f.geometry = 1
             let ops: [PaintOp]
             ops = try Scene.formOps(drawn, f, env)
-            let cast = a.shadow && castsShadow ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
+            // A mesh casts none of the style's shadow: its surface is drawn where it stands in depth.
+            let cast = a.shadow && castsShadow && drawn.solid == nil ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
             return Planned(ops: ops, transform: drawn.transform, opacity: p.alpha, clips: clips, shadow: cast,
-                           layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered, near: drawn.sheet)
+                           layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered, near: drawn.sheet, solid: drawn.solid)
         }
         var m = p.isPlain
             ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)

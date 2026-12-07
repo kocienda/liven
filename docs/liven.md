@@ -1872,6 +1872,67 @@ at = [0, 4]
 size = [14, 8]
 ```
 
+**Meshes.** A mesh is a surface in depth that turns to any angle and stays
+the same thing: `kind = "mesh"`, only `in` a part of a member in depth,
+lofted from `rings` along an `axis` of two or more points in its part's
+space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
+x and `d` across its z, or `{ at, radii = [r0, r1, …] }`, three or more
+distances from the axis evenly around it, the first at the front; `at` is how
+far along the axis, 0 at its first point and 1 at its last, and `shift = [x,
+z]` moves a ring off the axis. A ring of size 0 closes an end. `around`
+(8 to 256, 32 by default) samples a ring and `steps` (1 to 64, 8 by default)
+the stretch between two rings. A mesh is painted in two tones by the light,
+split where the surface turns from it by `lit` (0 to 1, 0.5 by default, as a
+ball's), in `color` and `shade`, `far` as a form takes it, and hides what is
+behind it, itself included. It takes `opacity`, `z`, `hide` and
+`frame.color`, `frame.opacity` and `frame.z`, and is refused a gradient, `fill = false`,
+`stroke`, `stroke_width`, `draw`, `radius`, `side`, `at`, `size` and every
+key a form is refused. It is lofted once when the movie is read and shared
+by every use with the same measures, so a turning mesh cuts nothing.
+
+A place on a mesh is its *address*, `[along, around]`: along its axis from 0
+to 1, and around it in degrees from 0 at its front (the part's +z) toward 90
+at the part's +x. A mesh with `over = "<mesh id>"` and `address` is grown
+from that mesh, a lock from a head: its `axis` starts at `[0, 0, 0]` and is
+written in the frame of the host's surface at the address, x around, y along
+and z out along the surface's normal. A mark with `over` a mesh is flat art
+laid on its surface: it takes `address`, required, and its `at` and `size`
+place it about that point in px, its x around and its y down the axis; it is
+painted in its own color, untoned, turns with the surface, narrows toward
+its edge and is hidden where the surface turns it away. Over a mesh a mark
+is refused `side`, `stroke`, `stroke_width` and a gradient, and `address` over anything
+but a mesh is refused. A mesh, or art on one, in a group with `clip` or
+`trace` is refused.
+
+```toml
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [{ at = 0, size = [0, 0] }, { at = 0.45, size = [180, 170] }, { at = 1, size = [0, 0] }]
+color = "cream"
+lit = 0.55
+
+[[shape]]
+in = "head"
+over = "egg"                  # art on the egg, at its address
+address = [0.62, -22]
+kind = "disc"
+at = [0, 0]
+size = [20, 20]
+color = "black"
+
+[[shape]]
+in = "head"
+over = "egg"                  # a lock grown from the egg's crown
+address = [0.97, 0]
+kind = "mesh"
+axis = [[0, 0, 0], [0, 4, 16], [0, -6, 30], [0, -22, 32]]
+rings = [{ at = 0, size = [14, 14] }, { at = 1, size = [0, 0] }]
+color = "bakelite"
+```
+
 **Routes.** A route is a path a use of a member in depth rides by one
 number. `kind = "route"` is drawn nowhere: `through`, two or more points of
 three numbers, in the world (x right, y up, z toward the viewer, px, the

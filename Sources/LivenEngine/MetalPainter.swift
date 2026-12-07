@@ -31,10 +31,12 @@ package final class MetalPainter {
     package static func picture(store: PaintStore, _ plan: () throws -> FramePlan) throws -> CGImage {
         let painter = try shared
         var record = PaintTiming.Picture()
+        let made = SurfaceCache.shared.made
         let start = PaintTiming.now()
         let plan = try plan()
         record.plan = PaintTiming.since(start)
         let image = try painter.paint(plan, store: store, timing: &record)
+        record.surfacesMade = SurfaceCache.shared.made - made
         let compiled = painter.takeCompile()
         if let timing = PaintTiming.current {
             timing.record(record)
@@ -49,6 +51,7 @@ package final class MetalPainter {
     package static func surface(store: PaintStore, _ plan: () throws -> FramePlan) throws -> IOSurface {
         let painter = try shared
         var record = PaintTiming.Picture()
+        let made = SurfaceCache.shared.made
         let start = PaintTiming.now()
         let plan = try plan()
         record.plan = PaintTiming.since(start)
@@ -59,6 +62,7 @@ package final class MetalPainter {
         }
         if let name = CGColorSpace(name: CGColorSpace.sRGB)?.copyPropertyList() { surface.setAttachment(name, forKey: kIOSurfaceColorSpace as String) }
         _ = try painter.paint(plan, store: store, timing: &record, onto: surface)
+        record.surfacesMade = SurfaceCache.shared.made - made
         let compiled = painter.takeCompile()
         if let timing = PaintTiming.current {
             timing.record(record)
@@ -78,6 +82,9 @@ package final class MetalPainter {
     let coverMasking: MTLRenderPipelineState
     /// The main pass's pipeline with nothing written to the color: a group's marks again, writing their depth.
     let depthWriting: MTLRenderPipelineState
+    /// A surface in depth, from its own vertices; and the same writing its depth alone, a faded surface's first draw.
+    let surfacePaint: MTLRenderPipelineState
+    let surfaceDepth: MTLRenderPipelineState
     /// What the depth and the stencil are asked and told for each kind of draw, in a pass that tests depth or not.
     let stencils: [DepthKey: MTLDepthStencilState]
     /// The format of the main pass's and the layer pages' depth and stencil, one texture.
@@ -128,7 +135,11 @@ package final class MetalPainter {
         let start = PaintTiming.now()
         let library: MTLLibrary
         do {
-            library = try device.makeLibrary(source: Shaders.source, options: nil)
+            // A surface faded below 1 is drawn twice, into depth and then in color where nearest; its vertex shader's
+            // position is invariant, so the two give one depth.
+            let options = MTLCompileOptions()
+            options.preserveInvariance = true
+            library = try device.makeLibrary(source: Shaders.source, options: options)
         } catch {
             throw LivenError("the GPU painter's shaders did not compile: \(error.localizedDescription)")
         }
@@ -174,10 +185,17 @@ package final class MetalPainter {
         soften.vertexFunction = try function("blur_vertex")
         soften.fragmentFunction = try function("blur_fragment")
         soften.colorAttachments[0].pixelFormat = .r8Unorm
+        let solid = paint.copy() as! MTLRenderPipelineDescriptor
+        solid.vertexFunction = try function("surface_vertex")
+        solid.fragmentFunction = try function("surface_fragment")
+        let solidDepth = solid.copy() as! MTLRenderPipelineDescriptor
+        solidDepth.colorAttachments[0].writeMask = []
         do {
             main = try device.makeRenderPipelineState(descriptor: paint)
             masking = try device.makeRenderPipelineState(descriptor: mask)
             depthWriting = try device.makeRenderPipelineState(descriptor: depth)
+            surfacePaint = try device.makeRenderPipelineState(descriptor: solid)
+            surfaceDepth = try device.makeRenderPipelineState(descriptor: solidDepth)
             cover = try device.makeRenderPipelineState(descriptor: inside)
             coverMasking = try device.makeRenderPipelineState(descriptor: insideMask)
             reduce = try device.makeRenderPipelineState(descriptor: box)
@@ -189,9 +207,11 @@ package final class MetalPainter {
         compile = PaintTiming.since(start)
         // A clip is a count in the stencil: each mask adds one where the count stands at the masks before it,
         // and what is inside them all is drawn where the count is all of them. Seen through a camera, a mark is
-        // drawn where it stands no farther than what has written its depth, and a group's marks again write it.
+        // drawn where it stands no farther than what has written its depth, and a group's marks again write it. A
+        // surface settles by depth in every pass, flat or not: it writes its depth as it paints, and art laid on it
+        // is drawn where it stands no farther, writing none.
         var states: [DepthKey: MTLDepthStencilState] = [:]
-        for (mode, passed) in [(Draw.Mode.paint, MTLStencilOperation.keep), (.push, .incrementClamp), (.pop, .decrementClamp), (.depth, .keep)] {
+        for (mode, passed) in [(Draw.Mode.paint, MTLStencilOperation.keep), (.push, .incrementClamp), (.pop, .decrementClamp), (.depth, .keep), (.solid, .keep), (.onSurface, .keep)] {
             for deep in [false, true] {
                 let face = MTLStencilDescriptor()
                 face.stencilCompareFunction = .equal
@@ -200,8 +220,9 @@ package final class MetalPainter {
                 d.frontFaceStencil = face
                 d.backFaceStencil = face
                 // Reversed z: the nearer is the greater.
-                d.depthCompareFunction = deep && (mode == .paint || mode == .depth) ? .greaterEqual : .always
-                d.isDepthWriteEnabled = deep && mode == .depth
+                let surface = mode == .solid || mode == .onSurface
+                d.depthCompareFunction = surface || deep && (mode == .paint || mode == .depth) ? .greaterEqual : .always
+                d.isDepthWriteEnabled = mode == .solid || deep && mode == .depth
                 guard let state = device.makeDepthStencilState(descriptor: d) else { throw LivenError("the GPU painter could not make its stencil states") }
                 states[DepthKey(mode: mode, deep: deep)] = state
             }
@@ -426,6 +447,10 @@ package final class MetalPainter {
             case pop
             /// A mark again, after its group, writing its depth where it is opaque and the count is `stencil`.
             case depth
+            /// A surface, writing its depth as it paints where it stands no farther than what has written one.
+            case solid
+            /// A surface's color where it is nearest, or art laid on a surface, writing no depth.
+            case onSurface
         }
 
         package var texture: MTLTexture
@@ -443,6 +468,17 @@ package final class MetalPainter {
         package var blurred = false
         /// Whether its vertices are the store's arena's and its slots the store's table's, not the picture's own.
         package var kept = false
+        /// A surface drawn from its own vertices, which `first` and `count` say nothing of; nil for a run of the
+        /// arena's or the picture's vertices.
+        package var surface: Surface?
+
+        /// A surface's mesh and the row it is painted by; `depthOnly` for a faded surface's first draw, which writes
+        /// its depth and no color.
+        package struct Surface {
+            package var mesh: SurfaceMesh
+            package var row: PaintSurfaceRow
+            package var depthOnly: Bool
+        }
     }
 
     /// How far back a group's depth is written, in the depth format's units and per its slope (reversed z, so

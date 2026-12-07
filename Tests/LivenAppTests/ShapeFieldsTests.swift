@@ -133,6 +133,23 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertTrue(FieldValue.written([390, 960])[0] is Int)
     }
 
+    /// A mesh's rings are typed one a semicolon, an ellipse by two measures and a ring of radii by three or more,
+    /// each with an optional shift, and read back as typed.
+    func testAMeshsRingsAreReadAndWrittenAsTyped() throws {
+        let typed = "0 0 0; 0.5 100 120 + 2 1; 0.75 30 36 40; 1 0 0"
+        let rings = try XCTUnwrap(try XCTUnwrap(FieldValue.rings(typed)))
+        XCTAssertEqual(FieldValue.ringsText(rings), typed)
+        let written = try XCTUnwrap(rings as? [[(String, Any)]])
+        XCTAssertEqual(written[1].map(\.0), ["at", "size", "shift"])
+        XCTAssertEqual(written[2].map(\.0), ["at", "radii"])
+        XCTAssertTrue(written[0][1].1 is [Any])
+        XCTAssertNil(FieldValue.rings("0 1 1"), "one ring is not a mesh")
+        XCTAssertNil(FieldValue.rings("0 1; 1 1 1"), "a ring has its share and two or more measures")
+        XCTAssertNil(FieldValue.rings("0 1 1 + 2; 1 1 1"), "a shift is two numbers")
+        XCTAssertNotNil(FieldValue.rings(""), "nothing removes the key")
+        XCTAssertEqual(FieldValue.ringsText([["at": 0, "size": [10, 20]], ["at": 1, "radii": [1, 2, 3], "shift": [4, 5]]]), "0 10 20; 1 1 2 3 + 4 5")
+    }
+
     func testNumbersCropsSpansAndPathsAreReadAndWrittenAsTheFileHasThem() {
         XCTAssertEqual(FieldValue.number(24), 24)
         XCTAssertEqual(FieldValue.number(0.24), 0.24)

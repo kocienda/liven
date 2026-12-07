@@ -137,3 +137,22 @@ That first reading, (55.4 − 41.3) ms ÷ 391 frames = 0.036 ms, left the skelet
 The frame read, formulas, joints, reaches and looks together, is (113 − 41) ms ÷ 391 frames = 0.18 ms on one thread, against the bare mannequin's 0.9 ms as Bingo formulas (`spikes/depth-mannequin/notes.md`, "What it costs"): about 5 times faster, and under the line of 0.9 ms. Across the cores the load pays (73 − 41) ms ÷ 391 = 0.08 ms a frame of wall time. The forms' outlines are no part of either: they are worked out when a frame is painted. What the figure's formulas still work out each frame is its walk's own arithmetic, a stride's phase, two footsteps, two foot aims, the head's aim and six turns; the joints, the reaches and the looks are the engine's, worked once a use a pass.
 
 `SkeletonFixtureTests` holds the rest: each heel, read by `joint_seen` over every frame of the scene where its foot is down, moves no more than 0.3 px; a warm load after the figure's stride is raised by 1 draws what a cold one does; one worker loads the scene and the turnaround as many do; and loading the scene and reading every frame's skeleton stays under a processor-time bound several times its cost alone.
+
+## The mesh kind
+
+A `mesh` is a surface in depth lofted from rings along an axis, painted as triangles with depth written and two tones split in the fragment by the light. Its fixture is `Tests/LivenKitTests/Fixtures/mesh/`: `props/egg.toml`, an egg lofted from eight rings with two eyes and a mouth laid on it by their addresses and three locks grown from its crown; `egg.liven`, the egg at eight headings and once tipped under a side light, which `Looks/looks.toml` holds as `mesh-egg`; and `turning.liven`, one egg turning a quarter a second for four seconds at 30 fps.
+
+On an Apple M4 Max, macOS 27, on this arc's tree after `84bdd507` with the fixture added, from a `./build --full --no-launch`, by the bundled `liven` (`Liven.app/Contents/Resources/liven`), on 2026-12-07, the load average near 4. Each command was run once to warm and then three times; the middle run is taken, each run's median picture over all its frames.
+
+| Reading | Command | Runs, warm median | Middle, warm | Middle, cold |
+|---|---|---|---|---|
+| The target, 271 frames | `just liven timing spikes/engine-in-depth/target.liven --frames 0..270 --repeat 2` | 14.69, 14.53, 15.07 ms | 14.69 ms | 15.93 ms |
+| The turning egg, 120 frames | `just liven timing Tests/LivenKitTests/Fixtures/mesh/turning.liven --frames 0..119 --repeat 2` | 0.39, 0.56, 0.58 ms | 0.56 ms | 0.56 ms |
+
+The target holds no mesh, and reads within the 14.5 to 17.6 ms its flat frames have read across the earlier sections: a surface is a pipeline and a draw mode of its own, and nothing of a flat item's draw is changed. Its pictures report 0 surfaces.
+
+The turning egg is 7 surfaces a picture, the egg, its three locks and its three pieces of art, and only the very first picture of a run reports any made, 3 of the 7, the rest already made by the load's first plan. Every warm picture of all 240 reports 0 made, and the tessellation cache does not grow across the turn (`MeshFixtureTests.testATurningEggCutsNothing`): a turn changes one row of numbers a picture. Of a warm picture's 0.56 ms the GPU is 0.36 ms and the plan and encoding under 0.05 ms. The egg is 56 rows of 32 quads, 3,584 triangles, and each lock 1,024.
+
+**The art's cut** ([Q03]). Art is cut on a uniform grid of each of its triangles, every edge no longer than `SurfaceArt.edgeShare` of the surface's own grid step where the art lies, and each corner lifted onto the surface. At an edge share of 1, the surface's own step, the egg's eye at heading 70 showed 93 black pixels of the 96 its outline encloses, the long pieces cutting chords inside the curve; at 0.25 it shows 94, and at 0.0625 still 94, so what the cut lost is won back at 0.25 and the last 2 are the rim's rasterization against a count of pixel centers, not the cut. 0.25 is kept, and `MeshArtTests.testAnEyeOnACurveLosesNoPixel` holds the eye within 3% of its outline.
+
+**The step's smoothing** ([Q04]). The two tones are split by a hard step in the fragment, worked once a sample of the supersampled picture, and the reduce smooths it as it smooths a silhouette. Read at 2× along the egg's terminator in `mesh-egg`, the line is clean, with no stair-steps, so the hard step is kept and no softening by `fwidth` is added.
