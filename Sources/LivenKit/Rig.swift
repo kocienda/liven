@@ -325,6 +325,9 @@ extension CastMembers {
         /// The form the use is drawn in; nil for the full form. A smaller form rests, and no go moves it.
         var form: String?
         var poses: [String: Pose]
+        /// The member's parts as the scene knows them (`<use>/<part>`), each with the part it is in, in name order:
+        /// what a go's `order = "rig"` counts its joints over.
+        var parts: [(name: String, parent: String?)] = []
 
         struct Pose {
             /// Each thing's entry, keyed by its name as the scene knows it (`<use>/<name>`), its numbers moved

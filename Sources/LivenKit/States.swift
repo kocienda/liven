@@ -113,6 +113,8 @@ extension Scene {
         var paint: (Table, Shape?, String) throws -> Tint?
         /// The style's default move, a `go`'s `dur` where it gives none.
         var dur: Double
+        /// A material by name, which a go with `settle` reads each part's `give` and `ring` from.
+        var material: (String) -> Material? = { _ in nil }
     }
 
     /// The keys a state's entry may give a shape and a group: what a move can change, as an absolute target.
@@ -204,6 +206,10 @@ extension Scene {
         // The gos, earliest first, ties in the file's order.
         struct GoRead {
             var index: Int, state: String, at: Double, dur: Double, ease: Curve?, stagger: Double, address: SceneFile.Address, path: String, use: String?
+            /// With `order = "rig"`, the part that leads, as the scene knows it; nil for a go in the file's order.
+            var lead: String? = nil
+            /// Whether each part it moves ends its trip as what it is made of.
+            var settle = false
             /// The state or pose it names; nil for a go that sets a face or a head alone.
             var to: String?
             var expression: (name: String, here: String)? = nil, face: Table? = nil, head: HeadSetting? = nil
@@ -222,10 +228,10 @@ extension Scene {
         var rigNotes: [String] = []
         let posed = uses.filter { !$0.poses.isEmpty }
         for (k, g) in try t.tables("go").enumerated() {
-            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head", "params", "view"])
+            try g.only(["to", "at", "dur", "ease", "stagger", "use", "expression", "face", "head", "params", "view", "order", "lead", "settle"])
             // A go to a set's view moves the camera, and is read as a camera's move where the cameras are.
             if g.has("view") {
-                if let key = ["to", "use", "stagger", "expression", "face", "head", "params"].first(where: g.has) {
+                if let key = ["to", "use", "stagger", "expression", "face", "head", "params", "order", "lead", "settle"].first(where: g.has) {
                     throw LivenError("\(g.here(key)) beside `view`: a go to a view moves the camera, so it takes `view`, `at`, `dur` and `ease` alone")
                 }
                 continue
@@ -241,6 +247,42 @@ extension Scene {
             }
             if use == nil, let key = ["expression", "face", "head"].first(where: g.has) {
                 throw LivenError("\(g.here(key)): a go sets a face and a head with `use`, the sprite whose they are")
+            }
+            // Along the rig: `order = "rig"` starts each part by its joints from the part that leads, `lead` or the
+            // rig's root, and `settle` ends each part's trip as what it is made of. Each is a use's, whose rig it is.
+            if use == nil, let key = ["order", "lead", "settle"].first(where: g.has) {
+                throw LivenError("\(g.here(key)): a go runs along a rig with `use`, the sprite whose rig it is; `\(key)` takes \(key == "order" ? "`\"rig\"`" : key == "lead" ? "the name of one of its parts" : "true or false")")
+            }
+            let rigOrder = try g.string("order")
+            if let rigOrder, rigOrder != "rig" {
+                throw LivenError("\(g.here("order")) is `\"rig\"`, which starts each part by its joints from the part that leads; not `\"\(rigOrder)\"`")
+            }
+            let leadName = try g.string("lead")
+            if leadName != nil, rigOrder == nil {
+                throw LivenError("\(g.here("lead")) names the part that leads a go with `order = \"rig\"`, and this go gives no `order`")
+            }
+            var settle = false
+            if g.has("settle") {
+                guard let b = g.values["settle"] as? Bool else { throw LivenError("\(g.here("settle")) is true or false: whether each part ends its trip as what it is made of") }
+                settle = b
+            }
+            var lead: String?
+            if let use, rigOrder != nil {
+                let parts = uses.first { $0.use == use }?.parts ?? []
+                let said = parts.map { String($0.name.dropFirst(use.count + 1)) }
+                if let leadName {
+                    guard let k = said.firstIndex(of: leadName) else {
+                        let member = sprites[use].map { "the cast member `\($0)`" } ?? "`\(use)`"
+                        throw LivenError("\(g.here("lead")) names `\(leadName)`, which is no part of \(member)" + (said.isEmpty ? ", which has no parts" : " (its parts: \(said.joined(separator: ", ")))"))
+                    }
+                    lead = parts[k].name
+                } else {
+                    guard let root = parts.first(where: { $0.parent == nil }) else {
+                        let member = sprites[use].map { "the cast member `\($0)`" } ?? "`\(use)`"
+                        throw LivenError("\(g.here("order")): \(member) has no parts, so it has no rig for a go to run along")
+                    }
+                    lead = root.name
+                }
             }
             var owner: CastMembers.UsePoses?, faced: CastMembers.UseFace?, headed: CastMembers.UseHead?
             if let use {
@@ -294,6 +336,8 @@ extension Scene {
             var read = GoRead(index: k, state: to ?? "rest", at: at, dur: dur, ease: try r.ease(g), stagger: stagger,
                               address: try SceneFile.Address(parsing: g.path), path: g.path, use: use, to: to)
             read.expression = expression
+            read.lead = lead
+            read.settle = settle
             read.face = faceTable
             read.head = head
             // What it eases of a use's params: each a number or a point, as the member's param is. A table under a
@@ -462,9 +506,41 @@ extension Scene {
         var setting = faceOf.mapValues(\.rest)
         var headNow = headOf.mapValues(\.head)
         var outlineLeft: [Int: String] = [:]
-        // One thing's made move to `shown` by `go`, the `k`th of the things the go moves; none where the thing
-        // already stands there, unless `changed` says its outline differs or a written move has run since.
-        func make(_ i: Int, _ shown: Shown, _ go: GoRead, k: Int, path: String, changed: Bool = false) -> Bool {
+        // The part each thing is or is in, the nearest at or above it, by use; nil for a thing in no part.
+        let partsOf = Dictionary(uses.filter { $0.form == nil }.map { ($0.use, $0.parts) }) { a, _ in a }
+        func part(of i: Int, in parts: [String: String?]) -> String? {
+            let th = things[i]
+            var up: Int? = th.group ? th.index : actors[th.index].parent
+            var steps = 0
+            while let g = up, steps <= groups.count {
+                if parts[groupNames[g]] != nil { return groupNames[g] }
+                up = groups[g].parent
+                steps += 1
+            }
+            return nil
+        }
+        // How many joints stand between each part of a rig and `lead`: up from each to the part they share, a step
+        // from one root to another counting as one joint. A thing in no part stands with the lead's root.
+        func removes(from lead: String, in parts: [String: String?]) -> (String?) -> Int {
+            func chain(_ p: String) -> [String] {
+                var out = [p], up = parts[p] ?? nil
+                while let u = up, out.count <= parts.count { out.append(u); up = parts[u] ?? nil }
+                return out
+            }
+            let led = chain(lead)
+            return { name in
+                guard let name else { return led.count - 1 }
+                let mine = chain(name)
+                for (k, p) in mine.enumerated() {
+                    if let j = led.firstIndex(of: p) { return k + j }
+                }
+                return mine.count + led.count - 1
+            }
+        }
+        // One thing's made move to `shown` by `go`, `k` of the go's staggers after its start, its place among the
+        // things the go moves or its remove along the rig, by `ease`, the go's own or the part's settle; none where
+        // the thing already stands there, unless `changed` says its outline differs or a written move has run since.
+        func make(_ i: Int, _ shown: Shown, _ go: GoRead, k: Int, ease: Curve?, path: String, changed: Bool = false) -> Bool {
             let th = things[i]
             let actor = th.group ? groups[th.index] : actors[th.index]
             // The go's moment in the thing's own time: the movie's, or under a forward `once`, a shot's clock among
@@ -474,7 +550,7 @@ extension Scene {
             guard changed || shown.picture != left[i] || written else { return false }
             var m = Move(at: at + Double(k) * go.stagger * rate, stagger: 0, dur: go.dur * rate,
                          to: [shown.picture.at[0] + th.origin.x, shown.picture.at[1] + th.origin.y], size: shown.picture.size, scale: nil,
-                         tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: go.ease)
+                         tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: ease)
             m.scaleTo = shown.picture.scale
             m.depth = shown.picture.depth
             if th.group { m.turn = shown.picture.turn }
@@ -537,7 +613,7 @@ extension Scene {
                         changed = d.text != before
                         outlineLeft[i] = d.text
                     }
-                    if make(i, shown, go, k: k, path: go.path, changed: changed) { k += 1 }
+                    if make(i, shown, go, k: k, ease: go.ease, path: go.path, changed: changed) { k += 1 }
                 }
             }
             if let use = go.use, let head = go.head { headNow[use] = head }
@@ -560,6 +636,22 @@ extension Scene {
             } else {
                 moving = order.filter { !things[$0].states.isEmpty }
             }
+            // Along the rig, each thing starts by its part's remove from the lead; and with `settle`, moves by a
+            // curve of its own, the go's `ease` ended by a pass and return sized by what it is made of and its jaunt.
+            var rig: [Int: Int]?
+            if let use = go.use, let lead = go.lead, let parts = partsOf[use] {
+                let table = Dictionary(parts.map { ($0.name, $0.parent) }) { a, _ in a }
+                let remove = removes(from: lead, in: table)
+                rig = [:]
+                for i in moving { rig?[i] = remove(part(of: i, in: table)) }
+            }
+            func curve(_ i: Int) -> Curve? {
+                guard go.settle else { return go.ease }
+                let th = things[i]
+                let a = th.group ? groups[th.index] : actors[th.index]
+                guard let m = a.madeOf.flatMap(r.material) else { return go.ease }
+                return Settle.curve(base: go.ease ?? .power(.cubic, .inOut), give: m.give, ring: m.ring, jaunt: a.jauntOf) ?? go.ease
+            }
             var k = 0
             for i in moving {
                 let th = things[i]
@@ -571,7 +663,7 @@ extension Scene {
                     if posed != nil { shown.picture = turned(shown.picture, by: head) }
                     else if head != written { shown.picture = turned(turned(shown.picture, by: written, -1), by: head) }
                 }
-                if make(i, shown, go, k: k, path: posed?.path ?? go.path) { k += 1 }
+                if make(i, shown, go, k: rig?[i] ?? k, ease: curve(i), path: posed?.path ?? go.path) { k += 1 }
             }
         }
         for (i, th) in things.enumerated() {

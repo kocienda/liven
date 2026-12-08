@@ -17,6 +17,12 @@ extension Bingo {
         /// It reads another thing's pose: a call of the five readers, or of an outline reader the program does not
         /// define itself.
         var things = false
+        /// It calls `impact` or `squash`, which the program does not define itself: how a thing was struck, which
+        /// changes from a strike until its give has eased away.
+        var strikes = false
+        /// It calls `vel` or `stretch`, which the program does not define itself: how fast a thing moves, which
+        /// changes while that thing moves and a short step after.
+        var speeds = false
         /// It calls a name of `readerNames`, each of which `Kept.reads()` gives a call for.
         var readers = false
         /// It reads `pose`.
@@ -57,6 +63,8 @@ extension Bingo {
             routes = !reach.calls.isDisjoint(with: Bingo.routeReaders)
             clock = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.clocked)
             things = Inputs.callsThings(reach.calls, program: program)
+            strikes = reach.calls.contains { Bingo.strikeReaders.contains($0) && program.functions[$0] == nil }
+            speeds = reach.calls.contains { Bingo.speedReaders.contains($0) && program.functions[$0] == nil }
             for s in reach.names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }
             pose = reach.names.contains("pose")
             place = program.lets["place"] == nil && reach.names.contains("place")

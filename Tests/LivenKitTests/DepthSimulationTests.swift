@@ -530,7 +530,9 @@ final class DepthSimulationTests: XCTestCase {
         let first = try XCTUnwrap(impacts.first)
         let when = Double(first.step) / store.rate
         let read = { (what: String, t: Double) in try self.read(s, Bingo.Read(what: what, name: "ball", copy: nil, offset: 0), at: t) }
-        XCTAssertEqual(try read("impact", when), .list([.number(when), .number(first.speed)]))
+        guard case .list(let struck) = try read("impact", when) else { return XCTFail("impact is a list") }
+        XCTAssertEqual(Array(struck.prefix(2)), [.number(when), .number(first.speed)])
+        XCTAssertEqual(struck.count, 3, "and the line it was struck along")
         XCTAssertEqual(try read("squash", when / 2), .number(0), "nothing before it lands")
         guard case .number(let squashed) = try read("squash", when) else { return XCTFail("squash is a number") }
         XCTAssertEqual(squashed, min(0.06 * first.speed / Squash.referenceSpeed, Squash.cap), accuracy: 1e-9, "rubber's give at the speed it struck")

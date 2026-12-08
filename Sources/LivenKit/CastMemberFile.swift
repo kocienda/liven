@@ -1538,7 +1538,10 @@ enum CastMembers {
                     poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order : [],
                                                 params: form == nil ? posedParams : [:], held: form == nil ? held : [:])
                 }
-                out.poses.append(UsePoses(use: group, castMember: name, form: form?.name, poses: poses))
+                out.poses.append(UsePoses(use: group, castMember: name, form: form?.name, poses: poses,
+                                          parts: parts.filter { partsOut[$0.name] == nil }.map { p in
+                                              (CastMembers.scoped(p.name, in: group), p.parent.map { CastMembers.scoped($0, in: group) })
+                                          }))
             }
             // The cast member's slots: each a group of the use's at its place, in its part or the use, clipped by one of the
             // cast member's shapes where it says so. In a smaller form it is there and shows nothing.

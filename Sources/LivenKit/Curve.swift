@@ -5,7 +5,7 @@ import Foundation
 /// bounce (`{ spring = { bounce = 0.3 } }`) or an anticipation of a chosen share (`{ anticipate = 0.12 }`). The three
 /// cubics and `back` are the very functions of `Easing.swift`, called directly, so an `ease` that names an act's own
 /// curve draws the frames it draws with none.
-public enum Curve: Equatable {
+public indirect enum Curve: Equatable {
     public enum Power: String, CaseIterable { case quad, cubic, quart, expo }
     public enum Direction: String, CaseIterable { case `in`, out, inOut = "in-out" }
 
@@ -27,6 +27,11 @@ public enum Curve: Equatable {
     /// takes the first quarter of the act's time at the named share and less in step with a smaller one, so a share of
     /// 0 is the plain ease it winds from, `out-cubic`, or with `back` true `back`, which passes its mark at the end.
     case anticipate(share: Double, back: Bool)
+
+    /// Another curve ended by a pass and return: it runs on `base`, passes its mark by `pass` of the trip and comes
+    /// back, swinging `swings` half turns about true as it does, and is exactly at its mark when the act ends. It is
+    /// the curve a go with `settle` gives each part by its material (`Settle.curve`), and no movie writes it.
+    case settled(base: Curve, pass: Double, swings: Double)
 
     /// The named springs and their bounce.
     static let springs: [(name: String, bounce: Double)] = [("spring", 0.25), ("spring-soft", 0.1), ("spring-snappy", 0.4)]
@@ -128,6 +133,7 @@ public enum Curve: Equatable {
         case .anticipate(let s, let back):
             let name = back ? "anticipate-back" : "anticipate"
             return s == Curve.wind ? name : [name: s]
+        case .settled(let base, _, _): return base.written
         }
     }
 
@@ -146,6 +152,44 @@ public enum Curve: Equatable {
         case .spring(let b): return Curve.spring(clamp(u), bounce: b)
         case .bezier(let x1, let y1, let x2, let y2): return Curve.bezier(clamp(u), x1, y1, x2, y2)
         case .anticipate(let s, let back): return Curve.anticipate(clamp(u), share: s, back: back)
+        case .settled(let base, let pass, let swings): return Curve.settled(clamp(u), base: base, pass: pass, swings: swings)
+        }
+    }
+
+    // MARK: Strikes
+
+    /// A moment a curve's speed breaks at: `at`, the act's time as a fraction, and `speed`, how much of the curve's
+    /// speed is lost there at once, in trips per act (the slope before less the slope after).
+    public struct Strike: Equatable {
+        public var at: Double
+        public var speed: Double
+    }
+
+    /// Where this curve strikes: each moment at its end or inside it, never its start, at which its speed changes at
+    /// once, so the thing it carries is struck by that change. The one table of which curves strike: `linear` and the
+    /// `in-` powers once, at the end, with the speed they end at; `bounce` at each of its landings, each softer; and
+    /// every curve written to end at rest nothing. It has no `default`, so a new curve must answer.
+    public var strikes: [Strike] {
+        switch self {
+        case .linear:
+            return [Strike(at: 1, speed: 1)]
+        case .power(let p, .in):
+            switch p {
+            case .quad: return [Strike(at: 1, speed: 2)]
+            case .cubic: return [Strike(at: 1, speed: 3)]
+            case .quart: return [Strike(at: 1, speed: 4)]
+            case .expo: return [Strike(at: 1, speed: 10 * log(2.0))]
+            }
+        case .power(_, .out), .power(_, .inOut):
+            return []
+        case .bounce:
+            // `outBounce`'s four arcs, each `n·w²` about its own middle: its slope is `2n·w`, and at a landing the
+            // slope up into it less the slope down out of it is lost.
+            let n = 7.5625, d = 2.75
+            return [Strike(at: 1 / d, speed: 2 * n * 1.5 / d), Strike(at: 2 / d, speed: 2 * n * 0.75 / d),
+                    Strike(at: 2.5 / d, speed: 2 * n * 0.375 / d), Strike(at: 1, speed: 2 * n * 0.125 / d)]
+        case .back, .elastic, .spring, .bezier, .anticipate, .settled:
+            return []
         }
     }
 
@@ -212,6 +256,23 @@ public enum Curve: Equatable {
         if v >= 1 { return 1 }
         if v < f { return -s * (1 - cos(.pi * v / f)) / 2 }
         return -s + (1 + s) * ease((v - f) / (1 - f))
+    }
+
+    /// `base` run in the first of the time, then a pass beyond the mark and back laid over its end: the settle takes
+    /// `Settle.time` of the act's time at a pass of `Settle.fullPass` and less in step with a smaller one, so the
+    /// curve runs on unbroken to `base` at 0. The pass begins `Settle.lead` of the settle's time before the base has
+    /// landed, so the thing arrives still moving, is furthest past where `swing` first peaks, and its swing falls off
+    /// as the square of the time left.
+    static func settled(_ v: Double, base: Curve, pass: Double, swings: Double) -> Double {
+        let tail = Settle.time * min(1, abs(pass) / Settle.fullPass)
+        if tail <= 0 { return base.value(v) }
+        if v <= 0 { return base.value(0) }
+        if v >= 1 { return 1 }
+        let landed = 1 - tail
+        let e = base.value(min(1, v / landed))
+        let start = landed - tail * Settle.lead
+        guard v > start else { return e }
+        return e + pass * Settle.swing((v - start) / (1 - start), swings: swings) / Settle.peak(swings: swings)
     }
 
     /// A CSS cubic bezier: find the t whose x is `v`, by Newton's method and then bisection, and give its y.

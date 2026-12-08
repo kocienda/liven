@@ -774,6 +774,14 @@ first; on `appear`'s scale the wind falls while the thing is still faint, so
 a thing that should gather by its size is better written as a `move` from a
 size it can be seen at.
 
+A curve that changes speed at once strikes the thing it moves, there, by
+that change of speed along the line the thing was traveling ("When it is
+struck", under "Materials"). The `in-` curves and `linear` end at full speed,
+so each strikes once, where it lands; `bounce` strikes at each of its four
+landings, each softer. Every other curve ends at rest and strikes nothing:
+the `out-` and `in-out-` curves, `back`, `elastic`, the springs, a bezier and
+the two that wind back.
+
 On `appear`, `ease` shapes the growing, and the fading in stays steady. On a
 `move`, it is the trip's one curve: it shapes the size, scale, tilt and
 morph, and on a throw (`arc`) the travel across as well, which is otherwise
@@ -1331,7 +1339,7 @@ A movie may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the movie as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The movie as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"), which may set the sprite's face with `expression`, `face` or `head` beside `to` or in its place ("A person's face") and ease its number and point params with `params`, a table of each param's value, beside `to` or in its place ("A param that moves", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go, `→ <use>: <expression>` for one that sets its face alone and `→ <use>: <pose>, <expression>` for both, the params a go eases named after them, `→ <use>: walk` for a go that eases params alone: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `use`, naming a sprite, makes it a go to one of that sprite's poses instead ("A cast member's poses", under "Cast members"), which may set the sprite's face with `expression`, `face` or `head` beside `to` or in its place ("A person's face") and ease its number and point params with `params`, a table of each param's value, beside `to` or in its place ("A param that moves", under "Cast members"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional, and a go with `use` may run along the sprite's rig with `order`, `lead` and `settle` ("A cast member's poses"). A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the Score labels its bar with the state's name. In the app each go is a flag on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a sprite's go, `→ <use>: <expression>` for one that sets its face alone and `→ <use>: <pose>, <expression>` for both, the params a go eases named after them, `→ <use>: walk` for a go that eases params alone: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the flag move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the Property Inspector's States section and moving the thing there ("A state on the Stage", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -1637,6 +1645,39 @@ of its poses moves nothing, and `liven check` notes it. A pose, like a state,
 may not move a thing under a clock (`liven check` refuses it). `liven still
 <member> --state <pose>` draws a cast member standing alone in a pose, and `check` and
 `render` take it too.
+
+**Along the rig.** A go with `use` takes two keys of its own, the laws of
+overlapping action and follow through in `docs/motion.md`. `order = "rig"`
+starts the parts it moves by how many joints stand between each and the part
+that leads, `stagger` apart for each joint, in place of the order above.
+`lead` names the leading part; with none it is the rig's root, the first in
+name order where a member has several. Parts at the same remove start
+together, a step from one root to another counts as one joint, a shape
+starts with the part it is in, and a thing in no part starts with the lead's
+root. `settle = true` lets each part end its trip as what it is made of: the
+part runs the go's `ease` and then passes its mark by `jaunt` times its
+material's `give` of its trip, held to 0.3, and swings back across true about
+`ring` times four times, all inside the go's `dur`. A part with no material,
+one whose `give` is 0 or one at `jaunt` 0 moves by the go's `ease` exactly,
+so a wooden trunk stops and its leaf crown passes and comes back:
+
+```toml
+[[go]]
+use = "gal"
+to = "wave"
+at = 2
+dur = 1
+stagger = 0.12
+order = "rig"
+lead = "arm-right"            # the upper arm goes first; the forearm and the hand follow it
+settle = true
+```
+
+`order` takes `"rig"` alone. `order`, `lead` or `settle` on a go with no
+`use`, a `lead` with no `order`, a `lead` that names no part and `order` on a
+sprite whose member has no parts are each refused. A go that also sets a face
+moves the face's things as it did. `reels/jaunt-strike.liven` shows a tree
+and a person going to a pose both ways.
 
 **A cast member's slots.** A slot is a place in the member that a movie fills: the
 laptop's screen, the inside of a folder between its back and its flap. It is a
@@ -4242,8 +4283,11 @@ before. The readers work in a step too, in the frame's space, a step ago. A
 **Reading a simulation.** `at`, `size` and `tilt` reach a simulated thing as
 they reach any other: a `frame` formula reads where the simulation has it.
 `vel('name', k)` is how fast a thing moves, a point in px/s in the reader's
-space: a simulated thing's from the simulation, any other's from its acts
-over one step. `hit('a', ka, 'b', kb)` is when two colliding bodies first
+space: a simulated thing's from the simulation, any other's from its place
+1/120 s ago against its place now, whatever the movie's rate. A thing may
+read its own, which is then the speed its acts give it. A formula that reads
+`vel` stirs while the thing it names does, and the whole movie only where
+that thing is simulated. `hit('a', ka, 'b', kb)` is when two colliding bodies first
 touched, or the movie's end plus one second if they never do, so `t >
 hit('ball', 'floor')` is true from the touch on; one of the two must be
 simulated. `overlaps('a', ka, 'b', kb)` is 1 while their bodies overlap now.
@@ -4367,14 +4411,22 @@ on the frame's bottom bounces each material to its own height.
 
 **When it is struck.** The bake keeps, for every simulated body, how hard
 it was struck at each contact that bounced rather than rested, against
-another body or the frame's edge. Three functions read a material and that
-record in a formula:
+another body or the frame's edge. A thing that is not simulated is struck by
+its acts: a `fly` or a `move` strikes wherever its curve changes speed at
+once ("Acts", above, says which curves do), by that change of speed in px/s,
+worked out from the curve, the distance and the time when the movie is read.
+A move `to` a place strikes along its line, a thrown one along its parabola
+as it comes down and one `along` written path data along the path; an `exit`,
+a `tuck`, a move that ends `gone` and a move along another shape's outline
+strike nothing. Four functions read a material, that record and a thing's
+speed in a formula:
 
 | Function | Gives |
 |---|---|
 | `material('<key>')`, `material('<name>', '<key>')` | the number the readers use, for the thing the formula is on or the thing named: the written one where there is one, the neutral value for a thing with no material; fixed for the movie |
-| `impact('<name>', k)` | `[when, speed]`, the latest strike at or before now: its time and the change of speed in px/s; `when` is the movie's end plus one second before the first |
+| `impact('<name>', k)` | `[when, speed, line]`, the latest strike at or before now: its time, the change of speed in px/s and the way the thing was traveling into it, a point of length 1 in the frame; `when` is the movie's end plus one second before the first |
 | `squash('<name>', k)` | a share of the thing's size, signed, positive flattened and negative stretched: how it gives after its latest strike |
+| `stretch('<name>', k)` | a share of the thing's size, 0 or more: how far it lengthens at the speed it moves now |
 
 `squash` is the one curve of how a thing deforms after it is struck. It
 starts at `give` times the struck speed over 1000 px/s, held to 0.5, and
@@ -4401,6 +4453,36 @@ frame.scale = "= [1 + squash('body'), 1 - squash('body')]"
 `reels/materials.liven` drops the thirteen, pairs them, rests a mesh by its
 give, squashes four balls by one formula and shows a written number
 winning.
+
+A thing its acts move may read its own strike, so a ball flown in on an
+`in-` curve squashes where it lands with no simulation, and on `bounce` at
+every landing:
+
+```toml
+[[shape]]
+kind = "disc"
+id = "ball"
+material = "rubber"
+at = [640, 545]
+size = 110
+fly = { land = 1.45, flight = 0.45, from = [0, -560], ease = "in-cubic" }
+frame.at = "= pose + [0, 55 * squash('ball')]"
+frame.scale = "= [1 + squash('ball'), 1 - squash('ball')]"
+```
+
+`stretch` is the law of stretch as a curve: the thing's material's `give`
+times its speed over 2000 px/s, held to 0.3, and 0 for a thing with no
+material or one that stands still. Like `squash` it deforms nothing itself
+and is not multiplied by `jaunt`; a formula reads it, turns the thing to its
+heading by `vel` and keeps its area:
+
+```toml
+frame.tilt = "= if len(vel('blob')) > 1 then angle(vel('blob')) else 0"
+frame.scale = "= [1 + stretch('blob'), 1 / (1 + stretch('blob'))]"
+```
+
+`reels/jaunt-strike.liven` lands two balls, bounces them, and sends a jelly
+disc across and through the air.
 
 ### Physics in depth
 

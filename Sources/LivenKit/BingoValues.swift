@@ -331,7 +331,7 @@ enum BingoValues {
             let travel: [String] = names.contains("travel") && scope.program.lets["travel"] == nil ? ["travel"] : []
             let banned = (kept.readsPose ? ["pose"] : []) + (kept.readsPlace ? ["place"] : []) + travel
                 + (kept.readsMoment ? ["ago", "at_time"].filter(calls.contains) : [])
-                + ["vel", "world_vel", "hit", "overlaps", "impact", "squash"].filter { calls.contains($0) && scope.program.functions[$0] == nil }
+                + ["vel", "world_vel", "hit", "overlaps", "impact", "squash", "stretch"].filter { calls.contains($0) && scope.program.functions[$0] == nil }
             if let name = banned.first {
                 throw LivenError("`\(place)` is `\(s)`: a param's formula reads `t`, the movie's names and the readers, not `\(name)`")
             }

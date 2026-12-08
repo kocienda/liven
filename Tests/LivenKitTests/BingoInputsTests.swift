@@ -280,7 +280,9 @@ final class BingoInputsTests: XCTestCase {
         let cases: [(text: String, block: String, live: Set<String>, inputs: Bingo.Inputs)] = [
             ("= 3 + pi", "", [], made { _ in }),
             ("= t * 2", "", [], made { $0.timed = true; $0.clock = true }),
-            ("= vel('a')", "", [], made { $0.timed = true; $0.clock = true; $0.readers = true }),
+            ("= vel('a')", "", [], made { $0.timed = true; $0.speeds = true; $0.readers = true }),
+            ("= stretch('a')", "", [], made { $0.timed = true; $0.speeds = true; $0.readers = true }),
+            ("= world_vel('a')", "", [], made { $0.timed = true; $0.clock = true; $0.readers = true }),
             ("= $lift + 1", "", ["lift"], made { $0.params = ["lift"] }),
             ("= tilt('a')", "", [], made { $0.timed = true; $0.things = true; $0.readers = true }),
             ("= along('a', 0.5)", "fn along(x, f) = f * 2", [], made { $0.timed = true; $0.readers = true }),

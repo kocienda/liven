@@ -73,6 +73,10 @@ extension Scene {
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
         if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: a.target) }
+        // A thing's own speed is its acts': its formulas are being worked out, so none of them is read.
+        if Bingo.speedReaders.contains(r.what), r.second == nil, a.simulation == nil, let x = a.target, lookup(r.name, copy: r.copy, for: kept).1 == x {
+            return speedValue(r.what, x, movingVelocity(a, at: t, acts: true), parent: a.parent, at: t)
+        }
         return try read(r, for: kept, parent: a.parent, at: t)
     }
 
@@ -133,13 +137,11 @@ extension Scene {
         case "at":
             if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
         case "impact", "squash":
-            return strikeValue(r.what, x, at: t, impacts: store?.last.impacts)
+            return strikeValue(r.what, x, at: t, impacts: store?.last.impacts, parent: parent)
         case "vel":
-            // A velocity has no place, so it is taken into the reader's space by the group's mapping less its origin.
-            let v = velocity(x, at: t)
-            let o = intoSpace(ofParent: parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
-            let q = intoSpace(ofParent: parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
-            return .point(q.x - o.x, q.y - o.y)
+            return speedValue(r.what, x, velocity(x, at: t), parent: parent, at: t)
+        case "stretch":
+            return speedValue(r.what, x, velocity(x, at: t), parent: parent, at: t)
         case "world_vel":
             // In the world's axes, y up and z toward the viewer: a thing in depth stands in the frame's own space.
             let v = velocity(x, at: t)
@@ -286,12 +288,25 @@ extension Scene {
         return movingVelocity(a, at: t)
     }
 
-    /// How fast `a` moves at `t` in the frame, in px/s, over one step of the simulation's rate: a simulated thing not
-    /// yet handed over by its acts, any other as it stands, and (0, 0) while it is not in the frame.
-    func movingVelocity(_ a: Actor, at t: Double) -> (x: Double, y: Double) {
-        let rate = Double(physics.rate)
+    /// What `vel` or `stretch` gives of `x` going at `v` in the frame: `vel` the pair taken into the space of the
+    /// group `parent`, by the group's mapping less its origin, since a velocity has no place; `stretch` the share
+    /// its material lengthens by at that speed in the frame, where its size is seen, 0 for a thing with no material.
+    func speedValue(_ what: String, _ x: Target, _ v: (x: Double, y: Double), parent: Int?, at t: Double) -> Bingo.Value {
+        if what == "stretch" { return .number(Stretch.share(give: material(of: x)?.material.give ?? 0, speed: hypot(v.x, v.y))) }
+        let o = intoSpace(ofParent: parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
+        let q = intoSpace(ofParent: parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
+        return .point(q.x - o.x, q.y - o.y)
+    }
+
+    /// How fast `a` moves at `t` in the frame, in px/s: its place a short step ago against its place now, both poses
+    /// at or before `t`. A simulated thing not yet handed over by its acts is read over one step of the simulation's
+    /// rate, as the handover reads it; any other over `Stretch.step`, whatever the movie's rate, and (0, 0) while it
+    /// is not in the frame. With `acts`, its place is its acts' alone under the groups above it, none of its own
+    /// `frame` formulas worked out, which is how a thing reads its own speed.
+    func movingVelocity(_ a: Actor, at t: Double, acts: Bool = false) -> (x: Double, y: Double) {
+        let rate = a.simulation != nil ? Double(physics.rate) : 1 / Stretch.step
         func place(_ t: Double) -> (x: Double, y: Double)? {
-            a.simulation != nil ? actsPlace(a, t) : framePose(a, t).map { ($0.0.x, $0.0.y) }
+            a.simulation != nil || acts ? actsPlace(a, t) : framePose(a, t).map { ($0.0.x, $0.0.y) }
         }
         guard let now = place(t), let was = place(t - 1 / rate) else { return (0, 0) }
         return ((now.x - was.x) * rate, (now.y - was.y) * rate)
@@ -423,11 +438,21 @@ extension Scene {
                 for r in calls {
                     var targets = try reached(r, for: kept)
                     if r.what == "land" || r.what == "leave" { continue }
-                    if !bake, r.what == "hit" || Bingo.strikeReaders.contains(r.what) { continue }
+                    if !bake, r.what == "hit" { continue }
+                    // A strike is read off the bake's record or the thing's acts and no pose; an act's is taken into
+                    // the frame through the group the thing is written in, so that group is what it reads.
+                    if !bake, Bingo.strikeReaders.contains(r.what) {
+                        targets = targets.compactMap { y in actStrikes[y] == nil ? nil : actor(y).parent.map(Target.group) }
+                    }
                     if !bake, r.moment, r.what == "at" || Bingo.velReaders.contains(r.what) {
                         targets = targets.flatMap { y in actor(y).simulation == nil ? [y] : dependencies(y, reads: [:]).map(\.thing) }
                     } else if !bake, Bingo.velReaders.contains(r.what) {
                         targets.removeAll { actor($0).simulation != nil }
+                        // A thing's own speed is its acts', read with none of its formulas: it reads what its
+                        // acts' place is worked out from and not itself.
+                        if Bingo.speedReaders.contains(r.what) {
+                            targets = targets.flatMap { y in y == x ? dependencies(y, reads: [:]).map(\.thing) : [y] }
+                        }
                     }
                     reads[x, default: []].append(contentsOf: targets)
                     for y in targets { if r.moment { then.insert([x, y]) } else { now.insert([x, y]) } }
@@ -528,8 +553,16 @@ extension Scene {
             let x = thing.target, me = "`\(label(x))` is simulated and"
             for key in thing.physics.step.keys.sorted() {
                 let kept = thing.physics.step[key]!
-                for r in kept.reads() where r.what != "land" && r.what != "leave" && r.what != "hit" && !Bingo.strikeReaders.contains(r.what) {
-                    for y in try reached(r, for: kept) { try check("\(me) reads", y, at: kept.path) }
+                for r in kept.reads() where r.what != "land" && r.what != "leave" && r.what != "hit" {
+                    for y in try reached(r, for: kept) {
+                        guard Bingo.strikeReaders.contains(r.what) else { try check("\(me) reads", y, at: kept.path); continue }
+                        // An act's strike is taken into the frame through the groups above the thing it struck.
+                        var up = actStrikes[y] == nil ? nil : actor(y).parent
+                        while let i = up {
+                            try check("\(me) reads a strike of a thing in", .group(i), at: kept.path)
+                            up = groups[i].parent
+                        }
+                    }
                 }
             }
             for (n, spring) in thing.physics.springs.enumerated() {

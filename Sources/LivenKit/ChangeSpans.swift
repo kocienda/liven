@@ -172,21 +172,27 @@ extension Scene {
         let push = env.style.drawing.wobble > 0 ? 1 / env.fps : 0
         var eased: [ClosedRange<Double>] = []
         var readsThings = false
+        // Whether a formula reads this thing's own speed, which lasts a short step past each of its acts.
+        var ownSpeed = false
         for chain in a.frame.values {
             for kept in chain where !kept.still {
-                guard let own = formulaStirs(kept, of: a, push: push) else { return nil }
-                eased += own
+                guard let own = formulaStirs(kept, of: a, push: push), let struck = strikeStirs(kept, push: push),
+                      let sped = speedStirs(kept, within: a.target, push: push, memo: &memo, path: &path) else { return nil }
+                eased += own + struck + sped.stirs
+                if sped.own { ownSpeed = true }
                 // A formula that reads `travel` changes where the use it rides with stirs, a group above it, as a
-                // reader's does where the groups above it stir.
-                if kept.readsThings || kept.readsTravel { readsThings = true }
+                // reader's does where the groups above it stir; a strike's line where the group it was struck in does.
+                // A speed is taken into the reader's space, so it changes where the groups above the reader stir too.
+                if kept.readsThings || kept.readsTravel || kept.readsStrikes || kept.readsSpeeds { readsThings = true }
             }
         }
         // A use in depth stirs where its reaches' and looks' formulas do: they turn its parts.
         if case .group(let u)? = a.target, let rig = useRigs[u] {
             for (_, kept) in rig.formulas where !kept.still {
-                guard let own = formulaStirs(kept, of: a, push: push) else { return nil }
-                eased += own
-                if kept.readsThings { readsThings = true }
+                guard let own = formulaStirs(kept, of: a, push: push), let struck = strikeStirs(kept, push: push),
+                      let sped = speedStirs(kept, within: nil, push: push, memo: &memo, path: &path) else { return nil }
+                eased += own + struck + sped.stirs
+                if kept.readsThings || kept.readsStrikes || kept.readsSpeeds { readsThings = true }
             }
         }
         // A flat use held in a part of a use in depth stands at the part's joint: it stirs wherever its holder does.
@@ -246,7 +252,7 @@ extension Scene {
         return eased + acts.map { act in
             let m = map.map.map { Scene.mapped(act, $0) } ?? act
             let lo = min(m.start, m.end), hi = max(m.start, m.end)
-            return lo...(hi + push)
+            return lo...(hi + push + (ownSpeed ? Stretch.step : 0))
         }
     }
 
@@ -264,6 +270,39 @@ extension Scene {
             eased += track.segments.map { $0.scene.lowerBound...($0.scene.upperBound + push) }
         }
         return eased
+    }
+
+    /// The stirs of what `kept`'s speed readers give, `vel` and `stretch`, or nil where they stir the whole movie:
+    /// wherever each thing it names, or a group above that thing, stirs, each stretch `Stretch.step` longer, since
+    /// the speed is read from the thing's place that step ago, and `push` longer than that. A simulated thing's
+    /// speed is the bake's, at any step, so it stirs the whole movie; so does a name that cannot be resolved. A
+    /// formula of the thing `within` that reads that thing's own speed reads its acts', which are being worked out:
+    /// `own` says so, the groups above it are counted here, and its own acts' stretches are the caller's to lengthen.
+    func speedStirs(_ kept: Bingo.Kept, within: Target?, push: Double, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> (stirs: [ClosedRange<Double>], own: Bool)? {
+        guard kept.readsSpeeds else { return ([], false) }
+        var ownSpeed = false
+        var eased: [ClosedRange<Double>] = []
+        for r in kept.reads() where Bingo.speedReaders.contains(r.what) {
+            guard let targets = try? reached(r, for: kept) else { return nil }
+            for y in targets {
+                let a = actor(y)
+                if a.simulation != nil { return nil }
+                if y == within {
+                    ownSpeed = true
+                } else {
+                    guard let own = stirs(of: a, memo: &memo, path: &path) else { return nil }
+                    eased += own
+                }
+                var up = a.parent, steps = 0
+                while let g = up, steps <= groups.count {
+                    guard let above = stirs(of: groups[g], memo: &memo, path: &path) else { return nil }
+                    eased += above
+                    up = groups[g].parent
+                    steps += 1
+                }
+            }
+        }
+        return (eased.map { $0.lowerBound...($0.upperBound + Stretch.step + push) }, ownSpeed)
     }
 
     /// The stirs of the other things `a`'s formulas read, or nil where they stir the whole movie: where each thing
@@ -312,7 +351,9 @@ extension Scene {
                 guard let keyIndex = Scene.frameKeys.firstIndex(of: key) else { continue }
                 for (k, kept) in chain.enumerated() where !kept.still && !kept.readsClock {
                     var stirs = a.underClock ? nil : formulaStirs(kept, of: a, push: 0)
-                    if stirs != nil, kept.readsThings || kept.readsTravel {
+                    if stirs != nil { stirs = strikeStirs(kept, push: 0).map { stirs! + $0 } }
+                    if stirs != nil { stirs = speedStirs(kept, within: nil, push: 0, memo: &memo, path: &path).map { stirs! + $0.stirs } }
+                    if stirs != nil, kept.readsThings || kept.readsTravel || kept.readsStrikes || kept.readsSpeeds {
                         if read == nil { read = .some(readStirs(of: a, memo: &memo, path: &path)) }
                         stirs = read!.map { stirs! + $0 }
                     }
@@ -331,7 +372,7 @@ extension Scene {
                     for name in token.names {
                         // Only a `let` whose value hangs on nothing but the use's moving params is kept past a pass.
                         guard let inputs = kept.scope.program.inputs(ofLet: name.text),
-                              !inputs.clock, !inputs.things, !inputs.moment, !inputs.later, !inputs.pose, !inputs.place, !inputs.travel, !inputs.copy else { continue }
+                              !inputs.clock, !inputs.things, !inputs.strikes, !inputs.speeds, !inputs.moment, !inputs.later, !inputs.pose, !inputs.place, !inputs.travel, !inputs.copy else { continue }
                         var stirs: [ClosedRange<Double>]? = []
                         for p in inputs.params {
                             guard let track = tracks[p], track.formula == nil else { stirs = nil; break }

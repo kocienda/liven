@@ -83,7 +83,10 @@ final class KeptReadsTests: XCTestCase {
         }
         let cases: [(text: String, block: String, clock: Bool, things: Bool)] = [
             ("= t", "", true, false),
-            ("= vel('a')", "", true, false),
+            // `vel` no longer reads the clock: it changes only while the thing it names moves (`Scene.speedStirs`).
+            ("= vel('a')", "", false, false),
+            ("= stretch('a')", "", false, false),
+            ("= world_vel('a')", "", true, false),
             ("= tilt('a')", "", false, true),
             ("= along('a', 0.5)", "", false, true),
             ("= p", "let p = at('a')", false, true),

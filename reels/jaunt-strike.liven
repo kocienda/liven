@@ -1,0 +1,432 @@
+# THE JAUNT STRIKE REEL. What a thing does when it lands, when it goes fast and when its parts arrive, as four passages:
+# a landing, a bounce, a crossing and two rigs going to a pose. Every passage is one shot, its Before beside its After.
+# Nothing here is simulated: each thing moves by its acts, and the formulas read what those acts make of it.
+#
+#     Scripts/make-reel.sh jaunt-strike        (or `just reel jaunt-strike`)
+#
+# renders this movie to `reels/out/jaunt-strike.mp4` and writes the middle frame of each shot as
+# `reels/out/jaunt-strike.png`.
+#
+# THE READERS. `squash('<name>')` is how a thing gives after its latest strike, and an act strikes where its curve
+# changes speed at once: an `in-` curve once, where it lands, and `bounce` at each of its landings. `stretch('<name>')`
+# is the share a thing lengthens by at its speed, and `vel('<name>')` its speed in the frame. Each is made of the
+# thing's material, so one formula draws rubber, metal and jelly as what they are.
+#
+# THE GOS. A `[[go]]` with `use` takes a sprite to a pose. With `order = "rig"` its parts start by how many joints
+# stand between each and the part that leads, `stagger` apart, and with `settle = true` each part ends its trip as its
+# material does. The gos are written at the foot of this file, in the movie's time: the last shot starts at 9.5 s.
+#
+# THE CAST. `props/tree-lean.toml` is the built-in tree with a pose `lean` that moves every part; the gal is the
+# built-in cast's.
+
+size = [1280, 720]
+fps = 30
+jaunt = 1
+
+[style]
+name = "neomod"
+
+[shots]
+about = "The Jaunt strike reel: a landing, a bounce, a stretch, and parts that arrive along the rig."
+
+# ---- 1. A LANDING: a rubber ball and a metal one dropped 560 px on `in-cubic`, which lands at full speed, 3700 px a
+# second. Before: each stops. After: one formula over `squash` flattens the rubber one along its fall and lets it
+# recover, set down by as much as it flattened so it stays on the floor, and leaves the metal one rigid.
+[shot.landing]
+kind = "graphic"
+note = "A rubber and a metal ball landing on in-cubic: stopping, and then drawn by squash"
+length = 3
+
+  [[shot.landing.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  shadow = false
+  at = [640, 603]
+  size = [1100, 6]
+
+  [[shot.landing.shape]]
+  kind = "disc"
+  id = "rubber-before"
+  material = "rubber"
+  color = "red"
+  at = [240, 545]
+  size = 110
+  fly = { land = 1.45, flight = 0.45, from = [0, -560], ease = "in-cubic" }
+
+  [[shot.landing.shape]]
+  kind = "disc"
+  id = "metal-before"
+  material = "metal"
+  color = "steel"
+  at = [460, 545]
+  size = 110
+  fly = { land = 1.45, flight = 0.45, from = [0, -560], ease = "in-cubic" }
+
+  [[shot.landing.shape]]
+  kind = "disc"
+  id = "rubber-after"
+  material = "rubber"
+  color = "red"
+  at = [820, 545]
+  size = 110
+  fly = { land = 1.45, flight = 0.45, from = [0, -560], ease = "in-cubic" }
+  frame.at = "= pose + [0, 55 * squash('rubber-after')]"
+  frame.scale = "= [1 + squash('rubber-after'), 1 - squash('rubber-after')]"
+
+  [[shot.landing.shape]]
+  kind = "disc"
+  id = "metal-after"
+  material = "metal"
+  color = "steel"
+  at = [1040, 545]
+  size = 110
+  fly = { land = 1.45, flight = 0.45, from = [0, -560], ease = "in-cubic" }
+  frame.at = "= pose + [0, 55 * squash('metal-after')]"
+  frame.scale = "= [1 + squash('metal-after'), 1 - squash('metal-after')]"
+
+  [[shot.landing.shape]]
+  kind = "text"
+  id = "before-label"
+  text = "Before: each stops"
+  at = [350, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.landing.shape]]
+  kind = "text"
+  id = "after-label"
+  text = "After: one formula over squash"
+  at = [930, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.landing.shape]]
+  kind = "text"
+  id = "names-before"
+  text = "rubber            metal"
+  at = [350, 660]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.landing.shape]]
+  kind = "text"
+  id = "names-after"
+  text = "rubber            metal"
+  at = [930, 660]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.landing.shape]]
+  kind = "text"
+  id = "title"
+  text = "A landing: a thing gives where its curve stops it"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- 2. A BOUNCE: the same two on `bounce`, which lands four times, each softer. After: the rubber one squashes at
+# every landing, less each time, and the metal one never.
+[shot.bounce]
+kind = "graphic"
+note = "The same two on the bounce curve, the rubber one squashing at each landing, less each time"
+length = 3.5
+
+  [[shot.bounce.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  shadow = false
+  at = [640, 603]
+  size = [1100, 6]
+
+  [[shot.bounce.shape]]
+  kind = "disc"
+  id = "rubber-before"
+  material = "rubber"
+  color = "red"
+  at = [240, 545]
+  size = 110
+  fly = { land = 2.0, flight = 1.4, from = [0, -560], ease = "bounce" }
+
+  [[shot.bounce.shape]]
+  kind = "disc"
+  id = "metal-before"
+  material = "metal"
+  color = "steel"
+  at = [460, 545]
+  size = 110
+  fly = { land = 2.0, flight = 1.4, from = [0, -560], ease = "bounce" }
+
+  [[shot.bounce.shape]]
+  kind = "disc"
+  id = "rubber-after"
+  material = "rubber"
+  color = "red"
+  at = [820, 545]
+  size = 110
+  fly = { land = 2.0, flight = 1.4, from = [0, -560], ease = "bounce" }
+  frame.at = "= pose + [0, 55 * squash('rubber-after')]"
+  frame.scale = "= [1 + squash('rubber-after'), 1 - squash('rubber-after')]"
+
+  [[shot.bounce.shape]]
+  kind = "disc"
+  id = "metal-after"
+  material = "metal"
+  color = "steel"
+  at = [1040, 545]
+  size = 110
+  fly = { land = 2.0, flight = 1.4, from = [0, -560], ease = "bounce" }
+  frame.at = "= pose + [0, 55 * squash('metal-after')]"
+  frame.scale = "= [1 + squash('metal-after'), 1 - squash('metal-after')]"
+
+  [[shot.bounce.shape]]
+  kind = "text"
+  id = "before-label"
+  text = "Before: the curve bounces, the ball does not give"
+  at = [350, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.bounce.shape]]
+  kind = "text"
+  id = "after-label"
+  text = "After: a squash at every landing"
+  at = [930, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.bounce.shape]]
+  kind = "text"
+  id = "names-before"
+  text = "rubber            metal"
+  at = [350, 660]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.bounce.shape]]
+  kind = "text"
+  id = "names-after"
+  text = "rubber            metal"
+  at = [930, 660]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.bounce.shape]]
+  kind = "text"
+  id = "title"
+  text = "A bounce: the bounce curve strikes at each landing"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- 3. STRETCH: a jelly disc crossing 1000 px in 0.9 s. Before: a disc all the way. After: it lengthens along its
+# heading by `stretch` and narrows by as much, so its area is kept, most at the middle of the trip where it is fastest.
+# The third is thrown, and turns to its heading by `vel` as it rises and falls.
+[shot.stretch]
+kind = "graphic"
+note = "A jelly disc crossing fast: round, then lengthening along its heading by stretch and vel"
+length = 3
+
+  [[shot.stretch.shape]]
+  kind = "disc"
+  id = "before"
+  material = "jelly"
+  color = "rose"
+  at = [140, 220]
+  size = 90
+  echo = { count = 5, gap = 0.05, fade = true }
+  move = { at = 1.05, dur = 0.9, to = [1140, 220], ease = "in-out-cubic" }
+
+  [[shot.stretch.shape]]
+  kind = "disc"
+  id = "after"
+  material = "jelly"
+  color = "rose"
+  at = [140, 390]
+  size = 90
+  echo = { count = 5, gap = 0.05, fade = true }
+  move = { at = 1.05, dur = 0.9, to = [1140, 390], ease = "in-out-cubic" }
+  frame.scale = "= [1 + stretch('after'), 1 / (1 + stretch('after'))]"
+
+  [[shot.stretch.shape]]
+  kind = "disc"
+  id = "thrown"
+  material = "jelly"
+  color = "rose"
+  at = [140, 640]
+  size = 90
+  echo = { count = 5, gap = 0.05, fade = true }
+  move = { at = 1.05, dur = 0.9, to = [1140, 640], arc = 150 }
+  frame.tilt = "= if len(vel('thrown')) > 1 then angle(vel('thrown')) else 0"
+  frame.scale = "= [1 + stretch('thrown'), 1 / (1 + stretch('thrown'))]"
+
+  [[shot.stretch.shape]]
+  kind = "text"
+  id = "before-label"
+  text = "Before: round all the way"
+  at = [640, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.stretch.shape]]
+  kind = "text"
+  id = "after-label"
+  text = "After: longer by stretch, narrower by as much"
+  at = [640, 320]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.stretch.shape]]
+  kind = "text"
+  id = "thrown-label"
+  text = "Thrown: turned to its heading by vel"
+  at = [640, 690]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.stretch.shape]]
+  kind = "text"
+  id = "title"
+  text = "Stretch: a soft thing lengthens the way it is going"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- 4. OVERLAP: a tree goes to `lean` and the gal to `wave`, and back. Before: every part starts and stops
+# together. After: `order = "rig"` and `settle = true`. The trunk goes first and, being wood, stops; the limbs and
+# the crown start a joint later and the crown's masses a joint after that, and each mass, being leaf, passes its mark
+# and sways back. The gal's go is led by her upper arm, so the forearm and the hand follow the shoulder.
+[shot.overlap]
+kind = "graphic"
+note = "A tree and a person going to a pose: every part together, then along the rig and settling"
+length = 5.5
+
+  [[shot.overlap.shape]]
+  cast-member = "tree-lean"
+  id = "tree-before"
+  at = [210, 400]
+  size = 340
+
+  [[shot.overlap.shape]]
+  cast-member = "gal"
+  id = "gal-before"
+  at = [470, 420]
+  size = 300
+
+  [[shot.overlap.shape]]
+  cast-member = "tree-lean"
+  id = "tree-after"
+  at = [810, 400]
+  size = 340
+
+  [[shot.overlap.shape]]
+  cast-member = "gal"
+  id = "gal-after"
+  at = [1070, 420]
+  size = 300
+
+  [[shot.overlap.shape]]
+  kind = "text"
+  id = "before-label"
+  text = "Before: every part together"
+  at = [340, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.overlap.shape]]
+  kind = "text"
+  id = "after-label"
+  text = "After: along the rig, each part settling"
+  at = [940, 150]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.overlap.shape]]
+  kind = "text"
+  id = "title"
+  text = "Overlap: what leads goes first, what is soft arrives last"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- the gos of passage 4, in the movie's time; its shot starts at 9.5 s
+
+[[go]]
+use = "overlap/tree-before"
+to = "lean"
+at = 11.7
+dur = 1.2
+
+[[go]]
+use = "overlap/gal-before"
+to = "wave"
+at = 11.7
+dur = 1.0
+
+[[go]]
+use = "overlap/tree-after"
+to = "lean"
+at = 11.7
+dur = 1.2
+order = "rig"
+settle = true
+stagger = 0.15
+
+[[go]]
+use = "overlap/gal-after"
+to = "wave"
+at = 11.7
+dur = 1.0
+order = "rig"
+lead = "arm-right"
+settle = true
+stagger = 0.12
+
+[[go]]
+use = "overlap/tree-before"
+to = "rest"
+at = 13.4
+dur = 1.2
+
+[[go]]
+use = "overlap/gal-before"
+to = "rest"
+at = 13.4
+dur = 1.0
+
+[[go]]
+use = "overlap/tree-after"
+to = "rest"
+at = 13.4
+dur = 1.2
+order = "rig"
+settle = true
+stagger = 0.15
+
+[[go]]
+use = "overlap/gal-after"
+to = "rest"
+at = 13.4
+dur = 1.0
+order = "rig"
+lead = "arm-right"
+settle = true
+stagger = 0.12

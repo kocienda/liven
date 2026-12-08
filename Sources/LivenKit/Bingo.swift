@@ -1095,25 +1095,34 @@ public enum Bingo {
 
     /// Every call whose value may differ from one time to the next with the same `pose` and `place`: the readers of
     /// another thing and the two moments. A formula that makes none and reads no `t` is `Kept.still`.
-    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(clocked).union(jointReaders)
+    static let timed: Set<String> = readers.union(outlineReaders).union(pairReaders).union(clocked).union(jointReaders).union(strikeReaders).union(velReaders)
 
-    /// The calls whose value hangs on the clock itself rather than on another thing's pose: `vel`, a difference of
-    /// motion over time, the two pair readers, which read the simulation's record, and the two moments. A file's own
-    /// `fn` of one of these names is counted as the call all the same, as `timed` counts it.
-    static let clocked: Set<String> = ["vel", "world_vel", "hit", "overlaps", "impact", "squash", "ago", "at_time"]
+    /// The calls whose value hangs on the clock itself rather than on another thing's pose: `world_vel`, a simulated
+    /// thing's speed, the two pair readers, which read the simulation's record, and the two moments. A file's own
+    /// `fn` of one of these names is counted as the call all the same, as `timed` counts it. The strike readers are
+    /// not among them: what they give changes only from a strike until its give has eased away (`Scene.strikeStirs`).
+    /// Nor are the speed readers, `vel` and `stretch`: what they give changes only while the thing they name moves
+    /// and one short step after (`Scene.speedStirs`).
+    static let clocked: Set<String> = ["world_vel", "hit", "overlaps", "ago", "at_time"]
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
 
     /// The readers of bodies, which a file's own `let` or `fn` of the same name replaces [P10]. `hit` and
     /// `overlaps` read two things, each a quoted name with an optional copy.
-    static let bodyReaders: Set<String> = ["vel", "world_vel", "hit", "overlaps", "impact", "squash"]
-    /// The readers of a thing's speed: `vel`, a pair in the reader's space, and `world_vel`, three numbers in the
-    /// world's axes, y up, the pair of `world`.
-    static let velReaders: Set<String> = ["vel", "world_vel"]
+    static let bodyReaders: Set<String> = ["vel", "world_vel", "hit", "overlaps", "impact", "squash", "stretch"]
+    /// The readers of a thing's speed: `vel`, a pair in the reader's space, `world_vel`, three numbers in the
+    /// world's axes, y up, the pair of `world`, and `stretch`, the share of its size its material lengthens by at
+    /// that speed (`Stretch.share`).
+    static let velReaders: Set<String> = ["vel", "world_vel", "stretch"]
+    /// The speed readers that answer for any thing, simulated or not: `vel` and `stretch`. Of a thing that is not
+    /// simulated they compare its place a short step ago with its place now (`Stretch.step`), so they change only
+    /// while it moves and that step after.
+    static let speedReaders: Set<String> = ["vel", "stretch"]
     static let pairReaders: Set<String> = ["hit", "overlaps"]
-    /// The readers of how a thing was struck, read off the bake's record as `hit` is: `impact(name)`, the latest
-    /// strike's `[when, speed]`, and `squash(name)`, the share its material gives after it (`Scene.strikeValue`).
+    /// The readers of how a thing was struck, by the bake's record as `hit` is and by its acts' own strikes
+    /// (`Scene.actStrikes`): `impact(name)`, the latest strike's `[when, speed, line]`, and `squash(name)`, the share
+    /// its material gives after it (`Scene.strikeValue`).
     static let strikeReaders: Set<String> = ["impact", "squash"]
 
     /// The readers of an outline, `along('name', f)`, `heading('name', f)` and `length('name')`, each with an optional
@@ -1206,6 +1215,14 @@ public enum Bingo {
         /// stirs (`Scene.stirs(of:)`). A formula that `readsTime` with neither calls only a file's own `along`,
         /// `heading` or `length`, whose bodies it reaches, and reads neither.
         var readsThings: Bool { inputs.things }
+        /// Whether the formula calls `impact` or `squash`, which the program does not define itself, itself or through
+        /// a `let` or `fn` it reads. Such a formula changes from each strike of the thing it names until its give has
+        /// eased away, and nowhere else (`Scene.strikeStirs`).
+        var readsStrikes: Bool { inputs.strikes }
+        /// Whether the formula calls `vel` or `stretch`, which the program does not define itself, itself or through
+        /// a `let` or `fn` it reads. Such a formula changes while the thing it names moves and a short step after,
+        /// and nowhere else (`Scene.speedStirs`).
+        var readsSpeeds: Bool { inputs.speeds }
         /// The params of its use that move in time which it reads, as `$name`, itself or through a `let` or `fn` it
         /// reads; by name, the `$` dropped. A formula that reads one is not `still`, but changes only as they do.
         var params: Set<String> { inputs.params }
@@ -2286,7 +2303,7 @@ public enum Bingo {
             let f = callee.name
             if program.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
-            if ["vel", "world_vel", "count", "total", "most", "least", "ease", "shot_length", "material", "jaunt", "trip_time", "squash"].contains(f) { return true }
+            if ["vel", "world_vel", "count", "total", "most", "least", "ease", "shot_length", "material", "jaunt", "trip_time", "squash", "stretch"].contains(f) { return true }
             if ["join", "format", "mix", "shade", "item", "column"].contains(f) { return false }
             return functions[f] != nil
         case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)

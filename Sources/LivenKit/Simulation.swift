@@ -656,7 +656,7 @@ extension Scene {
         // An outline in the frame's space, as a step formula reads every place.
         if Bingo.outlineReaders.contains(r.what) { return try outlineValue(r, x, parent: nil, at: t) }
         // How a thing was struck, as the bake had found it by the step before.
-        if Bingo.strikeReaders.contains(r.what) { return strikeValue(r.what, x, at: t, impacts: p.impacts) }
+        if Bingo.strikeReaders.contains(r.what) { return strikeValue(r.what, x, at: t, impacts: p.impacts, parent: nil) }
         switch r.what {
         case "land", "leave":
             // When a thing lands or leaves comes from its acts, in no space, and on the scene's clock, as a step
@@ -675,6 +675,10 @@ extension Scene {
             if let j = target.simulation, p.on[j] { return .point(p.vx[j], p.vy[j]) }
             let v = movingVelocity(target, at: t)
             return .point(v.x, v.y)
+        case "stretch":
+            var v = movingVelocity(target, at: t)
+            if let j = target.simulation, p.on[j] { v = (p.vx[j], p.vy[j]) }
+            return .number(Stretch.share(give: material(of: x)?.material.give ?? 0, speed: hypot(v.x, v.y)))
         case "world_vel":
             // In the world's axes, y up and z toward the viewer, from the state where the bake holds the thing.
             if let j = target.simulation, p.on[j] { return .point3(p.vx[j], -p.vy[j], -p.vdepth[j]) }
@@ -902,7 +906,7 @@ extension Scene {
         guard case .still = a.enter else { return false }
         guard a.moves.isEmpty, a.accents.isEmpty, a.tuck == nil, a.exit == nil, a.simulation == nil else { return false }
         if let path = a.shape as? PathShape, path.op != nil { return false }
-        return a.frame.values.allSatisfy { $0.allSatisfy { $0.still || (reads && !$0.readsClock && $0.params.isEmpty) } }
+        return a.frame.values.allSatisfy { $0.allSatisfy { $0.still || (reads && !$0.readsClock && !$0.readsStrikes && !$0.readsSpeeds && $0.params.isEmpty) } }
     }
 
     /// Each thing that `restsThroughout` refuses only for formulas that read other things, where every thing it reads

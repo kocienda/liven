@@ -33,10 +33,13 @@ struct SimulationState: Equatable {
     }
 }
 
-/// A strike on a simulated body: the step it was found at and how much it changed the body's speed, px a second.
+/// A strike on a simulated body: the step it was found at, how much it changed the body's speed, px a second, and
+/// the line it was struck along, the way it was traveling into the strike as a point of length 1 in the frame, or
+/// nothing where its speed across the frame did not change.
 struct Impact: Equatable {
     let step: Int
     let speed: Double
+    var lx = 0.0, ly = 0.0
 }
 
 /// A simulation worked out: each simulated thing's place and velocity in the frame's space at every step from the

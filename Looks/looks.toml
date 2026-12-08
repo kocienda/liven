@@ -479,3 +479,10 @@ at = 22.5
 name = "reel-jaunt-dial"
 movie = "../reels/jaunt-dial.liven"
 at = 4.6
+
+# The Jaunt strike reel's overlap, 0.55 s into its gos: a tree leaning and a person raising an arm, every part together
+# on the left, and on the right along the rig and settling, the trunk ahead of its crown and the upper arm ahead of its forearm.
+[[look]]
+name = "reel-jaunt-strike"
+movie = "../reels/jaunt-strike.liven"
+at = 12.25

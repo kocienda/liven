@@ -558,6 +558,8 @@ public final class Scene: Drawing {
     /// Every shape's and group's stirs (`stirs(of:)`), worked out once in `init` before the sweep and read by every
     /// reader of a thing's stirs after it, nil inside for a thing that stirs the whole movie. Nil until made.
     private(set) var thingStirs: [Target: [ClosedRange<Double>]?]? = nil
+    /// Each thing's strikes by its acts (`workActStrikes`), which `impact` and `squash` read beside the bake's.
+    private(set) var actStrikes: [Target: [ActStrike]] = [:]
     /// Every shape's and group's pose from the moment it has stopped (`RestPoses`), which the posing readers answer
     /// from. Set once at the end of `init` and never written after but by `dropRestPoses()`, for tests.
     var restPoses: RestPoses?
@@ -2263,7 +2265,12 @@ public final class Scene: Drawing {
         }
         // A state and a go are the scene's, on the scene's time.
         timeShot = nil
-        let reading = StateReading(time: time, ease: ease, paint: { try readPaint($0, shape: $1, kind: $2, accent: false) }, dur: motion.move)
+        // A go that settles reads what each part is made of and its jaunt, so both are resolved before the gos are read.
+        Scene.resolveMaterials(groups: &groups, actors: &actors)
+        Scene.resolveJaunts(groups: &groups, actors: &actors, movie: writtenJaunt ?? env.style.motion.jaunt)
+        let style = env.style
+        let reading = StateReading(time: time, ease: ease, paint: { try readPaint($0, shape: $1, kind: $2, accent: false) }, dur: motion.move,
+                                   material: { style.material($0) })
         let states = try Scene.readStates(t, groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
                                           groupOrigins: try groupRest.map(origin), shapeOrigins: try shapeRest.map(origin), poses: expanded.poses, faces: expanded.faces, heads: expanded.heads, sprites: expanded.castMembers, expressions: env.expressions,
                                           liveParams: expanded.liveParams, reading)
@@ -2479,6 +2486,9 @@ public final class Scene: Drawing {
         }
         try checkCastPlanes()
         LoadPhases.current?.mark("build")
+
+        // What each thing's acts strike it with, before the reads that go by it are checked.
+        actStrikes = workActStrikes()
 
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
         // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that

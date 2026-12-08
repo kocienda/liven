@@ -304,6 +304,8 @@ extension Scene {
         let pairs = Scene.gridPairs(shapes.map { (x: $0.x, y: $0.y) }, cell: 2 * (shapes.map { max($0.hw, $0.hh) }.max() ?? 1))
         let frame = (w: env.width, h: env.height)
         let resting = Scene.restingSpeed(simulation, scene: physics.gravity)
+        // Each body's speed as it comes to its contacts, which a strike's line is read against.
+        let came = bodies.map { (x: $0.vx, y: $0.vy) }
         // The planes as they stand now, met by deep bodies alone, as the frame's edges are by flat ones.
         let planes = bodies.contains(where: { $0.deep && $0.sim != nil }) ? physicsPlanes.compactMap { p in planeBox(p, at: t).map { (p, $0) } } : []
         // How much each body's speed was changed this step by contacts that struck rather than rested, by body.
@@ -384,7 +386,12 @@ extension Scene {
             s.x[i] = b.shape.x - b.offset.x; s.y[i] = b.shape.y - b.offset.y
             s.vx[i] = b.vx; s.vy[i] = b.vy
             if b.deep { s.depth[i] = b.shape.z; s.vdepth[i] = b.vz }
-            if struck[n] > 0 { s.impacts[i].append(Impact(step: k, speed: struck[n])) }
+            if struck[n] > 0 {
+                // The line it was struck along: the speed its contacts took from it, across the frame.
+                let lx = came[n].x - b.vx, ly = came[n].y - b.vy
+                let l = (lx * lx + ly * ly).squareRoot()
+                s.impacts[i].append(Impact(step: k, speed: struck[n], lx: l > 1e-9 ? lx / l : 0, ly: l > 1e-9 ? ly / l : 0))
+            }
         }
     }
 

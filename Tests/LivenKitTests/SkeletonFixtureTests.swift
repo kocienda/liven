@@ -123,10 +123,12 @@ final class SkeletonFixtureTests: XCTestCase {
     }
 
     func testReadingEveryFrameCostsItsOrder() throws {
-        // The load sweeps every frame's formulas; then every frame's skeleton is read once. Alone this takes about
-        // 0.4 s of processor time; the bound is several times that, so only a cost of a worse order fails it.
+        // The load sweeps every frame's formulas; then every frame's skeleton is read once. On one worker this takes
+        // about 0.7 s of processor time; the bound is several times that, so only a cost of a worse order fails it.
+        // The load is held to one worker because processor time is summed over threads: split across the cores the
+        // same sweep is charged about 4 s for the same work, which measures the split and not the order of the work.
         let (worked, seconds) = try cpuSeconds { () -> Int in
-            let s = try load("scene.liven")
+            let s = try Cores.splitting(workers: 1) { try self.load("scene.liven") }
             guard case .group(let use)? = s.named["man"] else { return 0 }
             var count = 0
             for f in 0..<s.frames where s.skeleton(of: use, at: Double(f) / s.env.fps) != nil { count += 1 }
