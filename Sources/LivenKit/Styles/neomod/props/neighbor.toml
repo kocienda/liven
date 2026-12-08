@@ -12,6 +12,7 @@
 # `with`, never a flesh color.
 about = "a standing person, a neighbor, in the Neomod manner: green bib overalls over a cream shirt, a red cap tipped back with its brim raised, hands on the hips"
 category = "people"
+material = "flesh"
 label = "neighbor"
 height = 240
 lines = "scale"

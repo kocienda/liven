@@ -4,6 +4,7 @@
 # its shine are its way. The shade is the same enamel under a veil of black.
 about = "a moon in the Neomod manner: a full crescent alone, its horns up and to the right, gold enamel with a shaded side on its lower right and a shine along its back, throwing the hard shadow"
 category = "signs"
+material = "air"
 label = "moon"
 height = 240
 lines = "scale"

@@ -4,6 +4,7 @@
 # black clip with an amber lamp, by its steel lever and its lit ticks.
 about = "a clipboard in the Neomod manner: a bakelite board cut on a tilt with a cream sheet, held by a steel lever clip, its rows navy boxes each with a lit green tick"
 category = "things"
+material = "wood"
 label = "clipboard"
 height = 240
 lines = "scale"
@@ -93,6 +94,7 @@ opacity = "$stand_in"
 joint = [0, 0]
 
 [group.content]            # the stand-in: the checklist, hidden by `stand_in = 0`
+material = "paper"
 joint = [0, 0]
 
 [group.mark]               # the clip, at the middle of its bar

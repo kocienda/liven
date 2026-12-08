@@ -6,6 +6,7 @@
 # The rig: the `stem` is the stalk and the whole mushroom, at its foot; the `crown` is the cap, at the stalk's top.
 about = "a mushroom in the Neomod manner: a broad red dome of a cap in two tones with cream spots and a shine, a navy band of gills, on a short thick cream stalk with a putty ring; rigged to sway in the wind and grow"
 category = "plants"
+material = "leaf"
 label = "mushroom"
 height = 240
 lines = "scale"

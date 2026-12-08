@@ -16,6 +16,7 @@
 # head set down on the shoulders.
 about = "a standing cat in the Neomod manner: a wedge of a head turned to us with green eyes half under their lids, a block of a body, a hooked tail; it walks and sits"
 category = "animals"
+material = "flesh"
 label = "cat"
 height = 240
 lines = "scale"

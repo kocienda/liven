@@ -1,6 +1,7 @@
 # The archive is a wide low box, the `back`, with a hand hole and a label, under a deep lid, the `flap`,
 # which lifts at `open` to show the slot `inside`.
 kind = "Container"
+material = "paper"
 parts = ["back", "flap"]
 slots = ["inside"]
 poses = ["open"]

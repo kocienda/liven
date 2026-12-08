@@ -2,6 +2,7 @@
 # fifths along it, a barber pole of broad cream stripes on the diagonal, which climbs the tilt as it grows.
 about = "a progress bar in the Neomod manner: a thick navy track on a slight tilt and a turquoise fill lit three fifths along it, a barber pole of broad cream stripes on the diagonal"
 category = "tech"
+material = "air"
 label = "progress"
 height = 240
 lines = "scale"

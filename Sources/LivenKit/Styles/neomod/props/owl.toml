@@ -1,5 +1,6 @@
 about = "an owl in the Neomod manner: upright and stout, filling its box, its face turned to us, a broad putty head with two tufts over a round putty body shaded on its far side, a wide navy face, two large lit amber eyes half under their lids, the right one higher, a navy near wing, a brass beak; it perches, takes off, flies, lands and hoots"
 category = "animals"
+material = "flesh"
 label = "owl"
 height = 240
 lines = "scale"

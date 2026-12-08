@@ -7,6 +7,7 @@
 # neck. `bud` shows a shut bud in green sepals in place of the head; `wilt` hangs the head over from its neck.
 about = "a sunflower in the Neomod manner: a big head of gold petals in two tones over a ring of orange ones round a broad brown center with a shine, on a tall swooping stem with two big split leaves; rigged to sway in the wind and grow, with a closed bud and a wilt"
 category = "plants"
+material = "leaf"
 label = "sunflower"
 height = 240
 lines = "scale"

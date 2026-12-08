@@ -2,6 +2,7 @@
 # console's lit legend is. `paint` paints the tubes.
 about = "a cross in the Neomod manner: the sign for no, two lit red tubes crossed on a navy board cut on a tilt; `paint` paints the tubes"
 category = "signs"
+material = "air"
 label = "cross"
 height = 240
 lines = "scale"

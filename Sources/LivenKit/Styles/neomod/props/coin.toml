@@ -3,6 +3,7 @@
 # the metal. It reads apart from `target`, `gear` and `button` by its thickness and its milled edge.
 about = "a coin in the Neomod manner: a gold disc seen a little from the side over its milled edge, a black field set in under the raised rim, its wall showing at the upper left, and a gold star struck in it; `paint` paints the metal"
 category = "things"
+material = "metal"
 label = "coin"
 height = 240
 lines = "scale"

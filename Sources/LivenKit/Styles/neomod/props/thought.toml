@@ -2,6 +2,7 @@
 # cream dots, each in a black bezel.
 about = "a thought bubble in the Neomod manner: a blue enamel cloud standing true in two tones with a trail of two puffs, and three cream dots in black bezels"
 category = "tech"
+material = "air"
 label = "thought"
 height = 240
 lines = "scale"

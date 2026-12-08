@@ -2,6 +2,7 @@
 # pole, and the pole's knob the one lit part, an amber lamp in a black bezel.
 about = "a flag in the Neomod manner: a red enamel swallow-tailed cloth cut a little out of true, flying from a black pole whose knob is an amber lamp lit in its bezel; `paint` paints the cloth"
 category = "signs"
+material = "cloth"
 label = "flag"
 height = 240
 lines = "scale"

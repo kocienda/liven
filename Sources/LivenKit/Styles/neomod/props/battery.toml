@@ -3,6 +3,7 @@
 # fill is its one lit part, and its level is its length, so the charge reads without its color.
 about = "a battery in the Neomod manner: a putty cell lying on its side with a steel terminal nub, a black well, and a green fill lit in it, parted into quarters, three of them full"
 category = "tech"
+material = "plastic"
 label = "battery"
 height = 240
 lines = "scale"

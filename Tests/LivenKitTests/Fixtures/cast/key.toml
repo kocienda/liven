@@ -1,3 +1,4 @@
 # The key rests on a slant and `turn` twists it about its shaft's line and back, as in a lock.
 kind = "Sign"
+material = "metal"
 more_gestures = ["turn"]

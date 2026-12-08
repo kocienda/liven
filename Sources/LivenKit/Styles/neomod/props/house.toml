@@ -3,6 +3,7 @@
 # behind a black cross in a hood frame. `paint` paints the front.
 about = "a house in the Neomod manner: a cream front cut on a tilt under a red pitched roof with a chimney, a bakelite door hinged at its left, and the window lit amber behind its cross; `paint` paints the front"
 category = "things"
+material = "stone"
 label = "house"
 height = 240
 lines = "scale"
@@ -21,6 +22,7 @@ radius = 4
 joint = [0, 0]
 
 [group.door]               # the door, at its hinge
+material = "wood"
 joint = [-46, 75]
 in = "mark"
 

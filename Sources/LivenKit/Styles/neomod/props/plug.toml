@@ -3,6 +3,7 @@
 # lit on a navy round in the head's face, its one lit part, that says the power is on.
 about = "a power plug in the Neomod manner: a cream plug head, taller than it is wide, narrowing to a black collar, with two broad flat steel prongs up from its top, a thick black cord turning away along the floor, and a green lamp lit on a navy round in its face"
 category = "tech"
+material = "metal"
 label = "plug"
 height = 240
 lines = "scale"
@@ -51,6 +52,7 @@ color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 joint = [0, -10]
 
 [group.cord]               # the cord, out of the collar
+material = "rubber"
 joint = [0, 54]
 in = "mark"
 

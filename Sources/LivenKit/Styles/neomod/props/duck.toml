@@ -1,5 +1,6 @@
 about = "a duck in the Neomod manner: a mallard drake built of wedges, a steel lens of a body shaded below, a bakelite breast, a big round green head with a cream collar and a two-tone bill, a fan of a wing with its blue feather, and a half-lidded eye; it walks, swims and flies"
 category = "animals"
+material = "flesh"
 label = "duck"
 height = 240
 lines = "scale"

@@ -5,6 +5,7 @@
 # The rig: `mark` is the whole star, about its middle.
 about = "a star in the Neomod manner: five rounded points standing true, each split into a lit and a shaded half of its paint, with a shine; `paint` paints the star"
 category = "signs"
+material = "air"
 label = "star"
 height = 240
 lines = "scale"

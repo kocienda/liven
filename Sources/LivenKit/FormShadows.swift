@@ -367,10 +367,20 @@ extension Scene {
         return nil
     }
 
-    /// Whether mesh `n` may be pressed at some moment: it writes a `press` or sets one by `frame.press`.
+    /// Whether mesh `n` may be pressed at some moment: it writes a `press`, sets one by `frame.press`, or writes none
+    /// and is made of a material that gives (`restingPress`).
     func presses(_ n: Int) -> Bool {
         guard let mesh = actors[n].shape as? MeshShape else { return false }
-        return mesh.press > 0 || actors[n].frame["press"] != nil
+        return mesh.press > 0 || actors[n].frame["press"] != nil || restingPress(n) != nil
+    }
+
+    /// How far mesh `n` gives at rest by its material, in its own px: its material's `give` times its `girth`, the
+    /// widest of its rings or its slab's height. Nil for a mesh that writes `press`, 0 included, one that sets it by
+    /// `frame.press`, and one whose material gives nothing or that has none.
+    func restingPress(_ n: Int) -> Double? {
+        guard let mesh = actors[n].shape as? MeshShape, !mesh.pressWritten, actors[n].frame["press"] == nil,
+              let give = material(of: .shape(n))?.material.give, give > 0, mesh.girth > 0 else { return nil }
+        return give * mesh.girth
     }
 
     /// How mesh `n`, standing in the world by `solid` after its `bones` with the pose `p`, is pressed on its use's
@@ -384,6 +394,11 @@ extension Scene {
         let hostPose = top == n ? p : framePose(actors[top], t)?.0
         var press = host.press
         if case .number(let d)? = hostPose?.framed["press"] { press = d }
+        // A material's give is a share of the mesh's own height, in its own px, carried into the world by the scale it
+        // stands at there; a written press is in the floor's.
+        let up = solid.matrix[1]
+        let resting = restingPress(top).map { $0 * simd_length(SIMD3(up.x, up.y, up.z)) }
+        if let resting { press = resting }
         guard press > 0, let onto = shadowLens(onto: floor, light: owner.light?.from ?? SceneLight.defaultFrom, at: t, overhead: true)?.onto else { return nil }
         // How low the pressing mesh stands: its own vertices', or its host's as the host is drawn.
         var low: Double?
@@ -393,7 +408,7 @@ extension Scene {
             low = patchHeights.answer(top, solid: s, bones: surface.bones, plane: onto.plane, { Scene.heights(of: surface.mesh, bones: surface.bones, solid: s, over: onto.plane) })?.low
         }
         guard let low else { return nil }
-        let want = press / onto.k, give = min(want, want - low)
+        let want = resting ?? press / onto.k, give = min(want, want - low)
         guard give > 0 else { return nil }
         return SurfacePress(floor: Scene.heightRow(solid, over: onto.plane), give: give, band: ContactShadow.pressBand * give, share: ContactShadow.pressShare)
     }

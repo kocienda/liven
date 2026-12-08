@@ -3,6 +3,7 @@
 # lit in a black bezel at the hub, its one lit part. The dial is the stand-in a scene's own screen replaces.
 about = "a watch in the Neomod manner: face on, a round putty case with lugs and a crown on a black strap, a cream dial in its navy glass with its hours and two black hands at ten past ten, and an amber lamp lit at the hub"
 category = "tech"
+material = "plastic"
 label = "watch"
 height = 240
 lines = "scale"
@@ -61,6 +62,7 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 # ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
 
 [group.band]               # the strap, above and below the case
+material = "rubber"
 joint = [0, 0]
 
 [group.case]               # the case and its glass, about its middle

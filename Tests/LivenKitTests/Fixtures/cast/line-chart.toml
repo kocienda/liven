@@ -1,4 +1,5 @@
 kind = "Sign"
+material = "air"
 parts = ["board", "line"]
 poses = ["empty"]
 gestures = ["draw", "pulse", "shake"]

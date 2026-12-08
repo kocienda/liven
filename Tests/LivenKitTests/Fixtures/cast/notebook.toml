@@ -1,3 +1,4 @@
 # The notebook is closed, its cover with the rings down its side the `board` and its label the `mark`.
 kind = "Sign"
+material = "paper"
 parts = ["board", "mark"]

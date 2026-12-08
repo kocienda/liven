@@ -1,6 +1,7 @@
 # The notification is a wide banner, its `board`, with a tile at its left, the `mark`, and two lines of text,
 # the `content`, over the slot `face`.
 kind = "Sign"
+material = "air"
 parts = ["board", "mark", "content"]
 slots = ["face"]
 params = ["stand_in"]

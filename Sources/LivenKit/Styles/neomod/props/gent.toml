@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing man in the Neomod manner: a cream shirt with rolled sleeves and a pocket, a black belt with a buckle of turquoise neon, brown trousers, short black hair and a full black beard"
 category = "people"
+material = "flesh"
 label = "gent"
 height = 240
 lines = "scale"

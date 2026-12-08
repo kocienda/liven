@@ -4,6 +4,7 @@
 # already has. Only the cylinder's foot casts the hard shadow, so the discs read as one thing.
 about = "a database in the Neomod manner: three blue discs stacked as one cylinder under a putty top, each with a navy rim, an amber lamp lit in a black bezel on the top disc"
 category = "tech"
+material = "plastic"
 label = "database"
 height = 240
 lines = "scale"

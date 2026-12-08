@@ -1,6 +1,7 @@
 # The sun is its disc, the `mark`, and its eight `rays`, jointed at the disc's center; `shine` turns the rays a
 # sixteenth of a turn and back while they reach out a little.
 kind = "Sign"
+material = "air"
 more_parts = ["rays"]
 more_gestures = ["shine"]
 own_words = ["rays"]

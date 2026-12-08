@@ -4,6 +4,7 @@
 # `paint` paints the tube.
 about = "a play button in the Neomod manner: a lit turquoise tube bent into the play triangle on a navy board cut on a tilt, pointing right, a little right of center; paused, two upright tubes stand in its place; `paint` paints the tube"
 category = "signs"
+material = "air"
 label = "play"
 height = 240
 lines = "scale"

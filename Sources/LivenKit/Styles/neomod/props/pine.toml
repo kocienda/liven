@@ -7,6 +7,7 @@
 # trunk; the `perch` is a socket on the lowest tier's hem where a bird stands.
 about = "a pine in the Neomod manner: a tall cone of three tiers, each split into a lit and a shaded half, on a short bakelite trunk, standing true; rigged to sway in the wind and grow, with a perch on its lowest tier"
 category = "plants"
+material = "wood"
 label = "pine"
 height = 240
 lines = "scale"
@@ -40,6 +41,7 @@ d = "M 106 170 H 134 V 234 H 106 Z"
 joint = [0, 114]
 
 [group.crown]              # the three tiers, where they meet the trunk
+material = "leaf"
 joint = [0, 60]
 in = "stem"
 

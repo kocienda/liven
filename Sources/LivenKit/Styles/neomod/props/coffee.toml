@@ -4,6 +4,7 @@
 # band under the rim, the line the cup already wears, on the dark cup, drawn as the cart's tube is so it reads at 64 px.
 about = "a cup of coffee in the Neomod manner: a navy cup seen from a little above, the coffee in its mouth, with its handle at the right, in the well of a cream saucer, an amber tube lit along the band under its rim, and two thin cream curls of steam rising over it"
 category = "things"
+material = "stone"
 label = "coffee"
 height = 240
 lines = "scale"
@@ -68,6 +69,7 @@ color = "cream"
 joint = [0, 0]
 
 [group.steam]              # the two curls, jointed at their foot over the cup
+material = "air"
 joint = [-8, -24]
 
 [gesture.pulse]            # the coffee swells about the box's center and comes back

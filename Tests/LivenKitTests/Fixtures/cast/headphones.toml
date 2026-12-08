@@ -1,5 +1,6 @@
 # The headphones, seen from the front: the `band` over two cups, which `beat` swells twice in time.
 kind = "Device"
+material = "plastic"
 parts = ["band", "cup-left", "cup-right"]
 gestures = ["beat"]
 own_words = ["band", "cup-left", "cup-right"]

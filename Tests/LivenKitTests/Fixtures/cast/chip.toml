@@ -1,3 +1,4 @@
 kind = "Sign"
+material = "metal"
 parts = ["board", "mark"]
 poses = ["lit"]

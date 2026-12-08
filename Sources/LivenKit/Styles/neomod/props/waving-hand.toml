@@ -4,6 +4,7 @@
 # short turquoise arcs beside it say that it moves; they are its one light.
 about = "a waving hand in the Neomod manner: a mitt of bar fingers in the people's skin out of a maroon sleeve and cream cuff, leaning mid-wave with two lit arcs beside it"
 category = "people"
+material = "flesh"
 label = "waving-hand"
 height = 240
 lines = "scale"

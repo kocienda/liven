@@ -1,6 +1,8 @@
 # The earbuds are the two buds alone, their `case` and its `lid` unseen at rest; `closed` hides the buds and
 # shows the shut case.
 kind = "Device"
+material = "rubber"
+part_materials = { case = "plastic", lid = "plastic" }
 parts = ["bud-left", "bud-right", "case", "lid"]
 poses = ["closed"]
 gestures = ["pulse"]

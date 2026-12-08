@@ -1,5 +1,6 @@
 # The thumbs up is a fist side on with its thumb straight up, its `mark` jointed at the hand's middle and
 # painted in the skin the people take; `down` turns it half round, a thumbs down.
 kind = "Sign"
+material = "flesh"
 poses = ["down"]
 params = ["skin"]

@@ -1,5 +1,6 @@
 about = "a crow in the Neomod manner: built of wedges, a lens of a body, a fan of a wing in navy and blue, a big wedge of a beak, splayed stick legs and a half-lidded eye; it perches, takes off, flies, lands and sings"
 category = "animals"
+material = "flesh"
 label = "crow"
 height = 240
 lines = "scale"

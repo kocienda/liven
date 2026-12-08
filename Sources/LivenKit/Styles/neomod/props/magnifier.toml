@@ -3,6 +3,7 @@
 # glass is its one lit part, on the dark bezel it needs to read.
 about = "a magnifier in the Neomod manner: a large round lens lit turquoise in a black bezel with a cream glint on its glass, and a stout bakelite handle on a brass collar set on a slant to the lower right"
 category = "tech"
+material = "glass"
 label = "magnifier"
 height = 240
 lines = "scale"

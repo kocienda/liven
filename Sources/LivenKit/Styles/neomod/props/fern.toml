@@ -7,6 +7,7 @@
 # The rig: five fronds, each a part jointed at the one foot, `leaf-3` the middle and `leaf-1` and `leaf-5` the outer.
 about = "a fern in the Neomod manner: five fronds fanned from one foot, each a rib with paired leaflets shortening to its tip, lit on one side and shaded on the other, standing true; rigged to sway in the wind and grow"
 category = "plants"
+material = "leaf"
 label = "fern"
 height = 240
 lines = "scale"

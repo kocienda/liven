@@ -4,6 +4,7 @@
 # mind at work: its folds lit amber tubes.
 about = "a brain in the Neomod manner: in profile facing left and standing true, a rose enamel cerebrum in two tones whose bumps part at the notches its maroon folds run in from, a maroon cerebellum tucked under its back and a steel stem under it; lit, its folds are lit amber"
 category = "tech"
+material = "flesh"
 label = "brain"
 height = 240
 lines = "scale"

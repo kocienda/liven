@@ -7,6 +7,7 @@
 # `bloom` sits on the crown.
 about = "a cactus in the Neomod manner: a tall column with two arms turned up, in two greens lit and shaded, two rib seams, and a pink flower on its crown; rigged to sway in the wind and grow"
 category = "plants"
+material = "wood"
 label = "cactus"
 height = 240
 lines = "scale"
@@ -46,6 +47,7 @@ joint = [24, -10]
 in = "stem"
 
 [group.bloom]              # the flower, on the crown
+material = "leaf"
 joint = [0, -83]
 in = "stem"
 

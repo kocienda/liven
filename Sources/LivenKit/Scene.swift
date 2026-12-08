@@ -188,6 +188,11 @@ public final class Scene: Drawing {
         var echo: Echo? = nil
         /// Its `glow`: its coverage blurred about it in a color, drawn just under it as light; nil for a shape with none.
         var glow: Glow? = nil
+        /// The material it names itself (`material`); nil for none.
+        var material: String? = nil
+        /// The material it is made of: its own, else the nearest group's above it (`Scene.resolveMaterials`); nil for
+        /// a thing with none anywhere above it, which every reader takes as it always has.
+        var madeOf: String? = nil
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
         /// The nearest cast member use at or above it with params that move in time, by group index: whose params
@@ -559,9 +564,9 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -705,7 +710,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -2065,6 +2070,7 @@ public final class Scene: Drawing {
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), castMember: groupCastMembers[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
+            groups[groups.count - 1].material = try Scene.readMaterial(r.table, env.style)
             groups[groups.count - 1].light = env.light(ofShot: timeShot)
             groups[groups.count - 1].pull = pull(in: i, light: groups[groups.count - 1].light)
             if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink; groups[groups.count - 1].patchInk = f.patch }
@@ -2153,6 +2159,7 @@ public final class Scene: Drawing {
             try Scene.checkFramedEnds(actors[actors.count - 1], s)
             try Scene.checkFramedThrough(actors[actors.count - 1], s)
             actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
+            actors[actors.count - 1].material = try Scene.readMaterial(s, env.style)
             // Under a scene's light the style's shadow is off, a label's too: the light draws its own shadows.
             actors[actors.count - 1].light = r.light
             actors[actors.count - 1].pull = r.pull
@@ -2302,6 +2309,8 @@ public final class Scene: Drawing {
             self.goes = states.goes
         }
         // The simulated things, each told its index. A picture is one frame in a state, and simulates nothing.
+        Scene.resolveMaterials(groups: &groups, actors: &actors)
+        Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
         self.simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
         for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
         for i in groups.indices { groups[i].target = .group(i); groups[i].rests = Scene.restsThroughout(groups[i]) }
@@ -3206,7 +3215,7 @@ public final class Scene: Drawing {
             let there = key == "at" ? given : place
             // A value that outlives the pass is kept in the scene under its stamp; any other in the pass's memo.
             var stampedKey: StampedKey?
-            if kept.still && a.rests {
+            if kept.still && a.rests && !kept.readsMaterial {
                 stampedKey = StampedKey(kept: kept.id, owner: .shared(pose: Bits(given), place: there.map(Bits.init)), stamp: .whole, strict: strict, moment: false)
             } else if let x = a.target {
                 let stamp = stamp(of: kept, thing: x, key: keyIndex, link: k, at: t)
@@ -3230,7 +3239,7 @@ public final class Scene: Drawing {
                 FormulaCount.count()
                 let read: (Bingo.Read) throws -> Bingo.Value = now
                     ? { try self.read($0, for: kept, reader: a, at: t) }
-                    : { try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
+                    : { $0.what == "material" ? try self.readMaterial($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
                 // A formula that reads a param its use moves is given the param's value in this frame, and in a moment.
                 let moves = !kept.params.isEmpty
                 let use = moves ? a.paramUse ?? -1 : -1
@@ -3258,7 +3267,7 @@ public final class Scene: Drawing {
                         let readsPlace = kept.readsPlace
                         let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
                         let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
-                        return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
+                        return (pose: pose, read: { $0.what == "material" ? try self.readMaterial($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
                     }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
                     momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
                 }

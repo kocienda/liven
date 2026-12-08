@@ -3,6 +3,7 @@
 # `bar-chart` by its line against bars, on the same axes.
 about = "a line chart in the Neomod manner: a putty panel cut on a tilt, a black axis up the left and a baseline, a navy line rising through black points, its last point lit turquoise; `draw` draws the line from its first point to its last"
 category = "tech"
+material = "air"
 label = "line-chart"
 height = 240
 lines = "scale"

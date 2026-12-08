@@ -3,6 +3,7 @@
 # three amber bulbs, its one lit part, as a marquee's legend is lit. `paint` paints the enamel; the bulbs stay amber.
 about = "a music note in the Neomod manner: two eighth notes in black enamel joined by a thick slanted beam, two tilted oval heads at different heights on thin stems, with a row of three amber bulbs lit along the beam; `paint` paints the enamel"
 category = "signs"
+material = "air"
 label = "music-note"
 height = 240
 lines = "scale"

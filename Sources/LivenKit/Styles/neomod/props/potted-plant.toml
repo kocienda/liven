@@ -5,6 +5,7 @@
 # The rig: the `stem` is the plant above the soil, at the pot's mouth; each leaf turns where it meets its stalk.
 about = "a potted plant in the Neomod manner: a tapered orange pot in two tones under a navy rim, three big split leaves on stalks spreading wider than the pot, standing true; rigged to sway in the wind and grow from the pot"
 category = "plants"
+material = "stone"
 label = "potted-plant"
 height = 240
 lines = "scale"
@@ -34,6 +35,7 @@ d = "M 72 160 H 168 L 156 234 H 84 Z"
 # ---- the rig, in the cast member's own space, the box's center at the origin
 
 [group.stem]               # the plant above the soil, at the pot's mouth
+material = "leaf"
 joint = [0, 32.57]
 
 [group.leaf-1]             # the left leaf, where it meets its stalk

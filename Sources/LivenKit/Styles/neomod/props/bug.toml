@@ -5,6 +5,7 @@
 # two tones and its shine are its way.
 about = "a bug in the Neomod manner: a beetle seen from above, a dome of red enamel shell in two halves parted down its back over a black body, shaded on its lower right with a shine on its left half, a black spot on each half, six stout black legs, two feelers and a black head"
 category = "tech"
+material = "flesh"
 label = "bug"
 height = 240
 lines = "scale"

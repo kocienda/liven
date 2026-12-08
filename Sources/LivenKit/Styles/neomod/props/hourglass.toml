@@ -3,6 +3,7 @@
 # the bottom one by a thin stream. It reads apart from `database` by its waist and plates.
 about = "an hourglass in the Neomod manner: two navy glass bulbs at a narrow waist between bakelite plates on brass posts, the sand lit amber in the dark glass, part run from the top bulb into a heap by a thin stream"
 category = "things"
+material = "glass"
 label = "hourglass"
 height = 240
 lines = "scale"
@@ -28,6 +29,7 @@ color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = 
 joint = [0, 0]
 
 [group.sand]               # the sand in both bulbs and the stream between them
+material = "clay"
 joint = [0, 0]
 
 [pose.empty]               # all the sand run into the bottom bulb, the stream gone

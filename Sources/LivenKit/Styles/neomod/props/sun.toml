@@ -4,6 +4,7 @@
 # a sun is a round glossy thing, and its two tones and its shine are its way.
 about = "a sun in the Neomod manner: a large round of gold enamel with a shaded side on its lower right and a shine at its upper left, and eight separate orange rays around it, evenly spaced, each a short stout bar throwing the hard shadow"
 category = "signs"
+material = "air"
 label = "sun"
 height = 240
 lines = "scale"

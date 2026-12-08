@@ -1,4 +1,5 @@
 kind = "Container"
+material = "paper"
 parts = ["flap"]
 slots = ["inside"]
 poses = ["open"]

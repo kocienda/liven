@@ -1,5 +1,6 @@
 # The dog's `body` holds every other part, so its walk lifts and lowers the whole dog with the stride.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"]
 more_gestures = ["wag", "walk"]
 strides = ["walk"]

@@ -4,6 +4,7 @@
 # seven of its windows amber.
 about = "a building in the Neomod manner: a tall putty block whose top is cut on a bold tilt under a parapet cut the same, a grid of dark windows three across and five up, a door at its foot; `lit` lights seven of its windows amber"
 category = "things"
+material = "stone"
 label = "building"
 height = 240
 lines = "scale"

@@ -3,6 +3,7 @@
 # row. The tilt is the board's own, so the pick's run down the rows follows it.
 about = "a table in the Neomod manner: a putty grid on a slight tilt, a navy header row with cream writing over four rows of navy writing parted by steel rules, the pick lit turquoise on the second row"
 category = "tech"
+material = "air"
 label = "table"
 height = 240
 lines = "scale"

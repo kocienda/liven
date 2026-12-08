@@ -4,6 +4,7 @@
 # links, a picture and its text, is lit in turquoise. The page is the stand-in a scene's own pane replaces.
 about = "a browser in the Neomod manner: a putty case cut on a tilt with a steel strip of tabs, the active one joined to a toolbar of back and forward arrows and a cream address field with a lock, over a navy pane whose page is lit in turquoise"
 category = "tech"
+material = "air"
 label = "browser"
 height = 240
 lines = "scale"

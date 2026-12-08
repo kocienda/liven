@@ -3,6 +3,7 @@
 # the handle an amber lamp lit in a black bezel, its one lit part, that says it is ringing.
 about = "a telephone handset in the Neomod manner: a cream receiver laid on a slant with two flared cups, their faces plain navy, a black cord leaving the end of the handle below the mouth cup in one easy loop, and an amber lamp lit in a black bezel on its handle"
 category = "tech"
+material = "plastic"
 label = "handset"
 height = 240
 lines = "scale"

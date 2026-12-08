@@ -2,6 +2,7 @@
 # its lip, and its clapper a dark brass ball in a black ring that swings under the lip. Nothing on it is lit.
 about = "a bell in the Neomod manner: a brass bell standing true in two tones with a shine and a navy lip, hung from a black crown, its clapper a dark brass ball"
 category = "tech"
+material = "metal"
 label = "bell"
 height = 240
 lines = "scale"

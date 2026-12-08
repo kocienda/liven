@@ -15,6 +15,7 @@
 # under an even carry of 44 a hop.
 about = "a rabbit in the Neomod manner: a large side view, a crouched cream body in two tones, one long ear bent over at its tip, a half-lidded eye; it hops"
 category = "animals"
+material = "flesh"
 label = "rabbit"
 height = 240
 lines = "scale"

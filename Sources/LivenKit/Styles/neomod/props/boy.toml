@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing boy in the Neomod manner: the shared head on a small body, a red tee striped in cream, blue shorts, brass hair with a cowlick, freckles, the head cocked, arms down"
 category = "people"
+material = "flesh"
 label = "boy"
 height = 240
 lines = "scale"

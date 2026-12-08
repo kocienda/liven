@@ -2,6 +2,7 @@
 # off it, the fork, to a third node, a turquoise lamp lit in a black bezel, which is its one lit part.
 about = "a branch in the Neomod manner: a straight cream enamel trunk with a node at each end, and one band curving off it, the fork, to a turquoise lamp lit in a black bezel"
 category = "tech"
+material = "plastic"
 label = "branch"
 height = 240
 lines = "scale"

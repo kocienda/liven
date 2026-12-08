@@ -3,6 +3,7 @@
 # and the icons are the stand-in a scene's own pane replaces.
 about = "a window in the Neomod manner: a putty case cut on a tilt with three black buttons and a title in its bar, over a navy pane of a steel sidebar with a picked row and a grid of six icons lit turquoise"
 category = "tech"
+material = "air"
 label = "window"
 height = 240
 lines = "scale"

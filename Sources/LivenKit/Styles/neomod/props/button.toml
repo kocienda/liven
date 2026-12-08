@@ -2,6 +2,7 @@
 # which `press` sinks it onto; its label is the word "OK" in navy, set to the cap's tilt.
 about = "a push button in the Neomod manner: a turquoise cap cut on a tilt and lit, standing on its darker side, labeled OK in navy"
 category = "tech"
+material = "plastic"
 label = "button"
 height = 240
 lines = "scale"

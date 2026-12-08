@@ -1,4 +1,5 @@
 # The microphone stands on its `stand`; `lit` is on air, its one lamp lit.
 kind = "Sign"
+material = "metal"
 more_parts = ["stand"]
 poses = ["lit"]

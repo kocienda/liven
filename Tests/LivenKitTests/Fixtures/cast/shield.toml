@@ -1,2 +1,3 @@
 kind = "Sign"
+material = "metal"
 more_gestures = ["guard"]

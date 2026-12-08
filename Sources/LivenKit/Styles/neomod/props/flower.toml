@@ -7,6 +7,7 @@
 # neck. `bud` shows a shut bud in green sepals in place of the head; `wilt` hangs the head face down from its neck.
 about = "a flower in the Neomod manner: a daisy, a large head of eight rounded petals in two tones of its paint round an amber center with a shine, on a swooping stem with two split leaves; `paint` paints the petals; rigged to sway in the wind and grow, with a closed bud and a wilt"
 category = "plants"
+material = "leaf"
 label = "flower"
 height = 240
 lines = "scale"

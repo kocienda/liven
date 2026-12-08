@@ -327,9 +327,17 @@ private func upgraded(_ values: [String: Any], at url: URL) throws -> [String: A
 /// note (`Style.missingNote`); one the caller names is refused.
 func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?) throws -> Style {
     let look = try t.table("style")
-    return try Style.load(
-        name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:],
+    var overrides = look?.values ?? [:]
+    overrides["material"] = nil
+    var style = try Style.load(
+        name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: overrides,
         folder: styleName == nil ? url.deletingLastPathComponent() : nil, standIn: styleName == nil)
+    // A movie's own materials, `[material.<name>]` at its top or under its `[style]`, each over its style's by name
+    // and replacing it whole, read against the movie's file so a refusal names it.
+    for tables in [try look?.table("material"), try t.table("material")].compactMap({ $0 }) {
+        style.materials.merge(try Material.read(tables, source: url.path)) { _, movie in movie }
+    }
+    return style
 }
 
 /// A pose visited by a cast member drawn alone: the use goes to it from rest, holds it, and goes back, as two of a

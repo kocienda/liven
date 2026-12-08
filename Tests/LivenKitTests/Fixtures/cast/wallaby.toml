@@ -1,5 +1,6 @@
 # The wallaby stands upright on its hind legs, its tail a third leg; `hop` moves both hind legs together.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "head", "eyes", "ears", "tail", "leg-near", "shin-near", "leg-far", "shin-far"]
 more_gestures = ["hop"]
 strides = ["hop"]

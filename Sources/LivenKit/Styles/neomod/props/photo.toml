@@ -3,6 +3,7 @@
 # the navy, over a steel hill and a putty one.
 about = "a photo in the Neomod manner: a cream print standing level with its top cut on a slight tilt, its window a navy sky with a lit amber sun over a steel hill and a putty one"
 category = "things"
+material = "paper"
 label = "photo"
 height = 240
 lines = "scale"

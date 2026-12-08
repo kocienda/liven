@@ -1,4 +1,5 @@
 # The sofa seats two, front on: two back cushions between two arms over a seat on short feet, its
 # upholstery painted by `paint`, the whole of it the `mark`.
 kind = "Sign"
+material = "cloth"
 params = ["paint"]

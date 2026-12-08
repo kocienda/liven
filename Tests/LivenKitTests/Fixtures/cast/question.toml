@@ -1,3 +1,4 @@
 kind = "Sign"
+material = "air"
 parts = ["board", "mark"]
 params = ["paint"]

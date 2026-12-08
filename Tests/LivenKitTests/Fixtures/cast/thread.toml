@@ -1,5 +1,6 @@
 # The thread's second bubble is the part `reply`, which the gesture of the same name pops in.
 kind = "Sign"
+material = "air"
 parts = ["board", "reply"]
 more_gestures = ["reply"]
 own_words = ["reply"]

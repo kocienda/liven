@@ -1,6 +1,8 @@
 # The watch is face on, a round case with its `band` running up and down behind it, its stand-in a dial at 10:10;
 # `buzz` is a short quick shiver.
 kind = "Device"
+material = "plastic"
+part_materials = { band = "rubber" }
 parts = ["band", "case", "content"]
 slots = ["screen"]
 gestures = ["buzz"]

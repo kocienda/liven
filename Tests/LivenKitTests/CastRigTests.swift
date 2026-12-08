@@ -20,6 +20,9 @@ final class CastRigTests: XCTestCase {
         /// The poses a style's member adds beside the contract's, by style: Neomod's cat and dog rest standing and
         /// carry their sitting drawing as `sit`, which no scene written for the other styles names.
         var ownPoses: [String: [String]] = [:]
+        /// What the member is made of, and the materials its parts name in its place, by part.
+        var material: String? = nil
+        var partMaterials: [String: String] = [:]
     }
 
     /// A person of the five pairs, a man and a woman of each age: the boy and the girl, the dude and the gal, the gent
@@ -84,7 +87,7 @@ final class CastRigTests: XCTestCase {
     /// One member's contract as a row, or what is wrong with it.
     static func contract(_ name: String, _ values: [String: Any]) throws -> Row {
         struct Wrong: Error, CustomStringConvertible { let description: String }
-        let known = Set(["kind", "set", "clothes", "own_poses"] + lists + lists.map { "more_\($0)" })
+        let known = Set(["kind", "set", "clothes", "own_poses", "material", "part_materials"] + lists + lists.map { "more_\($0)" })
         if let stray = values.keys.sorted().first(where: { !known.contains($0) }) { throw Wrong(description: "`\(stray)` is no key of a contract") }
         guard let kind = values["kind"] as? String, kinds[kind] != nil else { throw Wrong(description: "no kind, or one that is not a kind") }
         var fills = kindFills[kind] ?? [:]
@@ -114,9 +117,19 @@ final class CastRigTests: XCTestCase {
                 ownPoses[style] = words
             }
         }
+        guard values["material"] == nil || values["material"] is String else { throw Wrong(description: "`material` is not a word") }
+        var partMaterials: [String: String] = [:]
+        if let table = values["part_materials"] {
+            guard let table = table as? [String: Any] else { throw Wrong(description: "`part_materials` is not a table") }
+            for (part, material) in table {
+                guard let material = material as? String else { throw Wrong(description: "`part_materials.\(part)` is not a word") }
+                partMaterials[part] = material
+            }
+        }
         return Row(name: name, kind: kind, parts: given["parts"]!, slots: given["slots"]!, poses: given["poses"]!,
                    gestures: given["gestures"]!, params: given["params"]!, ownWords: given["own_words"]!,
-                   strides: given["strides"]!, ownPoses: ownPoses)
+                   strides: given["strides"]!, ownPoses: ownPoses, material: values["material"] as? String,
+                   partMaterials: partMaterials)
     }
 
     /// Every contract read, by name, and what was wrong with those that could not be.
@@ -232,6 +245,28 @@ final class CastRigTests: XCTestCase {
                 XCTAssertEqual(castMember.poses.sorted(), (row.poses + row.ownPoses[style, default: []]).sorted(), here)
                 XCTAssertEqual(castMember.gestures.sorted(), row.gestures.sorted(), here)
                 XCTAssertEqual(castMember.strides.keys.sorted(), row.strides.sorted(), "\(here): the gaits that state a stride")
+                XCTAssertEqual(castMember.material, row.material, "\(here): what it is made of")
+                XCTAssertEqual(castMember.partMaterials, row.partMaterials, "\(here): what its parts are made of")
+            }
+        }
+    }
+
+    /// Every member of the cast is made of something, and each part that names a material in its place is a part of
+    /// it, made of a material the style knows: a member with no material is red.
+    func testEveryMemberNamesItsMaterial() throws {
+        for style in Self.styles {
+            let known = try Style.load(name: style, dir: nil, overrides: [:])
+            for row in Self.rows {
+                let here = "\(row.name) in \(style)"
+                XCTAssertNotNil(row.material, "\(row.name)'s contract names no material")
+                let castMember = try CastMemberFile(contentsOf: try file(row.name, in: style))
+                let material = try XCTUnwrap(castMember.material, "\(here) names no material")
+                XCTAssertNotNil(known.material(material), "\(here): `\(material)` is no material of the style")
+                for (part, made) in castMember.partMaterials {
+                    XCTAssertTrue(castMember.parts.contains(part), "\(here): `\(part)` is no part")
+                    XCTAssertNotNil(known.material(made), "\(here): `\(part)`'s `\(made)` is no material of the style")
+                    XCTAssertNotEqual(made, material, "\(here): `\(part)` names the member's own material again")
+                }
             }
         }
     }

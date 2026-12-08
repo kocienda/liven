@@ -1,5 +1,6 @@
 # The waving hand is an open palm facing us, five slim fingers spread, its `mark` jointed at the wrist and
 # tipped as a wave starts, painted in the skin the people take; `wave` swings it about the wrist and back.
 kind = "Sign"
+material = "flesh"
 more_gestures = ["wave"]
 params = ["skin"]

@@ -1,5 +1,6 @@
 # The frog crouches with its hind legs folded; `leap` pushes them out straight and lands back in the crouch.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "eyes", "leg-near", "shin-near", "leg-far", "shin-far", "leg-front-near", "leg-front-far"]
 more_gestures = ["leap"]
 strides = ["leap"]

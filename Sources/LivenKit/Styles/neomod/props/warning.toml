@@ -3,6 +3,7 @@
 # inside the band the yellow enamel face holds a black exclamation mark, its bar and its dot both black and unlit.
 about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark, with a thin red neon border lit round it on its navy rim"
 category = "signs"
+material = "metal"
 label = "warning"
 height = 240
 lines = "scale"

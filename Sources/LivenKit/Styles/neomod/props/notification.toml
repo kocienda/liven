@@ -3,6 +3,7 @@
 # it a bold navy title over a steel line, set to the banner's tilt, and a short steel stub for the time at its top right.
 about = "a notification in the Neomod manner: a putty banner cut on a tilt with an app's navy tile at its left, three solids on it with the round lit turquoise and a red badge with its count on its corner, a bold navy title over a steel line and a short stub for the time at its top right"
 category = "tech"
+material = "air"
 label = "notification"
 height = 240
 lines = "scale"

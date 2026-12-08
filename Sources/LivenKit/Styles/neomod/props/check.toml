@@ -2,6 +2,7 @@
 # console's lit legend is, the tube heavy enough to read at 64 px. `paint` paints the tube.
 about = "a check in the Neomod manner: the sign for yes, a lit green tube bent into a check on a navy board cut on a tilt; `paint` paints the tube"
 category = "signs"
+material = "air"
 label = "check"
 height = 240
 lines = "scale"

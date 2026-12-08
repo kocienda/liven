@@ -302,6 +302,8 @@ public enum Bingo {
     struct Callee {
         enum Kind {
             case reader, list, outline, ease, format, shotLength, sum, pair, vel
+            /// `material('name', 'key')` and `material('key')`: a number of a thing's material, read off the scene.
+            case material
             /// `route_at` and `route_heading`: a point and a heading of a route, read off the scene (`RouteShape.swift`).
             case route
             /// `joint`, `joint_seen`, `joint_turn` and `joint_frame`: a joint of a use in depth, read off the scene; and
@@ -323,9 +325,10 @@ public enum Bingo {
             else if name == "ease" { kind = .ease }
             else if name == "format" { kind = .format }
             else if name == "shot_length" { kind = .shotLength }
+            else if name == "material" { kind = .material }
             else if name == "sum" { kind = .sum }
             else if Bingo.pairReaders.contains(name) { kind = .pair }
-            else if name == "vel" { kind = .vel }
+            else if name == "vel" || Bingo.strikeReaders.contains(name) { kind = .vel }
             else if Bingo.routeReaders.contains(name) { kind = .route }
             else if Bingo.jointReaders.contains(name) { kind = .joint }
             else if let f = Bingo.functions[name] { kind = .builtIn(f) }
@@ -667,7 +670,7 @@ public enum Bingo {
                 guard j >= 1, let reader = tokens[j - 1].name else { continue }
                 // A reader's first value is a name; a two-name reader's every quoted value is one.
                 let first = j == k - 1
-                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.outlineReaders.contains(reader) || Bingo.jointReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
+                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.strikeReaders.contains(reader) || Bingo.outlineReaders.contains(reader) || Bingo.jointReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
                       let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true
@@ -1071,6 +1074,9 @@ public enum Bingo {
         var share: Double? = nil
         /// The point in depth a `joint_seen` reads in its part's space, `[x, y, z]`; nil for the joint itself.
         var local: [Double]? = nil
+        /// The key of the material a `material` read reads, one of `Material.keys`; its `name` is empty for the
+        /// thing the formula is on.
+        var key: String? = nil
     }
 
     /// Every call whose value may differ from one time to the next with the same `pose` and `place`: the readers of
@@ -1080,15 +1086,18 @@ public enum Bingo {
     /// The calls whose value hangs on the clock itself rather than on another thing's pose: `vel`, a difference of
     /// motion over time, the two pair readers, which read the simulation's record, and the two moments. A file's own
     /// `fn` of one of these names is counted as the call all the same, as `timed` counts it.
-    static let clocked: Set<String> = ["vel", "hit", "overlaps", "ago", "at_time"]
+    static let clocked: Set<String> = ["vel", "hit", "overlaps", "impact", "squash", "ago", "at_time"]
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
 
     /// The readers of bodies, which a file's own `let` or `fn` of the same name replaces [P10]. `hit` and
     /// `overlaps` read two things, each a quoted name with an optional copy.
-    static let bodyReaders: Set<String> = ["vel", "hit", "overlaps"]
+    static let bodyReaders: Set<String> = ["vel", "hit", "overlaps", "impact", "squash"]
     static let pairReaders: Set<String> = ["hit", "overlaps"]
+    /// The readers of how a thing was struck, read off the bake's record as `hit` is: `impact(name)`, the latest
+    /// strike's `[when, speed]`, and `squash(name)`, the share its material gives after it (`Scene.strikeValue`).
+    static let strikeReaders: Set<String> = ["impact", "squash"]
 
     /// The readers of an outline, `along('name', f)`, `heading('name', f)` and `length('name')`, each with an optional
     /// copy last. Like `vel`, a file's own `let` or `fn` of the same name replaces them, so a scene that chose the
@@ -1240,7 +1249,7 @@ public enum Bingo {
                         if case .name(let s) = copy.kind, s.text == inner.index { bare = true }
                         return Over(count: inner.count, bare: bare, indices: totals.map(\.index), slots: totals.map(\.slot))
                     }
-                    if Bingo.readers.contains(f) || (f == "vel" && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
+                    if Bingo.readers.contains(f) || ((f == "vel" || Bingo.strikeReaders.contains(f)) && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
                         out.append((f, name, copy, over(copy), e.offset, moment))
                     } else if Bingo.jointReaders.contains(f), let first = args.first, case .quoted(let name) = first.kind {
@@ -1305,6 +1314,10 @@ public enum Bingo {
         /// Whether the formula reads its thing's `place`, itself or through a `let` or `fn` it reads; a file's own
         /// `let place` is that `let`, not the thing's place.
         var readsPlace: Bool { inputs.place }
+
+        /// Whether the formula reads a thing's material, itself or through a `let` or `fn` it reads: fixed for the movie,
+        /// but its thing's own, so a still value of it is kept for that thing and shared with no other.
+        var readsMaterial: Bool { inputs.material }
 
         /// Whether the formula reads `travel`, the travel of the use on a route its thing is in, itself or through a
         /// `let` or `fn` it reads: it changes where that use stirs, a group above its thing.
@@ -1791,6 +1804,7 @@ public enum Bingo {
             case .ease: return try ease(args, at: offset)
             case .format: return try format(args, at: offset)
             case .shotLength: return try shotLength(args, at: offset)
+            case .material: return try material(args, at: offset)
             case .sum:
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
             case .pair: return try readPair(f, args, at: offset)
@@ -1984,6 +1998,30 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a curve's name in quotes and a number, not a point")
             }
             return .number(curve.value(f))
+        }
+
+        /// `material('name', 'key')`: the number `key` of the thing `name`'s material, the one the scene's readers use:
+        /// its written `bounce`, `friction` or `mass` where it writes one, else its material's, else the value a key
+        /// left out has. `material('key')` reads the thing the formula is on. Read through the frame's reader, which
+        /// knows the things; outside a frame it is refused.
+        mutating func material(_ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions["material"]!.signature
+            var quoted: [String] = []
+            for a in args {
+                guard case .quoted(let q) = a.kind else { quoted = []; break }
+                quoted.append(q)
+            }
+            guard (1...2).contains(quoted.count), quoted.count == args.count else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a thing's name and a key in quotes, as `material('ball', 'bounce')`, or a key alone for the thing it is on, as `material('give')`")
+            }
+            let key = quoted.last!
+            guard Material.keys.contains(key) else {
+                throw Failure(offset: offset, expected: "`\(signature)`: no key `\(key)` (a material's keys are \(Material.keys.joined(separator: ", ")))")
+            }
+            guard let now = scope.now else {
+                throw Failure(offset: offset, expected: "`\(signature)` reads the material of a thing in the scene, so it is read in a `frame` or `step` formula")
+            }
+            return try now.read(Read(what: "material", name: quoted.count == 2 ? quoted[0] : "", copy: nil, offset: offset, key: key))
         }
 
         /// `shot_length('name')`: the length in seconds of a movie's shot. Its value is a shot's name in quotes,
@@ -2182,7 +2220,7 @@ public enum Bingo {
             let f = callee.name
             if program.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
-            if ["vel", "count", "total", "most", "least", "ease", "shot_length"].contains(f) { return true }
+            if ["vel", "count", "total", "most", "least", "ease", "shot_length", "material", "squash"].contains(f) { return true }
             if ["join", "format", "mix", "shade", "item", "column"].contains(f) { return false }
             return functions[f] != nil
         case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)
@@ -2588,6 +2626,10 @@ public enum Bingo {
             ("shot_length", Function(signature: "shot_length('name')", gives: "the length in seconds of the movie's shot `name`; inside a shot, `cut` is its own") { _, _ in
                 throw Refusal(text: "takes a shot's name in quotes")
             }),
+            // `material` takes a thing's name and a key in quotes, read off the scene (`Context.material`).
+            ("material", Function(signature: "material('name', 'key')", gives: "the number `key` of the thing `name`'s material: bounce, friction, give, ring or weight, its own written bounce, friction or mass first; `material('key')` reads the thing it is on") { _, _ in
+                throw Refusal(text: "takes a thing's name and a key in quotes")
+            }),
             // The list functions take a list, which is not a value, so `Context.call` reads them before any value
             // is worked out (`Context.listCall`); their rows are here for the listing and the names a refusal offers.
             ("count", Function(signature: "count(list)", gives: "the number of items or rows of a list") { _, _ in throw Refusal(text: "takes a list's name") }),
@@ -2808,7 +2850,7 @@ public enum Bingo {
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
                                 "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
-                                "join", "format", "shot_length", "count", "item", "total", "most", "least", "column"]
+                                "join", "format", "shot_length", "material", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
 

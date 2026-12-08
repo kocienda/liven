@@ -1,5 +1,6 @@
 # The rabbit crouches on all four feet; `hop` pushes with the hind legs and lands on the front feet first.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "head", "eyes", "ears", "tail", "leg-near", "shin-near", "leg-far", "shin-far", "leg-front-near", "leg-front-far"]
 more_gestures = ["hop"]
 strides = ["hop"]

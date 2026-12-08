@@ -4,6 +4,7 @@
 # part, says the power is on.
 about = "a power cable in the Neomod manner: a thick black cord in one swoop from a cream wall plug lying level, its two flat steel prongs to the left and a green lamp lit on a navy round in its face, to a cream plug standing with its steel tongue straight up"
 category = "tech"
+material = "rubber"
 label = "power-cable"
 height = 240
 lines = "scale"
@@ -41,9 +42,11 @@ color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = t
 joint = [10, 8]
 
 [group.near]               # the wall plug, lying level, about its head's middle
+material = "plastic"
 joint = [-92, -34]
 
 [group.far]                # the far plug, standing, about its body's middle
+material = "plastic"
 joint = [92, -19]
 
 [gesture.seat]             # each plug pushes home and settles

@@ -3,6 +3,7 @@
 # replaces.
 about = "a code console in the Neomod manner: a putty case cut on a tilt round a navy screen, with lines of code lit in turquoise and an amber block cursor"
 category = "tech"
+material = "plastic"
 label = "code"
 height = 240
 lines = "scale"

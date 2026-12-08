@@ -1,2 +1,4 @@
 kind = "Plant"
+material = "wood"
+part_materials = { bloom = "leaf" }
 parts = ["stem", "branch-1", "branch-2", "bloom"]

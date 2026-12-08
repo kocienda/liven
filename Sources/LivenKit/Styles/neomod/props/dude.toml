@@ -17,6 +17,7 @@
 # behind the jacket. `walk` steps toward the right: a leg swings back planted and comes forward with its knee bent.
 about = "a standing person in the Neomod manner: a console operator in a maroon jacket, cream shirt and navy tie, a turquoise pocket square of neon at the lip of his breast pocket, his one light, the shared deadpan face"
 category = "people"
+material = "flesh"
 label = "dude"
 height = 240
 lines = "scale"

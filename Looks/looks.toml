@@ -450,3 +450,10 @@ at = 30
 name = "reel-grounding"
 movie = "../reels/grounding.liven"
 at = 42
+
+# The Materials reel's squash, 1.36 s into its passage: four balls scaled by one `squash` formula just after landing,
+# the metal and rubber ones gone back up round, the clay one flat on the floor and the jelly one stretched tall.
+[[look]]
+name = "reel-materials"
+movie = "../reels/materials.liven"
+at = 23.36

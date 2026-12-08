@@ -3,6 +3,7 @@
 # the stand-in a scene's own screen replaces.
 about = "a tablet in the Neomod manner: lying wide, a putty case cut on a tilt round a navy glass with a home screen of small app tiles, three of them lit in turquoise, and a black dot for its camera"
 category = "tech"
+material = "plastic"
 label = "tablet"
 height = 240
 lines = "scale"

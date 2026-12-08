@@ -2,6 +2,8 @@
 # the elbow so the forearms come in to the keys behind the lid, which `type` strikes; its `head` nods and its
 # `eyes` blink, as the adult's do.
 kind = "Person"
+material = "flesh"
+part_materials = { lid = "plastic" }
 parts = ["head", "eyes", "arm-left", "forearm-left", "hand-left", "arm-right", "forearm-right", "hand-right", "lid"]
 more_gestures = ["type"]
 params = ["pullover", "skin"]

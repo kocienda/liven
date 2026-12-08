@@ -2,6 +2,7 @@
 # set on a slant, with a black boss in the bow and a turquoise lamp lit in it, its one lit part.
 about = "a key in the Neomod manner: a brass enamel key, a round bow with a black boss and a turquoise lamp lit in it, a long thin shaft and its teeth on one side, set on a slant"
 category = "tech"
+material = "metal"
 label = "key"
 height = 240
 lines = "scale"

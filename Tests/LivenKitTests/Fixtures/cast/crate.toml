@@ -1,6 +1,7 @@
 # The crate is seen from an angle and rigged as the archive is: its box of two slatted faces and corner
 # boards the `back`, its lid the `flap`, lifted at `open` to show the `inside`.
 kind = "Container"
+material = "wood"
 parts = ["back", "flap"]
 slots = ["inside"]
 poses = ["open"]

@@ -4,6 +4,7 @@
 # its number.
 about = "a desk calendar in the Neomod manner: a cream page cut on a tilt with the day's number in black, under a red band bound by two steel rings, an amber lamp lit on a navy plate in the band"
 category = "things"
+material = "paper"
 label = "calendar"
 height = 240
 lines = "scale"

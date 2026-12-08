@@ -4,6 +4,7 @@
 # its one way; the label's lamp did not read at 64 px and is gone, as the user asked on the sheet.
 about = "an archive box seen from an angle in the Neomod manner: a wide low putty box whose two faces run back from its near corner, a black hand hole and a navy label with an engraved line on its wide face, under a deep bakelite lid"
 category = "things"
+material = "paper"
 label = "archive"
 height = 240
 lines = "scale"

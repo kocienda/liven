@@ -2,6 +2,7 @@
 # enamel sparks off the tip, each throwing the hard shadow. The lit tip is its one lit part.
 about = "a wand in the Neomod manner: a thin bakelite stick on a slant with its tip lit amber over its halo, and three little cream enamel sparks off the tip"
 category = "tech"
+material = "wood"
 label = "wand"
 height = 240
 lines = "scale"
@@ -30,6 +31,7 @@ color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = 
 joint = [-84, 84]
 
 [group.sparks]             # the three sparks, at the tip
+material = "air"
 in = "mark"
 joint = [36, -36]
 

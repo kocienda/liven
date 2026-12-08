@@ -2,6 +2,7 @@
 # down to the right, standing on its one hard shadow, with a turquoise lamp lit in its head by the point that clicks.
 about = "a pointer in the Neomod manner: the arrow cursor in cream enamel on its hard shadow, its tip up at the left and its tail down to the right, a turquoise lamp lit in its head"
 category = "tech"
+material = "air"
 label = "cursor"
 height = 240
 lines = "scale"

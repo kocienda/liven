@@ -43,6 +43,10 @@ public struct CastMemberFile {
     /// The face set its `[face]` names; empty for a `[face]` that names none, which wears its style's; nil for a member
     /// with no `[face]`.
     public let face: String?
+    /// What the member is made of: its top-level `material`; nil for a member that names none.
+    public let material: String?
+    /// The materials its parts name in the place of the member's, by part.
+    public let partMaterials: [String: String]
     /// One of a cast member's slots: its name and the box, `[w, h]`, a scene's content is drawn for.
     public struct Slot: Equatable {
         public let name: String
@@ -73,7 +77,7 @@ public struct CastMemberFile {
     }
 
     /// The keys a cast member file holds at its top level.
-    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "light", "lines", "look", "mark", "params", "pose", "reach", "shape", "slot", "template", "view"]
+    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "light", "lines", "look", "mark", "material", "params", "pose", "reach", "shape", "slot", "template", "view"]
 
     /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no cast member.
@@ -154,6 +158,10 @@ public struct CastMemberFile {
             if let stride = Table.double((g.value as? [String: Any])?["stride"]) { out[g.key] = stride }
         }
         self.face = (values["face"] as? [String: Any]).map { $0["set"] as? String ?? "" }
+        self.material = values["material"] as? String
+        self.partMaterials = ((values["group"] as? [String: Any]) ?? [:]).reduce(into: [:]) { out, g in
+            if let m = (g.value as? [String: Any])?["material"] as? String { out[g.key] = m }
+        }
         self.slots = names("slot").map { name in
             let size = ((values["slot"] as? [String: Any])?[name] as? [String: Any])?["size"] as? [Any] ?? []
             return Slot(name: name, size: size.compactMap { Table.double($0) })
@@ -179,6 +187,16 @@ public struct CastMemberFile {
         if skeletonJoints > 0 { kinds.append("skeleton: \(skeletonJoints) joints") }
         if let face { kinds.append(face.isEmpty ? "face" : "face \(face)") }
         return kinds.isEmpty ? nil : "rig: " + kinds.joined(separator: "; ")
+    }
+
+    /// The line `liven check` prints of what a cast member is made of, after its rig: its own material and each part's
+    /// that names another, `material: wood; parts crown leaf`, or `material: none` for a member that names none.
+    public var materialLine: String {
+        var line = "material: " + (material ?? "none")
+        if !partMaterials.isEmpty {
+            line += "; parts " + partMaterials.keys.sorted().map { "\($0) \(partMaterials[$0]!)" }.joined(separator: ", ")
+        }
+        return line
     }
 
     /// Refuses a cast member file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
@@ -938,6 +956,9 @@ enum CastMembers {
             let form = try drawnHeight.flatMap { h in try CastMemberFile.forms(files[name]!, name: name).filter { $0.under > h }.min { $0.under < $1.under } }
             let designHeight = form?.height ?? castMemberHeight
             var groupValues = use.values.filter { Scene.groupKeys.contains($0.key) }
+            // What the member is made of, its top-level `material`, unless the use names its own in its place; a
+            // part that names its own keeps it either way.
+            if groupValues["material"] == nil, let made = files[name]!["material"] { groupValues["material"] = made }
             // The scale the use is drawn at, from the height it asks for over the height its form is designed at.
             if let size, let designHeight {
                 groupValues["scale"] = size / designHeight

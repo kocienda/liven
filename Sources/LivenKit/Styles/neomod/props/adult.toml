@@ -10,6 +10,7 @@
 # `with`, never a flesh color.
 about = "a standing person in the Neomod manner: a blue crew-neck pullover, cream trousers, brown hair cut to the jaw, the head cocked, arms down"
 category = "people"
+material = "flesh"
 label = "adult"
 height = 240
 lines = "scale"

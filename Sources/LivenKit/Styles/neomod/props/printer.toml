@@ -4,6 +4,7 @@
 # is its one way; the round's green lamp did not read at 64 px and is gone, and the round stays as a button.
 about = "a printer in the Neomod manner: a wide putty body whose top is cut on a bold tilt over a level foot, a black slot along the foot and a navy round, a cream sheet in its navy tray behind, and a cream sheet half out of the slot with its lines"
 category = "tech"
+material = "plastic"
 label = "printer"
 height = 240
 lines = "scale"
@@ -38,6 +39,7 @@ shadow = false
 joint = [0, 0]
 
 [group.paper]              # the sheet coming out, at the slot it leaves
+material = "paper"
 joint = [0, 40]
 
 [gesture.print]            # the sheet feeds out a little farther and goes back

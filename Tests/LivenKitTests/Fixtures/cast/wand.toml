@@ -1,6 +1,8 @@
 # The wand is a thin stick on a slant with a light tip, the `mark`, and its `sparks` at the tip; `flick` tips
 # it about its lower end and back while the sparks burst and settle.
 kind = "Sign"
+material = "wood"
+part_materials = { sparks = "air" }
 more_parts = ["sparks"]
 more_gestures = ["flick"]
 own_words = ["sparks"]

@@ -4,6 +4,7 @@
 # a lamp is, its one lit part, on the red that is darker than it.
 about = "a flame in the Neomod manner: a red enamel teardrop with its tip curled to one side, shaded on its lower right with a shine up its left flank, and a smaller flame inside it rising from the same foot, lit amber"
 category = "signs"
+material = "air"
 label = "flame"
 height = 240
 lines = "scale"

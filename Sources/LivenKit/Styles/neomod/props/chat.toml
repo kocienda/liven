@@ -2,6 +2,7 @@
 # black bezel as a panel's lamps are.
 about = "a chat bubble in the Neomod manner: a maroon bubble cut as a sign's board, with three amber bulbs lit in black bezels"
 category = "tech"
+material = "air"
 label = "chat"
 height = 240
 lines = "scale"

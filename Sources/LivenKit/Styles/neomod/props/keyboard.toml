@@ -3,6 +3,7 @@
 # one lit part, that says it is on.
 about = "a keyboard in the Neomod manner: a putty base cut on a tilt, set with rows of black keys and a space bar, and a green lamp lit in a black bezel at its corner"
 category = "tech"
+material = "plastic"
 label = "keyboard"
 height = 240
 lines = "scale"

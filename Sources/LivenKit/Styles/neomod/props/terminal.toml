@@ -4,6 +4,7 @@
 # own pane replaces.
 about = "a terminal in the Neomod manner: dark all through, a black case cut on a tilt with steel buttons in its bar over a navy pane, a turquoise $ prompt and command, steel output and an amber block cursor"
 category = "tech"
+material = "plastic"
 label = "terminal"
 height = 240
 lines = "scale"

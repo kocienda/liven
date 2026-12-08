@@ -133,3 +133,99 @@ caution = "amber"
 outside = "navy"           # the second dark navy: what lies outside is a board apart (`panel` is never painted with)
 accent = "orange"          # a cap's color, the one part that stands out (rule 4)
 series = ["orange", "turquoise", "gold", "rose", "green", "blue", "red", "brass"]
+
+# What a thing is made of, a material a thing names by `material = "<name>"` (`docs/liven.md`, "Materials"): how it
+# bounces and grips as one side of a contact, how far it gives as a share of its size, how a deformation ends (0
+# eases back once, 1 wobbles), and how heavy it is beside things of its size. A key left out is neutral: bounce 0.5,
+# friction 0.2, give 0, ring 0, weight 1. Every style is lent these where it writes none of its own name.
+
+[material.metal]           # a bell, a coin, a key, a lock, a cart, a rocket
+bounce = 0.9
+friction = 0.3
+give = 0
+ring = 0
+weight = 4
+
+[material.glass]           # a screen, a lens, a bulb, an hourglass
+bounce = 0.9
+friction = 0.15
+give = 0
+ring = 0
+weight = 2
+
+[material.stone]           # a building, a hearth, a pot, a cup
+bounce = 0.6
+friction = 0.6
+give = 0
+ring = 0
+weight = 3
+
+[material.plastic]         # a phone, a keyboard, a controller, a case
+bounce = 0.7
+friction = 0.3
+give = 0.01
+ring = 0.2
+weight = 1
+
+[material.wood]            # a table, a board, a trunk, a handle
+bounce = 0.6
+friction = 0.5
+give = 0
+ring = 0
+weight = 1.5
+
+[material.paper]           # a document, a card, an envelope, a book
+bounce = 0.1
+friction = 0.5
+give = 0.03
+ring = 0
+weight = 0.3
+
+[material.cloth]           # a sofa, a bed, a flag, a rug
+bounce = 0.15
+friction = 0.8
+give = 0.12
+ring = 0.1
+weight = 0.5
+
+[material.rubber]          # a tire, a ball, a cable
+bounce = 0.85
+friction = 0.9
+give = 0.06
+ring = 0.4
+weight = 1
+
+[material.flesh]           # a person, an animal, a hand
+bounce = 0.3
+friction = 0.7
+give = 0.08
+ring = 0.5
+weight = 1
+
+[material.leaf]            # a leaf, a petal, a blade of grass, a feather
+bounce = 0.1
+friction = 0.4
+give = 0.1
+ring = 0.7
+weight = 0.2
+
+[material.clay]            # the dead soft pole: what stays where it is put
+bounce = 0
+friction = 0.9
+give = 0.2
+ring = 0
+weight = 2
+
+[material.jelly]           # the ringing soft pole: what quivers
+bounce = 0.4
+friction = 0.5
+give = 0.25
+ring = 1
+weight = 1
+
+[material.air]             # a cloud, a flame, a sparkle, a thought
+bounce = 0
+friction = 0
+give = 0
+ring = 0
+weight = 0.05

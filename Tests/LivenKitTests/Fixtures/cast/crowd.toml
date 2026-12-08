@@ -1,6 +1,7 @@
 # The crowd is three people from the shoulders up: the adult in front, whose `head` nods and `eyes` blink, and
 # the neighbor and the relative behind it, each a part of its own, `back-left` and `back-right`, which `bob`.
 kind = "Person"
+material = "flesh"
 parts = ["head", "eyes", "back-left", "back-right"]
 more_gestures = ["bob"]
 params = ["skin"]

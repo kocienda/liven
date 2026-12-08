@@ -1,0 +1,578 @@
+# THE MATERIALS REEL. What a thing is made of, as five passages: the thirteen of Neomod's palette dropped at once, what
+# two materials make of a contact, how a mesh rests by its give, how `squash` deforms a thing after it is struck, and a
+# written number winning over its material. Every passage is one shot of its own, with its Before beside its After where
+# it has one, since each passage's materials stand side by side in one picture.
+#
+#     Scripts/make-reel.sh materials        (or `just reel materials`)
+#
+# renders this movie to `reels/out/materials.mp4` and writes the middle frame of each shot as `reels/out/materials.png`.
+#
+# THE CAST. `props/` beside this file: `wheel.toml`, the car's tire alone and twice its size, which names no material of
+# its own so a use gives it one; `car.toml`, the Shape reel's car, its wheels `rubber`, whose `soft` param leaves the
+# tires' `press` unwritten; and `room-lit.toml`, the Grounding reel's room with its own light. The `bell`, `dog` and
+# `sofa` are the built-in cast's, each naming its material as the cast does.
+#
+# THE BODIES. Every simulated thing hands itself back with an `until` just before its shot cuts, so no body of one
+# passage is still there to be struck by the next one's. The floors are the frame's bottom edge, which a body meets by
+# its own numbers alone, or a bar written `pushed = false` with a material of its own, which a body meets by the pair's
+# rule: bounce the product of the two, friction the square root of it. A bar is there only in its own shot, so it
+# `appear`s as its shot starts and is `gone` before it cuts: a pusher stands wherever its pose does, and one with no
+# arrival stands there for the whole movie.
+
+size = [1280, 720]
+fps = 30
+
+[style]
+name = "neomod"
+
+[physics]
+gravity = [0, 2000]
+walls = ["bottom"]
+
+[shots]
+about = "The Materials reel: the palette, what meets what, give at rest, squash, and a written number winning."
+
+# The thirteen, in the order the palette writes them, each in a color of its own.
+[[data.thirteen]]
+name = "metal"
+color = "steel"
+
+[[data.thirteen]]
+name = "glass"
+color = "turquoise"
+
+[[data.thirteen]]
+name = "stone"
+color = "gray"
+
+[[data.thirteen]]
+name = "plastic"
+color = "blue"
+
+[[data.thirteen]]
+name = "wood"
+color = "brass"
+
+[[data.thirteen]]
+name = "paper"
+color = "white"
+
+[[data.thirteen]]
+name = "cloth"
+color = "maroon"
+
+[[data.thirteen]]
+name = "rubber"
+color = "black"
+
+[[data.thirteen]]
+name = "flesh"
+color = "skin"
+
+[[data.thirteen]]
+name = "leaf"
+color = "green"
+
+[[data.thirteen]]
+name = "clay"
+color = "orange"
+
+[[data.thirteen]]
+name = "jelly"
+color = "rose"
+
+[[data.thirteen]]
+name = "air"
+color = "cream"
+
+# Three balls over each of two bars: the bar each lands on, and the bounce the pair gives back.
+[[data.pairs]]
+name = "rubber"
+color = "black"
+x = 190
+note = "0.77"
+
+[[data.pairs]]
+name = "metal"
+color = "steel"
+x = 320
+note = "0.81"
+
+[[data.pairs]]
+name = "clay"
+color = "orange"
+x = 450
+note = "0"
+
+[[data.pairs]]
+name = "rubber"
+color = "black"
+x = 830
+note = "0.13"
+
+[[data.pairs]]
+name = "metal"
+color = "steel"
+x = 960
+note = "0.14"
+
+[[data.pairs]]
+name = "clay"
+color = "orange"
+x = 1090
+note = "0"
+
+# Four flat balls that deform by `squash`.
+[[data.squashers]]
+name = "metal"
+color = "steel"
+
+[[data.squashers]]
+name = "rubber"
+color = "black"
+
+[[data.squashers]]
+name = "clay"
+color = "orange"
+
+[[data.squashers]]
+name = "jelly"
+color = "rose"
+
+# Four wheels that rest by their give.
+[[data.wheels]]
+name = "metal"
+x = 280
+
+[[data.wheels]]
+name = "plastic"
+x = 520
+
+[[data.wheels]]
+name = "rubber"
+x = 760
+
+[[data.wheels]]
+name = "jelly"
+x = 1000
+
+# ---- 1. THE PALETTE: thirteen discs dropped at once on the frame's bottom, each bouncing to its own height by its
+# material alone: a body meets the frame's edge by its own `bounce`.
+[shot.palette]
+kind = "graphic"
+note = "The thirteen dropped at once, each bouncing to its own height by its material alone"
+length = 6
+
+  [[shot.palette.shape]]
+  kind = "disc"
+  id = "disc"
+  each = "thirteen"
+  material = "$name"
+  color = "$color"
+  at = "= [100 + i * 90, 190]"
+  size = 56
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.palette.shape]]
+  kind = "text"
+  id = "label"
+  each = "thirteen"
+  text = "$name"
+  at = "= [100 + i * 90, 120]"
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.palette.shape]]
+  kind = "text"
+  id = "title"
+  text = "The palette: thirteen materials dropped at once, each by its own bounce"
+  at = [640, 50]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- 2. WHAT MEETS WHAT: a rubber, a metal and a clay ball, each dropped on a metal bar and on a cloth one. The pair's
+# bounce is the product of its two: the deader side rules, so on cloth all three die and on metal only clay does.
+[shot.meets]
+kind = "graphic"
+note = "Rubber, metal and clay on a metal bar and on a cloth one: the deader side of a contact rules"
+length = 6
+
+  [[shot.meets.shape]]
+  kind = "rect"
+  id = "metal-bar"
+  material = "metal"
+  color = "steel"
+  at = [320, 600]
+  size = [440, 36]
+  radius = 6
+  appear = { at = 0, dur = 0.05 }
+  move = { at = 5.9, dur = 0.05, to = [0, 0], gone = true }
+  physics = { pushed = false, collide = true }
+
+  [[shot.meets.shape]]
+  kind = "rect"
+  id = "cloth-bar"
+  material = "cloth"
+  color = "maroon"
+  at = [960, 600]
+  size = [440, 36]
+  radius = 6
+  appear = { at = 0, dur = 0.05 }
+  move = { at = 5.9, dur = 0.05, to = [0, 0], gone = true }
+  physics = { pushed = false, collide = true }
+
+  [[shot.meets.shape]]
+  kind = "disc"
+  id = "ball"
+  each = "pairs"
+  material = "$name"
+  color = "$color"
+  at = "= [$x, 200]"
+  size = 56
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.meets.shape]]
+  kind = "text"
+  id = "ball-label"
+  each = "pairs"
+  text = "$name"
+  at = "= [$x, 140]"
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.meets.shape]]
+  kind = "text"
+  id = "bounce-label"
+  each = "pairs"
+  text = "$note"
+  at = "= [$x, 650]"
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.meets.shape]]
+  kind = "text"
+  id = "metal-label"
+  text = "on a metal bar"
+  at = [320, 690]
+  size = 26
+  color = "letter"
+  shadow = false
+
+  [[shot.meets.shape]]
+  kind = "text"
+  id = "cloth-label"
+  text = "on a cloth bar"
+  at = [960, 690]
+  size = 26
+  color = "letter"
+  shadow = false
+
+  [[shot.meets.shape]]
+  kind = "text"
+  id = "title"
+  text = "What meets what: a contact gives back the product of its two bounces"
+  at = [640, 50]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- 3. GIVE AT REST: one wheel in four materials on the room's floor, each writing no `press`, so each rests by its
+# material's give times its widest ring; and then Grounding's car, its tires writing `press = 3`, beside the same car
+# with its tires `rubber` and no press written.
+[shot.give-wheels]
+kind = "graphic"
+note = "One wheel in metal, plastic, rubber and jelly, each resting by its give"
+length = 5
+
+  [shot.give-wheels.light]
+  sky = "#b9dfea"
+  from = [-0.3, 0.9, -0.2]
+
+  [shot.give-wheels.camera]
+  at = [640, 260, 900]
+  look = [640, 90, -500]
+
+  [[shot.give-wheels.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.give-wheels.shape]]
+  cast-member = "wheel"
+  id = "wheel"
+  each = "wheels"
+  material = "$name"
+  at = "= [$x, 620]"
+  depth = 500
+  size = 200
+  turn = [0, -20, 0]
+  floor = "room/floor"
+
+  [[shot.give-wheels.shape]]
+  kind = "text"
+  id = "label"
+  each = "wheels"
+  text = "$name"
+  at = "= [$x, 490]"
+  depth = 500
+  size = 26
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+  [[shot.give-wheels.shape]]
+  kind = "text"
+  id = "title"
+  text = "Give at rest: a mesh with no press written gives by its material"
+  at = [640, 380]
+  depth = 600
+  size = 30
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.give-cars]
+kind = "graphic"
+note = "Grounding's car at press = 3 beside the car with rubber tires and no press written"
+length = 5
+
+  [shot.give-cars.light]
+  sky = "#b9dfea"
+  from = [-0.3, 0.9, -0.2]
+
+  [shot.give-cars.camera]
+  at = [640, 120, 600]
+  look = [640, 60, -500]
+
+  [[shot.give-cars.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  # Each car stands still on a road of its own, halfway along it, side on to the camera.
+  [[shot.give-cars.shape]]
+  kind = "route"
+  id = "written-road"
+  through = [[270, 0, -500], [670, 0, -500]]
+
+  [[shot.give-cars.shape]]
+  kind = "route"
+  id = "rubber-road"
+  through = [[610, 0, -500], [1010, 0, -500]]
+
+  [[shot.give-cars.shape]]
+  cast-member = "car"
+  id = "written"
+  with = { press = 3 }
+  route = "written-road"
+  travel = 200
+  size = 120
+  floor = "room/floor"
+
+  [[shot.give-cars.shape]]
+  cast-member = "car"
+  id = "rubber"
+  with = { soft = 1 }
+  route = "rubber-road"
+  travel = 200
+  size = 120
+  floor = "room/floor"
+
+  [[shot.give-cars.shape]]
+  kind = "text"
+  id = "written-label"
+  text = "press = 3"
+  at = [470, 712]
+  depth = 340
+  size = 24
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+  [[shot.give-cars.shape]]
+  kind = "text"
+  id = "rubber-label"
+  text = "rubber, no press"
+  at = [810, 712]
+  depth = 340
+  size = 24
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+  [[shot.give-cars.shape]]
+  kind = "text"
+  id = "title"
+  text = "Rubber's give rests a tire with no press as press = 3 did"
+  at = [640, 560]
+  depth = 600
+  size = 30
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 4. SQUASH: four flat balls dropped together on a metal floor, each drawn scaled by `squash` in one formula all
+# four share. The bodies are the hidden discs; each drawn ball follows its body, flattened by its squash and set down by
+# as much as it flattened, so it stays on the floor: metal rigid, rubber flattening and coming back, clay flattening
+# and staying down, jelly quivering.
+[shot.squash]
+kind = "graphic"
+note = "Metal, rubber, clay and jelly balls, each drawn by squash: rigid, recovering, staying down, quivering"
+length = 5
+
+  [[shot.squash.shape]]
+  kind = "rect"
+  id = "floor"
+  material = "metal"
+  color = "steel"
+  at = [640, 640]
+  size = [1000, 36]
+  radius = 6
+  appear = { at = 0, dur = 0.05 }
+  move = { at = 4.9, dur = 0.05, to = [0, 0], gone = true }
+  physics = { pushed = false, collide = true }
+
+  [[shot.squash.shape]]
+  kind = "disc"
+  id = "body"
+  each = "squashers"
+  material = "$name"
+  color = "$color"
+  opacity = 0
+  shadow = false
+  at = "= [340 + i * 200, 160]"
+  size = 100
+  physics = { from = 0.5, until = 4.9, collide = true }
+
+  [[shot.squash.shape]]
+  kind = "disc"
+  id = "ball"
+  each = "squashers"
+  color = "$color"
+  at = "= [340 + i * 200, 160]"
+  size = 100
+  frame.at = "= at('body', i) + [0, 50 * squash('body', i)]"
+  frame.scale = "= [1 + squash('body', i), 1 - squash('body', i)]"
+
+  [[shot.squash.shape]]
+  kind = "text"
+  id = "label"
+  each = "squashers"
+  text = "$name"
+  at = "= [340 + i * 200, 695]"
+  size = 26
+  color = "letter"
+  shadow = false
+
+  [[shot.squash.shape]]
+  kind = "text"
+  id = "title"
+  text = "Squash: one formula, four materials, scale = [1 + squash, 1 - squash]"
+  at = [640, 50]
+  size = 32
+  color = "letter"
+  shadow = false
+
+# ---- 5. A WRITTEN NUMBER WINS: a rubber ball beside one that writes `bounce = 0.1`, and the cast's bell, dog and sofa
+# dropped as they are, each landing as its material: metal, flesh and cloth.
+[shot.written]
+kind = "graphic"
+note = "A rubber ball beside one with bounce = 0.1 written, and the bell, the dog and the sofa landing as metal, flesh and cloth"
+length = 6
+
+  [[shot.written.shape]]
+  kind = "disc"
+  id = "rubber"
+  material = "rubber"
+  color = "black"
+  at = [160, 200]
+  size = 64
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.written.shape]]
+  kind = "disc"
+  id = "deadened"
+  material = "rubber"
+  color = "black"
+  at = [320, 200]
+  size = 64
+  physics = { from = 0.5, until = 5.9, collide = { bounce = 0.1 } }
+
+  [[shot.written.shape]]
+  cast-member = "bell"
+  id = "bell"
+  at = [560, 200]
+  size = 140
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.written.shape]]
+  cast-member = "dog"
+  id = "dog"
+  at = [810, 200]
+  size = 140
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.written.shape]]
+  cast-member = "sofa"
+  id = "sofa"
+  at = [1080, 200]
+  size = 140
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.written.shape]]
+  kind = "text"
+  id = "rubber-label"
+  text = "rubber"
+  at = [160, 110]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.written.shape]]
+  kind = "text"
+  id = "deadened-label"
+  text = "rubber, bounce = 0.1"
+  at = [320, 110]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.written.shape]]
+  kind = "text"
+  id = "bell-label"
+  text = "bell: metal"
+  at = [560, 110]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.written.shape]]
+  kind = "text"
+  id = "dog-label"
+  text = "dog: flesh"
+  at = [810, 110]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.written.shape]]
+  kind = "text"
+  id = "sofa-label"
+  text = "sofa: cloth"
+  at = [1080, 110]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.written.shape]]
+  kind = "text"
+  id = "title"
+  text = "A written number wins, and the cast lands as it is made"
+  at = [640, 50]
+  size = 32
+  color = "letter"
+  shadow = false

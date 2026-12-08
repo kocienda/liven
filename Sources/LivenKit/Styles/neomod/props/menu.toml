@@ -4,6 +4,7 @@
 # second. The whole panel's tilt is carried by every row and by the pick's step down.
 about = "a menu in the Neomod manner: a navy title tab in a steel menu bar, and dropped from it a putty panel on a slight tilt of navy rows with shortcuts at the right, a check, a separator and a submenu chevron, the pick lit turquoise on the second row"
 category = "tech"
+material = "air"
 label = "menu"
 height = 240
 lines = "scale"

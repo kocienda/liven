@@ -3,6 +3,7 @@
 # right; the lamps are its one lit part.
 about = "a router in the Neomod manner: a low wide putty box on black feet with two black antennas up from its back, three green lamps lit along its front and a navy strip of ports"
 category = "tech"
+material = "plastic"
 label = "router"
 height = 240
 lines = "scale"

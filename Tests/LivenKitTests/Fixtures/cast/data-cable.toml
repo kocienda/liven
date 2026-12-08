@@ -1,6 +1,8 @@
 # The data cable: its `cord` in one swoop between two plugs, `near` lying level with its tongue to the left and
 # `far` standing with its tongue straight up; `seat` pushes each plug home along its tongue.
 kind = "Device"
+material = "rubber"
+part_materials = { near = "plastic", far = "plastic" }
 parts = ["cord", "near", "far"]
 gestures = ["seat"]
 own_words = ["cord", "near", "far"]

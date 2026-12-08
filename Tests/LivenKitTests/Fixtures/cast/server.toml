@@ -1,5 +1,6 @@
 # The server, a rack unit of three bays in its `case`, a lamp on each; `blink` dims and lights them in turn.
 kind = "Device"
+material = "plastic"
 parts = ["case", "lamp-1", "lamp-2", "lamp-3"]
 gestures = ["blink"]
 own_words = ["lamp-1", "lamp-2", "lamp-3"]

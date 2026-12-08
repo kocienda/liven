@@ -1,6 +1,7 @@
 # The file stack is three sheets fanned, the front one the `mark` with its folded corner and `sheet-2` and
 # `sheet-3` behind it, which `fan` spreads a little farther and lets back.
 kind = "Sign"
+material = "paper"
 more_parts = ["sheet-2", "sheet-3"]
 more_gestures = ["fan"]
 own_words = ["sheet-2", "sheet-3"]

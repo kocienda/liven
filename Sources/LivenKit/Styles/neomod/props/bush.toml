@@ -5,6 +5,7 @@
 # The rig: the `crown` is the mound and the whole bush, at its base on the ground; the `fruit` is the berries.
 about = "a bush in the Neomod manner: a low mound of lobes in two greens, lit and shaded, with six red berries each with a shine, standing true; rigged to sway in the wind and grow"
 category = "plants"
+material = "leaf"
 label = "bush"
 height = 240
 lines = "scale"

@@ -1,5 +1,6 @@
 # The bust is the adult's head and shoulders in its pullover, cut flat at the chest: its `head` nods on the
 # neck and its `eyes` blink, as the adult's do.
 kind = "Person"
+material = "flesh"
 parts = ["head", "eyes"]
 params = ["pullover", "skin"]

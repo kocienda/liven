@@ -3,6 +3,7 @@
 # amber enamel sun, standing true over a navy side that shows its thickness.
 about = "a puzzle piece in the Neomod manner: one blue enamel piece with a knob out of two sides and a socket into the other two, a scrap of its picture on it, a green hill under an amber sun, standing true over its navy side"
 category = "tech"
+material = "plastic"
 label = "puzzle"
 height = 240
 lines = "scale"

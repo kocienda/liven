@@ -2,6 +2,7 @@
 # swept fins, its porthole a lit lamp and its flame a tube.
 about = "a rocket in the Neomod manner: flying up and to the right, a cream hull with an orange nose and a sign's swept fins, its porthole a lit lamp and its flame a tube"
 category = "things"
+material = "metal"
 label = "rocket"
 height = 240
 lines = "scale"
@@ -55,6 +56,7 @@ joint = [0, 0]
 tilt = 45
 
 [group.flame]              # the flame, its light and its two tubes
+material = "air"
 joint = [0, 37]
 in = "mark"
 

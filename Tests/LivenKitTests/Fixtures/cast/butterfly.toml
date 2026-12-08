@@ -1,6 +1,7 @@
 # The butterfly is not a bird: it beats its wings in `fly` and folds them over its back in `closed`, and it
 # has no `take-off` and no `land`.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "head", "eyes", "wing", "wing-far"]
 poses = ["closed"]
 more_gestures = ["fly"]

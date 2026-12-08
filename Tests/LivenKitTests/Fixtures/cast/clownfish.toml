@@ -1,5 +1,6 @@
 # The clownfish rests afloat with no ground; `fin` is its pectoral fin, which rows as it swims.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "eyes", "tail", "fin"]
 more_gestures = ["swim"]
 strides = ["swim"]

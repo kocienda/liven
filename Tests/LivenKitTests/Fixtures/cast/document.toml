@@ -1,4 +1,5 @@
 kind = "Sign"
+material = "paper"
 more_parts = ["content"]
 slots = ["face"]
 params = ["stand_in"]

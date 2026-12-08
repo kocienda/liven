@@ -1,6 +1,7 @@
 # The router, a low wide box with two antennas up from its back, the `case`, and its three lamps along its
 # front numbered from the left, which `blink` dims and lights in turn as the server's do.
 kind = "Device"
+material = "plastic"
 parts = ["case", "lamp-1", "lamp-2", "lamp-3"]
 gestures = ["blink"]
 own_words = ["lamp-1", "lamp-2", "lamp-3"]

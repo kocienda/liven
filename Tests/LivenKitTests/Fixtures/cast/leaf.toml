@@ -1,3 +1,4 @@
 kind = "Plant"
+material = "leaf"
 parts = ["stem", "leaf"]
 poses = ["autumn"]

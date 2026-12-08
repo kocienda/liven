@@ -3,6 +3,7 @@
 # caret lit in turquoise after it.
 about = "a focused text field in the Neomod manner: a putty plate cut on a tilt round a navy well, ringed by a lit turquoise tube, with \"Hello\" typed in cream and a turquoise caret lit after it"
 category = "tech"
+material = "air"
 label = "text-field"
 height = 240
 lines = "scale"

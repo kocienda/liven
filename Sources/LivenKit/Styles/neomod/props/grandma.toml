@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing older woman in the Neomod manner: a green buttoned cardigan over a cream blouse, a long brown skirt, cream hair in a bun, spectacles, a red handbag with a clasp of pink neon"
 category = "people"
+material = "flesh"
 label = "grandma"
 height = 240
 lines = "scale"

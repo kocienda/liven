@@ -2,7 +2,7 @@
 
 Neomod is a riff on the hardware of the 1950s and 1960s: the control panel of a console, enameled and screwed down, in the shapes of a roadside sign, each thing standing true, built of a few large blocks in two tones, and set off by one jaunty move done well. It is optimistic, solid and a little showy. Beside Tooled it is plainly another manner: Tooled is a line on the ground, and Neomod is solid parts with weight and a jaunt. It is a mood, never a copy: it takes the period's register and no sign's lettering, no designer's or studio's drawings, characters or marks, and nothing that reads as a film's or a studio's own.
 
-Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Cast Member… writes in a movie in it, and in its `props/` a cast of its own, each member with its full, small and mark forms: every name of the built-in cast and none besides, rigged as the built-in cast is (`docs/liven.md`, "The built-in cast's rigs"). Neomod is the fallback: its folder heads the fallback chain, ahead of Tooled's, so a movie in a style with no cast of its own draws these members too, a movie whose style is missing is drawn in `neomod`, File ▸ New writes `neomod`, and a style with no manner of its own is told this one; a new member is drawn in this manner from the rules here, and the assistant is sent this text for a movie in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their cast members; the first nine rules of drawing were settled on a later spike, `spikes/drawing-manner/neomod/language/`, and the shine of rule 5 and rules 10 to 12, on materials, bearing and marks, on `spikes/drawing-manner/neomod/finish/` (see "Drawing a thing"); and the light, which side of a body is in shade, what a scene does to a shadow and the one shade a face takes, on `spikes/lighting/` (see "Light"). Nothing in Liven reads from any of these spikes; the rules are all here.
+Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Cast Member… writes in a movie in it, and in its `props/` a cast of its own, each member with its full, small and mark forms: every name of the built-in cast and none besides, rigged as the built-in cast is (`docs/liven.md`, "The built-in cast's rigs"). Neomod is the fallback: its folder heads the fallback chain, ahead of Tooled's, so a movie in a style with no cast of its own draws these members too, a movie whose style is missing is drawn in `neomod`, File ▸ New writes `neomod`, and a style with no manner of its own is told this one; a new member is drawn in this manner from the rules here, and the assistant is sent this text for a movie in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their cast members; the first nine rules of drawing were settled on a later spike, `spikes/drawing-manner/neomod/language/`, and the shine of rule 5 and rules 10 to 12, on finishes, bearing and marks, on `spikes/drawing-manner/neomod/finish/` (see "Drawing a thing"); and the light, which side of a body is in shade, what a scene does to a shadow and the one shade a face takes, on `spikes/lighting/` (see "Light"). Nothing in Liven reads from any of these spikes; the rules are all here.
 
 ## The rules
 
@@ -29,13 +29,13 @@ The rules above say what a thing is made of; these twelve say how it is drawn, a
 7. **Attitude.** Anything with a face takes the people's: lids half down, one brow raised where it has brows, a mouth turned up at one end. The smirk is enough; nothing else is added to a face.
 8. **One swoop.** Where a thing has a line of action, it is one bold curve: the arrow, a tail, a stem (`arrow-swoop`, `tulip-mod`'s stem, `cat-mod`'s hooked tail).
 9. **Lamps are sparing.** A lamp where the thing has one. A neon tube is for a sign's legend on its board, and a neon frame round a thing that is not a sign is not used: `cloud-framed` and `face-framed` read as badges and were turned down.
-10. **Every part is one of five materials, and each has one finish.** Enamel, metal, glass, matte or lamp, as the table below says. A material is a finish, not a color: enamel is any solid colored body, never whatever is unlit. A shade is the `<role>-shade` the palette names for the body's role and a shine its `<role>-shine`, never a hex written by hand, so two red things are the same red in shade; a body painted through a `paint` param, which a named tone cannot follow, shades with its veil of `black` and shines in `cream` at part opacity. A face is one flat tone under the light's swoop (rule 4), which is a deeper tone of the skin itself and never the veil of `black` ("Light").
+10. **Every part has one of five finishes.** Enamel, metal, glass, matte or lamp, as the table below says. A finish is how a part is drawn, not a color and not what the part is made of: enamel is any solid colored body, never whatever is unlit. A shade is the `<role>-shade` the palette names for the body's role and a shine its `<role>-shine`, never a hex written by hand, so two red things are the same red in shade; a body painted through a `paint` param, which a named tone cannot follow, shades with its veil of `black` and shines in `cream` at part opacity. A face is one flat tone under the light's swoop (rule 4), which is a deeper tone of the skin itself and never the veil of `black` ("Light").
 11. **Bearing: a head is level, and a raised part goes straight up.** A beak or a muzzle points straight to the side, never up: the duck, the rooster, the turtle, the flamingo, the snake and the crow rest with their heads level, and the hummingbird's head is level though its body leans into its hover. Attitude is in the lid and the mouth, never in the pitch of the head. A person's head tilts 5° at most, cocked rather than thrown. A raised part goes straight up: the `thumbs-up`'s thumb is vertical. A pose or a gesture turns a head as its move needs; the rest is level.
 12. **Marks: a small part that recurs is drawn one way.** *One attention badge*: a red round with twelve short star points (a `star` with `points = 12`, `inner` about 0.82 and a small `radius`), its count in cream, or an amber lamp where it has no count to show; it is the same on the `app-tile`, the `notification` and the `clock`, where it takes the starburst's place. *An opening shows its inside*: a lit rim, an inner wall in a dark tone and the contents below it, as the `pin`'s eye, the `coffee`'s cup and the `coin`'s field set in under its rim show; it goes on any member with a mouth, a well or a recess that reads at 64 px. *A detail that does not read at 64 px is left out*: the horse carries no blaze.
 
-The five materials of rule 10:
+The five finishes of rule 10:
 
-| Material | What it is | Shade | Shine |
+| Finish | What it is | Shade | Shine |
 |---|---|---|---|
 | Enamel | any solid colored body: a heart, a pin, a button, a cart, a bloom, a shell | one tone darker, on the lower right | one, on its largest blank face |
 | Metal | brass and steel: a bell, a coin, a key, a bezel | the same | one, along its rim or edge |
@@ -101,6 +101,28 @@ Each role that paints a body has a shade and a shine of its own, `<role>-shade` 
 | `green`, as an enamel body | `#2c6b45` | `#9fe0b4` |
 | `turquoise`, as an enamel body | `#26a195` | `#c4fff6` |
 
+### Materials
+
+Beside its colors, Neomod's style writes thirteen materials: what a thing is made of, and so how it behaves when it meets another (`docs/liven.md`, "Materials"). A material sets nothing of how a thing looks; its finish (rule 10) is drawn and its material is felt. Every member of the cast names one at its top, and a part of another substance that moves on its own names its own: a tree's crown is `leaf` on a `wood` trunk, a cart's wheels `rubber` under `metal`. A member you draw names one too, the nearest of these to what it is. They are lent to every style, as the palette is.
+
+| Material | For | `bounce` | `friction` | `give` | `ring` | `weight` |
+|---|---|---|---|---|---|---|
+| `metal` | a bell, a coin, a key, a lock, a cart, a rocket | 0.9 | 0.3 | 0 | 0 | 4 |
+| `glass` | a screen, a lens, a bulb, an hourglass | 0.9 | 0.15 | 0 | 0 | 2 |
+| `stone` | a building, a hearth, a pot, a cup | 0.6 | 0.6 | 0 | 0 | 3 |
+| `plastic` | a phone, a keyboard, a controller, a case | 0.7 | 0.3 | 0.01 | 0.2 | 1 |
+| `wood` | a table, a board, a trunk, a handle | 0.6 | 0.5 | 0 | 0 | 1.5 |
+| `paper` | a document, a card, an envelope, a book | 0.1 | 0.5 | 0.03 | 0 | 0.3 |
+| `cloth` | a sofa, a bed, a flag, a rug | 0.15 | 0.8 | 0.12 | 0.1 | 0.5 |
+| `rubber` | a tire, a ball, a cable | 0.85 | 0.9 | 0.06 | 0.4 | 1 |
+| `flesh` | a person, an animal, a hand | 0.3 | 0.7 | 0.08 | 0.5 | 1 |
+| `leaf` | a leaf, a petal, a blade of grass, a feather | 0.1 | 0.4 | 0.1 | 0.7 | 0.2 |
+| `clay` | the dead soft pole: what stays where it is put | 0 | 0.9 | 0.2 | 0 | 2 |
+| `jelly` | the ringing soft pole: what quivers | 0.4 | 0.5 | 0.25 | 1 | 1 |
+| `air` | a cloud, a flame, a sparkle, a thought, and the interface drawn as a picture of a screen | 0 | 0 | 0 | 0 | 0.05 |
+
+The hard materials bounce high because a bounce is one side of a contact: a contact gives back the product of its two sides, so a steel plate gives a ball back nearly all it brought and cloth gives back almost nothing. `give` and `ring` are apart because clay and jelly are both soft, and one stays where it is put while the other quivers. The numbers were settled on the Materials reel (`reels/materials.liven`).
+
 ## One ground and its shadow
 
 Neomod has one look, the built-in style `neomod`: a plain deep teal enamel ground, `#2f4f5a`, the panel itself, one flat color with no pattern, with the slate blue `#5f7b86` as a second ground a movie may take. It has no twin, so there is nothing to switch to.
@@ -145,7 +167,7 @@ A figure turned from the light has its chest in shade. That is right, and it is 
 - It is not thin where it starts: a wedge that runs a few pixels deep under a fringe reads as a thicker hairline.
 - Nothing soft, and no amount: it is drawn or it is not. No wash, no shade in a socket, under a cheekbone or under a lip, no shade off the nose, and no face split into a lit half and a shaded half.
 
-A raised finger or thumb keeps the shade the materials table gives it; the swoop is a face's.
+A raised finger or thumb keeps the shade the finishes table gives it; the swoop is a face's.
 
 **The shine answers the light.** A hat, like hair, wears the manner's pair of diagonal bands on the side toward the light ("Drawing a thing", rule 5), which ties a head to the light that shades the face under it. How strong a shine is in a scene is one amount, from none to the role's own `-shine`: on a black hat about half reads as a glint, and the whole reads as two stripes.
 

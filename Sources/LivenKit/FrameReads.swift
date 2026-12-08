@@ -72,13 +72,15 @@ extension Scene {
     /// the frame then, or at rest while it is not in it, taken into the space `a` is written in: through its group's
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
-        try read(r, for: kept, parent: a.parent, at: t)
+        if r.what == "material" { return try readMaterial(r, for: kept, own: a.target) }
+        return try read(r, for: kept, parent: a.parent, at: t)
     }
 
     /// What a reader in `kept` gives at `t`, taken into the space of the group `parent`, or the frame's with none.
     /// In a `moment` (`ago` or `at_time`), a simulated thing's place is the bake's at `t`, else its acts' or its place
     /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false) throws -> Bingo.Value {
+        if r.what == "material" { return try readMaterial(r, for: kept, own: nil) }
         if r.second != nil { return try readPair(r, for: kept, at: t) }
         if r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: parent, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
@@ -130,6 +132,8 @@ extension Scene {
             if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
         case "at":
             if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
+        case "impact", "squash":
+            return strikeValue(r.what, x, at: t, impacts: store?.last.impacts)
         case "vel":
             // A velocity has no place, so it is taken into the reader's space by the group's mapping less its origin.
             let v = velocity(x, at: t)
@@ -412,7 +416,7 @@ extension Scene {
                 for r in calls {
                     var targets = try reached(r, for: kept)
                     if r.what == "land" || r.what == "leave" { continue }
-                    if !bake, r.what == "hit" { continue }
+                    if !bake, r.what == "hit" || Bingo.strikeReaders.contains(r.what) { continue }
                     if !bake, r.moment, r.what == "at" || r.what == "vel" {
                         targets = targets.flatMap { y in actor(y).simulation == nil ? [y] : dependencies(y, reads: [:]).map(\.thing) }
                     } else if !bake, r.what == "vel" {
@@ -517,7 +521,7 @@ extension Scene {
             let x = thing.target, me = "`\(label(x))` is simulated and"
             for key in thing.physics.step.keys.sorted() {
                 let kept = thing.physics.step[key]!
-                for r in kept.reads() where r.what != "land" && r.what != "leave" && r.what != "hit" {
+                for r in kept.reads() where r.what != "land" && r.what != "leave" && r.what != "hit" && !Bingo.strikeReaders.contains(r.what) {
                     for y in try reached(r, for: kept) { try check("\(me) reads", y, at: kept.path) }
                 }
             }

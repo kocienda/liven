@@ -416,6 +416,9 @@ public struct Style {
     public var pen = Pen()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
+    /// What a thing in this style may be made of, by name: `[material.<name>]`. A name it lacks is read from the
+    /// materials laid under every style (`underlayMaterials`), as a role its palette lacks is (`borrowed`).
+    public var materials: [String: Material] = [:]
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
     /// the `underlay` (`neomod`'s whole palette, then `formerRoles`), but for the pair a light ground takes
     /// (`lightPair`). A role is looked up in `palette` first and here
@@ -492,8 +495,12 @@ public struct Style {
         missing.map { "note: no style `\($0)` was found\(missingLooked); the movie is drawn in `\(name)` until it is (the movie draws as it is)" }
     }
 
-    public init(_ t: Table) throws {
-        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label", "pen"])
+    public init(_ t: Table) throws { try self.init(t, source: nil) }
+
+    /// The style a table writes; `source` names the file it was read from, for a refusal of a material, the style
+    /// by name where it was read from none.
+    init(_ t: Table, source: String?) throws {
+        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label", "pen", "material"])
         name = try t.string("name") ?? name
         twin = try t.string("twin")
         if let twin, twin == name {
@@ -565,6 +572,9 @@ public struct Style {
                 guard let table = try g.table(name) else { continue }
                 gradients[name] = try Gradient(table)
             }
+        }
+        if let m = try t.table("material") {
+            materials = try Material.read(m, source: source ?? "style `\(name)`")
         }
     }
 
@@ -702,13 +712,16 @@ public struct Style {
         over["name"] = nil
         // A gradient the scene's overrides name is replaced whole, not merged key by key: `stops` laid over a
         // file's `from` and `to` would be a gradient that says both.
-        if let given = over["gradient"] as? [String: Any] {
-            var all = values["gradient"] as? [String: Any] ?? [:]
+        // So is a material: a key a scene leaves out is the neutral value, never the file's.
+        for key in ["gradient", "material"] {
+            guard let given = over[key] as? [String: Any] else { continue }
+            var all = values[key] as? [String: Any] ?? [:]
             for (name, g) in given { all[name] = g }
-            values["gradient"] = all
-            over["gradient"] = nil
+            values[key] = all
+            over[key] = nil
         }
-        var style = try Style(Table(deepMerge(values, over), path: "style"))
+        let source = (file ?? lookFolder?.file(ofLook: values["name"] as? String ?? name))?.path
+        var style = try Style(Table(deepMerge(values, over), path: "style"), source: source)
         style.file = file
         style.folder = lookFolder
         return style

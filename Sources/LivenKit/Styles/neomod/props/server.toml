@@ -3,6 +3,7 @@
 # drive bay with its black slot, and a green lamp lit at its right; the lamps are its one lit part.
 about = "a server in the Neomod manner: a putty rack cabinet on black feet holding three navy rack units, each with steel rack ears and their screws, a vent of slits, a drive bay and a green lamp lit at its right"
 category = "tech"
+material = "plastic"
 label = "server"
 height = 240
 lines = "scale"

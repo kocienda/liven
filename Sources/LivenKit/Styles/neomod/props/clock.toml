@@ -2,6 +2,7 @@
 # corner, a red star-pointed round with an amber lamp lit in it, having no count to show. The hands are needles that turn about the hub.
 about = "a clock in the Neomod manner: a gauge on a navy plate cut as a sign's board, its needles turning about the hub and the red attention badge on the plate's corner with an amber lamp lit in it"
 category = "things"
+material = "metal"
 label = "clock"
 height = 240
 lines = "scale"

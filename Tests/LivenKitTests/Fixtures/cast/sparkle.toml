@@ -1,6 +1,7 @@
 # The sparkle is one large four-pointed star, its sides curved in, the `mark`, with two little ones beside it,
 # `small`; `twinkle` draws the large one in as the little ones grow, each about its own center, and back.
 kind = "Sign"
+material = "air"
 more_parts = ["small"]
 more_gestures = ["twinkle"]
 own_words = ["small"]

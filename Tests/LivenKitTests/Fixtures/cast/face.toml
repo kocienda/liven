@@ -1,3 +1,4 @@
 kind = "Person"
+material = "rubber"
 parts = ["head", "eyes"]
 params = ["paint"]

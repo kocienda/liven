@@ -1,5 +1,7 @@
 # The plug, a sign: its head and two flat prongs the `mark`, and its `cord` out of the collar inside it, so
 # `pulse` and `shake` carry the cord with the head.
 kind = "Sign"
+material = "metal"
+part_materials = { cord = "rubber" }
 more_parts = ["cord"]
 own_words = ["cord"]

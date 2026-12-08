@@ -4,6 +4,7 @@
 # light.
 about = "a chip in the Neomod manner: a navy package cut on a tilt with four brass pins on each side, four brass traces, one in from each side with a square bend to a small pad, and a green lamp lit in a black bezel at its middle"
 category = "tech"
+material = "metal"
 label = "chip"
 height = 240
 lines = "scale"

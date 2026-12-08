@@ -2,6 +2,7 @@
 # the machine is running.
 about = "a gear in the Neomod manner: a putty wheel on a navy hub with a lit green lamp at its center"
 category = "tech"
+material = "metal"
 label = "gear"
 height = 240
 lines = "scale"

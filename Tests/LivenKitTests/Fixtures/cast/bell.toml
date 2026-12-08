@@ -1,5 +1,6 @@
 # The bell hangs from its top; its `clapper` swings inside it, and `ring` swings the two against each other.
 kind = "Sign"
+material = "metal"
 more_parts = ["clapper"]
 more_gestures = ["ring"]
 own_words = ["clapper"]

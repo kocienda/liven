@@ -13,6 +13,7 @@
 # `with`, never a flesh color.
 about = "a crowd in the Neomod manner: three people from the shoulders up, overlapping as one group, the adult in its blue pullover in front with its head cocked, the neighbor in its red cap and green overalls behind at the left and the relative with its brass waves, bakelite coat and red scarf behind at the right; rigged to nod, blink and bob"
 category = "people"
+material = "flesh"
 label = "crowd"
 height = 240
 lines = "scale"

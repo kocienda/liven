@@ -4,6 +4,7 @@
 # its way.
 about = "a cloud in the Neomod manner: three lobes standing true in three tones of cut paper, a slanted underside and a shine"
 category = "tech"
+material = "air"
 label = "cloud"
 height = 240
 lines = "scale"

@@ -4,6 +4,7 @@
 # hard shadow. Closed, the stick lies down on the band.
 about = "a film clapperboard in the Neomod manner: a black enamel slate cut on a tilt with steel rows and a red tally lamp lit, a cream band of black stripes across its top, and its striped clapstick lifted open on a brass hinge at the top left"
 category = "things"
+material = "wood"
 label = "clapperboard"
 height = 240
 lines = "scale"

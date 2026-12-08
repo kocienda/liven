@@ -1,5 +1,6 @@
 # The card is its `board` and its chip, number and name, the `mark`; `swipe` carries it across and back on a slight tilt.
 kind = "Sign"
+material = "paper"
 parts = ["board", "mark"]
 more_gestures = ["swipe"]
 params = ["paint"]

@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing older man in the Neomod manner: bald with cream hair at the sides, a brown vest over a cream shirt, a red bow tie, a cream moustache, spectacles, the head cocked, a cane, arms down"
 category = "people"
+material = "flesh"
 label = "grandpa"
 height = 240
 lines = "scale"

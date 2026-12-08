@@ -3,6 +3,7 @@
 # the lines are engraved, the last a signal.
 about = "a document in the Neomod manner: a cream sheet on a tilted putty board, held by a black clip that carries a lit amber lamp"
 category = "things"
+material = "paper"
 label = "document"
 height = 240
 lines = "scale"

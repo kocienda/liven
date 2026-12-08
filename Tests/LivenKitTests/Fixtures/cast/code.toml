@@ -1,4 +1,5 @@
 kind = "Device"
+material = "plastic"
 parts = ["case", "content", "cursor"]
 slots = ["screen"]
 gestures = ["type", "blink"]

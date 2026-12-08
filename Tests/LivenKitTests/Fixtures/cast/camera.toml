@@ -1,6 +1,8 @@
 # The camera, its body under a viewfinder hump the `case`, a big round `lens` on its front and the `shutter`
 # button on its top; `snap` presses the shutter and the lens's glass flashes once.
 kind = "Device"
+material = "plastic"
+part_materials = { lens = "glass" }
 parts = ["case", "lens", "shutter"]
 gestures = ["snap"]
 own_words = ["lens", "shutter"]

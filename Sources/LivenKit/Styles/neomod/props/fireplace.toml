@@ -5,6 +5,7 @@
 # the fireplace's one way, a light, on the dark of its own firebox. Pose `off` puts the fire out.
 about = "a fireplace in the Neomod manner: a cream mantel shelf over a putty surround round a dark arched firebox, on a steel hearth, two logs in the box and a fire burning on them, a red flame with a smaller one lit amber inside it; off, the fire is out"
 category = "things"
+material = "stone"
 label = "fireplace"
 height = 240
 lines = "scale"
@@ -51,6 +52,7 @@ d = "M 120 210 C 94 210 78 192 80 168 C 82 144 100 132 110 112 C 116 100 118 90 
 joint = [0, 0]
 
 [group.flame]              # the fire: its light in the box and its two flames
+material = "air"
 joint = [0, 80]
 in = "mark"
 

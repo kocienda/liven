@@ -1,6 +1,7 @@
 # The table is a grid, its `board`, of a header row in the strong tone over body rows across three columns,
 # with one body row picked out by the `pick`, which `scan` runs down the rows and back.
 kind = "Sign"
+material = "air"
 parts = ["board", "pick"]
 more_gestures = ["scan"]
 own_words = ["pick"]

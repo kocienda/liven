@@ -1,5 +1,6 @@
 # The chat's stand-in is three dots, each a part inside `content`, which `type` lifts in turn.
 kind = "Sign"
+material = "air"
 parts = ["board", "content", "dot-1", "dot-2", "dot-3"]
 slots = ["face"]
 more_gestures = ["type"]

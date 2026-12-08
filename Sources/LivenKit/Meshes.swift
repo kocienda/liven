@@ -41,6 +41,11 @@ struct MeshShape: Form {
     /// How far it gives where it rests on its use's floor, in the floor's px: 0 for a mesh that is rigid. A lock is
     /// pressed by the mesh it grows from.
     let press: Double
+    /// Whether it writes `press`, 0 included: a written 0 keeps it rigid whatever its material gives.
+    let pressWritten: Bool
+    /// How tall it stands on its floor at rest, in its own px, the measure its material's `give` is a share of: a
+    /// loft's widest ring across, a slab's path's height (`Scene.restingPress`).
+    let girth: Double
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -92,6 +97,8 @@ struct MeshShape: Form {
             bend = nil
             (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
             press = try Self.pressing(t)
+            pressWritten = t.has("press")
+            girth = Double(data.cgPath(.identity).boundingBoxOfPath.height)
             pattern = nil
             farPattern = nil
             return
@@ -177,6 +184,13 @@ struct MeshShape: Form {
         }
         (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
         press = try Self.pressing(t)
+        pressWritten = t.has("press")
+        girth = stations.map { s -> Double in
+            switch s.ring {
+            case .ellipse(let w, let d): max(w, d)
+            case .radii(let r): 2 * (r.max() ?? 0)
+            }
+        }.max() ?? 0
         let written = try Pattern.Written(t)
         if let written {
             guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {

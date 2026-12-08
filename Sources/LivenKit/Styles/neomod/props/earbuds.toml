@@ -6,6 +6,7 @@
 # plate at its front, its one lit part.
 about = "a pair of earbuds in the Neomod manner: two cream buds alone, in profile and turned the same way, one upright and one leaning across it, each a head running into a long stem in two tones with a shine on its head, a black grille slit and a steel cap on its stem; closed, the buds are away in their shut putty case, a green lamp lit on its front"
 category = "tech"
+material = "rubber"
 label = "earbuds"
 height = 240
 lines = "scale"
@@ -64,9 +65,11 @@ color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 # `pulse` swells it all; the lid and the buds are parts of it. The case's own shapes rest unseen.
 
 [group.case]               # the case and all it holds, about the middle
+material = "plastic"
 joint = [0, 0]
 
 [group.lid]                # the lid, shut on the case
+material = "plastic"
 joint = [0, -8]
 in = "case"
 

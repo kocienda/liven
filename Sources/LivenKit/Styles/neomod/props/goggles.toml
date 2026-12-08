@@ -3,6 +3,7 @@
 # out from its sides and round behind. At lit the glass glows green from within.
 about = "a pair of goggles in the Neomod manner: a headset seen from the front, one wide putty visor round a navy glass with a lit turquoise glint, on a black strap running round behind; at lit the glass glows green"
 category = "tech"
+material = "glass"
 label = "goggles"
 height = 240
 lines = "scale"
@@ -39,6 +40,7 @@ shadow = false
 joint = [0, 0]
 
 [group.strap]              # the strap's two ends, out from the visor's sides and round behind
+material = "rubber"
 joint = [0, 0]
 in = "case"
 

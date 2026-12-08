@@ -1,6 +1,7 @@
 # The photo is a print, the `board`, a little tilted, and its picture, a sun over two hills, the `content`,
 # a stand-in over the slot `face` a scene puts its own picture in.
 kind = "Sign"
+material = "paper"
 parts = ["board", "content"]
 slots = ["face"]
 params = ["stand_in"]

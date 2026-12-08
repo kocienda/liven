@@ -10,6 +10,7 @@
 # petals dropped to the ground.
 about = "a rose in the Neomod manner: a large bloom of layered petals round a lighter curled heart, in two tones of its paint, on a swooping thorned stem with two split leaves; `paint` paints the bloom"
 category = "plants"
+material = "leaf"
 label = "rose"
 height = 240
 lines = "scale"

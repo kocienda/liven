@@ -3,6 +3,7 @@
 # It stands true, its body in two tones, the lit putty cut up and back over a shaded putty. It carries no light.
 about = "a game controller in the Neomod manner: a putty body with two grips, a black d-pad on the left, four navy face buttons in a diamond on the right and a navy round at its top, standing true, its body in two tones"
 category = "tech"
+material = "plastic"
 label = "controller"
 height = 240
 lines = "scale"

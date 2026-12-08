@@ -5,6 +5,7 @@
 # `watch` by its crown on top with its ring and its one long hand.
 about = "a stopwatch in the Neomod manner: a brass case in a black bezel round a navy face ticked in cream, upright, its crown straight up, one orange needle over a steel hub, its red start/stop button at its shoulder, and a shine round its brass case"
 category = "things"
+material = "metal"
 label = "stopwatch"
 height = 240
 lines = "scale"

@@ -2,6 +2,7 @@
 # the navy inside and lining that show when the flap lifts, and one amber lamp lit in its bezel on the front.
 about = "an envelope in the Neomod manner: a cream front cut on a tilt, a blue flap folded over it, a navy inside that shows when it lifts, and an amber lamp lit on the front"
 category = "tech"
+material = "paper"
 label = "envelope"
 height = 240
 lines = "scale"

@@ -5,6 +5,7 @@
 # left.
 about = "a switch in the Neomod manner: a level toggle, a putty housing with its top cut on a slight tilt round a navy channel, a cream knob on its steel side at the left and a turquoise neon bar lit on the dark half, off; on, the knob at its right, the channel lit turquoise and a bar marked on the lit half"
 category = "tech"
+material = "plastic"
 label = "switch"
 height = 240
 lines = "scale"

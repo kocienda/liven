@@ -17,6 +17,7 @@
 # own hard shadow straight down. `fly`, `take-off` and `land` are the Default flamingo's.
 about = "a flamingo in the Neomod manner: in profile, pink in two tones, a broad fan of a wing over a deep darker belly, its neck one bold S, a large bent cream beak tipped in black, a black eye half under its lid, one stout leg standing and one folded; it walks, takes off, flies stretched out, lands and honks"
 category = "animals"
+material = "flesh"
 label = "flamingo"
 height = 240
 lines = "scale"

@@ -3,6 +3,7 @@
 # the card. It reads apart from `app-tile`, `button` and `chip` by its landscape shape and its chip at the left.
 about = "a payment card in the Neomod manner: a navy card cut on a tilt, its contact chip lit amber at the left, four groups of cream number bars and a name bar below; `paint` paints the card"
 category = "things"
+material = "paper"
 label = "card"
 height = 240
 lines = "scale"

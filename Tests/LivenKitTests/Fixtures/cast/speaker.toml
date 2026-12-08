@@ -1,6 +1,8 @@
 # The speaker, its `case` face on with a `cone` on its front and `waves` off its side; `beat` thumps the cone
 # and sends the waves out and back.
 kind = "Device"
+material = "plastic"
+part_materials = { waves = "air" }
 parts = ["case", "cone", "waves"]
 gestures = ["beat"]
 own_words = ["cone", "waves"]

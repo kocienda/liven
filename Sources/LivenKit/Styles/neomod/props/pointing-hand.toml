@@ -6,6 +6,7 @@
 # The part `mark` is the whole hand, jointed at its fingertip, the point that clicks, so `click` dips it there.
 about = "a pointing hand in the Neomod manner: a block of a fist, its first finger a long bar straight up, in the people's skin out of a maroon sleeve and cream cuff"
 category = "tech"
+material = "flesh"
 label = "pointing-hand"
 height = 240
 lines = "scale"

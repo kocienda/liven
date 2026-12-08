@@ -3,7 +3,8 @@
 // (`Measuring`), with a caption naming that key where it is not the resting one, and a typed number is set whole in
 // it. While the thing or a group it is in is in motion the three are grayed under one line saying so, as the canvas
 // refuses the drag. Under them, for a shape: its Shadow, and the group it is In and the part it is On as plain text,
-// which are shown and not changed here; and for a shape or a group, its Clip, a pop-up of the outlines the scene
+// which are shown and not changed here; for a shape, a group or a use, its Material, a pop-up of the materials the style may
+// name; and for a shape or a group, its Clip, a pop-up of the outlines the scene
 // names. A thing's name is the Name pane's (`NamePane`), which heads its panes.
 
 import AppKit
@@ -146,6 +147,13 @@ import LivenKit
             guard let ctx, let file = ctx.file else { return [] }
             return FieldValue.outlines(in: file, except: ctx.one)
         }, get: { [weak ctx] in ctx?.written("trace") as? String }, set: { [weak ctx] in ctx?.set("trace", named: "Trace", $0) }))
+        // What it is made of, a shape's, a group's or a use's alike: the materials the style may name, None taking the key out.
+        let material = LabelRow(ShapeFields.material.label, NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
+            ShapeFields.materials(in: ctx?.env?.style)
+        }, get: { [weak ctx] in ctx?.written(ShapeFields.material.key) as? String }, set: { [weak ctx] name in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.edit(ShapeFields.setMaterial(name, of: one))
+        }))
         // How much of it shows at rest, a shape's or a group's alike: 1 is as painted, and writes no key.
         let opacityNow = { [weak ctx] () -> CGFloat in
             guard let ctx, let one = ctx.one, let file = ctx.file else { return 1 }
@@ -161,10 +169,12 @@ import LivenKit
         let framed = frameSection(ctx).map { ctx.held($0, StateFields.allows(.frame)) }
         ctx.held(clip, StateFields.allows(.clip))
         ctx.held(trace, StateFields.allows(.trace))
+        // A state moves a thing and paints it; what it is made of is the movie's, so the pop-up holds while one is shown.
+        ctx.held(material, false)
         guard shape else {
             // A group clips its shapes as a shape clips itself; a cast member's use is placed and not clipped here.
             let group = ctx.one.map(ShapeList.isGroup) ?? false
-            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))]
+            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []) + [material])]
                 + clockSection(ctx).map { ctx.held($0, StateFields.allows(.clock)) } + framed
         }
 
@@ -183,8 +193,8 @@ import LivenKit
             }
         }
         // A cast member's shape stands in no group, so neither In nor On is shown in a cast member's window.
-        if ctx.document?.isCastMember == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] + framed }
-        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
+        if ctx.document?.isCastMember == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, material])] + framed }
+        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, material, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
     }
 
     /// "Clock", for a lone group or cast member's use (`Clocking`): Start, typed as seconds or a beat with an offset; Mode,

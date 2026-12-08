@@ -1,6 +1,7 @@
 # The browser is the window with an address field in its bar; its `bar` is the loading line under the field,
 # unseen at rest, which `load` lights across and lets fade.
 kind = "Device"
+material = "air"
 parts = ["case", "content", "bar"]
 slots = ["screen"]
 gestures = ["load"]

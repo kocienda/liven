@@ -3,6 +3,7 @@
 # one lit part.
 about = "a sparkle in the Neomod manner: one large four-pointed star with its sides curved inward, lit amber over its halo, and two little cream enamel ones beside it at its upper right"
 category = "tech"
+material = "air"
 label = "sparkle"
 height = 240
 lines = "scale"

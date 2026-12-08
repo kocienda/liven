@@ -2,6 +2,8 @@
 # in the firebox its `flame`, jointed at its foot: `off` puts it out and `flicker` makes it leap, as the
 # rocket's does.
 kind = "Sign"
+material = "stone"
+part_materials = { flame = "air" }
 more_parts = ["flame"]
 poses = ["off"]
 more_gestures = ["flicker"]

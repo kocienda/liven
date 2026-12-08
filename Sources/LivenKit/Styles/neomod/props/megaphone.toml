@@ -2,6 +2,7 @@
 # black grip and mouthpiece, and its waves the one lit part, three turquoise tubes glowing off its mouth.
 about = "a megaphone in the Neomod manner: facing right, a blue horn cut on a tilt with a cream rim and a black grip, its waves three turquoise tubes lit off its mouth"
 category = "tech"
+material = "plastic"
 label = "megaphone"
 height = 240
 lines = "scale"
@@ -49,6 +50,7 @@ color = "blue-shine"
 joint = [-30, -5]
 
 [group.waves]              # the waves, about the middle of the mouth
+material = "air"
 joint = [46, -5]
 
 [gesture.pulse]            # the megaphone and its waves swell and come back

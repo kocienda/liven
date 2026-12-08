@@ -8,6 +8,7 @@
 # base. `bud` shows a narrow shut cup in place of the open one; `wilt` hangs the cup over with its petals parted.
 about = "a tulip in the Neomod manner: a large cup of three pointed petals in two tones of its paint with a shine, on a swooping stem with two split blade leaves; `paint` paints the cup"
 category = "plants"
+material = "leaf"
 label = "tulip"
 height = 240
 lines = "scale"

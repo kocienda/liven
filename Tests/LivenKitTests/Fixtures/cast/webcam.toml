@@ -1,6 +1,8 @@
 # The webcam, one round `lens` in a small housing, its `case`, with a `lamp` beside it, on a neck and foot;
 # `lit` is the lamp on, and `pulse` swells the housing.
 kind = "Device"
+material = "plastic"
+part_materials = { lens = "glass" }
 parts = ["case", "lens", "lamp"]
 poses = ["lit"]
 gestures = ["pulse"]

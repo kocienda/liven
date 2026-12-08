@@ -3,6 +3,7 @@
 # lies to two cream pages on blue boards, the lamp lit on a navy clasp at the head of the gutter.
 about = "a book in the Neomod manner: a closed blue hardcover cut on a tilt, its cream page block showing, a navy spine with an amber lamp lit at its head; open, two cream pages on blue boards"
 category = "things"
+material = "paper"
 label = "book"
 height = 240
 lines = "scale"

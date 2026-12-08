@@ -12,6 +12,7 @@
 # `with`, never a flesh color.
 about = "a standing girl in the Neomod manner: the shared head on a small body, a rose dress with a cream collar, socks and red shoes, brown pigtails tied in red, the head cocked"
 category = "people"
+material = "flesh"
 label = "girl"
 height = 240
 lines = "scale"

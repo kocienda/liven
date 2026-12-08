@@ -3,6 +3,7 @@
 # and carries the one lit part, an amber lamp on a navy plate of its own, since the sheet is light.
 about = "a stack of files in the Neomod manner: three sheets cut on a tilt and fanned, the front one with its folded corner, two engraved lines and an amber lamp on a navy plate"
 category = "things"
+material = "paper"
 label = "file-stack"
 height = 240
 lines = "scale"

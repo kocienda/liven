@@ -4,6 +4,7 @@
 # only inside the almond, with its lash line in black.
 about = "an eye in the Neomod manner: one cream enamel almond in two tones holding a round iris lit turquoise, a black pupil and a shine, under a thin lid with five lashes; closed, a putty lid comes down over it with its lash line in black"
 category = "tech"
+material = "glass"
 label = "eye"
 height = 240
 lines = "scale"
@@ -35,6 +36,7 @@ in = "mark"
 joint = [0, 0]
 
 [group.eyelid]             # the lid, raised out of sight above the almond and shown only inside it
+material = "flesh"
 in = "mark"
 joint = [0, -100]
 

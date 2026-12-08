@@ -1,5 +1,6 @@
 about = "a wallaby in the Neomod manner: upright in profile on its long hind feet and filling its box, a big pear of a putty body in two tones with a cream chest, a wedge of a head with two tall ears, a black eye half under its lid and a mouth turned up at one end, a round haunch and its tail in one swoop behind it; it hops"
 category = "animals"
+material = "flesh"
 label = "wallaby"
 height = 240
 lines = "scale"

@@ -3,6 +3,7 @@
 # runs from a port in a thing's side to a port in another's foot. Its swoop is its jaunt. It carries no light.
 about = "a data cable in the Neomod manner: a black cord in one swoop between two cream plugs in two tones, the near one lying level with its steel tongue to the left, the far one standing with its tongue straight up"
 category = "tech"
+material = "rubber"
 label = "data-cable"
 height = 240
 lines = "scale"
@@ -29,9 +30,11 @@ size = [240, 200]
 joint = [10, 8]
 
 [group.near]               # the near plug, lying level, about its body's middle
+material = "plastic"
 joint = [-94, -34]
 
 [group.far]                # the far plug, standing, about its body's middle
+material = "plastic"
 joint = [92, -19]
 
 [gesture.seat]             # each plug pushes home into its port and settles

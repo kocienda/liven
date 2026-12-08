@@ -7,6 +7,7 @@
 # coconuts, both at the one point at the top; the `perch` is a socket on the trunk's bend where a bird stands.
 about = "a palm in the Neomod manner: a swooping bakelite trunk in two tones ringed with seams, five long drooping fronds each split into a lit and a shaded half from one point at its top, and three brown coconuts; rigged to sway in the wind and grow, with a perch on its trunk"
 category = "plants"
+material = "wood"
 label = "palm"
 height = 240
 lines = "scale"
@@ -42,6 +43,7 @@ joint = [3, 20]
 in = "stem"
 
 [group.crown]              # the fronds, at the one point they leave
+material = "leaf"
 joint = [33, -62]
 in = "stem"
 

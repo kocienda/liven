@@ -37,6 +37,8 @@
 //                                             `<scene>.storyboard.png` unless --out says
 //     liven shapes                            the vocabulary
 //     liven curves                            the curves an act's `ease` can name
+//     liven materials [<style> | <movie>]     the materials a thing can name: each with its five numbers, the style's
+//                                             own over those lent to every style, a movie's own over its style's
 //     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or cast member
 //                                             is worked out with when it is read
 //     liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <name>] [--key <frame key>]
@@ -191,6 +193,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven fonts [<movie>] [--fonts <dir>] [--library <dir>]
        liven outline <movie> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven style [<name> | <style file> | <movie>] [--style <s>] [--styles <dir>]
+       liven materials [<name> | <style file> | <movie>] [--style <s>] [--styles <dir>]
        liven transcribe <movie> [--words <file>]
        liven words <movie> [--find "<phrase>"] [--words <file>]
        liven shots <movie> [--words <file>]
@@ -477,8 +480,8 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "export-shots", "storyboard", "timing", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "reference", "shots"].contains(command),
-      ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
+guard ["render", "still", "check", "export", "export-shots", "storyboard", "timing", "style", "materials", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "reference", "shots"].contains(command),
+      ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "materials", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
 /// The words file `--words` names: the scene's narration in the place of the `<scene>.words.json` beside it, and for
@@ -768,6 +771,18 @@ if command == "outline" {
     }
 }
 
+// `materials` prints the materials a thing can name in a style or a movie, and writes nothing.
+if command == "materials" {
+    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--words", "--no-ground"]
+    if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for materials: it prints the materials and draws nothing", code: 2) }
+    do {
+        for line in try Style.resolve(positional.first, style: options["--style"]?.last, styles: styles).materialsText { print(line) }
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+
 // `style` prints a style's values and writes nothing.
 if command == "style" {
     let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--words", "--no-ground"]
@@ -931,6 +946,7 @@ do {
     case "check":
         for line in drawing.summary { complain(line) }
         if isCastMember, let rig = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).rigLine { complain(rig) }
+        if isCastMember, let made = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).materialLine { complain(made) }
         if isCastMember, let face = drawing.faces.first { complain(face.line) }
         if isCastMember, let set = (try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL))?.setLine { complain(set) }
         print(drawing.report)

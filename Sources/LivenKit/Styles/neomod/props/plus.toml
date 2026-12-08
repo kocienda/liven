@@ -2,6 +2,7 @@
 # console's lit legend is. `paint` paints the tubes, turquoise, the manner's lit blue.
 about = "a plus in the Neomod manner: the sign for add, two stout lit turquoise tubes crossed upright on a navy board cut on a tilt; `paint` paints the tubes"
 category = "signs"
+material = "air"
 label = "plus"
 height = 240
 lines = "scale"

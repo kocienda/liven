@@ -4,6 +4,7 @@
 # the front and curling away in one swoop.
 about = "a mouse in the Neomod manner: seen from above, a putty shell narrower at its front and shaded on its lower right, two cream buttons parted by a seam with a shine on the left one, an orange wheel in a black slot between them, and a black cord curling off its front"
 category = "tech"
+material = "plastic"
 label = "mouse"
 height = 240
 lines = "scale"

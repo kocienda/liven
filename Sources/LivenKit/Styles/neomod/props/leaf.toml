@@ -6,6 +6,7 @@
 # The rig: the `stem` is the stalk and the whole leaf, at its foot; the `leaf` is the blade, where it meets the stalk.
 about = "a leaf in the Neomod manner: one broad leaf filling its box, split down its rib into a lit and a shaded half, on a short swooping stalk; rigged to sway in the wind and grow, and in autumn turned orange with its tip folded down"
 category = "plants"
+material = "leaf"
 label = "leaf"
 height = 240
 lines = "scale"

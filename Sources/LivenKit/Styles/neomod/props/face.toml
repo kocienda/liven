@@ -8,6 +8,7 @@
 # leaves the round plain under them.
 about = "a face in the Neomod manner: the emoji, a true round in its paint with a shine and the people's deadpan, half-lidded eyes, a raised brow and a mouth turned up at one end; `paint` paints the round"
 category = "signs"
+material = "rubber"
 label = "face"
 height = 240
 lines = "scale"

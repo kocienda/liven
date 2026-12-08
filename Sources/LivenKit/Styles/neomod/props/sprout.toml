@@ -7,6 +7,7 @@
 # the mound, and each seed leaf at the stem's top.
 about = "a sprout in the Neomod manner: two big split seed leaves on a swooping stem, out of a wedge of soil with its shaded side"
 category = "plants"
+material = "leaf"
 label = "sprout"
 height = 240
 lines = "scale"

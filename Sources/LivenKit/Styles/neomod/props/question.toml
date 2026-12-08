@@ -2,6 +2,7 @@
 # console's lit legend is. `paint` paints the tube, amber, the manner's lit yellow.
 about = "a question mark in the Neomod manner: the sign for asking, a lit amber tube bent into a hook over a dot on a navy board cut on a tilt; `paint` paints the tube"
 category = "signs"
+material = "air"
 label = "question"
 height = 240
 lines = "scale"

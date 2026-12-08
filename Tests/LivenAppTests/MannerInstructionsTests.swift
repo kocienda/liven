@@ -31,6 +31,16 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // What a thing is made of, `material`, joined the keys every shape and every group takes after the goldens were
+        // taken, and Bingo gained the reader `material`, which `liven bingo`'s list names after `shot_length`.
+        ("glow, material", "glow"),
+        ("ahead, material;", "ahead;"),
+        // Both connections gained the paragraph that tells what a material is, after the cast's, and Claude Code's
+        // commands gained `liven materials` after `curves`.
+        ("\n\n" + ClaudeCode.materials, ""),
+        ("\n" + ClaudeCode.materials, ""),
+        ("name, `/fixed/liven materials /fixed/project/card.liven` the materials a thing can name with their numbers, and", "name, and"),
+        ("  material('name', 'key')  the number `key` of the thing `name`'s material: bounce, friction, give, ring or weight, its own written bounce, friction or mass first; `material('key')` reads the thing it is on\n", ""),
         // The forms of a member in depth joined `liven shapes` after the goldens were taken: a limb between joints,
         // the two kinds that stand only in a part in depth, and a route such a member rides.
         ("; in a part of a member in depth its ends are parts' names, their joints, or three numbers in its part's space, and it is drawn by the outline the camera sees", ""),

@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a desk worker in the Neomod manner: the adult from the chest up, brown hair cut to the jaw and the blue pullover cut on the tilt, behind a bakelite desk's top, a laptop on it with the putty back of its lid toward us and a lamp lit on it, its forearms come in to the keys behind the lid; rigged to type, nod and blink"
 category = "people"
+material = "flesh"
 label = "desk-worker"
 height = 240
 lines = "scale"
@@ -69,6 +70,7 @@ joint = [42, 50]
 in = "forearm-right"
 
 [group.lid]                # at the hinge, on the base's edge
+material = "plastic"
 joint = [0, 48]
 
 [group.head]

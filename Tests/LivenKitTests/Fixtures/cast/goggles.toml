@@ -1,6 +1,8 @@
 # The goggles, a headset from the front: one wide visor and its glass the `case`, never two lenses, and the
 # ends of the strap that runs round behind the `strap`; at `lit` the glass glows.
 kind = "Device"
+material = "glass"
+part_materials = { strap = "rubber" }
 parts = ["case", "strap"]
 poses = ["lit"]
 gestures = ["pulse"]

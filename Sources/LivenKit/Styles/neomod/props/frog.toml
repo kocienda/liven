@@ -1,5 +1,6 @@
 about = "a frog in the Neomod manner: crouched in profile, a big green body in two tones with a cream belly, a long thigh folded under it, a bulging amber eye half under its lid, its one light, and a mouth turned up at one end; it leaps"
 category = "animals"
+material = "flesh"
 label = "frog"
 height = 240
 lines = "scale"

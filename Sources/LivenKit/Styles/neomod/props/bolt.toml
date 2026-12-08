@@ -3,6 +3,7 @@
 # lamp is lit behind its face. `paint` paints the enamel; the glow lies over it.
 about = "a lightning bolt in the Neomod manner: one zigzag in yellow enamel, wider at its head and leaning, down to a sharp point, lit from within; `paint` paints the enamel"
 category = "signs"
+material = "air"
 label = "bolt"
 height = 240
 lines = "scale"

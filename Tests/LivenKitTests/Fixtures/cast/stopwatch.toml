@@ -1,5 +1,6 @@
 # The stopwatch's one long `hand` turns about the dial's center; its `crown` is jointed at its stem, and `tick` presses it and steps the hand on.
 kind = "Sign"
+material = "metal"
 parts = ["board", "crown", "hand"]
 more_gestures = ["tick"]
 own_words = ["hand", "crown"]

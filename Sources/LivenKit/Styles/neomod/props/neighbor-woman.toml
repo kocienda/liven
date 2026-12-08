@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing woman in the Neomod manner: a red blouse with a round cream collar, a blue skirt, round brass curls, the head cocked, hands on the hips"
 category = "people"
+material = "flesh"
 label = "neighbor-woman"
 height = 240
 lines = "scale"

@@ -4,6 +4,7 @@
 # from the next. Cloth is matte, so nothing shines and nothing is lit. `paint` paints the upholstery.
 about = "a sofa in the Neomod manner: a two-seat sofa front on, two back cushions over a seat cushion and a darker base, between two arms that lean out, on short tapered feet; `paint` paints the upholstery"
 category = "things"
+material = "cloth"
 label = "sofa"
 height = 240
 lines = "scale"

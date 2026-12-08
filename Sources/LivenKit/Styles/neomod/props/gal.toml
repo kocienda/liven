@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing young woman in the Neomod manner: a yellow sweater, blue jeans, cream sneakers, a black ponytail, arms down, and a pink necklace of neon under the sweater's neck, her one light"
 category = "people"
+material = "flesh"
 label = "gal"
 height = 240
 lines = "scale"

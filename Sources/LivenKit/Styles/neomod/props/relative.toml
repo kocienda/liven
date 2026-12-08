@@ -11,6 +11,7 @@
 # `with`, never a flesh color.
 about = "a standing middle-aged person in the Neomod manner: an open brown overcoat over a cream shirt, a red scarf, wavy yellow hair swept up, the head cocked, one hand on the hip"
 category = "people"
+material = "flesh"
 label = "relative"
 height = 240
 lines = "scale"

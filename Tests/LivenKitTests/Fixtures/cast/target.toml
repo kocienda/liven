@@ -1,6 +1,7 @@
 # The target is a round `board` of four rings with an `arrow` standing in its center; `strike` draws the arrow
 # back along its own line and lands it again, the board giving a little.
 kind = "Sign"
+material = "wood"
 parts = ["board", "arrow"]
 more_gestures = ["strike"]
 own_words = ["arrow"]

@@ -2,6 +2,7 @@
 # and a black cap, and three waves off its side as turquoise tubes, its one lit part.
 about = "a speaker in the Neomod manner: a tall putty box cut on a tilt, a black tweeter above a black cone with a steel face, and three waves off its side lit as turquoise tubes"
 category = "tech"
+material = "plastic"
 label = "speaker"
 height = 240
 lines = "scale"
@@ -50,6 +51,7 @@ joint = [-30, 0]
 joint = [-30, 30]
 
 [group.waves]              # the waves, about the middle of their arcs
+material = "air"
 joint = [18, 0]
 
 [gesture.beat]             # it beats twice: each time the cone thumps out and the waves go out and come back

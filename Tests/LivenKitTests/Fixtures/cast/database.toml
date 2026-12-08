@@ -1,6 +1,7 @@
 # The database is three discs stacked as one cylinder, numbered from the top, each its own part, which `stack`
 # lifts in turn, carrying the discs over it, and settles.
 kind = "Sign"
+material = "plastic"
 parts = ["disc-1", "disc-2", "disc-3"]
 more_gestures = ["stack"]
 own_words = ["disc-1", "disc-2", "disc-3"]

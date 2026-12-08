@@ -3,6 +3,7 @@
 # the tulip a cup whose two blades leave the stem at its foot, `wilt` parting its front petals; the rose a
 # layered head about a spiral, its leaves on stalks, `wilt` dropping its outer petals to the ground.
 kind = "Plant"
+material = "leaf"
 parts = ["stem", "leaf-1", "leaf-2", "bloom"]
 poses = ["bud", "wilt"]
 params = ["paint"]

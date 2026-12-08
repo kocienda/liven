@@ -1,5 +1,6 @@
 # The pointing hand is a hand from the back with its first finger up, its `mark`, jointed at the fingertip and
 # painted in the skin the people take; `click` dips it there and lets it back.
 kind = "Sign"
+material = "flesh"
 more_gestures = ["click"]
 params = ["skin"]

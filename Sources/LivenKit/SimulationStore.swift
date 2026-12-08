@@ -14,6 +14,9 @@ struct SimulationState: Equatable {
     var values: [[String: Bingo.Value]]
     /// The step at which each pair of bodies was first found touching.
     var hits: [BodyPair: Int] = [:]
+    /// Per thing, every strike the bake found on it, in step order: each contact that was a bounce and not a rest,
+    /// with the speed it changed the thing's velocity by (`impact`, `squash`).
+    var impacts: [[Impact]]
 
     /// The state before any step: nothing handed over.
     init(things: Int) {
@@ -22,7 +25,14 @@ struct SimulationState: Equatable {
         x = Array(repeating: 0, count: things)
         y = x; vx = x; vy = x
         values = Array(repeating: [:], count: things)
+        impacts = Array(repeating: [], count: things)
     }
+}
+
+/// A strike on a simulated body: the step it was found at and how much it changed the body's speed, px a second.
+struct Impact: Equatable {
+    let step: Int
+    let speed: Double
 }
 
 /// A simulation worked out: each simulated thing's place and velocity in the frame's space at every step from the
@@ -174,6 +184,7 @@ struct SimulationStore: Equatable {
             if !values[i].isEmpty { out.values[i] = values[i][j] }
         }
         out.hits = last.hits.filter { $0.value <= m }
+        out.impacts = last.impacts.map { $0.filter { $0.step <= m } }
         return out
     }
 

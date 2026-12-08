@@ -3,6 +3,7 @@
 # is. The two tubes are the one lit part.
 about = "a pair of curly braces in the Neomod manner: two turquoise tubes of light bent into an opening and a closing brace, each in a black channel of its own, facing each other across open space"
 category = "tech"
+material = "air"
 label = "braces"
 height = 240
 lines = "scale"

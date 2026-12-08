@@ -3,6 +3,7 @@
 # of the board's navy round it.
 about = "a link in the Neomod manner: two long rounded loops of lit turquoise tube on a slant, one through the other, on a navy board cut on a tilt"
 category = "signs"
+material = "metal"
 label = "link"
 height = 240
 lines = "scale"

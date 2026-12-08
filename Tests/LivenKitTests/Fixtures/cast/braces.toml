@@ -1,6 +1,7 @@
 # The braces are an opening and a closing curly brace facing each other across open space, `left` and
 # `right`, both in the `mark`, each jointed at its middle point; `spread` moves them apart and back.
 kind = "Sign"
+material = "air"
 more_parts = ["left", "right"]
 more_gestures = ["spread"]
 own_words = ["left", "right"]

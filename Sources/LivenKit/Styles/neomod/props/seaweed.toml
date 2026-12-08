@@ -6,6 +6,7 @@
 # The rig: the `root` is the holdfast and the whole plant; each ribbon bends from its foot at the holdfast.
 about = "a seaweed in the Neomod manner: three long wavy ribbons in two tones rising from a dark holdfast, the middle one tallest with two brass bladders, standing true; rigged to sway in the water and grow"
 category = "plants"
+material = "leaf"
 label = "seaweed"
 height = 240
 lines = "scale"

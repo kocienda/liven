@@ -3,6 +3,7 @@
 # screen replaces; closed, the lid folds down about its hinge until its back lies on the base.
 about = "a laptop in the Neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with a glint lit in turquoise at its upper left, over a steel base with a black keyboard"
 category = "tech"
+material = "plastic"
 label = "laptop"
 height = 240
 lines = "scale"

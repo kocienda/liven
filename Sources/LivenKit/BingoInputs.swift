@@ -35,6 +35,9 @@ extension Bingo {
         var copy = false
         /// It calls `ago` or `at_time`.
         var moment = false
+        /// It calls `material`, which the program does not define itself: a number of a thing's material, the one the
+        /// formula is on where it names none, so its value is that thing's own and never shared with another's.
+        var material = false
         /// Its value at a moment may hang on the simulation after it (`Program.walkedLater`). Set by whoever makes
         /// the inputs, since it is read off the bodies and not off their names.
         var later = false
@@ -57,6 +60,7 @@ extension Bingo {
             pose = reach.names.contains("pose")
             place = program.lets["place"] == nil && reach.names.contains("place")
             moment = reach.calls.contains("ago") || reach.calls.contains("at_time")
+            material = reach.calls.contains("material") && program.functions["material"] == nil
             readers = !reach.calls.isDisjoint(with: Inputs.readerNames)
             copy = reach.names.contains("i") || reach.names.contains("n")
                 || reach.calls.contains { Inputs.copyCalls.contains($0) && program.functions[$0] == nil }
@@ -76,7 +80,7 @@ extension Bingo {
         }
 
         /// Every name `Kept.reads()` gives a call for: the readers of a pose, of an outline and of a pair, and `vel`.
-        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(Bingo.jointReaders).union(["vel"])
+        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(Bingo.jointReaders).union(["vel"]).union(Bingo.strikeReaders)
 
         /// The functions that read the copy.
         static let copyCalls: Set<String> = ["spread", "stagger", "grid"]

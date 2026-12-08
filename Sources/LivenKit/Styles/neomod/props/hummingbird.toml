@@ -1,5 +1,6 @@
 about = "a hummingbird in the Neomod manner: hovering upright in profile and drawn large, an egg of a blue body with a cream belly under a round navy head, a pink throat, a cream eye half under its lid, a needle black bill longer than its head, a short tail, both wings raised as two broad blades and its legs tucked, leaning forward in its hover; it hovers, perches, takes off, lands and chips"
 category = "animals"
+material = "flesh"
 label = "hummingbird"
 height = 240
 lines = "scale"

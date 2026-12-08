@@ -10,6 +10,7 @@
 # the masses and the leaves `shed` drops, which rest hidden behind the crown till then.
 about = "a tree in the Neomod manner: a round crown in two tones with a shine, an angular forked trunk drawn over it, three red apples lit"
 category = "plants"
+material = "wood"
 label = "tree"
 height = 240
 lines = "scale"
@@ -65,6 +66,7 @@ joint = [68, -53]
 in = "branch-2"
 
 [group.crown]              # the crown, at the fork
+material = "leaf"
 joint = [0, 0]
 in = "stem"
 

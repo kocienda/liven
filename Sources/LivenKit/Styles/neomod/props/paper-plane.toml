@@ -2,6 +2,7 @@
 # an amber lamp lit in a black bezel, its one lit part.
 about = "a paper plane in the Neomod manner: nose up and to the right, a cream wing over a navy keel, with an amber lamp lit in a black bezel on the keel"
 category = "tech"
+material = "paper"
 label = "paper-plane"
 height = 240
 lines = "scale"

@@ -7,6 +7,7 @@
 # The part `mark` is the pin alone, jointed at its point, so `plant` drives it down onto a tile that stays still.
 about = "a pin in the Neomod manner: a true pin in its paint, shaded and shined, its point on a map tile lying at an angle; `paint` paints the enamel"
 category = "signs"
+material = "metal"
 label = "pin"
 height = 240
 lines = "scale"

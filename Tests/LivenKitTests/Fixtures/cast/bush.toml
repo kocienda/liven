@@ -1,2 +1,3 @@
 kind = "Plant"
+material = "leaf"
 parts = ["crown", "fruit"]

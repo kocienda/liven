@@ -3,6 +3,7 @@
 # a tilt. It reads apart from `coin`, `target`, `moon`, `sun` and `clock` by its landmasses and its stand.
 about = "a desk globe in the Neomod manner: a navy ball with a few landmasses lit green on it, its axis tipped 23 degrees in a brass half ring on a stem and a black plinth"
 category = "signs"
+material = "metal"
 label = "globe"
 height = 240
 lines = "scale"

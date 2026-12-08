@@ -4,6 +4,7 @@
 # wood are matte, so nothing shines and nothing is lit. `paint` paints the blanket.
 about = "a bed in the Neomod manner: a double bed seen from its foot, a bakelite headboard cut on a tilt behind two cream pillows, a mattress under a blanket with the sheet turned down over it, on a rail and two short tapered legs; `paint` paints the blanket"
 category = "things"
+material = "cloth"
 label = "bed"
 height = 240
 lines = "scale"

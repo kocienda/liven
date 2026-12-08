@@ -2,4 +2,5 @@
 # and short stem, all the `mark`; at `lit`
 # its folds take the style's lit color, as a mind at work.
 kind = "Sign"
+material = "flesh"
 poses = ["lit"]

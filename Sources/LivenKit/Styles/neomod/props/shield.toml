@@ -5,6 +5,7 @@
 # The rig: `mark` is the whole shield, about its middle.
 about = "a shield in the Neomod manner: a flat top with square shoulders and sides curving in to a point, standing true, rimmed in cream and halved into a lit blue and a navy half, with a shine"
 category = "signs"
+material = "metal"
 label = "shield"
 height = 240
 lines = "scale"

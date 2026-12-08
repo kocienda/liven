@@ -3,6 +3,7 @@
 # rim, and an amber lamp lit on a dark round on the near corner board, the one lit part.
 about = "a crate seen from an angle in the Neomod manner: two faces of three bakelite slats each with the black inside between them, putty corner boards down the three near edges, under a slatted lid with a putty rim, an amber lamp lit on its near corner board"
 category = "tech"
+material = "wood"
 label = "crate"
 height = 240
 lines = "scale"

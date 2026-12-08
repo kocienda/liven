@@ -1,3 +1,4 @@
 # The cursor is the arrow pointer, its `mark`, jointed at its tip; `click` dips it there and lets it back.
 kind = "Sign"
+material = "air"
 more_gestures = ["click"]

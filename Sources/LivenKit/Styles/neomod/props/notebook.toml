@@ -3,6 +3,7 @@
 # reads apart from `clipboard` by its rings and its having no clip.
 about = "a notebook in the Neomod manner: a closed maroon cover cut on a tilt with steel rings down its left side and a navy label, its title a lit turquoise tube"
 category = "things"
+material = "paper"
 label = "notebook"
 height = 240
 lines = "scale"

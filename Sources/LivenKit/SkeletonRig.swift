@@ -621,6 +621,8 @@ extension Scene {
     /// other as the use's own formula would read it.
     private func rigRead(_ r: Bingo.Read, _ kept: Bingo.Kept, _ rig: UseRig, at t: Double, moment: Bool) throws -> Bingo.Value {
         if r.second == nil, r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: rig.use, at: t) }
+        // A reach's or a look's formula is its use's own, so `material('key')` reads the use.
+        if r.what == "material" { return try readMaterial(r, for: kept, own: .group(rig.use)) }
         return try read(r, for: kept, parent: groups[rig.use].parent, at: t, moment: moment)
     }
 

@@ -1,5 +1,6 @@
 about = "a rooster in the Neomod manner: in profile, a brass body shaded below with an orange hackle and a bakelite wing, a sickle tail of navy and blue feathers in one swoop, a red comb and wattle, a yellow beak, a cream eye half under its lid; it walks, takes off, flies, lands and crows"
 category = "animals"
+material = "flesh"
 label = "rooster"
 height = 240
 lines = "scale"

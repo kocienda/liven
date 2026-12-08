@@ -155,7 +155,7 @@ extension Scene {
             let sim: Int?
             var shape: BodyShape
             let offset: (x: Double, y: Double)
-            let w: Double, bounce: Double, friction: Double
+            let w: Double, collide: Physics.Collide
             var vx: Double, vy: Double
         }
         var bodies: [Live] = []
@@ -167,14 +167,15 @@ extension Scene {
             var b = shape
             let offset = (x: shape.x - place.x, y: shape.y - place.y)
             b.x = s.x[i] + offset.x; b.y = s.y[i] + offset.y
-            bodies.append(Live(target: thing.target, sim: i, shape: b, offset: offset, w: 1 / thing.physics.mass, bounce: c.bounce, friction: c.friction, vx: s.vx[i], vy: s.vy[i]))
+            let area = b.r.map { .pi * $0 * $0 } ?? 4 * b.hw * b.hh
+            bodies.append(Live(target: thing.target, sim: i, shape: b, offset: offset, w: Scene.contactWeight(thing.physics, area: area), collide: c, vx: s.vx[i], vy: s.vy[i]))
         }
         for x in simulation.pushers {
             let a = actor(x)
             guard let c = a.physics?.collide, let (shape, now) = body(x, pose: { self.framePose($0, t)?.0 }) else { continue }
             let was = framePose(a, before)?.0
             let v = was.map { ((now.x - $0.x) * rate, (now.y - $0.y) * rate) } ?? (0, 0)
-            bodies.append(Live(target: x, sim: nil, shape: shape, offset: (0, 0), w: 0, bounce: c.bounce, friction: c.friction, vx: v.0, vy: v.1))
+            bodies.append(Live(target: x, sim: nil, shape: shape, offset: (0, 0), w: 0, collide: c, vx: v.0, vy: v.1))
         }
         bodies.sort { BodyPair.rank($0.target) < BodyPair.rank($1.target) }
         guard !bodies.isEmpty else { return }
@@ -182,6 +183,8 @@ extension Scene {
         let pairs = Scene.gridPairs(shapes.map { (x: $0.x, y: $0.y) }, cell: 2 * (shapes.map { max($0.hw, $0.hh) }.max() ?? 1))
         let frame = (w: env.width, h: env.height)
         let resting = Scene.restingSpeed(simulation, scene: physics.gravity)
+        // How much each body's speed was changed this step by contacts that struck rather than rested, by body.
+        var struck = Array(repeating: 0.0, count: bodies.count)
         for pass in 0..<4 {
             for (i, j) in pairs {
                 let wa = bodies[i].w, wb = bodies[j].w
@@ -196,23 +199,28 @@ extension Scene {
                 let rx = bodies[j].vx - bodies[i].vx, ry = bodies[j].vy - bodies[i].vy
                 let vn = rx * c.nx + ry * c.ny
                 guard vn < 0 else { continue }
-                let mu = (bodies[i].friction * bodies[j].friction).squareRoot()
-                let change = Scene.contact(rx, ry, nx: c.nx, ny: c.ny, bounce: max(bodies[i].bounce, bodies[j].bounce), friction: mu, resting: resting)
+                let mu = (bodies[i].collide.friction * bodies[j].collide.friction).squareRoot()
+                let change = Scene.contact(rx, ry, nx: c.nx, ny: c.ny, bounce: Scene.pairBounce(bodies[i].collide, bodies[j].collide), friction: mu, resting: resting)
                 // The change in `j`'s speed relative to `i`, shared by their weights: a body of no weight is not moved.
                 let weigh = 1 / (wa + wb)
+                if -vn >= resting {
+                    let size = (change.x * change.x + change.y * change.y).squareRoot() * weigh
+                    struck[i] += size * wa; struck[j] += size * wb
+                }
                 bodies[i].vx -= change.x * weigh * wa; bodies[i].vy -= change.y * weigh * wa
                 bodies[j].vx += change.x * weigh * wb; bodies[j].vy += change.y * weigh * wb
             }
             for n in bodies.indices where bodies[n].sim != nil && !physics.walls.isEmpty {
                 var b = bodies[n]
-                wall(&b.shape, &b.vx, &b.vy, bounce: b.bounce, friction: b.friction, resting: resting, frame: frame)
+                struck[n] += wall(&b.shape, &b.vx, &b.vy, bounce: b.collide.bounce, friction: b.collide.friction, resting: resting, frame: frame)
                 bodies[n] = b
             }
         }
-        for b in bodies {
+        for (n, b) in bodies.enumerated() {
             guard let i = b.sim else { continue }
             s.x[i] = b.shape.x - b.offset.x; s.y[i] = b.shape.y - b.offset.y
             s.vx[i] = b.vx; s.vy[i] = b.vy
+            if struck[n] > 0 { s.impacts[i].append(Impact(step: k, speed: struck[n])) }
         }
     }
 
@@ -250,18 +258,23 @@ extension Scene {
     }
 
     /// A body against the frame's edges `[physics] walls` names: pushed back inside, and if it was moving out, its
-    /// speed across the edge and along it changed by the rule pairs take (`Scene.contact`).
-    private func wall(_ b: inout BodyShape, _ vx: inout Double, _ vy: inout Double, bounce: Double, friction: Double, resting: Double, frame: (w: Double, h: Double)) {
+    /// speed across the edge and along it changed by the rule pairs take (`Scene.contact`). Gives how much its speed
+    /// was changed by edges it struck rather than rested on.
+    private func wall(_ b: inout BodyShape, _ vx: inout Double, _ vy: inout Double, bounce: Double, friction: Double, resting: Double, frame: (w: Double, h: Double)) -> Double {
         let walls = physics.walls
+        var struck = 0.0
         // Each wall as a body of no weight standing still, its normal from the wall into the frame.
         func push(_ nx: Double, _ ny: Double) {
+            let vn = vx * nx + vy * ny
             let c = Scene.contact(vx, vy, nx: nx, ny: ny, bounce: bounce, friction: friction, resting: resting)
+            if vn < 0, -vn >= resting { struck += (c.x * c.x + c.y * c.y).squareRoot() }
             vx += c.x; vy += c.y
         }
         if walls.contains(.left), b.x - b.hw < 0 { b.x = b.hw; push(1, 0) }
         if walls.contains(.right), b.x + b.hw > frame.w { b.x = frame.w - b.hw; push(-1, 0) }
         if walls.contains(.top), b.y - b.hh < 0 { b.y = b.hh; push(0, 1) }
         if walls.contains(.bottom), b.y + b.hh > frame.h { b.y = frame.h - b.hh; push(0, -1) }
+        return struck
     }
 
     /// The pairs `i < j` of `points` worth testing, in index order: every pair below 32 points, else those sharing

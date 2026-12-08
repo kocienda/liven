@@ -1,0 +1,35 @@
+about = "a wheel in depth: one lofted tire on a hub, standing on its tread, which gives where it rests by its material"
+category = "things"
+height = 100
+
+# THE WHEEL, as the Materials reel draws it: the car's tire alone and twice its size, standing on the use's floor with
+# its axle along z, so the picture sees it round. It writes no `press`, so where it rests it gives by its material's
+# `give` times its widest ring, 100 here: `metal` not at all, `plastic` 1 px, `rubber` 6 and `jelly` 25, each times
+# the use's drawn scale. It names no material of its own; a use's `material` gives it one. No test reads it.
+#
+# SPACE. The member's own: x across, y up, z out of its face, px at 100 tall. The one part stands at the axle, so a
+# use places the axle and a wheel on the floor stands at its radius above it.
+
+[group.hub]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "hub"
+id = "tire"
+kind = "mesh"
+axis = [[0, 0, -22], [0, 0, 22]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.02, size = [58, 58] },
+  { at = 0.12, size = [92, 92] },
+  { at = 0.2, size = [100, 100] },
+  { at = 0.8, size = [100, 100] },
+  { at = 0.88, size = [92, 92] },
+  { at = 0.98, size = [58, 58] },
+  { at = 1, size = [0, 0] },
+]
+around = 32
+steps = 12
+color = "black"
+lit = 0.5
+pattern = { kind = "stripes", count = 4, color = "steel" }

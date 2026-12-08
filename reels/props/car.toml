@@ -1,5 +1,6 @@
 about = "a car in depth: a body extruded from its side view, with glass, lamps and a door laid on its sides, on four lofted wheels that turn as it rolls"
 category = "things"
+material = "metal"
 height = 120
 
 # THE CAR, as the Shape reel draws it. Its body is one slab, its side view written as a path and given the car's width
@@ -19,7 +20,9 @@ height = 120
 #
 # THE WHEELS. Each part stands at its axle; its tire is a loft along x, the axle, its two ends closed to a hub, and
 # `stripes` round it show as spokes on the hub, so its turn reads. `frame.turn` turns it about x by how far the car has
-# rolled, a full turn each 2π times its radius.
+# rolled, a full turn each 2π times its radius. Each wheel's part is `rubber`, the body the member's `metal`. With `soft`
+# at 0 each tire writes `press`, the param, and a written number wins over its material, so a use that gives no `press`
+# draws its tires rigid as the Shape reel did; with `soft` at 1 each tire writes none, and rests by `rubber`'s give.
 
 bingo = """
 let R = 26
@@ -28,27 +31,32 @@ fn roll() = [travel / R * 180 / pi, 0, 0]
 
 [params]
 paint = "red"    # the body's enamel: red, orange, yellow, blue, cream or any role with its shade
-press = 0        # how far each tire gives where it rests on the use's floor, px
+press = 0        # how far each tire gives where it rests on the use's floor, px, while `soft` is 0
+soft = 0         # 1 leaves the tires' press unwritten, so they rest by their material's give
 
 [group.body]
 joint = [0, 0, 0]
 
 [group.wheel-front-left]
+material = "rubber"
 in = "body"
 joint = [44, 26, 72]
 frame.turn = "= roll()"
 
 [group.wheel-front-right]
+material = "rubber"
 in = "body"
 joint = [-44, 26, 72]
 frame.turn = "= roll()"
 
 [group.wheel-back-left]
+material = "rubber"
 in = "body"
 joint = [44, 26, -72]
 frame.turn = "= roll()"
 
 [group.wheel-back-right]
+material = "rubber"
 in = "body"
 joint = [-44, 26, -72]
 frame.turn = "= roll()"
@@ -71,7 +79,6 @@ steps = 12
 color = "black"
 lit = 0.5
 pattern = { kind = "stripes", count = 4, color = "steel" }
-press = "$press"
 
 # ---- the marks, each written once and laid on both faces
 [template.windscreen]
@@ -229,18 +236,50 @@ side = "back"
 in = "wheel-front-left"
 id = "tire-front-left"
 like = "tire"
+press = "$press"
+hide = "= $soft"
+
+[[shape]]
+in = "wheel-front-left"
+id = "tire-front-left-soft"
+like = "tire"
+hide = "= 1 - $soft"
 
 [[shape]]
 in = "wheel-front-right"
 id = "tire-front-right"
 like = "tire"
+press = "$press"
+hide = "= $soft"
+
+[[shape]]
+in = "wheel-front-right"
+id = "tire-front-right-soft"
+like = "tire"
+hide = "= 1 - $soft"
 
 [[shape]]
 in = "wheel-back-left"
 id = "tire-back-left"
 like = "tire"
+press = "$press"
+hide = "= $soft"
+
+[[shape]]
+in = "wheel-back-left"
+id = "tire-back-left-soft"
+like = "tire"
+hide = "= 1 - $soft"
 
 [[shape]]
 in = "wheel-back-right"
 id = "tire-back-right"
 like = "tire"
+press = "$press"
+hide = "= $soft"
+
+[[shape]]
+in = "wheel-back-right"
+id = "tire-back-right-soft"
+like = "tire"
+hide = "= 1 - $soft"

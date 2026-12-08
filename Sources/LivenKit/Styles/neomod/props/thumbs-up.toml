@@ -5,6 +5,7 @@
 # skin under a veil of black, so it follows the skin.
 about = "a thumbs up in the Neomod manner: a block of a fist with bar fingers, its thumb one piece with the back of the hand, in the people's skin out of a maroon sleeve and cream cuff"
 category = "people"
+material = "flesh"
 label = "thumbs-up"
 height = 240
 lines = "scale"

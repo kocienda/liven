@@ -831,7 +831,7 @@ final class LivenKitTests: XCTestCase {
             .contains("`cast member lamp: shape[0].in` names `x`, which is no part of the cast member `lamp` (it has none)"))
         XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
-            .contains("cast member `lamp`: `end` is not a key here (known: about, bingo, category, drawn, face, form, gesture, group, haze, height, label, light, lines, look, mark, params, pose, reach, shape, slot, template, view)"))
+            .contains("cast member `lamp`: `end` is not a key here (known: about, bingo, category, drawn, face, form, gesture, group, haze, height, label, light, lines, look, mark, material, params, pose, reach, shape, slot, template, view)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`cast member lamp: shape[0].radius`"))
         XCTAssertTrue(message { _ = try self.staged(use + "id = \"g\"\n[group.g]\nat = [0, 0]\n", props: ["lamp": shape]) }

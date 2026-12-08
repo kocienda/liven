@@ -12,6 +12,7 @@
 # `with`, never a flesh color.
 about = "a standing older person in the Neomod manner: a red knit sweater, short cream hair, spectacles, the head cocked, a walking stick, arms down"
 category = "people"
+material = "flesh"
 label = "elder"
 height = 240
 lines = "scale"

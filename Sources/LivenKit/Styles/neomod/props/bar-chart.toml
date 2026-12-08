@@ -2,6 +2,7 @@
 # and the tallest lit turquoise, the one lit part. It reads apart from `table` and `progress` by standing on axes.
 about = "a bar chart in the Neomod manner: a putty panel cut on a tilt, a black axis up the left and a baseline, three navy bars of differing height and the tallest lit turquoise; `grow` raises the bars from the baseline one after another"
 category = "tech"
+material = "air"
 label = "bar-chart"
 height = 240
 lines = "scale"

@@ -1,5 +1,6 @@
 # The turtle stands on four short legs under its shell; `walk` is a slow crawl in diagonal pairs.
 kind = "Animal"
+material = "flesh"
 parts = ["body", "head", "eyes", "tail", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"]
 more_gestures = ["walk"]
 strides = ["walk"]

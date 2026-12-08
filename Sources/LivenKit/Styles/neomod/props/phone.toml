@@ -2,6 +2,7 @@
 # a glint lit in turquoise at its upper left, and a black slit for its speaker. The glint is the stand-in a scene's own screen replaces.
 about = "a phone in the Neomod manner: upright, a putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, and a black slit for its speaker"
 category = "tech"
+material = "plastic"
 label = "phone"
 height = 240
 lines = "scale"

@@ -1,6 +1,8 @@
 # The cart is its basket, handle and frame, the `back`, on its two `wheels`, the slot `inside` in the basket;
 # `roll` carries it forward and back with the wheels turning.
 kind = "Container"
+material = "metal"
+part_materials = { wheels = "rubber" }
 parts = ["back", "wheels"]
 slots = ["inside"]
 gestures = ["shake", "roll"]

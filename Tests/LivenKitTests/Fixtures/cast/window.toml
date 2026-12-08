@@ -1,6 +1,7 @@
 # The window, flat from the front: its frame and bar are the `case`, its pane the slot `screen`, and `pulse`
 # swells the whole of it.
 kind = "Device"
+material = "air"
 parts = ["case", "content"]
 slots = ["screen"]
 gestures = ["pulse"]

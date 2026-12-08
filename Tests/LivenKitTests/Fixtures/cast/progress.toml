@@ -1,6 +1,7 @@
 # The progress bar is a track, its `board`, and its `fill`, jointed at the track's left end and resting two
 # fifths full; `empty` shrinks the fill to nothing along the track and `full` grows it to the whole.
 kind = "Sign"
+material = "air"
 parts = ["board", "fill"]
 poses = ["empty", "full"]
 own_words = ["fill"]

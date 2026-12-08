@@ -6,6 +6,7 @@
 # The rig: five blades, each a part jointed at the one point, `leaf-3` the middle and `leaf-1` and `leaf-5` the outer.
 about = "a grass in the Neomod manner: a tuft of five long pointed blades fanned from one point, each split down its middle into a lit and a shaded half, standing true; rigged to sway in the wind and grow"
 category = "plants"
+material = "leaf"
 label = "grass"
 height = 240
 lines = "scale"

@@ -232,6 +232,29 @@ public enum ShapeFields {
     public static func glows(_ kind: String) -> Bool {
         ShapeKinds.all.contains { $0.name == kind } && !ShapeKinds.uninserted.contains(kind)
     }
+
+    /// What a thing is made of: the one key every kind of shape takes and every group and cast member's use takes too
+    /// (`Scene.shapeKeys`, `Scene.groupKeys`), so it is declared once here, as the glow is, and not in each kind's row
+    /// of the table. The Arrange pane shows it as a pop-up of the materials the movie's style may name, "None" taking
+    /// the key out, so the thing is made of the nearest group's above it.
+    public static let material = ShapeField("material", "Material", .word)
+
+    /// Whether a thing takes a material: a shape of a kind the engine knows, or, with no kind, a group or a use.
+    public static func takesMaterial(kind: String?) -> Bool {
+        guard let kind else { return Scene.groupKeys.contains(material.key) }
+        return ShapeKinds.all.contains { $0.name == kind } && Scene.shapeKeys.contains(material.key)
+    }
+
+    /// The materials the pop-up offers, in name order: the style's own and those laid under every style, or with no
+    /// style read, the ones laid under every style alone.
+    public static func materials(in style: Style?) -> [String] {
+        style?.materialNames ?? Style.underlayMaterialNames
+    }
+
+    /// The pop-up's one edit: the material named, written on the thing, or nil taking the key out.
+    public static func setMaterial(_ name: String?, of thing: SceneFile.Address) -> Edit {
+        FieldValue.set(material.key, named: material.label, to: name, of: thing)
+    }
 }
 
 /// What a field reads and writes for the thing at an address.

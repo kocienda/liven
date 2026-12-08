@@ -1,4 +1,5 @@
 kind = "Sign"
+material = "metal"
 more_parts = ["left", "right"]
 poses = ["broken"]
 own_words = ["left", "right"]

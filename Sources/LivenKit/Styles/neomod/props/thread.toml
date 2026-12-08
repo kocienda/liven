@@ -2,6 +2,7 @@
 # with lines of putty enamel, and one amber lamp lit in its bezel at the first bubble's corner.
 about = "a thread in the Neomod manner: a maroon bubble and a blue reply cut on opposite tilts, with putty lines, and an amber lamp lit at the first bubble's corner"
 category = "tech"
+material = "air"
 label = "thread"
 height = 240
 lines = "scale"

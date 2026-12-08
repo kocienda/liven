@@ -1,5 +1,6 @@
 about = "a turtle in the Neomod manner: in profile on four stout legs under a big domed shell in two tones of blue with a shine and a brass rim, its head out on its neck, half-lidded"
 category = "animals"
+material = "flesh"
 label = "turtle"
 height = 240
 lines = "scale"

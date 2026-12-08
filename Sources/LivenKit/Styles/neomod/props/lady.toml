@@ -10,6 +10,7 @@
 # `with`, never a flesh color.
 about = "a standing person in the Neomod manner: a green V-neck dress, a necklace of pink neon, bare arms, a black bob, a hand on the hip"
 category = "people"
+material = "flesh"
 label = "lady"
 height = 240
 lines = "scale"

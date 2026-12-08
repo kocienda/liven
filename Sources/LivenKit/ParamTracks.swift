@@ -85,7 +85,8 @@ extension Scene {
         let value: Bingo.Value
         if let kept = track.formula {
             let parent = groups[use].parent
-            let got = try kept.evaluate(t: innerTime(use, t), pose: nil, read: { try self.read($0, for: kept, parent: parent, at: t) }, strict: strict)
+            // A param's formula is its use's own, so `material('key')` reads the use.
+            let got = try kept.evaluate(t: innerTime(use, t), pose: nil, read: { $0.what == "material" ? try self.readMaterial($0, for: kept, own: .group(use)) : try self.read($0, for: kept, parent: parent, at: t) }, strict: strict)
             switch (got, track.point) {
             case (.number, false), (.point, true):
                 value = got

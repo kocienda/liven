@@ -1,6 +1,7 @@
 # The trash is a tall tapered ribbed can, the `back`, under a lid with a handle, the `flap`, hinged at one end
 # of the rim, which tips up at `open` to show the slot `inside`.
 kind = "Container"
+material = "metal"
 parts = ["back", "flap"]
 slots = ["inside"]
 poses = ["open"]

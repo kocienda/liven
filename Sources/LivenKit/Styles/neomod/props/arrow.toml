@@ -4,6 +4,7 @@
 # the shade is the same enamel under a veil of black, so it follows the paint.
 about = "a roadside arrow in the Neomod manner: one swooping curve pointing right, shaded and shined, with an amber lamp lit in a black bezel in its head; `paint` paints the arrow"
 category = "signs"
+material = "metal"
 label = "arrow"
 height = 240
 lines = "scale"

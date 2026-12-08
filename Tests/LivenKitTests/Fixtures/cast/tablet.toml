@@ -1,5 +1,6 @@
 # The tablet lies wide; its glass is the slot `screen`, and `pulse` swells the whole `case`.
 kind = "Device"
+material = "plastic"
 parts = ["case", "content"]
 slots = ["screen"]
 gestures = ["pulse"]

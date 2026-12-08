@@ -4,6 +4,7 @@
 # and the shade is the same enamel under a veil of black and the shine cream at part opacity, so both follow the paint.
 about = "a heart in the Neomod manner: true enamel in its paint, a shaded side on the lower right and a shine on its left lobe; `paint` paints the enamel"
 category = "signs"
+material = "rubber"
 label = "heart"
 height = 240
 lines = "scale"

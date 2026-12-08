@@ -1,5 +1,6 @@
 # The display is a wide screen, its `case`, on a neck and foot, its `base`; `pulse` swells the screen.
 kind = "Device"
+material = "plastic"
 parts = ["base", "case", "content"]
 slots = ["screen"]
 gestures = ["pulse"]

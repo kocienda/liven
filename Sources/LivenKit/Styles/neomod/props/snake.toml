@@ -1,5 +1,6 @@
 about = "a snake in the Neomod manner: a thick maroon body in two tones banded in cream, lying straight along the ground the width of its box, its neck rising at the right into a big wedge of a head facing right, a yellow eye with a black slit half under its lid, a mouth turned up at one end and a red forked tongue; it slithers"
 category = "animals"
+material = "flesh"
 label = "snake"
 height = 240
 lines = "scale"

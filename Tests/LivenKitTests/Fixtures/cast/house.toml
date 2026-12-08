@@ -2,6 +2,8 @@
 # the `mark`, and its `door`, jointed at its hinge; `open` swings the door in on the hinge and shows the dark of
 # the doorway behind it.
 kind = "Sign"
+material = "stone"
+part_materials = { door = "wood" }
 more_parts = ["door"]
 poses = ["open"]
 params = ["paint"]

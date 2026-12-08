@@ -380,6 +380,7 @@ public enum AnthropicAPI {
             \(ClaudeCode.proposing(tool: Proposal.tool))
 
             \(ClaudeCode.casting(manner))
+            \(ClaudeCode.materials)
             To take a member of the External Cast, call take_member with its name.
             To make a member, call write_member with its name and the cast member's whole file, which writes `props/<name>.toml` beside the movie; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_cast_member with its name and `ground` `day`, then `night`, and look at both" : "call draw_cast_member with its name, which draws it on its manner's one ground, and look at it").
 

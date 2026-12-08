@@ -12,6 +12,7 @@
 # `with`, never a flesh color.
 about = "a standing child in the Neomod manner: the shared head on a small body, a green hoodie with a pocket, the head cocked, brown shorts, bare legs, a bowl of black hair"
 category = "people"
+material = "flesh"
 label = "kid"
 height = 240
 lines = "scale"

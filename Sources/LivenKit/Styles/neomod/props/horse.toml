@@ -1,5 +1,6 @@
 about = "a horse in the Neomod manner: standing in profile on four sturdy legs, a big bakelite block of a body shaded below, a wedge of a neck, a black mane and tail each one swoop, a navy blanket, and a half-lidded eye; it walks and gallops"
 category = "animals"
+material = "flesh"
 label = "horse"
 height = 240
 lines = "scale"

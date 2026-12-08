@@ -1,6 +1,7 @@
 # The clapperboard rests open, its `stick` jointed at its hinge at the slate's top left; `closed` lays the stick
 # down on the `board`, and `clap` snaps it shut and lets it spring open again.
 kind = "Sign"
+material = "wood"
 parts = ["board", "stick"]
 poses = ["closed"]
 more_gestures = ["clap"]

@@ -1,6 +1,7 @@
 # The button is a push button, its `board`, in the manner's strong color, its label the slot `face` with a
 # stand-in bar, the `content`; `press` sinks it and lets it back.
 kind = "Sign"
+material = "plastic"
 parts = ["board", "content"]
 slots = ["face"]
 more_gestures = ["press"]

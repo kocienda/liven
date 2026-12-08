@@ -2,4 +2,5 @@
 # slant, the `mark`, jointed at the open end's center; `turn` turns it a short way about that end, as on a
 # nut, and back.
 kind = "Sign"
+material = "metal"
 more_gestures = ["turn"]

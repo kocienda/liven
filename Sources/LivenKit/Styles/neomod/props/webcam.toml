@@ -3,6 +3,7 @@
 # foot; the lamp is its one lit part, and at `lit` it comes up full with its halo.
 about = "a webcam in the Neomod manner: a small putty housing with one black lens bezel round a navy glass, a green lamp lit on a navy round beside it, on a steel neck and a black foot"
 category = "tech"
+material = "plastic"
 label = "webcam"
 height = 240
 lines = "scale"
@@ -40,6 +41,7 @@ color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
 joint = [0, -24]
 
 [group.lens]               # the lens, about its glass's middle
+material = "glass"
 joint = [-16, -24]
 in = "case"
 

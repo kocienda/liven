@@ -4,6 +4,7 @@
 # down to a heavy navy base.
 about = "a studio microphone in the Neomod manner: a navy capsule with a grille of steel holes and a putty band carrying a red lamp lit in its bezel, held in a steel yoke on a short stem and a heavy navy base"
 category = "tech"
+material = "metal"
 label = "microphone"
 height = 240
 lines = "scale"

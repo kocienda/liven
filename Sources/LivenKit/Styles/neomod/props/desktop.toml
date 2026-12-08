@@ -3,6 +3,7 @@
 # glint is the stand-in a scene's own screen replaces.
 about = "a desktop computer in the Neomod manner: a putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, on a steel neck and a black foot, and a putty keyboard of black keys in front of it"
 category = "tech"
+material = "plastic"
 label = "desktop"
 height = 240
 lines = "scale"

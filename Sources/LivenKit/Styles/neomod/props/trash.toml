@@ -4,6 +4,7 @@
 # The lid tips up to show the black inside.
 about = "a trash can in the Neomod manner: a tall tapered steel can ribbed in cream, its mouth cut on a bold tilt under a black rim and a steel lid cut the same, with a navy handle on the lid, over a level foot; the lid tips up to show the black inside"
 category = "things"
+material = "metal"
 label = "trash"
 height = 240
 lines = "scale"

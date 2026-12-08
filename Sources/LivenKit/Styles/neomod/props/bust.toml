@@ -8,6 +8,7 @@
 # `with`, never a flesh color.
 about = "a bust in the Neomod manner: the adult's head, brown hair cut to the jaw, and its shoulders in the blue crew-neck pullover, cut flat at the chest, the head cocked; rigged to nod and blink"
 category = "people"
+material = "flesh"
 label = "bust"
 height = 240
 lines = "scale"

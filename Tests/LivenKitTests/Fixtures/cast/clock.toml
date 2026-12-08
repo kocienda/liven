@@ -1,3 +1,4 @@
 kind = "Sign"
+material = "metal"
 parts = ["board", "hour", "minute"]
 own_words = ["hour", "minute"]

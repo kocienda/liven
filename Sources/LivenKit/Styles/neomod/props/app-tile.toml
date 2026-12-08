@@ -3,6 +3,7 @@
 # badge with a cream "1" over its top right corner.
 about = "an app's tile in the Neomod manner: a navy rounded square on a slight tilt, its glyph a yellow triangle, a lit turquoise round and a cream square naming no app, and a red badge with a 1 on its corner"
 category = "tech"
+material = "air"
 label = "app-tile"
 height = 240
 lines = "scale"

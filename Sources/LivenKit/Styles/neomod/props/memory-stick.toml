@@ -4,6 +4,7 @@
 # carries no light.
 about = "a memory stick in the Neomod manner: a long slim putty body with a navy grip panel and a navy round by its steel connector, standing true with its connector to the right, its body in two tones, and its navy cap lying beside it until it is capped"
 category = "tech"
+material = "plastic"
 label = "memory-stick"
 height = 240
 lines = "scale"

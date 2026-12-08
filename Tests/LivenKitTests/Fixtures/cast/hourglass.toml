@@ -1,5 +1,7 @@
 # The hourglass is all `mark` but its `sand`; `empty` runs the sand into the bottom bulb and `turn` sets it end for end.
 kind = "Sign"
+material = "glass"
+part_materials = { sand = "clay" }
 more_parts = ["sand"]
 poses = ["empty"]
 more_gestures = ["turn"]

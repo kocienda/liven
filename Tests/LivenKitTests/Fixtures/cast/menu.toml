@@ -1,6 +1,7 @@
 # The menu is a dropped panel, its `board`, of rows of writing with one picked out by the `pick`, which
 # `choose` steps down a row and back with a flash.
 kind = "Sign"
+material = "air"
 parts = ["board", "pick"]
 more_gestures = ["choose"]
 own_words = ["pick"]

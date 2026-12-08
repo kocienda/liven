@@ -1,4 +1,5 @@
 # The keyboard lies in front, a little below the eye; `type` dips four of its `keys` in turn.
 kind = "Device"
+material = "plastic"
 parts = ["base", "keys"]
 gestures = ["type"]

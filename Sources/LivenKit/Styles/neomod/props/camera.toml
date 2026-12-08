@@ -3,6 +3,7 @@
 # cap on its top; the glint on the glass, two turquoise bands, is its one lit part.
 about = "a camera in the Neomod manner: a putty body cut on a tilt with its viewfinder hump, a black grip, a big black lens bezel round a navy glass with a lit turquoise glint, and a red shutter cap on its top"
 category = "tech"
+material = "plastic"
 label = "camera"
 height = 240
 lines = "scale"
@@ -33,6 +34,7 @@ joint = [0, 22]
 joint = [76, -42]
 
 [group.lens]               # the bezel, its ring and its glass, about the glass's middle
+material = "glass"
 joint = [10, 24]
 in = "case"
 

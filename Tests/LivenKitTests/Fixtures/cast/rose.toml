@@ -1,4 +1,5 @@
 kind = "Plant"
+material = "leaf"
 parts = ["stem", "leaf-1", "leaf-2", "bloom"]
 poses = ["bud", "wilt"]
 params = ["paint"]

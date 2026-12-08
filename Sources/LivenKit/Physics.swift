@@ -62,6 +62,9 @@ struct Physics {
     }
     struct Collide: Equatable {
         var bounce = 0.5, friction = 0.2
+        /// Whether the thing is made of a material: a pair of two such things meets by the materials' rule
+        /// (`Scene.pairBounce`), and any other pair as a pair always has.
+        var material = false
     }
     enum Body: Equatable {
         case radius(Double)
@@ -89,6 +92,12 @@ struct Physics {
     var state: [String: Bingo.Value] = [:]
     /// Its step formulas, by the key each replaces: `place`, `velocity` or a `state` name.
     var step: [String: Bingo.Kept] = [:]
+    /// The numbers it writes that a material would otherwise give, by key: `mass`, and `collide`'s `bounce` and
+    /// `friction`. A written number wins over the thing's material's; one left out is the material's, or the default.
+    var written: [String: Double] = [:]
+    /// Whether its `mass` is its material's `weight`, it writing none: such a mass is weighed by its body's area
+    /// where `Material.weighsByArea` says so.
+    var weighed = false
 
     /// True for a thing the simulation moves from `from` on.
     var simulated: Bool { pushed }
@@ -97,7 +106,7 @@ struct Physics {
     /// The names a step formula gives beside a thing's `state`, which no `state` name may take.
     static let stepNames: Set<String> = ["dt", "place", "velocity"]
     /// The readers of bodies, which a `state` name may not take either.
-    static let bodyReaders: Set<String> = ["vel", "hit", "overlaps"]
+    static let bodyReaders: Set<String> = Bingo.bodyReaders
 
     /// The thing's `physics`, or nil where it has none. `time` reads `from` and `until` as an act's time is read.
     static func read(_ owner: Table, time: (Table, String) throws -> Double?) throws -> Physics? {
@@ -127,6 +136,7 @@ struct Physics {
         if let m = try t.number("mass") {
             guard m > 0 else { throw LivenError("\(t.here("mass")) is more than 0") }
             p.mass = m
+            p.written["mass"] = m
         }
         if let g = try t.numbers("gravity", count: [2]) { p.gravity = (g[0], g[1]) }
         if let d = try t.number("drag") {
@@ -146,6 +156,7 @@ struct Physics {
                     guard let v = try c.number(k) else { continue }
                     guard (0...1).contains(v) else { throw LivenError("\(c.here(k)) is from 0 to 1") }
                     out[keyPath: path] = v
+                    p.written[k] = v
                 }
                 p.collide = out
             } else {

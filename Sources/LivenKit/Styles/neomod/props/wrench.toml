@@ -3,6 +3,7 @@
 # lit in it, its one lit part.
 about = "a combination wrench in the Neomod manner: a cream enamel open end of two deep jaws cocked a little off a long handle, and a box end, a ring with a twelve-point hole, set on a slant, a black grip on the handle with a turquoise lamp lit in it"
 category = "tech"
+material = "metal"
 label = "wrench"
 height = 240
 lines = "scale"

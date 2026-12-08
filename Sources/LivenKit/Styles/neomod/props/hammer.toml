@@ -3,6 +3,7 @@
 # its pair, every piece scaled 1.15 about the box's center from the first drawing, as the user asked on the sheet.
 about = "a hammer in the Neomod manner: a black head with a flat face and a split claw across the top of a cream enamel handle, set on a slant and drawn to the wrench's size, a turquoise lamp lit in the head"
 category = "tech"
+material = "metal"
 label = "hammer"
 height = 240
 lines = "scale"

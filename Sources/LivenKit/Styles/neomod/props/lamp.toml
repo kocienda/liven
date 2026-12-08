@@ -4,6 +4,7 @@
 # it on: the shade is lit amber as a lamp is, with its halo close round it and the light it throws down under it.
 about = "a floor lamp in the Neomod manner: an arc lamp, a slim brass pole rising from a round black foot in one swoop to a tapered cream shade that hangs true; lit, the shade is lit amber with its halo round it and its light thrown down under it"
 category = "things"
+material = "metal"
 label = "lamp"
 height = 240
 lines = "scale"
@@ -44,6 +45,7 @@ d = "M 10 230 C 10 204 36 198 58 198 C 80 198 106 204 106 230 Z"
 joint = [0, 0]
 
 [group.glow]               # the halo, the light thrown down and the lit shade, out until `lit`
+material = "air"
 joint = [40, -38]
 in = "mark"
 opacity = 0

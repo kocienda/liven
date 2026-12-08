@@ -2,5 +2,6 @@
 # where they leave it and the `bloom`, the head, at its neck; `bud` shuts the head in its sepals and `wilt`
 # hangs it face down.
 kind = "Plant"
+material = "leaf"
 parts = ["stem", "leaf-1", "leaf-2", "bloom"]
 poses = ["bud", "wilt"]

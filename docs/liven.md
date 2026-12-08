@@ -90,10 +90,15 @@ from a folder names the folder, and a file there that does not read is one
 line with its error.
 `liven bingo` prints Bingo in short: the grammar, the names, the functions,
 `each`, the `bingo` block and a worked ring ("Bingo" below).
+`liven materials [<movie>]` lists the materials a movie, or with
+`--style <name>` a style, may name, one line each with its five numbers,
+and what each number says ("Materials", below). `liven check` on a cast
+member prints its `material:` line after `rig:`.
 
 ```bash
 swift run liven bingo
 swift run liven curves
+swift run liven materials Examples/bounce.liven
 swift run liven moves Examples/chirp.toml --library <dir>
 swift run liven behaviors Examples/behaviors.liven
 ```
@@ -1967,6 +1972,13 @@ are pressed with it against the same floor; a lock takes its host's give
 and a `press` of its own is refused. Its shadow and its contact patch are
 of the mesh as pressed. A form is never pressed. On a use that names no
 `floor`, and at 0, `press` moves nothing.
+
+A mesh that writes no `press` rests by its material ("Materials", below):
+it gives its material's `give` times its widest ring across, the larger of
+its two measures (a slab's, its path's height), times its use's drawn
+scale, so a `rubber` tire 52 across rests 3.12 px down and a `metal` one
+not at all. A written `press` wins, 0 among them: `press = 0` keeps a
+`rubber` mesh rigid. A `frame.press` is written too.
 
 A place on a mesh is its *address*, `[along, around]`: along its axis from 0
 to 1, and around it in degrees from 0 at its front (the part's +z) toward 90
@@ -4223,6 +4235,107 @@ kept every so many steps and the steps between are worked out again when a
 frame asks, to the same bits. A movie with no simulated thing is read and
 drawn exactly as before. In the app, the simulation is worked out off the
 main thread, and the window keeps the frames it has meanwhile ("The app").
+
+### Materials: what a thing is made of
+
+A material says what a thing is made of, and so how it behaves when it
+meets another: how much speed it gives back, how it grips, how far it
+gives and how that ends, and how heavy it is. It says nothing of how a
+thing looks: no color, finish, shine or tone comes from a material.
+
+**The five numbers.** A style writes its materials as `[material.<name>]`
+tables beside its palette; a movie may write its own, over its style's by
+name. A key a table leaves out is the neutral value, which is how a body
+with no material behaves:
+
+| Key | What it says | Range | Left out |
+|---|---|---|---|
+| `bounce` | how much speed it gives back as one side of a contact | 0 to 1 | 0.5 |
+| `friction` | how much it grips as one side of a contact | 0 to 1 | 0.2 |
+| `give` | how far it deforms, as a share of its size: under its own weight at rest, and in proportion when struck | 0 to 1 | 0 |
+| `ring` | how a deformation ends: 0 eases back once, 1 wobbles past true several times | 0 to 1 | 0 |
+| `weight` | how heavy it is beside other things of its size; 1 is what a body with no material weighs | above 0 | 1 |
+
+```toml
+[material.rubber]
+bounce = 0.85
+friction = 0.9
+give = 0.06
+ring = 0.4
+weight = 1
+```
+
+The fallback's materials, Neomod's thirteen (`docs/neomod.md`, "The
+palette"), are lent to every style as its colors are, so a member that
+says `material = "rubber"` loads in `tug` and in a look of your own. A name
+found nowhere is refused when the movie is read, with the names there are.
+`liven materials` prints them.
+
+**Who names one.** `material = "<name>"` is a key of a shape, a group, a
+cast member's part, a cast member's file (a top-level key) and a use. The
+nearest wins: a shape's own, else its part's and the parts above it, else
+its member's top-level `material`. A use's `material` stands in for the
+member's top-level one alone, so a movie can make a car's body `wood` and
+leave its `rubber` tires. In a movie's own shapes and groups it is the
+shape's, else the nearest group's above it. A thing with no material
+anywhere above it has none, and is read exactly as it was before materials
+were. Every member of the built-in cast names one, and a part of another
+substance that moves on its own names its own: a tree's crown is `leaf`.
+The Property Inspector's Arrange pane sets a sprite's or a shape's with its
+Material pop-up, None taking the key out.
+
+**A written number wins.** A written `bounce` or `friction` in `collide`, a
+`mass`, or a mesh's `press` is used in place of the material's; `press = 0`
+is written, and keeps a soft mesh rigid.
+
+**A contact between two materials** combines them by one rule. Bounce is
+the product of the two sides, so the deader side rules: a `rubber` ball
+gives back 0.77 of its speed on `metal`, 0.13 on `cloth` and nothing on
+`clay`. Friction is the square root of the product, as two bodies' always
+was. Each side's mass is its material's `weight` where it writes no `mass`.
+Where either side has no material the contact is worked as it was. Against
+the frame's edge a body takes its own numbers alone, so a palette dropped
+on the frame's bottom bounces each material to its own height.
+
+**At rest,** a mesh with no written `press` gives by its material (see
+"Press", above).
+
+**When it is struck.** The bake keeps, for every simulated body, how hard
+it was struck at each contact that bounced rather than rested, against
+another body or the frame's edge. Three functions read a material and that
+record in a formula:
+
+| Function | Gives |
+|---|---|
+| `material('<key>')`, `material('<name>', '<key>')` | the number the readers use, for the thing the formula is on or the thing named: the written one where there is one, the neutral value for a thing with no material; fixed for the movie |
+| `impact('<name>', k)` | `[when, speed]`, the latest strike at or before now: its time and the change of speed in px/s; `when` is the movie's end plus one second before the first |
+| `squash('<name>', k)` | a share of the thing's size, signed, positive flattened and negative stretched: how it gives after its latest strike |
+
+`squash` is the one curve of how a thing deforms after it is struck. It
+starts at `give` times the struck speed over 1000 px/s, held to 0.5, and
+falls away over 0.8 s as the square of the time left, crossing true about
+`ring` times four times as it does: `metal` gives 0 always, `rubber`
+flattens a little and stretches as it leaves, `clay` flattens and comes
+back without crossing, `jelly` quivers. A thing with no material, a `give`
+of 0, or no strike gives 0. It deforms nothing itself; a `frame` formula
+reads it. A simulated body's size is its body, so the thing drawn
+squashing is best another than the body, which can then be set down by as
+much as it flattens:
+
+```toml
+[[shape]]
+kind = "disc"
+id = "ball"
+color = "rose"
+at = [400, 160]
+size = 100
+frame.at = "= at('body') + [0, 50 * squash('body')]"
+frame.scale = "= [1 + squash('body'), 1 - squash('body')]"
+```
+
+`reels/materials.liven` drops the thirteen, pairs them, rests a mesh by its
+give, squashes four balls by one formula and shows a written number
+winning.
 
 ### Light: a scene's own
 

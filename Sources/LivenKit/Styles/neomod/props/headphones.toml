@@ -3,6 +3,7 @@
 # Nothing lit and nothing turned; they read plainly alone.
 about = "a pair of headphones in the Neomod manner: true and alone, a black band with a shine and two putty cups over navy cushions, each with its shaded side"
 category = "tech"
+material = "plastic"
 label = "headphones"
 height = 240
 lines = "scale"

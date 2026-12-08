@@ -1,6 +1,7 @@
 # The battery, a sign: the cell lying down with its nub the `board`, and its `fill` jointed at the well's left
 # end, three quarters full at rest, a sliver at `low` and whole at `full`; `charge` runs it up and back.
 kind = "Sign"
+material = "plastic"
 parts = ["board", "fill"]
 poses = ["low", "full"]
 more_gestures = ["charge"]

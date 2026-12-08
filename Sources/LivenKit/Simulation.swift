@@ -575,6 +575,7 @@ extension Scene {
     /// What a reader in a step formula of `a` gives at `t`, the step before: a simulated thing's place from that
     /// step's state, and everything else as its acts put it, all in the frame's space.
     func stepRead(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, state p: SimulationState, at t: Double) throws -> Bingo.Value {
+        if r.what == "material" { return try readMaterial(r, for: kept, own: a.target) }
         if r.second != nil { return try stepReadPair(r, for: kept, state: p, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
@@ -587,6 +588,8 @@ extension Scene {
         let target = actor(x)
         // An outline in the frame's space, as a step formula reads every place.
         if Bingo.outlineReaders.contains(r.what) { return try outlineValue(r, x, parent: nil, at: t) }
+        // How a thing was struck, as the bake had found it by the step before.
+        if Bingo.strikeReaders.contains(r.what) { return strikeValue(r.what, x, at: t, impacts: p.impacts) }
         switch r.what {
         case "land", "leave":
             // When a thing lands or leaves comes from its acts, in no space, and on the scene's clock, as a step

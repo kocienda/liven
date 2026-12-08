@@ -15,6 +15,7 @@
 # with its two cream paws, the tail swept round on the ground and the head set down on the shoulders.
 about = "a standing dog in the Neomod manner: a brass block of a body, a head cut on a rise with its muzzle, a hanging ear, a red collar, half-lidded; it walks and sits"
 category = "animals"
+material = "flesh"
 label = "dog"
 height = 240
 lines = "scale"
