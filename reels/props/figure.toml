@@ -1,0 +1,418 @@
+about = "the depth mannequin on the engine's skeleton: it stands, and walks the route its use rides, its feet set down on the floor"
+category = "people"
+height = 240
+
+# THE DEPTH MANNEQUIN ON THE ENGINE. `spikes/depth-mannequin/props/mannequin.toml` written as a member in depth: its
+# measures, 7.5 heads to its 240, so one head is 32 px, and its walk, with the joints, the legs' two-bone solve, the
+# blocks and the camera taken out. The engine works each joint out once a frame; the movie's camera draws it.
+#
+# SPACE. The member's own: x to the figure's left (the picture's right while it faces the viewer), y up with the floor
+# at 0, z out of its front, px at 240 tall. Its use rides a route, so its origin is the route's point at `travel`,
+# headed along it.
+#
+# THE WALK. One number moves it: `travel`, how far along its route the use stands, in px. A foot is set down once a
+# stride, at the route's place and heading where it lands, and stays on that spot in the world while it is down: each
+# leg is a reach to its ankle's place in the world, and each foot looks along its own heading, so a planted heel
+# neither slides nor swivels. The head looks ahead along the route. `walk` is how much it walks, 0 standing to 1.
+#
+# THE ROOT. `root` is the floor under the figure, which its far tone is measured from. A joint stands where it is
+# written and only turns move a part, so the hips' bob and sway are carried by a boom: `boom` stands 2000 px behind the
+# hips, and its small turns about x and y lower the hips and move them across.
+#
+# Each joint is written where it stands in the member's own space at rest; a form's three numbers are in its part's
+# space, about the part's joint.
+
+bingo = """
+# ---- the walk's measures, the mannequin's, in px.
+let AY = 9.6
+let ST = 13.44
+let DUTY = 0.6
+let LIFT = 13.4
+let BOB = 6.4
+let SWAYW = 2.24
+let ARM = 17
+let TWIST = 9
+let LEAN = 3.7
+let PITCH = 0.4
+let BOOM = 2000
+
+# ---- once a frame, from `travel`. PH is the stride's phase; the hips sit lower while walking, so a leg never
+# straightens and its foot always lands.
+let W = $walk
+let S = $stride
+let PH = travel / S
+let SWING = sin(360 * (PH + 0.05))
+let TW = TWIST * SWING * W
+let DROP = 1 + W * (8 + BOB * (0.5 - 0.5 * cos(720 * PH)))
+let SWAY = 0 - SWAYW * W * cos(360 * PH)
+
+# ---- the feet. A heading h, degrees about y with 0 toward +z: the way it faces and its left.
+fn fwd(h) = [sin(h), 0, cos(h)]
+fn left(h) = [cos(h), 0, 0 - sin(h)]
+# A foot's phase q runs 0 to 1 a stride: down to DUTY, in the air after, f of the way through its swing.
+fn swf(q) = if q < DUTY then 0 else (q - DUTY) / (1 - DUTY)
+# Where a foot is set down: the route's point at c, out to its side.
+fn plant(c, sd) = route_at(c) + left(route_heading(c)) * (sd * ST)
+# The distance along the route of the plant a foot is on, or is leaving.
+fn landing(off) = travel - W * S * (fract(PH + off) - 0.3)
+fn ankle2(a, b, f, s) = a + (b - a) * s + [0, AY + LIFT * W * sin(180 * f), 0]
+fn ankle(off, sd) = ankle2(plant(landing(off), sd), plant(landing(off) + W * S, sd), swf(fract(PH + off)), smooth(0, 1, swf(fract(PH + off))))
+# Where a foot's toe points: its plant's heading, turned to the next one's through the swing, its toe down as it
+# lifts and up as it lands.
+fn aim2(c, f, s) = fwd(route_heading(c)) * (1 - s) + fwd(route_heading(c + W * S)) * s + [0, 0 - PITCH * W * sin(360 * f), 0]
+fn toe(off, sd) = ankle(off, sd) + aim2(landing(off), swf(fract(PH + off)), smooth(0, 1, swf(fract(PH + off)))) * 100
+
+# ---- the arms swing against the legs: an upper arm's swing and the forearm's bend, in degrees forward.
+fn armA(sd) = 0 - sd * ARM * SWING * W
+fn armB(sd) = 10 + W * (8 + 12 * max(0, 0 - sd * SWING))
+"""
+
+[params]
+skin = "cream"
+joint = "brass"
+walk = 1
+stride = 110
+
+[template.flesh]
+kind = "limb"
+shadow = false
+color = "$skin"
+lit = 0.6
+far = 20
+
+[template.mark]
+kind = "rect"
+shadow = false
+color = "$joint"
+radius = 2
+
+# ---- THE SKELETON: the boom, the hips, the legs, the trunk, the head and the arms.
+
+[group.root]
+joint = [0, 0, 0]
+
+[group.boom]
+in = "root"
+joint = [0, 120, -2000]
+frame.turn = "= [DROP / BOOM * 180 / pi, SWAY / BOOM * 180 / pi, 0]"
+
+[group.pelvis]
+in = "boom"
+joint = [0, 120, 0]
+frame.turn = "= [0, 0 - 0.4 * TW, 0]"
+
+[group.thigh-left]
+in = "pelvis"
+joint = [13.44, 120, 0]
+
+[group.shin-left]
+in = "thigh-left"
+joint = [13.44, 64, 0]
+
+[group.foot-left]
+in = "shin-left"
+joint = [13.44, 9.6, 0]
+
+[group.heel-left]
+in = "foot-left"
+joint = [13.44, 4.8, -6.4]
+
+[group.toe-left]
+in = "foot-left"
+joint = [13.44, 4.16, 23]
+
+[group.thigh-right]
+in = "pelvis"
+joint = [-13.44, 120, 0]
+
+[group.shin-right]
+in = "thigh-right"
+joint = [-13.44, 64, 0]
+
+[group.foot-right]
+in = "shin-right"
+joint = [-13.44, 9.6, 0]
+
+[group.heel-right]
+in = "foot-right"
+joint = [-13.44, 4.8, -6.4]
+
+[group.toe-right]
+in = "foot-right"
+joint = [-13.44, 4.16, 23]
+
+[group.chest]
+in = "pelvis"
+joint = [0, 159.4, 0]
+frame.turn = "= [LEAN * W, 1.4 * TW, 0]"
+
+[group.neck]
+in = "chest"
+joint = [0, 203.2, 0]
+
+[group.head]
+in = "neck"
+joint = [0, 211.8, 0]
+
+[group.upper-left]
+in = "chest"
+joint = [31.4, 194.6, 0]
+frame.turn = "= [0 - armA(1), 0, 4]"
+
+[group.fore-left]
+in = "upper-left"
+joint = [31.4, 148.2, 0]
+frame.turn = "= [0 - armB(1), 0, 0]"
+
+[group.hand-left]
+in = "fore-left"
+joint = [31.4, 109.8, 0]
+
+[group.upper-right]
+in = "chest"
+joint = [-31.4, 194.6, 0]
+frame.turn = "= [0 - armA(-1), 0, -4]"
+
+[group.fore-right]
+in = "upper-right"
+joint = [-31.4, 148.2, 0]
+frame.turn = "= [0 - armB(-1), 0, 0]"
+
+[group.hand-right]
+in = "fore-right"
+joint = [-31.4, 109.8, 0]
+
+# ---- each leg reaches its ankle's place in the world, and each foot looks along its own heading; the head looks
+# ahead along the route.
+
+[reach.leg-left]
+bones = ["thigh-left", "shin-left", "foot-left"]
+space = "world"
+frame.target = "= ankle(0.8, 1)"
+
+[reach.leg-right]
+bones = ["thigh-right", "shin-right", "foot-right"]
+space = "world"
+frame.target = "= ankle(0.3, -1)"
+
+[look.foot-left]
+part = "foot-left"
+space = "world"
+frame.toward = "= toe(0.8, 1)"
+
+[look.foot-right]
+part = "foot-right"
+space = "world"
+frame.toward = "= toe(0.3, -1)"
+
+[look.head]
+part = "head"
+space = "world"
+limit = 70
+frame.toward = "= route_at(travel) + [0, 226, 0] + fwd(route_heading(travel + 120)) * 300"
+
+# ---- THE LEGS: a thigh, a shin with a calf, a foot from heel to toe, with a lace on top and a tab at the heel.
+
+[[shape]]
+like = "flesh"
+in = "thigh-left"
+from = "thigh-left"
+to = "shin-left"
+width = [17.9, 11.5]
+swell = 3
+belly = 0.35
+
+[[shape]]
+like = "flesh"
+in = "shin-left"
+from = "shin-left"
+to = "foot-left"
+width = [11.5, 7]
+swell = 3
+belly = 0.3
+
+[[shape]]
+like = "flesh"
+id = "sole-left"
+in = "foot-left"
+from = "heel-left"
+to = "toe-left"
+width = [10.2, 8.3]
+
+[[shape]]
+like = "mark"
+in = "foot-left"
+over = "sole-left"
+side = "top"
+at = [0, 0]
+size = [4, 9]
+
+[[shape]]
+like = "mark"
+in = "foot-left"
+over = "sole-left"
+side = "back"
+at = [0, 0]
+size = [5, 5]
+
+[[shape]]
+like = "flesh"
+in = "thigh-right"
+from = "thigh-right"
+to = "shin-right"
+width = [17.9, 11.5]
+swell = 3
+belly = 0.35
+
+[[shape]]
+like = "flesh"
+in = "shin-right"
+from = "shin-right"
+to = "foot-right"
+width = [11.5, 7]
+swell = 3
+belly = 0.3
+
+[[shape]]
+like = "flesh"
+id = "sole-right"
+in = "foot-right"
+from = "heel-right"
+to = "toe-right"
+width = [10.2, 8.3]
+
+[[shape]]
+like = "mark"
+in = "foot-right"
+over = "sole-right"
+side = "top"
+at = [0, 0]
+size = [4, 9]
+
+[[shape]]
+like = "mark"
+in = "foot-right"
+over = "sole-right"
+side = "back"
+at = [0, 0]
+size = [5, 5]
+
+# ---- THE TRUNK: the pelvis and the chest as blocks, a brass waist between them, a badge on the chest's front and a
+# plate on its back.
+
+[[shape]]
+in = "pelvis"
+id = "pelvis-block"
+kind = "block"
+shadow = false
+color = "$skin"
+lit = 0.6
+at = [0, 6, -1]
+size = [38.4, 33, 25.6]
+radius = 7
+
+[[shape]]
+like = "flesh"
+in = "pelvis"
+color = "$joint"
+from = [0, 22.4, 0]
+to = "chest"
+width = [17, 15]
+
+[[shape]]
+in = "chest"
+id = "chest-block"
+kind = "block"
+shadow = false
+color = "$skin"
+lit = 0.6
+at = [0, 23, 1.6]
+size = [48.6, 46, 32]
+radius = 9.6
+
+[[shape]]
+like = "mark"
+in = "chest"
+over = "chest-block"
+side = "front"
+at = [0, -6]
+size = [10, 10]
+radius = 3
+
+[[shape]]
+like = "mark"
+in = "chest"
+over = "chest-block"
+side = "back"
+at = [0, -4]
+size = [22, 7]
+
+# ---- THE NECK AND THE HEAD: a ball, and a nose that shows which way it looks.
+
+[[shape]]
+like = "flesh"
+in = "neck"
+from = "neck"
+to = "head"
+width = [12.8, 10.9]
+
+[[shape]]
+in = "head"
+id = "head-ball"
+kind = "ball"
+shadow = false
+color = "$skin"
+lit = 0.6
+at = [0, 14.1, 0]
+radius = 16
+
+[[shape]]
+like = "flesh"
+in = "head"
+from = [0, 12.8, 11.5]
+to = [0, 9, 18.6]
+width = [7.7, 4.2]
+
+# ---- THE ARMS: an upper arm, a forearm, a hand.
+
+[[shape]]
+like = "flesh"
+in = "upper-left"
+from = "upper-left"
+to = "fore-left"
+width = [11.5, 8.6]
+
+[[shape]]
+like = "flesh"
+in = "fore-left"
+from = "fore-left"
+to = "hand-left"
+width = [8.6, 6.4]
+
+[[shape]]
+like = "flesh"
+in = "hand-left"
+from = "hand-left"
+to = [0, -17.6, 0]
+width = [8, 5.4]
+
+[[shape]]
+like = "flesh"
+in = "upper-right"
+from = "upper-right"
+to = "fore-right"
+width = [11.5, 8.6]
+
+[[shape]]
+like = "flesh"
+in = "fore-right"
+from = "fore-right"
+to = "hand-right"
+width = [8.6, 6.4]
+
+[[shape]]
+like = "flesh"
+in = "hand-right"
+from = "hand-right"
+to = [0, -17.6, 0]
+width = [8, 5.4]

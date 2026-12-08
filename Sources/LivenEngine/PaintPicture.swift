@@ -421,7 +421,7 @@ final class PaintPicture {
                 throw LivenError("\(source) ends a layer it did not begin")
             case let .surface(mesh, paint):
                 guard !flattening else { throw LivenError("the GPU painter never flattens a surface, and \(source) asks for it") }
-                surface(mesh, paint, through: m, opacity: opacity, scissor: scissor, level: level, into: s)
+                surface(mesh, paint, through: m, opacity: opacity, scissor: scissor, level: level, cell: cell, into: s)
                 continue
             case let .image(image, rect, tint, alpha):
                 // The picture across its rect, the right way up; with a tint, the tint wherever the picture has
@@ -493,8 +493,9 @@ final class PaintPicture {
 
     /// A surface's draws: one that writes its depth as it paints where it is opaque; where it fades, one into depth
     /// alone and then one in color where it is nearest, so its far side never shows through it; and art laid on
-    /// a surface, one in color over it, writing none.
-    func surface(_ mesh: SurfaceMesh, _ paint: SurfacePaint, through m: Through, opacity: Double, scissor: CGRect?, level: Int, into s: Stream) {
+    /// a surface, one in color over it, writing none. Inside an item's masks it reads their cell as a mark does, and
+    /// is drawn nowhere outside them.
+    func surface(_ mesh: SurfaceMesh, _ paint: SurfacePaint, through m: Through, opacity: Double, scissor: CGRect?, level: Int, cell: Cell? = nil, into s: Stream) {
         var row = PaintSurfaceRow()
         if plan.deep {
             row.place = MetalPainter.float(m.total.matrix)
@@ -539,6 +540,12 @@ final class PaintPicture {
             row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
         }
         var draw = MetalPainter.Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level))
+        if let cell {
+            row.flags |= PaintSurfaceRow.clipped
+            row.clip = SIMD4(Float(cell.rect.minX), Float(cell.rect.minY), Float(cell.rect.width), Float(cell.rect.height))
+            row.clipAt = SIMD2(Float(cell.x * by), Float(cell.y * by))
+            draw.page = cell.page
+        }
         if paint.art {
             draw.mode = .onSurface
             draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
@@ -1044,6 +1051,11 @@ final class PaintPicture {
             }
             encoder.setScissorRect(scissor)
             if let surface = draw.surface {
+                // One inside masks reads their page, as a mark does.
+                if let p = draw.page, p != page, p >= 0 ? p < clips.count : -p <= rest.count {
+                    encoder.setFragmentTexture(p >= 0 ? clips[p] : rest[-p - 1], index: 2)
+                    page = p
+                }
                 try encode(surface, mode: draw.mode, stencil: draw.stencil, in: encoder, deep: deep, shaded: shaded)
                 drawn += 1
                 // The next ordinary draw binds its own pipeline, state and buffers.

@@ -1859,8 +1859,8 @@ a `z` is set down on one sheet, its nearest, so the order wins; a mark that give
 so is a limb there whose ends are flat. A form takes no `wobble`, `edge`,
 `core`, `clip`, `trace`, `op`, `echo`, `physics`, `cast` or `floor`, and none
 of the keys that place a flat shape (`corner`, `tilt`, `skew`, `pivot`,
-`on`, `stand`, `plane`, `depth` and the acts that move it); a use in depth
-takes no `floor`, since a contact shadow under forms is not drawn yet.
+`on`, `stand`, `plane`, `depth` and the acts that move it). `floor` belongs
+on the use, never on a form: "Its shadow", below.
 
 **Tones.** `lit` and `shade` on a form split it in two tones by the light,
 the movie's `[light]` or the manner's fixed one: a limb along its bone as a
@@ -2052,6 +2052,23 @@ use is refused as a loop. `at` and `size` of a form, a mesh or a mark on one
 are refused when the movie is read: each is drawn as its skeleton stands in
 depth, through the camera, and has no flat place or size that is where it is
 drawn, so read where its part is seen with `joint_seen`.
+
+**Its shadow.** `floor` on a use of a member in depth names the shape it
+stands on, as it does on any thing, and draws its true shadow there in
+place of the ellipse a flat thing gets. Each form is laid along the light
+onto the floor's plane, a limb keeping its widths, a ball the ellipse a
+sphere's shadow is and a block the hull of its eight corners laid down, and
+each mesh is the mesh itself slid onto the floor; all of it is filled in
+the floor's shade, cut to the floor's outline and drawn on the floor's
+plane, after the floor and before anything standing on it. Where two
+shadows overlap they darken once. The light keeps its way across the floor
+but casts from no lower than 30° over it, so no shadow is longer than
+about 1.7 times its thing is tall; a light higher than that is honored
+exactly. One key covers every form and mesh of the use, the locks grown
+from its meshes and what it holds. The shadow asks nothing of the camera,
+so once the use and its floor have stopped it is worked out once and kept,
+however the camera moves. A flat thing, a billboard among them, keeps its
+ellipse.
 
 `Tests/LivenKitTests/Fixtures/skeleton/` holds a figure written this way,
 walking a route on the box set under a camera, with its legs reaching for
@@ -3217,6 +3234,7 @@ optional copy number from 0 for a thing made by `each`:
 | `joint('part')` | a joint of a use of a member in depth, its place in the world, a point in depth; `'<use>/<part>'` in a movie ("A member in depth") |
 | `joint_seen('part')`, `joint_seen('part', p)` | where the camera draws the joint, or the point in depth `p` of the part's space, in the reader's space |
 | `joint_turn('part')`, `joint_frame('part')` | the part's turn in the world, and its transform |
+| `world('name')` | where a thing stands in the world, a point in depth, y up: a thing on the picture plane at z = 0, a card, a billboard or a held thing where its standing puts its `at`, which no camera changes; of a use in depth, its joint |
 
 A name is quoted because an `id` may carry a hyphen, which bare would read
 as a minus: `at('window-2')`. It is found as a `clip` finds one: inside a
@@ -3822,10 +3840,10 @@ A point in the world is three numbers, x right, y up and z toward the viewer, in
 **In time** a camera moves by the means everything else does:
 
 - **`move`**, one table or a list, timed as a thing's move is: `at`, a time or a marker, `dur`, the style's move when left out, and `ease`, any curve, the in-out cubic when left out. `to` is where the camera arrives, with `look`, `lens`, `roll`, `aperture` and `focus`, or a `view`, with any of them beside it winning; a move gives at least one of the seven. Each key a move gives is eased from where it rests to the move's value and holds there; a key it does not give stays where it was. So a push is a move with `to`, a pan a move with `look`, a zoom a move with `lens`.
-- **`[camera.frame]`** sets `at`, `look`, `lens`, `roll`, `aperture` or `focus` by a formula in each frame, after the moves, `pose` the value the moves gave the key. It reads `t`, the movie's markers and its `bingo` block. It reads no thing, `at(…)`, `size(…)`, `along(…)` and the rest, and a formula that does is refused: a camera's formula reads the time and the movie's own values, never a thing.
+- **`[camera.frame]`** sets `at`, `look`, `lens`, `roll`, `aperture` or `focus` by a formula in each frame, after the moves, `pose` the value the moves gave the key. It reads `t`, the movie's markers and its `bingo` block, and where a thing stands in the world: `world('<name>')`, `joint`, `joint_turn` and `joint_frame` of a use in depth, and the route readers. So a camera follows a walker by `look = "= joint('walker/chest')"` and `at` a fixed offset from it, and a focus stays on it by `focus` worked out from the same read. The readers that answer on a thing's own plane, `at(…)`, `size(…)`, `tilt(…)`, `along(…)` and the rest, are refused to a camera with the reader to use instead, and so is `joint_seen`, which is the camera's own picture. A formula that reads a thing is checked at every frame of its camera's stretch once the things are made, and refused with its moment where it fails, gives the wrong kind or brings the camera to where it looks. A camera that follows a thing whose place needs the camera, a billboard's or a held thing's joints, a `joint_seen` or a cast shade across planes, is refused when the movie is read, the chain of reads named.
 - **A go to a view**: a top-level `[[go]]` with `view` in place of `to` and `use`, and `at`, `dur` and `ease`, as `view = "room.close"`, moves the camera to the set's view at that time. It belongs to the camera of the shot its time falls in, or the movie's, and a go to a view where no camera stands is refused.
 
-A camera's `kind` never changes in time. Its `aperture` and `focus` move as its other keys do: a `move` eases them, so a rack focus is a move with `focus`, and `[camera.frame]` sets them by formula. A camera's moves stir the whole picture in their stretches, and a `[camera.frame]` formula the whole movie, so a moving camera costs what a moving thing over the whole frame does.
+A camera's `kind` never changes in time. Its `aperture` and `focus` move as its other keys do: a `move` eases them, so a rack focus is a move with `focus`, and `[camera.frame]` sets them by formula. A camera's moves stir the whole picture in their stretches, a `[camera.frame]` formula that reads the time the whole movie, and one that reads things only where what it reads stirs, so a camera that follows a walker stops when the walker stops; a moving camera costs what a moving thing over the whole frame does.
 
 Under a moving camera a frame is held by how it looks, never byte for byte: the painter keeps what it cut for a neighboring scale step, so a frame drawn after others may differ from the same frame drawn alone in a few pixels by a few levels, which no viewer sees. `FramesAtOnceTests` holds `Examples/camera-push.liven` drawn on many threads at once to the frames drawn alone by `LookTolerance.standard`, as a look is held.
 
@@ -3857,7 +3875,7 @@ Under a camera every thing stands somewhere in the world. Three keys say where a
 
 Depth composes as places do: a group's depth and plane carry everything in it, and a thing's own are laid over its group's. `Examples/props/room.toml` is a room built so, five planes of a cast member, each a part with its own `plane` and `depth`.
 
-**"In the frame" means on the thing's plane.** A thing's pose, outline, clip, trace, light edge and lamp are worked out flat exactly as in a flat movie, and lie on the thing's own plane; only the picture carries that plane into the world. So `at`, `size`, `along`, a `clip`, `on` and `floor` all answer in the frame's coordinates on the plane of the thing they read. A formula on one plane that reads a thing on another gets numbers from the other plane, which is seldom what was meant: `liven check` notes a `frame` formula, a `clip`, a `trace` or a move's `along` that names a thing standing on another plane. No formula reads a thing's place in the world, nor the camera.
+**"In the frame" means on the thing's plane.** A thing's pose, outline, clip, trace, light edge and lamp are worked out flat exactly as in a flat movie, and lie on the thing's own plane; only the picture carries that plane into the world. So `at`, `size`, `along`, a `clip`, `on` and `floor` all answer in the frame's coordinates on the plane of the thing they read. A formula on one plane that reads a thing on another gets numbers from the other plane, which is seldom what was meant: `liven check` notes a `frame` formula, a `clip`, a `trace` or a move's `along` that names a thing standing on another plane. A thing's place in the world is read by `world('<name>')`, which no camera changes; only `joint_seen` reads the camera.
 
 **What is in front.** Things that share a plane keep their listed order, as they do flat, and `z` sorts them as it does flat. Planes are ordered by depth, far to near, and where planes cross the depth settles it. Two things that are both not opaque and cross, and a faded plane with a faded thing on it, are ordered by their middles' depths, which can be wrong where they cross: keep what is faded off what it would cross.
 
@@ -3868,6 +3886,8 @@ Depth composes as places do: a group's depth and plane carry everything in it, a
 A cast member's form, its `shed_below` and its line factor are chosen from its written `size` and the groups above it when the movie is read, as they are flat. The camera changes none of them, so a sprite does not change its form as the camera nears it.
 
 `Examples/walk-in-depth.liven` walks a billboard from a room's back mark to its front one, growing as she comes, with no scale written.
+
+`Examples/follow-in-depth.liven` walks the depth mannequin along a route across the same room's floor, its true shadow on the floor, followed by a camera whose `look` and `at` read its chest.
 
 ### Physics
 

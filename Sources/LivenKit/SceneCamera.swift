@@ -301,12 +301,43 @@ struct CameraTrack: @unchecked Sendable {
         }
     }
 
-    /// Why a camera's formula may not read a thing.
-    static let readsThing = "a camera's formula reads the time and the movie's own values, never a thing"
+    /// The readers a camera's formula may call: where a thing stands in the world, never on its own plane.
+    static let worldReaders: Set<String> = ["joint", "joint_turn", "joint_frame", "world"]
+
+    /// Why a camera's formula may not call `what` of `name`.
+    static func refusal(_ what: String, _ name: String) -> String {
+        switch what {
+        case "at", "size", "tilt":
+            return "`\(what)('\(name)')` reads a thing on its own plane, which says nothing of where it stands in depth: a camera reads where a thing stands with `world('\(name)')`, or a part's joint with `joint('<part>')`"
+        case "joint_seen":
+            return "`joint_seen('\(name)')` is a joint as the camera sees it, which a camera cannot read of itself: read where it stands with `joint('\(name)')`"
+        default:
+            return "a camera's formula reads the time and where a thing stands in the world, by `world`, `joint`, `joint_turn` and `joint_frame`, and not `\(what)('\(name)')`"
+        }
+    }
+
+    /// Whether a camera's formula reads the scene, a thing or a route, and so is worked out only once things are made.
+    static func readsWorld(_ kept: Bingo.Kept) -> Bool { kept.readsThings || kept.readsRoutes }
+
+    /// Whether any of its formulas reads the scene.
+    var readsWorld: Bool { frame.values.contains(where: CameraTrack.readsWorld) }
+
+    /// How a camera's formulas are worked out.
+    enum Reading {
+        /// Not at all: the camera as its moves alone leave it, which is what a read of the camera gives while its own
+        /// formulas are being worked out.
+        case moves
+        /// Those that read nothing of the scene; one that reads a thing or a route keeps what the moves gave, as
+        /// when the movie is read and its things are not yet made.
+        case unread
+        /// All of them, a read of the scene answered by the closure.
+        case scene((Bingo.Read, Bingo.Kept) throws -> Bingo.Value)
+    }
 
     /// `camera` with its moves' times read and its formulas kept. `beats` are the markers its moves' times may
-    /// name, in its own time, and `scope` what its formulas read.
-    static func read(_ camera: SceneCamera, start: Double, beats: [String: Double], env: Env, scope: Bingo.Scope) throws -> CameraTrack {
+    /// name, in its own time, and `scope` what its formulas read; `namespace` the shot whose things a shot's camera
+    /// names as its things name each other.
+    static func read(_ camera: SceneCamera, start: Double, beats: [String: Double], env: Env, scope: Bingo.Scope, namespace: String? = nil) throws -> CameraTrack {
         var track = CameraTrack(written: camera, start: start)
         for (k, table) in camera.moves.enumerated() {
             let m = Table(table, path: camera.listed ? "\(camera.path).move[\(k)]" : "\(camera.path).move")
@@ -352,17 +383,18 @@ struct CameraTrack: @unchecked Sendable {
             }
             let kept: Bingo.Kept
             do {
-                kept = try Bingo.Kept(text: s, scope: scope, path: path)
+                kept = try Bingo.Kept(text: s, scope: scope, path: path, namespace: namespace)
             } catch let failure as Bingo.Failure {
                 throw LivenError("`\(path)` is `\(s)`: \(failure)")
             }
-            if kept.readsThings || kept.callsReaders {
-                throw LivenError("`\(path)` is `\(s)`: \(readsThing)")
+            for call in kept.reads() where !worldReaders.contains(call.what) {
+                throw LivenError("`\(path)` is `\(s)`: \(refusal(call.what, call.name))")
             }
             track.frame[key] = kept
         }
         // Where it rests, and at each move's two ends, it is a camera: its formulas give values and it looks from
-        // one point at another through a lens.
+        // one point at another through a lens. A formula that reads a thing is checked once the things are made,
+        // at every frame of its stretch (`Scene.sweepCameras`).
         let ends: [Double] = [0] + track.moves.flatMap { [$0.at, $0.at + $0.dur] }
         for local in ends {
             _ = try track.values(at: local, width: env.width, height: env.height, strict: true)
@@ -372,9 +404,9 @@ struct CameraTrack: @unchecked Sendable {
 
     /// The camera's values at `local`, a time of its own: each key at rest, then eased by each move that gives it,
     /// in time order, from where the key stood to where the move arrives, then set by its `frame` formula, whose
-    /// `pose` is what the moves gave. Strict is the read of the movie, where a formula that fails, or gives no
-    /// camera, is refused; in a draw such a formula's key keeps what the moves gave.
-    func values(at local: Double, width: Double, height: Double, strict: Bool) throws -> Values {
+    /// `pose` is what the moves gave, as `reading` says. Strict is the read of the movie, where a formula that fails,
+    /// or gives no camera, is refused; in a draw such a formula's key keeps what the moves gave.
+    func values(at local: Double, width: Double, height: Double, strict: Bool, reading: Reading = .unread) throws -> Values {
         let rest = written.rest(width: width, height: height)
         var v = Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind, aperture: written.aperture ?? 0, focus: written.focus)
         for m in moves where local > m.at || (m.dur == 0 && local >= m.at) {
@@ -392,12 +424,22 @@ struct CameraTrack: @unchecked Sendable {
         if SceneCamera.sightless(v.at, v.look), strict {
             throw LivenError("`\(written.path)` stands where it looks at \(local) s: a camera looks from one point at another")
         }
-        guard !frame.isEmpty else { return v }
+        if frame.isEmpty { return v }
+        if case .moves = reading { return v }
         let moved = v
         func worked(_ key: String, _ pose: Bingo.Value) throws -> Bingo.Value? {
             guard let kept = frame[key] else { return nil }
+            let read: (Bingo.Read) throws -> Bingo.Value
+            switch reading {
+            case .moves: return nil
+            case .unread:
+                if CameraTrack.readsWorld(kept) { return nil }
+                read = { r in throw LivenError(CameraTrack.refusal(r.what, r.name)) }
+            case .scene(let answer):
+                read = { try answer($0, kept) }
+            }
             do {
-                return try kept.evaluate(t: local, pose: pose, read: { _ in throw LivenError(Self.readsThing) }, strict: strict)
+                return try kept.evaluate(t: local, pose: pose, read: read, strict: strict)
             } catch {
                 guard strict else { return nil }
                 throw LivenError("`\(kept.path)` is `\(kept.text)`: \(error)")
@@ -465,35 +507,62 @@ extension Scene {
 
     /// The values of the camera the frame at `t` is seen by, as `camera(at:)` says which.
     func cameraValues(at t: Double) -> CameraTrack.Values? {
-        var written: SceneCamera?
-        if let shots = env.shots {
-            let k = shots.shot(at: t)
-            written = env.shotCameras[k]
-            if written == nil, impliedCamera, shots.shots[k].kind.drawn { written = SceneCamera(path: "camera") }
-        } else {
-            written = env.camera ?? (impliedCamera ? SceneCamera(path: "camera") : nil)
-        }
-        guard let written else { return nil }
+        guard let written = writtenCamera(at: t) else { return nil }
         let track = (env.shots != nil ? shotCameraTracks[env.shots!.shot(at: t)] : cameraTrack) ?? CameraTrack(written: written, start: 0)
         let rest = track.written.rest(width: env.width, height: env.height)
-        return (try? track.values(at: t - track.start, width: env.width, height: env.height, strict: false))
-            ?? CameraTrack.Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind, aperture: track.written.aperture ?? 0, focus: track.written.focus)
+        func worked(_ reading: CameraTrack.Reading) -> CameraTrack.Values {
+            (try? track.values(at: t - track.start, width: env.width, height: env.height, strict: false, reading: reading))
+                ?? CameraTrack.Values(at: rest.at, look: rest.look, lens: rest.lens, roll: rest.roll, kind: rest.kind, aperture: track.written.aperture ?? 0, focus: track.written.focus)
+        }
+        guard track.readsWorld else { return worked(.unread) }
+        // A read of the camera made while its own formulas are worked out gives it as its moves alone leave it, and
+        // is kept nowhere: the loop it would close is refused when the movie is read (`checkCameraReads`).
+        if workingCamera { return worked(.moves) }
+        // Kept for the pass by time: a camera that reads a thing costs that thing's pose, or its use's skeleton.
+        guard let memo = PoseMemo.current else { return workingOn { worked(cameraReading(at: t)) } }
+        let key = PoseMemo.CameraKey(scene: ObjectIdentifier(self), t: t.bitPattern)
+        if let known = memo.cameras[key] { return known }
+        let values = workingOn { worked(cameraReading(at: t)) }
+        memo.cameras[key] = values
+        return values
+    }
+
+    /// Whether a camera sees the frame at `t`, answered of what was written and never by working a formula out:
+    /// whether there is one is fixed when the movie is read, so asking it costs nothing and reads no thing.
+    func seenByCamera(at t: Double) -> Bool { writtenCamera(at: t) != nil }
+
+    /// The camera as written that the frame at `t` is seen by: the movie's, or in a movie with shots the shot's,
+    /// or the bare one a member in depth is seen by where none is stated. Nil where the frame is flat.
+    private func writtenCamera(at t: Double) -> SceneCamera? {
+        if let shots = env.shots {
+            let k = shots.shot(at: t)
+            if let written = env.shotCameras[k] { return written }
+            return impliedCamera && shots.shots[k].kind.drawn ? SceneCamera(path: "camera") : nil
+        }
+        return env.camera ?? (impliedCamera ? SceneCamera(path: "camera") : nil)
     }
 
     /// The cameras' stirs in the movie's time: each move's stretch, and for a camera with a formula that is not
-    /// still its whole time, its shot's stretch. Nil where a camera stirs the whole movie.
+    /// still, where what its formulas read stirs when they read things and not the clock, and else its whole time,
+    /// its shot's stretch. Nil where a camera stirs the whole movie.
     var cameraStirs: [ClosedRange<Double>]? {
         var all: [ClosedRange<Double>] = []
-        func add(_ track: CameraTrack, shot: Shots.Shot?) -> Bool {
+        func add(_ track: CameraTrack, shot: Shots.Shot?, key: Int) -> Bool {
             for m in track.moves { all.append((track.start + m.at)...(track.start + m.at + m.dur)) }
-            guard track.frame.values.contains(where: { !$0.still }) else { return true }
+            let moving = track.frame.values.filter { !$0.still }
+            guard !moving.isEmpty else { return true }
+            // A camera that follows a thing stirs where the thing does, so when the thing stops the camera stops.
+            if !moving.contains(where: { $0.readsClock }), case .some(.some(let read)) = cameraReadSpans[key] {
+                all += read
+                return true
+            }
             guard let shot else { return false }
             all.append(shot.start...max(shot.start, shot.end))
             return true
         }
         if let shots = env.shots {
-            for (k, track) in shotCameraTracks where !add(track, shot: shots.shots[k]) { return nil }
-        } else if let cameraTrack, !add(cameraTrack, shot: nil) {
+            for (k, track) in shotCameraTracks where !add(track, shot: shots.shots[k], key: k) { return nil }
+        } else if let cameraTrack, !add(cameraTrack, shot: nil, key: Scene.movieCamera) {
             return nil
         }
         return all

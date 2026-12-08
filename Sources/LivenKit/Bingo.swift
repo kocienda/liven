@@ -304,7 +304,8 @@ public enum Bingo {
             case reader, list, outline, ease, format, shotLength, sum, pair, vel
             /// `route_at` and `route_heading`: a point and a heading of a route, read off the scene (`RouteShape.swift`).
             case route
-            /// `joint`, `joint_seen`, `joint_turn` and `joint_frame`: a joint of a use in depth, read off the scene.
+            /// `joint`, `joint_seen`, `joint_turn` and `joint_frame`: a joint of a use in depth, read off the scene; and
+            /// `world`, where any thing stands in the world.
             case joint
             case builtIn(Function)
             case unknown
@@ -1098,8 +1099,9 @@ public enum Bingo {
     static let routeReaders: Set<String> = ["route_at", "route_heading"]
 
     /// The readers of a joint of a use in depth, each `reader(name)`, and `joint_seen(name, p)` with a point of the
-    /// part's space: its place in the world, where the camera draws it, its turn and its transform in the world.
-    static let jointReaders: Set<String> = ["joint", "joint_seen", "joint_turn", "joint_frame"]
+    /// part's space: its place in the world, where the camera draws it, its turn and its transform in the world. And
+    /// `world(name)`, where any thing stands in the world, which of a part or a use in depth is its joint.
+    static let jointReaders: Set<String> = ["joint", "joint_seen", "joint_turn", "joint_frame", "world"]
 
     /// Where an outline reader's copy is written among its values: after the share, or after the name for `length`.
     static func outlineCopyIndex(_ f: String) -> Int { f == "length" ? 1 : 2 }
@@ -1284,6 +1286,8 @@ public enum Bingo {
         var readsMoment: Bool { !still && inputs.moment }
         /// Whether it calls any name `reads()` gives a call for, itself or through a `let` or `fn` it reads.
         var callsReaders: Bool { inputs.readers }
+        /// Whether it calls `route_at` or `route_heading`, itself or through a `let` or `fn` it reads.
+        var readsRoutes: Bool { inputs.routes }
 
         /// Whether the formula's value at a moment may hang on the simulation after it: it reads `hit`, when two
         /// things first touch in the whole scene, or works something out as of a moment that may be later than its
@@ -2068,12 +2072,14 @@ public enum Bingo {
         }
 
         /// `joint(name)`, `joint_seen(name)` or `joint_seen(name, p)`, `joint_turn(name)` or `joint_frame(name)`: a
-        /// joint of a part of a use in depth, checked and handed to the frame's `read`.
+        /// joint of a part of a use in depth, checked and handed to the frame's `read`; and `world(name)`, where a thing
+        /// stands in the world.
         mutating func readJoint(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
             let two = f == "joint_seen"
             guard let first = args.first, case .quoted(let name) = first.kind, !name.isEmpty, args.count == 1 || (two && args.count == 2) else {
                 throw Failure(offset: offset, expected: two
                     ? "`joint_seen(name)` takes a part's name in quotes, and perhaps a point in depth of its space, as `joint_seen('foot', [0, -10, 12])`"
+                    : f == "world" ? "`world(name)` takes a thing's name in quotes, as `world('walker')`"
                     : "`\(f)(name)` takes a part's name in quotes, as `\(f)('foot')`")
             }
             guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
@@ -2894,6 +2900,8 @@ public enum Bingo {
             "  joint('part')            a part's joint of a use of a member in depth, its place in the world, [x, y, z]; `<use>/<part>` in a movie",
             "  joint_seen('part', p)    where the camera draws the joint, or the point in depth `p` of the part's space, in the reader's space",
             "  joint_turn('part')       the part's turn in the world, a turn; joint_frame('part'), its transform in the world",
+            "  world('name')            where a thing stands in the world, [x, y, z], y up: a thing on the picture plane at z = 0,",
+            "                           a card, a billboard or a held thing where its standing puts its `at`, a use in depth its joint",
             "  A turn, made by turning([x, y, z]) or turning(axis, a), composes with a turn by `*`, `x * y` doing `y` first, and a",
             "  transform, made by transform(at, r), with a transform; neither takes any other arithmetic, nor is compared.",
             "  ago(0.2, at('leader'))      where the leader stood 0.2 s ago: a follower; a thing may read its own past only if simulated",

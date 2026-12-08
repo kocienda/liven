@@ -179,23 +179,44 @@ struct BlockShape: Form {
 }
 
 /// How the picture sees a place in the world: through a camera, or through the flat camera that lays the frame on
-/// z = 0 with y turned over.
+/// z = 0 with y turned over; or, as a shadow lens, how a light lays it on a floor: slid along the light onto the
+/// floor's plane and taken into the floor's own frame coordinates.
 struct FormLens {
     let camera: Camera?
     let width: Double, height: Double
     private let clip: Transform3?
+    /// A shadow lens's light, toward it and of length 1, the floor's plane with its normal on the light's side, the
+    /// transform from the world into the floor's frame coordinates, and that transform's scale across the plane.
+    let onto: (light: Direction3, plane: Plane, back: Transform3, k: Double)?
 
     init(camera: Camera?, width: Double, height: Double) {
         self.camera = camera
         self.width = width
         self.height = height
         clip = camera?.clip(aspect: width / height)
+        onto = nil
+    }
+
+    /// The shadow lens of a light `light` (toward it, of length 1) onto `plane`, whose normal stands on the light's
+    /// side, `back` taking the world into the floor's frame coordinates at `k` of them a unit of the world.
+    init(onto plane: Plane, light: Direction3, back: Transform3, k: Double, width: Double, height: Double) {
+        camera = nil
+        self.width = width
+        self.height = height
+        clip = nil
+        onto = (light, plane, back, k)
     }
 
     /// A place of the world on the picture: where it falls, the projection's scale across the line of sight there
     /// (picture px a unit of the world), and its distance along the line of sight. Nil at or behind the eye. Under
     /// the flat camera the scale is 1 and the distance is `-z`, so a nearer place is the one further toward the viewer.
     func seen(_ p: Point3) -> (point: CGPoint, k: Double, w: Double)? {
+        if let onto {
+            // Slid along the light until it meets the floor and read there; its distance is how far it slid.
+            let lean = onto.light.dot(onto.plane.normal), slid = onto.plane.distance(to: p) / max(lean, 1e-9)
+            guard lean > 1e-9, let q = onto.back.applied(to: p - onto.light * slid) else { return nil }
+            return (CGPoint(x: q.x, y: q.y), onto.k, slid)
+        }
         guard let camera, let clip else { return (CGPoint(x: p.x, y: height - p.y), 1, -p.z) }
         let w = (p - camera.eye).dot(camera.axes.forward)
         guard w > 1e-9 else { return nil }
@@ -335,13 +356,10 @@ extension Scene {
 
     /// Each form's and mark's place in its use, by shape index, from the uses in depth: a form stands in a part of one,
     /// and every other shape there is a mark, which names the form of its part it lies on by `over` and may say its
-    /// `side`; `floor` on a use in depth is refused, as are `over` and `side` anywhere else.
+    /// `side`; `over` and `side` are refused anywhere else.
     static func formPlaces(actors: [Actor], groups: [Actor], useRigs: [Int: UseRig], table: (Int) -> Table, here: (Int) -> String) throws -> [Int: FormPlace] {
         var partOf: [Int: (use: Int, part: Int)] = [:]
         for (u, rig) in useRigs { for (i, g) in rig.parts.enumerated() { partOf[g] = (u, i) } }
-        for u in useRigs.keys.sorted() where groups[u].floor != nil {
-            throw LivenError("`\(groups[u].name).floor`: a use of a member in depth takes no `floor`: a contact shadow under forms is not drawn yet")
-        }
         var out: [Int: FormPlace] = [:]
         var marks: [Int] = []
         for (n, a) in actors.enumerated() {

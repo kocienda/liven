@@ -281,7 +281,7 @@ package enum Shaders {
         packed_float2 address;  // along, a share, and around, in degrees; zeros off a loft
     };
 
-    // How one surface is painted in one picture: 368 bytes.
+    // How one surface is painted in one picture: 400 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -292,7 +292,8 @@ package enum Shaders {
         float threshold;   // the color where the normal's dot with the light is past it, else the shade
         float depthScale;  // flat: depth = depthOffset + depthScale * z, the band of surfaces it settles among
         float depthOffset;
-        uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface; bit 3: smooth
+        uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface; bit 3: smooth; bit 4:
+                           // inside masks, whose coverage is in the clip texture
         float4 deeper[3];  // the tones past the shade, as the color is
         float4 shine;      // the cap's color, as the color is
         float4 pattern[5]; // the pattern's color and its deeper tones, as the color is
@@ -302,6 +303,9 @@ package enum Shaders {
         float patternCount;
         float patternTurn; // degrees the pattern slides round
         uint pad0, pad1, pad2;
+        float4 clip;       // inside masks: their rect in the picture's pixels, its origin, then its size
+        float2 clipAt;     // where that rect's corner is in the clip texture, in texels
+        uint pad3, pad4;
     };
 
     struct SurfaceRaster {
@@ -365,15 +369,35 @@ package enum Shaders {
         return surface_tone(row, patterned, i);
     }
 
+    // How much of the pixel a surface inside masks is inside them, read from its cell as a mark's is (`shade`); 1 for
+    // one inside none. A sample inside none of them is not drawn, so it writes no depth either.
+    float surface_inside(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, texture2d<float> clips) {
+        if (!(row.flags & 16u)) { return 1.0; }
+        float by = float(frame.by);
+        float2 pixel = floor(in.position.xy / by) - row.clip.xy;
+        if (pixel.x < 0.0 || pixel.y < 0.0 || pixel.x >= row.clip.z || pixel.y >= row.clip.w) { discard_fragment(); }
+        uint2 corner = uint2(pixel * by + row.clipAt);
+        float inside = 0.0;
+        for (uint j = 0; j < frame.by; j++) {
+            for (uint i = 0; i < frame.by; i++) { inside += clips.read(corner + uint2(i, j)).r; }
+        }
+        if (inside <= 0.0) { discard_fragment(); }
+        return inside / (by * by);
+    }
+
     fragment float4 surface_fragment(SurfaceRaster in [[stage_in]],
-                                     constant SurfaceRow &row [[buffer(1)]]) {
-        return surface_color(in, row);
+                                     constant SurfaceRow &row [[buffer(1)]],
+                                     constant Frame &frame [[buffer(2)]],
+                                     texture2d<float> clips [[texture(2)]]) {
+        return surface_color(in, row) * surface_inside(in, row, frame, clips);
     }
 
     fragment Shaded surface_shaded_fragment(SurfaceRaster in [[stage_in]],
-                                            constant SurfaceRow &row [[buffer(1)]]) {
+                                            constant SurfaceRow &row [[buffer(1)]],
+                                            constant Frame &frame [[buffer(2)]],
+                                            texture2d<float> clips [[texture(2)]]) {
         Shaded out;
-        out.color = surface_color(in, row);
+        out.color = surface_color(in, row) * surface_inside(in, row, frame, clips);
         out.amount = float4(0.0, 0.0, 0.0, out.color.a);
         return out;
     }
@@ -619,7 +643,7 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 368 bytes. Made as it is, it paints a surface
+/// How one surface is painted in one picture, as the shaders read it: 400 bytes. Made as it is, it paints a surface
 /// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
@@ -647,6 +671,11 @@ package struct PaintSurfaceRow {
     package var patternCount: Float = 0
     package var patternTurn: Float = 0
     package var pad0: UInt32 = 0, pad1: UInt32 = 0, pad2: UInt32 = 0
+    /// Inside masks: their rect in the picture's pixels, its origin and then its size, and where its corner is in the
+    /// clip texture, in texels.
+    package var clip = SIMD4<Float>(0, 0, 0, 0)
+    package var clipAt = SIMD2<Float>(0, 0)
+    package var pad3: UInt32 = 0, pad4: UInt32 = 0
 
     package init() {}
 
@@ -654,6 +683,7 @@ package struct PaintSurfaceRow {
     package static let flat: UInt32 = 2
     package static let art: UInt32 = 4
     package static let smooth: UInt32 = 8
+    package static let clipped: UInt32 = 16
 
     /// Sets the deeper tones past the shade, the third onward of a ramp.
     package mutating func setDeeper(_ tones: [SIMD4<Float>]) {

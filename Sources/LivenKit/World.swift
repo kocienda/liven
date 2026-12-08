@@ -131,10 +131,11 @@ extension Scene {
 
     /// The standings at and above group `g` at `t`, outermost first, as one transform; the identity where none of
     /// them has one. Kept for a pass in its `PoseMemo`, beside the group's pose in the frame: a pass sees by one
-    /// camera at each time, so the time is the key, and a standing read with no camera is never kept there.
+    /// camera at each time, so the time is the key, and a standing read with no camera is kept there only where no
+    /// billboard or held thing is in the chain, which then reads none.
     private func world(ofGroup g: Int, at t: Double, camera: Camera?) -> Transform3 {
         guard standings.groupPlane[g] != Scene.picturePlane else { return .identity }
-        let memo = camera == nil ? nil : PoseMemo.current
+        let memo = camera != nil || !facesCamera(.group(g)) ? PoseMemo.current : nil
         let key = PoseMemo.FrameKey(scene: ObjectIdentifier(self), thing: .group(g), t: t.bitPattern)
         if let known = memo?.worlds[key] { return known }
         let above = groups[g].parent.map { world(ofGroup: $0, at: t, camera: camera) } ?? .identity
@@ -266,7 +267,7 @@ extension Scene {
     /// for a thing on the picture plane, a flat moment, and a billboard or a held thing, which take the light as a
     /// thing facing the viewer does. A thing with no standing reads no pose.
     func lightFrom(_ from: SIMD3<Double>, on x: Target, at t: Double) -> SIMD3<Double> {
-        guard plane(of: x) != Scene.picturePlane, !facesCamera(x), camera(at: t) != nil,
+        guard plane(of: x) != Scene.picturePlane, !facesCamera(x), seenByCamera(at: t),
               let s = standing(of: x, at: t, camera: nil), let back = s.world.inverse else { return from }
         return back.applied(to: Direction3(from)).vector
     }
@@ -282,15 +283,17 @@ extension Scene {
 
     /// The same as it stands with no camera turning it, a billboard and a held thing facing front, at a moment a
     /// camera sees: what a contact shadow is laid by, so it stays where its thing stands as the camera moves.
+    /// Asks whether a camera sees and never works its formulas out, so it is what `toWorld` gives for a thing that
+    /// stands as a card, with no camera in hand.
     func restingWorld(_ x: Target, at t: Double) -> Transform3 {
         let f = Transform3.frame(height: env.height)
-        guard plane(of: x) != Scene.picturePlane, camera(at: t) != nil, let s = standing(of: x, at: t, camera: nil) else { return f }
+        guard plane(of: x) != Scene.picturePlane, seenByCamera(at: t), let s = standing(of: x, at: t, camera: nil) else { return f }
         return s.world * f
     }
 
     /// Whether `a` and `b` lie on one plane at `t`: the same plane, or both seen flat.
     func onePlane(_ a: Target, _ b: Target, at t: Double) -> Bool {
-        plane(of: a) == plane(of: b) || camera(at: t) == nil
+        plane(of: a) == plane(of: b) || !seenByCamera(at: t)
     }
 
     /// The affine that carries a caster's outline, in the frame's coordinates on its plane, along the light onto

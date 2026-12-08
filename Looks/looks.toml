@@ -310,6 +310,12 @@ name = "walk-in-depth"
 movie = "../Examples/walk-in-depth.liven"
 at = 6.5
 
+# The mannequin past its turn toward the viewer, the camera following it, its shadow on the floor.
+[[look]]
+name = "follow-in-depth"
+movie = "../Examples/follow-in-depth.liven"
+at = 4
+
 # The cast at rest and both captions in.
 [[look]]
 name = "wobble"
@@ -422,3 +428,11 @@ at = 6
 name = "reel-lens"
 movie = "../reels/lens.liven"
 at = 10
+
+# The Ground reel's following camera, four seconds into its After shot: the camera's `look` and `at` read the walker's
+# chest, so the box set turns round the mannequin held in the frame, its shadow on the floor at the 30° least rise and
+# its label riding over it.
+[[look]]
+name = "reel-ground"
+movie = "../reels/ground.liven"
+at = 39

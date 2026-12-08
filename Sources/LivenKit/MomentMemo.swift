@@ -202,6 +202,15 @@ final class PoseMemo {
     /// hand; nil inside while the clip is not in the frame.
     var parts: [PartsKey: [(path: CGPath, rule: CGPathFillRule, shape: Int)]?] = [:]
 
+    struct CameraKey: Hashable {
+        let scene: ObjectIdentifier
+        let t: UInt64
+    }
+
+    /// The values of the camera that sees the frame at each exact time in the pass, of a camera whose formulas read
+    /// the scene (`Scene.cameraValues`).
+    var cameras: [CameraKey: CameraTrack.Values] = [:]
+
     private static let slot = "liven.pose-memo"
 
     /// The memo of the paint this thread is in; nil outside one.

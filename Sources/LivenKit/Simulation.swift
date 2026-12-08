@@ -287,6 +287,7 @@ extension Scene {
             storeLock.unlock()
         }
         try sweepFrames(through: end)
+        try sweepCameras(through: end)
     }
 
     /// Refuses a step that sent a simulated thing out of the numbers: a place or a velocity that is not finite, or a

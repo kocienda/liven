@@ -115,6 +115,14 @@ extension Scene {
         return walk(a, depth: 0)
     }
 
+    /// The stirs of a form's own acts and formulas, not its use's, its parts' or the camera's: what changes its
+    /// shadow on its floor but for where its use's joints stand. Nil where it stirs throughout.
+    func formOwnStirs(of a: Actor) -> [ClosedRange<Double>]? {
+        var memo: [Target: [ClosedRange<Double>]?] = [:]
+        var path = Set<Target>()
+        return actStirs(of: a, memo: &memo, path: &path, asForm: false)
+    }
+
     /// Every shape's and group's stirs (`stirs(of:)`), worked out once, each thing read many times by the things
     /// that read it sharing one walk.
     func workThingStirs() -> [Target: [ClosedRange<Double>]?] {

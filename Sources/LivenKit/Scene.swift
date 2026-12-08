@@ -377,6 +377,9 @@ public final class Scene: Drawing {
     private(set) var contactShapeList: [Target: [Int]] = [:]
     /// The contact shadows worked out once their thing and floor have stopped (`ContactKeep`).
     let contactKept = ContactKeep()
+    /// Per use of a member in depth standing on a floor, when its forms' shadow stops changing but for its floor,
+    /// worked out once at load (`formShadowSettle`): the camera is none of it.
+    private(set) var formShadowSettles: [Target: Double] = [:]
     /// The draw order kept from when everything and the camera stop (`orderSettle`).
     let orderKept = OrderKeep()
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
@@ -434,6 +437,14 @@ public final class Scene: Drawing {
     var swept = 0
     /// How many frames the load has worked each use in depth's skeleton out strictly through (`sweepSkeletons`).
     var rigSwept = 0
+    /// How many frames the load has worked the formulas of a camera that reads the scene out strictly through
+    /// (`sweepCameras`).
+    var cameraSwept = 0
+    /// What each camera that reads the scene reads, by its key (`Scene.movieCamera` or its shot), as
+    /// `checkCameraReads` found it.
+    var cameraReadTargets: [Int: [Target]] = [:]
+    /// The stirs of what each such camera reads, by its key, nil where they stir the whole movie (`workCameraReadStirs`).
+    var cameraReadSpans: [Int: [ClosedRange<Double>]?] = [:]
     /// The movie's draw order as it changes in time: its stacks (`DrawOrder`), kept only where some member's
     /// `frame.z` sorts a stack again in each frame; nil for a movie whose order is its array's at every time.
     var depthOrder: DrawOrder?
@@ -746,7 +757,7 @@ public final class Scene: Drawing {
         var shotTracks: [Int: CameraTrack] = [:]
         if let shots = env.shots {
             for k in env.shotCameras.keys.sorted() {
-                shotTracks[k] = try CameraTrack.read(env.shotCameras[k]!, start: shots.shots[k].start, beats: shots.beats(ofShot: k, scene: beats), env: env, scope: scope)
+                shotTracks[k] = try CameraTrack.read(env.shotCameras[k]!, start: shots.shots[k].start, beats: shots.beats(ofShot: k, scene: beats), env: env, scope: scope, namespace: shots.shots[k].name)
             }
         } else if let camera = env.camera {
             movieTrack = try CameraTrack.read(camera, start: 0, beats: beats, env: env, scope: scope)
@@ -2002,19 +2013,27 @@ public final class Scene: Drawing {
             }
         }
 
-        // Each route in the world, by its name: a movie's points as written, a cast member's carried through its use
-        // at rest as a set's marks are, its radius by the same scale.
+        // Each route in the world, by its name: a movie's points as written, carried by the movie's groups above it as
+        // a frame point is (a shot's group at the frame's corner leaves them where they are), and a cast member's
+        // carried through its use at rest as a set's marks are, written in its own space with y up about its middle;
+        // its radius by the same scale.
         var routeWorlds: [String: Route] = [:]
         var routeShapeIndex: [String: Int] = [:]
         for (id, n) in ids {
             guard let rs = shapeRest[n].shape as? RouteShape else { continue }
             var points = rs.through, radius = rs.radius
             if let g = shapeRest[n].parent {
+                let m = try chain(g), deep = try depthOf(g)
+                let members = expanded.indices[n] != nil || groupCastMembers[g] != nil
                 points = try points.map { p in
-                    let q = try world(SIMD3(p.x, p.y, p.z), of: g)
-                    return Point3(q.x, env.height - q.y, -q.depth)
+                    if members {
+                        let q = try world(SIMD3(p.x, p.y, p.z), of: g)
+                        return Point3(q.x, env.height - q.y, -q.depth)
+                    }
+                    let q = CGPoint(x: p.x, y: env.height - p.y).applying(m)
+                    return Point3(Double(q.x), env.height - Double(q.y), p.z * scale(m) - deep)
                 }
-                radius *= scale(try chain(g))
+                radius *= scale(m)
             }
             if let route = Route(through: points, radius: radius) { routeWorlds[id] = route; routeShapeIndex[id] = n }
         }
@@ -2398,11 +2417,14 @@ public final class Scene: Drawing {
             for (x, ys) in try rigReadEdges() { frameReadEdges[x, default: []] += ys }
             try checkRigFormulas()
         }
+        // A camera that follows a thing reads it as a thing's formula does; a loop through the camera is refused.
+        try checkCameraReads()
         try checkStability()
         try checkStepReads()
         try checkPhysicsReads()
         clipOnly = try clipOnlyUnions()
         // Each thing's stirs, worked out once now every read is known, for the change spans and the rest poses.
+        cameraReadSpans = workCameraReadStirs()
         thingStirs = workThingStirs()
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.
         if keepsFrames {
@@ -2426,6 +2448,7 @@ public final class Scene: Drawing {
         depthOrder = order.isLive ? order : nil
         if simulation == nil {
             try sweepFrames(through: until)
+            try sweepCameras(through: until)
         } else {
             switch extent {
             case .whole: try bake()
@@ -2518,6 +2541,9 @@ public final class Scene: Drawing {
         frameKeys = changeSpans.frameKeys(fps: env.fps, count: frames)
         // Last, once everything a pose reads is in place: what has stopped is posed once, across the cores.
         restPoses = RestPoses.make(for: self, workers: Cores.workers)
+        if let rest = restPoses {
+            for o in contactOwners { if let s = formShadowSettle(o, rest: rest) { formShadowSettles[o] = s } }
+        }
         LoadPhases.current?.mark("rest")
     }
 
@@ -3545,6 +3571,11 @@ public final class Scene: Drawing {
     func contactSettle(_ o: Target) -> Double? {
         guard let rest = restPoses, let floor = actor(o).floor else { return nil }
         var settle = rest.shapeFrame[floor]
+        // A member in depth's shadow does not read the camera, so a camera that moves leaves it kept.
+        if let forms = formShadowSettles[o] {
+            settle = max(settle, forms)
+            return settle < .infinity ? settle : nil
+        }
         for n in contactShapes(o) {
             guard actors[n].clip == nil else { return nil }
             settle = max(settle, rest.shapeFrame[n])
@@ -3561,6 +3592,8 @@ public final class Scene: Drawing {
         case .group(let g): owner = groups[g]
         }
         guard let floor = owner.floor, let ink = owner.contactInk else { return nil }
+        // A member in depth casts the true shadow of its forms rather than an ellipse.
+        if case .group(let g) = o, useRigs[g] != nil { return formShadows(o, owner: owner, floor: floor, ink: ink, at: t) }
         var box = CGRect.null, alpha = 0.0, boxes: [CGRect] = []
         for n in contactShapes(o) {
             guard let (p, _) = framePose(actors[n], t), p.alpha > 0, !dark(actors[n], t), let (path, _) = frameOutline(n, t) else { continue }

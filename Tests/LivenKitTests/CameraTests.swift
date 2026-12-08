@@ -177,9 +177,10 @@ final class CameraTests: XCTestCase {
         // `pose` is what the moves gave the key.
         let both = try scene(timed + "move = { at = 0, dur = 2, ease = \"linear\", lens = 100 }\n[camera.frame]\nlens = \"= pose + 5\"\n")
         XCTAssertEqual(try XCTUnwrap(both.camera(at: 1)).lens, Lens.perspective(focalLength: 80, aspect: 1))
-        // A formula reads the time and the movie's own values, never a thing; and it gives its key's kind of value.
+        // A formula reads where a thing stands in the world, never its place on its own plane, which names the reader
+        // to use; and it gives its key's kind of value.
         let reads = refusal(timed + "[camera.frame]\nlook = \"= at('square')\"\n")
-        XCTAssertTrue(reads.contains("`camera.frame.look`") && reads.contains("a camera's formula reads the time and the movie's own values"), reads)
+        XCTAssertTrue(reads.contains("`camera.frame.look`") && reads.contains("a camera reads where a thing stands with `world('square')`"), reads)
         XCTAssertTrue(refusal(timed + "[camera.frame]\nlens = \"= [1, 2, 3]\"\n").contains("a camera's `lens` is a number"))
         XCTAssertTrue(refusal(timed + "[camera.frame]\nat = \"= 3\"\n").contains("a camera's `at` is a point in the world"))
         XCTAssertTrue(refusal(timed + "[camera.frame]\nlens = \"= 0 - 20\"\n").contains("a focal length is more than 0"))

@@ -519,11 +519,14 @@ extension Scene {
         } else {
             // Its flat place in the frame, its own `at`, `scale` and `tilt` and every group's above it, laid in the
             // world on its plane: the member's y up turned into the frame's y down and back, then its own turn.
-            // The flat affine leaves z alone, so depth is scaled by the affine's own scale.
+            // The flat affine leaves z alone, so depth is scaled by the affine's own scale. A use that stands as a
+            // card, and everything above it, is laid with no camera in hand: only a billboard or a held thing
+            // turns with the camera, so only it asks for one.
             guard let (frame, _) = groupPose(rig.use, t) else { return nil }
             let m = frame.frameMatrix(group: true)
             let deep = abs(Double(m.a * m.d - m.b * m.c)).squareRoot()
-            root = toWorld(.group(rig.use), at: t) * Transform3(m) * .scale(1, -1, deep) * .turn(own.turn)
+            let place = facesCamera(.group(rig.use)) ? toWorld(.group(rig.use), at: t) : restingWorld(.group(rig.use), at: t)
+            root = place * Transform3(m) * .scale(1, -1, deep) * .turn(own.turn)
         }
         var turns: [Turn3] = []
         turns.reserveCapacity(rig.parts.count)
@@ -690,6 +693,24 @@ extension Scene {
         return [.group(u)] + rig.parts.map(Target.group)
     }
 
+    /// Where `x`, no part of a use in depth, stands in the world at `t`, `[x, y, z]` with y up: its `at` in the frame
+    /// laid on z = 0 for a thing on the picture plane or at a moment no camera sees, and else where its standing puts
+    /// its `at`. A card's turn and a billboard's or a held thing's turn to the camera are each about that point, so no
+    /// camera moves it; only a thing inside a billboard or a held thing is carried by the camera's turn of what holds it.
+    func worldPlace(_ r: Bingo.Read, _ x: Target, at t: Double) throws -> Bingo.Value {
+        let a = actor(x)
+        guard let (p, _) = framePose(a, t) else {
+            throw Bingo.Failure(offset: r.offset, expected: "`world('\(r.name)')`: it is not in the frame at \(CastMembers.written(t)) s")
+        }
+        var place = Transform3.frame(height: env.height)
+        if plane(of: x) != Scene.picturePlane, seenByCamera(at: t) {
+            let turned = a.parent.map { facesCamera(.group($0)) } ?? false
+            if let s = placing(of: x, at: t, camera: turned ? camera(at: t) : nil) { place = s * place }
+        }
+        let q = place.moved(Point3(Double(p.x), Double(p.y), 0))
+        return .point3(q.x, q.y, q.z)
+    }
+
     /// The refusal of a joint read of a thing that is no part of a use in depth.
     static func noJoint(_ what: String, _ name: String) -> String {
         "`\(what)('\(name)')`: `\(name)` is no part of a use of a member in depth: a joint is read off a part, `<use>/<part>` in a movie and the part's own name in its member"
@@ -705,6 +726,12 @@ extension Scene {
     /// What a joint reader gives at `t` of the part (or the use) `x`: its place in the world, where the camera
     /// draws it or a point of its space, in the space of the group `parent`, its turn in the world or its transform.
     func jointValue(_ r: Bingo.Read, _ x: Target, parent: Int?, at t: Double) throws -> Bingo.Value {
+        if r.what == "world" {
+            if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
+            var joint = false
+            if case .group(let g) = x, jointOf(g) != nil { joint = true }
+            if !joint { return try worldPlace(r, x, at: t) }
+        }
         guard case .group(let g) = x, let (u, i) = jointOf(g) else {
             throw Bingo.Failure(offset: r.offset, expected: Scene.noJoint(r.what, r.name))
         }
@@ -713,7 +740,7 @@ extension Scene {
         }
         let world = i < 0 ? pose.root : pose.worlds[i]
         switch r.what {
-        case "joint":
+        case "joint", "world":
             let p = world.moved(.origin)
             return .point3(p.x, p.y, p.z)
         case "joint_turn":

@@ -1,0 +1,41 @@
+size = [1280, 720]
+fps = 30
+end = 7
+
+[style]
+name = "neomod"
+
+# A walk in depth followed by its camera. The mannequin, a member in depth, rides a route across the box set's
+# floor and turns toward the viewer. The camera's `look` and `at` read where its chest stands in the world, so the
+# camera follows it and stops when it stops; its `floor` lays its true shadow on the room's floor, the legs'
+# shadows crossing as it walks. The room is the frame laid out in depth: x right, y up from the floor at 0, and
+# z toward the viewer, the back wall at z -1400.
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[camera.frame]
+look = "= joint('man/chest') - [0, 40, 0]"
+at = "= joint('man/chest') + [-320, 260, 1500]"
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+[[shape]]
+kind = "route"
+id = "walk"
+through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+radius = 60
+
+[[shape]]
+cast-member = "figure"
+id = "man"
+route = "walk"
+travel = 27.5
+frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+floor = "room/floor"

@@ -1,0 +1,411 @@
+# THE GROUND REEL. What the ground now gives a thing in depth, as four passages: a shadow under a walker, a shadow
+# under everything in the room, a camera that follows the walker and a focus that follows it. Each half needs the
+# room seen through a camera of its own, or the same action seen twice, so each passage is two shots back to back,
+# Before and then After, each the whole frame with its label: the same action played twice.
+#
+#     Scripts/make-reel.sh ground        (or `just reel ground`)
+#
+# renders this movie to `reels/out/ground.mp4` and writes the middle frame of each shot as `reels/out/ground.png`, two
+# to a row, so each passage's Before stands beside its After on the sheet.
+#
+# THE ROOM. `props/room.toml`, the box set, stands at the frame's middle, so the world is the frame's: x across, y up
+# from the room's floor at 0, z toward the viewer from the room's open front at 0. The walker is `props/figure.toml`,
+# the depth mannequin copied as it is, riding a route on the floor by its `travel`. The egg and the two vases are the
+# Light reel's. No `[light] from` is written, so every shadow falls along the default light, held to the least rise.
+
+size = [1280, 720]
+fps = 30
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[shots]
+about = "The Ground reel: a shadow under everything in depth, and a camera and a focus that follow, each Before and then After."
+
+# ---- 1. A SHADOW UNDER A WALKER: it walks across the back of the room and round toward the viewer, floating, and
+# then the same walk with `floor` written.
+[shot.walk-before]
+kind = "graphic"
+note = "A walker with no floor: it floats"
+length = 7
+
+  [[shot.walk-before.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.walk-before.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+  radius = 60
+
+  [[shot.walk-before.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+
+  [[shot.walk-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: a walker with no floor"
+  at = [640, 668]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.walk-after]
+kind = "graphic"
+note = "The same walk with floor written: its shadow walks with it"
+length = 7
+
+  [[shot.walk-after.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.walk-after.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+  radius = 60
+
+  [[shot.walk-after.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+  floor = "room/floor"
+
+  [[shot.walk-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: floor = \"room/floor\" on a member in depth"
+  at = [640, 668]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 2. EVERYTHING IN THE ROOM CASTS: the egg turning behind the walk and the two vases beside it, none with a floor,
+# and then each with one, where the walker's shadow crosses a vase's and the floor darkens once.
+[shot.cast-before]
+kind = "graphic"
+note = "The egg and the vases with no floor"
+length = 7
+
+  [[shot.cast-before.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.cast-before.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+  radius = 60
+
+  [[shot.cast-before.shape]]
+  cast-member = "egg"
+  id = "egg"
+  at = [330, 645]
+  depth = 900
+  size = 150
+  frame.turn = "= [0, 30 * t, 0]"
+
+  [[shot.cast-before.shape]]
+  cast-member = "vase"
+  id = "vase"
+  at = [470, 645]
+  depth = 560
+  size = 150
+
+  [[shot.cast-before.shape]]
+  cast-member = "vase-patterned"
+  id = "checks"
+  with = { kind = "checks" }
+  at = [800, 645]
+  depth = 640
+  size = 150
+
+  [[shot.cast-before.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+
+  [[shot.cast-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: forms and meshes cast nothing"
+  at = [640, 668]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.cast-after]
+kind = "graphic"
+note = "Each with a floor: every shadow on it, darkening once where two cross"
+length = 7
+
+  [[shot.cast-after.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.cast-after.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+  radius = 60
+
+  [[shot.cast-after.shape]]
+  cast-member = "egg"
+  id = "egg"
+  at = [330, 645]
+  depth = 900
+  size = 150
+  frame.turn = "= [0, 30 * t, 0]"
+  floor = "room/floor"
+
+  [[shot.cast-after.shape]]
+  cast-member = "vase"
+  id = "vase"
+  at = [470, 645]
+  depth = 560
+  size = 150
+  floor = "room/floor"
+
+  [[shot.cast-after.shape]]
+  cast-member = "vase-patterned"
+  id = "checks"
+  with = { kind = "checks" }
+  at = [800, 645]
+  depth = 640
+  size = 150
+  floor = "room/floor"
+
+  [[shot.cast-after.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+  floor = "room/floor"
+
+  [[shot.cast-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: the egg, its locks and the vases cast on the floor"
+  at = [640, 668]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 3. A CAMERA THAT FOLLOWS: the same walk seen through the room's fixed wide view, the walker small at the back,
+# and then through a camera whose `look` and `at` read the walker's chest, so the room turns round a walker held in
+# the frame.
+[shot.follow-before]
+kind = "graphic"
+note = "The room's fixed wide view"
+length = 7
+
+  [[shot.follow-before.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.follow-before.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+  radius = 60
+
+  [[shot.follow-before.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+  floor = "room/floor"
+
+  [[shot.follow-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: a camera fixed where it was written"
+  at = [640, 668]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.follow-after]
+kind = "graphic"
+note = "A camera whose look and at read the walker"
+length = 7
+
+  [[shot.follow-after.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.follow-after.camera.frame]
+  look = "= joint('follow-after/man/chest') - [0, 40, 0]"
+  at = "= joint('follow-after/man/chest') + [-320, 260, 1500]"
+
+  [[shot.follow-after.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[180, 0, -700], [620, 0, -700], [620, 0, -350], [750, 0, -350]]
+  radius = 60
+
+  [[shot.follow-after.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 660 * ease('in-out-quad', (t - 0.3) / 5.6)"
+  floor = "room/floor"
+
+  [[shot.follow-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: look and at read joint('man/chest')"
+  at = [640, 400]
+  frame.at = "= [x(joint('man')), 720 - 290]"
+  frame.depth = "= -z(joint('man'))"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 4. A FOCUS THAT FOLLOWS: the walker comes from the back mark toward the camera past the vases, the aperture
+# open. Focus fixed on the back blurs it as it comes; `frame.focus` reading its chest keeps it sharp.
+[shot.focus-before]
+kind = "graphic"
+note = "Focus fixed on the back of the room"
+length = 7
+
+  [[shot.focus-before.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.focus-before.camera]
+  aperture = 20
+  focus = 2850
+
+  [[shot.focus-before.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[340, 0, -1150], [640, 0, -650], [940, 0, -150]]
+  radius = 120
+
+  [[shot.focus-before.shape]]
+  cast-member = "vase"
+  id = "vase"
+  at = [430, 645]
+  depth = 600
+  size = 150
+  floor = "room/floor"
+
+  [[shot.focus-before.shape]]
+  cast-member = "vase-patterned"
+  id = "checks"
+  with = { kind = "checks" }
+  at = [880, 645]
+  depth = 900
+  size = 150
+  floor = "room/floor"
+
+  [[shot.focus-before.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 1050 * ease('in-out-quad', (t - 0.3) / 6.2)"
+  floor = "room/floor"
+
+  [[shot.focus-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: aperture = 20, focus = 2850 on the back"
+  at = [640, 400]
+  depth = 1150
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.focus-after]
+kind = "graphic"
+note = "frame.focus reads the walker, which stays sharp"
+length = 7
+
+  [[shot.focus-after.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.focus-after.camera]
+  aperture = 20
+  focus = 2850
+
+  [shot.focus-after.camera.frame]
+  focus = "= 1700 - z(joint('focus-after/man/chest'))"
+
+  [[shot.focus-after.shape]]
+  kind = "route"
+  id = "walk"
+  through = [[340, 0, -1150], [640, 0, -650], [940, 0, -150]]
+  radius = 120
+
+  [[shot.focus-after.shape]]
+  cast-member = "vase"
+  id = "vase"
+  at = [430, 645]
+  depth = 600
+  size = 150
+  floor = "room/floor"
+
+  [[shot.focus-after.shape]]
+  cast-member = "vase-patterned"
+  id = "checks"
+  with = { kind = "checks" }
+  at = [880, 645]
+  depth = 900
+  size = 150
+  floor = "room/floor"
+
+  [[shot.focus-after.shape]]
+  cast-member = "figure"
+  id = "man"
+  route = "walk"
+  travel = 27.5
+  frame.travel = "= 27.5 + 1050 * ease('in-out-quad', (t - 0.3) / 6.2)"
+  floor = "room/floor"
+
+  [[shot.focus-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: frame.focus reads the walker's chest"
+  at = [640, 400]
+  frame.at = "= [x(joint('man')), 720 - 290]"
+  frame.depth = "= -z(joint('man'))"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"

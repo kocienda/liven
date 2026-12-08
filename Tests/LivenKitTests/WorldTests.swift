@@ -204,6 +204,52 @@ final class WorldTests: XCTestCase {
         }
     }
 
+    /// A dot whose formulas read where `wall` stands in the world: its `at` that point's x and y, and its opacity
+    /// `0.5 - z / 1000`, so a point set back reads as more than a half.
+    let reader = "[[shape]]\nkind = \"rect\"\nid = \"dot\"\nat = [0, 0]\nsize = [4, 4]\ncolor = \"red\"\nframe.at = \"= [world('wall')[0], world('wall')[1]]\"\nframe.opacity = \"= 0.5 - world('wall')[2] / 1000\"\n"
+
+    /// Where the dot's formulas say `wall` stands in the world at `t`, read back from the dot's pose.
+    func worldRead(_ s: Scene, at t: Double = 0, file: StaticString = #filePath, line: UInt = #line) throws -> Point3 {
+        guard case .shape(let n)? = s.named["dot"] else { throw LivenError("no dot") }
+        let p = try XCTUnwrap(s.framePose(s.actors[n], t), file: file, line: line).0
+        return Point3(p.x, p.y, (0.5 - p.alpha) * 1000)
+    }
+
+    func testWorldReadsWhereAThingOnThePicturePlaneStands() throws {
+        // On the picture plane, its `at` in the frame laid on z = 0 with y up: 500 up from the foot of a 1000 frame.
+        assertAt(try worldRead(try scene(head + wall("", at: "[200, 300]") + reader)), 200, 700, 0)
+        // And the same with no camera at all.
+        let flat = head.replacingOccurrences(of: "[camera]\n", with: "")
+        assertAt(try worldRead(try scene(flat + wall("", at: "[200, 300]") + reader)), 200, 700, 0)
+    }
+
+    func testWorldReadsWhereACardsStandingPutsItsAt() throws {
+        // A left wall set 200 back stands at its `at`, 200 back, whatever its turn.
+        assertAt(try worldRead(try scene(head + wall("plane = \"right\"\ndepth = 200") + reader)), 200, 500, -200)
+        // Inside a room set back 300 and moved, the room's standing carries it: its `at` is the room's space.
+        let room = "[group.room]\nat = [100, 0]\ndepth = 300\n"
+        assertAt(try worldRead(try scene(head + room + wall("in = \"room\"\nplane = \"right\"\ndepth = 200") + reader)), 300, 500, -500)
+    }
+
+    func testWorldReadsOneBillboardPointUnderTwoCameras() throws {
+        // A billboard turns about its `at`, so the camera turns it and does not move it.
+        for camera in ["at = [-800, 500, 600]\nlook = [200, 500, -100]", "at = [1200, 900, 900]\nlook = [500, 500, 0]"] {
+            let s = try scene(head.replacingOccurrences(of: "[camera]\n", with: "[camera]\n\(camera)\n") + wall("stand = \"billboard\"\ndepth = 100") + reader)
+            assertAt(try worldRead(s), 200, 500, -100)
+        }
+    }
+
+    func testWorldRefusesWhatItCannotRead() throws {
+        let nothing = refusal(head + wall("") + reader.replacingOccurrences(of: "world('wall')", with: "world('door')"))
+        XCTAssertTrue(nothing.contains("world('door')"), nothing)
+        // Two things that read where each other stands is a loop.
+        let back = wall("frame.opacity = \"= 0.5 + world('dot')[2] / 1000\"")
+        let loop = refusal(head + back + reader)
+        XCTAssertTrue(loop.contains("dot") && loop.contains("wall"), loop)
+        let unquoted = refusal(head + wall("") + reader.replacingOccurrences(of: "world('wall')", with: "world(wall)"))
+        XCTAssertTrue(unquoted.contains("`world(name)` takes a thing's name in quotes"), unquoted)
+    }
+
     func testTheWorldsBoxHoldsWhatStandsInIt() throws {
         let s = try scene(head + wall("plane = \"right\"\ndepth = 200"))
         XCTAssertLessThanOrEqual(s.worldBox.min.z, -400)

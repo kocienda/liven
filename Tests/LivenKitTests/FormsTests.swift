@@ -288,9 +288,8 @@ final class FormsTests: XCTestCase {
         assertRefused(movie(), props: ["forms": arm.replacingOccurrences(of: "from = \"upper\"\nto = \"lower\"", with: "from = [0, 0]\nto = [0, 60]")],
                       says: "its `from` and `to` are parts' names or three numbers")
         assertRefused(movie(), props: ["forms": block(turn: "").replacingOccurrences(of: "size = [80, 40, 30]", with: "size = [80, 40]")], says: "three numbers `[w, h, d]`")
-        // `floor` on a use in depth.
-        assertRefused(movie(more: "floor = \"ground\"\n\n[light]\nsky = \"#b9dfea\"\n\n[[shape]]\nid = \"ground\"\nkind = \"rect\"\nat = [200, 380]\nsize = [400, 40]\ncolor = \"blue\"\n"),
-                      props: ["forms": balls], says: "a use of a member in depth takes no `floor`")
+        // `floor` on a form itself: a use in depth stands on its floor, never one form of it.
+        assertRefused(movie(), props: ["forms": balls.replacingOccurrences(of: "id = \"near\"", with: "id = \"near\"\nfloor = \"ground\"")], says: "takes no `floor`")
     }
 
     /// A block turned `heading` degrees about y, with a mark `side` on it (none: no `side`), written before it.

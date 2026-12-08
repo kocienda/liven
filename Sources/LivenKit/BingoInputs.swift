@@ -26,6 +26,8 @@ extension Bingo {
         /// It reads `travel`, the travel of the use on a route its thing is in; a file's own `let travel` is that
         /// `let`. Such a value changes where that use stirs.
         var travel = false
+        /// It calls `route_at` or `route_heading`, which read a route off the scene.
+        var routes = false
         /// The lists it reads by name, each the first value of a list function the program does not define itself.
         var lists: Set<String> = []
         /// It reads the copy it is of: `i` or `n`, or a call of `spread`, `stagger` or `grid` the program does not
@@ -48,6 +50,7 @@ extension Bingo {
             timed = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.timed)
                 || (program.lets["travel"] == nil && reach.names.contains("travel"))
             travel = program.lets["travel"] == nil && reach.names.contains("travel")
+            routes = !reach.calls.isDisjoint(with: Bingo.routeReaders)
             clock = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.clocked)
             things = Inputs.callsThings(reach.calls, program: program)
             for s in reach.names where s.hasPrefix("$") { params.insert(String(s.dropFirst())) }

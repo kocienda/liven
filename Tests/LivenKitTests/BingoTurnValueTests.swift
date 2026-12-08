@@ -189,6 +189,7 @@ final class BingoTurnValueTests: XCTestCase {
                 let w = try world(s, part, at: t)
                 let p = w.moved(.origin)
                 XCTAssertEqual(try read(s, "joint", part, at: t), .point3(p.x, p.y, p.z))
+                XCTAssertEqual(try read(s, "world", part, at: t), .point3(p.x, p.y, p.z), "where a part stands in the world is its joint")
                 XCTAssertEqual(try read(s, "joint_frame", part, at: t), .transform(w))
                 guard case .turn(let q) = try read(s, "joint_turn", part, at: t) else { return XCTFail("no turn") }
                 // Its turn takes each of the part's axes where its world takes it, made unit.

@@ -217,9 +217,13 @@ extension Scene {
         "`\(what)('\(name)')`: `\(name)` is a `\(kind)` drawn in depth, which has no flat \(what == "size" ? "size" : "place"): read where its part is seen with `joint_seen('\(part)')`"
     }
 
-    /// Whether `x` is a form, a mesh or a mark on one that `at` or `size` cannot read, the refusal's words where it is.
+    /// Whether `x` is a form, a mesh or a mark on one that `at`, `size` or `world` cannot read, the refusal's words
+    /// where it is: `world` of one is pointed at its part's joint.
     func inDepthRefusal(_ what: String, _ name: String, _ x: Target) -> String? {
-        guard what == "at" || what == "size", case .shape(let n) = x, let place = formPlaces[n], let rig = useRigs[place.use] else { return nil }
+        guard what == "at" || what == "size" || what == "world", case .shape(let n) = x, let place = formPlaces[n], let rig = useRigs[place.use] else { return nil }
+        if what == "world" {
+            return "`world('\(name)')`: `\(name)` is a `\(actors[n].kind)` drawn in depth, which stands where its part does: read where its part stands with `joint('\(label(.group(rig.parts[place.part])))')`"
+        }
         return Scene.inDepthHasNoPlace(what, name, kind: actors[n].kind, part: label(.group(rig.parts[place.part])))
     }
 
@@ -364,6 +368,8 @@ extension Scene {
         if let refusal = inDepthRefusal(r.what, r.name, target) { throw LivenError("`\(kept.path)`: \(refusal)") }
         // A joint is worked out with its use's whole skeleton, so its read reaches every part and the use.
         if Bingo.jointReaders.contains(r.what) {
+            // Where a thing stands in the world is its joint for a part or a use in depth, and else its own place.
+            if r.what == "world", jointReach(target) == nil { return [target] }
             guard let all = jointReach(target) else { throw LivenError("`\(kept.path)`: \(Scene.noJoint(r.what, r.name))") }
             return all
         }

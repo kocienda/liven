@@ -313,19 +313,23 @@ enum CastMembers {
         namespacing(&shape, group: group)
     }
 
-    /// A thing's own `id`, and its `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of
+    /// A thing's own `id`, and its `clip`, `trace`, `of`, `cast`, `onto`, `floor`, `route`, moves' `along` and
+    /// `physics.spring.to` that name one of
     /// `ids`, named as the scene knows them: `<group>/<name>`. A movie's shot scopes its things' names this way
     /// before anything reads them, as a cast member's use does its shapes'.
     static func scopingNames(_ shape: inout [String: Any], ids: Set<String>, group: String) {
+        // A name of one of `ids`, or a path into one, `<use>/<shape>`, as a floor inside a set is named.
         func scope(_ v: Any?) -> Any? {
-            guard let s = v as? String, ids.contains(s) else { return v }
+            guard let s = v as? String else { return v }
+            let head = s.split(separator: "/", maxSplits: 1).first.map(String.init) ?? s
+            guard ids.contains(s) || ids.contains(head) else { return v }
             return scoped(s, in: group)
         }
         if let id = shape["id"] as? String { shape["id"] = scoped(id, in: group) }
         if shape["clip"] != nil { shape["clip"] = scope(shape["clip"]) }
         if shape["trace"] != nil { shape["trace"] = scope(shape["trace"]) }
         if let of = shape["of"] as? [Any] { shape["of"] = of.map { scope($0) ?? $0 } }
-        for key in ["cast", "onto", "floor"] where shape[key] != nil { shape[key] = scope(shape[key]) }
+        for key in ["cast", "onto", "floor", "route"] where shape[key] != nil { shape[key] = scope(shape[key]) }
         func along(_ m: Any) -> Any {
             guard var t = m as? [String: Any], t["along"] != nil else { return m }
             t["along"] = scope(t["along"])

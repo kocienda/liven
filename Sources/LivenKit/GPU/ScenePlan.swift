@@ -509,10 +509,22 @@ extension Scene {
                     if let echo = actors[n].echo { try addEcho(echo, of: actors[n], [n]) }
                     // Each contact shadow it starts, filled behind all of its thing.
                     for (j, o) in (contactAt[n] ?? []).enumerated() {
-                        guard let c = contact(o, at: t) else { continue }
-                        // One laid on a floor on another plane stands on the floor.
-                        let st = stood(c.on ?? n, at: t)
-                        out.append(FramePlan.Item(source: .contact(n, j), place: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct, plane: st?.plane))
+                        if let c = contact(o, at: t) {
+                            // One laid on a floor on another plane stands on the floor.
+                            let st = stood(c.on ?? n, at: t)
+                            out.append(FramePlan.Item(source: .contact(n, j), place: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct, plane: st?.plane))
+                        }
+                        // A member in depth's meshes cast themselves: each the mesh it is, slid onto the floor in the
+                        // world and painted in one flat color, cut to the floor's outline as a clipped mark is.
+                        if let m = meshShadows(o, at: t) {
+                            let st = stood(m.floor, at: t), space = st.map { $0.space * Transform3(outer) } ?? Transform3(outer)
+                            let clip = FramePlan.Mask(shape: m.floor, path: m.outline, rule: m.rule)
+                            for s in m.shadows {
+                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band)
+                                out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
+                                                          scissor: scissor, route: .direct, plane: st?.plane))
+                            }
+                        }
                     }
                     for e in edgeAt[n] ?? [] {
                         // A light edge that turns with the camera is planned afresh in each picture.

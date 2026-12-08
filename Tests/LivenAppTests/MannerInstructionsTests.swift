@@ -226,12 +226,16 @@ final class MannerInstructionsTests: XCTestCase {
         return [(lines[at] + "\n" + lines[at + 1] + "\n", "")] + glow + cast.map { ($0.key, $0.value) }
     }
 
-    /// The lines of `liven bingo` for the turns and transforms and the readers of a joint, which Bingo gained after
-    /// the goldens were taken: each function's line and the readers' five lines, read from the listing as it stands.
+    /// The lines of `liven bingo` for the turns and transforms, the readers of a joint and `world`, which Bingo gained
+    /// after the goldens were taken: each function's line, `world`'s two and the readers' five, read from the listing
+    /// as it stands.
     var turned: [(String, String)] {
         let starts = ["  turning(", "  turned(", "  transform(", "  moved(", "  inverse(", "  joint(", "  joint_seen(", "  joint_turn(",
-                      "  A turn, made by turning(", "  transform, made by transform("]
-        return Bingo.listing.filter { line in starts.contains { line.hasPrefix($0) } }.map { ($0 + "\n", "") }
+                      "  A turn, made by turning(", "  transform, made by transform(", "  world("]
+        let listing = Bingo.listing
+        // `world`'s line goes on under its name.
+        let world = listing.firstIndex { $0.hasPrefix("  world(") }.map { $0 + 1 < listing.count ? [listing[$0 + 1]] : [] } ?? []
+        return listing.filter { line in starts.contains { line.hasPrefix($0) } || world.contains(line) }.map { ($0 + "\n", "") }
     }
 
     /// The paragraphs on a person's face, which both connections were given after the goldens were taken: the movie's
