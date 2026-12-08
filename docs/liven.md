@@ -239,7 +239,7 @@ twin       the name of the style's other half, which the app switches to (option
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient), second, second_line, use
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Neomod's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then the roles of Tooled's, retired, that Neomod lacks
 [shadow]   dx, dy, blur, alpha (dx moves the shadow across, positive to the right, for a raking light; 0 by default)
-[motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
+[motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts), jaunt (how far past true its things move, 0 to 2; 0 by default: "The dial: jaunt")
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 [drawing]  height, line, detail, fine, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line, a fine line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
@@ -545,6 +545,7 @@ end = 4.2                  # only for a movie nothing tucks or exits from
 poster = "sessions"        # the frame an exported movie shows as its picture; a time
 shutter = 0.5              # the share of a frame's time the shutter is open, 0 to 1: a written frame blurs what moves; 0 by default
 samples = 8                # how many pictures a shuttered frame averages, 2 to 32; the default
+jaunt = 1                  # how far past true its things move, 0 to 2, over its style's; 0 by default ("The dial: jaunt")
 
 [style]
 name = "tug"               # the default; `[style.palette]` and the rest override it
@@ -756,6 +757,22 @@ tenth and four tenths of the travel. Two forms are written by hand:
 `x2` from 0 to 1, and `ease = { spring = { bounce = 0.3 } }` is a spring of
 that bounce, from 0 to 0.9. A spring overshoots and settles inside the act's
 own time, so the act still ends where the Score shows it ending.
+
+Two curves go the other way first, the law of anticipation in
+`docs/motion.md`. `anticipate` goes back by 0.08 of the trip over the first
+quarter of its time, then out and easing to rest on `out-cubic`;
+`anticipate-back` winds back the same and then passes its mark a little and
+comes back, as `back` does. Each takes the share it winds back by as a table,
+`ease = { anticipate = 0.12 }` or `ease = { anticipate-back = 0.12 }`, from 0
+to 0.5. A smaller share winds back for less of the time too, so the curve
+runs on to `out-cubic` (or `back`) unbroken as the share falls to 0, and a
+share of 0 is that curve exactly. In a move's acts the share may be a formula,
+which is how a move follows the dial: `ease = { anticipate = "= 0.08 * jaunt()" }`
+winds by the law's share at `jaunt` 1, twice it at 2, and not at all at 0.
+On a turn, a spin or a `move` with `tilt`, the thing turns the other way
+first; on `appear`'s scale the wind falls while the thing is still faint, so
+a thing that should gather by its size is better written as a `move` from a
+size it can be seen at.
 
 On `appear`, `ease` shapes the growing, and the fading in stays steady. On a
 `move`, it is the trip's one curve: it shapes the size, scale, tilt and
@@ -1176,6 +1193,52 @@ at once pull the eye two ways.
 Look at every motion you write: `liven still <movie> --strip <from>,<to>
 --out <png>` draws a stretch of it as one picture (see "Stills and
 posters").
+
+#### The dial: jaunt
+
+`jaunt` says how far past true a thing moves: 0 is true, 1 is a manner's
+full measure of the laws of motion (`docs/motion.md`), and 2 the most, a
+number from 0 to 2 and refused outside it. A thing reads it from the
+nearest of four places: its own `jaunt`, on a shape, a group or a use, the
+nearest group above it winning as `material` does; else the movie's
+top-level `jaunt`; else its style's `[motion] jaunt`, which a movie may
+override as `[style.motion] jaunt`; else 0. It is fixed for the movie, and
+`liven check` prints a `jaunt:` line where any thing's is above 0: the
+movie's own and how many things set their own.
+
+At 0 nothing changes: the dial says how much of each law shows, and the
+moves and behaviors that follow a law multiply by it. Two functions read it,
+in a `frame` or `step` formula, a behavior's among them, and in a move's
+arithmetic, where each thing's dial and material are known. A movie's own act values are
+worked out before either is, so neither is read there: a move file is how an
+act follows the dial.
+
+| Function | Gives |
+|---|---|
+| `jaunt()`, `jaunt('<name>')` | the dial of the thing the formula is on, or of the thing named |
+| `trip_time(dur, distance)` | the seconds a trip of `distance` px takes the thing it is on: `dur` times the square root of `distance` over 600 px, times the fourth root of its material's `weight`, held between half and twice `dur`, and laid toward `dur` as its `jaunt` falls below 1. A thing at `jaunt` 0, and a thing with no material at 600 px, takes `dur` |
+
+`trip_time` is the law of timing: a farther trip and a heavier thing take
+longer. A move that times its flight by it writes both the flight and the
+landing, since a `fly` lands at `land`:
+
+```toml
+# moves/trip-in.toml
+role = "enter"
+summary = "Flies in from the left over the time the trip takes it."
+dur = 0.8
+
+[params]
+distance = 1100
+
+[acts]
+fly = { land = "= $at + trip_time($dur, $distance)", flight = "= trip_time($dur, $distance)", from = ["= -$distance", 0] }
+```
+
+At `jaunt` 1 a `metal` thing (weight 4) takes 1.53 s for that trip, one of
+no material 1.08 s and a `leaf` (weight 0.2) 0.72 s; at `jaunt` 0 each takes
+0.8 s. The Jaunt dial reel, `reels/jaunt-dial.liven`, shows the two curves,
+the dial, weight and distance.
 
 ### Groups
 

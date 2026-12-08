@@ -472,3 +472,10 @@ at = 23.36
 name = "reel-motion"
 movie = "../reels/motion.liven"
 at = 22.5
+
+# The Jaunt dial reel's dial, 1.1 s into its passage: one crossing from below at jaunt 0, 0.5, 1 and 2 side by side,
+# each trailing an echo, the one at 0 well up its trip on out-cubic and the one at 2 farthest behind, its trail reaching below its start.
+[[look]]
+name = "reel-jaunt-dial"
+movie = "../reels/jaunt-dial.liven"
+at = 4.6

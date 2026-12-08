@@ -55,7 +55,7 @@ public extension Style {
         for role in palette.keys.sorted() { lines.append("\(Self.key(role)) = \(Self.quoted(palette[role]!))") }
         lines += ["", "[shadow]", "dx = \(shadow.dx)", "dy = \(shadow.dy)", "blur = \(shadow.blur)", "alpha = \(shadow.alpha)"]
         lines += ["", "[motion]", "flight = \(motion.flight)", "tuck = \(motion.tuck)", "clear = \(motion.clear)",
-                  "move = \(motion.move)", "spin = \(motion.spin)"]
+                  "move = \(motion.move)", "spin = \(motion.spin)", "jaunt = \(motion.jaunt)"]
         lines += ["", "[type]", "font = \(Self.quoted(font))"]
         lines += [""] + drawing.lines { "\($0)" }
         lines += [""] + label.lines { "\($0)" }

@@ -35,8 +35,9 @@ extension Bingo {
         var copy = false
         /// It calls `ago` or `at_time`.
         var moment = false
-        /// It calls `material`, which the program does not define itself: a number of a thing's material, the one the
-        /// formula is on where it names none, so its value is that thing's own and never shared with another's.
+        /// It calls `material`, `jaunt` or `trip_time`, which the program does not define itself: a number of a thing's
+        /// material or its jaunt, the one the formula is on where it names none, so its value is that thing's own and
+        /// never shared with another's.
         var material = false
         /// Its value at a moment may hang on the simulation after it (`Program.walkedLater`). Set by whoever makes
         /// the inputs, since it is read off the bodies and not off their names.
@@ -60,7 +61,7 @@ extension Bingo {
             pose = reach.names.contains("pose")
             place = program.lets["place"] == nil && reach.names.contains("place")
             moment = reach.calls.contains("ago") || reach.calls.contains("at_time")
-            material = reach.calls.contains("material") && program.functions["material"] == nil
+            material = ["material", "jaunt", "trip_time"].contains { reach.calls.contains($0) && program.functions[$0] == nil }
             readers = !reach.calls.isDisjoint(with: Inputs.readerNames)
             copy = reach.names.contains("i") || reach.names.contains("n")
                 || reach.calls.contains { Inputs.copyCalls.contains($0) && program.functions[$0] == nil }

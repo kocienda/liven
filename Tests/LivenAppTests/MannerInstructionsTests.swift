@@ -31,6 +31,16 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // Bingo gained the law of timing, `trip_time`, which `liven bingo`'s list names after `jaunt`.
+        ("  trip_time(dur, distance)  the seconds a trip of `distance` px takes the thing it is on: `dur` for 600 px, longer for a farther trip and a heavier material, held between half and twice `dur` and laid toward `dur` as its `jaunt` falls below 1\n", ""),
+        // The anticipating curves joined `liven curves` after the springs, and its custom line gained their table form.
+        ("anticipate     Winds back a little before it goes, then out and easing to rest: a thing gathering itself.\nanticipate-back Winds back, goes, and passes its mark a little before it comes back: anticipation with a cheerful arrival.\n", ""),
+        ("custom: ease = [x1, y1, x2, y2] (a cubic bezier), ease = { spring = { bounce = 0.3 } } or ease = { anticipate = 0.12 } (the share of the trip it winds back by, anticipate-back alike; in a move, = 0.08 * jaunt() follows the dial)", "custom: ease = [x1, y1, x2, y2] (a cubic bezier) or ease = { spring = { bounce = 0.3 } }"),
+        // How far past true a thing moves, `jaunt`, joined the keys every shape and every group takes after `material`,
+        // and Bingo gained the reader `jaunt`, which `liven bingo`'s list names after `material`.
+        ("glow, material, jaunt", "glow, material"),
+        ("ahead, material, jaunt;", "ahead, material;"),
+        ("  jaunt('name')            how far past true the thing `name` moves, 0 to 2, its own `jaunt` else its group's, the movie's or its style's; `jaunt()` reads the thing it is on\n", ""),
         // What a thing is made of, `material`, joined the keys every shape and every group takes after the goldens were
         // taken, and Bingo gained the reader `material`, which `liven bingo`'s list names after `shot_length`.
         ("glow, material", "glow"),

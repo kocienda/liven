@@ -6,7 +6,7 @@ import XCTest
 /// and what is not a curve is refused with where it was written.
 final class CurveTests: XCTestCase {
     func testEveryNameStartsAtZeroEndsAtOneAndClamps() throws {
-        XCTAssertEqual(Curve.names.count, 19)
+        XCTAssertEqual(Curve.names.count, 21)
         for name in Curve.names {
             let c = try XCTUnwrap(Curve.named(name), name)
             XCTAssertEqual(c.value(0), 0, accuracy: 1e-12, name)

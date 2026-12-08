@@ -1,0 +1,12 @@
+# The Jaunt dial reel's trip: flies in from `distance` px to the left over the time the trip takes the thing, by
+# `trip_time`: `dur` for 600 px, longer for a farther trip and a heavier material, and `dur` itself at `jaunt` 0.
+role = "enter"
+summary = "Flies in from the left over the time the trip takes it, by its length, its material and its jaunt."
+dur = 0.8
+ease = "out-cubic"
+
+[params]
+distance = 1100
+
+[acts]
+fly = { land = "= $at + trip_time($dur, $distance)", flight = "= trip_time($dur, $distance)", from = ["= -$distance", 0], ease = "$ease" }

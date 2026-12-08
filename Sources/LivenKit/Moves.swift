@@ -41,10 +41,14 @@ public struct Move {
     public static let builtIns = ["at", "dur", "end", "ease", "frame_w", "frame_h"]
 
     /// A move's `=` string, its params already filled, worked out by Bingo: a number as a `Double`, a point as
-    /// `[Double, Double]`; anything it cannot read is refused with the string and the move.
-    static func worked(_ text: String, move: String) throws -> Any {
+    /// `[Double, Double]`; anything it cannot read is refused with the string and the move. `jaunt()` reads `jaunt`,
+    /// the jaunt of the thing the move is used on, and `trip_time` reads it and `weight`, its material's weight.
+    static func worked(_ text: String, move: String, jaunt: Double = 0, weight: Double = Material.neutral.weight) throws -> Any {
         do {
-            return try Bingo.evaluate(text, in: Bingo.Scope()).tomlValue
+            var scope = Bingo.Scope()
+            scope.jaunt = jaunt
+            scope.weight = weight
+            return try Bingo.evaluate(text, in: scope).tomlValue
         } catch let failure as Bingo.Failure {
             throw LivenError("the move `\(move)` writes `\(text)`: \(failure)")
         }
@@ -232,6 +236,8 @@ public final class MotionCatalog {
         "spring": "Overshoots a little and settles, inside the act's time: lively, physical.",
         "spring-soft": "Barely overshoots before it settles: physical but calm.",
         "spring-snappy": "Overshoots more and settles quickly: bright and energetic.",
+        "anticipate": "Winds back a little before it goes, then out and easing to rest: a thing gathering itself.",
+        "anticipate-back": "Winds back, goes, and passes its mark a little before it comes back: anticipation with a cheerful arrival.",
     ]
 
     /// A move by name, from the first folder with a file of that name, else the built-ins; nil where none has it.
@@ -296,8 +302,8 @@ public final class MotionCatalog {
     /// `liven curves`' lines: each curve with one line of its character, then the two custom forms and where `ease`
     /// goes. The API connection sends the very same text.
     public static func text(curves: [(name: String, summary: String)] = MotionCatalog.curves) -> [String] {
-        curves.map { "\($0.name.padding(toLength: 14, withPad: " ", startingAt: 0)) \($0.summary)" } + [
-            "custom: ease = [x1, y1, x2, y2] (a cubic bezier) or ease = { spring = { bounce = 0.3 } }",
+        curves.map { "\($0.name.count < 14 ? $0.name.padding(toLength: 14, withPad: " ", startingAt: 0) : $0.name) \($0.summary)" } + [
+            "custom: ease = [x1, y1, x2, y2] (a cubic bezier), ease = { spring = { bounce = 0.3 } } or ease = { anticipate = 0.12 } (the share of the trip it winds back by, anticipate-back alike; in a move, = 0.08 * jaunt() follows the dial)",
             "ease goes on fly, appear, move, draw, tuck and exit; with none each moves as it always has: fly and appear out-cubic, move, draw and tuck in-out-cubic, exit in-cubic",
         ]
     }
@@ -337,7 +343,7 @@ public final class MotionCatalog {
     /// where the use is and which move it is. `time` reads the use's `at` through the scene's beats; a `leave`
     /// with no `at` is at `snap`, and refused where there is none.
     func expand(_ use: Any, key: String, index: Int?, at path: String, address: SceneFile.Address?, frame: (w: Double, h: Double), snap: Double?,
-                time: (Table, String) throws -> Double?, written: [String: Any] = [:]) throws -> (act: String, table: Table, named: MoveUse) {
+                time: (Table, String) throws -> Double?, jaunt: Double = 0, weight: Double = Material.neutral.weight, written: [String: Any] = [:]) throws -> (act: String, table: Table, named: MoveUse) {
         let u: Table
         let name: String
         if let s = use as? String {
@@ -410,7 +416,7 @@ public final class MotionCatalog {
                     LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the move `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                 }
             }
-            if let text = value as? String, text.hasPrefix("=") { return try Move.worked(text, move: name) }
+            if let text = value as? String, text.hasPrefix("=") { return try Move.worked(text, move: name, jaunt: jaunt, weight: weight) }
             return value
         }
         guard let acts = try filled(move.acts, at: here) as? [String: Any] else { throw LivenError("`\(here)` has no acts") }

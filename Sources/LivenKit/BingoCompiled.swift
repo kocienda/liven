@@ -463,7 +463,7 @@ extension Bingo {
                 return to
             }
             switch callee.kind {
-            case .reader, .list, .outline, .sum, .pair, .vel, .shotLength, .material, .route, .joint:
+            case .reader, .list, .outline, .sum, .pair, .vel, .shotLength, .material, .jaunt, .tripTime, .route, .joint:
                 return nil
             case .unknown:
                 return b.yielding()

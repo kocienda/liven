@@ -304,6 +304,12 @@ public enum Bingo {
             case reader, list, outline, ease, format, shotLength, sum, pair, vel
             /// `material('name', 'key')` and `material('key')`: a number of a thing's material, read off the scene.
             case material
+            /// `jaunt('name')` and `jaunt()`: how far past true a thing moves, read off the scene, or, in a move's
+            /// arithmetic, the jaunt of the thing the move is used on (`Scope.jaunt`).
+            case jaunt
+            /// `trip_time(dur, distance)`: the law of timing, from the jaunt and the material's weight of the thing it
+            /// is on, read off the scene or, in a move's arithmetic, from its scope (`Scope.jaunt`, `Scope.weight`).
+            case tripTime
             /// `route_at` and `route_heading`: a point and a heading of a route, read off the scene (`RouteShape.swift`).
             case route
             /// `joint`, `joint_seen`, `joint_turn` and `joint_frame`: a joint of a use in depth, read off the scene; and
@@ -326,6 +332,8 @@ public enum Bingo {
             else if name == "format" { kind = .format }
             else if name == "shot_length" { kind = .shotLength }
             else if name == "material" { kind = .material }
+            else if name == "jaunt" { kind = .jaunt }
+            else if name == "trip_time" { kind = .tripTime }
             else if name == "sum" { kind = .sum }
             else if Bingo.pairReaders.contains(name) { kind = .pair }
             else if Bingo.velReaders.contains(name) || Bingo.strikeReaders.contains(name) { kind = .vel }
@@ -968,6 +976,12 @@ public enum Bingo {
         public var light: SceneLight? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// A use's own `shine`, which `light_shine` reads before its light's; nil for every other scope.
         public var shine: Double? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
+        /// The jaunt of the thing a move is used on, which `jaunt()` reads in the move's arithmetic; nil for every
+        /// other scope, where `jaunt()` is read off the scene in a frame.
+        public var jaunt: Double? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
+        /// The weight of the material of the thing a move is used on, which `trip_time` reads in the move's arithmetic;
+        /// nil for every other scope, where it is read off the scene in a frame.
+        public var weight: Double? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// The light this scope's formulas read: its own, or the manner's fixed light.
         var lightRead: SceneLight { light ?? SceneLight.panel(style: style ?? Style()) }
         /// The value one of the light's names gives here.
@@ -1808,6 +1822,8 @@ public enum Bingo {
             case .format: return try format(args, at: offset)
             case .shotLength: return try shotLength(args, at: offset)
             case .material: return try material(args, at: offset)
+            case .jaunt: return try jaunt(args, at: offset)
+            case .tripTime: return try tripTime(args, at: offset)
             case .sum:
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
             case .pair: return try readPair(f, args, at: offset)
@@ -2027,6 +2043,53 @@ public enum Bingo {
             return try now.read(Read(what: "material", name: quoted.count == 2 ? quoted[0] : "", copy: nil, offset: offset, key: key))
         }
 
+        /// `jaunt('name')`: how far past true the thing `name` moves, from 0 to 2, fixed for the movie. `jaunt()` reads
+        /// the thing the formula is on: in a frame through the frame's reader, and in a move's arithmetic, which is
+        /// worked out before any frame, the jaunt of the thing the move is used on, which its scope carries.
+        mutating func jaunt(_ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions["jaunt"]!.signature
+            var quoted: [String] = []
+            for a in args {
+                guard case .quoted(let q) = a.kind else { quoted = []; break }
+                quoted.append(q)
+            }
+            guard args.count <= 1, quoted.count == args.count else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a thing's name in quotes, as `jaunt('ball')`, or nothing for the thing it is on, as `jaunt()`")
+            }
+            if let now = scope.now {
+                return try now.read(Read(what: "jaunt", name: quoted.first ?? "", copy: nil, offset: offset))
+            }
+            if quoted.isEmpty, let own = scope.jaunt { return .number(own) }
+            throw Failure(offset: offset, expected: "`\(signature)` reads the jaunt of a thing in the scene, so it is read in a `frame` or `step` formula, or as `jaunt()` in a move's arithmetic")
+        }
+
+        /// `trip_time(dur, distance)`: how long a trip of `distance` px takes the thing it is on, by the law of timing
+        /// (`Jaunt.tripTime`), from its jaunt and its material's weight, fixed for the movie. In a frame both are read
+        /// off the scene; in a move's arithmetic, worked out before any frame, they are the scope's.
+        mutating func tripTime(_ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions["trip_time"]!.signature
+            guard args.count == 2 else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes the seconds a 600 px trip takes and the trip's length in px, as `trip_time(0.6, 400)`")
+            }
+            let dur = try number(args[0], "`\(signature)`'s `dur`")
+            let distance = try number(args[1], "`\(signature)`'s `distance`")
+            guard dur.isFinite, dur > 0 else { throw Failure(offset: args[0].offset, expected: "`\(signature)`'s `dur` is seconds, more than 0, not \(dur)") }
+            guard distance.isFinite, distance >= 0 else { throw Failure(offset: args[1].offset, expected: "`\(signature)`'s `distance` is px, 0 or more, not \(distance)") }
+            let jaunt: Double, weight: Double
+            if let now = scope.now {
+                guard case .number(let j) = try now.read(Read(what: "jaunt", name: "", copy: nil, offset: offset)),
+                      case .number(let w) = try now.read(Read(what: "material", name: "", copy: nil, offset: offset, key: "weight")) else {
+                    throw Failure(offset: offset, expected: "`\(signature)` reads the thing it is on, and gave no number")
+                }
+                (jaunt, weight) = (j, w)
+            } else if let j = scope.jaunt {
+                (jaunt, weight) = (j, scope.weight ?? Material.neutral.weight)
+            } else {
+                throw Failure(offset: offset, expected: "`\(signature)` reads the jaunt and the material of the thing it is on, so it is read in a `frame` or `step` formula, or in a move's arithmetic")
+            }
+            return .number(Jaunt.tripTime(dur: dur, distance: distance, weight: weight, jaunt: jaunt))
+        }
+
         /// `shot_length('name')`: the length in seconds of a movie's shot. Its value is a shot's name in quotes,
         /// read as `ease`'s curve is; a scene with no shots, and a name that is no shot, are refused.
         mutating func shotLength(_ args: [Expression], at offset: Int) throws -> Value {
@@ -2223,7 +2286,7 @@ public enum Bingo {
             let f = callee.name
             if program.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
-            if ["vel", "world_vel", "count", "total", "most", "least", "ease", "shot_length", "material", "squash"].contains(f) { return true }
+            if ["vel", "world_vel", "count", "total", "most", "least", "ease", "shot_length", "material", "jaunt", "trip_time", "squash"].contains(f) { return true }
             if ["join", "format", "mix", "shade", "item", "column"].contains(f) { return false }
             return functions[f] != nil
         case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)
@@ -2633,6 +2696,14 @@ public enum Bingo {
             ("material", Function(signature: "material('name', 'key')", gives: "the number `key` of the thing `name`'s material: bounce, friction, give, ring or weight, its own written bounce, friction or mass first; `material('key')` reads the thing it is on") { _, _ in
                 throw Refusal(text: "takes a thing's name and a key in quotes")
             }),
+            // `jaunt` takes a thing's name in quotes, or nothing, read off the scene (`Context.jaunt`).
+            ("jaunt", Function(signature: "jaunt('name')", gives: "how far past true the thing `name` moves, 0 to 2, its own `jaunt` else its group's, the movie's or its style's; `jaunt()` reads the thing it is on") { _, _ in
+                throw Refusal(text: "takes a thing's name in quotes, or nothing")
+            }),
+            // `trip_time` reads the jaunt and the material of the thing it is on (`Context.tripTime`).
+            ("trip_time", Function(signature: "trip_time(dur, distance)", gives: "the seconds a trip of `distance` px takes the thing it is on: `dur` for 600 px, longer for a farther trip and a heavier material, held between half and twice `dur` and laid toward `dur` as its `jaunt` falls below 1") { _, _ in
+                throw Refusal(text: "reads the thing it is on")
+            }),
             // The list functions take a list, which is not a value, so `Context.call` reads them before any value
             // is worked out (`Context.listCall`); their rows are here for the listing and the names a refusal offers.
             ("count", Function(signature: "count(list)", gives: "the number of items or rows of a list") { _, _ in throw Refusal(text: "takes a list's name") }),
@@ -2853,7 +2924,7 @@ public enum Bingo {
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
                                 "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
-                                "join", "format", "shot_length", "material", "count", "item", "total", "most", "least", "column"]
+                                "join", "format", "shot_length", "material", "jaunt", "trip_time", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
 
@@ -2895,10 +2966,13 @@ public enum Bingo {
             "",
             "Functions (angles in degrees, y grows downward):",
         ]
-        let width = functionOrder.map { functions[$0]!.signature.count }.max()!
+        // The column every function's line is set to; a longer signature runs past it, its two spaces kept, so a new
+        // function's long signature never moves the column the others line up at.
+        let width = 23
         for name in functionOrder {
             let f = functions[name]!
-            lines.append("  " + f.signature.padding(toLength: width, withPad: " ", startingAt: 0) + "  " + f.gives)
+            let signature = f.signature.count < width ? f.signature.padding(toLength: width, withPad: " ", startingAt: 0) : f.signature
+            lines.append("  " + signature + "  " + f.gives)
         }
         lines += [
             "  ease's first value is a curve's name in quotes, as `ease('out-cubic', t / 2)`; a spring or a bezier has no spelling here.",

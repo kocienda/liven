@@ -321,8 +321,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for credit in AboutCredits.all {
             if credits.length > 0 { credits.append(NSAttributedString(string: "\n", attributes: plain)) }
             let line = NSMutableAttributedString(string: credit.line, attributes: plain)
-            let range = (credit.line as NSString).range(of: credit.link)
-            if let license = credit.license, range.location != NSNotFound { line.addAttribute(.link, value: license, range: range) }
+            if let link = credit.link, let license = credit.license {
+                let range = (credit.line as NSString).range(of: link)
+                if range.location != NSNotFound { line.addAttribute(.link, value: license, range: range) }
+            }
+            if let italic = credit.italic {
+                let range = (credit.line as NSString).range(of: italic)
+                let face = NSFontManager.shared.convert(small, toHaveTrait: .italicFontMask)
+                if range.location != NSNotFound { line.addAttribute(.font, value: face, range: range) }
+            }
             credits.append(line)
         }
         if let notices = AboutCredits.notices() {

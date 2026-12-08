@@ -1,0 +1,11 @@
+# The Jaunt dial reel's crossing: flies in from `distance` px below and lands, winding back first by the law's share,
+# 0.08 of the trip at `jaunt` 1, so the wind follows the thing's dial and is the plain ease at `jaunt` 0.
+role = "enter"
+summary = "Flies in from below and lands, winding back first by 0.08 of the trip times the thing's jaunt."
+dur = 1.2
+
+[params]
+distance = 420
+
+[acts]
+fly = { land = "$end", flight = "$dur", from = [0, "$distance"], ease = { anticipate = "= 0.08 * jaunt()" } }

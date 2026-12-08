@@ -72,7 +72,7 @@ extension Scene {
     /// the frame then, or at rest while it is not in it, taken into the space `a` is written in: through its group's
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
-        if r.what == "material" { return try readMaterial(r, for: kept, own: a.target) }
+        if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: a.target) }
         return try read(r, for: kept, parent: a.parent, at: t)
     }
 
@@ -80,7 +80,7 @@ extension Scene {
     /// In a `moment` (`ago` or `at_time`), a simulated thing's place is the bake's at `t`, else its acts' or its place
     /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false) throws -> Bingo.Value {
-        if r.what == "material" { return try readMaterial(r, for: kept, own: nil) }
+        if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: nil) }
         if r.second != nil { return try readPair(r, for: kept, at: t) }
         if r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: parent, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)

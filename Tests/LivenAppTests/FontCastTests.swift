@@ -181,11 +181,23 @@ final class FontCastTests: XCTestCase {
     }
 
     func testTheAboutPanelCreditsPlexAndItsLicense() throws {
-        XCTAssertEqual(AboutCredits.all, [AboutCredits.plex])
+        XCTAssertEqual(AboutCredits.all, [AboutCredits.plex, AboutCredits.motion])
         XCTAssertEqual(AboutCredits.plex.line, "IBM Plex, © IBM Corp., licensed under the SIL Open Font License 1.1.")
-        XCTAssertTrue(AboutCredits.plex.line.contains(AboutCredits.plex.link))
+        XCTAssertTrue(AboutCredits.plex.line.contains(try XCTUnwrap(AboutCredits.plex.link)))
         let license = try XCTUnwrap(AboutCredits.plex.license)
         XCTAssertTrue(FileManager.default.fileExists(atPath: license.path))
+    }
+
+    func testTheAboutPanelCreditsTheBookTheLawsOfMotionApply() throws {
+        let credit = AboutCredits.motion
+        XCTAssertEqual(credit.line, "Laws of motion after the principles of animation named by Frank Thomas and Ollie Johnston in Disney Animation: The Illusion of Life (1981).")
+        XCTAssertNil(credit.link)
+        XCTAssertNil(credit.license)
+        let title = try XCTUnwrap(credit.italic)
+        XCTAssertTrue(credit.line.contains(title))
+        // The studio's name is written inside the book's title and nowhere else in the line.
+        XCTAssertEqual(credit.line.components(separatedBy: "Disney").count - 1, 1)
+        XCTAssertTrue(title.contains("Disney"))
     }
 
     func testADroppedFontFileJoinsAPartsFonts() throws {

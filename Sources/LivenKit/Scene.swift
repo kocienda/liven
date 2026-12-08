@@ -193,6 +193,11 @@ public final class Scene: Drawing {
         /// The material it is made of: its own, else the nearest group's above it (`Scene.resolveMaterials`); nil for
         /// a thing with none anywhere above it, which every reader takes as it always has.
         var madeOf: String? = nil
+        /// The jaunt it sets itself (`jaunt`), 0 to 2; nil for none.
+        var jaunt: Double? = nil
+        /// How far past true it moves: its own jaunt, else the nearest group's above it, else the movie's or its
+        /// style's, else 0 (`Scene.resolveJaunts`). Fixed for the movie.
+        var jauntOf: Double = 0
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
         /// The nearest cast member use at or above it with params that move in time, by group index: whose params
@@ -306,6 +311,9 @@ public final class Scene: Drawing {
     public let poster: Double?
     /// The `shutter` and its `samples`: how each written frame is averaged across its open time; nil for one instant.
     public let shutter: Shutter?
+    /// The movie's own top-level `jaunt`, how far past true every thing that sets none moves; nil where it writes
+    /// none, and its style's `[motion] jaunt` is read in its place (`Scene.movieJaunt`).
+    public let jaunt: Double?
     /// The `[[go]]`s, earliest first, each worked into made moves of the things its state changes.
     let goes: [SceneSchedule.Go]
     /// Each use's params that move in time, by the use's group index (`ParamTracks.swift`).
@@ -567,9 +575,9 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -713,7 +721,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material", "jaunt"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
@@ -763,6 +771,12 @@ public final class Scene: Drawing {
         self.stills = stills
         poster = try time(t, "poster")
         shutter = try Shutter.read(t)
+        let writtenJaunt = try Jaunt.read(t)
+        jaunt = writtenJaunt
+        // The jaunt a thing's named move works its arithmetic with, and its material's weight, which `trip_time`
+        // reads there, set as each thing's acts are read.
+        var actJaunt = writtenJaunt ?? env.style.motion.jaunt
+        var actWeight = Material.neutral.weight
         if let poster, !poster.isFinite || poster < 0 {
             throw LivenError("`poster` is \(poster): it is the moment an exported movie shows as its poster, a beat's name or seconds from 0")
         }
@@ -797,7 +811,7 @@ public final class Scene: Drawing {
             let address = base.map { SceneFile.Address($0.steps + [.key(key)] + (index.map { [.index($0)] } ?? [])) }
             // What the use was written as where a formula gave one of its values, so a refusal can quote it.
             let written = index.map { k in (s.written[key] as? [Any]).flatMap { k < $0.count ? $0[k] : nil } } ?? s.written[key]
-            let e = try env.catalog.expand(use, key: key, index: index, at: path, address: address, frame: (env.width, env.height), snap: beats["snap"], time: time,
+            let e = try env.catalog.expand(use, key: key, index: index, at: path, address: address, frame: (env.width, env.height), snap: beats["snap"], time: time, jaunt: actJaunt, weight: actWeight,
                                            written: written as? [String: Any] ?? [:])
             if let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String), let file = try env.catalog.move(named: name)?.source, !env.sources.contains(file) {
                 env.sources.append(file)
@@ -2055,6 +2069,33 @@ public final class Scene: Drawing {
             if let route = Route(through: points, radius: radius) { routeWorlds[id] = route; routeShapeIndex[id] = n }
         }
 
+        // Each group's own `jaunt`, and the jaunt a thing under `parent` takes where it sets none: the nearest
+        // group's above it, else the movie's or its style's.
+        let groupJaunts = try groupRest.map { try Jaunt.read($0.table) }
+        func inheritedJaunt(_ parent: Int?) -> Double {
+            var up = parent
+            var seen: Set<Int> = []
+            while let u = up, seen.insert(u).inserted {
+                if let own = groupJaunts[u] { return own }
+                up = groupRest[u].parent
+            }
+            return writtenJaunt ?? env.style.motion.jaunt
+        }
+        // Each group's own `material`, and the weight a thing under `parent` takes where it names none: the nearest
+        // group's material's above it, else no material's. A `mass` the thing's own `physics` writes comes first, as
+        // `material('weight')` reads it in a frame (`Scene.writtenNumber`), so `trip_time` gives one answer in both.
+        let groupMaterials = try groupRest.map { try Scene.readMaterial($0.table, env.style) }
+        func weight(_ own: String?, under parent: Int?, in t: Table) -> Double {
+            if let mass = Table.double((t.values["physics"] as? [String: Any])?["mass"]), mass > 0 { return mass }
+            var name = own
+            var up = parent
+            var seen: Set<Int> = []
+            while name == nil, let u = up, seen.insert(u).inserted {
+                name = groupMaterials[u]
+                up = groupRest[u].parent
+            }
+            return name.flatMap { env.style.material($0)?.weight } ?? Material.neutral.weight
+        }
         // The acts, from where each now stands.
         var groups: [Actor] = []
         var namingNotes: [String] = []
@@ -2068,12 +2109,15 @@ public final class Scene: Drawing {
             for key in ["enter", "leave"] where try drawUse(r.table, key) {
                 throw LivenError("\(r.table.here(key)): a group draws nothing, so it has no stroke to draw; give the move to a shape in it")
             }
+            actJaunt = try Jaunt.read(r.table) ?? inheritedJaunt(r.parent)
+            actWeight = weight(groupMaterials[i], under: r.parent, in: r.table)
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), castMember: groupCastMembers[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
             groups[groups.count - 1].material = try Scene.readMaterial(r.table, env.style)
+            groups[groups.count - 1].jaunt = try Jaunt.read(r.table)
             groups[groups.count - 1].light = env.light(ofShot: timeShot)
             groups[groups.count - 1].pull = pull(in: i, light: groups[groups.count - 1].light)
             if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink; groups[groups.count - 1].patchInk = f.patch }
@@ -2134,6 +2178,8 @@ public final class Scene: Drawing {
             let s = r.table
             guard let shape = r.shape else { continue }
             timeShot = shot(under: r.parent)
+            actJaunt = try Jaunt.read(s) ?? inheritedJaunt(r.parent)
+            actWeight = weight(try Scene.readMaterial(s, env.style), under: r.parent, in: s)
             let enter = try readEnter(s, x: r.x, y: r.y, group: false, base: r.address)
             if (shape as? PathShape)?.op != nil, case .fly = enter {
                 throw LivenError("\(s.here("enter")): a path built by `op` stands where its operands do, so it does not fly in; `appear` fades it in")
@@ -2163,6 +2209,7 @@ public final class Scene: Drawing {
             try Scene.checkFramedThrough(actors[actors.count - 1], s)
             actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
             actors[actors.count - 1].material = try Scene.readMaterial(s, env.style)
+            actors[actors.count - 1].jaunt = try Jaunt.read(s)
             // Under a scene's light the style's shadow is off, a label's too: the light draws its own shadows.
             actors[actors.count - 1].light = r.light
             actors[actors.count - 1].pull = r.pull
@@ -2313,6 +2360,7 @@ public final class Scene: Drawing {
         }
         // The simulated things, each told its index. A picture is one frame in a state, and simulates nothing.
         Scene.resolveMaterials(groups: &groups, actors: &actors)
+        Scene.resolveJaunts(groups: &groups, actors: &actors, movie: writtenJaunt ?? env.style.motion.jaunt)
         Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
         self.simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
         for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
@@ -3258,7 +3306,7 @@ public final class Scene: Drawing {
                 FormulaCount.count()
                 let read: (Bingo.Read) throws -> Bingo.Value = now
                     ? { try self.read($0, for: kept, reader: a, at: t) }
-                    : { $0.what == "material" ? try self.readMaterial($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
+                    : { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
                 // A formula that reads a param its use moves is given the param's value in this frame, and in a moment.
                 let moves = !kept.params.isEmpty
                 let use = moves ? a.paramUse ?? -1 : -1
@@ -3286,7 +3334,7 @@ public final class Scene: Drawing {
                         let readsPlace = kept.readsPlace
                         let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
                         let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
-                        return (pose: pose, read: { $0.what == "material" ? try self.readMaterial($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
+                        return (pose: pose, read: { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
                     }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
                     momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
                 }
@@ -4014,6 +4062,7 @@ public final class Scene: Drawing {
         if let line = env.referral?.summary { out.append(line) }
         if let line = SceneCamera.summary(movie: env.camera, shots: env.shotCameras) { out.append(line) }
         if let shutter { out.append(shutter.line) }
+        if let line = jauntLine { out.append(line) }
         // How many distinct pictures the movie shows: after the shots and the referral, whose places are read.
         if !isStill { out.append("pictures: \(Set(frameKeys).count) in \(frames) frames") }
         if !beats.isEmpty {
