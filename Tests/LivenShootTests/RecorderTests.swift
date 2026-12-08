@@ -1,0 +1,109 @@
+import AVFoundation
+import Foundation
+import ImageIO
+import LivenKit
+@testable import LivenShoot
+import UniformTypeIdentifiers
+import XCTest
+
+/// The recorder's parts that need no screen: its buffer, its record, the request the agent is sent, and the movie a
+/// recording's frames are written as.
+final class RecorderTests: XCTestCase {
+    func testBufferIsTheFrameAtItsScaleWithEvenSides() {
+        XCTAssertTrue(RecorderSizing.pixels(points: CGSize(width: 1280, height: 800), scale: 2) == (2560, 1600))
+        XCTAssertTrue(RecorderSizing.pixels(points: CGSize(width: 641.5, height: 400), scale: 1) == (642, 400))
+        XCTAssertTrue(RecorderSizing.pixels(points: CGSize(width: 641, height: 401), scale: 1) == (642, 402))
+    }
+
+    func testBufferGrowsByAFrameDrawnSmallerThanIt() {
+        // The spike's window with its shadow was drawn at 0.906 of a buffer sized from its frame.
+        let grown = RecorderSizing.pixels(points: CGSize(width: 1000, height: 600), scale: 2, contentScale: 0.906)
+        XCTAssertEqual(grown.width, 2208)
+        XCTAssertEqual(grown.height, 1326)
+        XCTAssertTrue(RecorderSizing.needsGrowing(contentScale: 0.906))
+        XCTAssertFalse(RecorderSizing.needsGrowing(contentScale: 1))
+        XCTAssertFalse(RecorderSizing.needsGrowing(contentScale: 0.9995))
+        XCTAssertFalse(RecorderSizing.needsGrowing(contentScale: 0))
+    }
+
+    func testEachMovieFrameShowsTheLatestPictureAtOrBeforeIt() {
+        XCTAssertEqual(RecordedMovie.choice(times: [0.1, 0.11, 0.2, 0.5], fps: 10), [0, 0, 2, 2, 2, 3])
+        XCTAssertEqual(RecordedMovie.choice(times: [0, 1.0 / 60, 2.0 / 60], fps: 30), [0, 2])
+        XCTAssertEqual(RecordedMovie.choice(times: [], fps: 30), [])
+    }
+
+    func testRecordingReadsBackItsFramesStopsAndContent() throws {
+        let recording = Recording(
+            filter: .window, rate: 60, origin: 1234.5, length: 4,
+            frames: [.init(file: "frame-00000.png", time: 0.1), .init(file: "frame-00001.png", time: 0.117)],
+            events: [.init(time: 0.09, kind: .started, width: 2560, height: 1600),
+                     .init(time: 2, kind: .stopped, code: -3815, message: "Failed to find any displays or windows to capture"),
+                     .init(time: 2.3, kind: .started, width: 2560, height: 1600)],
+            dropped: 3, content: Rect(x: 0, y: 0, w: 1280, h: 800), scale: 2, contentScale: 0.906)
+        let data = try JSONSerialization.data(withJSONObject: recording.raw)
+        let back = try XCTUnwrap(Recording(try JSONSerialization.jsonObject(with: data)))
+        XCTAssertEqual(back, recording)
+        XCTAssertEqual(back.stops.map(\.code), [-3815])
+        XCTAssertNil(Recording(["filter": "window"]))
+    }
+
+    func testSummarySaysFramesRateGapsDropsAndStops() {
+        let frames = (0..<61).map { Recording.Frame(file: "f\($0)", time: Double($0) / 60) }
+        let recording = Recording(filter: .application, rate: 60, origin: 0, length: 1, frames: frames,
+                                  events: [.init(time: 0.5, kind: .stopped, code: 1)], dropped: 2)
+        XCTAssertEqual(recording.summary, "61 frames over 1.0 s, 60.0 a second; gaps p50 17 ms, p95 17 ms, max 17 ms; 2 dropped, 1 stop")
+    }
+
+    func testRecordRequestRoundTripsAndNamesWhatIsWrong() throws {
+        let asked = AgentRecord(bundleID: "dev.tugapp.app", windows: [42, 7], filter: .window, seconds: 12, out: "/tmp/r",
+                                movie: "hevc", fps: 24, cursor: true, shadow: true)
+        let data = try JSONSerialization.data(withJSONObject: asked.raw)
+        XCTAssertEqual(try AgentRecord(try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])), asked)
+        XCTAssertEqual(asked.settings.windows, [42, 7])
+        XCTAssertEqual(asked.settings.rate, 60)
+
+        let plain = try AgentRecord(["app": "a.b", "seconds": 3, "out": "/tmp/r"])
+        XCTAssertEqual(plain.filter, .application)
+        XCTAssertNil(plain.movie)
+        XCTAssertFalse(plain.cursor)
+
+        XCTAssertThrowsError(try AgentRecord(["seconds": 3, "out": "/tmp/r"]))
+        XCTAssertThrowsError(try AgentRecord(["app": "a.b", "seconds": 0, "out": "/tmp/r"]))
+        XCTAssertThrowsError(try AgentRecord(["app": "a.b", "seconds": 3, "out": "relative"]))
+        XCTAssertThrowsError(try AgentRecord(["app": "a.b", "seconds": 3, "out": "/tmp/r", "filter": "screen"]))
+        XCTAssertThrowsError(try AgentRecord(["app": "a.b", "seconds": 3, "out": "/tmp/r", "movie": "gif"]))
+    }
+
+    func testRecordedFramesWriteAMovieAtTheAskedRate() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("recorder-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let frames = try [0.0, 0.07, 0.31].enumerated().map { n, t in
+            (url: try png(width: 64, height: 32, gray: CGFloat(n) / 3, in: folder, named: "f\(n).png"), time: t)
+        }
+        let movie = folder.appendingPathComponent("m.mov")
+        try RecordedMovie.write(frames: frames, fps: 10, to: movie, format: .prores)
+        let asset = AVURLAsset(url: movie)
+        let track = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+        XCTAssertEqual(track.naturalSize, CGSize(width: 64, height: 32))
+        XCTAssertEqual(asset.duration.seconds, 0.4, accuracy: 0.001)
+
+        let wide = [(url: try png(width: 4098, height: 2, gray: 0, in: folder, named: "wide.png"), time: 0.0)]
+        XCTAssertThrowsError(try RecordedMovie.write(frames: wide, fps: 10, to: folder.appendingPathComponent("w.mp4"), format: .h264)) {
+            XCTAssertTrue("\($0)".contains("4096"), "\($0)")
+        }
+    }
+
+    private func png(width: Int, height: Int, gray: CGFloat, in folder: URL, named name: String) throws -> URL {
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        ctx.setFillColor(CGColor(red: gray, green: gray, blue: gray, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let url = folder.appendingPathComponent(name)
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(dest, try XCTUnwrap(ctx.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        return url
+    }
+}

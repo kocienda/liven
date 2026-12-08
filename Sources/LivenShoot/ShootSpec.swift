@@ -84,11 +84,34 @@ public struct ShootSpec {
         public var mark: String?
     }
 
+    /// What the shoot films of its perform phase, through Liven's agent: the subject's application or its one window,
+    /// the frames alone or a movie of them too, and whether the cursor and a lone window's shadow are in the picture.
+    public struct Pictures: Equatable {
+        public var filter: RecorderSettings.Filter
+        /// The movie's format, by `MovieFormat`'s names; nil keeps the frames alone.
+        public var movie: String?
+        /// The movie's frames a second.
+        public var fps: Double
+        public var cursor: Bool
+        public var shadow: Bool
+
+        public init(filter: RecorderSettings.Filter = .application, movie: String? = nil, fps: Double = 30,
+                    cursor: Bool = false, shadow: Bool = false) {
+            self.filter = filter
+            self.movie = movie
+            self.fps = fps
+            self.cursor = cursor
+            self.shadow = shadow
+        }
+    }
+
     public static let defaultLaunchTimeout: Double = 60
     public static let defaultSettleTimeout: Double = 30
     public static let defaultSetupTimeout: Double = 300
     /// The kinds of the core verb `act`.
     public static let actKinds = ["key", "type", "click", "drag", "menu"]
+    /// The movie formats a shoot's pictures may be written as, by `MovieFormat`'s names.
+    public static let movieFormats = ["prores", "h264", "hevc"]
     /// The core verbs an act may send: every core verb but `hello` and `quit`.
     public static let coreVerbs = ["window.get", "window.setContentSize", "locate", "act", "wait"]
 
@@ -104,6 +127,14 @@ public struct ShootSpec {
     public var acts: [Act]
     /// When perform ends, in perform seconds.
     public var end: Double
+    /// What perform is filmed as, nil for a shoot that keeps no pictures (`pictures = false`).
+    public var pictures: Pictures?
+
+    /// The longest a whole shoot may run before every timeout of its own has run out, in seconds: launch, setup,
+    /// settling and perform.
+    public var longest: Double {
+        subject.launchTimeout + (setup?.timeout ?? 0) + subject.settleTimeout + end
+    }
 
     /// Every `<app>.<verb>` the acts name, in the order first named.
     public var appVerbs: [String] {
@@ -231,7 +262,7 @@ private struct Reader {
     }
 
     mutating func read(_ values: [String: Any]) -> ShootSpec? {
-        only(values, ["movie", "from", "end", "subject", "setup", "anchors", "act"], at: "")
+        only(values, ["movie", "from", "end", "subject", "setup", "anchors", "act", "pictures"], at: "")
 
         var movie: URL?
         if let path = string(values["movie"], at: "movie") {
@@ -243,6 +274,7 @@ private struct Reader {
         let setup = readSetup(values["setup"])
         let anchors = readAnchors(values["anchors"])
         let acts = readActs(values["act"], from: from)
+        let pictures = readPictures(values["pictures"])
 
         var end = acts.last?.at ?? 0
         if let written = values["end"], let movieEnd = time(written, at: "end") {
@@ -254,7 +286,46 @@ private struct Reader {
         }
         guard let subject else { return nil }
         return ShootSpec(file: file, movie: movie, from: from, subject: subject, setup: setup, anchors: anchors,
-                         acts: acts, end: end)
+                         acts: acts, end: end, pictures: pictures)
+    }
+
+    /// `pictures`: absent or `true` films with every default, `false` films nothing, and a table says how.
+    mutating func readPictures(_ value: Any?) -> ShootSpec.Pictures? {
+        guard let value else { return ShootSpec.Pictures() }
+        if let on = value as? Bool { return on ? ShootSpec.Pictures() : nil }
+        guard let table = table(value, at: "pictures") else { return nil }
+        only(table, ["filter", "movie", "fps", "cursor", "shadow"], at: "pictures")
+        var pictures = ShootSpec.Pictures()
+        if let name = string(table["filter"], at: "pictures.filter") {
+            if let filter = RecorderSettings.Filter(rawValue: name) {
+                pictures.filter = filter
+            } else {
+                problem("pictures.filter", "should be \"application\" or \"window\"")
+            }
+        }
+        if let movie = string(table["movie"], at: "pictures.movie") {
+            if ShootSpec.movieFormats.contains(movie) {
+                pictures.movie = movie
+            } else {
+                problem("pictures.movie", "should be one of \(ShootSpec.movieFormats.joined(separator: ", "))")
+            }
+        }
+        if let fps = table["fps"] {
+            if let number = ShootSpec.number(fps), number > 0 {
+                pictures.fps = number
+            } else {
+                problem("pictures.fps", "should be a rate above 0")
+            }
+        }
+        for key in ["cursor", "shadow"] {
+            guard let given = table[key] else { continue }
+            guard let on = given as? Bool else {
+                problem("pictures.\(key)", "should be true or false")
+                continue
+            }
+            if key == "cursor" { pictures.cursor = on } else { pictures.shadow = on }
+        }
+        return pictures
     }
 
     mutating func readSubject(_ value: Any?) -> ShootSpec.SubjectSpec? {

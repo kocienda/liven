@@ -3,6 +3,7 @@
 # `overture.liven`, `anchors.json` (the fake's anchors) and `setup.jsonl` (the setup program's script).
 movie = "overture.liven"
 end = "land"
+pictures = false                # the fake subject has no window to film, so the command conducts it itself
 
 [subject]
 command = ["@FAKES@", "subject", "--anchors", "@DIR@/anchors.json", "--log", "@DIR@/subject.log"]

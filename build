@@ -30,6 +30,10 @@
 # every build keeps the same designated requirement and macOS's folder grants hold across rebuilds. Without one it
 # signs ad hoc, and macOS asks again after each build.
 #
+# The agent: Scripts/bundle-agent.sh puts Liven's agent, LivenAgent.app, in Contents/Helpers with its one bundle id,
+# signs it with the hardened runtime before the app around it, and registers it with LaunchServices, so macOS can list
+# it for the Screen Recording grant a shoot records under.
+#
 # The running Liven is found by its identity's executable name and then by the folder its executable runs from, never
 # by bundle id alone, so the same build running from another checkout or worktree (same bundle id) is left alone.
 set -e
@@ -69,7 +73,7 @@ esac
 step "swift build ($LABEL)"
 swift build "$@"
 BIN="$(swift build "$@" --show-bin-path)"
-[ -x "$BIN/LivenApp" ] && [ -x "$BIN/liven" ] && [ -d "$BIN/liven_LivenKit.bundle" ] || { echo "build: products missing from $BIN" >&2; exit 1; }
+[ -x "$BIN/LivenApp" ] && [ -x "$BIN/liven" ] && [ -x "$BIN/LivenAgent" ] && [ -d "$BIN/liven_LivenKit.bundle" ] || { echo "build: products missing from $BIN" >&2; exit 1; }
 
 # The pid of this identity's app running from $OUT, if any. ps prints the executable's path; compare its folder with
 # -ef, since one folder has several paths here (/u links to the Mounts folder).
@@ -105,8 +109,9 @@ Scripts/stamp-identity.sh "$PROFILE" "$OUT/Contents/Info.plist"
 IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application:/ {print $2; exit}')"
 step "signing (${IDENTITY:-ad hoc})"
 [ -n "$IDENTITY" ] || IDENTITY=-
-codesign --force --sign "$IDENTITY" "$OUT/Contents/Resources/liven"
-codesign --force --sign "$IDENTITY" "$OUT"
+Scripts/bundle-agent.sh "$BIN" "$OUT" "$IDENTITY"
+codesign --force --options runtime --sign "$IDENTITY" "$OUT/Contents/Resources/liven"
+codesign --force --options runtime --sign "$IDENTITY" "$OUT"
 
 if [ "$LAUNCH" = 1 ] && [ "$RUNNING" = 1 ]; then
   step "opening $NAME"

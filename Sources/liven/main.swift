@@ -72,6 +72,9 @@
 //     liven shoot run <file.shoot.toml> [--out <dir>]
 //                                             launch the subject, stage it, measure its anchors, perform its acts,
 //                                             and write a shoot bundle whose `shoot.json` a movie binds to
+//     liven grants [--request | --open <grant>] [--json]
+//                                             what Liven's agent holds of Screen Recording and Accessibility; with
+//                                             --request, ask macOS for what it lacks and open its Settings pane
 //
 //     liven transcribe <scene>                make the scene's `<scene>.words.json` from its `[narration]`: its take
 //                                             heard; its script and its take, the script's words at the take's times;
@@ -213,6 +216,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven upgrade <file | folder>… [--dry-run]
        liven shoot check <file.shoot.toml>
        liven shoot run <file.shoot.toml> [--out <dir>]
+       liven grants [--request | --open screen-recording|accessibility] [--json]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        liven sheet --faces --style <s> --out <png> [<member>…] [--styles <dir>]
        liven spike <name> [--round] [--spikes <dir>]
@@ -244,6 +248,9 @@ if command == "bingo" && args.isEmpty {
 
 // `shoot` takes its own options: it checks or runs a shoot file, and its movie is read only for its beats.
 if command == "shoot" { runShoot(args) }
+
+// `grants` reads no movie: it asks Liven's agent what it holds.
+if command == "grants" { runGrants(args) }
 
 // `upgrade` draws nothing and loads no scene: it rewrites the files given in today's names.
 if command == "upgrade" {

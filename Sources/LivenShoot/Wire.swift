@@ -44,6 +44,7 @@ public enum WireError: Error, Equatable, CustomStringConvertible {
 enum WireFrame {
     /// The line a socket that takes one client writes to a second, before closing it.
     static let oneClient = "this socket takes one client"
+    static let notOwner = "this socket answers only the user who owns it"
 
     static func encode(_ object: [String: Any]) throws -> Data {
         guard JSONSerialization.isValidJSONObject(object) else {
@@ -266,7 +267,12 @@ public final class WireServer: @unchecked Sendable {
                 let accepted = accept(listener, nil, nil)
                 if accepted >= 0 {
                     Posix.noSigPipe(accepted)
-                    if client >= 0 {
+                    var uid: uid_t = 0
+                    var gid: gid_t = 0
+                    if getpeereid(accepted, &uid, &gid) != 0 || uid != getuid() {
+                        _ = Posix.writeAll(accepted, WireFrame.failure(id: 0, WireFrame.notOwner, name: "NotOwner"))
+                        Darwin.close(accepted)
+                    } else if client >= 0 {
                         _ = Posix.writeAll(accepted, WireFrame.failure(id: 0, WireFrame.oneClient, name: "OneClient"))
                         Darwin.close(accepted)
                     } else {

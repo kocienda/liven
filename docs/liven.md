@@ -8431,7 +8431,7 @@ swift run liven spike landing --spikes /tmp/spikes  # a spike in another spikes 
 
 ## Shoots
 
-A shoot drives a real app, the *subject*, through a few moments a movie is timed by, and keeps where its interface stood while it did. A movie's `crop` and `tuck` name those places as bindings, so a graphic lands on the app's own controls rather than on rects measured by hand. The words: the **subject** is the app, launched by Liven and spoken to over a socket; the **shoot file** says what to launch, how big its window is, what to measure and what to do when; an **anchor** is a named rect of the subject's window; and the **shoot bundle** is the folder a shoot leaves, holding `shoot.json`. A bundle holds no pictures yet: its `pictures` is `null`, reserved for the recording a later Liven will add beside it.
+A shoot drives a real app, the *subject*, through a few moments a movie is timed by, and keeps where its interface stood while it did. A movie's `crop` and `tuck` name those places as bindings, so a graphic lands on the app's own controls rather than on rects measured by hand. The words: the **subject** is the app, launched by Liven and spoken to over a socket; the **shoot file** says what to launch, how big its window is, what to measure and what to do when; an **anchor** is a named rect of the subject's window; and the **shoot bundle** is the folder a shoot leaves, holding `shoot.json`. The bundle holds the pictures too: Liven's agent films the subject's window through perform ("The agent and its grants", below), and the frames sit in the bundle beside the record that says when each was taken.
 
 ```bash
 liven shoot check overture.shoot.toml          # read and check it; launches nothing
@@ -8449,6 +8449,7 @@ A shoot file's name ends `.shoot.toml`; it is never read as a movie.
 movie = "overture.liven"        # optional: the movie whose [beats] a time may name
 from = 0                        # optional: the movie time perform starts at, seconds or a beat (needs `movie`)
 end = "out"                     # optional: when perform ends, seconds or a beat; default the last act's time
+pictures = false                # optional: keep no pictures; or a [pictures] table, below; default frames of the app
 
 [subject]
 app = "dev.liven.fake"          # a bundle id or a path to a .app; or `command`, exactly one of the two
@@ -8466,6 +8467,13 @@ timeout = 300                   # optional, seconds
 [anchors]                       # optional: name = the subject's anchor string
 strip = "css:.strip"
 "bars.0" = "css:.bar"
+
+[pictures]                      # optional: how perform is filmed; every key optional
+filter = "application"          # "application", every window of the app inside its main window's frame, or "window"
+movie = "prores"                # also write a movie of the frames: "prores", "h264" or "hevc"; default frames alone
+fps = 30                        # the movie's frames a second
+cursor = false                  # the cursor in the picture
+shadow = false                  # a lone window's shadow in the picture
 
 [[act]]                         # any number
 at = "snap+0.25"                # seconds, a beat, or a beat with a signed offset
@@ -8495,7 +8503,7 @@ A shoot runs in four phases, and a failure names the one it stopped in.
 3. **measure**: `locate` each anchor in name order, then `window.get` once, which is the window the bundle records.
 4. **perform**: start the clock, send each act at its time in order, and wait until `end`.
 
-After perform, and after any failure once the subject is launched, the subject is told to `quit` and given 10 s to exit before it is ended, and the socket folder is removed. An interrupt (`SIGINT` or `SIGTERM`) ends the wait in hand, quits the subject the same way, writes no bundle and exits 130. Each shoot's sockets live in `/tmp/liven-<uid>-<first 8 of its id>/`, owner-only: `subject.sock`, where the subject listens, and `shoot.sock`, where Liven listens for the setup program.
+After perform, and after any failure once the subject is launched, the subject is told to `quit` and given 10 s to exit before it is ended, and the socket folder is removed. An interrupt (`SIGINT` or `SIGTERM`) ends the wait in hand, quits the subject the same way, writes no bundle and exits 130. A shoot that films is conducted by Liven's agent, not by the command, since macOS charges a recording to whatever runs the recorder: the command checks the file, finds or opens the agent, refuses before launching anything where the agent lacks Screen Recording, and hands it the file and its movie's beats. The agent runs the four phases, starts filming after measure on the window at its final size, which `window.get` names, and writes the bundle; an interrupt of the command tells the agent to stop. A shoot with `pictures = false` films nothing and is conducted by the command itself, with no agent and no grant. Each shoot's sockets live in `/tmp/liven-<uid>-<first 8 of its id>/`, owner-only: `subject.sock`, where the subject listens, and `shoot.sock`, where Liven listens for the setup program.
 
 ### The setup program
 
@@ -8503,7 +8511,7 @@ A shoot that has to put the app in a state first, open a document or sign in, na
 
 ### The bundle
 
-`liven shoot run` writes the bundle to `<stem>-shoot/` beside the shoot file, or to `--out`, whole or not at all: it is written into `<folder>.partial` and moved into place, replacing what was there. Its `shoot.json`:
+`liven shoot run` writes the bundle to `<stem>-shoot/` beside the shoot file, or to `--out`, whole or not at all: it is written into `<folder>.partial`, the frames filmed into `<folder>.recording` are moved in as `frames/` with the movie beside them, and the whole is moved into place, replacing what was there. Its `shoot.json`:
 
 ```json
 {
@@ -8520,11 +8528,14 @@ A shoot that has to put the app in a state first, open a document or sign in, na
   "notes": {"view": {"x": 1}},
   "length": 6.0,
   "movie": {"file": "overture.liven", "from": 0},
-  "pictures": null
+  "pictures": {"folder": "frames", "frames": [{"file": "frame-00000.png", "time": 0.017}, …], "origin": [0, 0], "scale": 2,
+               "filter": "application", "rate": 60, "start": -0.33, "length": 0.94, "dropped": 0, "contentScale": 1,
+               "content": {"x": 0, "y": 0, "w": 1280, "h": 832},
+               "events": [{"time": 0, "kind": "started", "width": 2560, "height": 1664}], "movie": null}
 }
 ```
 
-The bundle keeps its own shapes whatever the subject answered: `subject` and `window` as above, rects as `[x, y, w, h]`. Every time is seconds from perform's start: an act's `at` is when it was due, `sent` when it went and `answered` when its answer came. `length` is perform's length, and `movie` is `null` for a shoot that names none. On success the command prints one line, `{"acts", "anchors", "bundle", "late", "length", "marks", "notes"}`, `late` the most any act was sent past its time; on failure, `liven: shoot: <phase>: <reason>` and exit 1. `liven shoot check` prints one line a scheduled act to stderr and `{"acts", "anchors", "length", "marks", "setup"}` to stdout, and each problem as `liven: <file>: <where>: <what>`, exiting 1.
+The bundle keeps its own shapes whatever the subject answered: `subject` and `window` as above, rects as `[x, y, w, h]`. Every time is seconds from perform's start: an act's `at` is when it was due, `sent` when it went and `answered` when its answer came. `length` is perform's length, and `movie` is `null` for a shoot that names none. `pictures` is `null` for a shoot with `pictures = false`, and otherwise says what was filmed: each frame's file in `folder` and its time in perform seconds, a frame before 0 showing the window as perform began; `origin`, where the window's top-left stands in the frame's pixels, which a crop is shifted by; `scale`, pixels a point; `start` and `length`, the recording's own start and length; the frames `dropped`; and `events`, the stream's starts and stops with their times. A frame is written only when the window changed, so the times are uneven; `movie` names the movie, at `fps`, each of whose frames shows the latest picture at or before its time. On success the command prints one line, `{"acts", "anchors", "bundle", "late", "length", "marks", "notes"}`, with `frames` and any `movie` for a shoot that filmed, `late` the most any act was sent past its time; on failure, `liven: shoot: <phase>: <reason>` and exit 1. `liven shoot check` prints one line a scheduled act to stderr and `{"acts", "anchors", "length", "marks", "setup"}` to stdout, and each problem as `liven: <file>: <where>: <what>`, exiting 1.
 
 ### Bindings from a bundle
 
@@ -8564,6 +8575,32 @@ key = "Escape"
 ```
 
 Build the bundle with `just app-test-build` in a Tug checkout, and shoot it while that checkout stands: the bundle starts its server from the tree it was built in, and one built in a worktree since removed never comes up, `hello` answering `NotReady`. A setup program stages the deck with `tug.seedDeck` and the rest of Tug's `tug.` verbs, which `hello` lists.
+
+### The agent and its grants
+
+Recording another app's window takes macOS's Screen Recording grant, and macOS charges a grant to the process responsible for the one asking: for a command run from a terminal or a Tug session, that terminal or Tug, never Liven. So the command never asks. Liven.app carries an agent, a windowless app with one bundle id, `com.kocienda.liven.agent`, for every build, and the command opens it through LaunchServices, which makes it its own responsible process, and asks it. It runs from `~/Library/Application Support/Liven/Agent/LivenAgent.app`, outside any app, since macOS charges a request from an app nested in another to the outer one; a build installs it there and registers it, and `liven grants` installs it again whenever the one Liven.app carries differs. It answers on `/tmp/liven-<uid>-agent/agent.sock`, an owner-only folder and socket that answers only its owner, and ends after five minutes with nothing to do.
+
+```bash
+liven grants                   # Screen Recording and Accessibility as the agent holds them
+liven grants --request         # ask macOS for what it lacks and open its pane of System Settings
+liven grants --open accessibility
+liven grants --json
+```
+
+The grants belong to Liven's agent, whichever app or terminal starts a shoot, and one grant serves the debug app, the release app and every worktree's build signed by the same identity. macOS asks for Screen Recording again about once a month: it shows the agent an alert saying it is asking to bypass the system's window picker, decided when a recording starts and never in the middle of one. Its approvals record, `~/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist`, keeps for the agent when it last showed the alert and from when it shows it again, 30 days on, and `liven grants` reads it and says both, and in its `--json` as `screenRecordingAlert`; a record it cannot read, or that holds no entry for the agent, is passed over in silence. What the alert does to a recording that starts while it stands unanswered has not been seen, so before a shoot that runs unattended past that date, run one recording while you are at the Mac to answer it.
+
+### The recorder
+
+The agent films a subject with ScreenCaptureKit, and is the only part of Liven that does. One stream takes the subject's whole application by default, so its menus, popovers and sheets, each a window of its own, are in the picture, cropped to its main window's frame; with `--one-window` it takes that one window alone, for a subject that draws everything there, and `--shadow` keeps its shadow. The main window is the one whose number `window.get` gave first, or else the application's largest. The buffer is sized from the window's frame at the display's scale, rounded up to even sides, so the window is never scaled; a window drawn smaller than its buffer, as one with its shadow can be, has the stream started again once with its buffer grown to match. The stream asks for 60 frames a second and each complete frame is kept at its own time; a stretch in which the window did not change has no frames, since the system sends none. A stream the system stops is started again on the window as it then stands, and each stop is kept with its code and its message. The cursor is left out unless asked for. A window under others is filmed as it draws itself, not as the screen shows it: a window wholly covered by another app's window, and told by AppKit it was hidden, kept sending 57 frames a second of its own content, with no gap over 33 ms, for three seconds through the application filter and fifteen through `--one-window`, so a shoot need not hold the front of the screen for its pictures.
+
+```bash
+liven shoot record --app dev.tugapp.app --seconds 10 --out /tmp/tug-take
+liven shoot record --app dev.tugapp.app --seconds 10 --out /tmp/tug-take --movie prores --fps 30
+```
+
+It writes each frame as `frames/frame-NNNNN.png` and the record as `recording.json`: the frames with their times in seconds from the recording's start, its starts, stops and failures, the window's content rect and scale, and how many frames were dropped. Frames are written as PNG by several encoders at once, the Mac's performance cores but two, and a frame that arrives while every encoder is busy is dropped and counted rather than queued: a window that fills a 6K display, 5748 × 3344 pixels, kept about 49 of its 57 frames a second on an M4 Max, and the line the command prints first says what any recording kept and dropped. With `--movie`, a movie is written from the frames afterwards, through the same writer every movie of Liven's is, each of its frames at `--fps` showing the latest picture at or before its time. H.264 takes at most 4096 pixels a side and HEVC 8192, and a larger recording is refused with the format that would take it.
+
+A shoot of Tug through its subject door (`Tests/LivenShootTests/Fixtures/tug.shoot.toml`, its app-test build, with perform held for 30 s by `end`) filmed its 1280 × 832-point window as 2560 × 1664 pixels through the application filter: 1,694 frames, between 56.0 and 57.0 a second in every 5 s stretch, gaps a median of 17 ms, 33 ms at the 95th and 50 ms at worst, none dropped and the stream never stopped, 711 MB of PNG. Tug redraws its window about that often with nothing in it changing, so the rate is Tug's and not the recorder's ceiling. The recorder of Liven's first study of this, asking 30 a second of the same window for 330 s, kept 29.3 a second with gaps of 34, 37 and 48 ms: the shoot keeps nearly twice the frames at half the median gap, its worst gap about the same. The file as written ends perform half a second in, after its one act, and films 32 frames.
 
 ### The subject protocol
 

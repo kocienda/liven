@@ -13,8 +13,12 @@
 //   LivenAppCore what the app knows without a window (opening a scene), which its tests import
 //   LivenApp     the app, Liven.app: AppKit, no SwiftUI (bundled by ./build; Liven.xcodeproj builds the
 //                same sources)
-//   LivenShoot   a shoot with no pictures: the wire, a subject over it, and conducting a shoot of one; on Foundation
-//                and AppKit alone, importing nothing of drawing, so a host other than the command can run it
+//   LivenShoot   a shoot: the wire, a subject over it, conducting a shoot of one and the recorder that films it; on
+//                Foundation, AppKit and ScreenCaptureKit alone, importing nothing of drawing, so a host other than
+//                the command can run it
+//   LivenAgent   Liven's agent, the windowless app inside Liven.app that holds the grants macOS asks of a
+//                recorder and records, opened through LaunchServices so they are its own (bundled by ./build); it
+//                writes a recording's movie through LivenKit's writer
 //   LivenShootFakes  a fake subject and a fake setup program, for the shoot's tests; liven-shoot-fakes runs either
 //                as a process
 import PackageDescription
@@ -29,6 +33,7 @@ let package = Package(
         .library(name: "LivenAppCore", targets: ["LivenAppCore"]),
         .library(name: "LivenShoot", targets: ["LivenShoot"]),
         .executable(name: "LivenApp", targets: ["LivenApp"]),
+        .executable(name: "LivenAgent", targets: ["LivenAgent"]),
     ],
     targets: [
         .target(name: "Underling"),
@@ -40,6 +45,7 @@ let package = Package(
         .target(name: "LivenAppCore", dependencies: ["Underling", "LivenKit"]),
         .executableTarget(name: "LivenApp", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
         .target(name: "LivenShoot"),
+        .executableTarget(name: "LivenAgent", dependencies: ["LivenShoot", "LivenKit"]),
         .target(name: "LivenShootFakes", dependencies: ["LivenShoot"]),
         .executableTarget(name: "liven-shoot-fakes", dependencies: ["LivenShootFakes"]),
         .testTarget(name: "UnderlingTests", dependencies: ["Underling"], exclude: ["Fixtures"]),

@@ -298,10 +298,11 @@
 			name = "Bundle the liven command";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/liven",
+				"$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/LivenAgent.app",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# The app carries the liven command, which the AI runs to check a scene. SwiftPM builds it, out of Xcode's\n# environment so the package build is the one the command line makes.\nset -e\ncase \"$CONFIGURATION\" in Release) config=release ;; *) config=debug ;; esac\nbuild() { env -i HOME=\"$HOME\" PATH=\"/usr/bin:/bin:/usr/sbin:/sbin\" DEVELOPER_DIR=\"$DEVELOPER_DIR\" xcrun swift build --package-path \"$SRCROOT\" -c \"$config\" \"$@\"; }\nbuild --product liven\ncp \"$(build --show-bin-path)/liven\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/liven\"\n";
+			shellScript = "# The app carries the liven command, which the AI runs to check a scene. SwiftPM builds it, out of Xcode's\n# environment so the package build is the one the command line makes.\nset -e\ncase \"$CONFIGURATION\" in Release) config=release ;; *) config=debug ;; esac\nbuild() { env -i HOME=\"$HOME\" PATH=\"/usr/bin:/bin:/usr/sbin:/sbin\" DEVELOPER_DIR=\"$DEVELOPER_DIR\" xcrun swift build --package-path \"$SRCROOT\" -c \"$config\" \"$@\"; }\nbuild --product liven\ncp \"$(build --show-bin-path)/liven\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/liven\"\n# Signed with the hardened runtime, as the app around it is; Xcode signs nothing it did not build.\ncodesign --force --options runtime --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/liven\"\n# And the agent, which holds the grants a shoot records under, signed and registered by the script build uses too.\nbuild --product LivenAgent\n\"$SRCROOT/Scripts/bundle-agent.sh\" \"$(build --show-bin-path)\" \"$TARGET_BUILD_DIR/$WRAPPER_NAME\" \"${EXPANDED_CODE_SIGN_IDENTITY:--}\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -413,7 +414,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = AppIcon.icns;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "App/Info-debug.plist";
@@ -438,7 +439,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = "AppIcon-debug.icns";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;

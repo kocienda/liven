@@ -5,6 +5,8 @@
 //     stage     set the window's content size, run the setup program, wait until the window has settled
 //     measure   `locate` each anchor in name order, then `window.get` once, the window the recorder will see
 //     perform   t = 0, each act sent at its time in order, then wait until `end`
+//               (a `filming` is started on the measured window before t = 0, told the moment t = 0 is, and stopped
+//               after `end`, its answer the bundle's pictures)
 //
 // Whatever happens after launch, the subject is sent `quit`, its process is ended if it lingers, and the socket folder
 // is removed. Every wait is sliced, so `cancel()` from any thread is honored within a slice.
@@ -24,6 +26,20 @@ public struct ShootFailure: Error, Equatable, CustomStringConvertible {
     public var description: String { "\(phase): \(reason)" }
 }
 
+/// What films a shoot's perform phase. The conductor starts it once measure has the window, at its final size, tells it
+/// the moment perform begins, and stops it after perform, its answer the bundle's `pictures`; a shoot that fails after
+/// starting it abandons it instead.
+public protocol ShootFilming: AnyObject {
+    /// Starts filming the subject's window as measured.
+    func start(subject: Hello, window: WindowState) throws
+    /// Perform's t = 0 is now.
+    func performStarted()
+    /// Ends filming and answers the bundle's `pictures` object, with the files it is to carry.
+    func stop() throws -> ShootRecord.Pictures
+    /// Ends filming after a failure, keeping nothing.
+    func abandon()
+}
+
 public final class Conductor: @unchecked Sendable {
     /// Makes the subject for a shoot: given its sockets and id, a subject to talk to and the process to end, if any.
     public typealias Maker = (ShootSockets, String) throws -> (Subject, LaunchedSubject?)
@@ -40,6 +56,8 @@ public final class Conductor: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
     private var made: ShootSockets?
+    /// What films perform, nil for a shoot that keeps no pictures.
+    public var filming: ShootFilming?
 
     /// A conductor for `spec`; `makeSubject` defaults to launching the spec's subject and connecting to it.
     public init(spec: ShootSpec, id: String = UUID().uuidString.lowercased(), makeSubject: Maker? = nil) {
@@ -172,8 +190,18 @@ public final class Conductor: @unchecked Sendable {
             throw ShootFailure(phase: "measure", reason: "\(error)")
         }
 
-        // Perform.
+        // Perform, filmed from just before its start.
+        var filmed = false
+        if let filming {
+            do {
+                try filming.start(subject: hello, window: window)
+            } catch {
+                throw ShootFailure(phase: "perform", reason: "the recorder: \(error)")
+            }
+        }
+        defer { if !filmed { filming?.abandon() } }
         let t0 = Posix.now()
+        filming?.performStarted()
         var marks: [String: Double] = [:]
         var sent: [ShootRecord.SentAct] = []
         for (index, act) in spec.acts.enumerated() {
@@ -197,9 +225,18 @@ public final class Conductor: @unchecked Sendable {
         }
         try sleep(until: t0 + spec.end, phase: "perform")
         let length = Posix.now() - t0
+        var pictures: ShootRecord.Pictures?
+        if let filming {
+            filmed = true
+            do {
+                pictures = try filming.stop()
+            } catch {
+                throw ShootFailure(phase: "perform", reason: "the recorder: \(error)")
+            }
+        }
 
         return ShootRecord(id: id, started: started, subject: hello, window: window, anchors: anchors, marks: marks,
-                           acts: sent, notes: notes, length: length, movie: movieName, from: spec.from)
+                           acts: sent, notes: notes, length: length, movie: movieName, from: spec.from, pictures: pictures)
     }
 
     /// The setup program's part of staging: it is run with the shoot socket to talk through, and what it sends becomes

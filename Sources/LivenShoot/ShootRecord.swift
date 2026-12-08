@@ -3,6 +3,7 @@
 // Every time in it is in perform seconds, from the moment perform began, the time the movie's `from` stands at. A bundle
 // is written whole or not at all: into `<folder>.partial/` first, then moved over `<folder>`, so a movie never binds to
 // half a record.
+// Its pictures, where a shoot films them, are carried into the same folder before it moves.
 
 import Foundation
 
@@ -32,6 +33,18 @@ public struct ShootRecord {
         public var value: Any
     }
 
+    /// The pictures perform was filmed as: `shoot.json`'s `pictures` object, and the files it names, each moved into
+    /// the bundle under its name when the bundle is written.
+    public struct Pictures {
+        public var object: [String: Any]
+        public var files: [(from: URL, name: String)]
+
+        public init(object: [String: Any], files: [(from: URL, name: String)]) {
+            self.object = object
+            self.files = files
+        }
+    }
+
     /// The record's version.
     public static let version = 1
     /// The record's name in a bundle.
@@ -51,6 +64,8 @@ public struct ShootRecord {
     public var movie: String?
     /// The movie time perform started at.
     public var from: Double
+    /// The pictures, nil for a shoot that kept none.
+    public var pictures: Pictures? = nil
 
     /// The latest any act was sent past its time.
     public var late: Double { acts.map { $0.sent - $0.at }.max() ?? 0 }
@@ -82,8 +97,26 @@ public struct ShootRecord {
             "notes": notes,
             "length": length,
             "movie": movie.map { ["file": $0, "from": from] as [String: Any] } ?? NSNull(),
-            "pictures": NSNull(),
+            "pictures": pictures?.object ?? NSNull(),
         ]
+    }
+
+    /// The one line `liven shoot run` prints of a shoot written to `bundle`.
+    public func summary(bundle: URL) -> [String: Any] {
+        var out: [String: Any] = [
+            "bundle": bundle.path,
+            "anchors": anchors.count,
+            "acts": acts.count,
+            "marks": marks.count,
+            "notes": notes.count,
+            "length": length,
+            "late": late,
+        ]
+        if let pictures {
+            out["frames"] = (pictures.object["frames"] as? [Any])?.count ?? 0
+            if let movie = pictures.object["movie"] as? String { out["movie"] = movie }
+        }
+        return out
     }
 
     /// `shoot.json`'s bytes, keys sorted.
@@ -102,6 +135,9 @@ public struct ShootRecord {
         try? files.removeItem(at: partial)
         try files.createDirectory(at: partial, withIntermediateDirectories: true)
         do {
+            for file in pictures?.files ?? [] {
+                try files.moveItem(at: file.from, to: partial.appendingPathComponent(file.name))
+            }
             try data().write(to: partial.appendingPathComponent(Self.fileName), options: .atomic)
             if files.fileExists(atPath: folder.path) { try files.removeItem(at: folder) }
             try files.moveItem(at: partial, to: folder)
