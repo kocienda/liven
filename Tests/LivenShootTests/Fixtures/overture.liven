@@ -1,0 +1,18 @@
+# overture — a small movie a shoot is timed by: three beats, and a block that tucks into the subject's strip.
+
+size = [1280, 800]
+fps = 30
+end = 8
+
+[beats]
+snap = 1.25
+land = 6
+out = 7
+
+[[shape]]
+kind = "rect"
+color = "blue"
+at = [640, 400]
+size = [400, 120]
+fly = { land = 0.5, from = [-600, 0] }
+tuck = { cell = "strip" }

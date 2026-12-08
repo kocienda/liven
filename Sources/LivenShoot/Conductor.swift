@@ -1,0 +1,264 @@
+// The conductor: one shoot, run in its four phases.
+//
+//     launch    make the socket folder, launch the subject, connect, `hello`; refuse another protocol and any app verb
+//               the acts name that the subject does not offer
+//     stage     set the window's content size, run the setup program, wait until the window has settled
+//     measure   `locate` each anchor in name order, then `window.get` once, the window the recorder will see
+//     perform   t = 0, each act sent at its time in order, then wait until `end`
+//
+// Whatever happens after launch, the subject is sent `quit`, its process is ended if it lingers, and the socket folder
+// is removed. Every wait is sliced, so `cancel()` from any thread is honored within a slice.
+
+import Foundation
+
+/// A shoot that failed: the phase it was in and why.
+public struct ShootFailure: Error, Equatable, CustomStringConvertible {
+    public let phase: String
+    public let reason: String
+
+    public init(phase: String, reason: String) {
+        self.phase = phase
+        self.reason = reason
+    }
+
+    public var description: String { "\(phase): \(reason)" }
+}
+
+public final class Conductor: @unchecked Sendable {
+    /// Makes the subject for a shoot: given its sockets and id, a subject to talk to and the process to end, if any.
+    public typealias Maker = (ShootSockets, String) throws -> (Subject, LaunchedSubject?)
+
+    /// The longest a wait sleeps between looks at the cancel flag.
+    public static let slice: Double = 0.1
+    /// How long `quit` is given to answer, and the process to exit after it.
+    public static let quitTimeout: Double = 5
+    public static let exitTimeout: Double = 10
+
+    public let spec: ShootSpec
+    public let id: String
+    private let makeSubject: Maker
+    private let lock = NSLock()
+    private var cancelled = false
+    private var made: ShootSockets?
+
+    /// A conductor for `spec`; `makeSubject` defaults to launching the spec's subject and connecting to it.
+    public init(spec: ShootSpec, id: String = UUID().uuidString.lowercased(), makeSubject: Maker? = nil) {
+        self.spec = spec
+        self.id = id
+        self.makeSubject = makeSubject ?? Conductor.launching(spec)
+    }
+
+    /// The default maker: the subject launched as the spec says, and a cooperative subject over its socket.
+    public static func launching(_ spec: ShootSpec) -> Maker {
+        { sockets, id in
+            let process = try spec.subject.launch.launch(socket: sockets.subject, id: id)
+            do {
+                let client = try WireClient.connect(path: sockets.subject, timeout: spec.subject.launchTimeout)
+                return (CooperativeSubject(client: client), process)
+            } catch {
+                process.stop(within: 0)
+                throw error
+            }
+        }
+    }
+
+    /// The socket folder of the run under way or last run.
+    public var sockets: ShootSockets? {
+        lock.lock()
+        defer { lock.unlock() }
+        return made
+    }
+
+    /// Asks the run to stop: its current wait ends within a slice and it throws `interrupted`, still quitting.
+    public func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+
+    private var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    /// Sleeps until the monotonic time `deadline`, in slices, throwing `interrupted` in `phase` on a cancel.
+    func sleep(until deadline: Double, phase: String) throws {
+        while true {
+            if isCancelled { throw ShootFailure(phase: phase, reason: "interrupted") }
+            let left = deadline - Posix.now()
+            if left <= 0 { return }
+            usleep(useconds_t(min(left, Self.slice) * 1e6))
+        }
+    }
+
+    /// Runs the shoot and gives its record; a failure is a `ShootFailure` naming its phase.
+    public func run() throws -> ShootRecord {
+        let started = Date()
+        let sockets: ShootSockets
+        do {
+            sockets = try ShootSockets.make(id: id)
+        } catch {
+            throw ShootFailure(phase: "launch", reason: "\(error)")
+        }
+        lock.lock()
+        made = sockets
+        lock.unlock()
+
+        var subject: Subject?
+        var process: LaunchedSubject?
+        defer {
+            if let subject {
+                _ = try? subject.call("quit", [:], timeout: Self.quitTimeout)
+                (subject as? CooperativeSubject)?.client.close()
+            }
+            process?.stop(within: Self.exitTimeout)
+            sockets.remove()
+        }
+
+        // Launch.
+        let hello: Hello
+        do {
+            (subject, process) = try makeSubject(sockets, id)
+            hello = try subject!.hello()
+        } catch {
+            throw ShootFailure(phase: "launch", reason: "\(error)")
+        }
+        guard let subject else { throw ShootFailure(phase: "launch", reason: "no subject was made") }
+        guard hello.protocol == 1 else {
+            throw ShootFailure(phase: "launch", reason: "the subject speaks protocol \(hello.protocol), not 1")
+        }
+        for verb in spec.appVerbs where !hello.verbs.contains(verb) {
+            throw ShootFailure(phase: "launch", reason: "the subject \(hello.name) does not offer the verb `\(verb)`")
+        }
+
+        // Stage.
+        do {
+            _ = try subject.setContentSize(width: spec.subject.size[0], height: spec.subject.size[1])
+        } catch {
+            throw ShootFailure(phase: "stage", reason: "\(error)")
+        }
+        var anchors: [String: ShootRecord.Anchor] = [:]
+        var notes: [String: Any] = [:]
+        try stage(sockets: sockets, subject: subject, hello: hello, anchors: &anchors, notes: &notes)
+        do {
+            guard try subject.wait("settled", timeout: spec.subject.settleTimeout) else {
+                throw ShootFailure(phase: "stage",
+                                   reason: "the window did not settle within \(spec.subject.settleTimeout) s")
+            }
+        } catch let failure as ShootFailure {
+            throw failure
+        } catch {
+            throw ShootFailure(phase: "stage", reason: "\(error)")
+        }
+
+        // Measure.
+        for anchor in spec.anchors {
+            guard anchors[anchor.name] == nil else {
+                throw ShootFailure(phase: "measure",
+                                   reason: "anchor \(anchor.name) is named both by the setup program and in [anchors]")
+            }
+            do {
+                anchors[anchor.name] = ShootRecord.Anchor(rect: try subject.locate(anchor.anchor), by: "locate",
+                                                          anchor: anchor.anchor)
+            } catch {
+                throw ShootFailure(phase: "measure", reason: "anchor \(anchor.name) (\(anchor.anchor)): \(error)")
+            }
+        }
+        let window: WindowState
+        do {
+            window = try subject.window()
+        } catch {
+            throw ShootFailure(phase: "measure", reason: "\(error)")
+        }
+
+        // Perform.
+        let t0 = Posix.now()
+        var marks: [String: Double] = [:]
+        var sent: [ShootRecord.SentAct] = []
+        for (index, act) in spec.acts.enumerated() {
+            try sleep(until: t0 + act.at, phase: "perform")
+            guard let verb = act.verb else {
+                if let mark = act.mark { marks[mark] = act.at }
+                continue
+            }
+            let at = Posix.now() - t0
+            let value: Any
+            do {
+                value = verb == "act" ? try subject.act(act.fields)
+                    : try subject.call(verb, act.fields, timeout: CooperativeSubject.callTimeout)
+            } catch {
+                throw ShootFailure(phase: "perform", reason: "act[\(index)] (\(verb) at \(act.time)): \(error)")
+            }
+            let answered = Posix.now() - t0
+            if let mark = act.mark { marks[mark] = at }
+            sent.append(ShootRecord.SentAct(at: act.at, time: act.time, verb: verb, fields: act.fields, sent: at,
+                                            answered: answered, value: value))
+        }
+        try sleep(until: t0 + spec.end, phase: "perform")
+        let length = Posix.now() - t0
+
+        return ShootRecord(id: id, started: started, subject: hello, window: window, anchors: anchors, marks: marks,
+                           acts: sent, notes: notes, length: length, movie: movieName, from: spec.from)
+    }
+
+    /// The setup program's part of staging: it is run with the shoot socket to talk through, and what it sends becomes
+    /// anchors `by: "setup"` and the record's notes. A non-zero exit, a run past its timeout or a cancel fails stage.
+    func stage(sockets: ShootSockets, subject: Subject, hello: Hello, anchors: inout [String: ShootRecord.Anchor],
+               notes: inout [String: Any]) throws {
+        guard let setup = spec.setup, let program = setup.command.first else { return }
+        let socket: ShootSocket
+        do {
+            socket = try ShootSocket(path: sockets.shoot, subject: subject, hello: hello)
+        } catch {
+            throw ShootFailure(phase: "stage", reason: "the shoot socket: \(error)")
+        }
+        defer { socket.stop() }
+
+        let folder = spec.file.deletingLastPathComponent()
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: program)
+        process.arguments = Array(setup.command.dropFirst())
+        process.currentDirectoryURL = folder
+        var environment = ProcessInfo.processInfo.environment
+        environment["LIVEN_SHOOT_SOCKET"] = sockets.shoot
+        process.environment = environment
+        process.standardOutput = FileHandle.standardError
+        process.standardError = FileHandle.standardError
+        do {
+            try process.run()
+        } catch {
+            throw ShootFailure(phase: "stage", reason: "the setup program \(program) could not be run: \(error)")
+        }
+        let deadline = Posix.now() + setup.timeout
+        do {
+            while process.isRunning {
+                if Posix.now() >= deadline {
+                    throw ShootFailure(phase: "stage",
+                                       reason: "the setup program ran past its timeout of \(setup.timeout) s")
+                }
+                try sleep(until: min(deadline, Posix.now() + Self.slice), phase: "stage")
+            }
+        } catch {
+            process.terminate()
+            process.waitUntilExit()
+            throw error
+        }
+        process.waitUntilExit()
+        guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+            let how = process.terminationReason == .exit ? "exited \(process.terminationStatus)"
+                : "was ended by signal \(process.terminationStatus)"
+            throw ShootFailure(phase: "stage", reason: "the setup program \(how)")
+        }
+        for (name, rect) in socket.anchors { anchors[name] = ShootRecord.Anchor(rect: rect, by: "setup") }
+        notes = socket.notes
+    }
+
+    /// The movie as the record names it: its path from the shoot file's folder where it lies under it.
+    var movieName: String? {
+        guard let movie = spec.movie else { return nil }
+        let folder = spec.file.deletingLastPathComponent().standardizedFileURL.path + "/"
+        let path = movie.standardizedFileURL.path
+        return path.hasPrefix(folder) ? String(path.dropFirst(folder.count)) : path
+    }
+}

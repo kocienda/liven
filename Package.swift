@@ -13,6 +13,10 @@
 //   LivenAppCore what the app knows without a window (opening a scene), which its tests import
 //   LivenApp     the app, Liven.app: AppKit, no SwiftUI (bundled by ./build; Liven.xcodeproj builds the
 //                same sources)
+//   LivenShoot   a shoot with no pictures: the wire, a subject over it, and conducting a shoot of one; on Foundation
+//                and AppKit alone, importing nothing of drawing, so a host other than the command can run it
+//   LivenShootFakes  a fake subject and a fake setup program, for the shoot's tests; liven-shoot-fakes runs either
+//                as a process
 import PackageDescription
 
 let package = Package(
@@ -23,6 +27,7 @@ let package = Package(
         .library(name: "LivenKit", targets: ["LivenKit"]),
         .executable(name: "liven", targets: ["liven"]),
         .library(name: "LivenAppCore", targets: ["LivenAppCore"]),
+        .library(name: "LivenShoot", targets: ["LivenShoot"]),
         .executable(name: "LivenApp", targets: ["LivenApp"]),
     ],
     targets: [
@@ -31,12 +36,16 @@ let package = Package(
         // IBM Plex, the content face built in: its static OTFs and IBM's license, copied as they are published; and
         // the carried styles, each a folder of its looks, its manner, its starter and its cast, as files.
         .target(name: "LivenKit", dependencies: ["LivenEngine"], resources: [.copy("Fonts/IBMPlex"), .copy("Styles")]),
-        .executableTarget(name: "liven", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
+        .executableTarget(name: "liven", dependencies: ["Underling", "LivenKit", "LivenAppCore", "LivenShoot"]),
         .target(name: "LivenAppCore", dependencies: ["Underling", "LivenKit"]),
         .executableTarget(name: "LivenApp", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
+        .target(name: "LivenShoot"),
+        .target(name: "LivenShootFakes", dependencies: ["LivenShoot"]),
+        .executableTarget(name: "liven-shoot-fakes", dependencies: ["LivenShootFakes"]),
         .testTarget(name: "UnderlingTests", dependencies: ["Underling"], exclude: ["Fixtures"]),
         .testTarget(name: "LivenEngineTests", dependencies: ["LivenEngine"]),
         .testTarget(name: "LivenKitTests", dependencies: ["LivenKit"], exclude: ["Fixtures"]),
         .testTarget(name: "LivenAppTests", dependencies: ["Underling", "LivenAppCore", "LivenKit"], exclude: ["Fixtures"]),
+        .testTarget(name: "LivenShootTests", dependencies: ["LivenShoot", "LivenShootFakes", "LivenKit"], exclude: ["Fixtures"]),
     ]
 )

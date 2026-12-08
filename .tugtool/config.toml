@@ -27,6 +27,10 @@ match = "just test-underling"
 unit = "suite"
 
 [[tugtool.report.runner]]
+match = "just test-shoot"
+unit = "suite"
+
+[[tugtool.report.runner]]
 match = "just looks"
 unit = "picture"
 

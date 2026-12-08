@@ -3,7 +3,7 @@
 # shards that should each take as long as the others, and each shard run in a test process of its own, all at the
 # same time. `swift test` runs them one after another in one process, which took six minutes; this takes about one.
 #
-#     ./check-tests                     every test of UnderlingTests, LivenEngineTests, LivenKitTests and LivenAppTests
+#     ./check-tests                     every test of UnderlingTests, LivenEngineTests, LivenKitTests, LivenAppTests and LivenShootTests
 #     ./check-tests --filter <regex>    only the tests whose name, `<Target>.<Class>/<test>`, the regex finds
 #     ./check-tests --shards <n>        how many test processes run at once (default: the performance cores)
 #     ./check-tests --slowest [<n>]     runs nothing: the n slowest tests of the times kept (default 30)

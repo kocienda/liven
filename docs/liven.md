@@ -6063,6 +6063,8 @@ bindings; it can write rects of its own under `[cells]`.
 
 Outside `vids`, a movie's bindings are the file `<movie>.bind.json` beside it, wherever the movie is drawn: `chirp.toml`'s and `chirp.liven`'s are both `chirp.bind.json`. `liven export`, the app's Export Folder… and the app's window all read that one file (`FolderExport.bindingsFile`), so they agree by construction, and a folder of movies carries its bindings with it. `liven render --bind` and `liven still --bind` name another file, as an explicit override.
 
+`--bind` also takes a shoot bundle, the folder `liven shoot run` writes, with `--shoot-view x,y,w,h` saying where the shot window stands in the movie's frame: its anchors become the movie's crops and cells. "Shoots", near the end of this reference, says how a bundle is made and read.
+
 A movie's data is handed to it the same way, as `<movie>.data.json` beside it or with `--data <name>=<file>`; "Data: each over rows" says how.
 
 ## A movie's file
@@ -8344,6 +8346,159 @@ swift run liven spike landing --spikes /tmp/spikes  # a spike in another spikes 
 `spike.toml` says five things and nothing else: `question`, the one question in a sentence; `opened`, the day it opened, written `"YYYY-MM-DD"`; `state`, `"open"` or `"closed"`; `round`, the round being drawn, from 1; and `findings`, where its findings went, which a closed spike must say. A file missing a key, holding one it does not know, or giving one a value of the wrong kind is refused with the file and the key named; `--list` shows such a spike as refused and exits 1.
 
 `liven spike <name>` draws every movie of the spike into `out/r<n>/`, `n` its round: a sheet per movie, `<movie>.png`, of its named stills (`[stills]`) where it has them and otherwise eight frames across its length, each labeled, and `index.png`, every movie of the round on one sheet under the spike's name, round and question, which is the picture a round is judged by. Each movie is read leniently with the cards on, and reads the spike's own `styles/` and `props/` before the carried ones. A movie that fails to load is named with why and drawn on the index as a box; the rest are drawn, and the command exits 1. Drawing again replaces the round's folder whole. `--round` writes `round` one higher into `spike.toml`, touching nothing else in the file, and draws the new round, leaving the last round's pictures where they are; a closed spike draws no more rounds. A spike with no movie says there is nothing to draw and writes nothing. Two movies of one name, or one named `index`, are refused before anything is written. The command reads the carried styles from the tree its `liven` was built from, as `liven sheet` does, and says which folder it read. The pictures are never tracked, and nothing in the tree reads a spike.
+
+## Shoots
+
+A shoot drives a real app, the *subject*, through a few moments a movie is timed by, and keeps where its interface stood while it did. A movie's `crop` and `tuck` name those places as bindings, so a graphic lands on the app's own controls rather than on rects measured by hand. The words: the **subject** is the app, launched by Liven and spoken to over a socket; the **shoot file** says what to launch, how big its window is, what to measure and what to do when; an **anchor** is a named rect of the subject's window; and the **shoot bundle** is the folder a shoot leaves, holding `shoot.json`. A bundle holds no pictures yet: its `pictures` is `null`, reserved for the recording a later Liven will add beside it.
+
+```bash
+liven shoot check overture.shoot.toml          # read and check it; launches nothing
+liven shoot run overture.shoot.toml            # conduct it; writes overture-shoot/
+liven shoot run overture.shoot.toml --out /tmp/take
+liven still overture.liven --at 2 --out f.png --bind overture-shoot --shoot-view 0,0,1280,828
+```
+
+### The shoot file
+
+A shoot file's name ends `.shoot.toml`; it is never read as a movie.
+
+```toml
+# overture.shoot.toml
+movie = "overture.liven"        # optional: the movie whose [beats] a time may name
+from = 0                        # optional: the movie time perform starts at, seconds or a beat (needs `movie`)
+end = "out"                     # optional: when perform ends, seconds or a beat; default the last act's time
+
+[subject]
+app = "dev.liven.fake"          # a bundle id or a path to a .app; or `command`, exactly one of the two
+# command = ["../build/fake-subject", "--flag"]
+args = []                       # optional
+env = { LIVEN_FAKE_SOCKET = "{socket}" }
+size = [1280, 800]              # the window's content size in points
+launch_timeout = 60             # optional, seconds
+settle_timeout = 30             # optional, seconds
+
+[setup]                         # optional
+command = ["./stage"]           # run with LIVEN_SHOOT_SOCKET set, in the shoot file's folder
+timeout = 300                   # optional, seconds
+
+[anchors]                       # optional: name = the subject's anchor string
+strip = "css:.strip"
+"bars.0" = "css:.bar"
+
+[[act]]                         # any number
+at = "snap+0.25"                # seconds, a beat, or a beat with a signed offset
+kind = "key"                    # the verb defaults to "act"; its fields stand beside it
+key = "k"
+modifiers = ["cmd"]
+mark = "palette"                # optional: record a mark at this act's `sent`
+
+[[act]]
+at = 4.5
+verb = "fake.echo"              # a core verb (not hello or quit) or <app>.<verb>
+word = "hi"
+
+[[act]]
+at = "land"
+mark = "land"                   # only `at` and `mark`: sends nothing, records a mark at `at`
+```
+
+The subject is told where to listen through its environment: `{socket}` in an `env` value is the socket's path, which some value must name, `{id}` is the shoot's id and `{home}` the user's home folder. Unknown keys are refused at every level, but an `[[act]]`'s keys other than `at`, `verb` and `mark` are its verb's fields, passed through. `size` is two positive numbers. A time is a number of seconds at or past 0, a beat of the movie, or a beat with `+<n>` or `-<n>`; a beat needs `movie`, which is read for its `[beats]` alone. Every time is a movie time, and perform's own clock starts at `from`, so an act before `from` is refused. An `act` names its `kind`: `key`, `type`, `click`, `drag` or `menu`. A `command`'s program must exist and be runnable; anchor strings are not empty; anchor and mark names are each given once.
+
+### The four phases
+
+A shoot runs in four phases, and a failure names the one it stopped in.
+
+1. **launch**: make the socket folder, launch the subject, connect within `launch_timeout`, and ask `hello`. A subject that speaks a protocol other than 1, or lacks an `<app>.<verb>` an act needs, is refused.
+2. **stage**: `window.setContentSize` to `size`, then run the setup program if there is one, then `wait` for `settled` within `settle_timeout`.
+3. **measure**: `locate` each anchor in name order, then `window.get` once, which is the window the bundle records.
+4. **perform**: start the clock, send each act at its time in order, and wait until `end`.
+
+After perform, and after any failure once the subject is launched, the subject is told to `quit` and given 10 s to exit before it is ended, and the socket folder is removed. An interrupt (`SIGINT` or `SIGTERM`) ends the wait in hand, quits the subject the same way, writes no bundle and exits 130. Each shoot's sockets live in `/tmp/liven-<uid>-<first 8 of its id>/`, owner-only: `subject.sock`, where the subject listens, and `shoot.sock`, where Liven listens for the setup program.
+
+### The setup program
+
+A shoot that has to put the app in a state first, open a document or sign in, names a `[setup]` program. It runs in the shoot file's folder with `LIVEN_SHOOT_SOCKET` set, and speaks the same wire to Liven, which forwards to the subject over its one connection: every core verb but `quit` (`hello` is answered from the one Liven already has) and every `<app>.<verb>` the subject offers. Two methods are Liven's own: `anchor`, with a `name` and a `rect` in window points, which the bundle records as measured `by: "setup"`, and `note`, with a `name` and any JSON `value`, which goes into the bundle's `notes` as written. Each is answered `{}`; a name may be given once, and an anchor named both by the program and in `[anchors]` fails measure. A program that exits non-zero, is ended by a signal or runs past its `timeout` fails stage.
+
+### The bundle
+
+`liven shoot run` writes the bundle to `<stem>-shoot/` beside the shoot file, or to `--out`, whole or not at all: it is written into `<folder>.partial` and moved into place, replacing what was there. Its `shoot.json`:
+
+```json
+{
+  "shoot": 1,
+  "id": "4f1c…",
+  "started": "2026-12-08T17:03:11Z",
+  "subject": {"protocol": 1, "name": "Fake", "bundle_id": "dev.liven.fake", "version": "1", "capabilities": ["background"], "verbs": ["fake.echo"]},
+  "window": {"content": [1280, 800], "frame": [100, 80, 1280, 828], "scale": 2, "windows": [4127]},
+  "anchors": {"strip": {"rect": [12, 40, 300, 24], "by": "locate", "anchor": "css:.strip"},
+              "rail": {"rect": [0, 28, 48, 800], "by": "setup"}},
+  "marks": {"palette": 1.502, "land": 6.0},
+  "acts": [{"at": 1.5, "time": "snap+0.25", "verb": "act", "fields": {"kind": "key", "key": "k", "modifiers": ["cmd"]},
+            "sent": 1.502, "answered": 1.531, "value": {"deliveredAt": 1796748046129.2, "uptimeMs": 140869950.6}}],
+  "notes": {"view": {"x": 1}},
+  "length": 6.0,
+  "movie": {"file": "overture.liven", "from": 0},
+  "pictures": null
+}
+```
+
+The bundle keeps its own shapes whatever the subject answered: `subject` and `window` as above, rects as `[x, y, w, h]`. Every time is seconds from perform's start: an act's `at` is when it was due, `sent` when it went and `answered` when its answer came. `length` is perform's length, and `movie` is `null` for a shoot that names none. On success the command prints one line, `{"acts", "anchors", "bundle", "late", "length", "marks", "notes"}`, `late` the most any act was sent past its time; on failure, `liven: shoot: <phase>: <reason>` and exit 1. `liven shoot check` prints one line a scheduled act to stderr and `{"acts", "anchors", "length", "marks", "setup"}` to stdout, and each problem as `liven: <file>: <where>: <what>`, exiting 1.
+
+### Bindings from a bundle
+
+`--bind <bundle>` reads `shoot.json` as a movie's bindings; any version but 1 is refused. With `s` the window's `scale`, `fw` and `fh` the size of its `frame`, and each anchor `[x, y, w, h]` in window points:
+
+- each anchor is a crop, `[x·s, y·s, w·s, h·s]` in captured pixels, shifted by `pictures.origin` once a bundle holds pictures, and `point` is `s`;
+- `--shoot-view vx,vy,vw,vh` says where the window's frame is drawn in the movie's frame, in frame pixels, and each anchor is a cell there, `[vx + x·vw/fw, vy + y·vh/fh, w·vw/fw, h·vh/fh]`, each axis scaled on its own; with no view there are no cells.
+
+`--shoot-view` is refused without a bundle. A program that names its own views of the window, as `vids` does, works its view out as a rect first and hands that in.
+
+### Shooting Tug
+
+Tug's debug app-test build answers the subject protocol on its harness socket, under the launch contract of Tug's `tuglaws/subject-door.md`: its own instance, named `apptest-shoot-<id>`, with every ledger inside that instance's folder, which `quit` reclaims. `Tests/LivenShootTests/Fixtures/tug.shoot.toml` is that contract as a shoot file:
+
+```toml
+[subject]
+app = "dev.tugapp.app.apptest"     # or the .app's path, where several builds stand
+args = ["-ApplePersistenceIgnoreState", "YES"]
+size = [1280, 800]
+
+[subject.env]
+TUGAPP_TEST_SOCKET = "{socket}"
+TUG_INSTANCE_ID = "apptest-shoot-{id}"
+TUGAPP_NATIVE_EVENT_MODE = "pid"
+TUGAPP_HARNESS_VISIBLE = "1"
+TUGAPP_CLIP_MODE = "1"
+TUG_CHANGES_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/changes.db"
+# … and TUG_PROMPT_HISTORY_DB, TUG_SESSIONS_DB, TUG_SESSION_INDEX_DB, TUG_SEMANTIC_DB, TUG_REPORT_GAPS_DB the same way
+
+[anchors]
+body = "css:body"
+
+[[act]]
+at = 0.5
+kind = "key"
+key = "Escape"
+```
+
+Build the bundle with `just app-test-build` in a Tug checkout, and shoot it while that checkout stands: the bundle starts its server from the tree it was built in, and one built in a worktree since removed never comes up, `hello` answering `NotReady`. A setup program stages the deck with `tug.seedDeck` and the rest of Tug's `tug.` verbs, which `hello` lists.
+
+### The subject protocol
+
+This is the protocol, version 1, and all of it: an app that answers these verbs can be shot, and its author needs nothing else. It is the protocol Tug's subject door speaks, as Tug's `tuglaws/subject-door.md` states it, and Liven follows that text where the two could differ. The subject listens on the socket its environment names and takes one client, kept for the whole shoot. Each message is one JSON object on a line of UTF-8. Liven sends `{"id": <int>, "method": <string>, …fields}`; the subject answers each with the same `id`, either `{"id": n, "ok": true, "value": <any>}` or `{"id": n, "ok": false, "error": {"name": str, "message": str}}`, the `name` a word such as `ProtocolError`, `AnchorError` or `NotReady`; a bare string as the `error` is read as its message. A rect is `{"x", "y", "width", "height"}` and a size `{"width", "height"}`, in points; *window points* have their origin at the top-left of the window's frame, y growing down and the title bar included.
+
+| Verb | Request fields | Answer `value` |
+|---|---|---|
+| `hello` | none | `{"protocol": 1, "name": str, "bundleId": str, "version": str, "pid"?: int, "capabilities": [str], "verbs": [str]}`, `verbs` every verb it answers, the core verbs among them |
+| `window.get` | none | `{"contentSize": size, "contentRect": rect, "frame": rect, "scale": num, "windowNumber": int, "windowNumbers": [int]}`: `contentRect` the content in window points, `frame` the window in screen points from the top-left of the main display, `windowNumbers` every visible window, main first |
+| `window.setContentSize` | `width`, `height` in points | the size granted, `{"width", "height"}` |
+| `locate` | `anchor`, a string the subject defines | the rect in window points, `{"x", "y", "width", "height"}`; one that matches nothing is `AnchorError` |
+| `act` | `kind` and its fields: `key` (`key`, a character or a named key such as `Escape`, and `modifiers`, of `cmd`, `shift`, `alt` and `ctrl`), `type` (`text`), `click` (`x`, `y` in window points; optional `button` and `clickCount`), `drag` (`from` and `to`, each `{"x", "y"}`; optional `steps` and `stepDelayMs`), `menu` (`identifier`) | `{"deliveredAt": num, "uptimeMs": num}`, when it was delivered, in epoch milliseconds and on the host's uptime clock |
+| `wait` | `condition`, `"settled"` or a string the subject defines; `timeoutMs` | `{"held": bool}`; the deadline passing is `held: false`, not an error, and a condition it cannot read is `ConditionError` |
+| `quit` | none | `null`, and then the subject exits |
+| `<app>.<verb>` | the subject's own | the subject's own |
+
+`capabilities` are words: `background`, drivable without being frontmost, and `clip`, the presentation a recording wants. An app's own verbs are named `<app>.<verb>` and listed in `verbs`. A method the subject does not know is answered `ok: false` with an error naming it. A shoot's socket folder is its own and owner-only, for a subject that refuses a socket in a folder another user owns.
 
 ## What an edit keeps
 

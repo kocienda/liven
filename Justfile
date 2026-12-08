@@ -103,7 +103,7 @@ _quit APP NAME:
     done
     exit 0
 
-# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests and LivenAppTests, on several cores at once: about a minute.
+# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests, LivenAppTests and LivenShootTests, on several cores at once: about a minute.
 [group('test')]
 test:
     @just _check-tests test
@@ -127,6 +127,11 @@ test-app:
 [group('test')]
 test-underling:
     @just _check-tests test-underling --filter '^UnderlingTests\.'
+
+# The shoot's tests: the wire, the shoot file, the conductor and `liven shoot` against the fake subject.
+[group('test')]
+test-shoot:
+    @just _check-tests test-shoot --filter '^LivenShootTests\.'
 
 # `./check-tests` builds the tests once and runs them split across the performance cores, a test process a shard,
 # printing XCTest's own line for each test. The run goes through `tugtool test run`, which passes the output through

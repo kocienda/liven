@@ -44,6 +44,16 @@ final class SceneFilesTests: XCTestCase {
         XCTAssertEqual(FolderExport.bindingsFile(for: url("chirp.liven")).lastPathComponent, "chirp.bind.json")
     }
 
+    /// A shoot file and a shoot bundle's record are no movies, though one is TOML and the other has a movie's
+    /// extension: a folder's movies, a prompt's links and a `refer` would read them as movies otherwise.
+    func testShootFileIsNoMovie() {
+        func url(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/\(name)") }
+        for name in ["a.shoot.toml", "A.Shoot.TOML", "shoot.json", "Shoot.JSON"] { XCTAssertFalse(SceneFiles.isScene(url(name)), name) }
+        for name in ["a.toml", "a.liven", "a.json", "shoot.toml", "shoot.liven"] { XCTAssertTrue(SceneFiles.isScene(url(name)), name) }
+        XCTAssertTrue(SceneFiles.isShoot(url("a.shoot.toml")))
+        XCTAssertFalse(SceneFiles.isShoot(url("a.toml")))
+    }
+
     func testALivenSceneReadsEditsAndDrawsAsItsTOMLTwin() throws {
         let liven = scratch.appendingPathComponent("twin.liven"), toml = scratch.appendingPathComponent("twin.toml")
         try FileManager.default.copyItem(at: hello, to: liven)

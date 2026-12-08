@@ -1,0 +1,33 @@
+# fake.shoot.toml — a shoot run end to end against the fake subject, a process of the built `liven-shoot-fakes`.
+# The test writes a copy with `@FAKES@` the path of that binary and `@DIR@` the copy's folder, beside
+# `overture.liven`, `anchors.json` (the fake's anchors) and `setup.jsonl` (the setup program's script).
+movie = "overture.liven"
+end = "land"
+
+[subject]
+command = ["@FAKES@", "subject", "--anchors", "@DIR@/anchors.json", "--log", "@DIR@/subject.log"]
+env = { LIVEN_FAKE_SOCKET = "{socket}" }
+size = [1280, 800]
+
+[setup]
+command = ["@FAKES@", "setup", "--script", "setup.jsonl"]
+timeout = 30
+
+[anchors]
+strip = "css:.strip"
+"bars.0" = "css:.bar"
+
+[[act]]
+at = "snap+0.25"
+kind = "key"
+keys = "cmd+k"
+mark = "palette"
+
+[[act]]
+at = "snap+1"
+verb = "fake.echo"
+word = "hi"
+
+[[act]]
+at = "land"
+mark = "land"

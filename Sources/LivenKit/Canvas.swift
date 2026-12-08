@@ -31,6 +31,65 @@ public struct Bindings {
         source = d["source"] as? String
         point = Table.double(d["point"]) ?? 1
     }
+
+    /// Whether `url` is a shoot bundle: a folder holding `shoot.json`.
+    public static func isShootBundle(_ url: URL) -> Bool {
+        var folder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &folder), folder.boolValue else { return false }
+        return FileManager.default.fileExists(atPath: url.appendingPathComponent("shoot.json").path)
+    }
+
+    /// The bindings a shoot bundle gives, read from its `shoot.json`. With `s` the window's scale, `(fw, fh)` its
+    /// frame's size and `o` the pictures' origin or `[0, 0]`, each anchor `[x, y, w, h]` (window points) is cut from
+    /// `[o.x + x·s, o.y + y·s, w·s, h·s]` and `point` is `s`. The bundle does not know where the window is drawn in a
+    /// movie's frame, so the caller gives that as `view`, `[vx, vy, vw, vh]` in frame pixels, and each anchor's cell
+    /// is `[vx + x·vw/fw, vy + y·vh/fh, w·vw/fw, h·vh/fh]`; with no view there are no cells. Read here with no
+    /// knowledge of the shoot module, which writes it.
+    public init(shoot folder: URL, view: [Double]?) throws {
+        let url = folder.appendingPathComponent("shoot.json")
+        let where_ = "the shoot bundle \(folder.path)"
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { throw LivenError("\(where_) has no readable shoot.json") }
+        guard let d = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw LivenError("\(where_): shoot.json is not a JSON object") }
+        guard let version = Table.double(d["shoot"]) else { throw LivenError("\(where_): `shoot` is missing; it gives the bundle's version") }
+        guard version == 1 else { throw LivenError("\(where_): `shoot` is \(version == version.rounded() ? String(Int(version)) : String(version)); this Liven reads version 1") }
+        func numbers(_ any: Any?, count: Int, _ field: String) throws -> [Double] {
+            let list = any as? [Any] ?? []
+            let r = list.compactMap { Table.double($0) }
+            guard r.count == count, list.count == count else { throw LivenError("\(where_): `\(field)` is \(count) numbers") }
+            return r
+        }
+        guard let window = d["window"] as? [String: Any] else { throw LivenError("\(where_): `window` is missing") }
+        guard let s = Table.double(window["scale"]), s > 0 else { throw LivenError("\(where_): `window.scale` is a positive number") }
+        let frame = try numbers(window["frame"], count: 4, "window.frame")
+        let (fw, fh) = (frame[2], frame[3])
+        var origin = [0.0, 0.0]
+        source = nil
+        if let pictures = d["pictures"], !(pictures is NSNull) {
+            guard let p = pictures as? [String: Any] else { throw LivenError("\(where_): `pictures` is an object or null") }
+            if let o = p["origin"] { origin = try numbers(o, count: 2, "pictures.origin") }
+            if let pattern = p["source"] {
+                guard let text = pattern as? String, !text.isEmpty else { throw LivenError("\(where_): `pictures.source` is a non-empty string") }
+                source = text.hasPrefix("/") ? text : folder.appendingPathComponent(text).path
+            }
+        }
+        let anchors = d["anchors"] as? [String: Any] ?? [:]
+        if d["anchors"] != nil, !(d["anchors"] is [String: Any]) { throw LivenError("\(where_): `anchors` is an object") }
+        var rects: [String: [Double]] = [:]
+        for (name, value) in anchors {
+            guard let a = value as? [String: Any] else { throw LivenError("\(where_): `anchors.\(name)` is an object") }
+            rects[name] = try numbers(a["rect"], count: 4, "anchors.\(name).rect")
+        }
+        if let view {
+            guard view.count == 4, view[2] > 0, view[3] > 0 else { throw LivenError("a shoot view is four numbers, x,y,w,h, with w and h positive") }
+            guard fw > 0, fh > 0 else { throw LivenError("\(where_): `window.frame` has no size, so no view can be mapped from it") }
+        }
+        point = s
+        crops = rects.mapValues { r in [origin[0] + r[0] * s, origin[1] + r[1] * s, r[2] * s, r[3] * s] }
+        cells = view.map { v in
+            rects.mapValues { r in [v[0] + r[0] * v[2] / fw, v[1] + r[1] * v[3] / fh, r[2] * v[2] / fw, r[3] * v[3] / fh] }
+        } ?? [:]
+    }
 }
 
 /// What one render needs beside the scene: the frame, the look, and the bindings.

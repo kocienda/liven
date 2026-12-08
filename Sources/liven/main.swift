@@ -67,6 +67,11 @@
 //                                             copy the library's cast member, picture or font `<name>` beside the scene, with the
 //                                             files it carries; where the scene already has a `<name>`, that is the
 //                                             one used and nothing is copied
+//     liven shoot check <file.shoot.toml>     read a shoot file, its times resolved through its movie's beats, and
+//                                             say each act and when; launches nothing
+//     liven shoot run <file.shoot.toml> [--out <dir>]
+//                                             launch the subject, stage it, measure its anchors, perform its acts,
+//                                             and write a shoot bundle whose `shoot.json` a movie binds to
 //
 //     liven transcribe <scene>                make the scene's `<scene>.words.json` from its `[narration]`: its take
 //                                             heard; its script and its take, the script's words at the take's times;
@@ -131,6 +136,10 @@
 //                            `--library <dir>` gives `<dir>/bingo`, and `--bingo` wins where both are given
 //     --bind <file.json>     the rects of the real picture: {"cells": {name: [x, y, w, h]}, "crops": {…},
 //                            "source": "dir/frame-%04d.png", "point": pixels-per-point}
+//     --bind <bundle>        or a shoot bundle, a folder holding the `shoot.json` `liven shoot run` wrote: its
+//                            anchors give the crops and the point, and the cells with `--shoot-view`
+//     --shoot-view x,y,w,h   where the shot window's frame is drawn in the movie's frame, in frame pixels; each
+//                            anchor's cell is its place in the window scaled into this rect. Only with a bundle
 //     --data <name>=<file>   draw the scene's data `name` from a `.csv` or `.json` file in the place of its own;
 //                            given again for another name. The scene must hold `name` (export passes over a scene
 //                            that does not). Without it, `<scene>.data.json` beside the scene, an object of name to
@@ -174,15 +183,15 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
        liven still <movie> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--cards] [--style …] [--bind …] [--data …] [--words …]
        liven still <movie> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <movie> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
-       liven check <movie> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven check <movie> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
        liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>] [--expression <name>] [--view <name>]
-       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
-       liven export-shots <movie> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven storyboard <movie> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>]
+       liven export-shots <movie> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
+       liven storyboard <movie> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
        liven shapes
        liven curves
        liven bingo
@@ -191,7 +200,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven moves [<movie>] [--moves <dir>] [--library <dir>]
        liven behaviors [<movie>] [--behaviors <dir>] [--library <dir>]
        liven fonts [<movie>] [--fonts <dir>] [--library <dir>]
-       liven outline <movie> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven outline <movie> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
        liven style [<name> | <style file> | <movie>] [--style <s>] [--styles <dir>]
        liven materials [<name> | <style file> | <movie>] [--style <s>] [--styles <dir>]
        liven transcribe <movie> [--words <file>]
@@ -202,6 +211,8 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven import <drawing.svg> --out <member.toml>
        liven import <transcript.md> [--out <diagrams.toml>]
        liven upgrade <file | folder>… [--dry-run]
+       liven shoot check <file.shoot.toml>
+       liven shoot run <file.shoot.toml> [--out <dir>]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        liven sheet --faces --style <s> --out <png> [<member>…] [--styles <dir>]
        liven spike <name> [--round] [--spikes <dir>]
@@ -231,6 +242,9 @@ if command == "bingo" && args.isEmpty {
     exit(0)
 }
 
+// `shoot` takes its own options: it checks or runs a shoot file, and its movie is read only for its beats.
+if command == "shoot" { runShoot(args) }
+
 // `upgrade` draws nothing and loads no scene: it rewrites the files given in today's names.
 if command == "upgrade" {
     let dryRun = args.contains("--dry-run")
@@ -246,7 +260,7 @@ var options: [String: [String]] = [:]
 var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
-let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
+let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--shoot-view", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
     + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression", "--view"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
@@ -271,6 +285,26 @@ while i < args.count {
         positional.append(a)
         i += 1
     }
+}
+
+// `--shoot-view x,y,w,h` says where a shoot bundle's window is drawn in the movie's frame, in frame pixels, which the
+// bundle cannot know; it is for a bundle alone, so it is refused beside a bindings file or with no `--bind`.
+let shootView: [Double]? = options["--shoot-view"]?.last.map { text in
+    let parts = text.split(separator: ",", omittingEmptySubsequences: false).map { Double($0.trimmingCharacters(in: .whitespaces)) }
+    guard parts.count == 4, parts.allSatisfy({ $0 != nil }), let w = parts[2], let h = parts[3], w > 0, h > 0 else {
+        fail("--shoot-view is four numbers, x,y,w,h in frame pixels, with w and h positive", code: 2)
+    }
+    return parts.map { $0! }
+}
+if shootView != nil, !(options["--bind"]?.last.map { Bindings.isShootBundle(URL(fileURLWithPath: $0)) } ?? false) {
+    fail("--shoot-view is for a shoot bundle: give --bind a folder holding shoot.json", code: 2)
+}
+
+/// The bindings `--bind` names: a shoot bundle's, a folder holding `shoot.json`, seen through `view`, or a bindings
+/// file's.
+func readBindings(at path: String, view: [Double]?) throws -> Bindings {
+    let url = URL(fileURLWithPath: path)
+    return Bindings.isShootBundle(url) ? try Bindings(shoot: url, view: view) : try Bindings(json: url)
 }
 
 // `take` copies a member of the library's cast beside a scene, and draws nothing. Its library is named once, so an
@@ -663,7 +697,7 @@ func given(forAll: Bool = false) -> GivenData {
 /// A scene read as `check` reads it, for the commands that read its values and draw nothing.
 func readScene(_ path: String) throws -> Drawing {
     var bindings = Bindings()
-    if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+    if let bind = options["--bind"]?.last { bindings = try readBindings(at: bind, view: shootView) }
     return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven)
 }
 
@@ -677,7 +711,7 @@ func seconds(_ option: String) -> Double? {
 // `storyboard` draws a movie with shots as one picture of boards, read leniently as the Stage reads it so a broken shot's
 // board says why, with the camera's cards on so a camera shot's board is its card.
 if command == "storyboard" {
-    let allowed = ["--out", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
+    let allowed = ["--out", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--shoot-view", "--data", "--words"]
     if let one = options.keys.sorted().first(where: { !allowed.contains($0) }) {
         fail("\(one) is not for storyboard: it draws each shot at its board frame and says its own times", code: 2)
     }
@@ -686,7 +720,7 @@ if command == "storyboard" {
         ?? scene.deletingPathExtension().appendingPathExtension("storyboard.png")
     do {
         var bindings = Bindings()
-        if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+        if let bind = options["--bind"]?.last { bindings = try readBindings(at: bind, view: shootView) }
         let drawing = try loadDrawing(scene: scene, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: true, cards: true)
         guard let storyboard = drawing.storyboard else {
             fail("`\(positional[0])` has no shots, so no storyboard: add `[shot.<name>]` tables")
@@ -739,7 +773,7 @@ if command == "outline" {
         let url = URL(fileURLWithPath: positional[0])
         var file = try SceneFile(contentsOf: url)
         var bindings = Bindings()
-        if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+        if let bind = options["--bind"]?.last { bindings = try readBindings(at: bind, view: shootView) }
         func drawing(_ text: String) throws -> Drawing {
             try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven)
         }
@@ -773,7 +807,7 @@ if command == "outline" {
 
 // `materials` prints the materials a thing can name in a style or a movie, and writes nothing.
 if command == "materials" {
-    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--words", "--no-ground"]
+    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--shoot-view", "--data", "--words", "--no-ground"]
     if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for materials: it prints the materials and draws nothing", code: 2) }
     do {
         for line in try Style.resolve(positional.first, style: options["--style"]?.last, styles: styles).materialsText { print(line) }
@@ -785,7 +819,7 @@ if command == "materials" {
 
 // `style` prints a style's values and writes nothing.
 if command == "style" {
-    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--words", "--no-ground"]
+    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--shoot-view", "--data", "--words", "--no-ground"]
     if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for style: it prints a style and draws nothing", code: 2) }
     do {
         print(try Style.resolve(positional.first, style: options["--style"]?.last, styles: styles).toml, terminator: "")
@@ -825,7 +859,7 @@ if command == "export" {
     if asked[0] != "--movie", options["--codec"] != nil { fail("--codec is for --movie", code: 2) }
     let what: FolderExport.What = asked[0] == "--movie" ? .movie(movieFormat()) : asked[0] == "--frames" ? .frames : .stills(size: stillSize(), ground: options["--no-ground"] == nil)
     do {
-        let all = try options["--bind"]?.last.map { try Bindings(json: URL(fileURLWithPath: $0)) }
+        let all = try options["--bind"]?.last.map { try readBindings(at: $0, view: shootView) }
         let reading = FolderExport.Reading(style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: all.map { all in { _ in all } }, data: given(forAll: true))
         let export = try FolderExport(folder: URL(fileURLWithPath: positional[0]), out: URL(fileURLWithPath: out), what: what, reading: reading)
         let result = export.run()
@@ -846,7 +880,7 @@ if command == "export-shots" {
     let scene = URL(fileURLWithPath: positional[0])
     do {
         var bindings = Bindings()
-        if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+        if let bind = options["--bind"]?.last { bindings = try readBindings(at: bind, view: shootView) }
         let style = options["--style"]?.last, data = given()
         // The shots with its bindings, data and words; a slate is the engine's own small scene beside it, which
         // takes none of them.
@@ -901,7 +935,7 @@ func castMemberWith() -> [String: Any] {
 
 do {
     var bindings = Bindings()
-    if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+    if let bind = options["--bind"]?.last { bindings = try readBindings(at: bind, view: shootView) }
     let state = options["--state"]?.last
     if state != nil {
         if command != "still", !isCastMember { fail("--state is for still: it draws the movie as it stands in one state", code: 2) }

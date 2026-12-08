@@ -1,0 +1,27 @@
+# overture.shoot.toml — the shoot the overture's strip is measured by.
+movie = "overture.liven"
+end = "out"
+
+[subject]
+app = "dev.liven.fake"
+env = { LIVEN_FAKE_SOCKET = "{socket}" }
+size = [1280, 800]
+
+[anchors]
+strip = "css:.strip"
+"bars.0" = "css:.bar"
+
+[[act]]
+at = "snap+0.25"
+kind = "key"
+keys = "cmd+k"
+mark = "palette"
+
+[[act]]
+at = 4.5
+verb = "fake.echo"
+word = "hi"
+
+[[act]]
+at = "land"
+mark = "land"

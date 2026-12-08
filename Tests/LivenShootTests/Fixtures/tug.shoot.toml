@@ -1,0 +1,33 @@
+# tug.shoot.toml — a shoot of Tug through its subject door, the launch contract of Tug's
+# `tuglaws/subject-door.md` written as a shoot's subject. The suite reads it with `liven shoot check`
+# alone; running it needs the app-test bundle (`just app-test-build` in a Tug checkout), and a
+# bundle id is found by LaunchServices, so where several builds stand name the `.app` path instead.
+# `{id}` is the shoot's own id and `{home}` the user's home folder: the instance and its six ledgers
+# live under the shoot's own `apptest-shoot-` instance, which `quit` reclaims.
+
+[subject]
+app = "dev.tugapp.app.apptest"
+args = ["-ApplePersistenceIgnoreState", "YES"]
+size = [1280, 800]
+
+[subject.env]
+TUGAPP_TEST_SOCKET = "{socket}"
+TUG_INSTANCE_ID = "apptest-shoot-{id}"
+TUGAPP_NATIVE_EVENT_MODE = "pid"
+TUGAPP_HARNESS_VISIBLE = "1"
+TUGAPP_CLIP_MODE = "1"
+TUG_CHANGES_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/changes.db"
+TUG_PROMPT_HISTORY_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/prompt_history.db"
+TUG_SESSIONS_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/sessions.db"
+TUG_SESSION_INDEX_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/session_index.db"
+TUG_SEMANTIC_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/semantic.db"
+TUG_REPORT_GAPS_DB = "{home}/Library/Application Support/Tug/instances/apptest-shoot-{id}/report_gaps.db"
+
+[anchors]
+body = "css:body"
+
+[[act]]
+at = 0.5
+kind = "key"
+key = "Escape"
+mark = "escape"
