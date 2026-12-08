@@ -205,6 +205,16 @@ extension Scene {
             }
             guard let seen = cameraStirs else { return nil }
             eased += seen
+            // A mesh pressed on its use's floor stands by where the floor is, and its art and the meshes grown from
+            // it by how far it gives: it stirs wherever the floor does, and they wherever it does besides.
+            if let top = pressHost(n), presses(top), let (_, floor) = pressFloor(ofUse: place.use) {
+                guard let s = stirs(of: actors[floor], memo: &memo, path: &path) else { return nil }
+                eased += s
+                if top != n {
+                    guard let own = stirs(of: actors[top], memo: &memo, path: &path) else { return nil }
+                    eased += own
+                }
+            }
         }
         if readsThings {
             guard let read = readStirs(of: a, memo: &memo, path: &path) else { return nil }

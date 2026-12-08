@@ -203,6 +203,7 @@ public enum ShapeFields {
             ShapeField("smooth", "Smooth", .flag, fallback: "false"),
             ShapeField("shine", "Shine", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
             ShapeField("pattern", "Pattern", .pattern),
+            ShapeField("press", "Press", .number(0...100000, step: 1, places: 0), fallback: "0"),
         ] + paint(color: "blue"),
         // A route, drawn nowhere, through points in depth.
         "route": [ShapeField("through", "Through", .points3, required: true), ShapeField("radius", "Radius", radius, fallback: "0")],

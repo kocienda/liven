@@ -107,20 +107,33 @@ public struct SceneLight: Equatable, Sendable {
     /// stands over the movie's key by key; a shot that states none takes the movie's, which may be none.
     /// A shot's own lamps stand in its own space, a split's at its half's corner, so they are moved there; `frame`
     /// is the frame's width and height.
-    static func read(_ values: [String: Any], shots: Shots?, style: Style, frame: (Double, Double) = (1080, 1920)) throws -> (movie: SceneLight?, shots: [Int: SceneLight]) {
+    ///
+    /// `under` is the light of the set the movie's camera sees it through (`ofSet`), laid under the movie's own key
+    /// by key, and so under each shot's. Where the movie writes no `[light]`, the set's makes it a scene only if it
+    /// states a `sky`; a shot's own light still takes the set's other keys. `shotUnder` is the same for a shot, by
+    /// its name, that stands a set of its own under the view's sprite's name: that set's light in `under`'s place.
+    static func read(_ values: [String: Any], shots: Shots?, style: Style, frame: (Double, Double) = (1080, 1920), under: [String: Any]? = nil, shotUnder: [String: [String: Any]] = [:]) throws -> (movie: SceneLight?, shots: [Int: SceneLight]) {
         let written = values["light"]
         if written != nil, !(written is [String: Any]) {
             throw LivenError("`light` is a table: `[light]`, with its `sky`")
         }
-        let movieTable = written as? [String: Any]
-        let movie = try movieTable.map { try read(Table($0, path: "light"), style: style) }
+        let own = written as? [String: Any]
+        if let own, under != nil { try check(Table(own, path: "light")) }
+        let movieTable = under.map { $0.merging(own ?? [:]) { $1 } } ?? own
+        let stated = own != nil || under?["sky"] != nil
+        let movie = try stated ? movieTable.map { try read(Table($0, path: "light"), style: style) } : nil
         var byShot: [Int: SceneLight] = [:]
         if let shots {
             let shotTables = (values["shot"] as? [String: Any]) ?? [:]
             for (i, shot) in shots.shots.enumerated() {
                 let table = (shotTables[shot.name] as? [String: Any]) ?? [:]
+                // A shot that stands a set of its own under the view's name takes that set's light under the movie's.
+                let below = shotUnder[shot.name]
+                let base = below.map { $0.merging(own ?? [:]) { $1 } } ?? movieTable
                 guard let own = table["light"] else {
-                    if let movie { byShot[i] = movie }
+                    if let below {
+                        if written != nil || below["sky"] != nil { byShot[i] = try read(Table(base ?? [:], path: "light"), style: style) }
+                    } else if let movie { byShot[i] = movie }
                     continue
                 }
                 guard let ownTable = own as? [String: Any] else {
@@ -128,7 +141,7 @@ public struct SceneLight: Equatable, Sendable {
                 }
                 // The shot's own keys are checked as written, then read laid over the movie's.
                 try check(Table(ownTable, path: "shot.\(shot.name).light"))
-                let merged = (movieTable ?? [:]).merging(ownTable) { $1 }
+                let merged = (base ?? [:]).merging(ownTable) { $1 }
                 var light = try read(Table(merged, path: "shot.\(shot.name).light"), style: style)
                 if ownTable["lamp"] != nil, let half = Shots.half(of: shot, width: frame.0, height: frame.1) {
                     for k in light.lamps.indices { light.lamps[k].x += half.minX; light.lamps[k].y += half.minY }
@@ -137,6 +150,41 @@ public struct SceneLight: Equatable, Sendable {
             }
         }
         return (movie, byShot)
+    }
+
+    /// The light of the set a movie's `[camera] view` names, as the set's file writes it but for its `from`, turned
+    /// from the member's space into the world by the sprite's written `tilt`. Nil where the movie's camera names no
+    /// view, the view's sprite is none of the movie's own top-level uses (or, with `shot`, none of that shot's), or
+    /// its member writes no `[light]`; a
+    /// name or a file that cannot be read is left for the scene's own refusal. `member` reads a member's values by
+    /// its name.
+    static func ofSet(_ values: [String: Any], shot: String? = nil, style: Style, member: (String) throws -> [String: Any]?) throws -> [String: Any]? {
+        guard let view = (values["camera"] as? [String: Any])?["view"] as? String, let dot = view.lastIndex(of: ".") else { return nil }
+        let sprite = String(view[..<dot])
+        let file = Table(values, path: "")
+        // A shot's own sprite of the name is the one its camera sees through, as the view itself is found.
+        var listed = file
+        if let shot {
+            guard let table = (values["shot"] as? [String: Any])?[shot] as? [String: Any] else { return nil }
+            listed = Table(table, path: "shot.\(shot)")
+        }
+        guard let shapes = try? listed.tables("shape"),
+              let entries = try? Templates.castings(shapes, templates: file.table("template")),
+              let use = entries.first(where: { e in
+                  guard let name = e.values["cast-member"] as? String else { return false }
+                  return (e.values["id"] as? String ?? name) == sprite
+              }), let name = use.values["cast-member"] as? String, let read = try member(name),
+              var light = try SetFile.light(read, member: name) else { return nil }
+        if let sky = light["sky"] as? String {
+            do { _ = try style.hex(sky) } catch { throw LivenError("cast member \(name): light.sky: \(error)") }
+        }
+        // A tilt turns the picture clockwise, which with y up is a turn the other way about z.
+        if let from = light["from"] as? [Any], from.count == 3, let x = Table.double(from[0]), let y = Table.double(from[1]),
+           let tilt = Table.double(use.values["tilt"]), tilt != 0 {
+            let a = tilt * .pi / 180
+            light["from"] = [x * cos(a) + y * sin(a), -x * sin(a) + y * cos(a), from[2]]
+        }
+        return light
     }
 
     /// The refusals a light's own keys meet before they are read: an unknown key and a formula.
@@ -191,6 +239,12 @@ public struct SceneLight: Equatable, Sendable {
             throw LivenError("\(t.here("sky")) is missing: a light states its scene's sky, a role or hex such as \"#b9dfea\"")
         }
         let sky = try style.hex(skyName)
+        let n = try numbers(t)
+        return SceneLight(sky: sky, from: n.from, amount: n.amount, shine: n.shine, isScene: true, lamps: try lamps(t, style: style))
+    }
+
+    /// A light's direction, amount and shine, each checked, a key left out at its default.
+    static func numbers(_ t: Table) throws -> (from: SIMD3<Double>, amount: Double, shine: Double) {
         var from = defaultFrom
         if let f = try t.numbers("from", count: [3]) {
             let v = SIMD3(f[0], f[1], f[2])
@@ -207,6 +261,6 @@ public struct SceneLight: Equatable, Sendable {
         guard (0...1).contains(shine) else {
             throw LivenError("\(t.here("shine")) is how strong a shine is, from 0 to 1")
         }
-        return SceneLight(sky: sky, from: from, amount: amount, shine: shine, isScene: true, lamps: try lamps(t, style: style))
+        return (from, amount, shine)
     }
 }

@@ -28,6 +28,7 @@ fn roll() = [travel / R * 180 / pi, 0, 0]
 
 [params]
 paint = "red"    # the body's enamel: red, orange, yellow, blue, cream or any role with its shade
+press = 0        # how far each tire gives where it rests on the use's floor, px
 
 [group.body]
 joint = [0, 0, 0]
@@ -70,6 +71,7 @@ steps = 12
 color = "black"
 lit = 0.5
 pattern = { kind = "stripes", count = 4, color = "steel" }
+press = "$press"
 
 # ---- the marks, each written once and laid on both faces
 [template.windscreen]

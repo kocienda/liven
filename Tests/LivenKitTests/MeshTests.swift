@@ -170,7 +170,7 @@ final class MeshTests: XCTestCase {
     func testTheMeshKindIsListedAndTakesOnlyItsFrameKeys() {
         XCTAssertTrue(ShapeKinds.listing.contains("mesh "))
         XCTAssertTrue(ShapeKinds.inDepth.contains("mesh"))
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "mesh"), ["opacity", "color", "z"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "mesh"), ["opacity", "color", "z", "press"])
     }
 
     // MARK: Drawing

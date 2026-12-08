@@ -112,6 +112,45 @@ package final class SurfaceJoins {
     }
 }
 
+/// How a surface is pressed on a floor as it is painted, worked on each vertex where it stands in the surface's own
+/// space after its bones, by the vertex shader and by `pressed` alike: the surface is lowered by `give`, a vertex
+/// that would then be below the floor is laid on it, and one within `band` over the floor moves out along the level
+/// part of its normal by `share` of `give`, falling smoothly to nothing at the band's top. Its normals are left as
+/// they were. The surface is taken to stand in the world by a turn and one scale.
+package struct SurfacePress: Equatable {
+    /// The floor in the surface's own space, after its bones: `xyz · p + w` is a point's height over it, in the
+    /// units `give` and `band` are in.
+    package var floor: SIMD4<Double>
+    /// How far the surface is lowered onto the floor.
+    package var give: Double
+    /// How high over the floor it bulges.
+    package var band: Double
+    /// The share of `give` a vertex on the floor whose normal is level moves out by.
+    package var share: Double
+
+    package init(floor: SIMD4<Double>, give: Double, band: Double, share: Double) {
+        self.floor = floor
+        self.give = give
+        self.band = band
+        self.share = share
+    }
+
+    /// A point's height over the floor.
+    package func height(_ p: SIMD3<Double>) -> Double { simd_dot(SIMD3(floor.x, floor.y, floor.z), p) + floor.w }
+
+    /// Where the vertex at `p` with `normal` stands once pressed.
+    package func pressed(_ p: SIMD3<Double>, normal: SIMD3<Double>) -> SIMD3<Double> {
+        let f = SIMD3(floor.x, floor.y, floor.z), s2 = simd_dot(f, f)
+        guard give > 0, s2 > 0 else { return p }
+        let was = height(p), laid = max(was - give, 0)
+        var q = p + f / s2 * (laid - was)
+        let c = band > 0 ? 1 - min(max(laid / band, 0), 1) : 0
+        let level = normal - f * (simd_dot(normal, f) / s2)
+        q += level * (share * give * c * c * (3 - 2 * c) / s2.squareRoot())
+        return q
+    }
+}
+
 /// How a surface is painted in one picture: its color and, toned, its shade and any deeper tones, the light it is
 /// stepped by, a cap of shine and a pattern laid by address, how its normals reach the world, and the band of
 /// surfaces that settle among themselves by depth in a flat picture. Made with none of the ramp, the shine or the
@@ -144,10 +183,16 @@ public struct SurfacePaint {
     /// The bones it bends by, its vertices carried by their `along` in the vertex shader; nil, or bones all at
     /// rest, for a surface painted as it was lofted.
     package var bones: SurfaceBones?
+    /// A plane in the surface's own space, after its bones, past which none of it is painted: a point `p` with
+    /// `xyz · p + w` above 0 is left out. Nil paints it whole.
+    package var cut: SIMD4<Double>?
+    /// How it is pressed on a floor, its vertices moved as it is painted; nil for one that is not.
+    package var press: SurfacePress?
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
-                 light: Direction3 = Direction3(0, 0, 1), band: Int = 0, bones: SurfaceBones? = nil) {
+                 light: Direction3 = Direction3(0, 0, 1), band: Int = 0, bones: SurfaceBones? = nil, cut: SIMD4<Double>? = nil,
+                 press: SurfacePress? = nil) {
         self.color = color
         self.shade = shade
         self.threshold = threshold
@@ -160,6 +205,8 @@ public struct SurfacePaint {
         self.light = light
         self.band = band
         self.bones = bones
+        self.cut = cut
+        self.press = press
     }
 
     /// The most tones a surface is painted in: its color, its shade and three deeper.

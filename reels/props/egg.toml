@@ -21,6 +21,7 @@ tones = 2         # how many tones the egg's surface steps through, 2 to 5
 smooth = false    # whether the tones blend into one another
 shine = 0         # the shine cap's width, 0 for none
 bands = 0         # 1 lays the manner's pair of shine bands on the egg by hand, as flat art
+press = 0         # how far the egg gives where it rests on the use's floor, px; a use may move it in time
 
 [group.head]
 joint = [0, 0, 0]
@@ -45,6 +46,7 @@ lit = 0.55
 tones = "$tones"
 smooth = "$smooth"
 shine = "$shine"
+frame.press = "= $press"
 
 # ---- the face: flat art on the egg
 [[shape]]

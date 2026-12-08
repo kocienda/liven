@@ -29,6 +29,7 @@ paint = "blue"     # the body's enamel
 bands = "gold"     # the bands round it
 swing = 14         # the most each part swings, in degrees
 wave = 300         # the wave's length along the route, in px
+press = 0          # how far the body gives where it rests on the use's floor, px
 
 [group.head]
 joint = [0, 26, 0]
@@ -107,6 +108,7 @@ steps = 16
 color = "$paint"
 lit = 0.55
 pattern = { kind = "bands", count = 9, color = "$bands" }
+press = "$press"
 
 # ---- the eyes, laid on the head
 [[shape]]

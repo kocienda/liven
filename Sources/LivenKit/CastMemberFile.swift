@@ -73,7 +73,7 @@ public struct CastMemberFile {
     }
 
     /// The keys a cast member file holds at its top level.
-    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "lines", "look", "mark", "params", "pose", "reach", "shape", "slot", "template", "view"]
+    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "light", "lines", "look", "mark", "params", "pose", "reach", "shape", "slot", "template", "view"]
 
     /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no cast member.
@@ -285,6 +285,24 @@ public struct CastMemberFile {
 /// A `picture` in a cast member names its file from the cast member's folder, not the scene's, so a cast member and its pictures are
 /// copied together and draw the same in every scene.
 enum CastMembers {
+    /// The text of the cast member `name` as a load finds it: the member drawn alone, then `props/` beside the
+    /// scene, then beside a file the scene refers to, then the scene's style's cast and the fallback's. The scene's
+    /// own of the name wins. `watched` is its file where the app watches it: a member beside the scene or of a
+    /// library's style is, one carried in the engine's bundle is not, as a carried look has no file.
+    static func text(of name: String, env: Env, cast: StyleCast) -> (text: String, watched: URL?)? {
+        let url = (env.props ?? env.folder.appendingPathComponent("props")).appendingPathComponent("\(name).toml")
+        if let alone = env.alone, alone.name == name { return (alone.text, nil) }
+        if let read = try? String(contentsOf: url, encoding: .utf8) { return (read, url) }
+        if let near = env.referred("props").map({ $0.appendingPathComponent("\(name).toml") }).first(where: { FileManager.default.fileExists(atPath: $0.path) }),
+           let read = try? String(contentsOf: near, encoding: .utf8) {
+            return (read, near)
+        }
+        if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
+            return (read, StyleFolder.isCarried(member) ? nil : member)
+        }
+        return nil
+    }
+
     /// What a use may say: the cast member, a name for its group, its params, the height it is drawn at, whether its label
     /// is drawn under it, its face's expression and setting, its head's setting, and a group's keys.
     static let useKeys = ["cast-member", "id", "with", "size", "label", "play", "expression", "face", "head", "shine"] + Scene.groupKeys
@@ -560,26 +578,11 @@ enum CastMembers {
         /// its key and its own `bingo` block recorded, and the files it reads appended to `events`.
         func readMember(_ name: String, use: Table, beats: [String: Double], events: inout [SourceEvent]) throws {
             let url = folder.appendingPathComponent("\(name).toml")
-            let text: String
-            if let alone = env.alone, alone.name == name {
-                text = alone.text
-            } else if let read = try? String(contentsOf: url, encoding: .utf8) {
-                text = read
-                events.append(.file(url))
-            } else if let near = env.referred("props").map({ $0.appendingPathComponent("\(name).toml") }).first(where: { FileManager.default.fileExists(atPath: $0.path) }),
-                      let read = try? String(contentsOf: near, encoding: .utf8) {
-                // Beside a file the scene refers to, after the scene's own and before the cast.
-                text = read
-                events.append(.file(near))
-            } else if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
-                // The scene's own of the name wins; with none, the member of the scene's style's cast, else of
-                // the fallback's. A member of a library's style is a source the app watches, as a cast member beside the
-                // scene is; one carried in the engine's bundle is not, as a carried look has no file.
-                text = read
-                if !StyleFolder.isCarried(member) { events.append(.file(member)) }
-            } else {
+            guard let found = CastMembers.text(of: name, env: env, cast: cast) else {
                 throw LivenError("\(use.here("cast-member")): no cast member `\(name)` (looked for \(([url] + env.referred("props").map { $0.appendingPathComponent("\(name).toml") }).map(\.path).joined(separator: ", ")), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
             }
+            let text = found.text
+            if let file = found.watched { events.append(.file(file)) }
             let values: [String: Any]
             do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
             try CastMemberFile.check(values, name: name)

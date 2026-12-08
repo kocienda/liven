@@ -1925,7 +1925,7 @@ the stretch between two rings. A mesh is painted in two tones by the light,
 split where the surface turns from it by `lit` (0 to 1, 0.5 by default, as a
 ball's), in `color` and `shade`, `far` as a form takes it, and hides what is
 behind it, itself included. It takes `opacity`, `z`, `hide` and
-`frame.color`, `frame.opacity` and `frame.z`, and is refused a gradient, `fill = false`,
+`frame.color`, `frame.opacity`, `frame.z` and `frame.press`, and is refused a gradient, `fill = false`,
 `stroke`, `stroke_width`, `draw`, `radius`, `size` and every key a form is
 refused, and a lofted one `side`, `at`, `thick` and `rule` too. It is made
 once when the movie is read and shared by every use with the same measures,
@@ -1946,6 +1946,27 @@ of the color's, `color` a role or hex and never a gradient, and `turn` the
 degrees the pattern slides round, 0 by default. The pattern is stepped in
 the mesh's tones as the mesh is, so a stripe in shade takes its color's
 shade.
+
+**Press.** `press`, a distance in px, 0 by default and refused below 0, is
+how far a mesh gives where it rests on its use's `floor`. The mesh is
+lowered that far toward the floor and every point of it that would then be
+below the floor is laid on it, so a wheel with `press = 3` has a flat spot
+where it touched along a line and its axle rides 3 px lower. What is
+pressed bulges: a point within four times the give above the floor moves
+outward along the level part of its own normal, by up to half the give
+where its surface stands upright at the floor and by nothing at the band's
+top, so a tire spreads at its foot as it flattens. The rule is worked in
+the world after the mesh is placed, so the flat spot stays under a wheel
+that turns, a bent body flattens wherever its bends put it on the floor,
+and a mesh whose lowest point stands clear of the floor gives its `press`
+less that clearance, so one lifted by its `press` or more is not touched
+and one that comes down gives little by little.
+`frame.press` sets it in each frame, which is how a landing squashes, and
+re-lofts nothing. Art laid on a pressed mesh and the locks grown from it
+are pressed with it against the same floor; a lock takes its host's give
+and a `press` of its own is refused. Its shadow and its contact patch are
+of the mesh as pressed. A form is never pressed. On a use that names no
+`floor`, and at 0, `press` moves nothing.
 
 A place on a mesh is its *address*, `[along, around]`: along its axis from 0
 to 1, and around it in degrees from 0 at its front (the part's +z) toward 90
@@ -2177,7 +2198,7 @@ shadows overlap they darken once. The light keeps its way across the floor
 but casts from no lower than 30° over it, so no shadow is longer than
 about 1.7 times its thing is tall; a light higher than that is honored
 exactly. One key covers every form and mesh of the use, the locks grown
-from its meshes and what it holds. The shadow asks nothing of the camera,
+from its meshes and what it holds. The same key lays a contact patch under the true shadow: each form and mesh whose lowest point stands within 4 px of the floor lays what of it stands in its lowest 0.15 of its height, cast straight down and painted a tone deeper than the shadow, so the patch lies directly under what touches the floor and cannot leave it. A car's wheels lay four patches and its body none; a walker's planted foot lays one and its lifted foot none, so the patch comes and goes with the step. Where patch and shadow overlap the floor darkens once, in the patch's tone. The shadow asks nothing of the camera,
 so once the use and its floor have stopped it is worked out once and kept,
 however the camera moves. A flat thing, a billboard among them, keeps its
 ellipse.
@@ -2804,6 +2825,24 @@ once, when the movie is read, so a push toward a far wall does not clear its
 haze. A written `distance` on a thing or above it wins. `[haze]` needs a
 camera and a light where its sprite stands, and two sets that ask for haze in
 one shot are refused.
+
+**Its light.** A set may state the light it is seen under, a `[light]`
+table with a movie's keys but its lamps: `sky`, `from`, `amount` and
+`shine`, each a value, a formula and a `$param` refused. Its `from` is in
+the member's space with y up, as its marks are, and is turned by its
+sprite's written `tilt`. A movie whose `[camera] view` names a view of the
+set takes the set's light under its own, so a key the movie's `[light]` or
+a shot's writes wins and a key it does not write is the set's. Where the
+movie writes no `[light]` at all, the set's makes it a scene only if it
+states a `sky`. In a movie with shots each shot takes the light of the set
+it holds under the view's sprite name, beneath the movie's `[light]` and
+the shot's own, so two shots that stand different rooms under one camera
+are each lit by their own. A shot's own `[camera] view` and a go to a view
+take no light, and a movie that names no view of a set takes nothing.
+Drawn by itself, a set stands under the manner's fixed light with its own
+keys laid over it. `Examples/props/room.toml` states one, high, from the
+left and a little from behind, `from = [-0.3, 0.9, -0.2]`, so a shadow is
+short and falls toward the camera from its thing's foot.
 
 `liven check` on a member with marks or views prints a `set:` line after
 `rig:` and `face:`, as `set: marks back, front, middle; views wide, close;

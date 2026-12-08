@@ -145,6 +145,8 @@ public final class Scene: Drawing {
         /// the shadow's color, the floor's own at the light's amount.
         var floor: Int? = nil
         var contactInk: String? = nil
+        /// The color its contact patch is filled in, a use of a member in depth's: `contactInk` a tone deeper.
+        var patchInk: String? = nil
         /// For a shape, whether it is the label a cast member's use is named by, which stands under the member and is
         /// left out of the box its contact shadow is found from.
         var isLabel = false
@@ -377,6 +379,10 @@ public final class Scene: Drawing {
     private(set) var contactShapeList: [Target: [Int]] = [:]
     /// The contact shadows worked out once their thing and floor have stopped (`ContactKeep`).
     let contactKept = ContactKeep()
+    /// The contact patches kept as the contact shadows are, by the same settle.
+    let patchKept = ContactKeep()
+    /// How low and high each mesh that may lay a patch stands over its floor (`PatchHeights`).
+    let patchHeights = PatchHeights()
     /// Per use of a member in depth standing on a floor, when its forms' shadow stops changing but for its floor,
     /// worked out once at load (`formShadowSettle`): the camera is none of it.
     private(set) var formShadowSettles: [Target: Double] = [:]
@@ -544,6 +550,7 @@ public final class Scene: Drawing {
     func dropRestPoses() {
         restPoses = nil
         contactKept.empty()
+        patchKept.empty()
         orderKept.empty()
         paintStore.empty()
     }
@@ -1951,9 +1958,10 @@ public final class Scene: Drawing {
             return n
         }
 
-        /// The shape a `floor` names by its `id`, with an outline and a flat written `color`, and the color its
-        /// contact shadow is filled in: that color's shade at the light's amount. Refused where no light stands.
-        func floorShape(_ t: Table, own: Int?, light: SceneLight?) throws -> (shape: Int, ink: String)? {
+        /// The shape a `floor` names by its `id`, with an outline and a flat written `color`, the color its
+        /// contact shadow is filled in, that color's shade at the light's amount, and the color of a contact patch,
+        /// a tone deeper. Refused where no light stands.
+        func floorShape(_ t: Table, own: Int?, light: SceneLight?) throws -> (shape: Int, ink: String, patch: String)? {
             guard let name = try t.string("floor") else { return nil }
             guard let light else {
                 throw LivenError("\(t.here("floor")): a contact shadow falls under a scene's light, and this thing stands under none; give the movie, or its shot, a `[light]`")
@@ -1968,7 +1976,8 @@ public final class Scene: Drawing {
             guard let color = shapeRest[n].table.values["color"] as? String, env.style.gradients[color] == nil else {
                 throw LivenError("\(t.here("floor")) names `\(name)`, which is painted " + (shapeRest[n].table.values["color"] == nil ? "in no written `color`" : "in a gradient") + ": a contact shadow is the floor's own flat color in shade")
             }
-            return (n, try Shade.of(color, depth: light.amount, style: env.style))
+            let ink = try Shade.of(color, depth: light.amount, style: env.style)
+            return (n, ink, try Shade.of(ink, depth: ContactShadow.patchDepth, style: env.style))
         }
 
         /// The shape a `trace` names by its `id`, checked as a `clip`'s is, and the width of the line it is traced
@@ -2058,7 +2067,7 @@ public final class Scene: Drawing {
             groups[groups.count - 1].lines = groupLines[i]
             groups[groups.count - 1].light = env.light(ofShot: timeShot)
             groups[groups.count - 1].pull = pull(in: i, light: groups[groups.count - 1].light)
-            if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink }
+            if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink; groups[groups.count - 1].patchInk = f.patch }
             groups[groups.count - 1].rig = groupRigs[i]
             groups[groups.count - 1].z = try r.table.number("z")
             (groups[groups.count - 1].depth, groups[groups.count - 1].plane, groups[groups.count - 1].stand) = try Scene.readStanding(r.table)
@@ -2152,7 +2161,7 @@ public final class Scene: Drawing {
             try Scene.checkFramedGlow(actors[actors.count - 1], s)
             if r.light != nil { actors[actors.count - 1].shadow = false }
             actors[actors.count - 1].shadeDepth = shadeDepths[n]
-            if let f = try floorShape(s, own: n, light: r.light) { actors[actors.count - 1].floor = f.shape; actors[actors.count - 1].contactInk = f.ink }
+            if let f = try floorShape(s, own: n, light: r.light) { actors[actors.count - 1].floor = f.shape; actors[actors.count - 1].contactInk = f.ink; actors[actors.count - 1].patchInk = f.patch }
             if let name = try s.string("lamp") {
                 guard let light = r.light else {
                     throw LivenError("\(s.here("lamp")): a lamp is a scene's light's, and this plane stands under none; give the movie, or its shot, a `[light]` with a `[[light.lamp]]`")
@@ -3120,6 +3129,9 @@ public final class Scene: Drawing {
             // How much of its glow shows, from 0 to 1.
             case ("glow", .number(let d)):
                 p.framed[key] = .number(clamp(d))
+            // How far a mesh gives on its floor, never below 0: one that is not finite keeps the written `press`.
+            case ("press", .number(let d)):
+                if d.isFinite { p.framed[key] = .number(max(0, d)) }
             // A two-ended shape's ends, which place it once both are known, after every key.
             case ("from", .point(let x, let y)):
                 ends.from = (x, y)

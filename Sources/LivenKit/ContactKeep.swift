@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LivenEngine
 
 /// The contact shadows a scene has worked out once their thing and floor stopped (`Scene.contactSettle`), each kept
 /// for every later picture: what it draws then is what it drew the first time, so a warm picture of resting things
@@ -32,6 +33,30 @@ final class ContactKeep {
         lock.lock()
         kept = [:]
         lock.unlock()
+    }
+}
+
+/// How low and high each mesh stands over its floor, kept while it stands as it did: read once for a mesh at rest and
+/// again only when its place, its bones or its floor's plane change. Behind a lock, as `ContactKeep` is.
+final class PatchHeights {
+    typealias Heights = (low: Double, high: Double)
+
+    private let lock = NSLock()
+    private var kept: [Int: (solid: Transform3, bones: SurfaceBones?, plane: Plane, heights: Heights?)] = [:]
+
+    /// Mesh `n`'s heights as it stands under `solid` and `bones` over `plane`, worked out by `make` where it has moved.
+    func answer(_ n: Int, solid: Transform3, bones: SurfaceBones?, plane: Plane, _ make: () -> Heights?) -> Heights? {
+        lock.lock()
+        if let known = kept[n], known.solid == solid, known.bones == bones, known.plane == plane {
+            lock.unlock()
+            return known.heights
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        kept[n] = (solid, bones, plane, made)
+        lock.unlock()
+        return made
     }
 }
 

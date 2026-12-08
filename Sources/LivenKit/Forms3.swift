@@ -332,6 +332,8 @@ extension Scene {
             var pattern: SurfacePaint.Pattern? = nil
             /// For a mesh bent through parts, the bones it bends by now.
             var bones: SurfaceBones? = nil
+            /// How it is pressed on its use's floor now; nil for one that is not.
+            var press: SurfacePress? = nil
         }
     }
 
@@ -621,7 +623,9 @@ extension Scene {
             }
             return drawn
         case let mesh as MeshShape:
-            return meshDrawn(mesh, rooted: rootedMeshes[n], use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens, isFar: isFar)
+            return meshDrawn(mesh, rooted: rootedMeshes[n], use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens, isFar: isFar) {
+                meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
+            }
         default:
             return nil
         }

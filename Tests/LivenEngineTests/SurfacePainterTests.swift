@@ -8,7 +8,7 @@ import XCTest
 final class SurfacePainterTests: XCTestCase {
     /// The row is laid out as the shaders read it.
     func testTheSurfaceRowIsTheShadersOwn() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 400)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 432)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.place), 0)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.normals), 64)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.light), 128)
@@ -28,9 +28,12 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternKind), 344)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternCount), 348)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternTurn), 352)
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.pad2), 364)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.press), 356)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.pressShare), 364)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.clip), 368)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.clipAt), 384)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.cut), 400)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.floor), 416)
         XCTAssertEqual(SurfaceMesh.vertexStride, 32)
     }
 

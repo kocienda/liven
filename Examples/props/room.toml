@@ -233,6 +233,13 @@ at = [140, -180, 250]
 look = [0, -210, -650]
 lens = 55
 
+# ---- its light: high, from the left and a little from behind, so a shadow is short and falls toward the camera from
+# the foot of what casts it, where the thing cannot hide it. A movie seen through one of the room's views stands under
+# it, each key its own `[light]` leaves out.
+
+[light]
+from = [-0.3, 0.9, -0.2]
+
 # ---- what is far takes the sky
 
 [haze]

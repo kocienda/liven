@@ -1,0 +1,376 @@
+# THE GROUNDING REEL. The three signs that a thing in depth sits on its floor, as four passages: a dark patch where it
+# meets the floor, a light that lays its shadow at its foot, and a little flattening where the floor pushes back, and
+# then an egg set down that shows all three arrive. One picture has one camera and one light, so the first three
+# passages are two shots back to back, the Before and then the After, the same action played twice; the landing is one
+# shot.
+#
+#     Scripts/make-reel.sh grounding        (or `just reel grounding`)
+#
+# renders this movie to `reels/out/grounding.mp4` and writes the middle frame of each shot as `reels/out/grounding.png`,
+# two to a row, so each passage's Before stands beside its After on the sheet.
+#
+# THE CAST. `props/` beside this file: the Shape reel's `car.toml` and `serpent.toml` and the Light reel's `egg.toml`,
+# each with a `press` param that is 0 unless a use gives it; `room.toml`, the reels' box set, which states no light; and
+# `room-lit.toml`, the same room with a `[light]` of its own. The room stands at the frame's middle, so the world is
+# the frame's: x across, y up from the floor at 0, z toward the viewer from the room's open front at 0.
+#
+# THE LIGHT. The movie writes a sky and no direction. Each shot's room is called `room`, and the movie's camera names
+# its view, so a shot whose room is `room-lit` takes that room's `from`, and a shot whose room is `room` writes the
+# Shape reel's own, `[-0.5, 0.8, 0.3]`, as its Before.
+#
+# THE FIRST BEFORE. A member in depth on a floor now always lays its patch, so the car with none cannot be drawn
+# beside the car with one: the first passage's Before is two stills of its After, `stills/grounding-patch-standing.png`
+# and `stills/grounding-patch-driving.png`, drawn once by this engine with the patch withheld, which is the picture the
+# Shape reel's engine drew. They are kept, as the Lens reel's `lens-shadows-before.png` is, and `make-reel.sh` does not
+# draw them again.
+#
+# THE SERPENT. Its belly is 6 px clear of the floor its joints ride over, so its route here runs 6 px under the floor
+# and its belly rests on it.
+#
+# THE TITLES. A shot whose camera moves has no picture plane to hold a title on, so each title is a held text set at a
+# point in the world worked out from its shot's camera: a fixed way along its line of sight and a little under it.
+
+size = [1280, 720]
+fps = 30
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[shots]
+about = "The Grounding reel: a contact patch, a set's own light and press, each Before and then After, and an egg set down."
+
+# ---- 1. THE PATCH: the car standing and then driving its curve. Before: as the Shape reel drew it, a cast shadow and
+# nothing where a wheel meets the floor. After: a patch a tone deeper under each wheel, travelling with it.
+[shot.patch-before]
+kind = "graphic"
+note = "The car as the Shape reel drew it: a cast shadow, and nothing where a wheel meets the floor"
+length = 6
+
+  # The room is under the two stills only so the movie's view finds its sprite in this shot.
+  [[shot.patch-before.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.patch-before.shape]]
+  kind = "picture"
+  id = "standing"
+  path = "stills/grounding-patch-standing.png"
+  shadow = false
+  at = [640, 360]
+  size = [1280, 720]
+  stand = "held"
+
+  [[shot.patch-before.shape]]
+  kind = "picture"
+  id = "driving"
+  path = "stills/grounding-patch-driving.png"
+  shadow = false
+  at = [640, 360]
+  size = [1280, 720]
+  stand = "held"
+  frame.opacity = "= clamp((t - 3) / 0.3, 0, 1)"
+
+  [[shot.patch-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: a shadow, and nothing where a wheel meets the floor"
+  at = [640, 668]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.patch-after]
+kind = "graphic"
+note = "The same car: a dark patch under each wheel, travelling with it"
+length = 8
+
+  [shot.patch-after.light]
+  from = [-0.5, 0.8, 0.3]
+
+  [[shot.patch-after.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.patch-after.camera.frame]
+  look = "= world('car') + [0, 40, 0]"
+  at = "= world('car') + [-220, 300, 680]"
+
+  [[shot.patch-after.shape]]
+  kind = "route"
+  id = "drive"
+  through = [[140, 0, -900], [640, 0, -380], [1140, 0, -700]]
+  radius = 260
+
+  [[shot.patch-after.shape]]
+  cast-member = "car"
+  id = "car"
+  route = "drive"
+  size = 120
+  travel = 150
+  frame.travel = "= 150 + 900 * ease('in-out-quad', (t - 2.5) / 5)"
+  floor = "room/floor"
+
+  [[shot.patch-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: floor lays a contact patch under what stands on it"
+  at = [640, 634]
+  frame.at = "= [x(joint('car')) - 105, 634]"
+  frame.depth = "= -z(joint('car')) - 326"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 2. THE LIGHT: the same drive. Before: the light the Shape reel's movie wrote, whose shadow leaves the car's
+# feet. After: the room's own light, taken because the camera sees the movie through the room's view, its shadow short
+# and at the car's feet.
+[shot.light-before]
+kind = "graphic"
+note = "The light the movie wrote: the shadow leaves the car's feet"
+length = 8
+
+  [shot.light-before.light]
+  from = [-0.5, 0.8, 0.3]
+
+  [[shot.light-before.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.light-before.camera.frame]
+  look = "= world('car') + [0, 40, 0]"
+  at = "= world('car') + [-220, 300, 680]"
+
+  [[shot.light-before.shape]]
+  kind = "route"
+  id = "drive"
+  through = [[140, 0, -900], [640, 0, -380], [1140, 0, -700]]
+  radius = 260
+
+  [[shot.light-before.shape]]
+  cast-member = "car"
+  id = "car"
+  route = "drive"
+  size = 120
+  travel = 150
+  frame.travel = "= 150 + 900 * ease('in-out-quad', (t - 2.5) / 5)"
+  floor = "room/floor"
+
+  [[shot.light-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: the movie's light, from = [-0.5, 0.8, 0.3]"
+  at = [640, 634]
+  frame.at = "= [x(joint('car')) - 105, 634]"
+  frame.depth = "= -z(joint('car')) - 326"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.light-after]
+kind = "graphic"
+note = "The room's own light: the shadow short and at the car's feet"
+length = 8
+
+  [[shot.light-after.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [shot.light-after.camera.frame]
+  look = "= world('car') + [0, 40, 0]"
+  at = "= world('car') + [-220, 300, 680]"
+
+  [[shot.light-after.shape]]
+  kind = "route"
+  id = "drive"
+  through = [[140, 0, -900], [640, 0, -380], [1140, 0, -700]]
+  radius = 260
+
+  [[shot.light-after.shape]]
+  cast-member = "car"
+  id = "car"
+  route = "drive"
+  size = 120
+  travel = 150
+  frame.travel = "= 150 + 900 * ease('in-out-quad', (t - 2.5) / 5)"
+  floor = "room/floor"
+
+  [[shot.light-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: the set's own [light], taken through its view"
+  at = [640, 634]
+  frame.at = "= [x(joint('car')) - 105, 634]"
+  frame.depth = "= -z(joint('car')) - 326"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 3. PRESS: the car and the serpent, under the room's light and with their patches. Before: rigid, each tire a
+# ring that meets the floor along a line. After: the tires flat at the floor and spread, the serpent's belly settled
+# along its whole weave.
+[shot.press-before]
+kind = "graphic"
+note = "Rigid: a tire meets the floor along a line, a belly along a thread"
+length = 8
+
+  [[shot.press-before.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [shot.press-before.camera.frame]
+  look = "= world('car') + [-110, 20, 90]"
+  at = "= world('car') + [-260, 150, 760]"
+
+  [[shot.press-before.shape]]
+  kind = "route"
+  id = "drive"
+  through = [[140, 0, -700], [640, 0, -300], [1140, 0, -560]]
+  radius = 260
+
+  [[shot.press-before.shape]]
+  kind = "route"
+  id = "path"
+  through = [[-400, -6, -750], [140, -6, -510], [640, -6, -110], [1140, -6, -370]]
+  radius = 260
+
+  [[shot.press-before.shape]]
+  cast-member = "serpent"
+  id = "serpent"
+  route = "path"
+  with = { swing = 20 }
+  size = 60
+  travel = 500
+  frame.travel = "= 500 + 420 * (t / 8)"
+  floor = "room/floor"
+
+  [[shot.press-before.shape]]
+  cast-member = "car"
+  id = "car"
+  route = "drive"
+  size = 120
+  travel = 150
+  frame.travel = "= 150 + 420 * (t / 8)"
+  floor = "room/floor"
+
+  [[shot.press-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: rigid, each tire a perfect ring"
+  at = [640, 715]
+  frame.at = "= [x(joint('car')) - 176, 715]"
+  frame.depth = "= -z(joint('car')) - 385"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.press-after]
+kind = "graphic"
+note = "Pressed: tires flat at the floor and spread, the belly settled along its weave"
+length = 8
+
+  [[shot.press-after.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [shot.press-after.camera.frame]
+  look = "= world('car') + [-110, 20, 90]"
+  at = "= world('car') + [-260, 150, 760]"
+
+  [[shot.press-after.shape]]
+  kind = "route"
+  id = "drive"
+  through = [[140, 0, -700], [640, 0, -300], [1140, 0, -560]]
+  radius = 260
+
+  [[shot.press-after.shape]]
+  kind = "route"
+  id = "path"
+  through = [[-400, -6, -750], [140, -6, -510], [640, -6, -110], [1140, -6, -370]]
+  radius = 260
+
+  [[shot.press-after.shape]]
+  cast-member = "serpent"
+  id = "serpent"
+  route = "path"
+  with = { swing = 20, press = 6 }
+  size = 60
+  travel = 500
+  frame.travel = "= 500 + 420 * (t / 8)"
+  floor = "room/floor"
+
+  [[shot.press-after.shape]]
+  cast-member = "car"
+  id = "car"
+  route = "drive"
+  with = { press = 3 }
+  size = 120
+  travel = 150
+  frame.travel = "= 150 + 420 * (t / 8)"
+  floor = "room/floor"
+
+  [[shot.press-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: press = 3 on the tires, 6 on the serpent"
+  at = [640, 715]
+  frame.at = "= [x(joint('car')) - 176, 715]"
+  frame.depth = "= -z(joint('car')) - 385"
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 4. A LANDING: the egg lowered onto the floor. Its patch appears as its foot nears the floor, its `press` rises
+# as it arrives and eases back to what it rests at.
+[shot.landing]
+kind = "graphic"
+note = "An egg set down: its patch appears as it nears, its press rises as it lands and eases back"
+length = 6
+
+  [[shot.landing.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [shot.landing.camera]
+  at = [470, 190, 260]
+  look = [640, 95, -500]
+
+  [[shot.landing.shape]]
+  cast-member = "egg"
+  id = "egg"
+  with = { press = "= 22 * ease('out-quad', clamp((t - 1.6) / 0.12, 0, 1)) - 14 * ease('in-out-quad', clamp((t - 1.72) / 0.9, 0, 1))" }
+  at = [640, 610]
+  frame.at = "= [640, 610 - 260 * (1 - ease('in-quad', clamp(t / 1.6, 0, 1)))]"
+  depth = 500
+  size = 240
+  turn = [0, 20, 0]
+  floor = "room/floor"
+
+  [[shot.landing.shape]]
+  kind = "text"
+  id = "title"
+  text = "A landing: frame.press rises as it arrives and eases back"
+  at = [563, 660]
+  depth = 155
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"

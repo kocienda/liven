@@ -246,4 +246,125 @@ final class SetTests: XCTestCase {
         XCTAssertEqual(file.views, ["wide", "close"])
         XCTAssertEqual(file.setLine, "set: marks chair, door; views wide, close")
     }
+
+    /// Writes the room with `light` after it as the member `name`.
+    func member(_ name: String, light: String) throws {
+        try Data((room() + "\n[light]\n" + light).utf8).write(to: scratch.appendingPathComponent("props/\(name).toml"))
+    }
+
+    func use(_ member: String, _ keys: String = "") -> String {
+        "[[shape]]\ncast-member = \"\(member)\"\nid = \"room\"\nat = [200, 200]\n\(keys)"
+    }
+
+    func assertFrom(_ light: SceneLight?, _ v: SIMD3<Double>, file: StaticString = #filePath, line: UInt = #line) {
+        guard let light else { return XCTFail("no light", file: file, line: line) }
+        let want = SceneLight.unit(v)
+        XCTAssertLessThan(((light.from - want) * (light.from - want)).sum().squareRoot(), 1e-9, "\(light.from) against \(want)", file: file, line: line)
+    }
+
+    func testAMovieSeenThroughASetsViewTakesItsLight() throws {
+        try member("lit", light: "from = [-1, 2, 0.5]\namount = 0.6\n")
+        let sky = "[light]\nsky = \"#b9dfea\"\n"
+        let seen = "[camera]\nview = \"room.wide\"\n"
+        // A key the movie does not write is the set's.
+        let taken = try scene(head + sky + seen + use("lit"))
+        assertFrom(taken.env.light, SIMD3(-1, 2, 0.5))
+        XCTAssertEqual(taken.env.light?.amount, 0.6)
+        XCTAssertEqual(taken.env.light?.shine, SceneLight.defaultShine)
+        XCTAssertEqual(taken.env.light?.isScene, true)
+        // A key the movie writes wins, key by key.
+        let own = try scene(head + "[light]\nsky = \"#b9dfea\"\nfrom = [1, 1, 1]\n" + seen + use("lit"))
+        assertFrom(own.env.light, SIMD3(1, 1, 1))
+        XCTAssertEqual(own.env.light?.amount, 0.6)
+        // A movie that names no view of the set takes nothing of it, though the set is in it.
+        let unseen = try scene(head + sky + "[camera]\n" + use("lit"))
+        XCTAssertEqual(unseen.env.light?.from, SceneLight.defaultFrom)
+        XCTAssertEqual(unseen.env.light?.amount, SceneLight.defaultAmount)
+        // Nor does a movie seen through the view of a set that states none.
+        let plain = try scene(head + sky + seen + use("room"))
+        XCTAssertEqual(plain.env.light?.from, SceneLight.defaultFrom)
+        // Every thing of the movie stands under it.
+        let ball = try shape(try scene(head + sky + seen + use("lit") + self.ball("at = [100, 100]")), "ball")
+        assertFrom(ball.light, SIMD3(-1, 2, 0.5))
+    }
+
+    /// In a movie with shots each shot stands a room of its own under the view's name, as the view itself is found,
+    /// so each shot takes the light of the set it holds, under the movie's keys and its own.
+    func testAShotTakesTheLightOfTheSetItHolds() throws {
+        try member("lit", light: "from = [-1, 2, 0.5]\namount = 0.6\n")
+        func shot(_ name: String, _ member: String, _ light: String = "") -> String {
+            "[shot.\(name)]\nkind = \"graphic\"\nlength = 2\n" + light
+                + "[[shot.\(name).shape]]\ncast-member = \"\(member)\"\nid = \"room\"\nat = [200, 200]\n"
+        }
+        let s = try scene(head + "[light]\nsky = \"#b9dfea\"\n[camera]\nview = \"room.wide\"\n[shots]\n"
+            + shot("plain", "room") + shot("lit", "lit") + shot("own", "lit", "[shot.own.light]\nfrom = [1, 1, 1]\n"))
+        // The movie's own light names no set's, since no room is the movie's own.
+        XCTAssertEqual(s.env.light?.from, SceneLight.defaultFrom)
+        XCTAssertEqual(s.env.shotLights[0]?.from, SceneLight.defaultFrom)
+        XCTAssertEqual(s.env.shotLights[0]?.amount, SceneLight.defaultAmount)
+        assertFrom(s.env.shotLights[1], SIMD3(-1, 2, 0.5))
+        XCTAssertEqual(s.env.shotLights[1]?.amount, 0.6)
+        // A shot's own key wins, and it still takes the set's others.
+        assertFrom(s.env.shotLights[2], SIMD3(1, 1, 1))
+        XCTAssertEqual(s.env.shotLights[2]?.amount, 0.6)
+    }
+
+    func testASetsLightMakesASceneOnlyWithItsSky() throws {
+        let seen = "[camera]\nview = \"room.wide\"\n"
+        try member("lit", light: "from = [-1, 2, 0.5]\n")
+        XCTAssertNil(try scene(head + seen + use("lit")).env.light)
+        try member("skied", light: "sky = \"#b9dfea\"\nfrom = [-1, 2, 0.5]\n")
+        let s = try scene(head + seen + use("skied"))
+        XCTAssertEqual(s.env.light?.sky, "#b9dfea")
+        assertFrom(s.env.light, SIMD3(-1, 2, 0.5))
+    }
+
+    func testASetsLightTurnsWithItsSprite() throws {
+        try member("lit", light: "from = [1, 0, 0]\n")
+        // A tilt of 90 turns the picture clockwise, so the member's right is the world's down.
+        let s = try scene(head + "[light]\nsky = \"#b9dfea\"\n[camera]\nat = [200, 200, 900]\nlook = [200, 200, 0]\nview = \"room.wide\"\n" + use("lit", "tilt = 90\n"))
+        assertFrom(s.env.light, SIMD3(0, -1, 0))
+    }
+
+    func testASetsLightRefusals() throws {
+        let movie = head + "[light]\nsky = \"#b9dfea\"\n[camera]\nview = \"room.wide\"\n" + use("lit")
+        func refused(_ light: String) throws -> String {
+            try member("lit", light: light)
+            return refusal(movie)
+        }
+        let lamp = try refused("[[light.lamp]]\nid = \"a\"\nat = [10, 10]\nreach = 40\n")
+        XCTAssertTrue(lamp.contains("a set's light takes no lamp"), lamp)
+        let unknown = try refused("glow = 2\n")
+        XCTAssertTrue(unknown.contains("glow"), unknown)
+        let formula = try refused("amount = \"= 0.5 + 0.1\"\n")
+        XCTAssertTrue(formula.contains("a light is read before any formula is worked out"), formula)
+        let param = try refused("sky = \"$sky\"\n")
+        XCTAssertTrue(param.contains("read before a use's params are filled"), param)
+        let flat = try refused("from = [0, 0, 0]\n")
+        XCTAssertTrue(flat.contains("the direction toward the light"), flat)
+        let deep = try refused("amount = 2\n")
+        XCTAssertTrue(deep.contains("how deep its shade is"), deep)
+        // A set no camera sees the movie through is refused for the same slips, where the cast is read.
+        try member("lit", light: "glow = 2\n")
+        let unseen = refusal(head + use("lit"))
+        XCTAssertTrue(unseen.contains("glow"), unseen)
+    }
+
+    func testASetsLightIsSaidAndDrawnAlone() throws {
+        let light = "from = [-0.4, 0.85, 0.35]\namount = 0.5\n"
+        try member("lit", light: light)
+        let file = try CastMemberFile(name: "lit", text: room() + "\n[light]\n" + light)
+        XCTAssertEqual(file.setLine, "set: marks chair, door; views wide, close; light from [-0.4, 0.85, 0.35] amount 0.5")
+        let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/lit.toml"))
+        assertFrom(alone.env.light, SIMD3(-0.4, 0.85, 0.35))
+        XCTAssertEqual(alone.env.light?.amount, 0.5)
+        _ = try alone.image(at: 0, scale: 1, ground: true)
+    }
+
+    func testTheExampleRoomStatesItsLight() throws {
+        let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples")
+        let s = try XCTUnwrap(try loadDrawing(scene: examples.appendingPathComponent("box-set.liven")) as? Scene)
+        assertFrom(s.env.light, SIMD3(-0.3, 0.9, -0.2))
+        XCTAssertEqual(s.env.light?.sky, "#b9dfea")
+    }
 }

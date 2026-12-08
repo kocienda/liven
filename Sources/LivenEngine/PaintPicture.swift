@@ -509,6 +509,13 @@ final class PaintPicture {
         }
         row.color = MetalPainter.flat(paint.color, opacity: opacity)
         if paint.art { row.flags |= PaintSurfaceRow.art }
+        if let cut = paint.cut { row.cut = SIMD4(Float(cut.x), Float(cut.y), Float(cut.z), Float(cut.w)) }
+        if let press = paint.press, press.give > 0 {
+            row.floor = SIMD4(Float(press.floor.x), Float(press.floor.y), Float(press.floor.z), Float(press.floor.w))
+            row.press = Float(press.give)
+            row.pressBand = Float(press.band)
+            row.pressShare = Float(press.share)
+        }
         // Every ramp as long as the surface's own, a short one carried on in its last tone.
         let tones = paint.shade == nil ? 1 : min(2 + paint.deeper.count, SurfacePaint.mostTones)
         func ramp(_ colors: [CGColor]) -> [SIMD4<Float>] {

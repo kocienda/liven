@@ -516,11 +516,31 @@ extension Scene {
                         }
                         // A member in depth's meshes cast themselves: each the mesh it is, slid onto the floor in the
                         // world and painted in one flat color, cut to the floor's outline as a clipped mark is.
-                        if let m = meshShadows(o, at: t) {
+                        let cast = meshShadows(o, at: t)
+                        if let m = cast {
                             let st = stood(m.floor, at: t), space = st.map { $0.space * Transform3(outer) } ?? Transform3(outer)
                             let clip = FramePlan.Mask(shape: m.floor, path: m.outline, rule: m.rule)
                             for s in m.shadows {
-                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones)
+                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, press: s.press)
+                                out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
+                                                          scissor: scissor, route: .direct, plane: st?.plane))
+                            }
+                        }
+                        // Its contact patch after its shadow, so it is what shows where the two overlap: its forms'
+                        // as one outline on the floor, and each mesh near the floor set straight down on it, cut to
+                        // its lowest share where it is painted. Where the use has meshes that cast, their shadows
+                        // stand a little over the floor under a camera, so its forms' patch is set over them as a
+                        // mesh's is; a use of forms alone keeps its patch on the floor.
+                        if let c = patch(o, at: t) {
+                            let st = stood(c.on ?? n, at: t)
+                            let lift = deep && cast != nil ? patchLift(o, at: t) : .identity
+                            out.append(FramePlan.Item(source: .contact(n, j), place: (st.map { $0.space * Transform3(outer) } ?? Transform3(outer)) * lift, ops: [.fill(c.path, rule: .winding, ink: .color(c.color), box: c.path.boundingBoxOfPath.size)], scissor: scissor, route: .direct, plane: st?.plane))
+                        }
+                        if let m = meshPatches(o, at: t) {
+                            let st = stood(m.floor, at: t), space = st.map { $0.space * Transform3(outer) } ?? Transform3(outer)
+                            let clip = FramePlan.Mask(shape: m.floor, path: m.outline, rule: m.rule)
+                            for s in m.patches {
+                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, cut: s.cut, press: s.press)
                                 out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
                                                           scissor: scissor, route: .direct, plane: st?.plane))
                             }

@@ -79,6 +79,8 @@ extension Scene {
         FrameKey(name: "travel", value: .number, group: true) { _, _ in false },
         // How much of a shape's `glow` shows, from 0 to 1, in place of its written `amount`.
         FrameKey(name: "glow", value: .number, group: false) { _, _ in true },
+        // How far a mesh gives where it rests on its use's floor, px, in place of its written `press`.
+        FrameKey(name: "press", value: .number, group: false) { kind, _ in kind == "mesh" },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -130,6 +132,7 @@ extension Scene {
         case "depth": return .number(p.depth)
         case "travel": return .number(p.travel)
         case "glow": return .number(a.glow?.amount ?? 0)
+        case "press": return .number((a.shape as? MeshShape)?.press ?? 0)
         case "turn":
             let d = Scene.degrees(of: p.turn)
             return .point3(d[0], d[1], d[2])

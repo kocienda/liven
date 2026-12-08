@@ -154,9 +154,7 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     try shots?.time(&values, words: cues.words, cued: cues.cued, lenient: lenient)
     var t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
-    // The light is read before the shots are lifted, which drops their tables, and before any formula.
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
-    let lights = try SceneLight.read(values, shots: shots, style: style, frame: (size[0], size[1]))
     // The camera is read as the light is, and for the same reasons.
     let cameras = try SceneCamera.read(values, shots: shots, frame: (size[0], size[1]))
     var bound = bindings
@@ -167,14 +165,27 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     }
     let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
     env.styles = styles
-    env.light = lights.movie
-    env.shotLights = lights.shots
     env.camera = cameras.movie
     env.shotCameras = cameras.shots
     env.memory = memory
     env.sources = [url] + (referred.referral?.files ?? []) + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
     env.referral = referred.referral
     env.referredFolders = referred.referral?.folders ?? []
+    // The light is read before the shots are lifted, which drops their tables, and before any formula. The set the
+    // movie's camera sees it through gives the keys its own `[light]` leaves out, so that set's file is found here,
+    // where the cast's expansion will find it.
+    let setMember: (String) throws -> [String: Any]? = { name in
+        guard let found = CastMembers.text(of: name, env: env, cast: StyleCast(style: style)) else { return nil }
+        return try? Upgrade.values(try TOML.parse(found.text))
+    }
+    let setLight = try SceneLight.ofSet(values, style: style, member: setMember)
+    var shotSetLights: [String: [String: Any]] = [:]
+    for shot in shots?.shots ?? [] {
+        shotSetLights[shot.name] = try SceneLight.ofSet(values, shot: shot.name, style: style, member: setMember)
+    }
+    let lights = try SceneLight.read(values, shots: shots, style: style, frame: (size[0], size[1]), under: setLight, shotUnder: shotSetLights)
+    env.light = lights.movie
+    env.shotLights = lights.shots
     env.narration = cues.words
     env.cuedBeats = cues.cued
     if var shots {

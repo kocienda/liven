@@ -443,3 +443,10 @@ at = 39
 name = "reel-shape"
 movie = "../reels/shape.liven"
 at = 30
+
+# The Grounding reel's press, four seconds into its After shot: the car and the serpent under the lit room's own light,
+# each tire flat at the floor and spread with its contact patch under it, the serpent's belly settled on the floor.
+[[look]]
+name = "reel-grounding"
+movie = "../reels/grounding.liven"
+at = 42

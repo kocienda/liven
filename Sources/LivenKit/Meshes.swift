@@ -38,6 +38,9 @@ struct MeshShape: Form {
     /// joints as its member's skeleton rests (`Scene.bentMeshes`), and bent by its parts' turns in each frame. Its
     /// `loft` is nil and its `mesh` empty until then.
     let bend: Bend?
+    /// How far it gives where it rests on its use's floor, in the floor's px: 0 for a mesh that is rigid. A lock is
+    /// pressed by the mesh it grows from.
+    let press: Double
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -88,6 +91,7 @@ struct MeshShape: Form {
             address = nil
             bend = nil
             (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
+            press = try Self.pressing(t)
             pattern = nil
             farPattern = nil
             return
@@ -172,6 +176,7 @@ struct MeshShape: Form {
             throw LivenError("\(t.here("axis")): a mesh grown from another rides its host whole, so its axis names no part")
         }
         (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
+        press = try Self.pressing(t)
         let written = try Pattern.Written(t)
         if let written {
             guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {
@@ -204,6 +209,15 @@ struct MeshShape: Form {
             let key = words.contains("axis") ? "axis" : words.contains("around") ? "around" : words.contains("steps") ? "steps" : "rings"
             throw LivenError("\(t.here(key)): \(words)")
         }
+    }
+
+    /// A mesh's `press`: how far it gives where it rests on its use's floor, in the floor's px, 0 where it writes none.
+    static func pressing(_ t: Table) throws -> Double {
+        let press = try t.number("press") ?? 0
+        guard press >= 0, press.isFinite else {
+            throw LivenError("\(t.here("press")) is how far the mesh gives where it rests on its use's floor, px, 0 or more")
+        }
+        return press
     }
 
     /// How a mesh is painted, either way it is made: its paint, always lit in two tones and always in one flat color;
@@ -340,8 +354,9 @@ extension MeshShape {
 }
 
 extension Scene {
-    /// The `frame` keys a mesh takes: its paint and its order. Its rings are fixed when the movie is read.
-    static let meshFrameKeys = ["color", "opacity", "z"]
+    /// The `frame` keys a mesh takes: its paint, its order and how far it gives on its floor. Its rings are fixed when
+    /// the movie is read.
+    static let meshFrameKeys = ["color", "opacity", "z", "press"]
     /// The keys a mesh does not take besides those no form takes: it is drawn by its surface, with no line. A slab,
     /// extruded from `d`, stands in its part by `at` and `side`.
     static let meshRefused = ["stroke", "stroke_width", "draw", "radius", "side", "at", "size"]
@@ -357,6 +372,12 @@ extension Scene {
             for key in frame.keys.sorted() where !meshFrameKeys.contains(key) {
                 throw LivenError("`\(t.path).frame.\(key)`: a `mesh` is lofted once when the movie is read, so its `frame` takes \(meshFrameKeys.joined(separator: ", "))")
             }
+            if t.has("over"), frame["press"] != nil {
+                throw LivenError("`\(t.path).frame.press`: a mesh grown from another is pressed with it, by its host's `press`, and takes none of its own")
+            }
+        }
+        if t.has("over"), t.has("press") {
+            throw LivenError("\(t.here("press")): a mesh grown from another is pressed with it, by its host's `press`, and takes none of its own")
         }
     }
 
@@ -611,12 +632,21 @@ extension Scene {
     /// `side` and a lock on a host that bends carried by `ride`. A mesh that bends takes its bounds from its spine as
     /// it stands (`Bent.box`). Nil where a corner is at or behind the eye.
     func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, ride: Transform3? = nil, pose: SkeletonPose, light: Direction3?, lens: FormLens,
-                   isFar: (Double?, Double) -> Bool) -> FormDrawn? {
+                   isFar: (Double?, Double) -> Bool, press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
         let surface = rooted?.mesh ?? mesh.mesh
         let bones = rooted?.bent.flatMap { Scene.meshBones($0, pose: pose) }
-        let bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
+        var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
         let placed = mesh.place.map { part * $0 } ?? part
         let solid = ride.map { placed * $0 } ?? placed
+        // Pressed on its floor it spreads at its foot: its box grown by the most it bulges, in its own space.
+        let pressed = press(surface, bones, solid)
+        if let pressed {
+            let f = SIMD3(pressed.floor.x, pressed.floor.y, pressed.floor.z), scale = simd_length(f)
+            if scale > 0 {
+                let grow = SIMD3<Double>(repeating: pressed.share * pressed.give / scale)
+                bounds = Box3(Point3(bounds.min.vector - grow), Point3(bounds.max.vector + grow))
+            }
+        }
         var seen: [CGPoint] = [], near = Double.infinity
         for corner in bounds.corners {
             guard let sc = lens.seen(solid.moved(corner)) else { return nil }
@@ -635,6 +665,7 @@ extension Scene {
         drawn.surface?.smooth = mesh.smooth
         drawn.surface?.shine = mesh.shine
         drawn.surface?.bones = bones
+        drawn.surface?.press = pressed
         if let pattern = far ? mesh.farPattern ?? mesh.pattern : mesh.pattern {
             let ramp = pattern.ramp.compactMap { fill -> CGColor? in if case .color(let c) = fill { c } else { nil } }
             drawn.surface?.pattern = SurfacePaint.Pattern(kind: pattern.written.kind, count: pattern.written.count, turn: pattern.written.turn, ramp: ramp)
@@ -719,6 +750,8 @@ extension Scene {
         drawn.surface = FormDrawn.Surface(mesh: art, threshold: toned ? surface.threshold : 0, toWorld: surface.toWorld, light: surface.light, band: surface.band,
                                           art: true, toned: toned, filled: filled != nil, stroke: filled == nil ? nil : stroked)
         drawn.surface?.bones = surface.bones
+        // Pressed with its mesh against the same floor: it stands in its mesh's space, so the floor's row is its own.
+        drawn.surface?.press = surface.press
         if toned {
             drawn.surface?.smooth = surface.smooth
             drawn.surface?.shine = surface.shine
@@ -784,7 +817,7 @@ extension Scene {
         func painted(_ mesh: SurfaceMesh, _ color: CGColor) -> PaintOp {
             .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold,
                                         deeper: deeper, smooth: surface.smooth, shine: shine, pattern: surface.art ? nil : surface.pattern,
-                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones))
+                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones, press: surface.press))
         }
         var ops: [PaintOp] = []
         if surface.filled, case .color(let color)? = own.fill { ops.append(painted(surface.mesh, color)) }

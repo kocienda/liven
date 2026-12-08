@@ -281,7 +281,7 @@ package enum Shaders {
         packed_float2 address;  // along, a share, and around, in degrees; zeros off a loft
     };
 
-    // How one surface is painted in one picture: 400 bytes.
+    // How one surface is painted in one picture: 432 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -302,16 +302,23 @@ package enum Shaders {
         uint patternKind;  // 0: none; 1: stripes along the axis; 2: bands round it; 3: checks
         float patternCount;
         float patternTurn; // degrees the pattern slides round
-        uint pad0, pad1, pad2;
+        float press;       // how far the surface gives against its floor, in the floor's units of height; 0 presses none
+        float pressBand;   // how high over the floor it bulges, in those units
+        float pressShare;  // the share of the press it bulges by at the floor
         float4 clip;       // inside masks: their rect in the picture's pixels, its origin, then its size
         float2 clipAt;     // where that rect's corner is in the clip texture, in texels
         uint pad3, pad4;
+        float4 cut;        // a plane in the surface's own space, after its bones: a sample where xyz · position + w
+                           // is above 0 is not drawn; zeros cut nothing
+        float4 floor;      // the floor it is pressed on, in the surface's own space, after its bones: xyz · position
+                           // + w is a point's height over it
     };
 
     struct SurfaceRaster {
         float4 position [[position, invariant]];
         float3 normal;     // in the world
         float2 address;
+        float past;        // how far past the row's cut the sample stands; above 0 it is not drawn
     };
 
     // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
@@ -384,6 +391,21 @@ package enum Shaders {
     }
 
     SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, constant SurfaceRow &row, constant Frame &frame) {
+        // Pressed on its floor (`SurfacePress.pressed`), the last thing done before its row places it: lowered by the
+        // press, laid on the floor where that puts it below, and within the band over the floor moved out along the
+        // level part of its normal, by a share of the press that falls to nothing at the band's top.
+        if (row.press > 0.0) {
+            float3 f = row.floor.xyz;
+            float s2 = dot(f, f);
+            if (s2 > 0.0) {
+                float was = dot(f, position) + row.floor.w;
+                float laid = max(was - row.press, 0.0);
+                position += f / s2 * (laid - was);
+                float c = row.pressBand > 0.0 ? 1.0 - clamp(laid / row.pressBand, 0.0, 1.0) : 0.0;
+                float3 level = normal - f * (dot(normal, f) / s2);
+                position += level * (row.pressShare * row.press * c * c * (3.0 - 2.0 * c) / sqrt(s2));
+            }
+        }
         float4 h = row.place * float4(position, 1.0);
         SurfaceRaster out;
         if (row.flags & 2u) {
@@ -395,6 +417,7 @@ package enum Shaders {
         }
         out.normal = (row.normals * float4(normal, 0.0)).xyz;
         out.address = address;
+        out.past = dot(row.cut.xyz, position) + row.cut.w;
         return out;
     }
 
@@ -437,6 +460,7 @@ package enum Shaders {
     // How much of the pixel a surface inside masks is inside them, read from its cell as a mark's is (`shade`); 1 for
     // one inside none. A sample inside none of them is not drawn, so it writes no depth either.
     float surface_inside(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, texture2d<float> clips) {
+        if (in.past > 0.0) { discard_fragment(); }
         if (!(row.flags & 16u)) { return 1.0; }
         float by = float(frame.by);
         float2 pixel = floor(in.position.xy / by) - row.clip.xy;
@@ -708,7 +732,7 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 400 bytes. Made as it is, it paints a surface
+/// How one surface is painted in one picture, as the shaders read it: 432 bytes. Made as it is, it paints a surface
 /// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
@@ -735,12 +759,20 @@ package struct PaintSurfaceRow {
     package var patternKind: UInt32 = 0
     package var patternCount: Float = 0
     package var patternTurn: Float = 0
-    package var pad0: UInt32 = 0, pad1: UInt32 = 0, pad2: UInt32 = 0
+    /// How far the surface gives against its floor, how high over the floor it bulges and the share of the press it
+    /// bulges by there (`SurfacePress`). Zeros press nothing.
+    package var press: Float = 0, pressBand: Float = 0, pressShare: Float = 0
     /// Inside masks: their rect in the picture's pixels, its origin and then its size, and where its corner is in the
     /// clip texture, in texels.
     package var clip = SIMD4<Float>(0, 0, 0, 0)
     package var clipAt = SIMD2<Float>(0, 0)
     package var pad3: UInt32 = 0, pad4: UInt32 = 0
+    /// A plane in the surface's own space, after its bones: a sample where `xyz · position + w` is above 0 is not
+    /// drawn. Zeros cut nothing.
+    package var cut = SIMD4<Float>(0, 0, 0, 0)
+    /// The floor the surface is pressed on, in its own space, after its bones: `xyz · position + w` is a point's
+    /// height over it.
+    package var floor = SIMD4<Float>(0, 0, 0, 0)
 
     package init() {}
 

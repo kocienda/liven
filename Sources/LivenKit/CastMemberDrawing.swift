@@ -86,7 +86,9 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         beats = try host.table("beats")?.values ?? [:]
         physics = host.values["physics"]
         expressions = host.values["expression"]
-        light = try SceneLight.read(hostValues, shots: nil, style: style).movie
+        // A host seen through one of this set's views stands under the set's light, as the movie itself does.
+        let setLight = try SceneLight.ofSet(hostValues, style: style) { $0 == name ? try? Upgrade.values(try TOML.parse(text)) : nil }
+        light = try SceneLight.read(hostValues, shots: nil, style: style, under: setLight).movie
         end = Table.double(host.values["end"])
         if BingoValues.uses(host.values) {
             block = host.values["bingo"]
@@ -160,6 +162,17 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
     let shownView = chosen ?? member?.views.first
     if light == nil, member?.hazy == true {
         light = SceneLight.panel(style: style)
+    }
+    // A set drawn by itself stands under its own light: the manner's fixed light with the keys its `[light]` writes.
+    if scene == nil, let values = try? Upgrade.values(try TOML.parse(text)), let own = try SetFile.light(values, member: name) {
+        var lit = light ?? SceneLight.panel(style: style)
+        let table = Table(own, path: "cast member \(name): light")
+        let n = try SceneLight.numbers(table)
+        if own["from"] != nil { lit.from = n.from }
+        if own["amount"] != nil { lit.amount = n.amount }
+        if own["shine"] != nil { lit.shine = n.shine }
+        if let sky = try table.string("sky") { lit.sky = try style.hex(sky) }
+        light = lit
     }
 
     // A member in depth drawn alone with no view of its own is seen by an orthographic camera facing the frame, the
