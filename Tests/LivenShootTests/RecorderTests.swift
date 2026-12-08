@@ -73,6 +73,43 @@ final class RecorderTests: XCTestCase {
         XCTAssertEqual(gate.frame(from: 2, contentScale: 1, contentRect: nil), .keep)
     }
 
+    func testAWindowFilmedWithItsShadowIsFoundInsideThePicture() {
+        // The real bundle: a 1180 × 1764-point window at scale 2 filmed with its shadow, every frame 2584 × 3864, the
+        // opaque window at 112, 76. The shadow is uneven, 76 px above and 260 below, and ScreenCaptureKit's content
+        // rectangle is the whole picture, so neither says where the window stands.
+        let (width, height) = (2584, 3864)
+        let window = (width: 2360, height: 3528)
+        let (left, top) = (112, 76)
+        let corner = 20
+        func alpha(_ x: Int, _ y: Int) -> UInt8 {
+            let (wx, wy) = (x - left, y - top)
+            if wx >= 0, wy >= 0, wx < window.width, wy < window.height {
+                // Rounded corners: outside the quarter circle the shadow shows through.
+                let cx = wx < corner ? corner - wx : wx >= window.width - corner ? wx - (window.width - corner - 1) : 0
+                let cy = wy < corner ? corner - wy : wy >= window.height - corner ? wy - (window.height - corner - 1) : 0
+                if cx * cx + cy * cy <= corner * corner { return 255 }
+            }
+            // The shadow, darkest just under the window and never opaque.
+            let below = max(0, y - (top + window.height)), above = max(0, top - y)
+            let aside = max(0, left - x, x - (left + window.width - 1))
+            let reach = Double(max(below / 2, above, aside))
+            return UInt8(max(0, 230 - reach * 2.5))
+        }
+        let found = RecorderSizing.window(in: width, height, window: window, alpha: alpha)
+        XCTAssertEqual(found, Rect(x: 112, y: 76, w: 2360, h: 3528))
+
+        let recording = Recording(filter: .window, rate: 60, origin: 0, length: 1,
+                                  content: Rect(x: 0, y: 0, w: 1292, h: 1932), scale: 2, window: found)
+        XCTAssertEqual(ShootPictures.object(recording, offset: 0, movie: nil)["origin"] as? [Double], [112, 76])
+        let data = try? JSONSerialization.data(withJSONObject: recording.raw)
+        XCTAssertEqual(data.flatMap { try? JSONSerialization.jsonObject(with: $0) }.flatMap(Recording.init), recording)
+
+        // A window filmed without its shadow is its picture, read without a look at a pixel.
+        XCTAssertEqual(RecorderSizing.window(in: 2360, 3528, window: window) { _, _ in 0 }, Rect(x: 0, y: 0, w: 2360, h: 3528))
+        // A picture with no opaque window in it says nothing.
+        XCTAssertNil(RecorderSizing.window(in: 40, 40, window: (20, 20)) { _, _ in 128 })
+    }
+
     func testEachMovieFrameShowsTheLatestPictureAtOrBeforeIt() {
         XCTAssertEqual(RecordedMovie.choice(times: [0.1, 0.11, 0.2, 0.5], fps: 10), [0, 0, 2, 2, 2, 3])
         XCTAssertEqual(RecordedMovie.choice(times: [0, 1.0 / 60, 2.0 / 60], fps: 30), [0, 2])

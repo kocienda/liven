@@ -70,6 +70,40 @@ public enum RecorderSizing {
     public static func needsGrowing(contentScale: Double) -> Bool {
         contentScale > 0 && contentScale < 0.999
     }
+
+    /// The window's frame inside a picture `width` × `height` pixels with `window` pixels across, in captured pixels.
+    /// A picture no larger than the window is the window. One larger holds the window with its shadow, which is not
+    /// even, deeper below than above, so where the window stands is read from the picture: its top row and left
+    /// column are the first whose pixels are opaque for at least half the window's width or height, since a shadow is
+    /// never opaque and a window's rounded corners take only a few pixels. Nil where no such row or column is found.
+    /// `alpha(x, y)` is the pixel's alpha, 0 to 255.
+    public static func window(in width: Int, _ height: Int, window: (width: Int, height: Int),
+                              alpha: (Int, Int) -> UInt8) -> Rect? {
+        let (w, h) = (min(window.width, width), min(window.height, height))
+        guard w > 0, h > 0 else { return nil }
+        if width - w <= 1, height - h <= 1 { return Rect(x: 0, y: 0, w: Double(w), h: Double(h)) }
+        var rows = [Int](repeating: 0, count: height), columns = [Int](repeating: 0, count: width)
+        for y in 0..<height {
+            for x in 0..<width where alpha(x, y) == 255 {
+                rows[y] += 1
+                columns[x] += 1
+            }
+        }
+        guard let top = rows.firstIndex(where: { $0 * 2 >= w }),
+              let left = columns.firstIndex(where: { $0 * 2 >= h }) else { return nil }
+        return Rect(x: Double(min(left, width - w)), y: Double(min(top, height - h)), w: Double(w), h: Double(h))
+    }
+
+    /// The window's frame inside the picture in `pixels`, a 32-bit BGRA buffer, as `window(in:_:window:alpha:)` reads it.
+    static func window(in pixels: CVPixelBuffer, window: (width: Int, height: Int)) -> Rect? {
+        CVPixelBufferLockBaseAddress(pixels, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(pixels)?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        let row = CVPixelBufferGetBytesPerRow(pixels)
+        return Self.window(in: CVPixelBufferGetWidth(pixels), CVPixelBufferGetHeight(pixels), window: window) { x, y in
+            base[y * row + x * 4 + 3]
+        }
+    }
 }
 
 /// Which of a recording's frames are kept: only those of the stream in place, and none from a frame's request to grow
@@ -178,8 +212,12 @@ public struct Recording: Equatable {
     public var scale: Double
     /// The scale the first frame says the window was drawn at in its buffer, 1 where it was not scaled.
     public var contentScale: Double
+    /// The window's frame inside the picture, in captured pixels, read from the first kept frame: the picture's own
+    /// frame unless the window was filmed with its shadow, where `content` is the whole picture and says nothing of
+    /// where the window stands in it.
+    public var window: Rect?
 
-    public init(filter: RecorderSettings.Filter, rate: Int, origin: Double, length: Double, frames: [Frame] = [], events: [Event] = [], dropped: Int = 0, content: Rect? = nil, scale: Double = 1, contentScale: Double = 1) {
+    public init(filter: RecorderSettings.Filter, rate: Int, origin: Double, length: Double, frames: [Frame] = [], events: [Event] = [], dropped: Int = 0, content: Rect? = nil, scale: Double = 1, contentScale: Double = 1, window: Rect? = nil) {
         self.filter = filter
         self.rate = rate
         self.origin = origin
@@ -190,6 +228,7 @@ public struct Recording: Equatable {
         self.content = content
         self.scale = scale
         self.contentScale = contentScale
+        self.window = window
     }
 
     /// The times the system stopped the stream.
@@ -211,6 +250,7 @@ public struct Recording: Equatable {
             },
         ]
         if let content { out["content"] = ["x": content.x, "y": content.y, "w": content.w, "h": content.h] }
+        if let window { out["window"] = ["x": window.x, "y": window.y, "w": window.w, "h": window.h] }
         return out
     }
 
@@ -233,6 +273,9 @@ public struct Recording: Equatable {
         }
         if let c = o["content"] as? [String: Double], let x = c["x"], let y = c["y"], let w = c["w"], let h = c["h"] {
             made.content = Rect(x: x, y: y, w: w, h: h)
+        }
+        if let c = o["window"] as? [String: Double], let x = c["x"], let y = c["y"], let w = c["w"], let h = c["h"] {
+            made.window = Rect(x: x, y: y, w: w, h: h)
         }
         self = made
     }
@@ -280,6 +323,10 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
     private var wantGrow: Double?
     /// The content scale the buffer was grown by, kept so a stream started again after a stop is grown the same way.
     private var grownBy: Double = 1
+    /// The subject's window in pixels, by the frame the stream in place was made from.
+    private var windowPixels = (width: 0, height: 0)
+    /// The window has been looked for in a kept frame, found or not, so no later frame is read for it.
+    private var windowRead = false
     private var inFlight = 0
     private var taken = 0
     private let encoders = DispatchQueue(label: "liven.recorder.encode", attributes: .concurrent)
@@ -392,7 +439,11 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
         config.pixelFormat = kCVPixelFormatType_32BGRA
         config.colorSpaceName = CGColorSpace.sRGB
         config.queueDepth = 8
-        lock.withLock { recording.scale = scale }
+        let drawn = (width: Int((Double(points.width) * scale).rounded()), height: Int((Double(points.height) * scale).rounded()))
+        lock.withLock {
+            recording.scale = scale
+            windowPixels = drawn
+        }
         return (filter, config)
     }
 
@@ -454,19 +505,26 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
         let time = buffer.presentationTimeStamp.seconds - lock.withLock { recording.origin }
         let contentScale = (info[.contentScale] as? Double) ?? 1
         let rect = info[.contentRect].flatMap { CGRect(dictionaryRepresentation: $0 as! CFDictionary) }
-        let keep: Bool = lock.withLock {
+        let (keep, measure): (Bool, (width: Int, height: Int)?) = lock.withLock {
             let verdict = gate.frame(from: ObjectIdentifier(stream), contentScale: contentScale, contentRect: rect)
             recording.content = gate.content
             recording.contentScale = gate.contentScale
             switch verdict {
-            case .keep: return true
-            case .drop: return false
+            case .keep:
+                defer { windowRead = true }
+                return (true, windowRead ? nil : windowPixels)
+            case .drop: return (false, nil)
             case .grow(let scale):
                 wantGrow = scale
-                return false
+                recording.window = nil
+                windowRead = false
+                return (false, nil)
             }
         }
         guard keep else { return }
+        if let measure, let found = RecorderSizing.window(in: pixels, window: measure) {
+            lock.withLock { recording.window = found }
+        }
         guard let image = Recorder.copy(pixels) else { return }
         let index: Int? = lock.withLock {
             guard inFlight < Recorder.encoderCount else {

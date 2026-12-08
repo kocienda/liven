@@ -40,8 +40,14 @@ public enum ShootPictures {
         raw.removeValue(forKey: "origin")
         raw["start"] = -offset
         raw["folder"] = folder
-        let content = recording.content ?? Rect(x: 0, y: 0, w: 0, h: 0)
-        raw["origin"] = [content.x * recording.scale, content.y * recording.scale]
+        // The window as read from the picture; a recording without it says where its content stands, which is the
+        // window only where the window was filmed without its shadow.
+        if let window = recording.window {
+            raw["origin"] = [window.x, window.y]
+        } else {
+            let content = recording.content ?? Rect(x: 0, y: 0, w: 0, h: 0)
+            raw["origin"] = [content.x * recording.scale, content.y * recording.scale]
+        }
         raw["movie"] = movie ?? NSNull()
         return raw
     }
