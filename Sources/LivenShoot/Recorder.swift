@@ -72,6 +72,52 @@ public enum RecorderSizing {
     }
 }
 
+/// Which of a recording's frames are kept: only those of the stream in place, and none from a frame's request to grow
+/// the buffer until the grown stream is in place, so every kept picture is one size and the recording's content is
+/// read from the stream its pictures come from. Frames still queued from a stream being replaced arrive after it is
+/// stopped and before the next is in place; they are dropped here rather than kept at the old size.
+struct RecorderGate<Stream: Hashable> {
+    enum Verdict: Equatable {
+        /// Keep the frame as a picture.
+        case keep
+        /// Not from the stream in place, or arriving while the buffer is being grown.
+        case drop
+        /// The frame asks for a larger buffer; it is not kept, and nothing is until the grown stream is in place.
+        case grow(Double)
+    }
+
+    /// The stream whose frames are kept, nil while none is in place.
+    private(set) var current: Stream?
+    /// A frame asked for a larger buffer and the grown stream is not yet in place.
+    private(set) var growing = false
+    private(set) var grownOnce = false
+    /// The content rectangle and scale of the first frame kept from the stream in place.
+    private(set) var content: Rect?
+    private(set) var contentScale: Double = 1
+
+    /// A stream put in place, or nil when it stopped with none to follow yet.
+    mutating func swapped(to stream: Stream?) {
+        current = stream
+        if stream != nil { growing = false }
+    }
+
+    /// What to do with a frame from `stream` drawn at `contentScale` within `contentRect`.
+    mutating func frame(from stream: Stream, contentScale: Double, contentRect: CGRect?) -> Verdict {
+        guard stream == current, !growing else { return .drop }
+        if !grownOnce, RecorderSizing.needsGrowing(contentScale: contentScale) {
+            grownOnce = true
+            growing = true
+            content = nil
+            return .grow(contentScale)
+        }
+        if content == nil, let r = contentRect {
+            content = Rect(x: r.minX, y: r.minY, w: r.width, h: r.height)
+            self.contentScale = contentScale
+        }
+        return .keep
+    }
+}
+
 /// What a recording took: its frames with their times and every time the stream stopped or started again.
 public struct Recording: Equatable {
     public struct Frame: Equatable {
@@ -230,7 +276,7 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
     private var stopped = false
     private var ended = false
     private var streamStopped: (code: Int, message: String)?
-    private var grownOnce = false
+    private var gate = RecorderGate<ObjectIdentifier>()
     private var wantGrow: Double?
     /// The content scale the buffer was grown by, kept so a stream started again after a stop is grown the same way.
     private var grownBy: Double = 1
@@ -357,6 +403,7 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
         try made.addStreamOutput(self, type: .screen, sampleHandlerQueue: frames)
         lock.withLock {
             stream = made
+            gate.swapped(to: ObjectIdentifier(made))
             streamStopped = nil
         }
         try await made.startCapture()
@@ -377,7 +424,7 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
                 do { try await begin(contentScale: grow, growing: true) } catch { note(.init(time: now(), kind: .failed, message: "\(error)")) }
             } else if let stop {
                 note(.init(time: now(), kind: .stopped, code: stop.code, message: stop.message))
-                lock.withLock { streamStopped = nil; stream = nil }
+                lock.withLock { streamStopped = nil; stream = nil; gate.swapped(to: nil) }
                 // The window is found again before the stream is: a stop is often the window itself going.
                 while !lock.withLock({ ended }) {
                     try? await Task.sleep(nanoseconds: 250_000_000)
@@ -406,19 +453,20 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
               SCFrameStatus(rawValue: status) == .complete, let pixels = buffer.imageBuffer else { return }
         let time = buffer.presentationTimeStamp.seconds - lock.withLock { recording.origin }
         let contentScale = (info[.contentScale] as? Double) ?? 1
-        let grow: Bool = lock.withLock {
-            if recording.content == nil, let raw = info[.contentRect] {
-                let r = CGRect(dictionaryRepresentation: raw as! CFDictionary) ?? .zero
-                recording.content = Rect(x: r.minX, y: r.minY, w: r.width, h: r.height)
-                recording.contentScale = contentScale
+        let rect = info[.contentRect].flatMap { CGRect(dictionaryRepresentation: $0 as! CFDictionary) }
+        let keep: Bool = lock.withLock {
+            let verdict = gate.frame(from: ObjectIdentifier(stream), contentScale: contentScale, contentRect: rect)
+            recording.content = gate.content
+            recording.contentScale = gate.contentScale
+            switch verdict {
+            case .keep: return true
+            case .drop: return false
+            case .grow(let scale):
+                wantGrow = scale
+                return false
             }
-            guard !grownOnce, RecorderSizing.needsGrowing(contentScale: contentScale) else { return false }
-            grownOnce = true
-            wantGrow = contentScale
-            recording.content = nil
-            return true
         }
-        if grow { return }
+        guard keep else { return }
         guard let image = Recorder.copy(pixels) else { return }
         let index: Int? = lock.withLock {
             guard inFlight < Recorder.encoderCount else {

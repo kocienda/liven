@@ -26,6 +26,53 @@ final class RecorderTests: XCTestCase {
         XCTAssertFalse(RecorderSizing.needsGrowing(contentScale: 0))
     }
 
+    func testAGrownRecordingKeepsOnlyTheGrownStreamsFramesAndContent() {
+        // The shadowed window: the first stream drew its content at 0.913 of a 2360 × 3528 buffer, and the grown
+        // stream's buffer is 2584 × 3864. Frames still queued from the first stream arrive after the request to grow,
+        // both before the grown stream is in place and after.
+        struct Frame { var stream: Int; var scale: Double; var rect: CGRect; var size: (Int, Int) }
+        let shrunk = CGRect(x: 102.5, y: 153.2, width: 1146, height: 1713.37)
+        let whole = CGRect(x: 0, y: 0, width: 1292, height: 1932)
+        let old = Frame(stream: 1, scale: 0.913, rect: shrunk, size: (2360, 3528))
+        let new = Frame(stream: 2, scale: 1, rect: whole, size: (2584, 3864))
+
+        var gate = RecorderGate<Int>()
+        var kept: [(Int, Int)] = []
+        func take(_ f: Frame) -> RecorderGate<Int>.Verdict {
+            let verdict = gate.frame(from: f.stream, contentScale: f.scale, contentRect: f.rect)
+            if verdict == .keep { kept.append(f.size) }
+            return verdict
+        }
+
+        gate.swapped(to: 1)
+        XCTAssertEqual(take(old), .grow(0.913))
+        // Late frames of the old stream while the grown one is being made.
+        for _ in 0..<3 { XCTAssertEqual(take(old), .drop) }
+        gate.swapped(to: 2)
+        // Late frames of the old stream after the grown one is in place.
+        for _ in 0..<2 { XCTAssertEqual(take(old), .drop) }
+        for _ in 0..<5 { XCTAssertEqual(take(new), .keep) }
+        // One more stray from the old stream, and a frame the grown stream draws slightly small again: no second grow.
+        XCTAssertEqual(take(old), .drop)
+        XCTAssertEqual(gate.frame(from: 2, contentScale: 0.98, contentRect: whole), .keep)
+
+        XCTAssertEqual(kept.count, 5)
+        XCTAssertTrue(kept.allSatisfy { $0 == (2584, 3864) })
+        XCTAssertEqual(gate.content, Rect(x: 0, y: 0, w: 1292, h: 1932))
+        XCTAssertEqual(gate.contentScale, 1)
+    }
+
+    func testAStoppedStreamsLateFramesAreDroppedUntilAnotherIsInPlace() {
+        var gate = RecorderGate<Int>()
+        gate.swapped(to: 1)
+        XCTAssertEqual(gate.frame(from: 1, contentScale: 1, contentRect: nil), .keep)
+        gate.swapped(to: nil)
+        XCTAssertEqual(gate.frame(from: 1, contentScale: 1, contentRect: nil), .drop)
+        gate.swapped(to: 2)
+        XCTAssertEqual(gate.frame(from: 1, contentScale: 1, contentRect: nil), .drop)
+        XCTAssertEqual(gate.frame(from: 2, contentScale: 1, contentRect: nil), .keep)
+    }
+
     func testEachMovieFrameShowsTheLatestPictureAtOrBeforeIt() {
         XCTAssertEqual(RecordedMovie.choice(times: [0.1, 0.11, 0.2, 0.5], fps: 10), [0, 0, 2, 2, 2, 3])
         XCTAssertEqual(RecordedMovie.choice(times: [0, 1.0 / 60, 2.0 / 60], fps: 30), [0, 2])
