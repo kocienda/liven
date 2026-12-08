@@ -8,7 +8,14 @@ import Underling
 
 /// The `!` provider over a scene's catalogs of moves and behaviors, and the curves.
 public final class MotionCompletion: UnderlingCompletionProvider {
-    public static let enter = "Enter", leave = "Leave", emphasis = "Emphasis", behaviors = "Behaviors", curves = "Curves"
+    public static let behaviors = "Behaviors", curves = "Curves"
+
+    /// The section a role's moves of a way stand under, a cell of the grid: "Enter: in place"; a move whose file
+    /// says no way under "Enter: other".
+    public static func section(_ role: Move.Role, _ way: Move.Way?) -> String {
+        let title = Acting.moveRoles.first { $0.role == role }?.title ?? Acting.title(role.rawValue)
+        return "\(title): \((way?.heading ?? "Other").lowercased())"
+    }
 
     public let catalog: MotionCatalog
     /// The behaviors the scene may use: beside it, the library's and the built-ins.
@@ -21,6 +28,10 @@ public final class MotionCompletion: UnderlingCompletionProvider {
     public let behaviorsFolder: URL?, bingo: URL?
     private let all: [UnderlingCompletionItem]
     private let names: Set<String>
+    /// The sections of moves that hold one, in the grid's order: a role at a time and a way within it.
+    private let grid: [String]
+    /// The sections of moves to leave by.
+    private let leaving: Set<String>
 
     public init(catalog: MotionCatalog, behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), scene: URL? = nil, moves: URL? = nil,
                 behaviorsFolder: URL? = nil, bingo: URL? = nil) {
@@ -32,11 +43,20 @@ public final class MotionCompletion: UnderlingCompletionProvider {
         self.bingo = bingo
         let entries = catalog.moves.compactMap(\.move)
         var items: [UnderlingCompletionItem] = []
-        for (role, section) in [(Move.Role.enter, Self.enter), (.leave, Self.leave), (.accent, Self.emphasis)] {
-            for move in entries where move.role == role {
-                items.append(UnderlingCompletionItem(name: move.name, detail: "\(Self.seconds(move.dur)) s · \(move.summary)", section: section))
+        var grid: [String] = []
+        for (role, _) in Acting.moveRoles {
+            for way in Move.Way.allCases.map(Optional.some) + [nil] {
+                let under = entries.filter { $0.role == role && $0.way == way }
+                guard !under.isEmpty else { continue }
+                let section = Self.section(role, way)
+                grid.append(section)
+                for move in under {
+                    items.append(UnderlingCompletionItem(name: move.name, detail: "\(Self.seconds(move.dur)) s · \(move.summary)", section: section))
+                }
             }
         }
+        self.grid = grid
+        leaving = Set((Move.Way.allCases.map(Optional.some) + [nil]).map { Self.section(.leave, $0) })
         for behavior in behaviors.entries.compactMap(\.behavior) {
             items.append(UnderlingCompletionItem(name: behavior.name, detail: behavior.summary, section: Self.behaviors))
         }
@@ -48,7 +68,7 @@ public final class MotionCompletion: UnderlingCompletionProvider {
     }
 
     public var trigger: Character { "!" }
-    public var sections: [String] { [Self.enter, Self.leave, Self.emphasis, Self.behaviors, Self.curves] }
+    public var sections: [String] { grid + [Self.behaviors, Self.curves] }
     public func items() -> [UnderlingCompletionItem] { all }
     public func knows(_ name: String) -> Bool { names.contains(name) }
 
@@ -60,7 +80,7 @@ public final class MotionCompletion: UnderlingCompletionProvider {
             return MotionPreview.scene(for: behavior)
         }
         guard let move = (try? catalog.move(named: item.name)) ?? nil else { return nil }
-        return MotionPreview.scene(for: move)
+        return MotionPreview.scene(for: move, beside: scene, moves: moves)
     }
 
     public func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] {
@@ -73,7 +93,7 @@ public final class MotionCompletion: UnderlingCompletionProvider {
 
     /// A leave move rests on its first frame, the shape still standing; every other move, behavior and curve on its last.
     public func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int {
-        item.section == Self.leave ? 0 : count - 1
+        leaving.contains(item.section) ? 0 : count - 1
     }
 
     /// A duration as the list writes it: `0.45`, `1`.
@@ -94,10 +114,34 @@ public enum MotionPreview {
     /// How many frames a preview loops through.
     public static let frames = 24
 
-    /// A move on a rounded square in the middle, named at the hold's end; a move that draws a stroke, on a curving
-    /// line across the middle; and `write-on` and `handwrite`, on two letters.
-    public static func scene(for move: Move) -> String {
-        let end = hold + move.dur + hold
+    /// The `jaunt` a move's preview is drawn at: Neomod's, the house manner's, and 1, the laws' own measure, while
+    /// its style states none.
+    public static let jaunt: Double = {
+        let stated = (try? Style.load(name: "neomod", dir: nil, overrides: [:]))?.motion.jaunt ?? 0
+        return stated > 0 ? stated : 1
+    }()
+
+    /// A move on a rounded square of rubber in the middle, named at the hold's end, at `jaunt`, so it winds,
+    /// arcs, strikes and settles as a soft thing does by it; a trip, on a smaller square from the left to the
+    /// right; a move that goes part by part, on the built-in robot; a move that draws a stroke, on a curving line
+    /// across the middle; and `write-on` and `handwrite`, on two letters. It runs until the move and what it
+    /// brings have stilled, which is read off the movie itself (drawn as if beside `scene`, with a library's
+    /// `moves`), since a move's time follows its trip and its thing.
+    public static func scene(for move: Move, beside scene: URL? = nil, moves: URL? = nil) -> String {
+        var stilled = hold + move.dur
+        let at = scene ?? FileManager.default.temporaryDirectory.appendingPathComponent("preview.liven")
+        if let read = try? loadDrawing(text: text(for: move, end: hold + 2 * move.dur + 4), at: at, moves: moves) as? Scene {
+            let acts = read.schedule.items.flatMap(\.acts).filter { $0.end.isFinite }
+            if let last = acts.map(\.end).max() { stilled = last }
+            // What it brings works on past its last act, but nothing is left to see of a thing that has gone.
+            if move.role != .leave, !move.carriage.isEmpty { stilled += Move.settle }
+        }
+        return text(for: move, end: stilled + hold)
+    }
+
+    /// The preview's movie, `end` seconds long.
+    static func text(for move: Move, end: Double) -> String {
+        let parts = (move.acts[move.act] as? [String: Any])?["parts"] != nil
         let thing = ["write-on", "handwrite"].contains(move.name) ? """
             kind = "text"
             text = "Aa"
@@ -109,24 +153,38 @@ public enum MotionPreview {
             stroke = "blue"
             stroke_width = 10
             size = [200, 200]
+            """ : parts ? """
+            cast-member = "robot"
+            size = 150
+            """ : move.role == .travel ? """
+            kind = "rect"
+            color = "blue"
+            radius = 14
+            size = [60, 60]
+            material = "rubber"
             """ : """
             kind = "rect"
             color = "blue"
             radius = 18
             size = [90, 90]
+            material = "rubber"
             """
+        let place = move.role == .travel ? "at = [50, 110]" : "at = [100, 100]"
+        let use = move.role == .travel ? "travel = { move = \"\(move.name)\", at = \(hold), to = [150, 110] }"
+            : "\(move.role.rawValue) = { move = \"\(move.name)\", at = \(hold) }"
         return """
             size = [200, 200]
             fps = 24
             end = \(MotionCompletion.seconds(end))
+            jaunt = \(MotionCompletion.seconds(jaunt))
 
             [style]
             name = "liven"
 
             [[shape]]
             \(thing)
-            at = [100, 100]
-            \(move.role.rawValue) = { move = "\(move.name)", at = \(hold) }
+            \(place)
+            \(use)
 
             """
     }
@@ -295,8 +353,10 @@ public enum MotionMentions {
             guard seen.insert(name).inserted else { continue }
             var parts: [String] = []
             if let m = move(name) {
+                // A trip gives where it ends, so it is never written as its name alone.
+                let written = m.role == .travel ? "`\(m.fullUse)`, of which `move` and `to` are needed" : "`\(m.role.rawValue) = \"\(name)\"`, or `\(m.fullUse)`"
                 parts.append("`!\(name)` is the move `\(name)` (\(m.role.rawValue), \(MotionCompletion.seconds(m.dur)) s, ease \(m.curveName)): \(m.summary) "
-                    + "Write it on the shape or group as `\(m.role.rawValue) = \"\(name)\"`, or `\(m.fullUse)`. It draws as `\(m.drawn(frame: frame))`.")
+                    + "Write it on the shape or group as \(written). It draws as `\(m.drawn(frame: frame))`.")
             }
             if let b = behavior(name) {
                 let required = b.params.keys.sorted().filter { b.params[$0]?.default == nil }

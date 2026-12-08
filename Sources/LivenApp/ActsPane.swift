@@ -233,9 +233,6 @@ final class AddAct: NSPopUpButton, Refreshing {
 
     private var cells: [String] { ctx?.env?.bindings.cells.keys.sorted() ?? [] }
 
-    /// The submenus of moves, by the key that uses them, with their titles.
-    private static let roles: [(key: String, title: String)] = [("enter", "Enter"), ("leave", "Leave"), ("accent", "Emphasis")]
-
     func refresh() {
         var acts: [String] = []
         var moves: [Move] = []
@@ -247,14 +244,15 @@ final class AddAct: NSPopUpButton, Refreshing {
             if !castMember { moves = ctx.env?.catalog.moves.compactMap(\.move) ?? [] }
         }
         isEnabled = !acts.isEmpty
-        let roles = AddAct.roles.filter { role in acts.contains(role.key) && moves.contains { $0.role.rawValue == role.key } }
+        // The submenus of moves, one a role, each listing its moves by way.
+        let roles = Acting.moveMenus(moves, addable: acts)
         let now = acts + roles.map(\.key) + moves.map { "\($0.role.rawValue):\($0.name)" }
         guard now != listed else { return }
         listed = now
         removeAllItems()
         // A pull-down shows its first item as its title.
         addItem(withTitle: "Add Act")
-        for act in acts where act != "enter" && act != "leave" {
+        for act in acts where act != "enter" && act != "leave" && act != "travel" {
             let item = NSMenuItem(title: Acting.title(act), action: #selector(add(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = act
@@ -263,12 +261,20 @@ final class AddAct: NSPopUpButton, Refreshing {
         if !roles.isEmpty { menu?.addItem(.separator()) }
         for role in roles {
             let sub = NSMenu(title: role.title)
-            for move in moves where move.role.rawValue == role.key {
-                let item = NSMenuItem(title: move.name, action: #selector(addMove(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = move.name
-                item.toolTip = move.summary
-                sub.addItem(item)
+            for way in role.ways {
+                // A way's heading, which is no choice, over its moves.
+                if !sub.items.isEmpty { sub.addItem(.separator()) }
+                let head = NSMenuItem(title: way.heading, action: nil, keyEquivalent: "")
+                head.isEnabled = false
+                sub.addItem(head)
+                for name in way.moves {
+                    let item = NSMenuItem(title: name, action: #selector(addMove(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = name
+                    item.toolTip = moves.first { $0.name == name && $0.role.rawValue == role.key }?.summary
+                    item.indentationLevel = 1
+                    sub.addItem(item)
+                }
             }
             let item = NSMenuItem(title: role.title, action: nil, keyEquivalent: "")
             item.submenu = sub

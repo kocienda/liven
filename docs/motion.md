@@ -86,15 +86,15 @@ What in Liven makes each law happen today, and what has not landed yet. A law ma
 
 | Law | What carries it | Not yet |
 |---|---|---|
-| 1. Squash and stretch | `squash`, read in a formula, flattens a thing after a strike by its material's `give`: a simulated body at a contact, and any other thing where its act's curve changes speed at once, an `in-` curve where it lands and `bounce` at each landing. `stretch`, read in a formula, is how far a thing lengthens at its speed, and `vel` its heading. A mesh in a simulated use presses by its give. The behavior `stretch` reads them, so a thing squashes where it lands and lengthens as it speeds, keeping its area, with no formula of its own. | **Not yet:** a built-in move that reads them, and a stretch laid along a thing's own turned axes. |
+| 1. Squash and stretch | `squash`, read in a formula, flattens a thing after a strike by its material's `give`: a simulated body at a contact, and any other thing where its act's curve changes speed at once, an `in-` curve where it lands and `bounce` at each landing. `stretch`, read in a formula, is how far a thing lengthens at its speed, and `vel` its heading. A mesh in a simulated use presses by its give. The behavior `stretch` reads them, so a thing squashes where it lands and lengthens as it speeds, keeping its area, with no formula of its own. The moves a thing makes under its own power or is thrown by bring `stretch` as their carriage, and a hop crouches first by the thing's `give`. | **Not yet:** a stretch laid along a thing's own turned axes. |
 | 2. Follow through | A `[[go]]` with `use` and `settle = true`: each part passes its mark by `jaunt` times its material's `give` of its trip and swings back about `ring` times four times. A spring under `physics`, and `ago`, which lets a part read where its driver was a moment before. The behaviors `settle` and `trail`, by `carry`: a thing, or each part of a sprite, carries on past a stop by its material's `give` of the speed it stopped from and sways back `ring` times four times within 0.8 s. | |
-| 3. Anticipation | The curves `anticipate` and `anticipate-back`, which wind back by 0.08 of the trip over the first quarter of the time, or by the share a table gives; in a move, `ease = { anticipate = "= 0.08 * jaunt()" }` follows the dial. The behavior `lean`, which tips a thing toward its change of speed by `accel`, so it is tipped before it is under way. | **Not yet:** a built-in move that winds back, and a part that winds back about its joint. |
+| 3. Anticipation | The curves `anticipate` and `anticipate-back`, which wind back by 0.08 of the trip over the first quarter of the time, or by the share a table gives; in a move, `ease = { anticipate = "= 0.08 * jaunt()" }` follows the dial. The behavior `lean`, which tips a thing toward its change of speed by `accel`, so it is tipped before it is under way. The built-in moves in place, on a track and under a thing's own power wind back by their `jaunt`; a thrown one has no wind. | **Not yet:** a part that winds back about its joint. |
 | 4. Overlapping action | A `[[go]]` with `use` and `order = "rig"`: each part starts `stagger` later for each joint between it and the part that leads, its `lead` or the rig's root. A `[[go]]`'s `stagger`, between one thing it moves and the next; a face's `order` and `stagger`. The behavior `trail`: each part of a sprite drags behind while it travels, by its own material, a beat behind the part above it, with no stagger added. | **Not yet:** the law's `0.04 × j` s as a go's own `stagger`. |
 | 5. Slow in and slow out | Every act's `ease`, `in-out-cubic` by default; `linear` for a machine's steady stretch; `physics` for a fall. The behaviors `tick`, each step eased, `float`, eased into its fall by the air, and `swing`. | |
-| 6. Arcs | A `move`'s `arc` and `along`; a rig's joints. The behaviors `face`, `roll`, `toss`, `swing`, `orbit` and `ride`. | **Not yet:** an arc on a thing that enters or leaves, and a move whose arc is set by the dial. |
-| 7. Timing | `trip_time(dur, distance)`, read in a move's arithmetic or a `frame` formula: the law above, by the thing's material and its `jaunt`. The behaviors `lean`, more for a heavier thing, `float`, slower for a lighter one, and `swing`, its period by its length. | **Not yet:** a built-in move timed by it. |
+| 6. Arcs | A `move`'s `arc` and `along`; a rig's joints. The behaviors `face`, `roll`, `toss`, `swing`, `orbit` and `ride`. A `fly`'s and an `exit`'s `arc`, as a `move`'s: the hops and tosses rise `0.15 × j` of their trip at its middle, and a dart, which goes low, less. | |
+| 7. Timing | `trip_time(dur, distance)`, read in a move's arithmetic or a `frame` formula: the law above, by the thing's material and its `jaunt`. The behaviors `lean`, more for a heavier thing, `float`, slower for a lighter one, and `swing`, its period by its length. Every built-in move that crosses the frame or makes a trip is timed by it. | |
 | 8. Secondary action | A lamp, a `glow` and its `frame.glow`; a second act that starts after the first. The behaviors `trail`, `ripple` and `follow`. | |
-| 9. Exaggeration | `jaunt` on a shape, a group or a use, the movie and a style's `[motion]`, read by `jaunt()`; `liven check` prints a movie's `jaunt:` line. Every carriage behavior and `tick` multiply by it. | **Not yet:** the built-in moves following it, and Neomod's own `jaunt`. |
+| 9. Exaggeration | `jaunt` on a shape, a group or a use, the movie and a style's `[motion]`, read by `jaunt()`; `liven check` prints a movie's `jaunt:` line. Every carriage behavior, `tick` and every built-in move multiply by it. | **Not yet:** Neomod's own `jaunt`. |
 | 10. Staging | A marker that quotes the narration, and a thing landed on it. | |
 | 11. Straight ahead and pose to pose | Poses, states and gos; `physics` and `frame` formulas; a simulated thing's `until`. | |
 | 12. Solid drawing and appeal | The manner, `docs/neomod.md`, and the cast. | |
@@ -117,6 +117,41 @@ The built-in behaviors (`docs/liven.md`, "Behaviors: behave") each carry a law, 
 | None of its own | the life nine, `breathe`, `sway`, `bob`, `hover`, `drift`, `jitter`, `spin`, `tick` and `flicker`, which keep a standing thing from reading as a still |
 
 The numbers the Jaunt behaviors reel settled: `lean` tips by `3 × accel / 1000` degrees times the fourth root of `weight`, held to 15°; `trail` turns a part by 680° a share of its carry, held to 30°, twice the 340° it started at, since less read too little on a person's ponytail and arms; `settle` and `trail` read `carry`, which is `squash`'s curve run over every change of speed in the last 0.8 s. On `in-out-cubic`, whose change of speed turns over at once halfway, `lean` turns over in one frame there; a curve whose change of speed is continuous leans smoothly through it.
+
+## Which move serves which law
+
+The built-in moves (`docs/liven.md`, "Moves") each say the laws they serve, and `liven moves` prints them. Every one multiplies by `jaunt`, so at 0 a move is the plain move: no wind, no give, its written time.
+
+| Law | Moves |
+|---|---|
+| 1. Squash and stretch | `hop-in`, `dart-in`, `drop`, `toss-in`, `hop-out`, `dart-out`, `fall`, `toss-out`, `hop`, `dart`, `toss`, `jiggle`, `jump`, `take` |
+| 2. Follow through | `pop`, `grow`, `hop-in`, `dart-in`, `rise`, `drop`, `toss-in`, `roll-in`, `build`, `hop-out`, `dart-out`, `fall`, `hop`, `dart`, `step-aside`, `toss`, `roll`, `pulse`, `press`, `jiggle`, `wiggle`, `jump`, `nod`, `lean`, `take` |
+| 3. Anticipation | `pop`, `grow`, `slide-in`, `swing-in`, `rise`, `shrink`, `burst`, `slide-out`, `swing-out`, `hop-out`, `dart-out`, `sink`, `glide`, `hop`, `dart`, `step-aside`, `pulse`, `press`, `nudge`, `jump`, `nod`, `lean`, `take` |
+| 4. Overlapping action | `hop-in`, `dart-in`, `build`, `hop-out`, `dart-out`, `fall`, `take-apart`, `hop`, `dart`, `step-aside` |
+| 5. Slow in and slow out | `fade-in`, `grow`, `slide-in`, `swing-in`, `rise`, `roll-in`, `build`, `draw-on`, `fade-out`, `shrink`, `burst`, `slide-out`, `swing-out`, `sink`, `take-apart`, `draw-off`, `glide`, `step-aside`, `roll`, `press`, `nudge`, `nod`, `lean`, `take` |
+| 6. Arcs | `swing-in`, `hop-in`, `dart-in`, `toss-in`, `roll-in`, `swing-out`, `hop-out`, `dart-out`, `toss-out`, `roll-out`, `hop`, `dart`, `step-aside`, `toss`, `roll` |
+| 7. Timing | `slide-in`, `hop-in`, `dart-in`, `rise`, `drop`, `toss-in`, `roll-in`, `slide-out`, `hop-out`, `dart-out`, `sink`, `fall`, `toss-out`, `roll-out`, `glide`, `hop`, `dart`, `step-aside`, `toss`, `roll` |
+| 8. Secondary action | none: a move is the one thing its thing is doing |
+| 9. Exaggeration | every move, by `jaunt`; none names it |
+| None | `flash`, `shake`, `write-on`, `handwrite`, which are a signal or a pen and deform nothing |
+
+## Which move to choose
+
+Choose by what the thing is. A move's way is how that kind of thing moves, and the grid of role and way is how the moves are listed everywhere: `liven moves`, Add Act and the `!` list.
+
+| The thing | Its way | Arrives | Goes somewhere | Leaves | Calls attention |
+|---|---|---|---|---|---|
+| a label, a number, a badge, a panel that stays put | in place | `fade-in`, `pop`, `grow` | | `fade-out`, `shrink`, `burst` | `pulse`, `flash`, `press`, `jiggle` |
+| a card, a drawer, a door, a slider | on a track | `slide-in`, `swing-in` | `glide` | `slide-out`, `swing-out` | `shake`, `nudge` |
+| a creature, a character, a pointer with a will | own power | `hop-in`, `dart-in`, `rise` | `hop`, `dart`, `step-aside` | `hop-out`, `dart-out`, `sink` | `wiggle`, `jump`, `nod`, `lean`, `take` |
+| a ball, a coin, a document let go of | thrown or dropped | `drop`, `toss-in`, `roll-in` | `toss`, `roll` | `fall`, `toss-out`, `roll-out` | |
+| a figure of parts, a line, a text | built or drawn | `build`, `draw-on`, `write-on`, `handwrite` | | `take-apart`, `draw-off` | |
+
+The way decides the three tests. A thing in place shows intent by a small wind and settles by its size. A thing on a track eases, winds a little and stops true: it has weight and no settle, and a card that bounces reads as a toy. A thing under its own power winds, arcs and lands softly, giving as it lands. A thrown thing has no wind, since something else threw it; it arcs, strikes hard and bounces by what it is made of.
+
+Then the material and the dial do the rest, and nothing more is written. The same `hop-in` on a thing of `metal` takes longer by its weight, gives nothing and stops true, and on one of `flesh` or `rubber` crouches, stretches and settles. Within a way, pick by the moment: `fade-in` and `rise` for what must be read at once, `pop` and `drop` for one thing worth noticing, `dart` for a thing in a hurry and `step-aside` for one making room. One thing is jaunty at a time; the rest arrive quietly.
+
+The Jaunt moves reel, `reels/jaunt-moves.liven`, shows every move on a metal thing and a soft one at once, a way a passage, and `slide-in` and `hop-in` at `jaunt` 0, 1 and 2.
 
 ## Sources
 

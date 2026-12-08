@@ -1,0 +1,10 @@
+role = "accent"
+summary = "Swells once and comes back: draws the eye without moving it."
+dur = 0.5
+ease = "linear"
+
+[params]
+amount = 1.12
+
+[acts]
+accent = { at = "$at", dur = "$dur", scale = "$amount" }

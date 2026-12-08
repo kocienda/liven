@@ -1,0 +1,23 @@
+role = "leave"
+summary = "Accelerates off past an edge: leaving for somewhere else."
+dur = 0.5
+ease = "in-cubic"
+
+[params]
+side = "right"
+
+[choices.side.left]
+dx = -1
+dy = 0
+[choices.side.right]
+dx = 1
+dy = 0
+[choices.side.top]
+dx = 0
+dy = -1
+[choices.side.bottom]
+dx = 0
+dy = 1
+
+[acts]
+exit = { at = "$at", dur = "$dur", by = ["= $dx * $frame_w", "= $dy * $frame_h"], fade = false, ease = "$ease" }

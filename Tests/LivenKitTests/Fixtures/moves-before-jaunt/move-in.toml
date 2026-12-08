@@ -1,0 +1,23 @@
+role = "enter"
+summary = "Slides in from beyond an edge and settles: a thing arriving from elsewhere."
+dur = 0.6
+ease = "out-cubic"
+
+[params]
+side = "left"
+
+[choices.side.left]
+dx = -1
+dy = 0
+[choices.side.right]
+dx = 1
+dy = 0
+[choices.side.top]
+dx = 0
+dy = -1
+[choices.side.bottom]
+dx = 0
+dy = 1
+
+[acts]
+fly = { land = "$end", flight = "$dur", from = ["= $dx * $frame_w", "= $dy * $frame_h"], ease = "$ease" }

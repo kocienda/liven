@@ -385,7 +385,7 @@ extension CastMembers {
     }
 
     /// What an accent of a gesture may say: an accent's keys, with no `move`, since a gesture is accents alone.
-    static let gestureAccentKeys = ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay"]
+    static let gestureAccentKeys = ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay", "ease"]
 
     /// A cast member file's `[gesture.<name>]` tables, in name order, each entry naming one of its parts or its full form's
     /// shape ids and holding one accent table or a list of them, beside an optional `span` and `stride`. Their numbers are checked

@@ -1,0 +1,7 @@
+role = "enter"
+summary = "Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline."
+dur = 0.8
+ease = "in-out-cubic"
+
+[acts]
+draw = { at = "$at", dur = "$dur", from = 0, to = 1, ease = "$ease" }

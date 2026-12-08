@@ -155,7 +155,9 @@ extension Scene {
             if case .fly(let e) = a.enter, e.flight > 0 {
                 let curve = e.ease ?? .power(.cubic, .out)
                 for s in curve.strikes {
-                    add(e.land - e.flight + s.at * e.flight, (a.x - e.fromX) * s.speed / e.flight, (a.y - e.fromY) * s.speed / e.flight)
+                    // An arced flight is lifted `arc · 4u(1 − u)` at `u` of its way, so it comes down as it lands.
+                    let u = curve.value(s.at)
+                    add(e.land - e.flight + s.at * e.flight, (a.x - e.fromX) * s.speed / e.flight, (a.y - e.fromY - 4 * e.arc * (1 - 2 * u)) * s.speed / e.flight)
                 }
             }
             var rest = (x: a.x, y: a.y)

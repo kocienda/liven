@@ -884,12 +884,19 @@ final class BingoTests: XCTestCase {
                     params["ease"] = move.ease ?? move.defaultEase
                     params["frame_w"] = frame.0
                     params["frame_h"] = frame.1
+                    if move.role == .travel {
+                        params["to"] = [300.0, 200.0]
+                        params["start"] = [0.0, 0.0]
+                        params["distance"] = 360.0
+                    }
                     func walk(_ any: Any) throws {
                         if let d = any as? [String: Any] { for k in d.keys.sorted() { try walk(d[k]!) } }
                         if let a = any as? [Any] { for v in a { try walk(v) } }
                         guard let s = any as? String else { return }
                         let value = s.contains("$") ? try CastMembers.substitute(s, params) { LivenError($0) } : s
-                        if let text = value as? String, text.hasPrefix("=") { out.append((move.name, text)) }
+                        // Arithmetic that calls a function, as a move reads its thing's jaunt and material, is
+                        // past what the arithmetic of before could say, so it has no number to be held to.
+                        if let text = value as? String, text.hasPrefix("="), text.range(of: "[a-z_]+\\(", options: .regularExpression) == nil { out.append((move.name, text)) }
                     }
                     try walk(move.acts)
                 }

@@ -1,0 +1,7 @@
+role = "enter"
+summary = "Writes its letters on one after another, each drawn as a pen would and filled as it is finished: for a text."
+dur = 1.2
+ease = "linear"
+
+[acts]
+draw = { at = "$at", dur = "$dur", from = 0, to = 1, ease = "$ease" }

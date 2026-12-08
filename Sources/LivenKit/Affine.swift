@@ -75,6 +75,73 @@ extension Scene {
         return k
     }
 
+    /// An `appear`'s or an `exit`'s `hinge`: the point of the thing's box at rest its `spin` turns about, one of
+    /// the pivot names, as shares of the box from its center; nil where the act writes none, and the thing spins
+    /// about the point it is placed by.
+    static func hinge(_ t: Table) throws -> [Double]? {
+        guard let name = try t.string("hinge") else { return nil }
+        guard let found = pivots.first(where: { $0.0 == name }) else {
+            throw LivenError("\(t.here("hinge")) is one of \(pivotNames.joined(separator: ", ")), not `\(name)`")
+        }
+        return [found.1, found.2]
+    }
+
+    /// An `appear`'s or an `exit`'s `parts`: the seconds between a part of a sprite's rig and the part it is in;
+    /// nil where the act writes none, and the thing arrives or leaves whole.
+    static func beat(_ t: Table) throws -> Double? {
+        guard let beat = try t.number("parts") else { return nil }
+        guard beat >= 0, beat.isFinite else { throw LivenError("\(t.here("parts")) is 0 or more: the seconds between a part of a sprite's rig and the part it is in") }
+        return beat
+    }
+
+    /// Hands a sprite's `appear` or `exit` with `parts` to the parts of its rig. Arriving, each part appears as the
+    /// act says, `parts` seconds after the part it is in, from the root outward, its curve ended as `settled` gives
+    /// it for that part; the sprite itself only fades in, so what it draws in no part is there with its root.
+    /// Leaving, the parts furthest from the root go first and the root last, and the sprite fades with the root.
+    /// A part that has an act of its own keeps it, and a thing with no parts keeps the act whole.
+    static func byParts(_ groups: inout [Actor], rigs: [CastMembers.Rig?], settled: (Int, Curve) -> Curve?) {
+        for u in groups.indices where groups[u].castMember != nil {
+            // Each part of this sprite with its joints from the root: 0 for a part the sprite itself holds.
+            var parts: [(group: Int, depth: Int)] = []
+            for j in groups.indices where rigs[j].map({ $0.use == groups[u].name && !$0.isSlot }) ?? false {
+                var depth = 0, up = groups[j].parent
+                while let p = up, p != u, depth < groups.count { depth += 1; up = groups[p].parent }
+                if up == u { parts.append((j, depth)) }
+            }
+            guard !parts.isEmpty else { continue }
+            if case .appear(var e) = groups[u].enter, let beat = e.parts {
+                for (j, depth) in parts {
+                    guard case .still = groups[j].enter else { continue }
+                    var own = e
+                    own.at = e.at + Double(depth) * beat
+                    own.ease = settled(j, e.ease ?? .power(.cubic, .out)) ?? e.ease
+                    own.parts = nil
+                    groups[j].enter = .appear(own)
+                }
+                e.scale = 1
+                e.stretch = nil
+                e.spin = 0
+                groups[u].enter = .appear(e)
+            }
+            if var e = groups[u].exit, let beat = e.parts {
+                let deepest = parts.map(\.depth).max() ?? 0
+                for (j, depth) in parts where groups[j].exit == nil {
+                    var own = e
+                    own.at = e.at + Double(deepest - depth) * beat
+                    own.by = [0, 0]
+                    own.arc = 0
+                    own.parts = nil
+                    groups[j].exit = own
+                }
+                e.at += Double(deepest) * beat
+                e.scale = 1
+                e.stretch = nil
+                e.spin = 0
+                groups[u].exit = e
+            }
+        }
+    }
+
     /// A `scale` of one number, which means what it always has, or of two: a true scale of each axis alone, where a
     /// negative number flips. A shape's one number re-lays its box, so a flip there is refused.
     static func scale(_ t: Table, group: Bool) throws -> (one: Double?, two: [Double]?) {

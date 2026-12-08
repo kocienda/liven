@@ -99,7 +99,8 @@ final class MotionTests: XCTestCase {
         let refusals = ["accent = { at = 1 }": "at least one of scale, by, tilt, fade",
                         "accent = { at = 1, scale = 1.2, wave = \"zig\" }": "bump or swing",
                         "accent = { at = 1, scale = 1.2, count = 1.5 }": "whole number",
-                        "accent = { at = 1, scale = 1.2, ease = \"spring\" }": "ease"]
+                        "accent = { at = 1, scale = 1.2, easing = \"spring\" }": "easing",
+                        "accent = { at = 1, scale = 1.2, ease = \"sprung\" }": "no curve `sprung`"]
         for (act, words) in refusals {
             XCTAssertThrowsError(try loadDrawing(text: scene(act), at: url), act) { error in
                 XCTAssertTrue("\(error)".contains(words), "\(act): \(error)")
@@ -115,12 +116,14 @@ final class MotionTests: XCTestCase {
     }
 
     func testEveryBuiltInMoveReadsAndBecomesItsActs() throws {
-        XCTAssertEqual(MotionCatalog.builtIn.count, 21)
+        XCTAssertEqual(MotionCatalog.builtIn.count, 46)
         for move in MotionCatalog.builtIn {
             XCTAssertFalse(move.summary.isEmpty, move.name)
             // A move that draws a stroke is used on a shape that has one.
             let stroke = move.act == "draw" ? "stroke = \"ink\"\n" : ""
-            var text = tall(stroke + "\(move.role.rawValue) = { move = \"\(move.name)\", at = 1 }")
+            // A trip is sent somewhere.
+            let to = move.role == .travel ? ", to = [300, 300]" : ""
+            var text = tall(stroke + "\(move.role.rawValue) = { move = \"\(move.name)\", at = 1\(to) }")
             // `handwrite` writes letters, so it is used on a text.
             if move.name == "handwrite" { text = text.replacingOccurrences(of: "kind = \"rect\"", with: "kind = \"text\"\ntext = \"Hi\"") }
             let drawing = try XCTUnwrap(try loadDrawing(text: text, at: url) as? Scene, move.name)
@@ -141,12 +144,12 @@ final class MotionTests: XCTestCase {
     }
 
     func testAMovesChoiceAndArithmeticAreWorkedOut() throws {
-        let drawing = try XCTUnwrap(try loadDrawing(text: tall("enter = { move = \"move-in\", side = \"top\", at = 1 }"), at: url) as? Scene)
-        guard case .fly(let f) = drawing.actors[0].enter else { return XCTFail("move-in is a fly") }
+        let drawing = try XCTUnwrap(try loadDrawing(text: tall("enter = { move = \"slide-in\", side = \"top\", at = 1 }"), at: url) as? Scene)
+        guard case .fly(let f) = drawing.actors[0].enter else { return XCTFail("slide-in is a fly") }
         XCTAssertEqual([f.fromX, f.fromY], [540, 960 - 1920])
         XCTAssertEqual(f.land, 1.6, accuracy: 1e-12)
         XCTAssertEqual(f.flight, 0.6)
-        let refusals = ["enter = { move = \"move-in\", side = \"middle\" }": "bottom, left, right, top",
+        let refusals = ["enter = { move = \"slide-in\", side = \"middle\" }": "bottom, left, right, top",
                         "leave = \"pop\"": "`pop` is a move to enter",
                         "enter = \"pop\"\nfly = { land = 1, from = [0, 100] }": "both here",
                         "enter = \"poop\"": "`shape[0].enter`: no move `poop`",
@@ -233,13 +236,85 @@ final class MotionTests: XCTestCase {
         XCTAssertTrue(MotionCatalog.curves.allSatisfy { !$0.summary.isEmpty })
         let moves = MotionCatalog.text(moves: MotionCatalog(folders: []).moves)
         XCTAssertEqual(moves.filter { ["enter", "leave", "accent"].contains($0) }, ["enter", "leave", "accent"])
-        XCTAssertEqual(moves.filter { $0.hasPrefix("  ") && $0.contains(" s  ") }.count, 21)
+        // Every built-in but `spin-in`, which is offered nowhere.
+        XCTAssertEqual(moves.filter { $0.hasPrefix("  ") && $0.contains(" s  ") }.count, 45)
         let enter = try XCTUnwrap(moves.firstIndex(of: "enter")), leave = try XCTUnwrap(moves.firstIndex(of: "leave"))
         let pop = try XCTUnwrap(moves.firstIndex { $0.hasPrefix("  pop ") })
         XCTAssertTrue(enter < pop && pop < leave)
-        XCTAssertEqual(moves[pop], "  pop          0.45 s  Grows from half its size past full and settles: a cheerful arrival for something worth noticing.")
+        XCTAssertEqual(moves[pop], "  pop          0.45 s  Grows from half its size past full and settles: a cheerful arrival for something worth noticing, a badge, a number, an icon.")
         XCTAssertTrue(moves.contains("               params: side (left: bottom, left, right, top)"))
         XCTAssertTrue(moves.last!.hasPrefix("use: enter = \"pop\""))
+    }
+
+    /// The grid the catalog is listed by: each role's moves by way, in the listing's order.
+    static let grid: [(role: String, ways: [(way: String, moves: [String])])] = [
+        ("enter", [("In place", ["fade-in", "pop", "grow"]), ("On a track", ["slide-in", "swing-in"]), ("Own power", ["hop-in", "dart-in", "rise"]),
+                   ("Thrown or dropped", ["drop", "toss-in", "roll-in"]), ("Built or drawn", ["build", "draw-on", "write-on", "handwrite"])]),
+        ("leave", [("In place", ["fade-out", "shrink", "burst"]), ("On a track", ["slide-out", "swing-out"]), ("Own power", ["hop-out", "dart-out", "sink"]),
+                   ("Thrown or dropped", ["fall", "toss-out", "roll-out"]), ("Built or drawn", ["take-apart", "draw-off"])]),
+        ("travel", [("On a track", ["glide"]), ("Own power", ["hop", "dart", "step-aside"]), ("Thrown or dropped", ["toss", "roll"])]),
+        ("accent", [("In place", ["pulse", "flash", "press", "jiggle"]), ("On a track", ["shake", "nudge"]), ("Own power", ["wiggle", "jump", "nod", "lean", "take"])]),
+    ]
+
+    func testTheMovesAreListedARoleAtATimeAndAWayWithinIt() throws {
+        let moves = MotionCatalog.text(moves: MotionCatalog(folders: []).moves)
+        // The headings and the names alone, in order: a role flush left, a way one space in, a move two.
+        var listed: [(role: String, ways: [(way: String, moves: [String])])] = []
+        for line in moves.dropLast(2) {
+            if !line.hasPrefix(" ") {
+                listed.append((line, []))
+            } else if !line.hasPrefix("  ") {
+                listed[listed.count - 1].ways.append((String(line.dropFirst()), []))
+            } else if !line.hasPrefix("   ") {
+                let name = String(line.dropFirst(2).prefix { $0 != " " })
+                listed[listed.count - 1].ways[listed[listed.count - 1].ways.count - 1].moves.append(name)
+            }
+        }
+        XCTAssertEqual(listed.map(\.role), MotionTests.grid.map(\.role))
+        for (now, grid) in zip(listed, MotionTests.grid) {
+            XCTAssertEqual(now.ways.map(\.way), grid.ways.map(\.way), now.role)
+            for (a, b) in zip(now.ways, grid.ways) { XCTAssertEqual(a.moves, b.moves, "\(now.role), \(a.way)") }
+        }
+        XCTAssertEqual(MotionTests.grid.flatMap { $0.ways.flatMap(\.moves) }.count, 45)
+        XCTAssertTrue(moves.contains("               laws: follow-through, anticipation"))
+        XCTAssertTrue(moves[moves.count - 2].hasPrefix("a way is how that kind of thing moves"))
+    }
+
+    func testEveryBuiltInSaysItsWayItsLawsAndWhatItSuits() throws {
+        for move in MotionCatalog.builtIn {
+            XCTAssertNotNil(move.way, move.name)
+            // What it is, then what it is for or suits, after a colon.
+            XCTAssertTrue(move.summary.contains(": "), move.name)
+            XCTAssertEqual(move.laws, move.laws.sorted { $0.number < $1.number }, move.name)
+        }
+        let by = Dictionary(uniqueKeysWithValues: MotionCatalog.builtIn.map { ($0.name, $0) })
+        XCTAssertEqual(by["hop"]?.laws.map(\.rawValue), ["squash-and-stretch", "follow-through", "anticipation", "overlapping-action", "arcs", "timing"])
+        XCTAssertEqual(by["glide"]?.laws.map(\.rawValue), ["anticipation", "slow-in-and-slow-out", "timing"])
+        // A thing on a track has no arc of its own and nothing thrown winds.
+        for move in MotionCatalog.builtIn where move.way == .thrownOrDropped { XCTAssertFalse(move.laws.contains(.anticipation), move.name) }
+        for move in MotionCatalog.builtIn where move.way == .onATrack { XCTAssertFalse(move.laws.contains(.squashAndStretch), move.name) }
+        XCTAssertEqual(Move.Law.arcs.number, 6)
+        XCTAssertEqual(Move.Way.thrownOrDropped.heading, "Thrown or dropped")
+    }
+
+    func testAMoveFilesWayAndLawsAreReadAndRefused() throws {
+        let body = "dur = 0.5\n[acts]\nappear = { at = \"$at\", dur = \"$dur\" }\n"
+        let plain = try Move(name: "plain", text: "role = \"enter\"\nsummary = \"x\"\n" + body, at: nil)
+        XCTAssertNil(plain.way)
+        XCTAssertEqual(plain.laws, [])
+        let said = try Move(name: "said", text: "role = \"enter\"\nsummary = \"x\"\nway = \"own-power\"\nlaws = [\"timing\", \"arcs\", \"timing\"]\n" + body, at: nil)
+        XCTAssertEqual(said.way, .ownPower)
+        XCTAssertEqual(said.laws, [.arcs, .timing])
+        XCTAssertThrowsError(try Move(name: "bad", text: "role = \"enter\"\nsummary = \"x\"\nway = \"sideways\"\n" + body, at: nil)) { error in
+            XCTAssertTrue("\(error)".contains("in-place, on-a-track, own-power, thrown-or-dropped, built-or-drawn"), "\(error)")
+        }
+        XCTAssertThrowsError(try Move(name: "bad", text: "role = \"enter\"\nsummary = \"x\"\nlaws = [\"gravity\"]\n" + body, at: nil)) { error in
+            XCTAssertTrue("\(error)".contains("`gravity`"), "\(error)")
+        }
+        XCTAssertThrowsError(try Move(name: "bad", text: "role = \"enter\"\nsummary = \"x\"\nlaws = \"timing\"\n" + body, at: nil))
+        // A file that says no way is listed under Other, after its role's ways.
+        let lines = MotionCatalog.text(moves: [MotionCatalog.Entry(name: "plain", source: nil, move: plain, error: nil), MotionCatalog.Entry(name: "said", source: nil, move: said, error: nil)])
+        XCTAssertEqual(Array(lines.prefix(6)), ["enter", " Own power", "  said         0.5 s  x", "               laws: arcs, timing", " Other", "  plain        0.5 s  x"])
     }
 
     func testAMovesArithmeticIsNumbersAndTheFourOperations() throws {

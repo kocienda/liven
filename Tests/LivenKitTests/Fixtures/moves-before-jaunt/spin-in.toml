@@ -1,0 +1,11 @@
+role = "enter"
+summary = "Turns into place as it grows: energetic, for a badge or an icon."
+dur = 0.6
+ease = "back"
+
+[params]
+turn = -180
+from = 0.3
+
+[acts]
+appear = { at = "$at", dur = "$dur", scale = "$from", spin = "$turn", ease = "$ease" }

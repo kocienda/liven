@@ -77,13 +77,13 @@ extension Scene {
         if r.name.isEmpty, r.second == nil, Bingo.ownReaders.contains(r.what) {
             guard let x = a.target else { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
             if Bingo.speedReaders.contains(r.what), a.simulation == nil {
-                return speedRead(r.what, x, parent: a.parent, at: t, acts: true)
+                return speedRead(r.what, x, parent: a.parent, at: t, acts: true, since: a.underClock ? nil : kept.window?.lowerBound)
             }
             return try read(r, for: kept, parent: a.parent, at: t, own: x)
         }
         // A thing's own speed is its acts': its formulas are being worked out, so none of them is read.
         if Bingo.speedReaders.contains(r.what), r.second == nil, a.simulation == nil, let x = a.target, lookup(r.name, copy: r.copy, for: kept).1 == x {
-            return speedRead(r.what, x, parent: a.parent, at: t, acts: true)
+            return speedRead(r.what, x, parent: a.parent, at: t, acts: true, since: a.underClock ? nil : kept.window?.lowerBound)
         }
         return try read(r, for: kept, parent: a.parent, at: t)
     }

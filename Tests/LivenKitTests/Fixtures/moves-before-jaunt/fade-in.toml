@@ -1,0 +1,7 @@
+role = "enter"
+summary = "Fades in where it stands: the quietest arrival, for text and supporting things."
+dur = 0.4
+ease = "out-quad"
+
+[acts]
+appear = { at = "$at", dur = "$dur", scale = 1, ease = "$ease" }

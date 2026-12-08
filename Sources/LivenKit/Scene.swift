@@ -27,9 +27,12 @@ public final class Scene: Drawing {
     // Each traveling act's `ease` is its curve; nil is the curve it has always had (`fly` and `appear` out-cubic,
     // `move` and `tuck` in-out-cubic, `exit` in-cubic), called as it always was.
     // A `stretch` is a two-number `scale`: a true scale of each axis, of a shape's `sx`, `sy` or a group's `w`, `h`.
-    struct Fly { var land: Double, flight: Double, fromX: Double, fromY: Double, spin: Double, scale: Double, fade: Double, ease: Curve? = nil, named: MoveUse? = nil, stretch: [Double]? = nil }
+    /// `arc` lifts it this many px at the middle of its way, on a parabola, as a `move`'s does.
+    struct Fly { var land: Double, flight: Double, fromX: Double, fromY: Double, spin: Double, scale: Double, fade: Double, ease: Curve? = nil, named: MoveUse? = nil, stretch: [Double]? = nil, arc: Double = 0 }
     /// `spin` is the degrees it is turned from as it starts to grow, turning to its resting tilt.
-    struct Appear { var at: Double, dur: Double, scale: Double, ease: Curve? = nil, spin: Double = 0, named: MoveUse? = nil, stretch: [Double]? = nil }
+    /// `parts` is the seconds between a part of a sprite's rig and the part it is in: with it each part appears on its
+    /// own, that long after the part it is in, from the rig's root outward (`Scene.byParts`).
+    struct Appear { var at: Double, dur: Double, scale: Double, ease: Curve? = nil, spin: Double = 0, named: MoveUse? = nil, stretch: [Double]? = nil, hinge: [Double]? = nil, parts: Double? = nil }
     enum Enter { case still, fly(Fly), appear(Appear) }
     struct Move {
         var at: Double, stagger: Double, dur: Double
@@ -45,6 +48,9 @@ public final class Scene: Drawing {
         var stretch: [Double]? = nil
         /// A thrown trip: steady across, and lifted this many px at its middle on a parabola (a ball's bounce).
         var arc: Double
+        /// The degrees it turns as it goes, over its `tilt` and under its curve, and keeps none of once another move
+        /// takes it: a whole turn ends as it stood.
+        var spin = 0.0
         var ease: Curve? = nil
         /// For a move on a `path` that gives `d`: the outline it morphs from and the one it morphs to, in the path's
         /// box, as cubics paired point for point.
@@ -68,6 +74,8 @@ public final class Scene: Drawing {
         var turn: Turn3? = nil
         /// For a use that rides a route, how far along it the move arrives, px; nil leaves the travel it has.
         var travel: Double? = nil
+        /// The `travel` move it is from, where it is from one; its `address` is then the use's.
+        var named: MoveUse? = nil
 
         func here(_ key: String) -> String { path.isEmpty ? "`\(key)`" : "`\(path).\(key)`" }
     }
@@ -81,15 +89,21 @@ public final class Scene: Drawing {
         /// measured about its center at its resting size, how the file names the key, and the shape's `id`.
         case shape(Int, PathMeasure, key: String, name: String)
     }
-    /// `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns.
-    struct Exit { var at: Double, dur: Double, by: [Double], fade: Bool, ease: Curve? = nil, scale: Double = 1, spin: Double = 0, named: MoveUse? = nil, stretch: [Double]? = nil }
+    /// `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns;
+    /// `arc` the px it is lifted at the middle of its way, on a parabola.
+    /// `parts` is the seconds between a part of a sprite's rig and the part it is in: with it each part leaves on its
+    /// own, the furthest from the rig's root first and the root last (`Scene.byParts`).
+    struct Exit { var at: Double, dur: Double, by: [Double], fade: Bool, ease: Curve? = nil, scale: Double = 1, spin: Double = 0, named: MoveUse? = nil, stretch: [Double]? = nil, arc: Double = 0, hinge: [Double]? = nil, parts: Double? = nil }
     /// A flourish over the pose the other acts give it: an offset in place, size, tilt and dimming that is nothing at
     /// its start and its end and peaks between, on a `bump` (out and back, `count` times) or a `swing` (out to one
-    /// side and the other, `count` times), dying away with `decay`. It moves nothing the other acts read.
+    /// side and the other, `count` times), dying away with `decay`. It moves nothing the other acts read. Its `ease`
+    /// is the curve its time runs through its wave on: with none the wave runs steadily, leaving and coming back
+    /// at speed, and a curve that goes back before it goes or passes its mark takes the wave the other way there.
     struct Accent {
         var at: Double, stagger: Double, dur: Double
         var scale: Double, by: [Double], tilt: Double, fade: Double
         var swing: Bool, count: Int, decay: Bool
+        var ease: Curve? = nil
         /// A two-number `scale` at its peak.
         var stretch: [Double]? = nil
         /// A color flashed at its peak, for a shape.
@@ -581,7 +595,7 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt"]
 
@@ -730,7 +744,7 @@ public final class Scene: Drawing {
         try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material", "jaunt"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
-        let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
+        let read = BingoValues.uses(file.values, catalog: env.catalog) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
         // A scene that uses no Bingo still has the shared names, for `liven bingo --eval` against it; a shared file
         // that does not read fails only the scenes that use Bingo.
@@ -779,10 +793,10 @@ public final class Scene: Drawing {
         shutter = try Shutter.read(t)
         let writtenJaunt = try Jaunt.read(t)
         jaunt = writtenJaunt
-        // The jaunt a thing's named move works its arithmetic with, and its material's weight, which `trip_time`
-        // reads there, set as each thing's acts are read.
+        // The jaunt a thing's named move works its arithmetic with, and its material, which `trip_time` and
+        // `material` read there, set as each thing's acts are read.
         var actJaunt = writtenJaunt ?? env.style.motion.jaunt
-        var actWeight = Material.neutral.weight
+        var actMaterial = Material.neutral
         if let poster, !poster.isFinite || poster < 0 {
             throw LivenError("`poster` is \(poster): it is the moment an exported movie shows as its poster, a beat's name or seconds from 0")
         }
@@ -812,13 +826,13 @@ public final class Scene: Drawing {
         }
         /// A named move's use, worked out into a table holding the act it becomes; a folder's move file is then
         /// among the files the drawing was made from.
-        func expand(_ use: Any, key: String, index: Int?, in s: Table, base: SceneFile.Address?) throws -> (table: Table, named: MoveUse) {
+        func expand(_ use: Any, key: String, index: Int?, in s: Table, base: SceneFile.Address?, trip: (to: [Double], start: [Double])? = nil) throws -> (table: Table, named: MoveUse) {
             let path = (s.path.isEmpty ? key : "\(s.path).\(key)") + (index.map { "[\($0)]" } ?? "")
             let address = base.map { SceneFile.Address($0.steps + [.key(key)] + (index.map { [.index($0)] } ?? [])) }
             // What the use was written as where a formula gave one of its values, so a refusal can quote it.
             let written = index.map { k in (s.written[key] as? [Any]).flatMap { k < $0.count ? $0[k] : nil } } ?? s.written[key]
-            let e = try env.catalog.expand(use, key: key, index: index, at: path, address: address, frame: (env.width, env.height), snap: beats["snap"], time: time, jaunt: actJaunt, weight: actWeight,
-                                           written: written as? [String: Any] ?? [:])
+            let e = try env.catalog.expand(use, key: key, index: index, at: path, address: address, frame: (env.width, env.height), snap: beats["snap"], time: time, jaunt: actJaunt, material: actMaterial,
+                                           written: written as? [String: Any] ?? [:], trip: trip)
             if let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String), let file = try env.catalog.move(named: name)?.source, !env.sources.contains(file) {
                 env.sources.append(file)
             }
@@ -832,7 +846,7 @@ public final class Scene: Drawing {
                 (s, named) = try expand(use, key: "enter", index: nil, in: s, base: base)
             }
             if let f = try s.table("fly") {
-                try f.only(["land", "from", "from_at", "flight", "spin", "scale", "fade", "ease"])
+                try f.only(["land", "from", "from_at", "flight", "spin", "scale", "fade", "ease", "arc"])
                 var fx = x, fy = y
                 if let abs = try f.numbers("from_at", count: [2]) { fx = abs[0]; fy = abs[1] }
                 else if let off = try f.numbers("from", count: [2]) { fx = x + off[0]; fy = y + off[1] }
@@ -840,11 +854,11 @@ public final class Scene: Drawing {
                 let scale = try Scene.scale(f, group: group)
                 return .fly(Fly(
                     land: try f.require("land", try time(f, "land")), flight: try f.number("flight", or: motion.flight), fromX: fx, fromY: fy,
-                    spin: try f.number("spin", or: motion.spin), scale: scale.one ?? 1, fade: try f.number("fade", or: 0), ease: try ease(f), named: named, stretch: scale.two))
+                    spin: try f.number("spin", or: motion.spin), scale: scale.one ?? 1, fade: try f.number("fade", or: 0), ease: try ease(f), named: named, stretch: scale.two, arc: try f.number("arc", or: 0)))
             } else if let a = try s.table("appear") {
-                try a.only(["at", "dur", "scale", "ease", "spin"])
+                try a.only(["at", "dur", "scale", "ease", "spin", "hinge", "parts"])
                 let scale = try Scene.scale(a, group: group)
-                return .appear(Appear(at: try a.require("at", try time(a, "at")), dur: try a.number("dur", or: motion.move), scale: scale.two == nil ? scale.one ?? 0.72 : 1, ease: try ease(a), spin: try a.number("spin", or: 0), named: named, stretch: scale.two))
+                return .appear(Appear(at: try a.require("at", try time(a, "at")), dur: try a.number("dur", or: motion.move), scale: scale.two == nil ? scale.one ?? 0.72 : 1, ease: try ease(a), spin: try a.number("spin", or: 0), named: named, stretch: scale.two, hinge: try Scene.hinge(a), parts: try Scene.beat(a)))
             }
             return .still
         }
@@ -874,15 +888,21 @@ public final class Scene: Drawing {
             }
             return tint
         }
+        /// A thing's `travel` uses as its moves were read, each worked out into its acts: what `readAccents`, which
+        /// runs after `readMoves` for the same thing, takes a travel move's added accents from.
+        var traveled: [(table: Table, named: MoveUse)] = []
         /// `aspect` is the shape's, for a `size` of one number; a group has no size, shape or place in a stagger.
         /// `base` is the address of what the moves are on; nil for a shape a cast member file holds. `path` is the shape where
         /// it is a `path`, whose moves may give `d`: each morphs from the outline the one before it left. `track`
         /// gives the named `path` shape an `along` names, and nil for a value that is no shape's `id`. `shape` and `kind`
         /// are the shape's, whose paint a move may change.
-        func readMoves(_ s: Table, aspect: Double?, group: Bool, base: SceneFile.Address?, path: PathShape? = nil, shape: Shape? = nil, kind: String = "", track: (String, String) throws -> Along?) throws -> [Move] {
+        /// `x` and `y` are where the thing rests, which a `travel` move's trip is measured from where no earlier
+        /// move has taken it elsewhere.
+        func readMoves(_ s: Table, x: Double, y: Double, aspect: Double?, group: Bool, base: SceneFile.Address?, path: PathShape? = nil, shape: Shape? = nil, kind: String = "", track: (String, String) throws -> Along?) throws -> [Move] {
             var moves: [Move] = []
-            for (k, m) in try s.tables("move").enumerated() {
-                try m.only((group ? ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"]) + ["color", "stroke", "stroke_width", "depth"] + (group ? ["turn", "travel"] : []))
+            traveled = []
+            func read(_ m: Table, address: SceneFile.Address?, named: MoveUse?) throws {
+                try m.only((group ? ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "spin", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "morph", "fade", "gone", "arc", "spin", "ease", "d", "along", "orient"]) + ["color", "stroke", "stroke_width", "depth"] + (group ? ["turn", "travel"] : []))
                 let tint = try readPaint(m, shape: group ? nil : shape, kind: kind, accent: false)
                 let opacity = try Scene.opacity(m)
                 if opacity != nil, m.has("fade") {
@@ -925,11 +945,54 @@ public final class Scene: Drawing {
                 moves.append(Move(
                     at: try m.require("at", try time(m, "at")), stagger: try m.number("stagger", or: 0), dur: try m.number("dur", or: motion.move),
                     to: try m.numbers("to", count: [2]), size: size, scale: scale.one,
-                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), opacity: opacity, tint: tint, skew: try Scene.skew(m), stretch: scale.two, arc: try m.number("arc", or: 0), ease: try ease(m), along: along, orient: orient,
-                    address: base.map { SceneFile.Address($0.steps + [.key("move")] + (m.path.hasSuffix("]") ? [.index(k)] : [])) }, dTarget: dTarget, path: m.path))
+                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), opacity: opacity, tint: tint, skew: try Scene.skew(m), stretch: scale.two, arc: try m.number("arc", or: 0), spin: try m.number("spin", or: 0), ease: try ease(m), along: along, orient: orient,
+                    address: address, dTarget: dTarget, path: m.path))
                 moves[moves.count - 1].depth = try m.number("depth")
                 if group { moves[moves.count - 1].turn = try Scene.readTurn(m) }
                 if group { moves[moves.count - 1].travel = try m.number("travel") }
+                moves[moves.count - 1].named = named
+            }
+            for (k, m) in try s.tables("move").enumerated() {
+                try read(m, address: base.map { SceneFile.Address($0.steps + [.key("move")] + (m.path.hasSuffix("]") ? [.index(k)] : [])) }, named: nil)
+            }
+            // A `travel` is a named move's use, one or a list, but on a use that rides a route a number: how far
+            // along the route it stands, as it always was.
+            let uses: [(Any, Int?)]
+            switch s.values["travel"] {
+            case nil: uses = []
+            case let n? where group && Table.double(n) != nil: uses = []
+            case let list as [Any]: uses = list.enumerated().map { ($1, $0) }
+            case let one?: uses = [(one, nil)]
+            }
+            // In the order of their times, so that each trip starts where the one before it ended.
+            let timed = try uses.map { use, index -> (use: Any, index: Int?, at: Double) in
+                let here = (s.path.isEmpty ? "travel" : "\(s.path).travel") + (index.map { "[\($0)]" } ?? "")
+                return (use, index, try time(Table(use as? [String: Any] ?? [:], path: here), "at") ?? 0)
+            }
+            for (use, index, at) in timed.enumerated().sorted(by: { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }).map(\.element) {
+                let here = (s.path.isEmpty ? "travel" : "\(s.path).travel") + (index.map { "[\($0)]" } ?? "")
+                let u = Table(use as? [String: Any] ?? [:], path: here)
+                guard let to = try u.numbers("to", count: [2]) else {
+                    let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String) ?? "…"
+                    throw LivenError("`\(here)` needs `to`, the place the trip ends: `travel = { move = \"\(name)\", to = [x, y] }`")
+                }
+                // Where it stands as the trip starts: its rest, or where the last move before it left it.
+                var start = [x, y]
+                for m in moves where m.at < at {
+                    if let to = m.to {
+                        start = to
+                    } else if case .data(let measure)? = m.along {
+                        let end = measure.locate(measure.length).point
+                        start = [start[0] + Double(end.x), start[1] + Double(end.y)]
+                    }
+                }
+                let (t, named) = try expand(use, key: "travel", index: index, in: s, base: base, trip: (to, start))
+                traveled.append((t, named))
+                let made = moves.count
+                try read(try t.require("move", try t.table("move")), address: named.address, named: named)
+                // Among the moves in the order of their times, which is the order each starts from the one before.
+                let m = moves.remove(at: made)
+                moves.insert(m, at: moves.firstIndex { $0.at > m.at } ?? moves.count)
             }
             return moves
         }
@@ -955,8 +1018,18 @@ public final class Scene: Drawing {
                     throw LivenError("\(s.here("accent")) must be a table, a move's name, or a list of them")
                 }
             }
+            // The accents a move to enter, leave or travel writes beside its act.
+            for key in ["enter", "leave"] {
+                guard let use = s.values[key], let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String),
+                      try env.catalog.move(named: name)?.addsAccents == true else { continue }
+                let (t, named) = try expand(use, key: key, index: nil, in: s, base: base)
+                for c in try t.tables("accent") { entries.append((c, named.address, named)) }
+            }
+            for (t, named) in traveled {
+                for c in try t.tables("accent") { entries.append((c, named.address, named)) }
+            }
             for (c, address, named) in entries {
-                try c.only((group ? ["at"] : ["at", "stagger"]) + ["dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay"])
+                try c.only((group ? ["at"] : ["at", "stagger"]) + ["dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay", "ease"])
                 let wave = try c.string("wave") ?? "bump"
                 guard ["bump", "swing"].contains(wave) else { throw LivenError("\(c.here("wave")) is bump or swing, not `\(wave)`") }
                 let count = try c.number("count", or: 1)
@@ -965,9 +1038,12 @@ public final class Scene: Drawing {
                 let accent = Accent(
                     at: try c.require("at", try time(c, "at")), stagger: try c.number("stagger", or: 0), dur: try c.number("dur", or: motion.move),
                     scale: scale.one ?? 1, by: try c.numbers("by", count: [2]) ?? [0, 0], tilt: try c.number("tilt", or: 0), fade: try c.number("fade", or: 0),
-                    swing: wave == "swing", count: Int(count), decay: try c.bool("decay"), stretch: scale.two,
+                    swing: wave == "swing", count: Int(count), decay: try c.bool("decay"), ease: try ease(c), stretch: scale.two == [1, 1] && named != nil ? nil : scale.two,
                     color: try readPaint(c, shape: group ? nil : shape, kind: kind, accent: true), address: address, named: named)
                 guard accent.scale != 1 || accent.stretch != nil || accent.by != [0, 0] || accent.tilt != 0 || accent.fade != 0 || accent.color != nil else {
+                    // A move's arithmetic may leave one of its accents nothing to do, as a settle by a material
+                    // with no give does: the thing does not make it.
+                    if named != nil { continue }
                     throw LivenError("\(c.path): an accent changes at least one of scale, by, tilt, fade, color")
                 }
                 accents.append(accent)
@@ -1045,9 +1121,9 @@ public final class Scene: Drawing {
                 (s, named) = try expand(use, key: "leave", index: nil, in: s, base: base)
             }
             guard let e = try s.table("exit") else { return nil }
-            try e.only(["at", "dur", "by", "fade", "ease", "scale", "spin"])
+            try e.only(["at", "dur", "by", "fade", "ease", "scale", "spin", "arc", "hinge", "parts"])
             let scale = try Scene.scale(e, group: group)
-            return Exit(at: try e.require("at", try time(e, "at")), dur: try e.number("dur", or: motion.flight), by: try e.numbers("by", count: [2]) ?? [0, 0], fade: try e.bool("fade", or: true), ease: try ease(e), scale: scale.one ?? 1, spin: try e.number("spin", or: 0), named: named, stretch: scale.two)
+            return Exit(at: try e.require("at", try time(e, "at")), dur: try e.number("dur", or: motion.flight), by: try e.numbers("by", count: [2]) ?? [0, 0], fade: try e.bool("fade", or: true), ease: try ease(e), scale: scale.one ?? 1, spin: try e.number("spin", or: 0), named: named, stretch: scale.two, arc: try e.number("arc", or: 0), hinge: try Scene.hinge(e), parts: try Scene.beat(e))
         }
         func readBlink(_ s: Table) throws -> Blink? {
             guard let b = try s.table("blink") else { return nil }
@@ -2091,8 +2167,7 @@ public final class Scene: Drawing {
         // group's material's above it, else no material's. A `mass` the thing's own `physics` writes comes first, as
         // `material('weight')` reads it in a frame (`Scene.writtenNumber`), so `trip_time` gives one answer in both.
         let groupMaterials = try groupRest.map { try Scene.readMaterial($0.table, env.style) }
-        func weight(_ own: String?, under parent: Int?, in t: Table) -> Double {
-            if let mass = Table.double((t.values["physics"] as? [String: Any])?["mass"]), mass > 0 { return mass }
+        func made(_ own: String?, under parent: Int?, in t: Table) -> Material {
             var name = own
             var up = parent
             var seen: Set<Int> = []
@@ -2100,7 +2175,9 @@ public final class Scene: Drawing {
                 name = groupMaterials[u]
                 up = groupRest[u].parent
             }
-            return name.flatMap { env.style.material($0)?.weight } ?? Material.neutral.weight
+            var material = name.flatMap { env.style.material($0) } ?? Material.neutral
+            if let mass = Table.double((t.values["physics"] as? [String: Any])?["mass"]), mass > 0 { material.weight = mass }
+            return material
         }
         // The acts, from where each now stands.
         var groups: [Actor] = []
@@ -2116,10 +2193,10 @@ public final class Scene: Drawing {
                 throw LivenError("\(r.table.here(key)): a group draws nothing, so it has no stroke to draw; give the move to a shape in it")
             }
             actJaunt = try Jaunt.read(r.table) ?? inheritedJaunt(r.parent)
-            actWeight = weight(groupMaterials[i], under: r.parent, in: r.table)
+            actMaterial = made(groupMaterials[i], under: r.parent, in: r.table)
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
-                enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), castMember: groupCastMembers[i], address: r.address,
+                enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, x: r.x, y: r.y, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), castMember: groupCastMembers[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
             groups[groups.count - 1].material = try Scene.readMaterial(r.table, env.style)
@@ -2155,7 +2232,7 @@ public final class Scene: Drawing {
                 }
                 groups[groups.count - 1].route = RouteRide(name: name, route: route, ahead: ahead)
                 groups[groups.count - 1].travel = travel
-            } else if let k = ["travel", "ahead"].first(where: { r.table.has($0) }) ?? (framedTravel ? "frame.travel" : movedTravel ? "move.travel" : nil) {
+            } else if let k = ["travel", "ahead"].first(where: { k in r.table.values[k].map { k != "travel" || Table.double($0) != nil } ?? false }) ?? (framedTravel ? "frame.travel" : movedTravel ? "move.travel" : nil) {
                 throw LivenError("\(r.table.here(k)) is how a use rides a route: give it `route`, a route's `id`")
             }
             if let turn = try Scene.readTurn(r.table) { groups[groups.count - 1].turn = turn }
@@ -2179,18 +2256,25 @@ public final class Scene: Drawing {
                 namingNotes.append("`\(name)` (\(r.label)) is too short to say what it is")
             }
         }
+        // An `appear` or an `exit` with `parts` on a sprite is its rig's: each part gets the act for itself, a beat
+        // from the part it is in. A part made of something that gives lands past its size and comes back, by its own
+        // material and `jaunt`, as a go with `settle` ends it.
+        Scene.byParts(&groups, rigs: groupRigs) { j, base in
+            let m = made(groupMaterials[j], under: groupRest[j].parent, in: groupRest[j].table)
+            return Settle.curve(base: base, give: m.give, ring: m.ring, jaunt: groupJaunts[j] ?? inheritedJaunt(groupRest[j].parent))
+        }
         var actors: [Actor] = []
         for (n, r) in shapeRest.enumerated() {
             let s = r.table
             guard let shape = r.shape else { continue }
             timeShot = shot(under: r.parent)
             actJaunt = try Jaunt.read(s) ?? inheritedJaunt(r.parent)
-            actWeight = weight(try Scene.readMaterial(s, env.style), under: r.parent, in: s)
+            actMaterial = made(try Scene.readMaterial(s, env.style), under: r.parent, in: s)
             let enter = try readEnter(s, x: r.x, y: r.y, group: false, base: r.address)
             if (shape as? PathShape)?.op != nil, case .fly = enter {
                 throw LivenError("\(s.here("enter")): a path built by `op` stands where its operands do, so it does not fly in; `appear` fades it in")
             }
-            let moves = try reading(r.pull) { try readMoves(s, aspect: shape.aspect, group: false, base: r.address, path: shape as? PathShape, shape: shape, kind: r.kind, track: track) }
+            let moves = try reading(r.pull) { try readMoves(s, x: r.x, y: r.y, aspect: shape.aspect, group: false, base: r.address, path: shape as? PathShape, shape: shape, kind: r.kind, track: track) }
             let accents = try reading(r.pull) { try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind) }
             var tuck: Tuck?
             if let k = try s.table("tuck") {
@@ -2325,6 +2409,8 @@ public final class Scene: Drawing {
             }
         }
 
+        // A move's carriage works from its act's start until its settle is over, now that the acts are read.
+        Scene.holdCarriage(groups: &groups, actors: &actors)
         // What physics reads of other things: a simulated thing in no simulated group, and each spring's `to`.
         try Scene.checkPhysics(groups: &groups, actors: &actors, groupLabels: groupRest.map(\.label), shapeLabels: shapeRest.map(\.table.path), ids: ids, groupNames: groupNames)
         // Each clock's default span, and which things run on a clock and how fast.
@@ -2839,6 +2925,15 @@ public final class Scene: Drawing {
             }
         }
         var since: Double? = t
+        /// Moves the pose as a turn of `degrees` about `hinge`, a point of the thing's box at rest, moves the point
+        /// it is placed by: the hinge stays where it stood and the thing swings round it.
+        func swing(_ hinge: [Double]?, by degrees: Double) {
+            guard let hinge, let x = a.target, degrees != 0 else { return }
+            let d = self.hinge(of: x, at: hinge)
+            let s = Bingo.sine(degrees), c = Bingo.cosine(degrees)
+            p.x += d.x - (c * d.x - s * d.y)
+            p.y += d.y - (s * d.x + c * d.y)
+        }
         switch a.enter {
         case .still:
             break
@@ -2848,7 +2943,7 @@ public final class Scene: Drawing {
             if t < e.land {
                 let u = e.ease?.value((t - start) / e.flight) ?? outCubic((t - start) / e.flight)
                 p.x = lerp(e.fromX, a.x, u)
-                p.y = lerp(e.fromY, a.y, u)
+                p.y = lerp(e.fromY, a.y, u) - e.arc * 4 * u * (1 - u)
                 p.tilt = lerp(a.tilt * e.spin, a.tilt, u)
                 if e.scale != 1 {
                     p.w = lerp(a.w * e.scale, a.w, u)
@@ -2867,7 +2962,10 @@ public final class Scene: Drawing {
             let grow = e.ease?.value((t - e.at - e.dur * 0.3) / (e.dur * 0.9)) ?? outCubic((t - e.at - e.dur * 0.3) / (e.dur * 0.9))
             p.w = lerp(a.w * e.scale, a.w, grow)
             p.h = lerp(a.h * e.scale, a.h, grow)
-            if e.spin != 0 { p.tilt = a.tilt + e.spin * (1 - grow) }
+            if e.spin != 0 {
+                p.tilt = a.tilt + e.spin * (1 - grow)
+                swing(e.hinge, by: e.spin * (1 - grow))
+            }
             if let k = e.stretch { stretch(k, 1 - grow, from: p) }
             since = t - e.at
         }
@@ -2940,7 +3038,7 @@ public final class Scene: Drawing {
                     p.w = rest.w * s
                     p.h = rest.h * s
                 }
-                p.tilt = lerp(rest.tilt, m.tilt, u) + turn
+                p.tilt = lerp(rest.tilt, m.tilt, u) + turn + m.spin * u
                 if m.morph { p.morph = u }
                 if let o = m.outline { p.outline = PathData.blend(o.from, o.to, u) }
                 if let f = m.fade { p.alpha = 1 - clamp((raw - f) / (1 - f)) }
@@ -3012,13 +3110,16 @@ public final class Scene: Drawing {
                 let raw = (t - e.at) / e.dur
                 let u = e.ease?.value(raw) ?? inCubic(raw)
                 p.x += e.by[0] * u
-                p.y += e.by[1] * u
+                p.y += e.by[1] * u - e.arc * 4 * u * (1 - u)
                 if e.scale != 1 {
                     let k = lerp(1, e.scale, u)
                     p.w *= k
                     p.h *= k
                 }
-                if e.spin != 0 { p.tilt += e.spin * u }
+                if e.spin != 0 {
+                    p.tilt += e.spin * u
+                    swing(e.hinge, by: e.spin * u)
+                }
                 if let k = e.stretch { stretch(k, u, from: p) }
                 if e.fade { p.alpha *= 1 - clamp(raw) }
             }
@@ -3026,11 +3127,14 @@ public final class Scene: Drawing {
 
         // An accent is an offset from the pose every other act has given, and nothing outside its own time.
         for c in a.accents {
-            let u = (t - c.at - a.index * c.stagger) / c.dur
-            guard u > 0, u < 1 else { continue }
+            let raw = (t - c.at - a.index * c.stagger) / c.dur
+            guard raw > 0, raw < 1 else { continue }
+            let u = c.ease?.value(raw) ?? raw
             let n = Double(c.count)
-            var w = c.swing ? sin(2 * .pi * n * u) : abs(sin(.pi * n * u))
-            if c.decay { w *= 1 - u }
+            // A bump is out and back, `count` times; where its curve takes it before its start or past its end it
+            // goes the other way, so a wind dips before a swell and a pass springs back through true.
+            var w = c.swing ? sin(2 * .pi * n * u) : (u < 0 || u > 1 ? -abs(sin(.pi * n * u)) : abs(sin(.pi * n * u)))
+            if c.decay { w *= 1 - clamp(u) }
             p.x += c.by[0] * w
             p.y += c.by[1] * w
             if c.scale != 1 {

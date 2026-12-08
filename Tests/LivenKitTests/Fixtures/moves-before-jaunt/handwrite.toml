@@ -1,0 +1,7 @@
+role = "enter"
+summary = "Writes its letters by hand, each stroke along the middle of the letter in the order a pen takes: for a text."
+dur = 1.6
+ease = "linear"
+
+[acts]
+draw = { at = "$at", dur = "$dur", from = 0, to = 1, ease = "$ease", pen = "hand" }

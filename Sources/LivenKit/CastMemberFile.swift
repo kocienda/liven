@@ -616,7 +616,7 @@ enum CastMembers {
                 let params = (try? Table(values, path: "cast member \(name):").table("params"))?.values ?? [:]
                 readOwnBlockParams[name] = params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }.sorted()
             }
-            if BingoValues.uses(values), readOwnBlocks[name] == nil {
+            if BingoValues.uses(values, catalog: env.catalog), readOwnBlocks[name] == nil {
                 let own = try BingoValues.program(values, reserved: Set(beats.keys), file: "cast member `\(name)`")
                 let shared = try sharedResult.get()
                 events.append(.shared)

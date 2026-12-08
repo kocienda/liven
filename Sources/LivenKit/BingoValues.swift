@@ -9,7 +9,7 @@ import Foundation
 enum BingoValues {
     /// Whether `values` (a scene's or a cast member's top level) uses Bingo at all: a `bingo` block, an `each` on a shape or a
     /// group, or a string anywhere whose first characters past its spaces are `=` (the `==` escape among them).
-    static func uses(_ values: [String: Any]) -> Bool {
+    static func uses(_ values: [String: Any], catalog: MotionCatalog? = nil) -> Bool {
         if values["bingo"] != nil { return true }
         // A scene's data is read by name, and its names are checked against the file's, in the pass.
         if values["data"] != nil { return true }
@@ -31,6 +31,16 @@ enum BingoValues {
         }
         if behaves(values["shape"]) { return true }
         if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["behave"] != nil }) { return true }
+        // A named move's carriage is behaviors too, so a thing that uses a move that brings any enters it.
+        if let catalog {
+            func carries(_ any: Any?) -> Bool {
+                guard let d = any as? [String: Any] else { return false }
+                return ((try? catalog.carriage(of: d, at: "", group: false))?.isEmpty == false)
+            }
+            if let shapes = values["shape"] as? [Any], shapes.contains(where: carries) { return true }
+            if carries(values["shape"]) { return true }
+            if let groups = values["group"] as? [String: Any], groups.values.contains(where: carries) { return true }
+        }
         // A mark's written `scale` is kept as its `frame.scale` in the pass (`markScale`).
         if let shapes = values["shape"] as? [Any], shapes.contains(where: { ($0 as? [String: Any]).map { $0["over"] != nil && $0["scale"] != nil } ?? false }) { return true }
         func formula(_ any: Any) -> Bool {
@@ -238,48 +248,61 @@ enum BingoValues {
     /// The private key of a merged `physics` that lists the places a `material` param's default filled, which
     /// `Physics.read` takes off and leaves out of what the thing wrote.
     static let fallbackKey = "#fallback"
+    /// The private key of a use a sprite hands its parts that one of its named moves carried: the move's use.
+    static let carrierKey = "#carrier"
 
     static func keepBehaviors(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:],
                               env: Env, beats: [String: Double], group: Bool, handed: [Any] = [],
                               sharedProgram: (() throws -> Bingo.Program)? = nil, listSource: ((URL) -> Void)? = nil) throws {
         for k in [partsKey, fallbackKey] where values[k] != nil { throw LivenError("`\(path).\(k)` is not a key here") }
-        guard values["behave"] != nil || !handed.isEmpty else { return }
+        // The carriage its named moves bring, each tied to the use that brought it.
+        let carried = try env.catalog.carriage(of: values, at: path, group: group)
+        guard values["behave"] != nil || !handed.isEmpty || !carried.isEmpty else { return }
         let raw = values["behave"] ?? []
         values["behave"] = nil
-        var uses: [(use: Any, path: String)]
+        var uses: [(use: Any, path: String, carrier: String?)]
         if let list = raw as? [Any] {
-            uses = list.enumerated().map { ($1, "\(path).behave[\($0)]") }
+            uses = list.enumerated().map { ($1, "\(path).behave[\($0)]", nil) }
         } else if raw is String || raw is [String: Any] {
-            uses = [(raw, "\(path).behave")]
+            uses = [(raw, "\(path).behave", nil)]
         } else {
             throw LivenError("`\(path).behave` is \(shown(raw)): it is a behavior's name, a table with `use`, or a list of them")
         }
+        uses += carried.map { ($0.use, "\(path).behave (carried by \($0.tag))", $0.tag) }
         // A use that moves a sprite's parts is the sprite's member's to hand on.
         var toParts: [Any] = []
-        uses = try uses.filter { use, at in
+        uses = try uses.filter { use, at, carrier in
             let name = (use as? String) ?? ((use as? [String: Any])?["use"] as? String)
             guard let name, let b = try? env.behaviorCatalog.behavior(named: name), b.parts else { return true }
             guard values["cast-member"] != nil else {
+                // A move is used on any thing: its carriage of a sprite's parts is nothing to a thing with none.
+                if carrier != nil { return false }
                 throw LivenError("`\(at)` (\(name)) moves a sprite's parts: put it on a sprite, a use of a cast member")
             }
-            toParts.append(use)
+            toParts.append(carrier.map { [carrierKey: $0, "carried": use] as [String: Any] } ?? use)
             if let source = b.source {
                 if let listSource { listSource(source) } else if !env.sources.contains(source) { env.sources.append(source) }
             }
             return false
         }
         if !toParts.isEmpty { values[partsKey] = toParts }
-        uses += handed.enumerated().map { ($1, "\(path).behave (handed by its sprite)[\($0)]") }
+        uses += handed.enumerated().map { k, h in
+            // A use its sprite's move carried keeps the tie to that move's use, whose acts are the sprite's.
+            if let d = h as? [String: Any], let tag = d[carrierKey] as? String, let use = d["carried"] { return (use, "\(path).behave (handed by its sprite)[\(k)]", tag) }
+            return (h, "\(path).behave (handed by its sprite)[\(k)]", nil)
+        }
         let shared = try sharedProgram?() ?? env.sharedProgram()
         var links: [String: [Bingo.Kept]] = [:]
         var physics: [[String: Any]] = []
         var fallbacks: [Set<String>] = []
         var echo: [String: Any]?
-        for (use, at) in uses {
+        for (use, at, carrier) in uses {
             let e = try env.behaviorCatalog.expand(use, at: at, thing: scope, shared: shared, beats: beats, env: env, group: group, renames: renames)
             for key in Scene.frameKeys {
                 guard var k = e.frame[key] else { continue }
                 k.window = e.window
+                k.carrier = carrier
+                if carrier != nil { k.carriage = (use as? String) ?? (use as? [String: Any])?["use"] as? String }
                 links[key, default: []].append(k)
             }
             if let p = e.physics { physics.append(p); fallbacks.append(e.fallbacks) }

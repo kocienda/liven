@@ -1,0 +1,10 @@
+role = "leave"
+summary = "Shrinks toward its center and fades: a tidy exit, the reverse of scale-up."
+dur = 0.4
+ease = "in-cubic"
+
+[params]
+to = 0.2
+
+[acts]
+exit = { at = "$at", dur = "$dur", scale = "$to", ease = "$ease" }

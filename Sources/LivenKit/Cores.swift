@@ -89,6 +89,17 @@ public enum Cores {
     /// worker's half a megabyte runs out where the main thread's eight do not.
     static let stackSize = 8 << 20
 
+    /// `body` run on a stack of `stackSize`: here where this thread has one, else on a thread of its own, joined
+    /// before the return. A movie read from a dispatch worker or a task's thread is read through it.
+    /// `atLeast` is the stack this thread must have to run `body` here: `stackSize` for a load, and less for work
+    /// that must stay on a thread that has nearly that, as a picture planned on the main thread does.
+    static func deep<T>(atLeast least: Int = stackSize, _ body: () throws -> T) throws -> T {
+        if pthread_get_stacksize_np(pthread_self()) >= least { return try body() }
+        var result: Result<T, Error>?
+        perform(1) { _ in result = Result { try body() } }
+        return try result!.get()
+    }
+
     /// `body(i)` for each `i` in `0..<n`, each on a thread of its own with a stack of `stackSize`, returning when
     /// every one has: each thread is joined, so none holds `body` past the return.
     private static func perform(_ n: Int, _ body: (Int) -> Void) {

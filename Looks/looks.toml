@@ -493,3 +493,10 @@ at = 12.25
 name = "reel-jaunt-behaviors"
 movie = "../reels/jaunt-behaviors.liven"
 at = 6.2
+
+# The Jaunt moves reel's dial, 1.1 s into hop-in: three frogs hopping in from the left, one above another at jaunt 0,
+# 1 and 2, the one at 0 nearest its mark on a plain arc and those at 1 and 2 still in the air behind it.
+[[look]]
+name = "reel-jaunt-moves"
+movie = "../reels/jaunt-moves.liven"
+at = 112.5

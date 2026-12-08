@@ -1,0 +1,10 @@
+role = "enter"
+summary = "Falls in from above and bounces to rest: playful, with weight."
+dur = 0.7
+ease = "bounce"
+
+[params]
+height = 400
+
+[acts]
+fly = { land = "$end", flight = "$dur", from = [0, "= -$height"], ease = "$ease" }

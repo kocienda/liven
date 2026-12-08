@@ -77,8 +77,9 @@ it ("Data: each over rows", below).
 
 `liven curves` lists the curves an act's `ease` can name, each with a line
 of its character, and `liven moves [<movie>]` lists the named moves a shape
-or group can `enter`, `leave` or `accent` with: under each of the three, the
-move, its duration, its character and its params. With a movie its own
+or group can `enter`, `leave`, `travel` or `accent` with: under each of the
+four, a way at a time, the move, its duration, its character, its params and
+the laws of motion it serves. With a movie its own
 `moves/` comes first, and `--moves <dir>` or `--library <dir>` adds a
 library's; a move from a folder names the folder, and a file there that
 does not read is one line with its error. Neither draws anything.
@@ -681,13 +682,13 @@ movie's thing whose formula shows it writes `true` in the formula's place.
 
 | Act | Keys | What it does |
 |---|---|---|
-| `fly` | `land`, `from` (offset from rest) or `from_at` (a place), `flight`, `spin`, `scale`, `fade`, `ease` | Flown in on an ease-out, at rest at `land`. `scale` is its size at take-off; `fade` seconds of fading in. |
-| `appear` | `at`, `dur`, `scale`, `spin`, `ease` | Grown from `scale` (0.72) and faded in where it stands, over the back two thirds of `dur`. For the thing three others close into. `spin` is the degrees it is turned from as it starts to grow, turning to its resting tilt. |
-| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke`, `stroke_width`, `morph`, `fade`, `gone`, `arc`, `ease`, `d`, `along`, `orient` | A trip to another pose, ease in and out. `opacity`, `color`, `stroke` and `stroke_width` are where it arrives and holds; see "Paint and opacity on a move" below. `skew` arrives and holds too, and `scale` may be two numbers, a true scale of each axis; see "Skew, flip and pivot" below. `morph` turns a page into a row; `d`, on a `path`, makes its outline another; `along` travels a path in place of `to`, and `orient` turns with it. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
+| `fly` | `land`, `from` (offset from rest) or `from_at` (a place), `flight`, `spin`, `scale`, `fade`, `arc`, `ease` | Flown in on an ease-out, at rest at `land`. `scale` is its size at take-off; `fade` seconds of fading in; `arc` lifts it that many px at the middle of its way, as a `move`'s does. |
+| `appear` | `at`, `dur`, `scale`, `spin`, `hinge`, `parts`, `ease` | Grown from `scale` (0.72) and faded in where it stands, over the back two thirds of `dur`. For the thing three others close into. `spin` is the degrees it is turned from as it starts to grow, turning to its resting tilt, about the point it is placed by or, with `hinge`, about that point of its box at rest, one of the pivot names (`top-left`, `bottom`, …), which stays where it stood as the thing swings round it; a group's box is the box round what it draws. `parts`, on a sprite, is the seconds between a part of its rig and the part it is in: each part appears for itself about its joint, from the rig's root outward, a part made of something that gives passing its size and coming back by its `jaunt`, while the sprite itself only fades in; a thing with no parts appears whole. |
+| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke`, `stroke_width`, `morph`, `fade`, `gone`, `arc`, `spin`, `ease`, `d`, `along`, `orient` | A trip to another pose, ease in and out. `opacity`, `color`, `stroke` and `stroke_width` are where it arrives and holds; see "Paint and opacity on a move" below. `skew` arrives and holds too, and `scale` may be two numbers, a true scale of each axis; see "Skew, flip and pivot" below. `morph` turns a page into a row; `d`, on a `path`, makes its outline another; `along` travels a path in place of `to`, and `orient` turns with it. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. `spin` is the degrees it turns as it goes, over its `tilt`, a whole turn ending as it stood. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
 | `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light`, `ease` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
-| `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `color`, `wave` (`bump`), `count` (1), `decay` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
+| `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `color`, `wave` (`bump`), `count` (1), `decay`, `ease` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
 | `draw` | `at`, `stagger`, `dur`, `from` (0), `to` (1), `ease` | On a `path`, `rect` or `disc` with a stroke: the stroke revealed along its length, its drawn end running from `from` to `to`, shares of the outline's length from its start; with `to` below `from` it erases. The fill is left alone. One table or a list. |
-| `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `ease` | For a movie with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes. |
+| `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `hinge`, `arc`, `parts`, `ease` | For a movie with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes, about its `hinge` where it names one, as an `appear`'s does. `arc` lifts it that many px at the middle of its way. `parts`, on a sprite, is the seconds between a part of its rig and the part it is in: the parts furthest from the root leave first and the root last, each into its joint, and the sprite goes with its root. |
 | `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the movie. On a shape or a group. |
 | `type` | `at`, and `cps` (20) or `dur` | On a `text` shape only: its characters arrive one at a time from `at`, `cps` a second, or the whole line over `dur` seconds. |
 
@@ -769,6 +770,11 @@ runs on to `out-cubic` (or `back`) unbroken as the share falls to 0, and a
 share of 0 is that curve exactly. In a move's acts the share may be a formula,
 which is how a move follows the dial: `ease = { anticipate = "= 0.08 * jaunt()" }`
 winds by the law's share at `jaunt` 1, twice it at 2, and not at all at 0.
+The same wind goes before any other curve with `then`:
+`ease = { anticipate = 0.1, then = "in-cubic" }` goes back by a tenth of the
+trip and then leaves on `in-cubic`, and at a share of 0 is `in-cubic` exactly.
+It is how a thing swells before it shrinks away, and how a move whose own
+curve is not `out-cubic` winds. `anticipate-back` takes no `then`.
 On a turn, a spin or a `move` with `tilt`, the thing turns the other way
 first; on `appear`'s scale the wind falls while the thing is still faint, so
 a thing that should gather by its size is better written as a `move` from a
@@ -778,9 +784,12 @@ A curve that changes speed at once strikes the thing it moves, there, by
 that change of speed along the line the thing was traveling ("When it is
 struck", under "Materials"). The `in-` curves and `linear` end at full speed,
 so each strikes once, where it lands; `bounce` strikes at each of its four
-landings, each softer. Every other curve ends at rest and strikes nothing:
-the `out-` and `in-out-` curves, `back`, `elastic`, the springs, a bezier and
-the two that wind back.
+landings, each softer; a bezier written to end at speed, its second handle
+below or above its end and not straight under it, strikes once where it
+lands, by the slope it ends on, so `[0.3, 0, 0.7, 0.85]` lands at half its
+trip's mean speed. Every other curve ends at rest and strikes nothing: the
+`out-` and `in-out-` curves, `back`, `elastic`, the springs, a bezier that
+ends at rest and the two that wind back.
 
 On `appear`, `ease` shapes the growing, and the fading in stays steady. On a
 `move`, it is the trip's one curve: it shapes the size, scale, tilt and
@@ -797,7 +806,13 @@ flashes: a palette role or `#rrggbb`, never a gradient), and changes at
 least one of them. Its `wave` says how the
 peak is reached: `bump` goes out and back, `count` times; `swing` goes out to
 one side and then the other, `count` times; `decay = true` lets either die
-away as it goes. It runs for `dur` (the style's move) from `at`, staggered by
+away as it goes. With no `ease` its wave runs steadily, so a bump leaves and
+comes back at speed, as a thing that was struck does; an `ease` is the curve
+its time runs through the wave on, so `ease = "in-out-cubic"` leaves from rest
+and comes back to rest, and `out-cubic` goes out fast and eases back. A curve
+that goes back before it goes takes a bump the other way first, a dip before
+a swell, and one that passes its mark takes it through true at the end. It
+runs for `dur` (the style's move) from `at`, staggered by
 index on a shape, and is nothing at its start and its end, so it changes no
 other act and not when the thing leaves. `fly.spin` multiplies the resting
 tilt; an accent's `tilt`, like `appear.spin` and `exit.spin`, is in degrees.
@@ -1097,63 +1112,121 @@ size = [220, 60]
 
 #### Moves
 
-A move is a named way to arrive, leave or call attention, written once and
-used by name. A shape or a group takes one under three keys: `enter` (in
-place of `fly` or `appear`), `leave` (in place of `exit`) and `accent`
-(beside or among the accents written out). A use is the move's name, or a
-table with `move` and any of `at`, `dur`, `ease` and the move's params:
+A move is a named way to arrive, leave, go from one place to another or call
+attention, written once and used by name. A shape or a group takes one under
+four keys: `enter` (in place of `fly` or `appear`), `leave` (in place of
+`exit`), `travel` (a trip to another place) and `accent` (beside or among the
+accents written out). A use is the move's name, or a table with `move` and
+any of `at`, `dur`, `ease` and the move's params; a trip is always a table,
+since it needs `to`, the place it ends:
 
 ```toml
 enter = "pop"                                          # at 0, in its own time
-leave = { move = "move-out", side = "left" }            # at `snap`, where there is no `at`
+travel = { move = "hop", at = 2, to = [960, 540] }     # one trip, or a list of them
+leave = { move = "slide-out", side = "left" }          # at `snap`, where there is no `at`
 accent = ["pulse", { move = "shake", at = 2.4, amount = 24 }, { at = 3, tilt = 6 }]
 ```
 
 `enter` and `accent` start at 0 where no `at` is given, and `leave` at the
 marker `snap` (refused where there is none). A move becomes the act it writes,
-so `liven check` and the Score show that act, a `fly`, an `appear`, an
-`exit` or an `accent`, and the Score labels its bar with the move's name.
+so `liven check` and the Score show that act, a `fly`, an `appear`, a `move`,
+an `exit` or an `accent`, and the Score labels its bar with the move's name.
 `enter` beside `fly` or `appear`, or `leave` beside `exit`, is refused. A
-move that writes a `draw` is only for a shape with a stroke, or a text.
+move that writes a `draw` is only for a shape with a stroke, or a text. On a
+use that rides a route `travel` is a number, its distance along the route,
+and it takes no trip.
 
-| Move | Role | dur | Params | What it is |
-|---|---|---|---|---|
-| `fade-in` | enter | 0.4 | | Fades in where it stands: the quietest arrival, for text and supporting things. |
-| `move-in` | enter | 0.6 | `side` (`left`, `right`, `top`, `bottom`) | Slides in from beyond an edge and settles: a thing arriving from elsewhere. |
-| `pop` | enter | 0.45 | `from` (0.5) | Grows from half its size past full and settles: a cheerful arrival for something worth noticing. |
-| `scale-up` | enter | 0.5 | `from` (0.2) | Grows smoothly from small to full: a calm reveal from the center of a thing. |
-| `drop` | enter | 0.7 | `height` (400) | Falls in from above and bounces to rest: playful, with weight. |
-| `rise` | enter | 0.6 | `distance` (120) | Drifts up a little as it fades in: a gentle entrance for captions and lists. |
-| `spin-in` | enter | 0.6 | `turn` (-180), `from` (0.3) | Turns into place as it grows: energetic, for a badge or an icon. |
-| `draw-on` | enter | 0.8 | | Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline. |
-| `write-on` | enter | 1.2 | | Writes its letters on one after another, each drawn as a pen would and filled as it is finished: for a text. |
-| `handwrite` | enter | 1.6 | | Writes its letters as a hand would, stroke by stroke, each showing under the pen's line as it passes: for a text. |
-| `fade-out` | leave | 0.4 | | Fades away where it stands: the quietest exit. |
-| `move-out` | leave | 0.5 | `side` (`right`) | Accelerates off past an edge: leaving for somewhere else. |
-| `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its center and fades: a tidy exit, the reverse of scale-up. |
-| `pop-out` | leave | 0.35 | `to` (1.25) | Swells a little and vanishes: a burst, for something done or dismissed. |
-| `fall` | leave | 0.7 | `turn` (25) | Drops off the bottom with a slight turn: something let go of. |
-| `draw-off` | leave | 0.6 | | Takes its stroke back from end to start: the reverse of draw-on. |
-| `pulse` | accent | 0.5 | `amount` (1.12) | Swells once and comes back: draws the eye without moving it. |
-| `shake` | accent | 0.5 | `amount` (16), `count` (4) | Shakes side to side and stills: no, wrong, or locked. |
-| `wiggle` | accent | 0.6 | `amount` (8), `count` (3) | Rocks about its center: playful attention, a nudge. |
-| `bounce` | accent | 0.8 | `height` (40), `count` (2) | Hops in place and settles: excitement, or "over here". |
-| `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
+The moves are laid out on a grid of role and way. A move's **way** is how
+that kind of thing moves, and so which parts the move has:
 
-A move is a file, `<name>.toml`, and these twenty-one are built in. Moves are
+| Way | What moves that way | The parts its moves have |
+|---|---|---|
+| in place | a badge, a number, a panel, a label | winds and settles by its size, where it stands |
+| on a track | a card, a drawer, a door, a slider | eases, a small wind, and stops true |
+| own power | a creature, a character, a pointer with a will | winds, arcs, and lands softly, giving as it lands |
+| thrown or dropped | a ball, a coin, a document | no wind, an arc, and a hard strike that bounces by what it is made of |
+| built or drawn | a figure, a line, a text | goes part by part, or stroke by stroke |
+
+Choose the move by what the thing is, not by how lively the moment should
+be: a card slides, a frog hops, a coin is tossed. How much of each law shows
+is the thing's `jaunt` and what it is made of ("The dial: jaunt" and
+"Materials"). At `jaunt` 0 every move is the plain move, with no wind and no
+give, in its written time. Above 0 a move that serves the law of timing
+takes longer for a farther place and a heavier thing, between half and twice
+its `dur`, and a soft thing squashes where it lands, stretches as it speeds
+and settles past its stop, where metal gives nothing and stops true.
+
+| Move | Role | Way | dur | Params (default) | What it is |
+|---|---|---|---|---|---|
+| `fade-in` | enter | in place | 0.4 |  | Fades in where it stands: the quietest arrival, for text, captions and supporting things. |
+| `pop` | enter | in place | 0.45 | from (0.5) | Grows from half its size past full and settles: a cheerful arrival for something worth noticing, a badge, a number, an icon. |
+| `grow` | enter | in place | 0.5 | from (0.2) | Grows smoothly from small to full, about its center: a calm reveal for a picture, a chart, a panel. |
+| `slide-in` | enter | on a track | 0.6 | side (left: bottom, left, right, top) | Slides in from beyond an edge and stops true, as a thing on a track does: a panel, a card, a drawer. |
+| `swing-in` | enter | on a track | 0.6 | hinge (top-left), turn (-90) | Swings into place about a hinge at one of its corners or edges, and stops true: a sign, a door, a flap. |
+| `hop-in` | enter | own power | 0.6 | side (left: bottom, left, right, top) | Hops in from beyond an edge on an arc and lands on its feet, giving as it lands: a creature, a character, a thing with a will of its own. |
+| `dart-in` | enter | own power | 0.35 | side (left: bottom, left, right, top) | Darts in from beyond an edge, passes its mark and comes back to it: a quick thing, a bird, a fish, a pointer with somewhere to be. |
+| `rise` | enter | own power | 0.6 | distance (120) | Drifts up a little as it fades in: a gentle entrance for captions, labels and the rows of a list. |
+| `drop` | enter | thrown or dropped | 0.7 | height (400) | Falls in from above and bounces to rest, playful and with weight: a ball, a block, a title that lands. |
+| `toss-in` | enter | thrown or dropped | 0.6 | side (left: bottom, left, right, top), turn (180) | Tossed in from beyond an edge, turning on an arc, and lands hard and bounces by what it is made of: a ball, a coin, a document onto a table. |
+| `roll-in` | enter | thrown or dropped | 0.7 | side (left: bottom, left, right, top) | Rolls in from beyond an edge, turning as far as it travels, and slows to a stop: a wheel, a ball, a coin on its edge. |
+| `build` | enter | built or drawn | 0.35 | beat (0.12), from (0.6) | Puts a sprite together part by part from its root outward, each part growing from its joint a beat after the one it is in: a figure, a plant, a machine assembling. A thing with no parts grows in whole. |
+| `draw-on` | enter | built or drawn | 0.8 |  | Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline. |
+| `write-on` | enter | built or drawn | 1.2 |  | Writes its letters on one after another, each drawn as a pen would and filled as it is finished: for a text. |
+| `handwrite` | enter | built or drawn | 1.6 |  | Writes its letters by hand, each stroke along the middle of the letter in the order a pen takes: for a text. |
+| `fade-out` | leave | in place | 0.4 |  | Fades away where it stands: the quietest exit, for text, captions and supporting things. |
+| `shrink` | leave | in place | 0.4 | to (0.2) | Shrinks toward its center and fades: a tidy exit for a picture, a chart, a panel, the reverse of grow. |
+| `burst` | leave | in place | 0.35 | to (1.25) | Swells a little and vanishes: a burst, for something done or dismissed, a bubble, a badge, a notice. |
+| `slide-out` | leave | on a track | 0.5 | side (right: bottom, left, right, top) | Backs up a little and accelerates off past an edge, as a thing on a track does: a panel, a card, a drawer leaving for somewhere else. |
+| `swing-out` | leave | on a track | 0.5 | hinge (top-left), turn (90) | Swings away about a hinge at one of its corners or edges and is gone: a sign, a door, a flap, the reverse of swing-in. |
+| `hop-out` | leave | own power | 0.5 | side (right: bottom, left, right, top) | Gathers itself, hops off on an arc and is gone past an edge: a creature leaving under its own power. |
+| `dart-out` | leave | own power | 0.35 | side (right: bottom, left, right, top) | Winds back far and is gone past an edge in a moment: a quick thing leaving, a bird off a wire, a pointer called away. |
+| `sink` | leave | own power | 0.5 | distance (120) | Lifts a little, then drifts down as it fades: a gentle exit for captions, labels and the rows of a list, the reverse of rise. |
+| `fall` | leave | thrown or dropped | 0.7 | turn (25) | Drops off the bottom with a slight turn, gathering speed as it falls: something let go of, a card, a leaf, a thing dismissed. |
+| `toss-out` | leave | thrown or dropped | 0.5 | side (right: bottom, left, right, top), turn (180) | Thrown off past an edge, turning on an arc, at speed from its first frame: a thing discarded, flicked away, passed to someone out of sight. |
+| `roll-out` | leave | thrown or dropped | 0.6 | side (right: bottom, left, right, top) | Rolls off past an edge, turning as far as it travels: a wheel, a ball, a thing given a push. |
+| `take-apart` | leave | built or drawn | 0.3 | beat (0.12), to (0.6) | Takes a sprite apart from its tips back to its root, each part shrinking into its joint a beat before the one it is in: the reverse of build. A thing with no parts shrinks away whole. |
+| `draw-off` | leave | built or drawn | 0.6 |  | Takes its stroke back from end to start: for a line, an arrow or an outline, the reverse of draw-on. |
+| `glide` | travel | on a track | 0.6 |  | A straight eased trip to another place that stops true, as a thing on a track does: a slider, a cursor, a card to its slot. |
+| `hop` | travel | own power | 0.5 |  | Gathers itself, hops to another place on an arc and lands on its feet, giving as it lands: a creature, a character, a piece moved by its own will. |
+| `dart` | travel | own power | 0.35 |  | Winds back far, goes fast on a low arc, passes its mark and comes back to it: a quick thing with somewhere to be, a bird, a fish, a pointer. |
+| `step-aside` | travel | own power | 0.4 |  | A short step to a place nearby, lifted a little, that eases to a stop: making room for another, getting out of the way. |
+| `toss` | travel | thrown or dropped | 0.5 | turns (1) | Tossed to another place, turning once on an arc, and lands hard and bounces by what it is made of: a ball to a hand, a card onto a pile, a coin. |
+| `roll` | travel | thrown or dropped | 0.7 |  | Rolls to another place, turning as far as it travels, and slows to a stop: a wheel, a ball, a thing given a push. |
+| `pulse` | accent | in place | 0.5 | amount (1.12) | Swells once and comes back: draws the eye to a thing without moving it, a button, a number, a mark on a chart. |
+| `flash` | accent | in place | 0.6 | count (2) | Dims away and back: a soft blink to call attention, for a lamp, a cursor, a label. |
+| `press` | accent | in place | 0.35 | amount (0.92) | Dips quickly and eases back, as a button pressed: a control, a key, a card that is chosen. |
+| `jiggle` | accent | in place | 0.6 | amount (0.04), count (3) | Wobbles wider and taller about true and stills, as a thing rings after a touch, more and longer the softer it is: a jelly, a cushion, a cheek. |
+| `shake` | accent | on a track | 0.5 | amount (16), count (4) | Shakes side to side and stills, stopping true: no, wrong, or locked, for a field, a lock, a control. |
+| `nudge` | accent | on a track | 0.5 | amount (24), toward (right: bottom, left, right, top) | A short shove to one side and back, quick out and slow home: making room, a tap from a neighbor, a control that will not go further. |
+| `wiggle` | accent | own power | 0.6 | amount (8), count (3) | Rocks about its center and stills: playful attention, for a character, an icon, a thing pleased with itself. |
+| `jump` | accent | own power | 0.8 | count (2), height (40) | Hops in place and settles: excitement, or "over here", for a character or an icon that wants to be seen. |
+| `nod` | accent | own power | 0.5 | amount (14), tip (5) | Dips with a small tip forward and comes back, quick down and slow up: yes, agreed, a greeting, a thing acknowledging another. |
+| `lean` | accent | own power | 1.2 | amount (8), shift (6), toward (right: left, right) | Tips toward one side, holds there and comes back: interest, a look at a neighbor, listening. |
+| `take` | accent | own power | 0.7 | amount (1.5), height (18) | Recoils, then stretches up tall and eases back: surprise, a double take, a thing that has just noticed. |
+
+A move is a file, `<name>.toml`, and these forty-five are the built-ins
+`liven moves` lists, by the same grid, with the laws each serves. Moves are
 looked for in `moves/` beside the movie file first, then in the library's
 `moves/` (the app's library, or `--moves <dir>` or `--library <dir>` on the
 command), then among the built-ins; the first with the name wins, so a
 `moves/pop.toml` beside a movie changes `pop` for that movie alone. A
 folder's file is read when a movie first names it, so one that does not
-read fails only the movies that use it, with its path.
+read fails only the movies that use it, with its path. Six built-ins once
+had other names, which a movie may still write and `liven upgrade` rewrites:
+`move-in` is `slide-in`, `scale-up` is `grow`, `move-out` is `slide-out`,
+`scale-down` is `shrink`, `pop-out` is `burst` and the accent `bounce` is
+`jump`. One more built-in, `spin-in`, is still read where a movie names it
+and is offered nowhere.
 
 ```toml
-# moves/move-in.toml
-role = "enter"                     # enter, leave or accent: the key it is used under
-summary = "Slides in from beyond an edge and settles: a thing arriving from elsewhere."
+# moves/glide-in.toml
+role = "enter"                     # enter, leave, travel or accent: the key it is used under
+summary = "Slides in from beyond an edge and stops true: a panel, a card, a drawer."
+way = "on-a-track"                 # how that kind of thing moves: in-place, on-a-track, own-power, thrown-or-dropped or built-or-drawn; `liven moves` lists by it
+laws = ["anticipation", "timing"]  # the laws of motion it serves, by name (docs/motion.md)
 dur = 0.6                          # its seconds, where a use gives none
 ease = "out-cubic"                 # its curve, where a use gives none
+carriage = ["settle"]              # behaviors it brings its thing, for as long as the move lasts
 
 [params]                           # what a use may set, with the defaults
 side = "left"
@@ -1171,17 +1244,38 @@ dy = -1
 dx = 0
 dy = 1
 
-[acts]                             # enter: one of fly, appear, draw; leave: exit or draw; accent: accent (one or a list)
+[acts]                             # enter: one of fly, appear, draw; leave: exit or draw; travel: move; accent: accent (one or a list)
 fly = { land = "$end", flight = "$dur", from = ["= $dx * $frame_w", "= $dy * $frame_h"], ease = "$ease" }
 ```
+
+`way` is one of the five above and `laws` a list of `squash-and-stretch`,
+`follow-through`, `anticipation`, `overlapping-action`,
+`slow-in-and-slow-out`, `arcs`, `timing`, `secondary-action` and
+`exaggeration`; a name outside them is refused, and a file with no `way` is
+listed under Other. Beside its role's one act, `[acts]` may write `accent`
+entries, a crouch before a hop, say. `carriage` is a list of behaviors
+("Behaviors: behave"), each a name or a table with `use`, put on the thing
+the move is used on and held to one stretch of its motion: from the start of
+the move's first act until a moment past the end of its last, long enough
+for the thing to settle, so the thing rests before and after. An act of the
+thing that starts before that moment, the next trip, say, joins the stretch,
+which then runs until the thing has settled after its last act; a behavior
+two such moves both bring works once across it.
 
 In `[acts]`, `$name` is answered as a cast member's params are: from the params,
 the chosen option's keys, and six names every use has, `$at` (the use's
 time in seconds), `$dur`, `$end` (`$at + $dur`), `$ease`, `$frame_w` and
-`$frame_h`; a param may not take one of those names. Then a string that
+`$frame_h`; a param may not take one of those names. A `travel` move has
+three more: `$to`, the place its use gives, `$start`, where the thing stands
+as the trip starts, and `$distance`, the px between them. The start is the
+thing's rest, or where the last move before the trip left it, a written
+`move` with `to` or path data `along`, or an earlier trip; a move `along`
+another shape's outline before it is not counted. Then a string that
 begins with `=` is worked out as arithmetic: numbers, `+ - * /`, a leading
-minus and parentheses. `ease` defaults to the curve of the act the move
-becomes, and an accent move has none.
+minus and parentheses, with `jaunt()` and `trip_time(dur, distance)` for
+the thing the move is used on. `ease` defaults to the curve of the act the
+move becomes; an accent move has none unless it writes one, and then its
+time runs through its wave on that curve.
 
 #### Choosing motion
 
@@ -1219,7 +1313,10 @@ moves and behaviors that follow a law multiply by it. Two functions read it,
 in a `frame` or `step` formula, a behavior's among them, and in a move's
 arithmetic, where each thing's dial and material are known. A movie's own act values are
 worked out before either is, so neither is read there: a move file is how an
-act follows the dial.
+act follows the dial. A move's arithmetic reads its thing's material too, by
+`material('give')` and the other four keys with no name, which is how a move
+settles a soft thing and stops a hard one; and a move file's own `ease` may be
+written with arithmetic, each use working it out for its thing.
 
 | Function | Gives |
 |---|---|
@@ -4429,7 +4526,7 @@ motion in a formula:
 | `stretch('<name>', k)` | a share of the thing's size, 0 or more: how far it lengthens at the speed it moves now |
 | `accel('<name>', k)` | how its speed changes now, a point in px/s² in the reader's space, from three places 1/120 s apart (a simulated thing's from the bake) |
 | `carry('<name>', k)` | a point, a share of the thing's size, signed: where its soft body carries on past its motion, by its material's `give` and `ring`, the sum of its changes of speed over the last 0.8 s each worn away by `squash`'s curve; 0 for a thing with no `give` |
-| `rolled('<name>', k)` | degrees: how far it has turned rolling, the way it has gone across the frame since it was first drawn over half its height, clockwise going right |
+| `rolled('<name>', k)` | degrees: how far it has turned rolling, the way it has gone across the frame since it was first drawn over half its height, clockwise going right; in a behavior held to a stretch (`during`, a move's carriage), since the stretch's start |
 | `hang('<name>', k)` | a point, px: from the thing's pivot, a part's joint, to the middle of its rest box, fixed for the movie, so `y(hang()) > 0` is a part hung below its joint |
 
 `vel`, `impact`, `squash`, `stretch`, `accel`, `carry`, `rolled` and `hang`
@@ -6643,18 +6740,23 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     under "from template" and is changed in the template; a shape whose
     template gives its moves is given another in the text. A named move's
     use is a row too, headed by the move's name, among the acts it becomes:
-    `enter` with the arrivals, each accent in its place in the list, `leave`
-    with the exits. Its fields are Move, a pop-up of the moves of its role;
-    At, Duration and Ease, each showing the move's own where the use says
+    `enter` with the arrivals, a trip after the moves, each accent in its
+    place in the list, `leave` with the exits. Its fields are Move, a pop-up
+    of the moves of its role; At, and for a trip To, the place it ends;
+    Duration and Ease, each showing the move's own where the use says
     none; and one field for each of the move's params, a choice a pop-up of
     its options. Setting one writes a use given as a name alone as a table,
-    `enter = { move = "move-in", side = "top" }`; choosing another Move keeps
-    `at`, `dur` and `ease` and drops the params the new move does not take.
-    Add Act's Enter, Leave and Emphasis submenus list the moves of each role,
-    a move's summary its tooltip, and add a use at the playhead,
+    `enter = { move = "slide-in", side = "top" }`; choosing another Move keeps
+    `at`, `dur`, `ease` and a trip's `to` and drops the params the new move
+    does not take. Add Act's Enter, Leave, Travel and Emphasis submenus list
+    the moves of each role under a heading for each way, a move's summary its
+    tooltip, and add a use at the playhead,
     `enter = { move = "pop", at = 1.2 }` (Enter only where the thing has no
     `fly`, `appear` or `enter`, Leave only where it has no `exit` or `leave`;
-    an accent always). A move from the library is copied into `moves/`
+    an accent always). A trip is written with `to` 300 px to the right of
+    where the thing is written, to be set in its To field, and is offered to
+    a thing in a movie and never in a cast member's file, nor to a use that
+    rides a route. A move from the library is copied into `moves/`
     beside the movie first, so the movie keeps it wherever it goes, and Undo
     takes the copy away with the use.
   - *Note:* the comment lines above the thing's table, as text. Leaving the
@@ -8157,11 +8259,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   lane go as their text and time span, so "this", "here" or "these words"
   may mean them, and with a shape selected as well, "make this land on this"
   means the shape and those words. Typing `!` at the start of a word opens a list of the motion
-  the movie may name, under Enter, Leave, Emphasis, Behaviors and Curves:
+  the movie may name, the moves under a heading for each role and way that
+  has one, such as Enter: in place, then Behaviors and Curves:
   the named moves and behaviors (the movie's own `moves/` and `behaviors/`,
   the library's and the built-ins) and the curves, each with its time or
   character and a small looping picture of
-  it, drawn by the engine. What follows the `!` narrows the list: names
+  it, drawn by the engine, a move's on a square of rubber at the `jaunt`
+  Neomod's style states, or 1 where it states none, a trip from one place
+  to another and `build` and `take-apart` on the built-in robot. What follows the `!` narrows the list: names
   that start with it first, then names that hold it, then names with its
   letters in order. ↑ and ↓ move through it, Return or Tab puts the name in,
   a click does the same, and Escape closes it and leaves the text. A name

@@ -1,0 +1,7 @@
+role = "leave"
+summary = "Fades away where it stands: the quietest exit."
+dur = 0.4
+ease = "in-quad"
+
+[acts]
+exit = { at = "$at", dur = "$dur", ease = "$ease" }

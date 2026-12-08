@@ -983,9 +983,10 @@ public enum Bingo {
         /// The jaunt of the thing a move is used on, which `jaunt()` reads in the move's arithmetic; nil for every
         /// other scope, where `jaunt()` is read off the scene in a frame.
         public var jaunt: Double? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
-        /// The weight of the material of the thing a move is used on, which `trip_time` reads in the move's arithmetic;
-        /// nil for every other scope, where it is read off the scene in a frame.
-        public var weight: Double? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
+        /// The material of the thing a move is used on, its weight its written mass where it writes one, which
+        /// `trip_time` and `material('key')` read in the move's arithmetic; nil for every other scope, where it is
+        /// read off the scene in a frame.
+        public var material: Material? = nil { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// The light this scope's formulas read: its own, or the manner's fixed light.
         var lightRead: SceneLight { light ?? SceneLight.panel(style: style ?? Style()) }
         /// The value one of the light's names gives here.
@@ -1220,6 +1221,11 @@ public enum Bingo {
         /// is worked out at its time held to it (`Scene.runChain`), and its time-stir is the window rather than the
         /// whole movie (`Scene.formulaStirs`). Nil for every other formula, and for a use at its defaults.
         var window: ClosedRange<Double>? = nil
+        /// For a link of a behavior a named move brought as its carriage, the use of that move among its thing's
+        /// (`MoveUse.tag`): its window is set from that use's acts once they are read (`Scene.holdCarriage`).
+        var carrier: String? = nil
+        /// For such a link, the behavior the move brought, by name.
+        var carriage: String? = nil
         /// Whether the formula's value hangs on nothing but the `pose` and the `place` it is given: it reads no `t`,
         /// no other thing and no other moment, itself or through a `let` or `fn` it reads. Such a formula gives one
         /// value for one `pose` and `place` at every time, so it is kept for the whole movie (`Scene.stamped`).
@@ -2082,7 +2088,9 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(signature)`: no key `\(key)` (a material's keys are \(Material.keys.joined(separator: ", ")))")
             }
             guard let now = scope.now else {
-                throw Failure(offset: offset, expected: "`\(signature)` reads the material of a thing in the scene, so it is read in a `frame` or `step` formula")
+                // A move's arithmetic is worked out before any frame, for the thing the move is used on.
+                if scope.jaunt != nil, quoted.count == 1, let value = (scope.material ?? Material.neutral)[key] { return .number(value) }
+                throw Failure(offset: offset, expected: "`\(signature)` reads the material of a thing in the scene, so it is read in a `frame` or `step` formula, or with a key alone in a move's arithmetic")
             }
             return try now.read(Read(what: "material", name: quoted.count == 2 ? quoted[0] : "", copy: nil, offset: offset, key: key))
         }
@@ -2145,7 +2153,7 @@ public enum Bingo {
                 }
                 (jaunt, weight) = (j, w)
             } else if let j = scope.jaunt {
-                (jaunt, weight) = (j, scope.weight ?? Material.neutral.weight)
+                (jaunt, weight) = (j, (scope.material ?? Material.neutral).weight)
             } else {
                 throw Failure(offset: offset, expected: "`\(signature)` reads the jaunt and the material of the thing it is on, so it is read in a `frame` or `step` formula, or in a move's arithmetic")
             }

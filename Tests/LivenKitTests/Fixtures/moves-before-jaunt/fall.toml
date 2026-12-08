@@ -1,0 +1,10 @@
+role = "leave"
+summary = "Drops off the bottom with a slight turn: something let go of."
+dur = 0.7
+ease = "in-quad"
+
+[params]
+turn = 25
+
+[acts]
+exit = { at = "$at", dur = "$dur", by = [0, "$frame_h"], spin = "$turn", fade = false, ease = "$ease" }

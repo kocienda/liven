@@ -33,7 +33,7 @@ enter = "fade-in"
 [group.bar]
 each = "airports"
 at = "= [220, 320 + i * 110]"
-enter = { move = "move-in", side = "left", at = "= 0.3 + i * 0.12" }
+enter = { move = "slide-in", side = "left", at = "= 0.3 + i * 0.12" }
 
 [[shape]]
 kind = "text"

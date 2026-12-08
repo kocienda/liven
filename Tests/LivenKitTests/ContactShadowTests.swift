@@ -148,18 +148,19 @@ final class ContactShadowTests: XCTestCase {
         XCTAssertTrue(refusal(head + light + gradient + block()).contains("in a gradient"))
     }
 
-    /// A block that drops onto its floor and rests, and a disc resting on it from the start.
+    /// A block that drops onto its floor and rests, having landed, given and stilled well before 2 s, and a disc
+    /// resting on it from the start.
     var dropping: String {
-        "end = 2\n" + head + light + floor + block("enter = { move = \"drop\", at = 0, dur = 0.5 }\n")
+        "end = 3\n" + head + light + floor + block("enter = { move = \"drop\", at = 0, dur = 0.5 }\n")
             + "[[shape]]\nkind = \"disc\"\nat = [100, 450]\nsize = [80, 80]\ncolor = \"blue\"\nfloor = \"floor\"\n"
     }
 
     func testARestingContactIsWorkedOutOnce() throws {
         let s = try scene(dropping)
-        XCTAssertEqual(s.contactOwners.map { s.contactSettle($0).map { $0 < 1 } }, [true, true], "\(s.contactOwners.map { s.contactSettle($0) })")
-        _ = try s.image(at: 1, scale: 1, ground: true)
+        XCTAssertEqual(s.contactOwners.map { s.contactSettle($0).map { $0 < 2 } }, [true, true], "\(s.contactOwners.map { s.contactSettle($0) })")
+        _ = try s.image(at: 2, scale: 1, ground: true)
         var warm: CGImage?
-        let worked = try ContactCount.counting { warm = try s.image(at: 1.5, scale: 1, ground: true) }
+        let worked = try ContactCount.counting { warm = try s.image(at: 2.5, scale: 1, ground: true) }
         XCTAssertEqual(worked, 0, "a warm picture of resting things works no contact out")
         // While the block drops its contact follows it, worked out in the picture.
         let dropping = try ContactCount.counting { _ = try s.image(at: 0.2, scale: 1, ground: true) }
@@ -167,7 +168,7 @@ final class ContactShadowTests: XCTestCase {
         // And the kept picture is the one worked out afresh.
         let fresh = try scene(self.dropping)
         fresh.dropRestPoses()
-        let afresh = try LookBitmap(try fresh.image(at: 1.5, scale: 1, ground: true))
+        let afresh = try LookBitmap(try fresh.image(at: 2.5, scale: 1, ground: true))
         XCTAssertTrue(LookComparison.compare(try LookBitmap(try XCTUnwrap(warm)), afresh).passes)
     }
 

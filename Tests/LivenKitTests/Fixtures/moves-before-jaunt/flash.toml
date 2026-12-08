@@ -1,0 +1,10 @@
+role = "accent"
+summary = "Dims away and back: a soft blink to call attention."
+dur = 0.6
+ease = "linear"
+
+[params]
+count = 2
+
+[acts]
+accent = { at = "$at", dur = "$dur", fade = 1, count = "$count" }

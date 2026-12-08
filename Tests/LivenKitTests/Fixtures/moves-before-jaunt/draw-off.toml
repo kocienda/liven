@@ -1,0 +1,7 @@
+role = "leave"
+summary = "Takes its stroke back from end to start: the reverse of draw-on."
+dur = 0.6
+ease = "in-out-cubic"
+
+[acts]
+draw = { at = "$at", dur = "$dur", from = 1, to = 0, ease = "$ease" }

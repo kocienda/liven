@@ -135,7 +135,14 @@ extension Scene {
 
     /// The frame at `t`, `scale` times its size, as `image(at:scale:ground:)` draws it. With `store`, a shape
     /// the store already holds is planned as stored: it is not posed and its kind is not asked for its marks.
+    /// Asked from a thread with a small stack, a dispatch worker's half a megabyte, it is planned on a stack of
+    /// `Cores.stackSize` (`Cores.deep`), since a picture reads its things' poses through formulas and other
+    /// things as deep as a load does; a thread with half that or more, the main thread among them, plans it here.
     func plan(at t: Double, scale: Double, ground: Bool, store: PaintStore? = nil, moved: [SceneFile.Address: CGAffineTransform] = [:], deep: Bool = false) throws -> FramePlan {
+        try Cores.deep(atLeast: Cores.stackSize / 2) { try planned(at: t, scale: scale, ground: ground, store: store, moved: moved, deep: deep) }
+    }
+
+    private func planned(at t: Double, scale: Double, ground: Bool, store: PaintStore?, moved: [SceneFile.Address: CGAffineTransform], deep: Bool) throws -> FramePlan {
         let px = scale == 1 ? (width: Int(env.width), height: Int(env.height)) : try pixels(scale: scale)
         var plan = FramePlan(width: env.width, height: env.height, pixels: px)
         // What `makeCanvas` scales a picture by; a picture at the frame's own size is not scaled.
@@ -155,6 +162,10 @@ extension Scene {
     /// A poster of panels, as `image(at:panels:)` draws it: the ground once at `t`, then each panel's shapes as
     /// they stand at the panel's own time, under the panel's transform, none clipped to its panel.
     func plan(at t: Double, panels: [Panel]) throws -> FramePlan {
+        try Cores.deep(atLeast: Cores.stackSize / 2) { try planned(at: t, panels: panels) }
+    }
+
+    private func planned(at t: Double, panels: [Panel]) throws -> FramePlan {
         let px = (width: Int(env.width), height: Int(env.height))
         if statesCamera { throw LivenError("a poster of panels is flat: a movie with a `[camera]` shows one frame as its poster") }
         var plan = FramePlan(width: env.width, height: env.height, pixels: px)

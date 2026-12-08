@@ -9,6 +9,9 @@
 #   2. renders the reel to `<main>/reels/out/<arc>.mp4` in H.264;
 #   3. writes `<main>/reels/out/<arc>.png`, one sheet with the middle frame of each passage, two to a row: each frame
 #      is drawn as a still into `<main>/reels/out/<arc>-sheet/`, and a small sheet movie written there lays them out.
+#      A reel whose shots are grouped into scenes is a catalog, a shot a thing to judge, and its sheets are of strips:
+#      each shot drawn as a strip of nine frames across its length, every strip on `<arc>.png`, five to a row, and
+#      each scene's on a sheet of its own, `<arc>-<scene>.png`, three to a row, each strip under its shot's name.
 #
 # `<main>` is the repository's main checkout, wherever the script runs: an arc's worktree renders into the main
 # checkout's `reels/out/`, so the reel is still there after the arc is joined and its worktree removed. `reels/out/`
@@ -57,9 +60,74 @@ echo "make-reel: rendered $out/$arc.mp4"
 sheet="$out/$arc-sheet"
 rm -rf "$sheet"
 mkdir -p "$sheet"
-"$liven" shots "$reel" | awk 'NR > 1 { for (i = 1; i <= NF; i++) if ($i == "–") { print $3, ($(i - 2) + $(i + 1)) / 2; break } }' > "$sheet/middles.txt"
+"$liven" shots "$reel" > "$sheet/shots.txt"
+awk '$1 ~ /^[0-9]+$/ { for (i = 1; i <= NF; i++) if ($i == "–") { print $3, ($(i - 2) + $(i + 1)) / 2; break } }' "$sheet/shots.txt" > "$sheet/middles.txt"
 count=$(wc -l < "$sheet/middles.txt" | tr -d ' ')
 [ "$count" -gt 0 ] || { echo "make-reel: $reel has no shots to make a sheet of" >&2; exit 1; }
+
+# A reel in scenes: a strip a shot, from a quarter second in to a third of a second before its cut.
+awk '$1 == "scene" { scene = $2 }
+     $1 ~ /^[0-9]+$/ && scene != "" { for (i = 1; i <= NF; i++) if ($i == "–") { print scene, $3, $(i - 2) + 0.25, $(i + 1) - 0.35; break } }' "$sheet/shots.txt" > "$sheet/strips.txt"
+if [ -s "$sheet/strips.txt" ]; then
+    while read -r scene shot from to; do
+        "$liven" still "$reel" --strip "$from,$to,9" --out "$sheet/$shot.png" >/dev/null
+    done < "$sheet/strips.txt"
+    first=$(awk 'NR == 1 { print $2 }' "$sheet/strips.txt")
+    w=$(sips -g pixelWidth "$sheet/$first.png" | awk '/pixelWidth/ { print $2 }')
+    h=$(sips -g pixelHeight "$sheet/$first.png" | awk '/pixelHeight/ { print $2 }')
+    # lay <sheet movie> <png> <columns> <title>: the strips named on standard input, each under its shot's name.
+    lay() {
+        cellw=$(( w + 40 ))
+        cellh=$(( h + 90 ))
+        names=$(cat)
+        total=$(echo "$names" | wc -l | tr -d ' ')
+        rows=$(( (total + $3 - 1) / $3 ))
+        {
+            echo "# A sheet of $reel, one strip a shot, written by Scripts/make-reel.sh."
+            echo "size = [$(( $3 * cellw + 40 )), $(( rows * cellh + 130 ))]"
+            echo "fps = 30"
+            echo "end = 1"
+            echo "[style]"
+            echo "name = \"neomod\""
+            echo "[[shape]]"
+            echo "kind = \"text\""
+            echo "text = \"$4\""
+            echo "align = \"left\""
+            echo "shadow = false"
+            echo "color = \"letter\""
+            echo "at = [40, 60]"
+            echo "size = 56"
+        } > "$1"
+        k=0
+        for shot in $names; do
+            x=$(( (k % $3) * cellw + 40 + w / 2 ))
+            y=$(( (k / $3) * cellh + 130 ))
+            {
+                echo "[[shape]]"
+                echo "kind = \"text\""
+                echo "text = \"$shot\""
+                echo "shadow = false"
+                echo "color = \"letter\""
+                echo "at = [$x, $(( y + 30 ))]"
+                echo "size = 40"
+                echo "[[shape]]"
+                echo "kind = \"picture\""
+                echo "path = \"$shot.png\""
+                echo "shadow = false"
+                echo "at = [$x, $(( y + 70 + h / 2 ))]"
+                echo "size = [$w, $h]"
+            } >> "$1"
+            k=$(( k + 1 ))
+        done
+        "$liven" still "$1" --at 0 --out "$2" >/dev/null
+        echo "make-reel: wrote $2"
+    }
+    awk '{ print $2 }' "$sheet/strips.txt" | lay "$sheet/sheet.liven" "$out/$arc.png" 5 "$arc"
+    for scene in $(awk '!seen[$1]++ { print $1 }' "$sheet/strips.txt"); do
+        awk -v scene="$scene" '$1 == scene { print $2 }' "$sheet/strips.txt" | lay "$sheet/sheet-$scene.liven" "$out/$arc-$scene.png" 3 "$arc: $scene"
+    done
+    exit 0
+fi
 rows=$(( (count + 1) / 2 ))
 {
     echo "# The sheet of $reel, one middle frame a passage, written by Scripts/make-reel.sh."

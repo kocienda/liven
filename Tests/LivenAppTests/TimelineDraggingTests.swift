@@ -70,12 +70,12 @@ final class TimelineDraggingTests: XCTestCase {
         XCTAssertEqual(leave.changed, ["leave = \"fade-out\"", "leave = { move = \"fade-out\", at = \"snap+0.2\" }"])
 
         // A fly from a move is timed by its take-off, its use's `at`, so its land follows.
-        let moved = head + "enter = { move = \"move-in\", at = 0.2 }\n"
+        let moved = head + "enter = { move = \"slide-in\", at = 0.2 }\n"
         let fly = try apply(TimelineDragging.move(pop, bar: bar("fly", 0.2, 0.8), by: 0.3, in: try SceneFile(text: moved)), to: moved)
-        XCTAssertEqual(fly.changed.last, "enter = { move = \"move-in\", at = 0.5 }")
+        XCTAssertEqual(fly.changed.last, "enter = { move = \"slide-in\", at = 0.5 }")
         // No earlier than 0.
         let early = try apply(TimelineDragging.move(pop, bar: bar("fly", 0.2, 0.8), by: -1, in: try SceneFile(text: moved)), to: moved)
-        XCTAssertEqual(early.changed.last, "enter = { move = \"move-in\", at = 0 }")
+        XCTAssertEqual(early.changed.last, "enter = { move = \"slide-in\", at = 0 }")
     }
 
     // MARK: a time's text

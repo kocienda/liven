@@ -1,0 +1,10 @@
+role = "enter"
+summary = "Grows smoothly from small to full: a calm reveal from the center of a thing."
+dur = 0.5
+ease = "out-quart"
+
+[params]
+from = 0.2
+
+[acts]
+appear = { at = "$at", dur = "$dur", scale = "$from", ease = "$ease" }

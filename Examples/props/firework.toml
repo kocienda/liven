@@ -44,7 +44,7 @@ shadow = false
 at = [0, 0]
 size = 80
 appear = { at = 0, dur = 0.05, scale = 0.2 }
-leave = { move = "pop-out", at = 0.05, dur = 0.2, to = 2.5 }
+leave = { move = "burst", at = 0.05, dur = 0.2, to = 2.5 }
 
 # The outer ring: sixteen sparks in the firework's color, out from the burst, then falling under gravity while
 # the second move shrinks and fades them.

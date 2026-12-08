@@ -1,0 +1,11 @@
+role = "accent"
+summary = "Rocks about its center: playful attention, a nudge."
+dur = 0.6
+ease = "linear"
+
+[params]
+amount = 8
+count = 3
+
+[acts]
+accent = { at = "$at", dur = "$dur", tilt = "$amount", wave = "swing", count = "$count", decay = true }

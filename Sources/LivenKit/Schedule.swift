@@ -354,6 +354,8 @@ extension Scene {
             let start = m.at + a.index * m.stagger
             if let use = m.state {
                 acts.append(Act(name: "move", move: nil, address: nil, start: start, end: start + m.dur, dark: [], state: use))
+            } else if let use = m.named {
+                acts.append(Act(name: "move", move: nil, address: nil, start: start, end: start + m.dur, dark: [], named: named(use)))
             } else {
                 acts.append(Act(name: "move", move: k, address: m.address, start: start, end: start + m.dur, dark: []))
                 k += 1

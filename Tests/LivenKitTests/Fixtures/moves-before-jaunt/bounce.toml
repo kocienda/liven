@@ -1,0 +1,11 @@
+role = "accent"
+summary = "Hops in place and settles: excitement, or \"over here\"."
+dur = 0.8
+ease = "linear"
+
+[params]
+height = 40
+count = 2
+
+[acts]
+accent = { at = "$at", dur = "$dur", by = [0, "= -$height"], count = "$count", decay = true }

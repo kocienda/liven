@@ -1,0 +1,10 @@
+role = "enter"
+summary = "Drifts up a little as it fades in: a gentle entrance for captions and lists."
+dur = 0.6
+ease = "out-quart"
+
+[params]
+distance = 120
+
+[acts]
+fly = { land = "$end", flight = "$dur", from = [0, "$distance"], fade = "= $dur * 0.6", ease = "$ease" }

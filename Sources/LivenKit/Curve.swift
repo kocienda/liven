@@ -28,6 +28,10 @@ public indirect enum Curve: Equatable {
     /// 0 is the plain ease it winds from, `out-cubic`, or with `back` true `back`, which passes its mark at the end.
     case anticipate(share: Double, back: Bool)
 
+    /// The same wind before any other curve: back by `share` of the trip, then from there to the end on `base`,
+    /// written `{ anticipate = 0.1, then = "in-cubic" }`. A share of 0 is `base` itself.
+    case wound(share: Double, base: Curve)
+
     /// Another curve ended by a pass and return: it runs on `base`, passes its mark by `pass` of the trip and comes
     /// back, swinging `swings` half turns about true as it does, and is exactly at its mark when the act ends. It is
     /// the curve a go with `settle` gives each part by its material (`Settle.curve`), and no movie writes it.
@@ -71,7 +75,7 @@ public indirect enum Curve: Equatable {
     /// The curve a scene's `ease` gives: nil when there is none. `path` is the key's whole address, for the error.
     public static func read(_ value: Any?, at path: String) throws -> Curve? {
         guard let value else { return nil }
-        let shapes = "a curve's name, four numbers [x1, y1, x2, y2], { spring = { bounce = <0 to 0.9> } } or { anticipate = <0 to 0.5> }"
+        let shapes = "a curve's name, four numbers [x1, y1, x2, y2], { spring = { bounce = <0 to 0.9> } }, { anticipate = <0 to 0.5> } or { anticipate = <0 to 0.5>, then = <a curve> }"
         if let name = value as? String {
             guard let c = named(name) else {
                 throw LivenError("`\(path)`: no curve `\(name)` (there are: \(names.joined(separator: ", ")))")
@@ -89,14 +93,18 @@ public indirect enum Curve: Equatable {
             return .bezier(n[0], n[1], n[2], n[3])
         }
         if let table = value as? [String: Any] {
-            if table.count == 1, let key = table.keys.first, key == "anticipate" || key == "anticipate-back" {
+            if let key = ["anticipate", "anticipate-back"].first(where: { table[$0] != nil }), table.count == 1 || (table.count == 2 && table["then"] != nil) {
                 guard let share = Table.double(table[key]!), share.isFinite else {
                     throw LivenError("`\(path).\(key)` must be a number, the share of the trip it winds back by (0 to \(fmt(mostWind)))")
                 }
                 guard share >= 0, share <= mostWind else {
                     throw LivenError("`\(path).\(key)` is from 0 to \(fmt(mostWind)), not \(fmt(share))")
                 }
-                return .anticipate(share: share, back: key == "anticipate-back")
+                guard let then = table["then"] else { return .anticipate(share: share, back: key == "anticipate-back") }
+                guard key == "anticipate" else { throw LivenError("`\(path).then` goes with `anticipate`: `anticipate-back` winds from `back` already") }
+                guard let base = try read(then, at: "\(path).then") else { throw LivenError("`\(path).then` must be the curve it goes on after its wind") }
+                if case .wound = base { throw LivenError("`\(path).then` winds already: one wind a curve") }
+                return share == 0 ? base : .wound(share: share, base: base)
             }
             guard table.count == 1, let spring = table["spring"] else {
                 throw LivenError("`\(path)` must be \(shapes)")
@@ -133,6 +141,7 @@ public indirect enum Curve: Equatable {
         case .anticipate(let s, let back):
             let name = back ? "anticipate-back" : "anticipate"
             return s == Curve.wind ? name : [name: s]
+        case .wound(let s, let base): return ["anticipate": s, "then": base.written] as [String: Any]
         case .settled(let base, _, _): return base.written
         }
     }
@@ -152,6 +161,7 @@ public indirect enum Curve: Equatable {
         case .spring(let b): return Curve.spring(clamp(u), bounce: b)
         case .bezier(let x1, let y1, let x2, let y2): return Curve.bezier(clamp(u), x1, y1, x2, y2)
         case .anticipate(let s, let back): return Curve.anticipate(clamp(u), share: s, back: back)
+        case .wound(let s, let base): return Curve.wound(clamp(u), share: s, base: base)
         case .settled(let base, let pass, let swings): return Curve.settled(clamp(u), base: base, pass: pass, swings: swings)
         }
     }
@@ -168,7 +178,8 @@ public indirect enum Curve: Equatable {
     /// Where this curve strikes: each moment at its end or inside it, never its start, at which its speed changes at
     /// once, so the thing it carries is struck by that change. The one table of which curves strike: `linear` and the
     /// `in-` powers once, at the end, with the speed they end at; `bounce` at each of its landings, each softer; and
-    /// every curve written to end at rest nothing. It has no `default`, so a new curve must answer.
+    /// a bezier written to end at speed once, at the end, with the slope it ends on; and every curve written to end
+    /// at rest nothing. It has no `default`, so a new curve must answer.
     public var strikes: [Strike] {
         switch self {
         case .linear:
@@ -188,7 +199,16 @@ public indirect enum Curve: Equatable {
             let n = 7.5625, d = 2.75
             return [Strike(at: 1 / d, speed: 2 * n * 1.5 / d), Strike(at: 2 / d, speed: 2 * n * 0.75 / d),
                     Strike(at: 2.5 / d, speed: 2 * n * 0.375 / d), Strike(at: 1, speed: 2 * n * 0.125 / d)]
-        case .back, .elastic, .spring, .bezier, .anticipate, .settled:
+        case .wound(let s, let base):
+            // The base's own, each later by the wind's time and harder by the longer trip in the shorter time.
+            let f = Curve.windTime * min(1, s / Curve.wind)
+            return base.strikes.map { Strike(at: f + (1 - f) * $0.at, speed: $0.speed * (1 + s) / (1 - f)) }
+        case .bezier(_, _, let x2, let y2):
+            // It ends on the line from its second handle to (1, 1). A handle straight under or over the end ends
+            // upright, which is no speed a thing can be struck by.
+            guard x2 < 1, y2 != 1 else { return [] }
+            return [Strike(at: 1, speed: (1 - y2) / (1 - x2))]
+        case .back, .elastic, .spring, .anticipate, .settled:
             return []
         }
     }
@@ -256,6 +276,16 @@ public indirect enum Curve: Equatable {
         if v >= 1 { return 1 }
         if v < f { return -s * (1 - cos(.pi * v / f)) / 2 }
         return -s + (1 + s) * ease((v - f) / (1 - f))
+    }
+
+    /// `anticipate`'s wind before `base`: back to `-share` over the wind, then from there to the end on `base`,
+    /// and `base` itself at a share of 0.
+    static func wound(_ v: Double, share s: Double, base: Curve) -> Double {
+        let f = windTime * min(1, s / wind)
+        if f <= 0 { return base.value(v) }
+        if v <= 0 { return 0 }
+        if v < f { return -s * (1 - cos(.pi * v / f)) / 2 }
+        return -s + (1 + s) * base.value((v - f) / (1 - f))
     }
 
     /// `base` run in the first of the time, then a pass beyond the mark and back laid over its end: the settle takes

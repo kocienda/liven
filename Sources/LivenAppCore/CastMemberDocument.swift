@@ -363,7 +363,7 @@ public enum CastMemberDocument {
     /// a scene's picture.
     public static func addable(to shape: SceneFile.Address, in file: SceneFile) -> [String] {
         // A cast member's uses of named moves are written in its text: a move from a library would not travel with it.
-        Acting.addable(to: shape, in: file, cells: []).filter { $0 != "enter" && $0 != "leave" }
+        Acting.addable(to: shape, in: file, cells: []).filter { $0 != "enter" && $0 != "leave" && $0 != "travel" }
     }
 
     /// Add Act in a cast member: the act at a time, and no `end`, which is the scene's to say.

@@ -144,11 +144,11 @@ public enum Acting {
         return file.value(at: given) != nil ? (given, like) : nil
     }
 
-    /// The keys rows are listed by: the acts in the engine's order, `enter` with the arrivals and `leave` with the
-    /// exits. `accent` holds raw accents and named ones alike.
+    /// The keys rows are listed by: the acts in the engine's order, `enter` with the arrivals, `travel` with the
+    /// moves and `leave` with the exits. `accent` holds raw accents and named ones alike.
     static func order(group: Bool) -> [String] {
         (group ? groupNames : names).flatMap { act -> [String] in
-            act == "appear" ? ["appear", "enter"] : act == "exit" ? ["exit", "leave"] : [act]
+            act == "appear" ? ["appear", "enter"] : act == "move" ? ["move", "travel"] : act == "exit" ? ["exit", "leave"] : [act]
         }
     }
 
@@ -168,7 +168,9 @@ public enum Acting {
                 if let move = moveName(value) { rows.append(Row(act: act, index: nil, count: 1, address: at, template: template, move: move)) }
                 continue
             }
-            func named(_ v: Any?) -> String? { act == "accent" ? moveName(v) : nil }
+            func named(_ v: Any?) -> String? { act == "accent" || act == "travel" ? moveName(v) : nil }
+            // A `travel` is a named move's use, one or a list; on a use that rides a route it is a number, and no act.
+            if act == "travel", !((value as? [Any]) ?? [value as Any]).contains(where: { moveName($0) != nil }) { continue }
             if let list = value as? [Any] {
                 for i in list.indices {
                     rows.append(Row(act: act, index: i, count: list.count, address: SceneFile.Address(at.steps + [.index(i)]), template: template, move: named(list[i])))
@@ -186,8 +188,10 @@ public enum Acting {
     public static func keys(forMove move: Move, catalog: MotionCatalog) -> [Key] {
         let peers = catalog.moves.compactMap(\.move).filter { $0.role == move.role }.map(\.name)
         var keys = [Key("move", "Move", .choice(peers), required: true),
-                    Key("at", "At", .time, fallback: move.role == .leave ? "snap" : "0"),
-                    Key("dur", "Duration", .number, fallback: FieldValue.number(move.dur, places: 3)),
+                    Key("at", "At", .time, fallback: move.role == .leave ? "snap" : "0")]
+        // A trip's end, which every use of a move to travel by gives.
+        if move.role == .travel { keys.append(Key("to", "To", .pair, required: true)) }
+        keys += [Key("dur", "Duration", .number, fallback: FieldValue.number(move.dur, places: 3)),
                     Key("ease", "Ease", .ease, fallback: move.curveName)]
         for name in move.params.keys.sorted() {
             let given = move.params[name]
@@ -219,7 +223,7 @@ public enum Acting {
                 throw Placing.Refusal(message: "`\(name)` is a move to \(new.role.rawValue), and this one is to \(was.role.rawValue)")
             }
             guard let table = file.value(at: row.address) as? [String: Any] else { return try file.set(name, at: row.address) }
-            let kept = Set(["move", "at", "dur", "ease"]).union(new.params.keys)
+            let kept = Set(["move", "at", "to", "dur", "ease"]).union(new.params.keys)
             for key in table.keys.sorted() where !kept.contains(key) { try file.remove(at: row.address + key) }
             try file.set(name, at: row.address + "move")
         }
@@ -236,13 +240,17 @@ public enum Acting {
     /// since the engine reads one and ignores the other; `tuck` only for a shape in no group, and only when the scene
     /// has cells; `type` only for a `text`; `draw` only for a shape with an outline, a `path`, a `rect` or a `disc`, and
     /// on a shape only, since a group has no stroke. Of named moves: `enter` with no `fly`, `appear` or `enter`, `leave` with no
-    /// `exit` or `leave`, and an accent's moves wherever a raw accent may go.
+    /// `exit` or `leave`, an accent's moves wherever a raw accent may go, and `travel` wherever a raw move may,
+    /// but on a use that rides a route, whose `travel` is how far along it stands.
     public static func addable(to thing: SceneFile.Address, in file: SceneFile, cells: [String]) -> [String] {
         let group = isGroup(thing, in: file)
         func has(_ act: String) -> Bool { source(act, of: thing, in: file) != nil }
         return order(group: group).filter { act in
             switch act {
             case "move", "accent": return source(act, of: thing, in: file)?.1 == nil
+            case "travel":
+                return source(act, of: thing, in: file)?.1 == nil && source("move", of: thing, in: file)?.1 == nil
+                    && file.value(at: thing + "route") == nil && Placing.number(file.value(at: thing + "travel")) == nil
             case "fly", "appear": return !has("fly") && !has("appear") && Placing.current(thing + "enter", file) == nil
             case "enter": return !has("fly") && !has("appear") && !has("enter")
             case "exit": return !has(act) && Placing.current(thing + "leave", file) == nil
@@ -307,7 +315,8 @@ public enum Acting {
     }
 
     /// The edit that adds a named move's use at a time, named "Add Pop": `enter = { move = "pop", at = 1.23 }`, an
-    /// accent's after the thing's others as `add` writes one.
+    /// accent's or a trip's after the thing's others as `add` writes one. A trip is written with where it ends,
+    /// `Acting.trip` to the right of where the thing is written, which the To field then sets.
     public static func addMove(_ name: String, role: Move.Role, to thing: SceneFile.Address, at time: Double, cells: [String] = [], end: Any? = nil) -> Edit {
         Edit("Add \(title(name))", needs: [thing]) { file in
             let key = role.rawValue
@@ -315,7 +324,49 @@ public enum Acting {
                 throw Placing.Refusal(message: "`\(thing)` cannot take a move to \(key) now")
             }
             if let end, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            try written([("move", name), ("at", Placing.hundredths(max(time, 0)))], as: key, on: thing, in: &file)
+            var keys: [(String, Any)] = [("move", name), ("at", Placing.hundredths(max(time, 0)))]
+            if role == .travel {
+                let at = ((Placing.current(thing + "at", file) as? [Any]) ?? []).compactMap(Placing.number)
+                let from = at.count == 2 ? at : [0, 0]
+                keys.append(("to", [Placing.hundredths(from[0] + trip), Placing.hundredths(from[1])]))
+            }
+            try written(keys, as: key, on: thing, in: &file)
+        }
+    }
+
+    /// How far to the right of where a thing is written a new trip ends, px.
+    public static let trip = 300.0
+
+    /// One role's moves as Add Act offers them: the key that uses them, its title, and the moves by way.
+    public struct MoveMenu: Equatable {
+        public struct Way: Equatable {
+            /// "In place"; "Other" for moves whose files say no way.
+            public let heading: String
+            public let moves: [String]
+
+            public init(heading: String, moves: [String]) {
+                self.heading = heading
+                self.moves = moves
+            }
+        }
+        public let key: String
+        public let title: String
+        public let ways: [Way]
+    }
+
+    /// The roles Add Act lists moves under, with their titles.
+    public static let moveRoles: [(role: Move.Role, title: String)] = [(.enter, "Enter"), (.leave, "Leave"), (.travel, "Travel"), (.accent, "Emphasis")]
+
+    /// The submenus of moves Add Act offers a thing that may take `addable`: one a role it may take and the catalog
+    /// has a move for, its moves by way in the grid's order, each way's in the catalog's.
+    public static func moveMenus(_ moves: [Move], addable: [String]) -> [MoveMenu] {
+        moveRoles.compactMap { role, title in
+            guard addable.contains(role.rawValue) else { return nil }
+            let ways = (Move.Way.allCases.map(Optional.some) + [nil]).compactMap { way -> MoveMenu.Way? in
+                let under = moves.filter { $0.role == role && $0.way == way }.map(\.name)
+                return under.isEmpty ? nil : MoveMenu.Way(heading: way?.heading ?? "Other", moves: under)
+            }
+            return ways.isEmpty ? nil : MoveMenu(key: role.rawValue, title: title, ways: ways)
         }
     }
 

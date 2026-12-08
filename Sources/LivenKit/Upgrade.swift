@@ -59,7 +59,8 @@ public enum Upgrade {
     /// Every value renamed: the whole-frame shot was a `scene`, then `full`, and is `graphic`, each old word going to
     /// today's in one step; and the default choreography was `scene` and is `movie`, the word a scene's file now goes
     /// by. The built-in behavior `wiggle` is `jitter`, wherever a thing puts it on itself: by name or in a list at
-    /// `behave`, or as the `use` of a table there; the accent move `wiggle` keeps its name.
+    /// `behave`, or as the `use` of a table there; the accent move `wiggle` keeps its name. And six built-in moves
+    /// took new names (`moveNames`), each renamed where a thing uses it under its own role.
     static let values: [ValueRename] = [
         ValueRename(key: "kind", old: "scene", new: "graphic", tables: [[.key("shot"), .anyKey]]),
         ValueRename(key: "kind", old: "full", new: "graphic", tables: [[.key("shot"), .anyKey]]),
@@ -67,6 +68,27 @@ public enum Upgrade {
         ValueRename(key: "behave", old: "wiggle", new: "jitter", tables: thingTables, inLists: true),
         ValueRename(key: "use", old: "wiggle", new: "jitter",
                     tables: thingTables.map { $0 + [.key("behave")] } + thingTables.map { $0 + [.key("behave"), .anyIndex] }),
+    ] + moveNames.flatMap { m in
+        [
+            // The use written as the move's name alone, one or, for an accent, in a list.
+            ValueRename(key: m.role, old: m.old, new: m.new, tables: thingTables, inLists: m.role == "accent"),
+            // The use written as a table with `move`, alone or as an entry of an accent's list.
+            ValueRename(key: "move", old: m.old, new: m.new,
+                        tables: thingTables.map { $0 + [.key(m.role)] } + (m.role == "accent" ? thingTables.map { $0 + [.key(m.role), .anyIndex] } : [])),
+        ]
+    }
+
+    /// The built-in moves once known by another name, each with the key a thing uses it under. A name is renamed
+    /// under that key alone, so the curve and the behavior `bounce` are untouched, and so is a use the movie's own
+    /// `moves/` or its library's has a file for, which `Upgrade` cannot see: `MotionCatalog` reads such a file
+    /// where it has none under the new (`MotionCatalog.move(named:)`).
+    static let moveNames: [(role: String, old: String, new: String)] = [
+        ("enter", "move-in", "slide-in"),
+        ("enter", "scale-up", "grow"),
+        ("leave", "move-out", "slide-out"),
+        ("leave", "scale-down", "shrink"),
+        ("leave", "pop-out", "burst"),
+        ("accent", "bounce", "jump"),
     ]
 
     /// Every table a thing is written in: a shape, a group, a shot's shape or group, a template and a form's shape.

@@ -5,7 +5,7 @@ import Foundation
 /// which way it hangs from its pivot (`Scene.restHeight(of:)`, `Scene.hang(of:)`). Read by frames on several threads
 /// at once, so behind a lock; two threads that ask for one at once both work it out, and work out the same thing.
 final class RestBoxes {
-    typealias Rest = (height: Double, hang: (x: Double, y: Double))
+    typealias Rest = (height: Double, hang: (x: Double, y: Double), across: (x: Double, y: Double), down: (x: Double, y: Double))
 
     private let lock = NSLock()
     private var kept: [Scene.Target: Rest] = [:]
@@ -86,8 +86,9 @@ extension Scene {
 
     /// What the speed reader `what` gives of `x` at `t`, in the space of the group `parent`. With `acts`, `x` is the
     /// thing the formula is on and not simulated, and its motion is its acts' alone, as a thing reads its own speed;
-    /// else its velocity is the bake's for a simulated thing and its place in the frame for any other.
-    func speedRead(_ what: String, _ x: Target, parent: Int?, at t: Double, acts: Bool) -> Bingo.Value {
+    /// else its velocity is the bake's for a simulated thing and its place in the frame for any other. `since` is
+    /// where the stretch the formula is held to starts, for a behavior held to one: `rolled` counts from there.
+    func speedRead(_ what: String, _ x: Target, parent: Int?, at t: Double, acts: Bool, since: Double? = nil) -> Bingo.Value {
         let a = actor(x)
         func vel(_ u: Double) -> (x: Double, y: Double) {
             // A simulated thing's velocity is the bake's, which may not yet have reached `u`: it is never kept.
@@ -111,15 +112,16 @@ extension Scene {
             let q = hypot(qx, qy)
             return q > 0 ? .point(qx / q * length, qy / q * length) : .point(0, 0)
         case "rolled":
-            return .number(rolled(a, x, at: t, acts: acts))
+            return .number(rolled(a, x, at: t, acts: acts, since: since))
         default:
             return speedValue(what, x, vel(t), parent: parent, at: t)
         }
     }
 
     /// How far `a` has turned rolling by `t`, in degrees: how far it has gone across the frame since it was first
-    /// drawn, over half its height at rest, clockwise as it goes right. Zero for a thing of no height.
-    private func rolled(_ a: Actor, _ x: Target, at t: Double, acts: Bool) -> Double {
+    /// drawn, or since `since` where that is later, over half its height at rest, clockwise as it goes right. Zero
+    /// for a thing of no height.
+    private func rolled(_ a: Actor, _ x: Target, at t: Double, acts: Bool, since: Double? = nil) -> Double {
         let height = restHeight(of: x)
         guard height > 0 else { return 0 }
         func across(_ u: Double) -> Double? {
@@ -128,7 +130,7 @@ extension Scene {
             if a.simulation != nil { return actsPlace(a, u)?.x }
             return framePose(a, u)?.0.x
         }
-        let first = firstDrawn(a)
+        let first = max(firstDrawn(a), since ?? -.infinity)
         guard let now = across(t), let then = across(min(first, t)) else { return 0 }
         return (now - then) / (height / 2) * 180 / .pi
     }
@@ -155,6 +157,15 @@ extension Scene {
     /// box round every shape drawn in it; `[0, 0]` for a group with none. Down for an arm, up for a head on its neck.
     func hang(of x: Target) -> (x: Double, y: Double) { restOf(x).hang }
 
+    /// Where a hinge stands on `x` at rest, in px from the point it turns about in the space it is written in:
+    /// `share` of its box from the box's middle, each -0.5, 0 or 0.5 as a pivot's name gives it (y grows down), a
+    /// group's box the box round every shape drawn in it.
+    func hinge(of x: Target, at share: [Double]) -> (x: Double, y: Double) {
+        let rest = restOf(x)
+        return (rest.hang.x + 2 * share[0] * rest.across.x + 2 * share[1] * rest.down.x,
+                rest.hang.y + 2 * share[0] * rest.across.y + 2 * share[1] * rest.down.y)
+    }
+
     /// `x`'s rest, kept.
     private func restOf(_ x: Target) -> RestBoxes.Rest {
         restBoxes.answer(x) {
@@ -163,20 +174,26 @@ extension Scene {
             case .shape(let n): box = frameBox(of: n)
             case .group(let i): for n in actors.indices where isUnder(n, group: i) { box = box.union(frameBox(of: n)) }
             }
-            guard !box.isNull else { return (0, (0, 0)) }
+            guard !box.isNull else { return (0, (0, 0), (0, 0), (0, 0)) }
             // From the point it turns about in the frame, a shape's pivot or a group's origin, to its box's middle, taken
             // into the space it is written in.
             let a = actor(x)
             let origin = restFrame(a)
             var dx = Double(box.midX) - origin.x, dy = Double(box.midY) - origin.y
+            // Half its box across and half down, taken into the same space.
+            var across = (x: Double(box.width) / 2, y: 0.0), down = (x: 0.0, y: Double(box.height) / 2)
             if let p = a.parent {
                 let g = restFrame(groups[p])
                 let inverse = g.frameMatrix(group: true).inverted()
-                let q = CGPoint(x: dx, y: dy).applying(CGAffineTransform(a: inverse.a, b: inverse.b, c: inverse.c, d: inverse.d, tx: 0, ty: 0))
+                let linear = CGAffineTransform(a: inverse.a, b: inverse.b, c: inverse.c, d: inverse.d, tx: 0, ty: 0)
+                let q = CGPoint(x: dx, y: dy).applying(linear)
                 dx = Double(q.x)
                 dy = Double(q.y)
+                let u = CGPoint(x: across.x, y: across.y).applying(linear), v = CGPoint(x: down.x, y: down.y).applying(linear)
+                across = (Double(u.x), Double(u.y))
+                down = (Double(v.x), Double(v.y))
             }
-            return (Double(box.height), (dx, dy))
+            return (Double(box.height), (dx, dy), across, down)
         }
     }
 

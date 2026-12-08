@@ -1,0 +1,11 @@
+role = "accent"
+summary = "Shakes side to side and stills: no, wrong, or locked."
+dur = 0.5
+ease = "linear"
+
+[params]
+amount = 16
+count = 4
+
+[acts]
+accent = { at = "$at", dur = "$dur", by = ["$amount", 0], wave = "swing", count = "$count", decay = true }

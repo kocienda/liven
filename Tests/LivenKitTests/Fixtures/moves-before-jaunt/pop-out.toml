@@ -1,0 +1,10 @@
+role = "leave"
+summary = "Swells a little and vanishes: a burst, for something done or dismissed."
+dur = 0.35
+ease = "in-quad"
+
+[params]
+to = 1.25
+
+[acts]
+exit = { at = "$at", dur = "$dur", scale = "$to", ease = "$ease" }

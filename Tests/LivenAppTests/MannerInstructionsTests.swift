@@ -42,9 +42,15 @@ final class MannerInstructionsTests: XCTestCase {
         ("  hang('name')" + String(repeating: " ", count: 13) + "which way the thing `name` hangs from its pivot at rest, a point in px from its pivot to the middle of its box in its group's space: down for an arm, up for a head; `hang()` reads the thing it is on\n", ""),
         // Bingo gained the law of timing, `trip_time`, which `liven bingo`'s list names after `jaunt`.
         ("  trip_time(dur, distance)  the seconds a trip of `distance` px takes the thing it is on: `dur` for 600 px, longer for a farther trip and a heavier material, held between half and twice `dur` and laid toward `dur` as its `jaunt` falls below 1\n", ""),
-        // The anticipating curves joined `liven curves` after the springs, and its custom line gained their table form.
+        // The anticipating curves joined `liven curves` after the springs, and its custom line gained their table
+        // form and the wind before any other curve; an accent took an `ease`, which the line on where it goes says.
+        ("ease goes on fly, appear, move, draw, tuck, exit and accent; with none each moves as it always has: fly and appear out-cubic, move, draw and tuck in-out-cubic, exit in-cubic, and an accent's wave runs steadily",
+         "ease goes on fly, appear, move, draw, tuck and exit; with none each moves as it always has: fly and appear out-cubic, move, draw and tuck in-out-cubic, exit in-cubic"),
         ("anticipate     Winds back a little before it goes, then out and easing to rest: a thing gathering itself.\nanticipate-back Winds back, goes, and passes its mark a little before it comes back: anticipation with a cheerful arrival.\n", ""),
-        ("custom: ease = [x1, y1, x2, y2] (a cubic bezier), ease = { spring = { bounce = 0.3 } } or ease = { anticipate = 0.12 } (the share of the trip it winds back by, anticipate-back alike; in a move, = 0.08 * jaunt() follows the dial)", "custom: ease = [x1, y1, x2, y2] (a cubic bezier) or ease = { spring = { bounce = 0.3 } }"),
+        ("custom: ease = [x1, y1, x2, y2] (a cubic bezier), ease = { spring = { bounce = 0.3 } } or ease = { anticipate = 0.12 } (the share of the trip it winds back by, anticipate-back alike; in a move, = 0.08 * jaunt() follows the dial), or ease = { anticipate = 0.1, then = \"in-cubic\" } (the same wind before any other curve)", "custom: ease = [x1, y1, x2, y2] (a cubic bezier) or ease = { spring = { bounce = 0.3 } }"),
+        // A trip from one place to another got a name, `travel`, a named move's use, which joined the keys every
+        // shape takes after `move`; a group already took the key, as how far along its route a use stands.
+        ("fly, appear, enter, move, travel, accent", "fly, appear, enter, move, accent"),
         // How far past true a thing moves, `jaunt`, joined the keys every shape and every group takes after `material`,
         // and Bingo gained the reader `jaunt`, which `liven bingo`'s list names after `material`.
         ("glow, material, jaunt", "glow, material"),
@@ -302,7 +308,7 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return ([try listing()] + kinded + faced + turned + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return ([try listing(), try movesListing()] + kinded + faced + turned + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
 
     /// `liven behaviors`' listing, which both connections carry, as the built-ins give it now and as the goldens hold
@@ -313,6 +319,18 @@ final class MannerInstructionsTests: XCTestCase {
         let golden = try golden("system-prompt.txt")
         let start = try XCTUnwrap(golden.range(of: "\norbit         Circles")).lowerBound
         let use = try XCTUnwrap(golden.range(of: "\nuse: behave = ", range: start..<golden.endIndex))
+        let end = golden[use.upperBound...].firstIndex(of: "\n") ?? golden.endIndex
+        return (now, String(golden[golden.index(after: start)..<end]))
+    }
+
+    /// `liven moves`' listing, which both connections that write a movie carry, as the built-ins give it now and as
+    /// the goldens hold it: six moves took new names and `spin-in` is offered nowhere, so the whole listing is one
+    /// rewritten passage, read from the system prompt's golden.
+    func movesListing() throws -> (String, String) {
+        let now = MotionCatalog.text(moves: MotionCatalog(folders: []).moves).joined(separator: "\n")
+        let golden = try golden("system-prompt.txt")
+        let start = try XCTUnwrap(golden.range(of: "\nenter\n  fade-in ")).lowerBound
+        let use = try XCTUnwrap(golden.range(of: "\nuse: enter = ", range: start..<golden.endIndex))
         let end = golden[use.upperBound...].firstIndex(of: "\n") ?? golden.endIndex
         return (now, String(golden[golden.index(after: start)..<end]))
     }

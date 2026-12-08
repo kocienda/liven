@@ -236,7 +236,8 @@ public struct Animatic {
                 return ["kind": "text", "text": Animatic.literal(line.0), "color": ink, "shadow": false, "at": [Double(env.width) / 2, set.baseline - below], "size": [Double(env.width), h]]
             }
             let text = try Animatic.slateScene(width: env.width, height: env.height, fps: env.fps, frames: slateFrames, style: slateStyle, lines: shapes)
-            return try load(text, slateURL, false)
+            // A slate is first asked for by whatever thread writes the animatic, which may have a small stack.
+            return try Cores.deep { try load(text, slateURL, false) }
         }
     }
 
