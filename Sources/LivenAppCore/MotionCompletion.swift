@@ -135,7 +135,9 @@ public enum MotionPreview {
     /// works by physics: a gray mark flies in to the top left, lands at the hold's end and then moves across, and
     /// every thing or place the behavior requires names it, so `orbit` circles it, `follow` trails it and `ripple`
     /// rises as its landing's wave arrives. `flock` is eight small discs instead, and no mark; `ride` is the square riding
-    /// a faint ring, facing along it.
+    /// a faint ring, facing along it. A behavior of carriage answers its thing's own motion, so its square, soft and at
+    /// `jaunt` 1, runs across and back to the middle, dipping on the way; `trail` moves a sprite's parts, so it runs a
+    /// person instead.
     public static func scene(for behavior: Behavior) -> String {
         let head = """
             size = [200, 200]
@@ -182,6 +184,36 @@ public enum MotionPreview {
                 size = [40, 28]
                 at = [100, 100]
                 behave = { use = "ride", thing = "track", turns = 0.5, face = "yes" }
+
+                """
+        }
+        if behavior.family == "carriage" {
+            let moves = """
+                move = [
+                  { at = 0.2, dur = 1, to = [160, 130], ease = "in-out-cubic" },
+                  { at = 1.5, dur = 1, to = [100, 100], ease = "in-out-cubic" },
+                ]
+                """
+            let thing = behavior.parts ? """
+                cast-member = "gal"
+                size = 150
+                at = [40, 160]
+                \(moves.replacingOccurrences(of: "[160, 130]", with: "[160, 160]").replacingOccurrences(of: "[100, 100]", with: "[100, 160]"))
+                """ : """
+                kind = "rect"
+                color = "blue"
+                radius = 14
+                size = [60, 60]
+                at = [40, 70]
+                material = "jelly"
+                \(moves)
+                """
+            return head + """
+
+                [[shape]]
+                \(thing)
+                jaunt = 1
+                behave = "\(behavior.name)"
 
                 """
         }

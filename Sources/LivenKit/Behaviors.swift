@@ -21,10 +21,13 @@ public struct Behavior {
         case choice
     }
 
-    /// One param: its kind and its default; nil where every use must give it.
+    /// One param: its kind and its default; nil where every use must give it. A number param with a `material`
+    /// stands for that number of the thing's material (`bounce`, `friction` or `weight`): a use that does not give it
+    /// leaves the thing's material's number in its physics, and the default only for a thing with no material.
     public struct Param {
         public let kind: Kind
         public let `default`: Any?
+        public var material: String? = nil
     }
 
     /// The file's name without `.toml`; a built-in's own.
@@ -40,10 +43,23 @@ public struct Behavior {
     public let echo: [String: Any]?
     /// Its own `let` and `fn` lines, `$name` not yet filled.
     public let bingo: String?
+    /// The heading `liven behaviors` lists it under, `carriage`, `life` or `relation`; nil for "Other".
+    public let family: String?
+    /// Its `during` window, two times, each a `time` param's `$name` or a number: where a use writes the params it
+    /// names, each `frame` link of the use is worked out at its time held to the window.
+    public let during: [Any]?
+    /// Whether it moves a sprite's parts: used on a sprite, it is put on each part of the sprite's cast member.
+    public let parts: Bool
     /// The file it was read from; nil for a built-in.
     public let source: URL?
 
-    static let keys = ["summary", "params", "choices", "frame", "physics", "echo", "bingo"]
+    static let keys = ["summary", "params", "choices", "frame", "physics", "echo", "bingo", "family", "during", "parts"]
+    /// The families a behavior is listed under, in the listing's order.
+    public static let families = ["carriage", "life", "relation"]
+    /// Where a `material` param's value lands in the physics, by the material's number it stands for.
+    static let materialPlaces: [String: [String]] = ["bounce": ["collide", "bounce"], "friction": ["collide", "friction"], "weight": ["mass"]]
+    /// The word a `time` param may default to: never, which `during` alone reads, as no end.
+    static let never = "never"
 
     /// A behavior file's text read, as `name`, from `source` (nil for a built-in), with every rule of its format
     /// checked: its keys, a summary, something to put on a thing, each param's kind, every `$name` a param or a
@@ -55,6 +71,14 @@ public struct Behavior {
         guard t.has("frame") || t.has("physics") || t.has("echo") else {
             throw LivenError("`behavior \(name)` writes none of `frame`, `physics` and `echo`: a behavior puts at least one of them on a thing")
         }
+        let family = try t.string("family")
+        if let family, !Behavior.families.contains(family) {
+            throw LivenError("\(t.here("family")) is one of \(Behavior.families.joined(separator: ", ")), not `\(family)`")
+        }
+        let parts = try t.bool("parts", or: false)
+        if parts, let k = ["physics", "echo"].first(where: { t.has($0) }) {
+            throw LivenError("\(t.here("parts")) beside `\(k)`: a sprite's parts are moved by `frame` formulas alone")
+        }
 
         let choiceTable = try t.table("choices")
         var params: [String: Param] = [:]
@@ -63,13 +87,23 @@ public struct Behavior {
             if k == "use" { throw LivenError("\(here): `use` names the behavior in every use, so a param cannot take it") }
             if let d = v as? [String: Any] {
                 let p = Table(d, path: "behavior \(name).params.\(k)")
-                try p.only(["kind", "default"])
+                try p.only(["kind", "default", "material"])
                 let kindName = try p.require("kind", try p.string("kind"))
                 guard let kind = Kind(rawValue: kindName), kind != .choice else {
                     throw LivenError("\(p.here("kind")) is one of number, point, time, thing and place, not `\(kindName)`")
                 }
-                if let given = d["default"] { _ = try Behavior.checked(given, kind: kind, at: "\(here).default") }
-                params[k] = Param(kind: kind, default: d["default"])
+                if let given = d["default"], !(kind == .time && given as? String == Behavior.never) {
+                    _ = try Behavior.checked(given, kind: kind, at: "\(here).default")
+                }
+                let material = try p.string("material")
+                if let material {
+                    guard Behavior.materialPlaces[material] != nil else {
+                        throw LivenError("\(p.here("material")) is one of bounce, friction and weight, not `\(material)`")
+                    }
+                    guard kind == .number else { throw LivenError("\(p.here("material")) is on a number param, and this one is a \(kind.rawValue)") }
+                    guard d["default"] != nil else { throw LivenError("\(p.here("material")) needs a `default`, which a thing with no material takes") }
+                }
+                params[k] = Param(kind: kind, default: d["default"], material: material)
             } else if let s = v as? String {
                 guard choiceTable?.values[k] != nil else {
                     throw LivenError("\(here) is `\(s)`: a param's default is a number or a point, or a table with its `kind`, or one of the options `[choices.\(k)]` names")
@@ -120,6 +154,23 @@ public struct Behavior {
         let echo = try t.table("echo")
         let bingo = try t.string("bingo")
 
+        var during: [Any]?
+        if let w = t.values["during"] {
+            guard let a = w as? [Any], a.count == 2 else {
+                throw LivenError("\(t.here("during")) is two times, as `[\"$from\", \"$until\"]`, not \(BingoValues.shown(w))")
+            }
+            for (i, v) in a.enumerated() {
+                if Table.double(v) != nil { continue }
+                guard let s = v as? String, s.hasPrefix("$"), let p = params[String(s.dropFirst())], p.kind == .time else {
+                    throw LivenError("`behavior \(name).during[\(i)]` is \(BingoValues.shown(v)): a time is a number or a `time` param's `$name`")
+                }
+            }
+            guard !frame.isEmpty else {
+                throw LivenError("\(t.here("during")): a window holds the time of `frame` formulas, and the behavior writes none")
+            }
+            during = a
+        }
+
         self.name = name
         self.summary = summary
         self.params = params
@@ -128,7 +179,26 @@ public struct Behavior {
         self.physics = physics?.values
         self.echo = echo?.values
         self.bingo = bingo
+        self.family = family
+        self.during = during
+        self.parts = parts
         self.source = source
+
+        // A `material` param stands for its material's number: it is written whole at that number's place in the
+        // physics and nowhere else.
+        for (k, p) in params {
+            guard let material = p.material, let place = Behavior.materialPlaces[material] else { continue }
+            func refuse() -> LivenError {
+                LivenError("`behavior \(name).params.\(k)` stands for its material's `\(material)`: write it whole as `physics.\(place.joined(separator: "."))` and nowhere else")
+            }
+            var holder: Any = self.physics ?? [:]
+            for step in place { holder = (holder as? [String: Any])?[step] ?? "" }
+            guard holder as? String == "$\(k)" else { throw refuse() }
+            var rest = self.physics ?? [:]
+            if place.count == 2, var inner = rest[place[0]] as? [String: Any] { inner[place[1]] = nil; rest[place[0]] = inner } else { rest[place[0]] = nil }
+            let elsewhere: [Any] = [rest, frame, bingo ?? "", self.echo ?? [:]]
+            if elsewhere.contains(where: { CastMembers.MadeKey.runs(in: $0).contains(k) }) { throw refuse() }
+        }
 
         // Every `$name` names a param or a choice's key, and every formula reads with each param stood in.
         var stand: [String: String] = [:]
@@ -234,6 +304,7 @@ public struct Behavior {
         }
         guard let d = p.default else { return "\(param) (\(p.kind.rawValue), required)" }
         let shown = Behavior.formulaText(d)
+        if p.material != nil { return "\(param) (its material's, else \(shown))" }
         switch p.kind {
         case .number, .point: return "\(param) (\(shown))"
         default: return "\(param) (\(p.kind.rawValue), \(shown))"
@@ -320,33 +391,58 @@ public final class BehaviorCatalog {
     /// The names a scene may use, for a refusal that lists them.
     var names: [String] { entries.compactMap { $0.behavior == nil ? nil : $0.name } }
 
-    /// `liven behaviors`' lines: each behavior with its summary and its params, a folder's with the folder; a file
-    /// that does not read is one line with its error; then how a use is written.
+    /// The headings `liven behaviors` lists behaviors under, by their `family`, in order; a file with none is listed
+    /// under "Other" last.
+    public static let families: [(family: String?, heading: String)] = [
+        ("carriage", "Carriage: how a thing answers its own motion"),
+        ("life", "Life: what a thing does standing"),
+        ("relation", "Relation and force"),
+        (nil, "Other"),
+    ]
+
+    /// `liven behaviors`' lines: under a heading for each family that has one, each behavior with its summary and its
+    /// params, a folder's with the folder; a file that does not read is one line with its error; then how a use is
+    /// written.
     public static func text(behaviors: [Entry]) -> [String] {
         var lines: [String] = []
-        for entry in behaviors {
-            guard let b = entry.behavior else { continue }
-            var first = "\(b.name.padding(toLength: 13, withPad: " ", startingAt: 0)) \(b.summary)"
-            if let source = entry.source { first += "  (\(source.deletingLastPathComponent().path))" }
-            lines.append(first)
-            if !b.params.isEmpty {
-                lines.append(String(repeating: " ", count: 14) + "params: " + b.names.map(b.listed).joined(separator: ", "))
+        let known = Set(families.compactMap(\.family))
+        for (family, heading) in families {
+            let under = behaviors.filter { entry in
+                guard let b = entry.behavior else { return false }
+                if let family { return b.family == family }
+                return b.family.map { !known.contains($0) } ?? true
+            }
+            guard !under.isEmpty else { continue }
+            lines.append(heading)
+            for entry in under {
+                let b = entry.behavior!
+                var first = "\(b.name.padding(toLength: 13, withPad: " ", startingAt: 0)) \(b.summary)"
+                if let source = entry.source { first += "  (\(source.deletingLastPathComponent().path))" }
+                lines.append(first)
+                if !b.params.isEmpty {
+                    lines.append(String(repeating: " ", count: 14) + "params: " + b.names.map(b.listed).joined(separator: ", "))
+                }
             }
         }
         for entry in behaviors where entry.behavior == nil {
             lines.append("\(entry.name.padding(toLength: 13, withPad: " ", startingAt: 0)) does not read: \(entry.error ?? "")")
         }
-        lines.append("use: behave = \"wiggle\", or behave = { use = \"orbit\", around = \"sun\", radius = 80 }, or a list of them, applied in order")
+        lines.append("use: behave = \"jitter\", or behave = { use = \"orbit\", around = \"sun\", radius = 80 }, or a list of them, applied in order")
         return lines
     }
 
     /// What one use puts on a thing: its `frame` formulas, kept, its `physics` and `echo`, worked out, and the file it
-    /// came from.
+    /// came from; its `during` window, where the use wrote a param the window names; the places in its physics a
+    /// `material` param's default filled, which the thing's material's number replaces (`collide.bounce`,
+    /// `collide.friction`, `mass`); and whether it moves a sprite's parts.
     struct Expanded {
         var frame: [String: Bingo.Kept] = [:]
         var physics: [String: Any]?
         var echo: [String: Any]?
         var source: URL?
+        var window: ClosedRange<Double>?
+        var fallbacks: Set<String> = []
+        var parts = false
     }
 
     /// One use of a behavior (a name, or a table with `use`) at `path`, worked out for the thing whose scope is
@@ -382,8 +478,15 @@ public final class BehaviorCatalog {
 
         // Each param's value: typed, for a value outside a formula, and as Bingo text, for one inside.
         var plain: [String: Any] = [:], text: [String: String] = [:]
+        // The time params that are `never`, which only `during` reads.
+        var never: Set<String> = []
         for (k, p) in behavior.params {
             guard let raw = worked[k] ?? p.default else { throw LivenError("\(here) needs `\(k)`") }
+            if p.kind == .time, raw as? String == Behavior.never {
+                plain[k] = Double.infinity
+                never.insert(k)
+                continue
+            }
             let v = try Behavior.checked(raw, kind: p.kind, at: "\(here): `\(k)`")
             switch p.kind {
             case .number, .point:
@@ -420,6 +523,9 @@ public final class BehaviorCatalog {
         }
         func filled(_ s: String, formula: Bool) throws -> Any {
             guard s.contains("$") else { return s }
+            if formula, let k = CastMembers.MadeKey.runs(in: s).intersection(never).sorted().first {
+                throw LivenError("\(here): `$\(k)` is `never`, a time only `during` reads, not a formula")
+            }
             let missing: (String) -> Error = { LivenError("\(here) asks for `$\($0)`, which is not a param of the behavior") }
             // Each param once, for the one filler: typed and as text outside a formula, as Bingo text inside one.
             let values = plain.reduce(into: [String: Filler.Value]()) { out, p in
@@ -447,6 +553,23 @@ public final class BehaviorCatalog {
         inner.shots = scope.shots
 
         var out = Expanded(source: behavior.source)
+        out.parts = behavior.parts
+        for (k, p) in behavior.params where p.material != nil && worked[k] == nil {
+            out.fallbacks.insert(Behavior.materialPlaces[p.material!]!.joined(separator: "."))
+        }
+        // The window, where the use wrote a param it names: at the defaults a link is worked out as with none.
+        if let during = behavior.during, during.contains(where: { ($0 as? String).map { worked[String($0.dropFirst())] != nil } ?? false }) {
+            let ends = try during.map { v -> Double in
+                if let d = Table.double(v) { return d }
+                let k = String((v as! String).dropFirst())
+                if let d = Table.double(plain[k]) { return d }
+                return try Scene.seconds(plain[k] as! String, beats: beats, env: env, at: "\(here): `\(k)`")
+            }
+            guard ends[0] <= ends[1] else {
+                throw LivenError("\(here): its window runs from \(CastMembers.written(ends[0])) s to \(CastMembers.written(ends[1])) s, which ends before it starts")
+            }
+            out.window = ends[0]...ends[1]
+        }
         if group, behavior.frame["size"] != nil {
             throw LivenError("\(here): a group is sized by `scale`, so its behaviors take no `frame.size`")
         }

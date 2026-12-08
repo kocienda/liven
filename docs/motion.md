@@ -86,18 +86,37 @@ What in Liven makes each law happen today, and what has not landed yet. A law ma
 
 | Law | What carries it | Not yet |
 |---|---|---|
-| 1. Squash and stretch | `squash`, read in a formula, flattens a thing after a strike by its material's `give`: a simulated body at a contact, and any other thing where its act's curve changes speed at once, an `in-` curve where it lands and `bounce` at each landing. `stretch`, read in a formula, is how far a thing lengthens at its speed, and `vel` its heading. A mesh in a simulated use presses by its give. | **Not yet:** a built-in move or behavior that reads them, so a thing squashes and stretches without a formula of its own. |
-| 2. Follow through | A `[[go]]` with `use` and `settle = true`: each part passes its mark by `jaunt` times its material's `give` of its trip and swings back about `ring` times four times. A spring under `physics`, and `ago`, which lets a part read where its driver was a moment before. | **Not yet:** parts that carry on when a thing that travels stops, sized by the speed it stopped from. |
-| 3. Anticipation | The curves `anticipate` and `anticipate-back`, which wind back by 0.08 of the trip over the first quarter of the time, or by the share a table gives; in a move, `ease = { anticipate = "= 0.08 * jaunt()" }` follows the dial. | **Not yet:** a built-in move that winds back, and a part that winds back about its joint. |
-| 4. Overlapping action | A `[[go]]` with `use` and `order = "rig"`: each part starts `stagger` later for each joint between it and the part that leads, its `lead` or the rig's root. A `[[go]]`'s `stagger`, between one thing it moves and the next; a face's `order` and `stagger`. | **Not yet:** parts that drag while a thing travels, and the law's `0.04 × j` s as a go's own `stagger`. |
-| 5. Slow in and slow out | Every act's `ease`, `in-out-cubic` by default; `linear` for a machine's steady stretch; `physics` for a fall. | |
-| 6. Arcs | A `move`'s `arc` and `along`; a rig's joints. | **Not yet:** an arc on a thing that enters or leaves, and a move whose arc is set by the dial. |
-| 7. Timing | `trip_time(dur, distance)`, read in a move's arithmetic or a `frame` formula: the law above, by the thing's material and its `jaunt`. | **Not yet:** a built-in move timed by it. |
-| 8. Secondary action | A lamp, a `glow` and its `frame.glow`; a second act that starts after the first. | |
-| 9. Exaggeration | `jaunt` on a shape, a group or a use, the movie and a style's `[motion]`, read by `jaunt()`; `liven check` prints a movie's `jaunt:` line. | **Not yet:** the built-in moves and behaviors following it, and Neomod's own `jaunt`. |
+| 1. Squash and stretch | `squash`, read in a formula, flattens a thing after a strike by its material's `give`: a simulated body at a contact, and any other thing where its act's curve changes speed at once, an `in-` curve where it lands and `bounce` at each landing. `stretch`, read in a formula, is how far a thing lengthens at its speed, and `vel` its heading. A mesh in a simulated use presses by its give. The behavior `stretch` reads them, so a thing squashes where it lands and lengthens as it speeds, keeping its area, with no formula of its own. | **Not yet:** a built-in move that reads them, and a stretch laid along a thing's own turned axes. |
+| 2. Follow through | A `[[go]]` with `use` and `settle = true`: each part passes its mark by `jaunt` times its material's `give` of its trip and swings back about `ring` times four times. A spring under `physics`, and `ago`, which lets a part read where its driver was a moment before. The behaviors `settle` and `trail`, by `carry`: a thing, or each part of a sprite, carries on past a stop by its material's `give` of the speed it stopped from and sways back `ring` times four times within 0.8 s. | |
+| 3. Anticipation | The curves `anticipate` and `anticipate-back`, which wind back by 0.08 of the trip over the first quarter of the time, or by the share a table gives; in a move, `ease = { anticipate = "= 0.08 * jaunt()" }` follows the dial. The behavior `lean`, which tips a thing toward its change of speed by `accel`, so it is tipped before it is under way. | **Not yet:** a built-in move that winds back, and a part that winds back about its joint. |
+| 4. Overlapping action | A `[[go]]` with `use` and `order = "rig"`: each part starts `stagger` later for each joint between it and the part that leads, its `lead` or the rig's root. A `[[go]]`'s `stagger`, between one thing it moves and the next; a face's `order` and `stagger`. The behavior `trail`: each part of a sprite drags behind while it travels, by its own material, a beat behind the part above it, with no stagger added. | **Not yet:** the law's `0.04 × j` s as a go's own `stagger`. |
+| 5. Slow in and slow out | Every act's `ease`, `in-out-cubic` by default; `linear` for a machine's steady stretch; `physics` for a fall. The behaviors `tick`, each step eased, `float`, eased into its fall by the air, and `swing`. | |
+| 6. Arcs | A `move`'s `arc` and `along`; a rig's joints. The behaviors `face`, `roll`, `toss`, `swing`, `orbit` and `ride`. | **Not yet:** an arc on a thing that enters or leaves, and a move whose arc is set by the dial. |
+| 7. Timing | `trip_time(dur, distance)`, read in a move's arithmetic or a `frame` formula: the law above, by the thing's material and its `jaunt`. The behaviors `lean`, more for a heavier thing, `float`, slower for a lighter one, and `swing`, its period by its length. | **Not yet:** a built-in move timed by it. |
+| 8. Secondary action | A lamp, a `glow` and its `frame.glow`; a second act that starts after the first. The behaviors `trail`, `ripple` and `follow`. | |
+| 9. Exaggeration | `jaunt` on a shape, a group or a use, the movie and a style's `[motion]`, read by `jaunt()`; `liven check` prints a movie's `jaunt:` line. Every carriage behavior and `tick` multiply by it. | **Not yet:** the built-in moves following it, and Neomod's own `jaunt`. |
 | 10. Staging | A marker that quotes the narration, and a thing landed on it. | |
 | 11. Straight ahead and pose to pose | Poses, states and gos; `physics` and `frame` formulas; a simulated thing's `until`. | |
 | 12. Solid drawing and appeal | The manner, `docs/neomod.md`, and the cast. | |
+
+## Which behavior serves which law
+
+The built-in behaviors (`docs/liven.md`, "Behaviors: behave") each carry a law, and their numbers are the laws' own. The carriage six multiply by `jaunt`, so at 0 they do nothing.
+
+| Law | Behaviors |
+|---|---|
+| 1. Squash and stretch | `stretch` |
+| 2. Follow through | `settle`, `trail` |
+| 3. Anticipation | `lean`, which tips before the thing is under way |
+| 4. Overlapping action | `trail` |
+| 5. Slow in and slow out | `tick`, each step eased; `float`, eased into its fall; `swing` |
+| 6. Arcs | `face`, `roll`, `toss`, `swing`, `orbit`, `ride` |
+| 7. Timing | `lean`, by `weight`; `float`, by `weight`; `swing`, its period by its length |
+| 8. Secondary action | `trail`, `ripple`, `follow` |
+| 9. Exaggeration | every carriage behavior, and `tick`, multiply by `jaunt` |
+| None of its own | the life nine, `breathe`, `sway`, `bob`, `hover`, `drift`, `jitter`, `spin`, `tick` and `flicker`, which keep a standing thing from reading as a still |
+
+The numbers the Jaunt behaviors reel settled: `lean` tips by `3 × accel / 1000` degrees times the fourth root of `weight`, held to 15°; `trail` turns a part by 680° a share of its carry, held to 30°, twice the 340° it started at, since less read too little on a person's ponytail and arms; `settle` and `trail` read `carry`, which is `squash`'s curve run over every change of speed in the last 0.8 s. On `in-out-cubic`, whose change of speed turns over at once halfway, `lean` turns over in one frame there; a curve whose change of speed is continuous leans smoothly through it.
 
 ## Sources
 

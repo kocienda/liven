@@ -238,7 +238,7 @@ final class LibraryTests: XCTestCase {
         // The scene's own is the one found now, and needs no copy; a built-in never does.
         let own = try XCTUnwrap(try BehaviorCatalog(folders: [Library.behaviorsFolder(of: scene), library.folder(.behaviors)]).behavior(named: "sway"))
         XCTAssertNil(MoveCopy.taking(behavior: own, into: scene))
-        XCTAssertNil(MoveCopy.taking(behavior: try XCTUnwrap(try catalog.behavior(named: "wiggle")), into: scene))
+        XCTAssertNil(MoveCopy.taking(behavior: try XCTUnwrap(try catalog.behavior(named: "jitter")), into: scene))
         copy.undo()
         XCTAssertFalse(exists(copy.to))
     }

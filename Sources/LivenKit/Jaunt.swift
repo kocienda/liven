@@ -95,13 +95,17 @@ extension Scene {
         return .number(jaunt(of: x))
     }
 
-    /// The reads that are fixed for the movie and answered off the things themselves, `material` and `jaunt`, which
-    /// every reader of a formula hands to `readFixed` rather than to the readers of a pose. Two comparisons, since every
-    /// read of every formula asks it.
-    static func isFixed(_ what: String) -> Bool { what == "material" || what == "jaunt" }
+    /// The reads that are fixed for the movie and answered off the things themselves, `material`, `jaunt` and `hang`,
+    /// which every reader of a formula hands to `readFixed` rather than to the readers of a pose. Three comparisons,
+    /// since every read of every formula asks it.
+    static func isFixed(_ what: String) -> Bool { what == "material" || what == "jaunt" || what == "hang" }
 
-    /// A fixed read answered: `material` or `jaunt`.
+    /// A fixed read answered: `material`, `jaunt` or `hang`.
     func readFixed(_ r: Bingo.Read, for kept: Bingo.Kept, own: Target?) throws -> Bingo.Value {
-        r.what == "jaunt" ? try readJaunt(r, for: kept, own: own) : try readMaterial(r, for: kept, own: own)
+        switch r.what {
+        case "jaunt": return try readJaunt(r, for: kept, own: own)
+        case "hang": return try readHang(r, for: kept, own: own)
+        default: return try readMaterial(r, for: kept, own: own)
+        }
     }
 }

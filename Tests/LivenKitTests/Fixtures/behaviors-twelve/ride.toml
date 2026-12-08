@@ -1,0 +1,17 @@
+summary = "Rides a thing's outline, at a speed in px a second or in turns a second, facing along it if asked."
+bingo = "let share = $start + t * (if $speed != 0 then $speed / length($thing) else $turns)"
+
+[params]
+thing = { kind = "thing" }
+speed = 0
+turns = 0.25
+start = 0
+face = "no"
+
+[choices.face]
+yes = { facing = 1 }
+no = { facing = 0 }
+
+[frame]
+at = "= along($thing, share)"
+tilt = "= if $facing > 0 then heading($thing, share) else pose"

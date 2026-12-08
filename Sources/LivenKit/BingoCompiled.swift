@@ -265,7 +265,7 @@ extension Bingo {
         /// The link of `kept`'s formula, compiled the first time it is asked; nil where the formula is worked out on
         /// the tree: it reads another thing or another moment, or its scope carries no token.
         static func link(for kept: Kept) -> Link? {
-            guard let token = kept.scope.keptToken, !kept.callsReaders, !kept.readsMoment else { return nil }
+            guard kept.window == nil, let token = kept.scope.keptToken, !kept.callsReaders, !kept.readsMoment else { return nil }
             let c = token.compiled(kept.scope)
             guard let routine = c.routine(for: kept.expression) else { return nil }
             return Link(compiled: c, routine: routine)
@@ -463,7 +463,7 @@ extension Bingo {
                 return to
             }
             switch callee.kind {
-            case .reader, .list, .outline, .sum, .pair, .vel, .shotLength, .material, .jaunt, .tripTime, .route, .joint:
+            case .reader, .list, .outline, .sum, .pair, .vel, .shotLength, .material, .jaunt, .hang, .tripTime, .route, .joint:
                 return nil
             case .unknown:
                 return b.yielding()

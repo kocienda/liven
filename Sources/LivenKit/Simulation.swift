@@ -643,6 +643,8 @@ extension Scene {
     /// step's state, and everything else as its acts put it, all in the frame's space.
     func stepRead(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, state p: SimulationState, at t: Double) throws -> Bingo.Value {
         if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: a.target) }
+        if r.name.isEmpty, Bingo.ownReaders.contains(r.what) { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
+        if Scene.flatSpeedReaders.contains(r.what) { throw Bingo.Failure(offset: r.offset, expected: Scene.readInFrame(r.what)) }
         if r.second != nil { return try stepReadPair(r, for: kept, state: p, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
@@ -750,7 +752,10 @@ extension Scene {
             for key in thing.physics.step.keys.sorted() {
                 let kept = thing.physics.step[key]!
                 try checkPairs(kept.reads(), for: kept)
-                for r in kept.reads() { _ = try reached(r, for: kept) }
+                for r in kept.reads() {
+                    if Scene.flatSpeedReaders.contains(r.what), !r.name.isEmpty { throw LivenError("`\(kept.path)` is `\(kept.text)`: \(Scene.readInFrame(r.what))") }
+                    _ = try reached(r, for: kept)
+                }
             }
         }
         for x in simulation.pushers {

@@ -12,6 +12,9 @@ extension Bingo {
         var timed = false
         /// It reads the clock: `t`, or a call of `Bingo.clocked`. Such a value may change at any time.
         var clock = false
+        /// It calls one of `Bingo.clocked`: it reads the clock otherwise than through `t`, so holding its `t` does
+        /// not hold it (a behavior's `during` window bounds only a formula that reads the clock through `t` alone).
+        var clockedCall = false
         /// The params of its use that move in time which it reads as `$name`; by name, the `$` dropped.
         var params: Set<String> = []
         /// It reads another thing's pose: a call of the five readers, or of an outline reader the program does not
@@ -20,7 +23,8 @@ extension Bingo {
         /// It calls `impact` or `squash`, which the program does not define itself: how a thing was struck, which
         /// changes from a strike until its give has eased away.
         var strikes = false
-        /// It calls `vel` or `stretch`, which the program does not define itself: how fast a thing moves, which
+        /// It calls `vel`, `stretch`, `accel`, `carry` or `rolled`, which the program does not define itself, named or
+        /// given no name: how fast a thing moves, which
         /// changes while that thing moves and a short step after.
         var speeds = false
         /// It calls a name of `readerNames`, each of which `Kept.reads()` gives a call for.
@@ -41,7 +45,7 @@ extension Bingo {
         var copy = false
         /// It calls `ago` or `at_time`.
         var moment = false
-        /// It calls `material`, `jaunt` or `trip_time`, which the program does not define itself: a number of a thing's
+        /// It calls `material`, `jaunt`, `hang` or `trip_time`, which the program does not define itself: a number of a thing's
         /// material or its jaunt, the one the formula is on where it names none, so its value is that thing's own and
         /// never shared with another's.
         var material = false
@@ -61,7 +65,8 @@ extension Bingo {
                 || (program.lets["travel"] == nil && reach.names.contains("travel"))
             travel = program.lets["travel"] == nil && reach.names.contains("travel")
             routes = !reach.calls.isDisjoint(with: Bingo.routeReaders)
-            clock = reach.names.contains("t") || !reach.calls.isDisjoint(with: Bingo.clocked)
+            clockedCall = !reach.calls.isDisjoint(with: Bingo.clocked)
+            clock = reach.names.contains("t") || clockedCall
             things = Inputs.callsThings(reach.calls, program: program)
             strikes = reach.calls.contains { Bingo.strikeReaders.contains($0) && program.functions[$0] == nil }
             speeds = reach.calls.contains { Bingo.speedReaders.contains($0) && program.functions[$0] == nil }
@@ -69,7 +74,7 @@ extension Bingo {
             pose = reach.names.contains("pose")
             place = program.lets["place"] == nil && reach.names.contains("place")
             moment = reach.calls.contains("ago") || reach.calls.contains("at_time")
-            material = ["material", "jaunt", "trip_time"].contains { reach.calls.contains($0) && program.functions[$0] == nil }
+            material = ["material", "jaunt", "hang", "trip_time"].contains { reach.calls.contains($0) && program.functions[$0] == nil }
             readers = !reach.calls.isDisjoint(with: Inputs.readerNames)
             copy = reach.names.contains("i") || reach.names.contains("n")
                 || reach.calls.contains { Inputs.copyCalls.contains($0) && program.functions[$0] == nil }

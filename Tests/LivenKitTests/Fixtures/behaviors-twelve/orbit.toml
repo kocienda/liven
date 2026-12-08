@@ -1,0 +1,10 @@
+summary = "Circles a point or a thing, once every `period` seconds."
+
+[params]
+around = { kind = "place" }
+radius = 120
+period = 4
+phase = 0
+
+[frame]
+at = "= $around + polar($radius, turn(t / $period) + $phase)"

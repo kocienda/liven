@@ -1,0 +1,13 @@
+summary = "Moves with its fellow copies: apart, aligned and together."
+
+[params]
+from = { kind = "time", default = 0 }
+radius = 120
+separation = 1
+alignment = 1
+cohesion = 1
+speed = 200
+
+[physics]
+from = "$from"
+flock = { radius = "$radius", separation = "$separation", alignment = "$alignment", cohesion = "$cohesion", speed = "$speed" }

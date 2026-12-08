@@ -242,6 +242,57 @@ final class UpgradeTests: XCTestCase {
         XCTAssertTrue(made.report.isEmpty)
     }
 
+    /// The behavior `wiggle` is `jitter`: a thing that puts it on itself by name, as a table's `use` or in a list,
+    /// in a shape, a group, a shot's shape or a template, reads it as `jitter`, a row a rename, and the file written
+    /// says `jitter` there and nothing else changes; the accent move `wiggle` keeps its name.
+    func testTheBehaviorWiggleIsReadAsJitter() throws {
+        let old = """
+        size = [200, 200]
+
+        [[shape]]
+        kind = "disc"
+        behave = "wiggle"
+        accent = "wiggle"
+
+        [[shape]]
+        kind = "disc"
+        behave = { use = "wiggle" }
+        accent = { move = "wiggle", at = 1 }
+
+        [group.g]
+        behave = ["wiggle", { use = "wiggle", amount = 4 }, "bob"]
+
+        [shot.a]
+        kind = "graphic"
+        length = 1
+
+        [[shot.a.shape]]
+        kind = "rect"
+        behave = ["bob", "wiggle"]
+
+        [template.t]
+        kind = "disc"
+        behave = { use = "wiggle", seed = 2 }
+        """
+        let made = try upgraded(old)
+        XCTAssertEqual(made.text, old
+            .replacingOccurrences(of: "behave = \"wiggle\"", with: "behave = \"jitter\"")
+            .replacingOccurrences(of: "use = \"wiggle\"", with: "use = \"jitter\"")
+            .replacingOccurrences(of: "[\"wiggle\", {", with: "[\"jitter\", {")
+            .replacingOccurrences(of: "[\"bob\", \"wiggle\"]", with: "[\"bob\", \"jitter\"]"))
+        XCTAssertTrue(made.text.contains("accent = \"wiggle\""))
+        XCTAssertTrue(made.text.contains("accent = { move = \"wiggle\", at = 1 }"))
+        XCTAssertEqual(Set(made.report.renamed.map(\.address)), [
+            "shape[0]", "shape[1].behave", "group.g.behave[0]", "group.g.behave[1]", "shot.a.shape[0].behave[1]", "template.t.behave",
+        ])
+        XCTAssertEqual(Set(made.report.renamed.map(\.new)), ["behave = \"jitter\"", "use = \"jitter\""])
+        // The parsed values come out the same, and the file written needs nothing more.
+        let written = try SceneFile(text: old)
+        XCTAssertEqual(try Upgrade.values(written.values) as NSDictionary, try SceneFile(text: made.text).values as NSDictionary)
+        XCTAssertEqual(try Upgrade.report(written.values), made.report)
+        XCTAssertTrue(try Upgrade.report(SceneFile(text: made.text).values).isEmpty)
+    }
+
     /// A value has one spelling in one place: one address written twice, a dotted key and a header, is refused by
     /// the reader before the step sees it, so there is no mix of an old value and a new one to refuse.
     func testOneAddressCannotHoldTheOldValueAndTheNew() throws {

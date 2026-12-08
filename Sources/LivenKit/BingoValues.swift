@@ -226,12 +226,27 @@ enum BingoValues {
     /// `sharedProgram` gives the shared names and `listSource` takes each behavior's file, the drawing's own
     /// (`env.sharedProgram()` and an append to `env.sources` where not already there) unless the caller gives its
     /// own, as a cast member's use worked out off the calling thread does, which records both for the merge.
+    ///
+    /// A use of a behavior that moves a sprite's parts (`parts = true`) is taken out of a sprite's list and written,
+    /// as written, under `"#parts"`, for `CastMembers.expand` to hand to each part of its member, which gives them
+    /// here as `handed`, after the part's own; on anything that is no sprite it is refused. A use's `during` window
+    /// is set on each of its links, and the physics a `material` param's default filled is listed under the merged
+    /// table's `"#fallback"` unless a later layer writes it, for `Physics.read` to leave out of what was written.
+    /// The private key a sprite's table carries the uses of behaviors that move its parts under, as written, from the
+    /// movie's pass to `CastMembers.expand`, which takes it off.
+    static let partsKey = "#parts"
+    /// The private key of a merged `physics` that lists the places a `material` param's default filled, which
+    /// `Physics.read` takes off and leaves out of what the thing wrote.
+    static let fallbackKey = "#fallback"
+
     static func keepBehaviors(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:],
-                              env: Env, beats: [String: Double], group: Bool,
+                              env: Env, beats: [String: Double], group: Bool, handed: [Any] = [],
                               sharedProgram: (() throws -> Bingo.Program)? = nil, listSource: ((URL) -> Void)? = nil) throws {
-        guard let raw = values["behave"] else { return }
+        for k in [partsKey, fallbackKey] where values[k] != nil { throw LivenError("`\(path).\(k)` is not a key here") }
+        guard values["behave"] != nil || !handed.isEmpty else { return }
+        let raw = values["behave"] ?? []
         values["behave"] = nil
-        let uses: [(use: Any, path: String)]
+        var uses: [(use: Any, path: String)]
         if let list = raw as? [Any] {
             uses = list.enumerated().map { ($1, "\(path).behave[\($0)]") }
         } else if raw is String || raw is [String: Any] {
@@ -239,14 +254,35 @@ enum BingoValues {
         } else {
             throw LivenError("`\(path).behave` is \(shown(raw)): it is a behavior's name, a table with `use`, or a list of them")
         }
+        // A use that moves a sprite's parts is the sprite's member's to hand on.
+        var toParts: [Any] = []
+        uses = try uses.filter { use, at in
+            let name = (use as? String) ?? ((use as? [String: Any])?["use"] as? String)
+            guard let name, let b = try? env.behaviorCatalog.behavior(named: name), b.parts else { return true }
+            guard values["cast-member"] != nil else {
+                throw LivenError("`\(at)` (\(name)) moves a sprite's parts: put it on a sprite, a use of a cast member")
+            }
+            toParts.append(use)
+            if let source = b.source {
+                if let listSource { listSource(source) } else if !env.sources.contains(source) { env.sources.append(source) }
+            }
+            return false
+        }
+        if !toParts.isEmpty { values[partsKey] = toParts }
+        uses += handed.enumerated().map { ($1, "\(path).behave (handed by its sprite)[\($0)]") }
         let shared = try sharedProgram?() ?? env.sharedProgram()
         var links: [String: [Bingo.Kept]] = [:]
         var physics: [[String: Any]] = []
+        var fallbacks: [Set<String>] = []
         var echo: [String: Any]?
         for (use, at) in uses {
             let e = try env.behaviorCatalog.expand(use, at: at, thing: scope, shared: shared, beats: beats, env: env, group: group, renames: renames)
-            for key in Scene.frameKeys { if let k = e.frame[key] { links[key, default: []].append(k) } }
-            if let p = e.physics { physics.append(p) }
+            for key in Scene.frameKeys {
+                guard var k = e.frame[key] else { continue }
+                k.window = e.window
+                links[key, default: []].append(k)
+            }
+            if let p = e.physics { physics.append(p); fallbacks.append(e.fallbacks) }
             if let e = e.echo { echo = e }
             if let source = e.source {
                 if let listSource { listSource(source) } else if !env.sources.contains(source) { env.sources.append(source) }
@@ -273,6 +309,7 @@ enum BingoValues {
                     throw LivenError("`\(path).physics` is \(shown(own)): it is a table, as `physics = { from = 0, collide = { bounce = 0.9 } }`, merged over what its behaviors give")
                 }
                 physics.append(table)
+                fallbacks.append([])
             }
             /// `more` over `have`, table by table: a key both write as a table keeps the keys `more` did not write.
             func merge(_ have: [String: Any], _ more: [String: Any]) -> [String: Any] {
@@ -284,7 +321,16 @@ enum BingoValues {
             }
             var merged: [String: Any] = [:]
             var springs: [Any] = []
-            for layer in physics {
+            // The places a `material` param's default filled, less each a later layer writes.
+            var fallback: Set<String> = []
+            for (layer, filled) in zip(physics, fallbacks) {
+                for place in fallback {
+                    let steps = place.split(separator: ".").map(String.init)
+                    var at: Any? = layer
+                    for s in steps { at = (at as? [String: Any])?[s] }
+                    if at != nil { fallback.remove(place) }
+                }
+                fallback.formUnion(filled)
                 var rest = layer
                 if let v = rest.removeValue(forKey: "spring") { springs += (v as? [Any]) ?? [v] }
                 merged = merge(merged, rest)
@@ -295,6 +341,7 @@ enum BingoValues {
                 }
                 merged["spring"] = springs
             }
+            if !fallback.isEmpty { merged[fallbackKey] = fallback.sorted() }
             values["physics"] = merged
         }
         if values["echo"] == nil, let echo { values["echo"] = echo }

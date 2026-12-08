@@ -282,7 +282,7 @@ final class BingoInputsTests: XCTestCase {
             ("= t * 2", "", [], made { $0.timed = true; $0.clock = true }),
             ("= vel('a')", "", [], made { $0.timed = true; $0.speeds = true; $0.readers = true }),
             ("= stretch('a')", "", [], made { $0.timed = true; $0.speeds = true; $0.readers = true }),
-            ("= world_vel('a')", "", [], made { $0.timed = true; $0.clock = true; $0.readers = true }),
+            ("= world_vel('a')", "", [], made { $0.timed = true; $0.clock = true; $0.clockedCall = true; $0.readers = true }),
             ("= $lift + 1", "", ["lift"], made { $0.params = ["lift"] }),
             ("= tilt('a')", "", [], made { $0.timed = true; $0.things = true; $0.readers = true }),
             ("= along('a', 0.5)", "fn along(x, f) = f * 2", [], made { $0.timed = true; $0.readers = true }),
@@ -295,9 +295,9 @@ final class BingoInputsTests: XCTestCase {
             ("= i * 10 + n", "", [], made { $0.copy = true }),
             ("= spread(0, 10)", "", [], made { $0.copy = true }),
             ("= spread(0, 10)", "fn spread(a, b) = a + b", [], made { _ in }),
-            ("= ago(0.5, t)", "", [], made { $0.timed = true; $0.clock = true; $0.moment = true }),
-            ("= at_time(2, pose)", "", [], made { $0.timed = true; $0.clock = true; $0.moment = true; $0.pose = true; $0.later = true }),
-            ("= hit('a', 'b')", "", [], made { $0.timed = true; $0.clock = true; $0.readers = true; $0.later = true }),
+            ("= ago(0.5, t)", "", [], made { $0.timed = true; $0.clock = true; $0.clockedCall = true; $0.moment = true }),
+            ("= at_time(2, pose)", "", [], made { $0.timed = true; $0.clock = true; $0.clockedCall = true; $0.moment = true; $0.pose = true; $0.later = true }),
+            ("= hit('a', 'b')", "", [], made { $0.timed = true; $0.clock = true; $0.clockedCall = true; $0.readers = true; $0.later = true }),
         ]
         for c in cases {
             XCTAssertEqual(try inputs(c.text, c.block, live: c.live), c.inputs, "\(c.text) with `\(c.block)`")

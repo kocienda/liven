@@ -1,0 +1,9 @@
+summary = "Rises and falls on a loop."
+
+[params]
+height = 20
+period = 1
+phase = 0
+
+[frame]
+at = "= pose + [0, $height * sin(turn(t / $period) + $phase)]"

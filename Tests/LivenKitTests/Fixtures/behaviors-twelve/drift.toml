@@ -1,0 +1,11 @@
+summary = "Wanders slowly about where it stands, turning a little."
+
+[params]
+distance = 60
+turn = 8
+speed = 0.25
+seed = 0
+
+[frame]
+at = "= pose + $distance * [noise(t * $speed, $seed + 3), noise(t * $speed, $seed + 29)]"
+tilt = "= pose + $turn * noise(t * $speed, $seed + 41)"

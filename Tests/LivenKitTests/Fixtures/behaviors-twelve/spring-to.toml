@@ -1,0 +1,12 @@
+summary = "Is pulled to a point or a thing by a spring."
+
+[params]
+to = { kind = "place" }
+from = { kind = "time", default = 0 }
+stiffness = 50
+damping = 5
+length = 0
+
+[physics]
+from = "$from"
+spring = { to = "$to", stiffness = "$stiffness", damping = "$damping", length = "$length" }

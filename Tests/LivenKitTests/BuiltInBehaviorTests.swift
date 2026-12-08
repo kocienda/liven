@@ -39,7 +39,7 @@ final class BuiltInBehaviorTests: XCTestCase {
     }
 
     func testEveryBuiltInReads() {
-        XCTAssertEqual(BehaviorCatalog.builtIn.map(\.name), ["orbit", "follow", "look-at", "wiggle", "drift", "bob", "ripple", "ride", "fall", "bounce", "spring-to", "flock"])
+        XCTAssertEqual(BehaviorCatalog.builtIn.map(\.name), ["lean", "stretch", "settle", "trail", "roll", "face", "breathe", "sway", "bob", "hover", "drift", "jitter", "spin", "tick", "flicker", "follow", "look-at", "orbit", "ride", "ripple", "fall", "bounce", "toss", "swing", "spring-to", "float", "flock"])
     }
 
     func testOrbitKeepsItsRadius() throws {
@@ -79,12 +79,12 @@ final class BuiltInBehaviorTests: XCTestCase {
     }
 
     func testWiggleAndDriftStayNearWhereTheyStand() throws {
-        let s = try scene(head + disc("w", "behave = { use = \"wiggle\", amount = 12 }") + disc("d", at: "[600, 600]", "behave = { use = \"drift\", distance = 60, turn = 8 }"))
+        let s = try scene(head + disc("w", "behave = { use = \"jitter\", amount = 12 }") + disc("d", at: "[600, 600]", "behave = { use = \"drift\", distance = 60, turn = 8 }"))
         let w = try points(s, "w"), d = try points(s, "d"), turns = try numbers(s, "d", "tilt")
         for p in w { XCTAssertLessThanOrEqual(max(abs(p.x - 300), abs(p.y - 300)), 12 + 1e-9) }
         for p in d { XCTAssertLessThanOrEqual(max(abs(p.x - 600), abs(p.y - 600)), 60 + 1e-9) }
         for a in turns { XCTAssertLessThanOrEqual(abs(a), 8 + 1e-9) }
-        XCTAssertGreaterThan(Set(w.map(\.x)).count, 10, "wiggle moves")
+        XCTAssertGreaterThan(Set(w.map(\.x)).count, 10, "jitter moves")
         XCTAssertGreaterThan(Set(d.map(\.y)).count, 10, "drift moves")
         XCTAssertGreaterThan(Set(turns).count, 10, "drift turns")
     }

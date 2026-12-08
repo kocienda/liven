@@ -1,7 +1,7 @@
 // The Arrange pane's behaviors: the named behaviors a thing's `behave` puts on it, in the order they apply, each with
 // its params as fields, and the edits that add one, take one away, move one up or down, change which behavior a use
 // is and set a param. One use is written as an inline table, `behave = { use = "orbit", around = "sun" }`, and more
-// as a list of them; a use written as a bare name, `behave = "wiggle"`, becomes a table the first time it is edited.
+// as a list of them; a use written as a bare name, `behave = "jitter"`, becomes a table the first time it is edited.
 // The kinds a param's value is read as are the catalog's to say, as the engine reads them.
 
 import Foundation

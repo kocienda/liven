@@ -1,0 +1,241 @@
+import CoreGraphics
+import Foundation
+
+/// How each thing stands at rest, worked out once a thing and kept for the scene: its box's height in the frame and
+/// which way it hangs from its pivot (`Scene.restHeight(of:)`, `Scene.hang(of:)`). Read by frames on several threads
+/// at once, so behind a lock; two threads that ask for one at once both work it out, and work out the same thing.
+final class RestBoxes {
+    typealias Rest = (height: Double, hang: (x: Double, y: Double))
+
+    private let lock = NSLock()
+    private var kept: [Scene.Target: Rest] = [:]
+
+    /// `x`'s rest, worked out by `make` the first time it is asked.
+    func answer(_ x: Scene.Target, _ make: () -> Rest) -> Rest {
+        lock.lock()
+        if let known = kept[x] {
+            lock.unlock()
+            return known
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        kept[x] = made
+        lock.unlock()
+        return made
+    }
+}
+
+/// The velocities `carry` and `accel` read a thing at, kept for the scene by thing and moment on `Carry.onGrid`'s
+/// grid. `carry` reads 49 of them a frame, and each of a part's poses the parts above it, whose own `carry` reads 49
+/// more; a frame's pass keeps a pose for that frame alone, so without this every frame would work out again the
+/// moments the frame before it read, and a rig three parts deep would cost tens of thousands of poses a frame. A
+/// thing's velocity at a moment is what it is however often it is asked, so keeping it changes no value. Behind a
+/// lock, read by frames on several threads at once; emptied whole past `cap` moments, so a long scrub holds no more.
+final class SpeedSamples {
+    struct Key: Hashable {
+        let thing: Scene.Target
+        let acts: Bool
+        let t: UInt64
+    }
+
+    static let cap = 200_000
+    private let lock = NSLock()
+    private var kept: [Key: (x: Double, y: Double)] = [:]
+
+    /// `thing`'s velocity at `t`, read by `make` the first time it is asked.
+    func answer(_ thing: Scene.Target, acts: Bool, at t: Double, _ make: () -> (x: Double, y: Double)) -> (x: Double, y: Double) {
+        let key = Key(thing: thing, acts: acts, t: t.bitPattern)
+        lock.lock()
+        if let known = kept[key] {
+            lock.unlock()
+            return known
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        if kept.count >= SpeedSamples.cap { kept.removeAll(keepingCapacity: true) }
+        kept[key] = made
+        lock.unlock()
+        return made
+    }
+}
+
+/// The readers carriage reads a thing's motion by, `accel`, `carry` and `rolled`, and the fixed read `hang`: each
+/// answered for a thing named, or, given no name, for the thing its formula is on.
+extension Scene {
+    /// The speed readers that read a flat thing's motion over time, which a thing in depth is refused as `at` is.
+    static let flatSpeedReaders: Set<String> = ["accel", "carry", "rolled"]
+
+    /// The refusal of `accel`, `carry` or `rolled` in a step formula: each reads a thing's motion over time, which a
+    /// `frame` formula reads.
+    static func readInFrame(_ what: String) -> String {
+        "`\(what)` reads a thing's motion over time, so it is read in a `frame` formula, not a `step` formula"
+    }
+
+    /// How far back in time a speed reader reads, by which its stirs are lengthened past the thing's own: `vel`,
+    /// `stretch` and `rolled` one `Stretch.step`, `accel` two, and `carry` the whole of `Squash.time` and one
+    /// `Carry.step` more.
+    static func speedReach(_ what: String) -> Double {
+        switch what {
+        case "accel": return 2 * Stretch.step
+        case "carry": return Squash.time + Carry.step
+        default: return Stretch.step
+        }
+    }
+
+    /// What the speed reader `what` gives of `x` at `t`, in the space of the group `parent`. With `acts`, `x` is the
+    /// thing the formula is on and not simulated, and its motion is its acts' alone, as a thing reads its own speed;
+    /// else its velocity is the bake's for a simulated thing and its place in the frame for any other.
+    func speedRead(_ what: String, _ x: Target, parent: Int?, at t: Double, acts: Bool) -> Bingo.Value {
+        let a = actor(x)
+        func vel(_ u: Double) -> (x: Double, y: Double) {
+            // A simulated thing's velocity is the bake's, which may not yet have reached `u`: it is never kept.
+            guard acts || a.simulation == nil else { return velocity(x, at: u) }
+            return speedSamples.answer(x, acts: acts, at: u) { acts ? movingVelocity(a, at: u, acts: true) : velocity(x, at: u) }
+        }
+        switch what {
+        case "accel":
+            // The change of the speed over one step, the step the speed itself is read over.
+            let s = a.simulation != nil && !acts ? 1 / Double(physics.rate) : Stretch.step
+            let now = vel(t), was = vel(Carry.onGrid(t - s))
+            return speedValue("vel", x, ((now.x - was.x) / s, (now.y - was.y) / s), parent: parent, at: t)
+        case "carry":
+            let m = material(of: x)?.material
+            guard let give = m?.give, give > 0 else { return .point(0, 0) }
+            let velocities = (0...Carry.samples).map { vel($0 == 0 ? t : Carry.onGrid(t - Double($0) * Carry.step)) }
+            let share = Carry.share(give: give, ring: m?.ring ?? 0, velocities: velocities)
+            // A share has no size of its own: it is turned into the reader's space and keeps its length.
+            let length = hypot(share.x, share.y)
+            guard length > 0, case .point(let qx, let qy) = speedValue("vel", x, share, parent: parent, at: t) else { return .point(0, 0) }
+            let q = hypot(qx, qy)
+            return q > 0 ? .point(qx / q * length, qy / q * length) : .point(0, 0)
+        case "rolled":
+            return .number(rolled(a, x, at: t, acts: acts))
+        default:
+            return speedValue(what, x, vel(t), parent: parent, at: t)
+        }
+    }
+
+    /// How far `a` has turned rolling by `t`, in degrees: how far it has gone across the frame since it was first
+    /// drawn, over half its height at rest, clockwise as it goes right. Zero for a thing of no height.
+    private func rolled(_ a: Actor, _ x: Target, at t: Double, acts: Bool) -> Double {
+        let height = restHeight(of: x)
+        guard height > 0 else { return 0 }
+        func across(_ u: Double) -> Double? {
+            if acts { return actsPlace(a, u)?.x }
+            if let j = a.simulation, let p = simulatedPlace(j, at: u) { return p.x }
+            if a.simulation != nil { return actsPlace(a, u)?.x }
+            return framePose(a, u)?.0.x
+        }
+        let first = firstDrawn(a)
+        guard let now = across(t), let then = across(min(first, t)) else { return 0 }
+        return (now - then) / (height / 2) * 180 / .pi
+    }
+
+    /// When `a` is first drawn, in the movie's time: 0 for a thing there from the start, else the start of its
+    /// entrance (a flight's take-off, the point an appearance is first drawn), through the clocks above it.
+    func firstDrawn(_ a: Actor) -> Double {
+        let local: Double
+        switch a.enter {
+        case .still: return 0
+        case .fly(let e): local = e.land - e.flight
+        case .appear(let e): local = e.at + e.dur * 0.3
+        }
+        guard a.underClock else { return max(local, 0) }
+        return max(firstPassScene(local, for: a) ?? 0, 0)
+    }
+
+    /// The height of `x`'s box at rest in the frame: a shape's box, a group's the box round every shape drawn in it.
+    /// Worked out once a thing and kept for the scene.
+    func restHeight(of x: Target) -> Double { restOf(x).height }
+
+    /// Which way `x` hangs from its pivot at rest, in px in the space it is written in: from the point it turns
+    /// about, a shape's pivot or a group's origin (a part's joint), to the middle of its box at rest, a group's the
+    /// box round every shape drawn in it; `[0, 0]` for a group with none. Down for an arm, up for a head on its neck.
+    func hang(of x: Target) -> (x: Double, y: Double) { restOf(x).hang }
+
+    /// `x`'s rest, kept.
+    private func restOf(_ x: Target) -> RestBoxes.Rest {
+        restBoxes.answer(x) {
+            var box = CGRect.null
+            switch x {
+            case .shape(let n): box = frameBox(of: n)
+            case .group(let i): for n in actors.indices where isUnder(n, group: i) { box = box.union(frameBox(of: n)) }
+            }
+            guard !box.isNull else { return (0, (0, 0)) }
+            // From the point it turns about in the frame, a shape's pivot or a group's origin, to its box's middle, taken
+            // into the space it is written in.
+            let a = actor(x)
+            let origin = restFrame(a)
+            var dx = Double(box.midX) - origin.x, dy = Double(box.midY) - origin.y
+            if let p = a.parent {
+                let g = restFrame(groups[p])
+                let inverse = g.frameMatrix(group: true).inverted()
+                let q = CGPoint(x: dx, y: dy).applying(CGAffineTransform(a: inverse.a, b: inverse.b, c: inverse.c, d: inverse.d, tx: 0, ty: 0))
+                dx = Double(q.x)
+                dy = Double(q.y)
+            }
+            return (Double(box.height), (dx, dy))
+        }
+    }
+
+    /// What shape `n` draws at rest, bounded in the frame: its outline, for a kind drawn by one, else the corners of
+    /// its box, taken through its placement and every group's above it. A path written with no size stands in its
+    /// member's whole box, so its outline, and not its box, says where it is drawn. Read from where things are written
+    /// alone, never from a pose: a part whose own `frame` formula reads `hang()` would otherwise ask for itself.
+    private func frameBox(of n: Int) -> CGRect {
+        let a = actors[n], p = restFrame(a)
+        if let outlined = a.shape as? Outlined {
+            let path = outlined.outline(w: p.w, h: p.h, geometry: restGeometry(a, p))
+            let box = (Scene.placed(path, by: p) ?? path).boundingBoxOfPath
+            if !box.isNull, !box.isEmpty { return box }
+        }
+        let m = p.frameMatrix(group: false)
+        let w = p.w / 2, h = p.h / 2
+        var box = CGRect.null
+        for (cx, cy) in [(-w, -h), (w, -h), (w, h), (-w, h)] {
+            let q = CGPoint(x: cx, y: cy).applying(m)
+            box = box.union(CGRect(x: q.x, y: q.y, width: 0, height: 0))
+        }
+        return box
+    }
+
+    /// The geometry factor `lineScale` gives a shape's outline, read at rest from where the groups above it are
+    /// written: the scale they draw it at where its member's lines follow its scale and the shape keeps no matrix of
+    /// its own, else 1.
+    private func restGeometry(_ a: Actor, _ p: Pose) -> Double {
+        guard p.matrix == nil, let g = a.parent, let lines = groups[g].lines, lines.follows else { return 1 }
+        let u = restFrame(groups[g])
+        if Scene.similarity(u) { return u.w }
+        let m = u.frameMatrix(group: true)
+        return sqrt(abs(Double(m.a * m.d - m.b * m.c)))
+    }
+
+    /// What `hang('name')` gives, read in `kept`: the named thing's hang, or, with no name, that of `own`, the thing
+    /// the formula is on. A thing in depth stands in the world, not the frame, and is refused.
+    func readHang(_ r: Bingo.Read, for kept: Bingo.Kept, own: Target?) throws -> Bingo.Value {
+        let x: Target
+        if r.name.isEmpty {
+            guard let own else {
+                throw Bingo.Failure(offset: r.offset, expected: "`hang()` reads the thing its formula is on, and this formula is on none: name the thing, as `hang('arm')`")
+            }
+            x = own
+        } else {
+            let (base, found) = lookup(r.name, copy: r.copy, for: kept)
+            guard let thing = found else {
+                if let k = r.copy, copies(of: base) > 0 {
+                    throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` has \(copies(of: base)) copies, 0 to \(copies(of: base) - 1), not \(k)")
+                }
+                throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
+            }
+            x = thing
+        }
+        let name = r.name.isEmpty ? label(x) : r.name
+        if isDeep(x) || { if case .shape(let n) = x { return formPlaces[n] != nil } else { return false } }() {
+            throw Bingo.Failure(offset: r.offset, expected: "`hang('\(name)')`: `\(name)` stands in depth, and `hang` reads how a flat thing hangs at rest")
+        }
+        let h = hang(of: x)
+        return .point(h.x, h.y)
+    }
+}

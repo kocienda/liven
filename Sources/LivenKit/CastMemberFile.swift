@@ -642,6 +642,10 @@ enum CastMembers {
             // use's own. A list param is checked against the member's program as the prelude read it, never another
             // use's: an own block's names are checked once the use's program is made.
             var useProgram = programs[name]
+            // The behaviors the use hands each part (`parts = true`), as written: a member that works nothing out of
+            // its own reads them over the shared names alone.
+            let handed = use.values[BingoValues.partsKey] as? [Any] ?? []
+            if useProgram == nil, !handed.isEmpty { useProgram = try shared() }
             let file = Table(files[name]!, path: "cast member \(name):")
             // A held use its holder left out makes nothing: what is in it, its parts, slots, face and shapes, and the
             // uses it holds in turn, are left out for the same reason, so a name that reaches one says why.
@@ -1095,7 +1099,9 @@ enum CastMembers {
             var partTables: [(part: Part, values: [String: Any], written: [String: Any])] = []
             for p in parts where partsOut[p.name] == nil {
                 let place = p.table.path
-                let memoKey = memoKey("part|\(p.name)", p.table.values)
+                // The behaviors handed to the part are what its work hangs on too: two uses that hand it different
+                // ones never share it.
+                let memoKey = memoKey("part|\(p.name)" + (handed.isEmpty ? "" : "|" + MadeKey.mark(handed)), p.table.values)
                 if let memoKey, let known = memos.part(memoKey) {
                     joints[p.name] = try CastMembers.joint(known.values, at: place)
                     partTables.append((p, known.values, known.written))
@@ -1109,7 +1115,7 @@ enum CastMembers {
                 var w: [String: Any] = [:]
                 if let scope {
                     var heard: [SourceEvent] = []
-                    try BingoValues.keepBehaviors(&d, at: place, in: scope, env: env, beats: beats, group: true,
+                    try BingoValues.keepBehaviors(&d, at: place, in: scope, env: env, beats: beats, group: true, handed: handed,
                                                   sharedProgram: { let program = try sharedResult.get(); heard.append(.shared); return program }, listSource: { heard.append(.behavior($0)) })
                     out.sources += heard
                     try BingoValues.keepFrame(&d, at: place, in: scope)
@@ -1732,7 +1738,9 @@ enum CastMembers {
                     }
                     // A use in a movie's shot reads its markers in the shot's own time; a held use reads its holder's.
                     let beats = input.beats ?? env.shots?.beats(at: use.path, scene: sceneBeats) ?? sceneBeats
-                    try Scene.refuseGroupGlow(use); try use.only(useKeys)
+                    // The behaviors the movie's pass took off the use for its parts are its own key, never the file's.
+                    try Scene.refuseGroupGlow(use)
+                    try Table(use.values.filter { $0.key != BingoValues.partsKey }, path: use.path, written: use.written).only(useKeys)
                     let labeled = try use.bool("label")
                     if name.isEmpty || name.contains("/") || name.contains(".") {
                         throw LivenError("\(use.here("cast-member")): a cast member's name is its file's name without `.toml`, with no dot and no slash")

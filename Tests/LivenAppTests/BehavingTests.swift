@@ -48,14 +48,14 @@ final class BehavingTests: XCTestCase {
     func testAddingReorderingAndRemovingUses() throws {
         var file = try SceneFile(text: text)
         XCTAssertEqual(names(file), [])
-        try apply(Behaving.add("wiggle", to: moon), &file)
-        XCTAssertTrue(file.text.contains("behave = { use = \"wiggle\" }"), file.text)
+        try apply(Behaving.add("jitter", to: moon), &file)
+        XCTAssertTrue(file.text.contains("behave = { use = \"jitter\" }"), file.text)
         try apply(Behaving.add("bob", to: moon), &file)
-        XCTAssertTrue(file.text.contains("behave = [{ use = \"wiggle\" }, { use = \"bob\" }]"), file.text)
+        XCTAssertTrue(file.text.contains("behave = [{ use = \"jitter\" }, { use = \"bob\" }]"), file.text)
         try apply(Behaving.add("drift", to: moon), &file)
-        XCTAssertEqual(names(file), ["wiggle", "bob", "drift"])
+        XCTAssertEqual(names(file), ["jitter", "bob", "drift"])
         try apply(Behaving.move(2, by: -2, of: moon), &file)
-        XCTAssertEqual(names(file), ["drift", "wiggle", "bob"])
+        XCTAssertEqual(names(file), ["drift", "jitter", "bob"])
         XCTAssertThrowsError(try Behaving.move(0, by: -1, of: moon).make(&file))
         try apply(Behaving.remove(1, of: moon), &file)
         XCTAssertEqual(names(file), ["drift", "bob"])
@@ -81,10 +81,10 @@ final class BehavingTests: XCTestCase {
     }
 
     func testABareNameBecomesAListWhenASecondIsAdded() throws {
-        var file = try SceneFile(text: text.replacingOccurrences(of: "size = 20\n", with: "size = 20\nbehave = \"wiggle\"\n"))
-        XCTAssertEqual(names(file), ["wiggle"])
+        var file = try SceneFile(text: text.replacingOccurrences(of: "size = 20\n", with: "size = 20\nbehave = \"jitter\"\n"))
+        XCTAssertEqual(names(file), ["jitter"])
         try apply(Behaving.add("bob", to: moon), &file)
-        XCTAssertEqual(names(file), ["wiggle", "bob"])
+        XCTAssertEqual(names(file), ["jitter", "bob"])
     }
 
     func testSettingEachKindOfParam() throws {
@@ -167,7 +167,7 @@ final class BehavingTests: XCTestCase {
     /// Changing to a behavior that requires a param the use does not give writes it as Add does, so the scene reads.
     func testChangingTheBehaviorWritesWhatTheNewOneRequires() throws {
         var file = try SceneFile(text: text)
-        try apply(Behaving.add("wiggle", to: moon, catalog: builtIns), &file)
+        try apply(Behaving.add("jitter", to: moon, catalog: builtIns), &file)
         try apply(Behaving.setBehavior(0, to: "follow", of: moon, catalog: builtIns), &file)
         XCTAssertEqual(file.value(at: "shape[1].behave.of") as? String, "sun")
         try Behaving.set("of", typed: "moon", in: 0, of: moon, file: file, catalog: builtIns).get().make(&file)

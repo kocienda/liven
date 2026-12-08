@@ -1,0 +1,8 @@
+summary = "Turns to face a point or a thing."
+
+[params]
+target = { kind = "place" }
+offset = 0
+
+[frame]
+tilt = "= angle($target - place) + $offset"

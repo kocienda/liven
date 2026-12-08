@@ -387,6 +387,9 @@ struct CameraTrack: @unchecked Sendable {
             } catch let failure as Bingo.Failure {
                 throw LivenError("`\(path)` is `\(s)`: \(failure)")
             }
+            for call in kept.reads() where call.name.isEmpty && Bingo.ownReaders.contains(call.what) {
+                throw LivenError("`\(path)` is `\(s)`: \(Bingo.readsOwnThing(call.what))")
+            }
             for call in kept.reads() where !worldReaders.contains(call.what) {
                 throw LivenError("`\(path)` is `\(s)`: \(refusal(call.what, call.name))")
             }

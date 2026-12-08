@@ -31,6 +31,15 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // The speed and strike readers took a form with no name, which reads the thing the formula is on, and Bingo
+        // gained the readers of motion over time carriage reads, `accel`, `carry` and `rolled`, after `vel`, and the
+        // fixed read `hang`, which `liven bingo`'s list names after `jaunt`.
+        ("  vel('name', k)    how fast it moves, a point in px/s; `vel()`, as `stretch()`, `squash()` and `impact()`, reads the thing it is on\n"
+            + "  accel('name', k)  how fast its speed changes, a point in px/s²\n"
+            + "  carry('name', k)  where its soft body carries on past its motion, a share of its size by its material's give and ring\n"
+            + "  rolled('name', k) how far it has turned rolling since it was first drawn, in degrees, clockwise as it goes right\n",
+         "  vel('name', k)    how fast it moves, a point in px/s\n"),
+        ("  hang('name')" + String(repeating: " ", count: 13) + "which way the thing `name` hangs from its pivot at rest, a point in px from its pivot to the middle of its box in its group's space: down for an arm, up for a head; `hang()` reads the thing it is on\n", ""),
         // Bingo gained the law of timing, `trip_time`, which `liven bingo`'s list names after `jaunt`.
         ("  trip_time(dur, distance)  the seconds a trip of `distance` px takes the thing it is on: `dur` for 600 px, longer for a farther trip and a heavier material, held between half and twice `dur` and laid toward `dur` as its `jaunt` falls below 1\n", ""),
         // The anticipating curves joined `liven curves` after the springs, and its custom line gained their table form.
@@ -293,7 +302,19 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return (kinded + faced + turned + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return ([try listing()] + kinded + faced + turned + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+    }
+
+    /// `liven behaviors`' listing, which both connections carry, as the built-ins give it now and as the goldens hold
+    /// it: Liven's behaviors grew from the twelve the goldens list to the families of carriage, life, and relation and
+    /// force, so the whole listing is one rewritten passage, read from the system prompt's golden.
+    func listing() throws -> (String, String) {
+        let now = BehaviorCatalog.text(behaviors: BehaviorCatalog(folders: []).entries).joined(separator: "\n")
+        let golden = try golden("system-prompt.txt")
+        let start = try XCTUnwrap(golden.range(of: "\norbit         Circles")).lowerBound
+        let use = try XCTUnwrap(golden.range(of: "\nuse: behave = ", range: start..<golden.endIndex))
+        let end = golden[use.upperBound...].firstIndex(of: "\n") ?? golden.endIndex
+        return (now, String(golden[golden.index(after: start)..<end]))
     }
 
     func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }

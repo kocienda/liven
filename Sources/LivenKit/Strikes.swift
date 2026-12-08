@@ -47,6 +47,44 @@ enum Stretch {
     }
 }
 
+/// The constants of `carry`, follow through as a reader, in one place: how a thing's soft body carries on past its
+/// motion and swings back across true as `squash` does after a strike. Each change of its speed is answered by the
+/// squash curve's shape over `Squash.time`, so a thing stopped at once from `v` carries on by its material's `give`
+/// times `v` over `Stretch.referenceSpeed` of its size and crosses true about `ring` times `Squash.crossings` times,
+/// and one that starts from rest drags back the same; at a steady speed it is true.
+enum Carry {
+    /// The step, in seconds, between the velocities the sum reads.
+    static let step = 1.0 / 60
+    /// How many changes of speed the sum reads, so that `samples · step` is `Squash.time`.
+    static let samples = 48
+
+    /// A time a reader reads a thing's motion at, laid on a grid of a nanosecond. A part's `carry` reads its speed
+    /// at 49 moments, each of which poses the parts above it, whose own `carry` reads 49 more: `t − k·step − j·step`
+    /// and `t − (k + j)·step` are one moment but not one `Double`, and a pass keeps each pose by its time's exact
+    /// bits (`PoseMemo`), so without the grid nothing is found again and a rig three parts deep works out 49³ poses
+    /// a frame. On the grid, every path names a moment by the same bits.
+    static func onGrid(_ u: Double) -> Double { (u * 1e9).rounded() / 1e9 }
+
+    /// Where a thing of `give` and `ring` carries on to, a share of its size along each axis, from `velocities`, its
+    /// velocity now and then each `step` before, `samples + 1` of them, newest first: the sum of each change of speed
+    /// against the way it changed, weighed by how long ago it came and the squash curve's ring, each axis held to
+    /// `Stretch.cap`. Zero for a thing that does not give.
+    static func share(give: Double, ring: Double, velocities v: [(x: Double, y: Double)]) -> (x: Double, y: Double) {
+        guard give > 0, v.count >= 2 else { return (0, 0) }
+        var sx = 0.0, sy = 0.0
+        for k in 0..<(v.count - 1) {
+            let u = Double(k) * step / Squash.time
+            guard u < 1 else { break }
+            let c = (1 - u) * (1 - u) * cos(Double.pi * ring * Squash.crossings * u)
+            sx += c * (v[k].x - v[k + 1].x)
+            sy += c * (v[k].y - v[k + 1].y)
+        }
+        let g = -give / Stretch.referenceSpeed
+        func held(_ s: Double) -> Double { s.isFinite ? min(max(g * s, -Stretch.cap), Stretch.cap) : 0 }
+        return (held(sx), held(sy))
+    }
+}
+
 /// The constants of a go's `settle`, how a part ends its trip as what it is made of, in one place: the most it passes
 /// its mark by, the share of the go's time the settle takes, the pass at which it takes all of that, and how early the
 /// pass begins. A part passes by its `jaunt` times its material's `give` of the trip and swings back across true
@@ -201,12 +239,13 @@ extension Scene {
     /// each thing it names until its give has eased away (`Squash.time`), each end `push` later, in the movie's time
     /// through the clocks above that thing. A simulated thing's strikes are the bake's, found at any step, and a
     /// thing under a clock that repeats, stands still or runs by a formula is struck again each pass, so either
-    /// stirs the whole movie; so does a name that cannot be resolved.
-    func strikeStirs(_ kept: Bingo.Kept, push: Double) -> [ClosedRange<Double>]? {
+    /// stirs the whole movie; so does a name that cannot be resolved. A reader given no name reads `own`, the thing the
+    /// formula is on.
+    func strikeStirs(_ kept: Bingo.Kept, push: Double, own: Target? = nil) -> [ClosedRange<Double>]? {
         guard kept.readsStrikes else { return [] }
         var eased: [ClosedRange<Double>] = []
         for r in kept.reads() where Bingo.strikeReaders.contains(r.what) {
-            guard let targets = try? reached(r, for: kept) else { return nil }
+            guard let targets = try? reached(r, for: kept, own: own) else { return nil }
             for y in targets {
                 let a = actor(y)
                 if a.simulation != nil { return nil }

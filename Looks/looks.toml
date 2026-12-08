@@ -486,3 +486,10 @@ at = 4.6
 name = "reel-jaunt-strike"
 movie = "../reels/jaunt-strike.liven"
 at = 12.25
+
+# The Jaunt behaviors reel's carriage, 1.6 s into the crossing, just short of its middle: the cart leaning into its
+# speed with its wheels rolled, and the gal leaning, stretched along her way, her arm and ponytail trailing behind.
+[[look]]
+name = "reel-jaunt-behaviors"
+movie = "../reels/jaunt-behaviors.liven"
+at = 6.2

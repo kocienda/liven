@@ -1,0 +1,9 @@
+summary = "Goes where a thing was a moment ago."
+
+[params]
+of = { kind = "thing" }
+lag = 0.2
+offset = [0, 0]
+
+[frame]
+at = "= ago($lag, at($of)) + $offset"

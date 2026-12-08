@@ -6,14 +6,27 @@ end = 6
 name = "liven"
 
 # The built-in behaviors that work by formulas, each put on a thing with
-# `behave` and a few params rather than written out. A moon orbits the sun,
-# a comet follows the moon a third of a second behind, and an arrow turns to
-# look at the moon. Three discs along the bottom wiggle, drift and bob where
-# they stand. A stone flies in and lands at the top right, and a row of
-# pebbles under it each bob once as the ripple from its landing reaches them,
-# the nearest first. The last disc orbits a point and wiggles as it goes:
-# `behave` takes a list, and each behavior moves the thing from where the one
-# before it left it.
+# `behave` and a few params rather than written out.
+#
+# Relation: a moon orbits the sun, a comet follows the moon a third of a
+# second behind, and an arrow turns to look at the moon. A stone flies in and
+# lands at the top right, and a row of pebbles under it each bob once as the
+# ripple from its landing reaches them, the nearest first. A square swings
+# from a pivot and dies away, and a leaf floats down, rocking as it goes.
+#
+# Carriage, each on a thing a move carries and each with `jaunt = 1`, since a
+# carriage behavior does nothing at 0: a person crosses the top with her arms,
+# head and hair trailing; a post leans into its start and back against its
+# stop; a jelly block carries on past its stop and sways back true; a square
+# rolls as far as it goes; a jelly ball stretches as it drops and flattens
+# where it lands; and a dart tips its nose up and down along its arc.
+#
+# Life, along the bottom: three discs jitter, drift and bob where they stand,
+# and below them a ball breathes, a stalk sways, a disc hovers, a bar spins,
+# a hand ticks round and a flame flickers.
+#
+# The last disc orbits a point and jitters as it goes: `behave` takes a list,
+# and each behavior moves the thing from where the one before it left it.
 
 [[shape]]
 kind = "disc"
@@ -48,11 +61,11 @@ behave = { use = "look-at", target = "moon" }
 
 [[shape]]
 kind = "disc"
-id = "wiggler"
+id = "jitterer"
 color = "teal"
 at = [180, 900]
 size = 60
-behave = "wiggle"
+behave = "jitter"
 
 [[shape]]
 kind = "disc"
@@ -93,4 +106,149 @@ id = "dancer"
 color = "pink"
 at = [900, 900]
 size = 40
-behave = [{ use = "orbit", around = [900, 880], radius = 60, period = 2 }, { use = "wiggle", amount = 10, speed = 3 }]
+behave = [{ use = "orbit", around = [900, 880], radius = 60, period = 2 }, { use = "jitter", amount = 10, speed = 3 }]
+
+# ---- relation: a swing and a float
+
+[[shape]]
+kind = "disc"
+id = "pivot"
+color = "amber"
+at = [980, 380]
+size = 12
+
+[[shape]]
+kind = "rect"
+id = "swinger"
+color = "violet"
+at = [980, 520]
+size = [44, 44]
+behave = { use = "swing", pivot = "pivot", angle = 35, from = 0.5 }
+
+[[shape]]
+kind = "disc"
+id = "leaf"
+material = "leaf"
+color = "teal"
+at = [760, 380]
+size = [40, 22]
+behave = { use = "float", from = 1 }
+
+# ---- carriage: each carried by a move, each with jaunt = 1
+
+[[shape]]
+cast-member = "gal"
+id = "walker"
+at = [80, 110]
+size = 180
+jaunt = 1
+move = { at = 0.5, dur = 1.8, to = [560, 110] }
+behave = "trail"
+
+[[shape]]
+kind = "rect"
+id = "leaner"
+color = "amber"
+pivot = "bottom"
+at = [60, 690]
+size = [30, 80]
+jaunt = 1
+move = { at = 0.5, dur = 1.5, to = [540, 690] }
+behave = "lean"
+
+[[shape]]
+kind = "rect"
+id = "settler"
+material = "jelly"
+color = "violet"
+pivot = "bottom"
+at = [60, 770]
+size = [56, 56]
+jaunt = 1
+move = { at = 0.8, dur = 1.2, to = [540, 770] }
+behave = "settle"
+
+[[shape]]
+kind = "rect"
+id = "roller"
+color = "teal"
+at = [60, 830]
+size = [40, 40]
+jaunt = 1
+move = { at = 0.5, dur = 2, to = [540, 830] }
+behave = "roll"
+
+[[shape]]
+kind = "disc"
+id = "squasher"
+material = "jelly"
+color = "pink"
+at = [660, 560]
+size = 70
+jaunt = 1
+fly = { land = 1.4, flight = 0.6, from = [0, -260], ease = "in-cubic" }
+behave = "stretch"
+
+[[shape]]
+kind = "rect"
+id = "dart"
+color = "amber"
+at = [600, 470]
+size = [54, 16]
+jaunt = 1
+move = { at = 0.5, dur = 1.6, to = [900, 470], arc = 120 }
+behave = "face"
+
+# ---- life, along the foot
+
+[[shape]]
+kind = "disc"
+id = "breather"
+material = "rubber"
+color = "amber"
+at = [100, 1020]
+size = 50
+behave = "breathe"
+
+[[shape]]
+kind = "rect"
+id = "stalk"
+color = "teal"
+pivot = "bottom"
+at = [260, 1020]
+size = [14, 60]
+behave = { use = "sway", angle = 10 }
+
+[[shape]]
+kind = "disc"
+id = "hoverer"
+color = "violet"
+at = [420, 1020]
+size = 40
+behave = "hover"
+
+[[shape]]
+kind = "rect"
+id = "spinner"
+color = "pink"
+at = [580, 1020]
+size = [60, 12]
+behave = "spin"
+
+[[shape]]
+kind = "rect"
+id = "hand"
+color = "amber"
+pivot = "bottom"
+at = [740, 1005]
+size = [6, 34]
+jaunt = 1
+behave = { use = "tick", step = 30 }
+
+[[shape]]
+kind = "disc"
+id = "flame"
+color = "amber"
+at = [900, 1020]
+size = 44
+behave = "flicker"

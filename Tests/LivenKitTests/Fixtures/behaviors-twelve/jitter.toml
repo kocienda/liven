@@ -1,0 +1,9 @@
+summary = "Wanders a little about where it stands, quickly."
+
+[params]
+amount = 12
+speed = 1.5
+seed = 0
+
+[frame]
+at = "= pose + $amount * [noise(t * $speed, $seed), noise(t * $speed, $seed + 17)]"

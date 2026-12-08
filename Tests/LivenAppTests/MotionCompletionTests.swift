@@ -95,14 +95,20 @@ final class MotionCompletionTests: XCTestCase {
     /// A move and a behavior may share a name: one paragraph says both, the move's first, then the behavior's
     /// with how a use is written and its params, then the curve's.
     func testANameThatIsAMoveABehaviorAndACurveSaysEach() {
-        let said = MotionMentions.definitions(in: "!wiggle and !bounce", catalog: MotionCatalog(folders: []), behaviors: BehaviorCatalog(folders: []))
+        let said = MotionMentions.definitions(in: "!bounce and !wiggle", catalog: MotionCatalog(folders: []), behaviors: BehaviorCatalog(folders: []))
         XCTAssertEqual(said.count, 2)
-        XCTAssertTrue(said[0].hasPrefix("`!wiggle` is the move `wiggle`"), said[0])
-        XCTAssertTrue(said[0].contains("`!wiggle` is the behavior `wiggle`: "), said[0])
-        XCTAssertTrue(said[0].contains("`behave = { use = \"wiggle\" }`, with params amount ("), said[0])
-        let bounce = said[1]
+        let bounce = said[0]
+        XCTAssertTrue(bounce.hasPrefix("`!bounce` is the move `bounce`"), bounce)
+        XCTAssertTrue(bounce.contains("`!bounce` is the behavior `bounce`: "), bounce)
+        XCTAssertTrue(bounce.contains("`behave = { use = \"bounce\" }`, with params bounce (its material's, else 0.7), friction ("), bounce)
         let move = bounce.range(of: "is the move")!, behavior = bounce.range(of: "is the behavior")!, curve = bounce.range(of: "is the curve")!
         XCTAssertTrue(move.lowerBound < behavior.lowerBound && behavior.lowerBound < curve.lowerBound, bounce)
+        // The accent move `wiggle` keeps its name; the behavior it shared it with is `jitter`.
+        XCTAssertTrue(said[1].hasPrefix("`!wiggle` is the move `wiggle`"), said[1])
+        XCTAssertFalse(said[1].contains("is the behavior"), said[1])
+        let jitter = MotionMentions.definitions(in: "!jitter", catalog: MotionCatalog(folders: []), behaviors: BehaviorCatalog(folders: []))
+        XCTAssertEqual(jitter.count, 1)
+        XCTAssertTrue(jitter[0].contains("`behave = { use = \"jitter\" }`, with params amount ("), jitter[0])
         let orbit = MotionMentions.definitions(in: "!orbit", catalog: MotionCatalog(folders: []), behaviors: BehaviorCatalog(folders: []))
         XCTAssertEqual(orbit.count, 1)
         XCTAssertTrue(orbit[0].contains("`behave = { use = \"orbit\", around = … }`, with params around (place, required), period (4)"), orbit[0])
@@ -125,15 +131,15 @@ final class MotionCompletionTests: XCTestCase {
         }
     }
 
-    /// The move `wiggle` and the behavior `wiggle` are two rows, each previewed from its own scene.
+    /// The move `bounce` and the behavior `bounce` are two rows, each previewed from its own scene.
     func testAMoveAndABehaviorOfOneNameArePreviewedApart() throws {
-        let items = completion.items().filter { $0.name == "wiggle" }
+        let items = completion.items().filter { $0.name == "bounce" && $0.section != MotionCompletion.curves }
         XCTAssertEqual(items.map(\.section), [MotionCompletion.emphasis, MotionCompletion.behaviors])
         let move = try XCTUnwrap(completion.previewScene(for: items[0]))
         let behavior = try XCTUnwrap(completion.previewScene(for: items[1]))
         XCTAssertNotEqual(move, behavior)
-        XCTAssertTrue(behavior.contains("behave = { use = \"wiggle\" }"), behavior)
-        XCTAssertTrue(move.contains("accent = { move = \"wiggle\""), move)
+        XCTAssertTrue(behavior.contains("behave = { use = \"bounce\" }"), behavior)
+        XCTAssertTrue(move.contains("accent = { move = \"bounce\""), move)
     }
 
     func testAMoveFromAnEdgeIsWrittenWithTheFramesSize() {

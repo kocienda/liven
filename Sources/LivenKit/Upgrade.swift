@@ -49,6 +49,8 @@ public enum Upgrade {
         let old: String
         let new: String
         let tables: [Pattern]
+        /// Whether the word is also renamed where it is an element of a list held at the key, as `behave` holds one.
+        var inLists = false
 
         /// How a report names the value as it was and as it is: `kind = "scene"`.
         func written(_ word: String) -> String { "\(key) = \"\(word)\"" }
@@ -56,11 +58,25 @@ public enum Upgrade {
 
     /// Every value renamed: the whole-frame shot was a `scene`, then `full`, and is `graphic`, each old word going to
     /// today's in one step; and the default choreography was `scene` and is `movie`, the word a scene's file now goes
-    /// by.
+    /// by. The built-in behavior `wiggle` is `jitter`, wherever a thing puts it on itself: by name or in a list at
+    /// `behave`, or as the `use` of a table there; the accent move `wiggle` keeps its name.
     static let values: [ValueRename] = [
         ValueRename(key: "kind", old: "scene", new: "graphic", tables: [[.key("shot"), .anyKey]]),
         ValueRename(key: "kind", old: "full", new: "graphic", tables: [[.key("shot"), .anyKey]]),
         ValueRename(key: "choreography", old: "scene", new: "movie", tables: [[]]),
+        ValueRename(key: "behave", old: "wiggle", new: "jitter", tables: thingTables, inLists: true),
+        ValueRename(key: "use", old: "wiggle", new: "jitter",
+                    tables: thingTables.map { $0 + [.key("behave")] } + thingTables.map { $0 + [.key("behave"), .anyIndex] }),
+    ]
+
+    /// Every table a thing is written in: a shape, a group, a shot's shape or group, a template and a form's shape.
+    static let thingTables: [Pattern] = [
+        [.key("shape"), .anyIndex],
+        [.key("group"), .anyKey],
+        [.key("shot"), .anyKey, .key("shape"), .anyIndex],
+        [.key("shot"), .anyKey, .key("group"), .anyKey],
+        [.key("template"), .anyKey],
+        [.key("form"), .anyKey, .key("shape"), .anyIndex],
     ]
 
     /// What the step renamed in one file.
@@ -85,14 +101,24 @@ public enum Upgrade {
         public init(renamed: [Renamed] = []) { self.renamed = renamed }
     }
 
-    /// An old name found: the table that holds it and the row of `renames` or `values` it is in.
+    /// An old name found: the table that holds it, the row of `renames` or `values` it is in and, for a value in a
+    /// list at the row's key, the element's place in the list.
     struct Found {
         let table: [SceneFile.Address.Step]
         let change: Change
+        var element: Int? = nil
 
         enum Change {
             case key(Rename)
             case value(ValueRename)
+
+            /// The key the change is made at: a renamed key's old name, or the key whose word is renamed.
+            var key: String {
+                switch self {
+                case .key(let r): return r.old
+                case .value(let v): return v.key
+                }
+            }
         }
 
         /// The name as it was and as it is, as a report says them.
@@ -130,8 +156,13 @@ public enum Upgrade {
         for value in Self.values {
             for pattern in value.tables {
                 try walk(values, pattern[...], at: []) { table, address in
-                    guard table[value.key] as? String == value.old else { return }
-                    found.append(Found(table: address, change: .value(value)))
+                    if table[value.key] as? String == value.old {
+                        found.append(Found(table: address, change: .value(value)))
+                    } else if value.inLists, let list = table[value.key] as? [Any] {
+                        for (i, element) in list.enumerated() where element as? String == value.old {
+                            found.append(Found(table: address, change: .value(value), element: i))
+                        }
+                    }
                 }
             }
         }
@@ -159,14 +190,17 @@ public enum Upgrade {
     }
 
     private static func report(_ found: [Found]) -> Report {
-        Report(renamed: found.map { Report.Renamed(address: SceneFile.Address($0.table).description, old: $0.old, new: $0.new) })
+        Report(renamed: found.map { f in
+            let at = f.element.map { f.table + [.key(f.change.key), .index($0)] } ?? f.table
+            return Report.Renamed(address: SceneFile.Address(at).description, old: f.old, new: f.new)
+        })
     }
 
     /// What `values(_:)` would rename, and nothing changed. Throws on a table that mixes an old key and its new name.
     public static func report(_ values: [String: Any]) throws -> Report {
         let found = try find(in: values)
         var out: Any = values
-        for f in found { out = renamed(out, f.table[...], f.change) }
+        for f in found { out = renamed(out, f.table[...], f.change, element: f.element) }
         let faces = (out as? [String: Any]).flatMap(Faces.plan).map(Faces.rows) ?? []
         return Report(renamed: report(found).renamed + faces)
     }
@@ -176,31 +210,39 @@ public enum Upgrade {
     public static func values(_ values: [String: Any]) throws -> [String: Any] {
         let found = try find(in: values)
         var out: Any = values
-        for f in found { out = renamed(out, f.table[...], f.change) }
+        for f in found { out = renamed(out, f.table[...], f.change, element: f.element) }
         guard let named = out as? [String: Any] else { return values }
         // The face rule reads today's names, so it follows the renames.
         if let plan = Faces.plan(named) { return Faces.applied(plan, to: named) }
         return named
     }
 
-    /// `value` with the old name in the table at `address` changed to its new one.
-    private static func renamed(_ value: Any, _ address: ArraySlice<SceneFile.Address.Step>, _ change: Found.Change) -> Any {
+    /// `value` with the old name in the table at `address` changed to its new one, or the list element `element`
+    /// at the row's key.
+    private static func renamed(_ value: Any, _ address: ArraySlice<SceneFile.Address.Step>, _ change: Found.Change, element: Int? = nil) -> Any {
         guard let step = address.first else {
             guard var table = value as? [String: Any] else { return value }
             switch change {
             case .key(let rename): table[rename.new] = table.removeValue(forKey: rename.old)
-            case .value(let v): table[v.key] = v.new
+            case .value(let v):
+                if let i = element {
+                    guard var list = table[v.key] as? [Any], list.indices.contains(i) else { return value }
+                    list[i] = v.new
+                    table[v.key] = list
+                } else {
+                    table[v.key] = v.new
+                }
             }
             return table
         }
         switch step {
         case .key(let k):
             guard var table = value as? [String: Any], let next = table[k] else { return value }
-            table[k] = renamed(next, address.dropFirst(), change)
+            table[k] = renamed(next, address.dropFirst(), change, element: element)
             return table
         case .index(let i):
             guard var list = value as? [Any], list.indices.contains(i) else { return value }
-            list[i] = renamed(list[i], address.dropFirst(), change)
+            list[i] = renamed(list[i], address.dropFirst(), change, element: element)
             return list
         }
     }
@@ -223,7 +265,7 @@ public enum Upgrade {
                 switch f.change {
                 case .key(let r): rename = r
                 case .value(let v):
-                    try file.set(v.new, at: SceneFile.Address(f.table + [.key(v.key)]))
+                    try file.set(v.new, at: SceneFile.Address(f.table + [.key(v.key)] + (f.element.map { [.index($0)] } ?? [])))
                     continue
                 }
                 let address = SceneFile.Address(f.table + [.key(rename.old)])

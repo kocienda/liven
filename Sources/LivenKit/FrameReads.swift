@@ -73,21 +73,32 @@ extension Scene {
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
         if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: a.target) }
+        // A speed or strike reader given no name reads the thing its formula is on.
+        if r.name.isEmpty, r.second == nil, Bingo.ownReaders.contains(r.what) {
+            guard let x = a.target else { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
+            if Bingo.speedReaders.contains(r.what), a.simulation == nil {
+                return speedRead(r.what, x, parent: a.parent, at: t, acts: true)
+            }
+            return try read(r, for: kept, parent: a.parent, at: t, own: x)
+        }
         // A thing's own speed is its acts': its formulas are being worked out, so none of them is read.
         if Bingo.speedReaders.contains(r.what), r.second == nil, a.simulation == nil, let x = a.target, lookup(r.name, copy: r.copy, for: kept).1 == x {
-            return speedValue(r.what, x, movingVelocity(a, at: t, acts: true), parent: a.parent, at: t)
+            return speedRead(r.what, x, parent: a.parent, at: t, acts: true)
         }
         return try read(r, for: kept, parent: a.parent, at: t)
     }
 
     /// What a reader in `kept` gives at `t`, taken into the space of the group `parent`, or the frame's with none.
     /// In a `moment` (`ago` or `at_time`), a simulated thing's place is the bake's at `t`, else its acts' or its place
-    /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment.
-    func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false) throws -> Bingo.Value {
+    /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment. A speed or
+    /// strike reader given no name reads `own`, the thing the formula is on, and is refused where there is none.
+    func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false, own: Target? = nil) throws -> Bingo.Value {
         if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: nil) }
         if r.second != nil { return try readPair(r, for: kept, at: t) }
         if r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: parent, at: t) }
-        let (base, found) = lookup(r.name, copy: r.copy, for: kept)
+        let ownRead = r.name.isEmpty && Bingo.ownReaders.contains(r.what)
+        if ownRead, own == nil { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
+        let (base, found) = ownRead ? ("", own) : lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
             if let k = r.copy {
                 let n = copies(of: base)
@@ -142,6 +153,9 @@ extension Scene {
             return speedValue(r.what, x, velocity(x, at: t), parent: parent, at: t)
         case "stretch":
             return speedValue(r.what, x, velocity(x, at: t), parent: parent, at: t)
+        case "accel", "carry", "rolled":
+            if let refusal = inDepthRefusal(r.what, r.name.isEmpty ? label(x) : r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
+            return speedRead(r.what, x, parent: parent, at: t, acts: false)
         case "world_vel":
             // In the world's axes, y up and z toward the viewer: a thing in depth stands in the frame's own space.
             let v = velocity(x, at: t)
@@ -230,7 +244,10 @@ extension Scene {
     /// Whether `x` is a form, a mesh or a mark on one that `at`, `size` or `world` cannot read, the refusal's words
     /// where it is: `world` of one is pointed at its part's joint.
     func inDepthRefusal(_ what: String, _ name: String, _ x: Target) -> String? {
-        guard what == "at" || what == "size" || what == "world", case .shape(let n) = x, let place = formPlaces[n], let rig = useRigs[place.use] else { return nil }
+        if Scene.flatSpeedReaders.contains(what), isDeep(x) {
+            return "`\(what)('\(name)')`: `\(name)` is simulated in depth, and `\(what)` reads a flat thing's motion in the frame"
+        }
+        guard what == "at" || what == "size" || what == "world" || Scene.flatSpeedReaders.contains(what), case .shape(let n) = x, let place = formPlaces[n], let rig = useRigs[place.use] else { return nil }
         if what == "world" {
             return "`world('\(name)')`: `\(name)` is a `\(actors[n].kind)` drawn in depth, which stands where its part does: read where its part stands with `joint('\(label(.group(rig.parts[place.part])))')`"
         }
@@ -367,6 +384,18 @@ extension Scene {
     /// the copies, reaches nothing here; a frame that makes the read refuses it. `land` and `leave` reach their
     /// thing, though they read no pose.
     func reached(_ r: Bingo.Call, for kept: Bingo.Kept) throws -> [Target] {
+        try reached(r, for: kept, own: nil)
+    }
+
+    /// `reached(_:for:)` of a formula on `own`: a speed or strike reader given no name reaches `own`, the thing the
+    /// formula is on, and is refused where the formula is on none (a camera's, a step's, a reach's or a look's, or a
+    /// `with` param's).
+    func reached(_ r: Bingo.Call, for kept: Bingo.Kept, own: Target?) throws -> [Target] {
+        if r.name.isEmpty, Bingo.ownReaders.contains(r.what) {
+            guard let own else { throw LivenError("`\(kept.path)` is `\(kept.text)`: \(Bingo.readsOwnThing(r.what))") }
+            if let refusal = inDepthRefusal(r.what, label(own), own) { throw LivenError("`\(kept.path)`: \(refusal)") }
+            return [own]
+        }
         // A copy that reads a `sum`'s index reads each copy the index runs over.
         if let over = r.over { return try totalReads(r.what, r.name, copy: r.copy!, over: over, for: kept) }
         var k: Int?
@@ -426,17 +455,18 @@ extension Scene {
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         for x in things {
             let a = actor(x)
-            var formulas = Scene.frameKeys.flatMap { a.frame[$0] ?? [] }
+            // A thing's own formulas are on it, so a reader given no name reads it; a param's formula is on none.
+            var formulas = Scene.frameKeys.flatMap { a.frame[$0] ?? [] }.map { (kept: $0, own: Optional(x)) }
             // A formula that reads a param its use moves reads, as its own, what the param's formula reads.
             if let use = a.paramUse {
-                let read = Set(formulas.flatMap(\.params))
-                formulas += read.sorted().compactMap { paramTracks[use]?[$0]?.formula }
+                let read = Set(formulas.flatMap(\.kept.params))
+                formulas += read.sorted().compactMap { paramTracks[use]?[$0]?.formula }.map { (kept: $0, own: nil) }
             }
-            for kept in formulas {
+            for (kept, own) in formulas {
                 let calls = kept.reads()
                 try checkPairs(calls, for: kept)
                 for r in calls {
-                    var targets = try reached(r, for: kept)
+                    var targets = try reached(r, for: kept, own: own)
                     if r.what == "land" || r.what == "leave" { continue }
                     if !bake, r.what == "hit" { continue }
                     // A strike is read off the bake's record or the thing's acts and no pose; an act's is taken into
@@ -578,7 +608,7 @@ extension Scene {
             // Every link of a colliding body's size chain is checked, each under its own address.
             for kept in thing.physics.collide != nil ? actor(x).frame["size"] ?? [] : [] {
                 for r in kept.reads() where r.what != "land" && r.what != "leave" {
-                    for y in try reached(r, for: kept) {
+                    for y in try reached(r, for: kept, own: x) {
                         if actor(y).simulation != nil {
                             throw LivenError("`\(kept.path)`: `\(label(x))` collides and its size reads `\(label(y))`, which is simulated: a body's size is not worked out from the simulation that moves it")
                         }

@@ -396,6 +396,10 @@ public final class Scene: Drawing {
     let contactKept = ContactKeep()
     /// The contact patches kept as the contact shadows are, by the same settle.
     let patchKept = ContactKeep()
+    /// Each thing's rest box height and hang, worked out once a thing (`RestBoxes`).
+    let restBoxes = RestBoxes()
+    /// The velocities `carry` and `accel` have sampled, by thing and moment, kept for the scene (`SpeedSamples`).
+    let speedSamples = SpeedSamples()
     /// How low and high each mesh that may lay a patch stands over its floor (`PatchHeights`).
     let patchHeights = PatchHeights()
     /// Per use of a member in depth standing on a floor, when its forms' shadow stops changing but for its floor,
@@ -3314,6 +3318,11 @@ public final class Scene: Drawing {
                 got = known
             } else { do {
                 FormulaCount.count()
+                // A behavior's `during` window holds the link's own time; under no clock its readers read at the held
+                // time too, and under a clock at the movie's time unheld.
+                let heldLocal = kept.window.map { min(max(lt, $0.lowerBound), $0.upperBound) } ?? lt
+                let heldTime = kept.window != nil && !clocked ? heldLocal : t
+                let lt = heldLocal, t = heldTime
                 let read: (Bingo.Read) throws -> Bingo.Value = now
                     ? { try self.read($0, for: kept, reader: a, at: t) }
                     : { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
@@ -3344,7 +3353,7 @@ public final class Scene: Drawing {
                         let readsPlace = kept.readsPlace
                         let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
                         let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
-                        return (pose: pose, read: { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
+                        return (pose: pose, read: { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: u, moment: true, own: a.target) }, names: [:], place: there)
                     }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
                     momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
                 }

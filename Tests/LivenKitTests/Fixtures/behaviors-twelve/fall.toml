@@ -1,0 +1,9 @@
+summary = "Drops under gravity from a moment on."
+
+[params]
+from = { kind = "time", default = 0 }
+gravity = [0, 1500]
+
+[physics]
+from = "$from"
+gravity = "$gravity"

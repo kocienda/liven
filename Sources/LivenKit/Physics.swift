@@ -148,8 +148,17 @@ struct Physics {
     /// The thing's `physics`, or nil where it has none. `time` reads `from` and `until` as an act's time is read.
     static func read(_ owner: Table, time: (Table, String) throws -> Double?) throws -> Physics? {
         guard owner.has("physics") else { return nil }
-        guard let t = try? owner.table("physics") else {
+        guard var t = try? owner.table("physics") else {
             throw LivenError("\(owner.here("physics")) is \(BingoValues.shown(owner.values["physics"]!)): it is a table, as `physics = { from = 1, gravity = [0, 260] }`")
+        }
+        // What a behavior's `material` param filled by its default stands for the thing's material: left out of
+        // what was written, so the material's number replaces it.
+        var fallback: [String] = []
+        if let f = t.values[BingoValues.fallbackKey] {
+            fallback = f as? [String] ?? []
+            var rest = t.values
+            rest[BingoValues.fallbackKey] = nil
+            t = Table(rest, path: t.path, written: t.written)
         }
         try t.only(keys)
         var p = Physics()
@@ -278,6 +287,7 @@ struct Physics {
                 p.step[k] = kept
             }
         }
+        for place in fallback { p.written[place.split(separator: ".").last.map(String.init) ?? place] = nil }
         return p
     }
 

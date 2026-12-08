@@ -9,7 +9,10 @@ name = "liven"
 # `behave` and a few params rather than a `physics` table written out. A
 # block slides in, waits, and at 1.5 s falls out of the frame. A ball
 # dropped from the top left bounces off the frame's edges, which
-# `[physics] walls = true` makes solid. A weight hangs on a spring from an
+# `[physics] walls = true` makes solid, at the bounce its use writes; a
+# clay ball beside it writes none and bounces as clay does, barely. A
+# disc tossed up from the bottom left at 1 s arcs over and falls back out
+# of the frame. A weight hangs on a spring from an
 # anchor that slides across and back, and swings behind it. Twenty-four
 # copies of one shape, set off to the right by a short move, flock from
 # 0.5 s: apart from the nearest, aligned with their neighbors and drawn
@@ -34,6 +37,23 @@ color = "amber"
 at = [120, 120]
 size = 60
 behave = { use = "bounce", bounce = 0.8 }
+
+[[shape]]
+kind = "disc"
+id = "clay-ball"
+material = "clay"
+color = "violet"
+at = [220, 120]
+size = 60
+behave = "bounce"
+
+[[shape]]
+kind = "disc"
+id = "tossed"
+color = "amber"
+at = [100, 1000]
+size = 40
+behave = { use = "toss", from = 1, velocity = [260, -1100] }
 
 [[shape]]
 kind = "rect"

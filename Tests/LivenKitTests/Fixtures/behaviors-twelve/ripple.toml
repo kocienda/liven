@@ -1,0 +1,12 @@
+summary = "Bobs once as a wave from a thing passes it, the wave leaving when the thing lands."
+bingo = "fn wave(s) = if s < 0 then 0 else exp(-s * $decay) * sin(turn(s / $period))"
+
+[params]
+of = { kind = "thing" }
+height = 24
+speed = 600
+period = 0.5
+decay = 4
+
+[frame]
+at = "= pose - [0, $height * wave(t - land($of) - dist(at($of), place) / $speed)]"

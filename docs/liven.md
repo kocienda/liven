@@ -3495,7 +3495,7 @@ optional copy number from 0 for a thing made by `each`:
 | `tilt('name', k)` | its angle now |
 | `land('name', k)` | when its arrival ends: a fly's `land`, an appear's end, else 0 |
 | `leave('name', k)` | when it leaves the frame; one that never leaves is refused |
-| `vel('name', k)` | how fast it moves now, a point in px/s ("Physics", below) |
+| `vel('name', k)` | how fast it moves now, a point in px/s ("Physics", below); `vel()` the thing's own |
 | `hit('a', ka, 'b', kb)` | when two colliding things first touched; the movie's end plus one second if never |
 | `overlaps('a', ka, 'b', kb)` | 1 while their bodies overlap now, else 0 |
 | `joint('part')` | a joint of a use of a member in depth, its place in the world, a point in depth; `'<use>/<part>'` in a movie ("A member in depth") |
@@ -4418,8 +4418,8 @@ worked out from the curve, the distance and the time when the movie is read.
 A move `to` a place strikes along its line, a thrown one along its parabola
 as it comes down and one `along` written path data along the path; an `exit`,
 a `tuck`, a move that ends `gone` and a move along another shape's outline
-strike nothing. Four functions read a material, that record and a thing's
-speed in a formula:
+strike nothing. These functions read a material, that record and a thing's
+motion in a formula:
 
 | Function | Gives |
 |---|---|
@@ -4427,6 +4427,18 @@ speed in a formula:
 | `impact('<name>', k)` | `[when, speed, line]`, the latest strike at or before now: its time, the change of speed in px/s and the way the thing was traveling into it, a point of length 1 in the frame; `when` is the movie's end plus one second before the first |
 | `squash('<name>', k)` | a share of the thing's size, signed, positive flattened and negative stretched: how it gives after its latest strike |
 | `stretch('<name>', k)` | a share of the thing's size, 0 or more: how far it lengthens at the speed it moves now |
+| `accel('<name>', k)` | how its speed changes now, a point in px/s² in the reader's space, from three places 1/120 s apart (a simulated thing's from the bake) |
+| `carry('<name>', k)` | a point, a share of the thing's size, signed: where its soft body carries on past its motion, by its material's `give` and `ring`, the sum of its changes of speed over the last 0.8 s each worn away by `squash`'s curve; 0 for a thing with no `give` |
+| `rolled('<name>', k)` | degrees: how far it has turned rolling, the way it has gone across the frame since it was first drawn over half its height, clockwise going right |
+| `hang('<name>', k)` | a point, px: from the thing's pivot, a part's joint, to the middle of its rest box, fixed for the movie, so `y(hang()) > 0` is a part hung below its joint |
+
+`vel`, `impact`, `squash`, `stretch`, `accel`, `carry`, `rolled` and `hang`
+may each be written with no name, `stretch()`, `carry()`, for the thing the
+formula is on, which is how a behavior reads the thing it is put on, as
+`jaunt()` and `material('give')` always have. The no-name form is read in a
+`frame` formula alone and refused anywhere else. `accel`, `carry` and
+`rolled` stir while the thing they read moves, `carry` for 0.8 s after; they
+are refused in a `step` formula and of a thing in depth.
 
 `squash` is the one curve of how a thing deforms after it is struck. It
 starts at `give` times the struck speed over 1000 px/s, held to 0.5, and
@@ -4888,7 +4900,7 @@ own contact shadow. None of it casts the style's shadow.
 A behavior is a named piece of motion in every frame: a file of `frame`
 formulas, `physics` and `echo` that a shape, a sprite or a group puts on
 itself with `behave` and a few params, rather than writing the formulas
-out. `orbit`, `follow` and `wiggle` are behaviors; so is anything a movie
+out. `orbit`, `follow` and `jitter` are behaviors; so is anything a movie
 writes as a file of its own.
 
 ```toml
@@ -4905,9 +4917,9 @@ behave = { use = "orbit", around = "sun", radius = 190, period = 3 }
 list of either, applied in order:
 
 ```toml
-behave = "wiggle"
+behave = "jitter"
 behave = { use = "follow", of = "ball", lag = 0.1 }
-behave = [{ use = "orbit", around = "sun", radius = "= 80 + i * 20" }, "wiggle"]
+behave = [{ use = "orbit", around = "sun", radius = "= 80 + i * 20" }, "jitter"]
 ```
 
 A param's value may be an `=` formula, worked out where the thing is, so a
@@ -4917,7 +4929,7 @@ the behaviors a movie can use, each with its params and their defaults.
 **One after another.** Each behavior's `frame` formula for a key works on
 what the one before it gave: its `pose` is that value, the first one's the
 acts'. The thing's own `frame` formula for the key comes last, so it can
-adjust what every behavior gave. `[orbit, wiggle]` is an orbit that wiggles.
+adjust what every behavior gave. `[orbit, jitter]` is an orbit that jitters.
 Physics is not a chain, since a thing has one simulation: the behaviors'
 `physics` tables are merged key by key, a later use over an earlier and the
 thing's own `physics` over all, except that their springs are joined (at
@@ -4930,8 +4942,8 @@ wins; else the last behavior's that has one.
 **Where they are found.** A behavior is looked for in `behaviors/` beside
 the movie file first, then in the library's `behaviors/` (the app's
 library, or `--behaviors <dir>` or `--library <dir>`), then among the
-built-ins, the first of the name winning, so a `behaviors/wiggle.toml`
-beside a movie changes `wiggle` for that movie alone. A file that does not
+built-ins, the first of the name winning, so a `behaviors/jitter.toml`
+beside a movie changes `jitter` for that movie alone. A file that does not
 read fails only the movies that use it, naming its path.
 
 **A behavior's file.** `behaviors/<name>.toml`:
@@ -4951,7 +4963,7 @@ at = "= $around + polar($radius, turn(t / $period) + $phase)"
 ```
 
 Its keys are `summary` (one line, required), `params`, `choices`, `frame`
-(`at`, `size`, `tilt` and `opacity`, each a formula), `physics` (the keys a
+(any key a `frame` formula sets, each a formula), `physics` (the keys a
 thing's `physics` takes), `echo` and `bingo` (its own `let` and `fn`
 lines), and it writes at least one of `frame`, `physics` and `echo`. A
 param written plainly takes its kind from its default: a number, or two
@@ -4962,6 +4974,34 @@ default: `{ kind = "time", default = 0 }`. The kinds are `number`, `point`,
 with no default is one every use gives. A plain string default names one of
 the options of `[choices.<param>]`, whose keys become params where it is
 chosen, as in a move. No param is named `use`.
+
+Four more keys say how a behavior is listed, when it works and what it
+reaches:
+
+- `family` is `"carriage"`, `"life"` or `"relation"`, the heading
+  `liven behaviors` lists it under; a file with none, or a family Liven
+  does not know, is listed last under "Other".
+- `during = ["$from", "$until"]` is the stretch it works in, two times,
+  each a `time` param's `$name` or a number. Where a use writes either
+  param, the behavior's formulas are worked out with their time held
+  inside the stretch: before the first the thing stands as they give it
+  there, which for a formula written from `t - $from`, as every built-in
+  of life but `bob`, `drift` and `jitter` is, is as its acts have it; from
+  the second on it holds the value it had there. A use that writes
+  neither is worked out as with no window. A `time` param's default may be the word `"never"`, which
+  only `during` may read: `until = { kind = "time", default = "never" }`
+  works for the rest of the movie. A formula that reads a `"never"` param
+  is refused. A behavior with `during` writes `frame`.
+- `parts = true` hands the behavior from a sprite to each of its parts, so
+  each part works it out about its own joint with its own material, and
+  the sprite itself is left as it was. Such a behavior writes `frame`
+  alone, no `physics` and no `echo`.
+- A number param may take its default from the thing's material:
+  `bounce = { kind = "number", default = 0.7, material = "bounce" }` is the
+  thing's material's `bounce` where it has one and 0.7 where it has none,
+  and a number the use writes wins over both. The word is `"bounce"`,
+  `"friction"` or `"weight"`, and the param must fill its key's place in
+  `physics`.
 
 `$name` is filled from the use. Inside a formula it is written as Bingo of
 its kind: a number or a point as itself, a time as the seconds it comes to,
@@ -4993,26 +5033,82 @@ id = "ring"
 behave = { use = "orbit", around = "dot", radius = "= 40 + 10 * count(team)" }  # a count of the movie's data
 ```
 
-**The built-ins.** Twelve, each a file as above, which `liven behaviors`
-prints and a movie's own file of the name replaces:
+**The built-ins.** Twenty-seven, each a file as above, which `liven
+behaviors` prints by family and a movie's own file of the name replaces.
+Each is held to a law of motion; `docs/motion.md`, "Which behavior serves
+which law", says which.
+
+*Carriage: how a thing answers its own motion.* Each reads the thing's own
+motion, needs no other thing, and multiplies by its `jaunt` ("The dial",
+`docs/motion.md`): at `jaunt = 0` it does nothing, so a movie gives the
+things it carries a `jaunt`, its own, a group's or the movie's. Each has one
+param, `amount` 1, a share of what its law gives.
+
+| Name | What it does | Writes |
+|---|---|---|
+| `lean` | Tips toward its change of speed: forward as it pulls away and back as it stops, more for a heavier thing, held to 15°. | `tilt` |
+| `stretch` | Lengthens along its way as it speeds and flattens along its strike where it lands, by its material's `give`, keeping its area; nothing to `metal`. | `scale`, `skew` |
+| `settle` | Carries on past a stop and sways back true, by its material's `give` and `ring`; nothing to `metal`. | `skew` |
+| `trail` | On a sprite, turns each part about its joint the way it carries on past the sprite's motion, by the part's own material, each further part a little later, held to 30°. A part hung below its joint swings its end back; one standing above it, a head, tips its top back. A part with `jaunt = 0`, a planted leg, stays. | each part's `tilt` |
+| `roll` | Turns as far as it rolls across the frame, clockwise going right, by half its height. | `tilt` |
+| `face` | Tips its nose up as it climbs and down as it dives, never past upright and never flipped, easing back below 60 px/s. A drawing that faces left is flipped by its own `scale = [-1, 1]`, which `face` keeps. | `tilt` |
+
+*Life: what a thing does standing.* Each stirs while it lives, from its
+`from` (0) to its `until` (`"never"`), and keeps a standing thing from
+reading as a still.
 
 | Name | What it does | Params, with defaults |
 |---|---|---|
-| `orbit` | Circles a point or a thing, once every `period` seconds. | `around` (place, required), `radius` 120, `period` 4, `phase` 0 |
+| `breathe` | Swells and eases on a slow breath, by its material's `give`; nothing to `metal`. | `amount` 1, `period` 3.5 |
+| `sway` | Turns a little each way about its pivot, as in a breeze. | `angle` 4, `period` 3, `phase` 0 |
+| `bob` | Rises and falls on a steady loop. | `height` 20, `period` 1, `phase` 0 |
+| `hover` | Rises and falls in the air, tipping a little as it goes. | `height` 10, `tip` 3, `period` 2 |
+| `drift` | Wanders slowly about where it stands, turning a little. | `distance` 60, `turn` 8, `speed` 0.25, `seed` 0 |
+| `jitter` | Wanders a little about where it stands, quickly. | `amount` 12, `speed` 1.5, `seed` 0 |
+| `spin` | Turns steadily, `turns` a second. | `turns` 0.5 |
+| `tick` | Steps round `step` degrees each `every` seconds, each step eased in and out over `move` seconds and, by its `jaunt`, passed a little and brought back. | `step` 6, `every` 1, `move` 0.15 |
+| `flicker` | Dims and recovers quickly, never the same way twice, easing in from its `from`. | `amount` 0.4, `speed` 8, `seed` 0 |
+
+*Relation and force: a thing moved by another thing, a place or a force.*
+
+| Name | What it does | Params, with defaults |
+|---|---|---|
 | `follow` | Goes where a thing was a moment ago. | `of` (thing, required), `lag` 0.2, `offset` [0, 0] |
 | `look-at` | Turns to face a point or a thing. | `target` (place, required), `offset` 0 |
-| `wiggle` | Wanders a little about where it stands, quickly. | `amount` 12, `speed` 1.5, `seed` 0 |
-| `drift` | Wanders slowly about where it stands, turning a little. | `distance` 60, `turn` 8, `speed` 0.25, `seed` 0 |
-| `bob` | Rises and falls on a loop. | `height` 20, `period` 1, `phase` 0 |
-| `ripple` | Bobs once as a wave from a thing passes it, the wave leaving when the thing lands. | `of` (thing, required), `height` 24, `speed` 600, `period` 0.5, `decay` 4 |
+| `orbit` | Circles a point or a thing, once every `period` seconds. | `around` (place, required), `radius` 120, `period` 4, `phase` 0 |
 | `ride` | Rides a thing's outline, at a speed in px a second or in turns a second, facing along it if asked. | `thing` (thing, required), `speed` 0, `turns` 0.25, `start` 0, `face` `"no"` or `"yes"` |
+| `ripple` | Bobs once as a wave from a thing passes it, the wave leaving when the thing lands. | `of` (thing, required), `height` 24, `speed` 600, `period` 0.5, `decay` 4 |
 | `fall` | Drops under gravity from a moment on. | `from` (time) 0, `gravity` [0, 1500] |
-| `bounce` | Drops under gravity and bounces off what it meets. | `from` (time) 0, `gravity` [0, 1500], `bounce` 0.7, `friction` 0.1 |
+| `bounce` | Drops under gravity and bounces off what it meets, as what it is made of. | `from` (time) 0, `gravity` [0, 1500], `bounce` (its material's, else 0.7), `friction` (its material's, else 0.1) |
+| `toss` | Is launched at `velocity` from a moment on, then gravity has it. | `from` (time) 0, `velocity` [300, -900], `gravity` [0, 1500] |
+| `swing` | Hangs from `pivot` and, let go at `angle`, swings and dies away over `decay` seconds, its period by its length unless `period` is given. | `pivot` (place, required), `angle` 30, `period` 0, `decay` 3, `from` (time) 0 |
 | `spring-to` | Is pulled to a point or a thing by a spring. | `to` (place, required), `from` (time) 0, `stiffness` 50, `damping` 5, `length` 0 |
+| `float` | Comes down slowly, eased into its fall and rocking side to side, the lighter its material the slower. | `speed` 120, `sway` 40, `rock` 18, `period` 1.6, `from` (time) 0, `until` (time) `"never"` |
 | `flock` | Moves with its fellow copies: apart, aligned and together. | `from` (time) 0, `radius` 120, `separation` 1, `alignment` 1, `cohesion` 1, `speed` 200 |
 
-The first eight write `frame` formulas; the last four write `physics`, so
-they need nothing else of the movie but, for `bounce`, something to meet:
+**About the thing's pivot.** A behavior that writes `tilt`, `scale` or
+`skew` turns and deforms the thing about the point the engine turns it
+about: a shape's `pivot`, a group's origin. A behavior sets no pivot, so a
+plant that sways from its foot, or a person who leans from her feet, is a
+shape with `pivot = "bottom"` or a sprite in a group whose origin stands at
+its feet, with the behavior and the `move` on the group.
+`reels/jaunt-behaviors.liven` carries the cart and the gal that way.
+
+**A known limit of `stretch`.** It lays its axis along the thing's way in
+the frame, not along the thing's own turned axes, so on a thing turned far
+by its acts or by `face` the stretch leans off its heading by that turn: it
+is exact for a level thing and off by a few degrees under `lean`.
+
+**`wiggle` is read as `jitter`.** The behavior was renamed; a movie that
+writes `behave = "wiggle"`, alone, in a list or as a `use`, draws what it
+drew, and `liven upgrade` writes it as `jitter`. The accent move `wiggle`
+keeps its name. A movie's own `behaviors/wiggle.toml` is not read for
+`jitter`; rename the file.
+
+The carriage and life behaviors and `follow` through `ripple` and `swing`
+and `float` write `frame` formulas; `fall`, `bounce`, `toss`, `spring-to`
+and `flock` write `physics`, so they need nothing else of the movie but,
+for `bounce`, something to meet:
 `[physics] walls = true` makes the frame's edges solid. Their `physics` is
 merged with the thing's own, so a thing whose `physics` says `depth = true`
 takes three of them in depth ("Physics in depth", above): `fall` drops it

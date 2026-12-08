@@ -1,0 +1,12 @@
+summary = "Drops under gravity and bounces off what it meets."
+
+[params]
+from = { kind = "time", default = 0 }
+gravity = [0, 1500]
+bounce = 0.7
+friction = 0.1
+
+[physics]
+from = "$from"
+gravity = "$gravity"
+collide = { bounce = "$bounce", friction = "$friction" }
