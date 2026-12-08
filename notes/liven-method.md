@@ -4,7 +4,7 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 
 ## Where the work stands
 
-Updated 2026-12-05, after the review of the depth mannequin spike's round 3, with everything of 2026-12-04 and 05 consolidated. This section is the place to pick the work up from. Read "The inventory", "Where the pieces do not join", "The next spike, proposed" and "How it joins back" first: they were written from the files, and where an older paragraph of this section disagrees with them, they are right.
+Updated 2026-12-05, after the review of the depth mannequin spike's round 3, with everything of 2026-12-04 and 05 consolidated; the depth arcs of 2026-12-07 and Jauntiness of 2026-12-08 are their own sections below. This section is the place to pick the work up from. Read "The inventory", "Where the pieces do not join", "The next spike, proposed" and "How it joins back" first: they were written from the files, and where an older paragraph of this section disagrees with them, they are right.
 
 ### Done
 
@@ -116,13 +116,15 @@ With them goes one tiny item: a `dx` on a style's `[shadow]`, the raking shadow 
 
 **How many tone levels.** Not 16 or 64: past about five steps the eye reads smooth shading with banding flaws, and the look is lost. Up to five, since the engine's own rule for a deeper tone, `Shade`, stops four deep, and a separate `smooth` switch for a continuous ramp. The default stays two. An earlier draft of this paragraph said Neomod already calls shade, color and shine a figure's three tones; that was wrong. `docs/neomod.md` gives a body two tones, a far limb a third by distance, and says "nothing is shaded four deep", and its shine is a drawn pair of bands. So the engine offers more tones and Neomod's rule stands until the user has seen them on the Light reel (`briefs/liven-depth-light-brief.md`, [B01] to [B04]).
 
-**The five arcs,** in order. Each is one brief and one arc; the names are proposed and each brief may take its own.
+**The arcs,** in order. Each is one brief and one arc. There were five; Grounding and Materials were added on the way (below), and all seven have landed.
 
-1. **Light** (`liven-depth-light`): items 1 and 8, and the raking shadow. The smallest, and everything after it looks better for it. Landed 2026-12-07, its reel `reels/light.liven`.
-2. **Lens** (`liven-depth-lens`): items 6 and 9, and shadows that do not stack. The largest jump in how a finished movie looks.
-3. **Ground** (`liven-depth-ground`): items 5 and 4.
-4. **Shape** (`liven-depth-shape`): items 2 and 3. What makes a car and a dragon.
-5. **Motion** (`liven-depth-motion`): item 7. Last because it is the largest and the least tied to the rest.
+1. **Light** (`liven-depth-light`): items 1 and 8, and the raking shadow. Landed `5afd4f0b`, its reel `reels/light.liven`.
+2. **Lens** (`liven-depth-lens`): items 6 and 9, and shadows that do not stack. Landed `87bb77d4`, its reel `reels/lens.liven`.
+3. **Ground** (`liven-depth-ground`): items 5 and 4: a member in depth's true shadow and a camera that follows. Landed `b8177546`, its reel `reels/ground.liven`.
+4. **Shape** (`liven-depth-shape`): items 2 and 3, `extrude` and the bendy loft: a car and a serpent. Landed `4ba03e04`, its reel `reels/shape.liven`.
+5. **Grounding** (`liven-depth-grounding`), added after Shape: a contact patch under what stands on a floor, a set's own `[light]`, and a mesh's `press` and `frame.press`, so a thing in depth sits on its floor rather than hovering over it. Landed `b25203c5`, its reel `reels/grounding.liven`.
+6. **Materials** (`liven-materials`), added before Motion, at the user's direction, as the one source physics, press, Motion and Jauntiness all read: a thing names a material of five numbers, `bounce`, `friction`, `give`, `ring` and `weight`; Neomod has thirteen (`metal` to `air`), lent to every style; every built-in cast member names one; Neomod's five former "materials" are now called finishes; and `material`, `impact` and `squash` read them in a formula. Landed `46344311`, its reel `reels/materials.liven`.
+7. **Motion** (`liven-depth-motion`): item 7, amended twice for Grounding and Materials: balls in depth bouncing off a set's planes by what each is made of, and a lofted ball that squashes by itself. Landed `8835482d`, its reel `reels/motion.liven`.
 
 **Shadows that do not stack, for Lens.** Found on the Light reel's raking-shadow passage (2026-12-07): with `[shadow] dx = 24`, the robot's elbows, where an arm meets the black hand at its end, cast a darker shadow than the rest of it, and the bell's lip and clapper do the same more faintly. The user: "The elbows cast a darker shadow. That doesn't make sense." The cause is the painter, not the robot: every shape casts its own shadow and each is painted separately over what is already there, so where two shapes' shadows overlap on the ground the ground is darkened twice. A straight-down shadow of a few px hid the overlap under the shapes themselves; a raking one moves it onto the open ground, so `dx` exposed the flaw and did not cause it. A real shadow darkens a place once however many things stand between it and the light. The fix is in the painter: a shadow darkens a pixel at most once until a later shape is painted over that pixel, so overlapping shadows on the ground read as one while a shadow falling across a shape painted after it, as the robot's head's on its body, still shows. It is painter work beside the glow's and the focus's blur, so it rides with Lens. Both shadow paths need it, the hard path that casts each mark's own triangles (`PaintPicture.marks`) and the blurred layer path (`PaintPicture.layer`), along with the kept store, which records each mark's cast. It changes pictures that exist wherever shadows already overlap, the posted Shorts' blurred shadows among them, so the brief must say which looks it moves, show them before and after on the Lens reel beside the raking robot, and redraw their references only once the user accepts them.
 
@@ -135,7 +137,35 @@ With them goes one tiny item: a `dx` on a style's `[shadow]`, the raking shadow 
 
 **Out of the sketch,** each a re-architecture or against the manner: PBR and normal maps; general skinning by per-vertex weights; glTF with rigs, and any sculpting tool; rigid bodies that tumble and stack; and image textures on a mesh, until patterns have shown what they do not cover. A static OBJ reader, about 200 lines of Swift with no dependency, is small and stays out until `extrude` and the loft's `radii` rings have shown what they cannot make, and it would need each model's license checked against the MIT rule.
 
-**Where this sits in the list above.** These five arcs are the user's direction of 2026-12-07 and run next. They are engine work beside the list in "Next", not a branch of it: item 6, the spike `individual-in-depth`, stays where it stands and may draw on each arc as it lands, the tone ramp and the bendy loft first among them.
+**Where this sits in the list above.** These arcs were the user's direction of 2026-12-07 and ran next. They are engine work beside the list in "Next", not a branch of it: item 6, the spike `individual-in-depth`, stays where it stands and may draw on each arc as it lands, the tone ramp and the bendy loft first among them.
+
+### Jauntiness of movement (2026-12-08)
+
+With the seven depth arcs landed, the user turned from how a thing looks to how it moves. Neomod is jaunty in how a thing is drawn and not yet in how it moves; the 21 moves and 12 behaviors were, in the user's words, "just the random set of things we wound up with through a process of incremental accretion". The user asked for jauntiness to be defined, for the twelve principles of animation to be restated "*in terms of Liven and the engine capabilities we have*", and then for "a *complete set* of moves and behaviors that would enable us to do a *great job* at implementing jauntiness". A sketch answered all three (`bf6645c4`, version 2) and was approved whole: "Let's add all this support to the engine. All six!", "I *love* the notion of *the jaunt dial*", "Let's do *all* of this. We need to document everything here wonderfully so the engine can make proper use of all this richness."
+
+**What jauntiness is.** One idea per move, done strongly, held to three tests: **intent** (you can see what it is about to do), **weight** (it takes the time and force its size and material ask) and **settle** (it comes to rest as what it is made of). "A move that passes all three is jaunty. A move with a flourish and no weight is decoration." The user called this the money statement.
+
+**The laws.** The twelve principles, written as Liven's laws of motion with numbers, "laws we can follow from this point forward". Two deform a thing and scale by its material, so hardware never has to be told not to bend: squash and stretch, and follow through. Seven deform nothing and are how hardware is jaunty: anticipation, overlapping action, slow in and slow out, arcs, timing, secondary action, and exaggeration as one dial. Three are for the author and the manner, not the engine: staging, straight ahead against pose to pose, and solid drawing with appeal. The laws as written are `briefs/liven-jaunt-brief.md`, [B01]; arc 1 writes them into `docs/motion.md`.
+
+**The dial.** `jaunt`, one number from 0 to 2, read from the nearest of a thing's own, the movie's and its style's `[motion]` (a table a style already has). At 0 everything moves as today, so `tug` and the Shorts never change. A thing's material says what kind of response it makes; `jaunt` says how much of it shows.
+
+**The complete set.** Moves are a grid of four roles (enter, leave, a new `travel`, and accent) by five ways a thing moves (in place, on a track, under its own power, thrown or dropped, built or drawn): 45 moves. Behaviors are three families: carriage, how a thing answers its own motion however it was moved (`lean`, `stretch`, `settle`, `trail`, `roll`, `face`); life, what it does standing (nine, each stirring its thing for the whole movie and never a default); and relation and force (twelve, three of them new). That is 27. The sketch said 40 and 26; its own tables count 45 and 27, and the tables stand. Six moves and one behavior are renamed (`move-in` to `slide-in`, `scale-up` to `grow`, the accent `bounce` to `jump`, the behavior `wiggle` to `jitter` and so on), each read under its old name through `Upgrade`, and `spin-in` is withheld.
+
+**The limits, the user's.** The principles are ideas and are applied freely, but every word about them here is our own: nothing is taken from the book or any text about it, no studio's character, drawing or name appears in a cast member, example, reel, move or key, and "Disney" is written only inside the book's title. The credit goes in `docs/motion.md`'s Sources and one line of the About panel, not in `THIRD-PARTY-NOTICES.md`, since Liven carries none of the work. Both sources were checked on 2026-12-08 and are written out in the direction brief's Citations section: Frank Thomas and Ollie Johnston, *Disney Animation: The Illusion of Life* (Abbeville Press, 1981; reissued 1995 as *The Illusion of Life: Disney Animation*), and John Lasseter's SIGGRAPH '87 paper, DOI 10.1145/37401.37407. The book's ISBN and page count were checked against a library catalog only; a copy's copyright page would settle them. On the costs the sketch raised, life behaviors and their quiet spans, carriage as a default, the renames, the user said "Nothing worries me here."
+
+**The briefs.** Committed `588b8a4e`, on the cycle "Jauntiness of movement" (`1d9421f0`). The direction brief, `briefs/liven-jaunt-brief.md`, has no arc and holds what the five share. Each arc waits on the one before and ends on a reel:
+
+| Entry | Arc | What it lands | Reel |
+|---|---|---|---|
+| 1 | `liven-jaunt-dial` | `docs/motion.md` with its Sources, the About line, a test that keeps studio names out, the `jaunt` dial, the curves `anticipate` and `anticipate-back`, and `trip_time`, a trip's time from its distance and weight | `jaunt-dial` |
+| 2 | `liven-jaunt-strike` | a strike worked from an act's curve, so `impact` and `squash` answer for a thing never simulated; `vel` for any thing and `stretch` by speed; a go's `order = "rig"` and `settle` | `jaunt-strike` |
+| 3 | `liven-jaunt-behaviors` | the 27 behaviors | `jaunt-behaviors` |
+| 4 | `liven-jaunt-moves` | the 45 moves, `travel`, a move that winds, arcs, strikes and settles, the renames, and the app's Add Act and `!` by the grid | `jaunt-moves` |
+| 5 | `liven-jaunt-manner` | Neomod's `jaunt` set by the spike `spikes/jaunt-neomod/`, its default carriage (`lean` and `settle`), the cast's shared gestures rebuilt to the laws, both connections told how to animate, the inspector's Jaunt fields, the examples, and `Examples/jaunt.liven` | `jaunt` |
+
+Behaviors run before moves because a move brings carriage with it. No look changes until arc 5, since Neomod writes no `jaunt` before then; arc 5's changed looks are shown as sheets before they are accepted.
+
+**Where this sits.** Jauntiness runs next, as the depth arcs did, beside the list in "Next" and not a branch of it.
 
 ### The depth mannequin spike
 
