@@ -19,6 +19,8 @@ It is last "because it is the largest and the least tied to the rest". Like ever
 
 **Amended 2026-12-07, after Shape landed.** Shape's car and serpent looked as if they hovered, and a sixth arc, Grounding (`briefs/liven-depth-grounding-brief.md`), was put before this one to give a thing in depth a contact patch, a set its own light and a mesh its `press`. This arc runs after it and builds on it in two places the user asked for. Of whether a floor should have its own bounce and friction: "The answer must be yes, at least eventually, since I *do indeed* want to add materials, viscosity, rigidity to the system." And of what a thing does where it meets a floor: it has "*smoosh*". So a plane now states its own bounce and friction [B08], and a ball squashes when it lands [B19], [B20]. Materials as a system remain a later sketch.
 
+**Amended again 2026-12-07, after Grounding landed.** A seventh arc, Materials (`briefs/liven-materials-brief.md`), now runs before this one. It gives a thing a named material of five numbers (`bounce`, `friction`, `give`, `ring`, `weight`), a rule for combining two of them at a contact, the record `impact`, the curve `squash` and the reader `material`. This arc no longer invents any of those. It takes them into depth: a plane has a material [B08], deep contacts combine by Materials' rule [B10], `impact` is extended to planes [B19], and a lofted ball squashes by itself [B20]. The user, of that last: "Yes, I think we should do this ... we need the engine support to create this mapping." Materials as simulation (rigidity, viscosity) remain later.
+
 ---
 
 ## Evidence {#evidence}
@@ -59,6 +61,8 @@ It is last "because it is the largest and the least tied to the rest". Like ever
 
 **[F16] Physics is the movie's, not a shot's.** `[physics]` is read once for the movie; a light and a camera may be a shot's own, physics may not. **(verified for `PhysicsSettings.read`; whether a shot's table could carry one was not explored)**
 
+**[F17] Materials gives this arc its numbers and its squash.** Its brief decides a material's five numbers and who names one (its [B03], [B07]), the combining rule for two things that both have a material (its [B10]), a mesh's resting `press` from `give` (its [B11]), `impact('<name>')` for a flat body (its [B12]) and `squash('<name>')`, the one curve of how a thing deforms after a hit (its [B13]). **(decided in that brief; not yet landed)**
+
 ---
 
 ## Decisions {#decisions}
@@ -77,15 +81,15 @@ It is last "because it is the largest and the least tied to the rest". Like ever
 
 ### What they meet
 
-**[B06] `[physics] planes` names the shapes a deep thing bounces off.** It is a list of shapes' `id`s, as `floor` names one: `planes = ["room/floor", "room/back", "room/left", "room/right"]`. An entry is a name, or a table that names its `shape` and gives the plane its own numbers [B08]. Each is the shape's box as it stands on its plane in the world. A movie cannot write `physics` into a cast member's shape, which is why a set's walls are named from the movie and not made pushers [F05]. Planes meet deep things only, and `walls` flat things only.
+**[B06] `[physics] planes` names the shapes a deep thing bounces off.** It is a list of shapes' `id`s, as `floor` names one: `planes = ["room/floor", "room/back", "room/left", "room/right"]`. An entry is a name, or a table that names its `shape` and may give the plane a `material`, a `bounce` or a `friction` of its own [B08]. Each is the shape's box as it stands on its plane in the world. A movie cannot write `physics` into a cast member's shape, which is why a set's walls are named from the movie and not made pushers [F05]. Planes meet deep things only, and `walls` flat things only.
 
 **[B07] A plane is its shape's box, not an endless sheet.** A ball that rolls past the floor's open front edge falls off it. The test is the one `circleBox` already makes, done in the plane's own two axes with the distance off the plane as the third term. A plane is solid from both sides, and a ball is pushed out on the side its center stands.
 
-**[B08] A plane may state its own `bounce` and `friction`.** `planes = [{ shape = "room/floor", bounce = 0.2, friction = 0.9 }, "room/back"]`. A number a plane writes is that contact's number outright, in place of the ball's: the floor decides how a thing lands on it, so one ball is lively on marble and dead on a rug. A plane that writes neither takes the ball's own, as the frame's edges do in `Scene.wall`. Two spheres keep the pair's rule, the larger bounce of the two (`Bodies.swift`). This is the first thing a surface says about what it is made of, and it is two written numbers, not a material.
+**[B08] A plane has a material.** It is its shape's, by Materials' rule of who names one, so a room whose floor says `material = "wood"` is a wooden floor to every movie. A `planes` entry may name another, or write a `bounce` or a `friction`, which wins as a written number does everywhere: `planes = [{ shape = "room/floor", material = "cloth" }, "room/back"]`. A ball and a plane that both have a material combine by Materials' rule [F17]: bounce is the product, friction the square root of the product, so one ball is lively on wood and dead on a rug. Where either has none, the contact takes the ball's own numbers, as the frame's edges do in `Scene.wall`. A plane does not deform, whatever its `give`.
 
 **[B09] A ball cannot pass through a plane between two steps.** A center that was on one side of a plane at one step and is on the other at the next, having crossed inside the plane's box, is a contact at the crossing. Without it a fast small ball would tunnel through a floor that has no thickness [F11].
 
-**[B10] Deep spheres collide with one another by the rule flat circles do.** `BodyShape.contact` and `Scene.contact` gain the third term and nothing else: the same passes, the same share by weight, the same resting speed, the same record for `hit` [F03]. The flat grid still finds the pairs [F10]. A pusher with `depth = true`, a thing moved by its acts, pushes deep things as a sphere, its speed in depth read from its pose as its speed across is.
+**[B10] Deep spheres collide with one another by the rule flat circles do.** `BodyShape.contact` and `Scene.contact` gain the third term and nothing else: the same passes, the same share by weight, the same resting speed, the same record for `hit` [F03], and the same combining of two materials that flat pairs have after Materials [F17]. A deep thing's `mass` is its material's `weight` where it writes none, as a flat thing's is. The flat grid still finds the pairs [F10]. A pusher with `depth = true`, a thing moved by its acts, pushes deep things as a sphere, its speed in depth read from its pose as its speed across is.
 
 ### What reads them
 
@@ -97,9 +101,9 @@ It is last "because it is the largest and the least tied to the rest". Like ever
 
 **[B14] A deep thing's course, run and trace carry its depth.** `Drawing.run` offers `depth` among a deep thing's keys, `liven trace` prints it, and the guides draw its course where the camera sees it [F12].
 
-**[B19] `impact('<name>')` gives when a deep thing last struck a plane and how fast.** `hit` answers only when two things first touched (`docs/liven.md`), which is no use on the second bounce. `impact` is a list, `[when, speed]`: the time of the thing's latest contact with any plane at or before now that was a bounce and not a rest, and the closing speed it struck at, in px a second; before the first, `when` is the movie's end plus one second as `hit`'s is. The bake records it beside the touches `hit` reads.
+**[B19] `impact` and `squash` reach into depth.** Materials records how hard each flat body was struck and reads it as `impact('<name>')`, `[when, speed]`, with `squash('<name>')` the curve of how the thing deforms after [F17]. This arc records the same for a deep thing: its change of speed at a contact with a plane or another deep sphere, in the three axes. Both readers then answer for a deep thing with nothing else changed.
 
-**[B20] A ball squashes by Grounding's `press`.** A lofted ball's mesh takes `frame.press` (Grounding's [B11]), and a movie writes it from `impact`: a share of the speed it struck at, eased away over a fraction of a second. The mesh flattens against its `floor` and bulges, by Grounding's rule and with nothing added to it here. The engine does not squash a ball on its own; the reel's ball carries the formula, and `docs/liven.md` gives it as the worked example. A billboard disc does not squash [B03]. A ball squashes against its floor alone, not a wall.
+**[B20] A lofted ball with a material squashes by itself.** A mesh in a simulated use, with no written `press` and no `frame.press`, is pressed in each frame by its resting give plus `squash` of its use, times its height: Materials' two numbers through Grounding's one rule. So a `rubber` ball flattens as it lands and recovers, a `jelly` one quivers, and a `metal` one does nothing, with no formula in the movie. A written `press` or `frame.press` wins and the engine adds nothing to it. A thing with no material is not squashed. A billboard disc is not a mesh and does not squash here [B03]; flat squash by `scale` is a movie's formula over `squash`, and the jauntiness work's to make a default. A ball squashes against its floor alone, not a wall.
 
 ### Both
 
@@ -109,15 +113,15 @@ It is last "because it is the largest and the least tied to the rest". Like ever
 
 ### The reel
 
-**[B17] The room's planes get names.** `reels/props/room.toml` gives an `id` to its back wall, side walls and ceiling [F15], and `Examples/props/room.toml` the same, which changes no picture.
+**[B17] The room's planes get names and materials.** `reels/props/room.toml` gives an `id` to its back wall, side walls and ceiling [F15] and a `material` to each plane, `wood` for the floor and `stone` for the walls, and `Examples/props/room.toml` the same, which changes no picture.
 
 **[B18] The Motion reel is `reels/motion.liven`, five passages, each a Before shot then an After shot as Ground's reel is.** One movie holds both halves because the switch is the thing's [B01].
 
-1. **A ball in a room.** Before: a ball dropped in front of the room, bouncing in the picture's plane off the picture's edges, the room a backdrop. After: the same ball, lofted, dropped at the back, bouncing forward across the floor and off a side wall, growing as it comes, its shadow under it, its contact patch appearing at each landing and the ball squashing there [B20].
-2. **A dozen balls.** Before: twelve balls poured into a flat heap against the frame's bottom. After: twelve poured into the room, striking one another in depth and spreading across the floor to rest.
-3. **What the floor is.** Before: a ball dropped on the room's floor with no numbers of its own, bouncing by the ball's. After: the same drop with the floor written `bounce = 0.2, friction = 0.9`: it lands, squashes once and stays [B08].
+1. **A ball in a room.** Before: a ball dropped in front of the room, bouncing in the picture's plane off the picture's edges, the room a backdrop. After: the same ball, lofted and `rubber`, dropped at the back, bouncing forward across the floor and off a side wall, growing as it comes, its shadow under it, its contact patch appearing at each landing and the ball squashing there by its material alone [B20].
+2. **A dozen balls.** Before: twelve balls poured into a flat heap against the frame's bottom. After: twelve poured into the room, four each of `rubber`, `metal` and `clay`, striking one another in depth and spreading across the floor, each coming to rest as what it is.
+3. **What the floor is.** Before: a `rubber` ball dropped on the room's `wood` floor. After: the same drop with the floor's entry written `material = "cloth"`: it lands, squashes once and stays [B08].
 4. **Off the edge.** One shot: a ball rolls forward across the floor, passes its open front edge and falls out of the picture.
-5. **Everything together.** One shot: the lofted egg dropped into the room among the vases, turning by its speed, squashing as it lands, its true shadow and patch under it, the camera following it by `world`, the shutter open.
+5. **Everything together.** One shot: the lofted egg, `jelly`, dropped into the room among the vases, turning by its speed, squashing and quivering as it lands, its true shadow and patch under it, the camera following it by `world`, the shutter open.
 
 One frame of passage 2's After shot is the look `reel-motion`.
 
@@ -139,21 +143,21 @@ One frame of passage 2's After shot is the look `reel-motion`.
 - **Deep things inside canted groups.** [B04]. A ball rolling on a tilted card's own axes is a change of space at every step.
 - **Flat and deep bodies meeting.** [B01]. A rule for what a flat circle is in depth would have to change what flat movies do.
 - **Gravity toward or away from the viewer** [B13], **and a plane that moves.** A plane is read where its shape stands at each step, so a slow door works by accident and a fast one tunnels; nothing is promised of it.
-- **Squash the engine works out.** A ball flattens by the `press` a movie's formula gives it [B20], against its floor alone. How far a thing gives from what it is made of and how hard it struck is the materials sketch, after this arc.
+- **Squash from anything but a material's numbers.** A ball flattens by its `give`, its `ring` and how hard it struck [B20], against its floor alone. Rigidity and viscosity worked out in the simulation are later, and nothing of them is here.
 - **Collision with a mesh's or a form's true shape.** A member in depth is a sphere of a written radius [B03]. The walker does not kick the ball.
 
 ---
 
 ## Exit {#exit}
 
-**An arc, `liven-depth-motion`,** to be opened after `liven-depth-grounding` has landed, on the user's word. Its work in the order it would land:
+**An arc, `liven-depth-motion`,** to be opened after `liven-materials` has landed, on the user's word. Its work in the order it would land:
 
 1. The state's third number: `depth` and its speed in `SimulationState` and the store, carried through a step, the checkpoints and a re-step, with every flat thing's bits held equal by the existing tests [B02], [B15], [B16].
 2. `depth = true` on a thing's `physics` with its refusals [B01], [B03], [B04], the handover and the handback in depth, and the simulated depth reaching the pose [B02].
-3. Contacts in depth: sphere against sphere [B10], then `[physics] planes`, a plane's own `bounce` and `friction`, the box test on a plane's own axes and the crossing between steps [B06] to [B09], tested by numbers: a ball dropped on a floor comes to rest on it, one thrown at a wall comes back, one rolled off an edge falls, a fast one does not pass through, and the same ball rises less from a floor that writes a lower `bounce`.
-4. The readers: `world_vel`, a deep thing's `step` formulas and springs, `hit` and `overlaps`, the run, trace and course [B11] to [B14], and `impact` with the squash formula over Grounding's `frame.press` [B19], [B20].
+3. Contacts in depth: sphere against sphere [B10], then `[physics] planes`, a plane's material and its written numbers combined by Materials' rule, the box test on a plane's own axes and the crossing between steps [B06] to [B09], tested by numbers: a ball dropped on a floor comes to rest on it, one thrown at a wall comes back, one rolled off an edge falls, a fast one does not pass through, and the same ball rises less from a `cloth` floor than from a `wood` one.
+4. The readers: `world_vel`, a deep thing's `step` formulas and springs, `hit` and `overlaps`, the run, trace and course [B11] to [B14], `impact` and `squash` for a deep thing [B19], and a lofted ball's press from them, tested by numbers: a `metal` ball's press stays 0, a `rubber` one's rises at a landing and returns [B20].
 5. The first and third open questions, a member in depth under `physics` and its `floor` following it, settled.
-6. The room's `id`s [B17], then the reel `reels/motion.liven` and its look [B18].
+6. The room's `id`s and materials [B17], then the reel `reels/motion.liven` and its look [B18].
 7. The documents: `docs/liven.md` on physics in depth, an example beside `Examples/bounce.liven`, `liven behaviors`' physics four checked for what they say, and `CLAUDE.md`'s layout, `reels/` among it.
 
 It ends by rendering the reel with `just reel motion` and reporting the reel's two paths, `reels/out/motion.mp4` and `reels/out/motion.png`, with one sentence for each passage saying what to look at, and how each open question settled.
