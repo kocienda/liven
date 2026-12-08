@@ -539,6 +539,8 @@ final class PaintPicture {
             let unit = length > 0 ? l / length : SIMD3(0, 0, 1)
             row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
         }
+        // Bones all at rest bend nothing: the surface takes the plain path.
+        let bones = paint.bones.flatMap { $0.atRest ? nil : $0.rows }
         var draw = MetalPainter.Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level))
         if let cell {
             row.flags |= PaintSurfaceRow.clipped
@@ -548,18 +550,18 @@ final class PaintPicture {
         }
         if paint.art {
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones)
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones)
             s.add(draw)
         } else {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: true)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones)
             s.add(draw)
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones)
             s.add(draw)
         }
     }
@@ -799,9 +801,10 @@ final class PaintPicture {
     /// A group of surfaces in as few draws as their rows allow. Where the group's draws from `start` on are all
     /// surfaces, those that paint solid, writing their depth, go first, since the depth buffer settles them whatever
     /// their order and what is laid over them is tested against them, and those under one row are one draw of their
-    /// meshes joined (`SurfaceJoins`). The rest keep their order, and a run of them under one row is one draw. A group
-    /// holding any flat mark is left as it is. A picture painted from nothing and a warm one join alike, so the two
-    /// are the same draws; the surfaces of resting things are the same meshes in every picture, joined once.
+    /// meshes joined (`SurfaceJoins`). The rest keep their order, and a run of them under one row is one draw. A bent
+    /// surface is a draw of its own, joined with none. A group holding any flat mark is left as it is. A picture
+    /// painted from nothing and a warm one join alike, so the two are the same draws; the surfaces of resting things
+    /// are the same meshes in every picture, joined once.
     func joinSurfaces(from start: Int) {
         let count = body.draws.count - start
         guard count > 1 else { return }
@@ -812,7 +815,7 @@ final class PaintPicture {
         }
         /// Whether two draws paint alike but for their meshes.
         func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
-            guard a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
+            guard a.surface!.bones == nil, b.surface!.bones == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
                   a.surface!.depthOnly == b.surface!.depthOnly else { return false }
             var x = a.surface!.row, y = b.surface!.row
             return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
@@ -1109,7 +1112,13 @@ final class PaintPicture {
         guard let state = painter.stencils[MetalPainter.DepthKey(mode: mode, deep: deep)] else { return }
         let buffers = try surface.mesh.buffers(on: device)
         if shaded {
-            encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.surfaceDepth : painter.shaded.surfacePaint)
+            if surface.bones != nil {
+                encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.bentDepth : painter.shaded.bentPaint)
+            } else {
+                encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.surfaceDepth : painter.shaded.surfacePaint)
+            }
+        } else if surface.bones != nil {
+            encoder.setRenderPipelineState(surface.depthOnly ? painter.bentDepth : painter.bentPaint)
         } else {
             encoder.setRenderPipelineState(surface.depthOnly ? painter.surfaceDepth : painter.surfacePaint)
         }
@@ -1124,6 +1133,11 @@ final class PaintPicture {
         var row = surface.row
         encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
         encoder.setFragmentBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
+        if var bones = surface.bones {
+            var count = UInt32(bones.count)
+            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
+            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
+        }
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: buffers.indices, indexBufferOffset: 0)
         encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         surfaceDraws += 1

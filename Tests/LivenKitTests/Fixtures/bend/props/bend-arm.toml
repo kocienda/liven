@@ -1,0 +1,41 @@
+about = "an arm in depth: one surface lofted through its three parts, bending as they turn"
+category = "things"
+height = 240
+
+# THE ARM THAT BENDS. The fixture of a mesh whose axis names parts: one loft through the joints of `upper`, `lower`
+# and `hand`, a little past each end, which bends at each joint as its parts turn. `BentMeshTests` reads it, beside
+# `bend-arm-numbers.toml`, the same arm with its axis written as the joints' numbers.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall. The parts stand up the y axis,
+# 90 px apart; `curl` turns the elbow and the wrist about z, toward -x.
+
+[group.upper]
+joint = [0, 0, 0]
+
+[group.lower]
+in = "upper"
+joint = [0, 90, 0]
+
+[group.hand]
+in = "lower"
+joint = [0, 180, 0]
+
+[pose.curl]
+lower = { turn = [0, 0, 80] }
+hand = { turn = [0, 0, 70] }
+
+[[shape]]
+in = "upper"
+id = "arm"
+kind = "mesh"
+axis = [[0, -10, 0], "upper", "lower", "hand", [0, 230, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.03, size = [44, 44] },
+  { at = 0.97, size = [36, 36] },
+  { at = 1, size = [0, 0] },
+]
+around = 24
+steps = 24
+color = "#cc2222"
+lit = 1

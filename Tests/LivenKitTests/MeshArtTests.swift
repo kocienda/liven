@@ -98,7 +98,7 @@ final class MeshArtTests: XCTestCase {
         let egg = try XCTUnwrap(s.actors.indices.first { s.actors[$0].shape is MeshShape })
         let place = try XCTUnwrap(s.formPlaces[egg])
         let part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
-        let loft = try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft
+        let loft = try XCTUnwrap(try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft)
         return try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: address)))).point
     }
 
@@ -155,7 +155,7 @@ final class MeshArtTests: XCTestCase {
         // Under an orthographic camera, the flat lens's own projection.
         let s = try scene(movie() + "\n[camera]\nkind = \"orthographic\"\n", member: member(turn: "turn = [0, 70, 0]", more: eye()))
         let egg = try XCTUnwrap(s.actors.indices.first { s.actors[$0].shape is MeshShape })
-        let loft = try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft
+        let loft = try XCTUnwrap(try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft)
         let place = try XCTUnwrap(s.formPlaces[egg])
         let part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
         // The disc's rim carried onto the surface by the surface's own lengths at the address, stood off it by the

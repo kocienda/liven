@@ -314,12 +314,77 @@ package enum Shaders {
         float2 address;
     };
 
+    // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
+    // surface's own space.
+    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, constant SurfaceRow &row, constant Frame &frame);
+
     vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
                                         const device SurfaceVertex *vertices [[buffer(0)]],
                                         constant SurfaceRow &row [[buffer(1)]],
                                         constant Frame &frame [[buffer(2)]]) {
         SurfaceVertex v = vertices[id];
-        float4 h = row.place * float4(float3(v.position), 1.0);
+        return surface_raster(float3(v.position), float3(v.normal), float2(v.address), row, frame);
+    }
+
+    // One joint of a bent surface (`SurfaceBones`): 96 bytes.
+    struct SurfaceBone {
+        float4 baseTurn;   // the place of the stretch before the joint, a quaternion, xyz then w
+        float4 baseMove;
+        float4 bend;       // the joint's whole turn relative to that stretch, a quaternion
+        float4 bendMove;   // what the stretch after moves past turning about the joint, relative to it
+        float4 pivot;      // the joint at rest
+        float4 span;       // where its blend starts, where the joint stands and where the blend ends, as shares
+    };
+
+    float3 bone_turned(float4 q, float3 v) {
+        float3 t = 2.0 * cross(q.xyz, v);
+        return v + q.w * t + cross(q.xyz, t);
+    }
+
+    float4 bone_times(float4 a, float4 b) {
+        return float4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
+    }
+
+    // A surface bent by its bones: each vertex carried by its `along` as `SurfaceBones.place(at:)` carries it, its
+    // normal turned with it, before its row places it.
+    vertex SurfaceRaster surface_bent_vertex(uint id [[vertex_id]],
+                                             const device SurfaceVertex *vertices [[buffer(0)]],
+                                             constant SurfaceRow &row [[buffer(1)]],
+                                             constant Frame &frame [[buffer(2)]],
+                                             constant SurfaceBone *bones [[buffer(3)]],
+                                             constant uint &count [[buffer(4)]]) {
+        SurfaceVertex v = vertices[id];
+        float u = v.address[0];
+        int k = -1;
+        for (uint i = 0; i < count; i++) { if (u >= bones[i].span.x) { k = int(i); } }
+        float4 q;
+        float3 m;
+        if (k < 0) {
+            q = bones[0].baseTurn;
+            m = bones[0].baseMove.xyz;
+        } else {
+            SurfaceBone b = bones[k];
+            float lo = b.span.x, at = b.span.y, hi = b.span.z;
+            float c = u < at ? (at > lo ? 0.5 * (u - lo) / (at - lo) : 0.0) : (hi > at ? 0.5 + 0.5 * (u - at) / (hi - at) : 1.0);
+            c = clamp(c, 0.0, 1.0);
+            float s = c * c * (3.0 - 2.0 * c);
+            // The share of the joint's turn, by the shortest way.
+            float l = length(b.bend.xyz);
+            float4 part = float4(0.0, 0.0, 0.0, 1.0);
+            if (l > 1e-7) {
+                float a = atan2(l, b.bend.w) * s;
+                part = float4(b.bend.xyz / l * sin(a), cos(a));
+            }
+            float3 local = b.pivot.xyz - bone_turned(part, b.pivot.xyz) + s * b.bendMove.xyz;
+            q = bone_times(b.baseTurn, part);
+            m = bone_turned(b.baseTurn, local) + b.baseMove.xyz;
+        }
+        float3 p = bone_turned(q, float3(v.position)) + m;
+        return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), row, frame);
+    }
+
+    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, constant SurfaceRow &row, constant Frame &frame) {
+        float4 h = row.place * float4(position, 1.0);
         SurfaceRaster out;
         if (row.flags & 2u) {
             float2 px = h.xy;
@@ -328,8 +393,8 @@ package enum Shaders {
             float2 px = h.xy / h.w;
             out.position = float4((px.x / frame.size.x * 2.0 - 1.0) * h.w, (1.0 - px.y / frame.size.y * 2.0) * h.w, h.z, h.w);
         }
-        out.normal = (row.normals * float4(float3(v.normal), 0.0)).xyz;
-        out.address = float2(v.address);
+        out.normal = (row.normals * float4(normal, 0.0)).xyz;
+        out.address = address;
         return out;
     }
 

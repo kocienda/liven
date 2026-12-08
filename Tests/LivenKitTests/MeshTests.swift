@@ -294,7 +294,7 @@ final class MeshTests: XCTestCase {
         let rooted = try XCTUnwrap(s.rootedMeshes[n]).loft
         let middle = Point3((rooted.point(at: SurfaceAddress(0, 0)).vector + rooted.point(at: SurfaceAddress(0, 180)).vector) / 2)
         let start = try XCTUnwrap(lens.seen(part.moved(middle))).point
-        let eggLoft = try XCTUnwrap(s.actors[host].shape as? MeshShape).loft
+        let eggLoft = try XCTUnwrap(try XCTUnwrap(s.actors[host].shape as? MeshShape).loft)
         let on = try XCTUnwrap(lens.seen(part.moved(eggLoft.point(at: SurfaceAddress(0.9, 0))))).point
         XCTAssertLessThanOrEqual(hypot(start.x - on.x, start.y - on.y), 0.5, "the lock's first ring's middle at \(start), the egg's address at \(on)")
     }

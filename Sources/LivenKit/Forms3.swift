@@ -265,6 +265,12 @@ extension Scene {
         var address: SurfaceAddress? = nil
         /// For a mark over a mesh, whether its art is painted in its mesh's tones.
         var toned = false
+        /// For a mark on a slab, the face it lies on: 1 the front, -1 the back.
+        var face: Double? = nil
+
+        /// Whether this is a mark laid as art over a mesh, about an address on a loft or on a slab's face: art is
+        /// clipped and combined in its flat plane and lifted onto its surface.
+        var isArt: Bool { over != nil && (address != nil || face != nil) }
     }
 
     /// One form or mark as it is drawn at a moment: its kind with its widths and radii on the picture, its box, the
@@ -324,6 +330,8 @@ extension Scene {
             var smooth = false
             var shine = 0.0
             var pattern: SurfacePaint.Pattern? = nil
+            /// For a mesh bent through parts, the bones it bends by now.
+            var bones: SurfaceBones? = nil
         }
     }
 
@@ -421,9 +429,10 @@ extension Scene {
                 throw LivenError("\(t.here("over")) names `\(name)`, which is no form's `id` in the mark's own part: a mark lies on a limb, a ball, a block or a mesh of its part")
             }
             out[n]?.over = form
-            // Over a mesh, a mark is flat art laid about an address on its surface; over another form, on a side.
-            if actors[form].shape is MeshShape {
-                if t.has("side") {
+            // Over a mesh, a mark is flat art laid about an address on its surface or on a slab's face; over another
+            // form, on a side.
+            if let mesh = actors[form].shape as? MeshShape {
+                if mesh.thick == nil, t.has("side") {
                     throw LivenError("\(t.here("side")): a mark over a mesh is flat art laid on its surface at its `address`, and takes no `side`")
                 }
                 if t.has("stroke"), t.has("draw") {
@@ -438,6 +447,19 @@ extension Scene {
                 if let v = t.values["toned"] {
                     guard let toned = v as? Bool else { throw LivenError("\(t.here("toned")) is true or false: whether the art is painted in its mesh's tones") }
                     out[n]?.toned = toned
+                }
+                if mesh.thick != nil {
+                    // A slab's mark lies flat on its front or its back face, written as the slab's path is.
+                    if t.has("address") {
+                        throw LivenError("\(t.here("address")): a mark on a mesh extruded from `d` lies on its front or back face, which its `side` names; it takes no `address`")
+                    }
+                    let word = (t.values["side"] as? String) ?? (t.has("side") ? "" : "front")
+                    guard word == "front" || word == "back" else {
+                        throw LivenError("\(t.here("side")) is `front` or `back`, the face of the slab the mark lies on: a mark on its wall is not offered")
+                    }
+                    out[n]?.side = nil
+                    out[n]?.face = word == "front" ? 1 : -1
+                    continue
                 }
                 guard let a = try? t.numbers("address", count: [2]), a.allSatisfy(\.isFinite), (0...1).contains(a[0]) else {
                     throw LivenError(t.has("address") ? "\(t.here("address")) is `[along, around]`: the share of the mesh's axis from 0 to 1, and degrees from its front"
@@ -457,9 +479,9 @@ extension Scene {
         }
         // Art over a mesh is clipped and combined in its flat plane about its address, so what it names is art over
         // the same mesh at the same address.
-        for n in marks where out[n]?.address != nil {
+        for n in marks where out[n]?.isArt == true {
             let t = table(n)
-            func shares(_ m: Int) -> Bool { out[m]?.over == out[n]?.over && out[m]?.address == out[n]?.address }
+            func shares(_ m: Int) -> Bool { out[m]?.over == out[n]?.over && out[m]?.address == out[n]?.address && out[m]?.face == out[n]?.face }
             if let c = actors[n].clip, !shares(c) {
                 throw LivenError("\(t.here("clip")) names `\(try t.string("clip") ?? "")`, which is not art over the same mesh at the same `address`: art over a mesh is clipped only by art laid at its own address")
             }
@@ -599,7 +621,7 @@ extension Scene {
             }
             return drawn
         case let mesh as MeshShape:
-            return meshDrawn(mesh, rooted: rootedMeshes[n], use: place.use, part: part, light: light, lens: lens, isFar: isFar)
+            return meshDrawn(mesh, rooted: rootedMeshes[n], use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens, isFar: isFar)
         default:
             return nil
         }
@@ -622,6 +644,7 @@ extension Scene {
         guard let place = formPlaces[over], let rig = useRigs[place.use], let pose = skeleton(of: place.use, at: t),
               let (formPose, _) = framePose(actors[over], t), let form = formDrawn(over, formPose, at: t, lens: lens) else { return nil }
         if let mesh = actors[over].shape as? MeshShape {
+            if let face = formPlaces[n]?.face { return slabArtDrawn(n, mesh: mesh, form: form, face: face, at: t, lens: lens) }
             guard let address else { return nil }
             return meshArtDrawn(n, over: over, mesh: mesh, form: form, address: address, at: t, lens: lens)
         }

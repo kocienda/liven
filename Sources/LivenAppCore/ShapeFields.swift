@@ -185,10 +185,15 @@ public enum ShapeFields {
         "ball": [ShapeField("radius", "Radius", radius, required: true)] + tones + paint(color: "blue"),
         "block": [ShapeField("radius", "Radius", radius, fallback: "0")] + tones + paint(color: "blue"),
         "mesh": [
-            ShapeField("axis", "Axis", .points3, required: true),
-            ShapeField("rings", "Rings", .rings, required: true),
+            // A mesh is extruded from `d` by `thick` or lofted along `axis` through `rings`, so none of them is required.
+            ShapeField("d", "Path Data", .word),
+            ShapeField("thick", "Thickness", .number(0...100000, step: 1, places: 0)),
+            ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
+            ShapeField("axis", "Axis", .points3),
+            ShapeField("rings", "Rings", .rings),
             ShapeField("around", "Around", .number(8...256, step: 1, places: 0), fallback: "32"),
             ShapeField("steps", "Steps", .number(1...64, step: 1, places: 0), fallback: "8"),
+            ShapeField("blend", "Blend", .slider(0.01...1, step: 0.01, places: 2), fallback: "1"),
             ShapeField("lit", "Lit", .slider(0...1, step: 0.01, places: 2), fallback: "0.5"),
             ShapeField("shade", "Shade", .color),
             ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),

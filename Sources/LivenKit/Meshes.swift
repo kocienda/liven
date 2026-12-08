@@ -1,12 +1,14 @@
 import Foundation
 import CoreGraphics
 import LivenEngine
+import simd
 
-/// A mesh: a surface lofted from rings along an axis in a part of a member in depth (`Loft`), drawn at its true
-/// place in the world with its depth written as it paints, in tones stepped by the light: two by default, up to five
-/// with `tones`, blended with `smooth`, with a cap of `shine` where it most faces the light and a `[pattern]` laid
-/// by its address in its own tones. It is lofted once when the movie is read, and every use whose rings give the
-/// same numbers shares the one surface.
+/// A mesh: a surface in a part of a member in depth, lofted from rings along an axis (`Loft`) or extruded from a
+/// flat path `d` by `thick` (`ExtrusionSpec`), a slab standing in its part at `at` with its front face toward
+/// `side`. It is drawn at its true place in the world with its depth written as it paints, in tones stepped by the
+/// light: two by default, up to five with `tones`, blended with `smooth`, with a cap of `shine` where it most faces
+/// the light, and a loft with a `[pattern]` laid by its address in its own tones. It is made once when the movie is
+/// read, and every use whose numbers are the same shares the one surface.
 struct MeshShape: Form {
     let paint: Paint
     let tones: FormTones
@@ -22,23 +24,101 @@ struct MeshShape: Form {
     let shineFill: Fill?, farShineFill: Fill?
     let pattern: Pattern?, farPattern: Pattern?
     /// The surface as its rings and axis are written: in its part's space, or for a lock in its root's frame, where
-    /// the scene lofts it again once its host is lofted (`Scene.rootedMeshes`).
-    let loft: Loft
+    /// the scene lofts it again once its host is lofted (`Scene.rootedMeshes`). Nil for a slab.
+    let loft: Loft?
     let mesh: SurfaceMesh
+    /// A slab's thickness, and the transform that stands its surface in its part: its front face toward its `side`,
+    /// its path's origin at its `at`. Nil for a loft, whose surface is in its part's space already.
+    let thick: Double?
+    let place: Transform3?
     /// For a lock: the `id` of the mesh of its part it grows from, and the address on it it grows from.
     let over: String?
     let address: SurfaceAddress?
+    /// For a mesh whose axis names parts: its axis as written and its rings, lofted by the scene through the named
+    /// joints as its member's skeleton rests (`Scene.bentMeshes`), and bent by its parts' turns in each frame. Its
+    /// `loft` is nil and its `mesh` empty until then.
+    let bend: Bend?
+
+    /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
+    /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
+    /// a joint its turn is spread over (`blend`).
+    struct Bend {
+        let axis: [FormPoint]
+        let spec: LoftSpec
+        let blend: Double
+    }
 
     init(_ t: Table, _ env: Env) throws {
-        guard let raw = t.values["axis"] as? [Any] else {
-            throw LivenError(t.has("axis") ? "\(t.here("axis")) is two or more points of three numbers, `[[x, y, z], …]`" : "`\(t.path)` needs `axis`, two or more points of three numbers, `[[x, y, z], …]`, in its part's space")
-        }
-        let axis = try raw.enumerated().map { k, v -> Point3 in
-            guard let p = v as? [Any], p.count == 3, let n = p.map({ Table.double($0) }) as? [Double], n.allSatisfy(\.isFinite) else {
-                throw LivenError("`\(t.path).axis[\(k)]` is a point of three numbers, `[x, y, z]`")
+        if t.has("d") {
+            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend"] where t.has(key) {
+                throw LivenError(key == "rings" || key == "axis"
+                    ? "\(t.here(key)): a `mesh` is lofted from `rings` along an `axis` or extruded from a path `d` by `thick`, not both"
+                    : "\(t.here(key)): a `mesh` extruded from a path `d` takes no `\(key)`" + (key == "pattern" ? "; lay marks on its faces instead" : ""))
             }
-            return Point3(n[0], n[1], n[2])
+            let data: PathData
+            do { data = try PathData(parsing: try t.require("d", try t.string("d"))) } catch let e as PathData.ParseError {
+                throw LivenError("\(t.here("d")): \(e)")
+            }
+            guard let thick = try t.number("thick") else {
+                throw LivenError("`\(t.path)` is extruded from `d`: give it `thick`, its whole thickness in px, half each way from the path's plane")
+            }
+            guard thick > 0, thick.isFinite else { throw LivenError("\(t.here("thick")) is the slab's whole thickness in px, more than 0") }
+            let at = try t.numbers("at", count: [3]) ?? [0, 0, 0]
+            guard at.allSatisfy(\.isFinite) else { throw LivenError("\(t.here("at")) is where the path's origin stands in its part, `[x, y, z]`") }
+            let sideWord = try t.string("side") ?? "front"
+            guard let side = Scene.markSides[sideWord] else {
+                throw LivenError("\(t.here("side")) is the way the slab's front face looks, front, back, left, right, top or bottom, not `\(sideWord)`")
+            }
+            let evenOdd: Bool
+            switch try t.string("rule") ?? "nonzero" {
+            case "nonzero": evenOdd = false
+            case "evenodd": evenOdd = true
+            case let other: throw LivenError("\(t.here("rule")) is nonzero or evenodd, not `\(other)`")
+            }
+            let spec = ExtrusionSpec(path: data.cgPath(.identity), evenOdd: evenOdd, thick: thick)
+            do {
+                mesh = try SurfaceCache.shared.mesh(for: spec)
+            } catch {
+                throw LivenError("\(t.here("d")): \(error)")
+            }
+            loft = nil
+            self.thick = thick
+            place = Transform3(turn: Turn3(from: .near, to: side), move: Direction3(at[0], at[1], at[2]))
+            over = nil
+            address = nil
+            bend = nil
+            (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
+            pattern = nil
+            farPattern = nil
+            return
         }
+        for key in ["thick", "rule"] where t.has(key) {
+            throw LivenError("\(t.here(key)): `\(key)` stands a `mesh` extruded from a path `d`; one lofted from `rings` takes none")
+        }
+        guard let raw = t.values["axis"] as? [Any] else {
+            throw LivenError(t.has("axis") ? "\(t.here("axis")) is two or more points, each three numbers `[x, y, z]` or a part's name" : "`\(t.path)` needs `axis`, two or more points of three numbers, `[[x, y, z], …]`, in its part's space, or parts' names")
+        }
+        let points = try raw.enumerated().map { k, v -> FormPoint in
+            if let name = v as? String { return .joint(name) }
+            guard let p = v as? [Any], p.count == 3, let n = p.map({ Table.double($0) }) as? [Double], n.allSatisfy(\.isFinite) else {
+                throw LivenError("`\(t.path).axis[\(k)]` is a point of three numbers, `[x, y, z]`, or a part's name, its joint")
+            }
+            return .at(Point3(n[0], n[1], n[2]))
+        }
+        let named = points.indices.filter { if case .joint = points[$0] { true } else { false } }
+        if let first = named.first, let last = named.last {
+            // Numbers stand before the first name and after the last, never between two.
+            if let k = (first ... last).first(where: { if case .at = points[$0] { true } else { false } }) {
+                throw LivenError("`\(t.path).axis[\(k)]`: an axis through parts runs from joint to joint, and three numbers stand only before the first part's name or after the last")
+            }
+            if named.count > SurfaceBones.most {
+                throw LivenError("\(t.here("axis")) names \(named.count) parts, and a mesh bends through at most \(SurfaceBones.most): a longer one is two meshes that meet at a shared joint")
+            }
+        }
+        if named.isEmpty, t.has("blend") {
+            throw LivenError("\(t.here("blend")): `blend` spreads the turn of a mesh bent through parts at each joint, and this axis names no part")
+        }
+        let axis = points.map { if case .at(let p) = $0 { p } else { Point3.origin } }
         guard let ringList = t.values["rings"] as? [Any] else {
             throw LivenError(t.has("rings") ? "\(t.here("rings")) is a list of rings, each `{ at, size }` or `{ at, radii }`" : "`\(t.path)` needs `rings`, a list of rings, each `{ at, size }` or `{ at, radii }`")
         }
@@ -88,60 +168,89 @@ struct MeshShape: Form {
         case (nil, false):
             address = nil
         }
-        lit = try t.number("lit") ?? 0.5
-        guard (0...1).contains(lit) else { throw LivenError("\(t.here("lit")) is the share of a ball's width the light would fall on, from 0 to 1") }
-        // A mesh is always lit in two tones: `lit` written or not.
-        var values = t.values
-        values["lit"] = lit
-        let toned = Table(values, path: t.path, written: t.written)
-        paint = try Paint(toned, env, color: "blue")
-        // A surface is painted in flat tones of one color: no gradient across it, and never left unfilled.
-        switch paint.fill {
-        case .color?: break
-        case .gradient?: throw LivenError("\(t.here("color")): a `mesh` is painted in flat tones of one color, and takes no gradient")
-        case nil: throw LivenError("\(t.here("fill")): a `mesh` is drawn by its surface, which is always filled")
+        if !named.isEmpty, over != nil {
+            throw LivenError("\(t.here("axis")): a mesh grown from another rides its host whole, so its axis names no part")
         }
-        tones = try FormTones(toned, env, paint: paint, kind: "mesh")
-        toneCount = try whole("tones", 2)
-        guard (2 ... SurfacePaint.mostTones).contains(toneCount) else {
-            throw LivenError("\(t.here("tones")) is how many tones the light steps a mesh in, a whole number from 2 to \(SurfacePaint.mostTones)")
-        }
-        smooth = try t.bool("smooth")
-        shine = try t.number("shine") ?? 0
-        guard (0...1).contains(shine) else {
-            throw LivenError("\(t.here("shine")) is the width of a mesh's cap of shine, from 0 for none to 1 for the whole side facing the light")
-        }
+        (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
         let written = try Pattern.Written(t)
         if let written {
             guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {
                 throw LivenError("`\(t.path).pattern.color` is a color, a role or hex: a pattern is laid in flat tones of one color, and takes no gradient")
             }
         }
-        // Its ramps as the build worked them out in the style as written (`MeshShape.ramps`), read here in the
-        // style it is made in, so a pulled mesh's tones are pulled; and each a step deeper for its far tone.
-        let style = env.style, hasFar = tones.far != nil
-        func fills(_ key: String) throws -> [Fill] {
-            try ((t.values[key] as? [String]) ?? []).map { try Fill.named($0, style, at: t.here(key)) }
-        }
-        func farFills(_ key: String) throws -> [Fill]? {
-            guard hasFar else { return nil }
-            return try ((t.values[key] as? [String]) ?? []).map {
-                try Fill.named(try Shade.of($0, depth: FormTones.farDepth, style: style), style, at: t.here(key))
-            }
-        }
-        deeper = try fills(Self.rampKey)
-        farDeeper = try farFills(Self.rampKey)
-        shineFill = try fills(Self.shineKey).first
-        farShineFill = try farFills(Self.shineKey)?.first
-        pattern = try written.map { Pattern(written: $0, ramp: try fills(Self.patternRampKey)) }
-        farPattern = try written.flatMap { w in try farFills(Self.patternRampKey).map { Pattern(written: w, ramp: $0) } }
+        pattern = try written.map { Pattern(written: $0, ramp: try Self.fills(t, Self.patternRampKey, env.style)) }
+        let hasFar = tones.far != nil
+        farPattern = try written.flatMap { w in try Self.farFills(t, Self.patternRampKey, env.style, hasFar: hasFar).map { Pattern(written: w, ramp: $0) } }
         let spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: .near)
+        thick = nil
+        place = nil
+        if !named.isEmpty {
+            let blend = try t.number("blend") ?? 1
+            guard blend > 0, blend <= 1 else {
+                throw LivenError("\(t.here("blend")) is how much of the stretch to either side of a joint its turn is spread over, more than 0 and at most 1")
+            }
+            bend = Bend(axis: points, spec: spec, blend: blend)
+            loft = nil
+            mesh = SurfaceMesh(positions: [], normals: [], indices: [])
+            return
+        }
+        bend = nil
         do {
-            (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
+            let (lofted, surface) = try SurfaceCache.shared.mesh(for: spec)
+            loft = lofted
+            mesh = surface
         } catch {
             let words = "\(error)"
             let key = words.contains("axis") ? "axis" : words.contains("around") ? "around" : words.contains("steps") ? "steps" : "rings"
             throw LivenError("\(t.here(key)): \(words)")
+        }
+    }
+
+    /// How a mesh is painted, either way it is made: its paint, always lit in two tones and always in one flat color;
+    /// its tones; `lit`; how many tones and whether they blend; its shine; and its ramps as the build worked them out
+    /// in the style as written (`MeshShape.ramps`), read here in the style it is made in, so a pulled mesh's tones
+    /// are pulled, each a step deeper for its far tone.
+    static func painting(_ t: Table, _ env: Env) throws -> (paint: Paint, tones: FormTones, lit: Double, toneCount: Int, smooth: Bool, shine: Double,
+                                                            deeper: [Fill], farDeeper: [Fill]?, shineFill: Fill?, farShineFill: Fill?) {
+        let lit = try t.number("lit") ?? 0.5
+        guard (0...1).contains(lit) else { throw LivenError("\(t.here("lit")) is the share of a ball's width the light would fall on, from 0 to 1") }
+        // A mesh is always lit in two tones: `lit` written or not.
+        var values = t.values
+        values["lit"] = lit
+        let toned = Table(values, path: t.path, written: t.written)
+        let paint = try Paint(toned, env, color: "blue")
+        // A surface is painted in flat tones of one color: no gradient across it, and never left unfilled.
+        switch paint.fill {
+        case .color?: break
+        case .gradient?: throw LivenError("\(t.here("color")): a `mesh` is painted in flat tones of one color, and takes no gradient")
+        case nil: throw LivenError("\(t.here("fill")): a `mesh` is drawn by its surface, which is always filled")
+        }
+        let tones = try FormTones(toned, env, paint: paint, kind: "mesh")
+        let count = try t.number("tones") ?? 2
+        guard count == count.rounded(), abs(count) < 1e6 else { throw LivenError("\(t.here("tones")) is a whole number") }
+        guard (2 ... Double(SurfacePaint.mostTones)).contains(count) else {
+            throw LivenError("\(t.here("tones")) is how many tones the light steps a mesh in, a whole number from 2 to \(SurfacePaint.mostTones)")
+        }
+        let smooth = try t.bool("smooth")
+        let shine = try t.number("shine") ?? 0
+        guard (0...1).contains(shine) else {
+            throw LivenError("\(t.here("shine")) is the width of a mesh's cap of shine, from 0 for none to 1 for the whole side facing the light")
+        }
+        let style = env.style, hasFar = tones.far != nil
+        return (paint, tones, lit, Int(count), smooth, shine, try fills(t, rampKey, style), try farFills(t, rampKey, style, hasFar: hasFar),
+                try fills(t, shineKey, style).first, try farFills(t, shineKey, style, hasFar: hasFar)?.first)
+    }
+
+    /// The fills of a ramp the build wrote onto the table at `key`.
+    static func fills(_ t: Table, _ key: String, _ style: Style) throws -> [Fill] {
+        try ((t.values[key] as? [String]) ?? []).map { try Fill.named($0, style, at: t.here(key)) }
+    }
+
+    /// The same ramp a step deeper, for a mesh with a far tone; nil for one with none.
+    static func farFills(_ t: Table, _ key: String, _ style: Style, hasFar: Bool) throws -> [Fill]? {
+        guard hasFar else { return nil }
+        return try ((t.values[key] as? [String]) ?? []).map {
+            try Fill.named(try Shade.of($0, depth: FormTones.farDepth, style: style), style, at: t.here(key))
         }
     }
 }
@@ -233,12 +342,15 @@ extension MeshShape {
 extension Scene {
     /// The `frame` keys a mesh takes: its paint and its order. Its rings are fixed when the movie is read.
     static let meshFrameKeys = ["color", "opacity", "z"]
-    /// The keys a mesh does not take besides those no form takes: it is drawn by its surface, with no line.
+    /// The keys a mesh does not take besides those no form takes: it is drawn by its surface, with no line. A slab,
+    /// extruded from `d`, stands in its part by `at` and `side`.
     static let meshRefused = ["stroke", "stroke_width", "draw", "radius", "side", "at", "size"]
+    static let slabKeys = ["side", "at"]
 
     /// Refuses, when the shape is read, what a mesh does not take.
     static func checkMesh(_ t: Table) throws {
-        for key in formRefused + meshRefused where t.has(key) {
+        let slab = t.has("d")
+        for key in formRefused + meshRefused where t.has(key) && !(slab && slabKeys.contains(key)) {
             throw LivenError("\(t.here(key)): a `mesh` is drawn by its surface where its part stands, and takes no `\(key)`")
         }
         if let frame = t.values["frame"] as? [String: Any] {
@@ -265,6 +377,143 @@ extension Scene {
     struct Rooted {
         var loft: Loft
         var mesh: SurfaceMesh
+        /// For a mesh whose axis names parts, what bends it in each frame.
+        var bent: Bent? = nil
+    }
+
+    /// A mesh lofted through its member's joints at rest: the rig's index of its own part, of each part its axis
+    /// names and of the parent of the first, each named joint's share of the axis, and the inverse of each named
+    /// part's world at rest, and of that parent's, in the mesh's part's space, so a part's place now times it is the
+    /// place its stretch is carried to from rest; and its axis at rest as `spine`, the middle of its ring at each of
+    /// `Bent.spineSteps` shares, with `reach`, the farthest any vertex stands from the spine at its own share, so a box
+    /// round the spine as it bends, grown by `reach`, holds the mesh however it bends.
+    struct Bent {
+        var part: Int
+        var parts: [Int]
+        var alongs: [Double]
+        var fromRest: [Transform3]
+        var before: Int?
+        var beforeFromRest: Transform3
+        var blend: Double
+        var spine: [Point3] = []
+        var reach: Double = 0
+
+        /// The shares the spine is sampled at, less one.
+        static let spineSteps = 64
+
+        /// The spine and its reach of `mesh`, lofted as `loft`: each ring's middle the mean of eight points round it.
+        static func spine(of loft: Loft, mesh: SurfaceMesh) -> (spine: [Point3], reach: Double) {
+            let spine = (0 ... spineSteps).map { k -> Point3 in
+                let along = Double(k) / Double(spineSteps)
+                let sum = (0 ..< 8).reduce(SIMD3<Double>.zero) { $0 + loft.point(at: SurfaceAddress(along, Double($1) * 45)).vector }
+                return Point3(sum / 8)
+            }
+            var reach = 0.0
+            for (p, a) in zip(mesh.positions, mesh.addresses) {
+                let u = min(max(Double(a.x), 0), 1) * Double(spineSteps)
+                let k = min(Int(u), spineSteps - 1)
+                let middle = spine[k].mixed(with: spine[k + 1], by: u - Double(k))
+                reach = max(reach, middle.distance(to: Point3(Double(p.x), Double(p.y), Double(p.z))))
+            }
+            return (spine, reach)
+        }
+
+        /// The box in the mesh's part's space that holds the mesh bent by `bones`: the spine bent, each share by its
+        /// own place, grown by `reach` and by half the longest step between two bent samples, which the spine between
+        /// them cannot stray past by more.
+        func box(_ bones: SurfaceBones) -> Box3? {
+            let bent = spine.indices.map { bones.bent(spine[$0], along: Double($0) / Double(Bent.spineSteps)) }
+            guard let box = Box3(holding: bent) else { return nil }
+            let step = zip(bent, bent.dropFirst()).reduce(0.0) { max($0, $1.0.distance(to: $1.1)) }
+            let grow = SIMD3<Double>(repeating: reach + step / 2)
+            return Box3(Point3(box.min.vector - grow), Point3(box.max.vector + grow))
+        }
+    }
+
+    /// Each mesh whose axis names parts, lofted once in its part's space through the named joints as its member's
+    /// skeleton rests, every turn none, and shared through the cache by every use whose numbers are the same. The
+    /// named parts run down one chain from the mesh's own part or below it, in the order written; anything else is
+    /// refused, the chain named.
+    static func bentMeshes(actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], table: (Int) -> Table) throws -> [Int: Rooted] {
+        var out: [Int: Rooted] = [:]
+        for n in places.keys.sorted() {
+            guard let place = places[n], place.over == nil, let bend = (actors[n].shape as? MeshShape)?.bend, let rig = useRigs[place.use] else { continue }
+            let t = table(n)
+            let joints = rig.skeleton.joints
+            func below(_ j: Int, _ top: Int) -> Bool {
+                var up = joints[j].parent
+                while let p = up {
+                    if p == top { return true }
+                    up = joints[p].parent
+                }
+                return false
+            }
+            func name(_ j: Int) -> String { j < rig.names.count ? "`\(rig.names[j])`" : "part \(j)" }
+            let rest = rig.skeleton.worlds(root: .identity, turns: [])
+            guard let intoPart = rest[place.part].inverse else { continue }
+            var axis: [Point3] = [], parts: [Int] = [], named: [Int] = []
+            for (k, point) in bend.axis.enumerated() {
+                switch point {
+                case .at(let p):
+                    axis.append(p)
+                case .joint(let word):
+                    guard let j = rig.names.firstIndex(of: word) else {
+                        throw LivenError("`\(t.path).axis[\(k)]` names `\(word)`, which is no part of its member: its parts are \(rig.names.map { "`\($0)`" }.joined(separator: ", "))")
+                    }
+                    let chain = (parts.first == place.part ? parts : [place.part] + parts).map(name).joined(separator: " → ")
+                    if let last = parts.last {
+                        guard below(j, last) else {
+                            throw LivenError("`\(t.path).axis[\(k)]` names `\(word)`, which does not hang below \(name(last)): an axis through parts runs down one chain, here \(chain)")
+                        }
+                    } else if j != place.part, !below(j, place.part) {
+                        throw LivenError("`\(t.path).axis[\(k)]` names `\(word)`, which is neither the mesh's own part \(name(place.part)) nor below it: an axis through parts runs down one chain from there")
+                    }
+                    parts.append(j)
+                    named.append(k)
+                    axis.append((intoPart * rest[j]).moved(.origin))
+                    if parts.count > 1, axis[axis.count - 1].distance(to: axis[axis.count - 2]) < 1e-6 {
+                        throw LivenError("`\(t.path).axis[\(k)]` names `\(word)`, whose joint stands where \(name(parts[parts.count - 2]))'s does: a bend needs a stretch between two joints")
+                    }
+                }
+            }
+            var spec = bend.spec
+            spec.axis = axis
+            let loft: Loft, mesh: SurfaceMesh
+            do {
+                (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
+            } catch {
+                throw LivenError("\(t.here("axis")): laid through its parts at rest, \(error)")
+            }
+            let alongs = named.map { loft.share(atAxisPoint: $0) }
+            for i in alongs.indices.dropFirst() where !(alongs[i] > alongs[i - 1]) {
+                throw LivenError("`\(t.path).axis[\(named[i])]` names `\(rig.names[parts[i]])`, whose joint stands where \(name(parts[i - 1]))'s does: a bend needs a stretch between two joints")
+            }
+            let before = joints[parts[0]].parent
+            let fromRest = parts.map { (intoPart * rest[$0]).inverse ?? .identity }
+            let beforeFromRest = (intoPart * (before.map { rest[$0] } ?? .identity)).inverse ?? .identity
+            let (spine, reach) = Bent.spine(of: loft, mesh: mesh)
+            out[n] = Rooted(loft: loft, mesh: mesh, bent: Bent(part: place.part, parts: parts, alongs: alongs, fromRest: fromRest,
+                                                             before: before, beforeFromRest: beforeFromRest, blend: bend.blend,
+                                                             spine: spine, reach: reach))
+        }
+        return out
+    }
+
+    /// The bones a bent mesh bends by in `pose`: each stretch's place now from rest in the mesh's part's space, the
+    /// part's world now undone from each named part's world now and that times its world at rest undone. Nil where the
+    /// pose cannot be read so.
+    static func meshBones(_ bent: Bent, pose: SkeletonPose) -> SurfaceBones? {
+        guard let fromPart = pose.worlds[bent.part].inverse else { return nil }
+        func place(_ world: Transform3, _ fromRest: Transform3) -> SurfaceBones.Place {
+            let m = (fromPart * world * fromRest).matrix
+            func column(_ c: SIMD4<Double>) -> SIMD3<Double> { simd_normalize(SIMD3(c.x, c.y, c.z)) }
+            let turn = simd_quatd(simd_double3x3(column(m.columns.0), column(m.columns.1), column(m.columns.2)))
+            return SurfaceBones.Place(turn: Turn3(turn.normalized), move: Direction3(m.columns.3.x, m.columns.3.y, m.columns.3.z))
+        }
+        let joints = zip(bent.parts.indices, bent.parts).map { i, j in
+            SurfaceBones.Joint(along: bent.alongs[i], at: bent.fromRest[i].inverse.map { $0.moved(.origin) } ?? .origin, place: place(pose.worlds[j], bent.fromRest[i]))
+        }
+        return try? SurfaceBones(before: place(bent.before.map { pose.worlds[$0] } ?? pose.root, bent.beforeFromRest), joints: joints, width: bent.blend)
     }
 
     /// The most locks a chain may grow through, each from the one before.
@@ -284,7 +533,7 @@ extension Scene {
             guard let host else {
                 throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the lock's own part: a mesh grows from a mesh of its part")
             }
-            guard actors[host].shape is MeshShape else {
+            guard let hostMesh = actors[host].shape as? MeshShape, hostMesh.loft != nil || hostMesh.bend != nil else {
                 throw LivenError("\(t.here("over")) names `\(over)`, a `\(actors[host].kind)`: a mesh grows only from a mesh lofted from rings")
             }
             places[n]?.root = host
@@ -313,13 +562,13 @@ extension Scene {
 
     /// Each lock lofted in its part's space, hosts before their locks: its axis carried through its root's frame at
     /// its address on its host as lofted, and its first ring's front along the root's way along the host.
-    static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table) throws -> [Int: Rooted] {
+    static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], table: (Int) -> Table) throws -> [Int: Rooted] {
         let locks = places.keys.filter { places[$0]?.root != nil }.sorted { (rootDepth($0, places), $0) < (rootDepth($1, places), $1) }
-        var out: [Int: Rooted] = [:]
+        var out = bent
         for n in locks {
             let lock = actors[n].shape as! MeshShape, host = places[n]!.root!
-            guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address else { continue }
-            let spec = lock.loft.spec.rooted(on: hostLoft, at: address)
+            guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address, let own = lock.loft else { continue }
+            let spec = own.spec.rooted(on: hostLoft, at: address)
             do {
                 let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
                 out[n] = Rooted(loft: loft, mesh: mesh)
@@ -328,6 +577,23 @@ extension Scene {
             }
         }
         return out
+    }
+
+    /// How lock `n` rides a host that bends, in `pose`: the one place the bent host's surface is carried to at the
+    /// address the lock, or the lock it grows from, grows at, so the lock stays whole and follows its place. Nil for a
+    /// lock whose hosts do not bend, and for any other mesh.
+    func meshRide(_ n: Int, pose: SkeletonPose) -> Transform3? {
+        var at = n, steps = 0
+        while let host = formPlaces[at]?.root, steps <= Scene.rootChain {
+            if let bent = rootedMeshes[host]?.bent {
+                guard let address = (actors[at].shape as? MeshShape)?.address, let bones = Scene.meshBones(bent, pose: pose) else { return nil }
+                let place = bones.place(at: address.along)
+                return Transform3(turn: place.turn, move: place.move)
+            }
+            at = host
+            steps += 1
+        }
+        return nil
     }
 
     /// The use whose band a use's surfaces are painted in under the flat camera: its outermost holder.
@@ -341,13 +607,19 @@ extension Scene {
     }
 
     /// Mesh `mesh` in part `part` of use `use` as it is drawn: its box on the picture from its bounds' eight corners,
-    /// nearest of them its nearness, and its surface placed by the part's world. Nil where a corner is at or behind
-    /// the eye.
-    func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, light: Direction3?, lens: FormLens, isFar: (Double?, Double) -> Bool) -> FormDrawn? {
-        let loft = rooted?.loft ?? mesh.loft, surface = rooted?.mesh ?? mesh.mesh
+    /// nearest of them its nearness, and its surface placed by the part's world, a slab's stood in it by its `at` and
+    /// `side` and a lock on a host that bends carried by `ride`. A mesh that bends takes its bounds from its spine as
+    /// it stands (`Bent.box`). Nil where a corner is at or behind the eye.
+    func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, ride: Transform3? = nil, pose: SkeletonPose, light: Direction3?, lens: FormLens,
+                   isFar: (Double?, Double) -> Bool) -> FormDrawn? {
+        let surface = rooted?.mesh ?? mesh.mesh
+        let bones = rooted?.bent.flatMap { Scene.meshBones($0, pose: pose) }
+        let bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
+        let placed = mesh.place.map { part * $0 } ?? part
+        let solid = ride.map { placed * $0 } ?? placed
         var seen: [CGPoint] = [], near = Double.infinity
-        for corner in loft.bounds.corners {
-            guard let sc = lens.seen(part.moved(corner)) else { return nil }
+        for corner in bounds.corners {
+            guard let sc = lens.seen(solid.moved(corner)) else { return nil }
             seen.append(sc.point)
             near = min(near, sc.w)
         }
@@ -358,10 +630,11 @@ extension Scene {
         drawn.shade = far ? mesh.tones.farShade ?? mesh.tones.shade : mesh.tones.shade
         drawn.deeper = far ? mesh.farDeeper ?? mesh.deeper : mesh.deeper
         drawn.shineFill = far ? mesh.farShineFill ?? mesh.shineFill : mesh.shineFill
-        drawn.solid = part
-        drawn.surface = FormDrawn.Surface(mesh: surface, threshold: 1 - 2 * mesh.lit, toWorld: part, light: light ?? .near, band: outermostUse(use))
+        drawn.solid = solid
+        drawn.surface = FormDrawn.Surface(mesh: surface, threshold: 1 - 2 * mesh.lit, toWorld: solid, light: light ?? .near, band: outermostUse(use))
         drawn.surface?.smooth = mesh.smooth
         drawn.surface?.shine = mesh.shine
+        drawn.surface?.bones = bones
         if let pattern = far ? mesh.farPattern ?? mesh.pattern : mesh.pattern {
             let ramp = pattern.ramp.compactMap { fill -> CGColor? in if case .color(let c) = fill { c } else { nil } }
             drawn.surface?.pattern = SurfacePaint.Pattern(kind: pattern.written.kind, count: pattern.written.count, turn: pattern.written.turn, ramp: ramp)
@@ -375,26 +648,56 @@ extension Scene {
     /// and the eye. Its box on the picture is its lifted art's.
     func meshArtDrawn(_ n: Int, over: Int, mesh: MeshShape, form: FormDrawn, address: SurfaceAddress, at t: Double, lens: FormLens) -> FormDrawn? {
         guard let solid = form.solid, let surface = form.surface, let (own, _) = self.pose(actors[n], t),
-              let outlined = framedShape(actors[n], own) as? Outlined, let flat = meshArtOutline(n, at: t) else { return nil }
-        let loft = rootedMeshes[over]?.loft ?? mesh.loft
-        let maxEdge = SurfaceArt.edgeShare * loft.gridStep(at: address), paint = outlined.paint
-        // Its fill and its stroke each cut flat at the art's own scale, in its part's px, and lifted alike: kept by the
-        // cache where its flat outline has stopped, and lifted for this frame alone where it still moves.
+              let outlined = framedShape(actors[n], own) as? Outlined, let flat = meshArtOutline(n, at: t),
+              let loft = rootedMeshes[over]?.loft ?? mesh.loft else { return nil }
+        let maxEdge = SurfaceArt.edgeShare * loft.gridStep(at: address)
+        // Kept by the cache where its flat outline has stopped, and lifted for this frame alone where it still moves.
         let keep = meshArtRests(n, at: t)
+        return artDrawn(n, mesh: mesh, form: form, paint: outlined.paint, flat: flat, solid: solid, surface: surface, lens: lens) {
+            SurfaceCache.shared.art(triangles: $0, on: loft, at: address, maxEdge: maxEdge, keep: keep)
+        }
+    }
+
+    /// Mark `n` laid flat on a slab's front face (`face` 1) or its back (-1) as it is drawn at `t`: its outline in the
+    /// slab's own px, written as the slab's path is, set a quarter px off the face. Nil while the face is turned from
+    /// the eye, so it hides with the slab.
+    func slabArtDrawn(_ n: Int, mesh: MeshShape, form: FormDrawn, face: Double, at t: Double, lens: FormLens) -> FormDrawn? {
+        guard let thick = mesh.thick, let solid = form.solid, let surface = form.surface, let (own, _) = self.pose(actors[n], t),
+              let outlined = framedShape(actors[n], own) as? Outlined, let flat = meshArtOutline(n, at: t) else { return nil }
+        let z = face * (thick / 2 + ExtrusionSpec.artLift)
+        let normal = solid.applied(to: Direction3(0, 0, face))
+        guard normal.dot(lens.toward(solid.moved(Point3(0, 0, z)))) > 0 else { return nil }
+        let keep = meshArtRests(n, at: t)
+        return artDrawn(n, mesh: mesh, form: form, paint: outlined.paint, flat: flat, solid: solid, surface: surface, lens: lens) {
+            SurfaceCache.shared.faceArt(triangles: $0, z: z, keep: keep)
+        }
+    }
+
+    /// Art `n` over mesh `mesh` as it is drawn, from its flat outline `flat` and `paint`: its fill and its stroke each
+    /// cut flat at the art's own scale, in its part's px, and laid on the surface by `lay`; placed where the mesh is
+    /// and a hair nearer, so it paints after its mesh, over it, and is hidden where the mesh is between it and the eye.
+    /// Its box on the picture is its laid art's, or on a mesh that bends, which carries it by the mesh's own bones,
+    /// the mesh's box, which holds it however it bends.
+    func artDrawn(_ n: Int, mesh: MeshShape, form: FormDrawn, paint: Paint, flat: CGPath, solid: Transform3, surface: FormDrawn.Surface, lens: FormLens,
+                  lay: ([Tessellator.Point]) -> SurfaceMesh) -> FormDrawn? {
         func lifted(_ triangles: [Tessellator.Point]) -> SurfaceMesh? {
-            triangles.isEmpty ? nil : SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, maxEdge: maxEdge, keep: keep)
+            triangles.isEmpty ? nil : lay(triangles)
         }
         let filled = paint.fill == nil ? nil : lifted(TessellationCache.shared.fill(flat, rule: .winding, tolerance: 0.25))
         let stroked = paint.stroke == nil || paint.width <= 0 ? nil
             : lifted(TessellationCache.shared.stroke(flat, StrokeStyle(width: paint.width, cap: paint.cap, join: paint.join, dash: paint.dash), lineSpace: nil, tolerance: 0.25))
         guard let art = filled ?? stroked else { return nil }
-        var seen: [CGPoint] = []
-        for corner in art.bounds.corners + (filled == nil ? [] : stroked?.bounds.corners ?? []) {
-            guard let sc = lens.seen(solid.moved(corner)) else { return nil }
-            seen.append(sc.point)
+        var box = (w: form.w, h: form.h, transform: form.transform)
+        if surface.bones == nil {
+            var seen: [CGPoint] = []
+            for corner in art.bounds.corners + (filled == nil ? [] : stroked?.bounds.corners ?? []) {
+                guard let sc = lens.seen(solid.moved(corner)) else { return nil }
+                seen.append(sc.point)
+            }
+            let x0 = seen.map(\.x).min()!, x1 = seen.map(\.x).max()!, y0 = seen.map(\.y).min()!, y1 = seen.map(\.y).max()!
+            box = (x1 - x0, y1 - y0, CGAffineTransform(translationX: (x0 + x1) / 2, y: (y0 + y1) / 2))
         }
-        let x0 = seen.map(\.x).min()!, x1 = seen.map(\.x).max()!, y0 = seen.map(\.y).min()!, y1 = seen.map(\.y).max()!
-        var drawn = FormDrawn(shape: actors[n].shape!, w: x1 - x0, h: y1 - y0, transform: CGAffineTransform(translationX: (x0 + x1) / 2, y: (y0 + y1) / 2),
+        var drawn = FormDrawn(shape: actors[n].shape!, w: box.w, h: box.h, transform: box.transform,
                               path: nil, near: form.near - 1e-6, sheet: form.sheet, away: nil, paint: paint)
         drawn.solid = solid
         // Toned art takes its mesh's step, smoothing and shine, in its own color's tones: a patch of the mesh's color
@@ -415,6 +718,7 @@ extension Scene {
         }
         drawn.surface = FormDrawn.Surface(mesh: art, threshold: toned ? surface.threshold : 0, toWorld: surface.toWorld, light: surface.light, band: surface.band,
                                           art: true, toned: toned, filled: filled != nil, stroke: filled == nil ? nil : stroked)
+        drawn.surface?.bones = surface.bones
         if toned {
             drawn.surface?.smooth = surface.smooth
             drawn.surface?.shine = surface.shine
@@ -480,7 +784,7 @@ extension Scene {
         func painted(_ mesh: SurfaceMesh, _ color: CGColor) -> PaintOp {
             .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold,
                                         deeper: deeper, smooth: surface.smooth, shine: shine, pattern: surface.art ? nil : surface.pattern,
-                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band))
+                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones))
         }
         var ops: [PaintOp] = []
         if surface.filled, case .color(let color)? = own.fill { ops.append(painted(surface.mesh, color)) }

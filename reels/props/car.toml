@@ -1,0 +1,244 @@
+about = "a car in depth: a body extruded from its side view, with glass, lamps and a door laid on its sides, on four lofted wheels that turn as it rolls"
+category = "things"
+height = 120
+
+# THE CAR, as the Shape reel draws it. Its body is one slab, its side view written as a path and given the car's width
+# as `thick`; its four wheels are lofted tires, each a part of its own that turns about its axle by how far the car has
+# rolled. No test reads it.
+#
+# SPACE. The member's own: x to the car's left, y up with the floor at 0, z out of its nose, px at 120 tall. A use that
+# rides a route stands its origin on the route at `travel`, its nose along the route's heading.
+#
+# THE BODY. `d` is the side view, flat with y down about the origin on the floor under the car's middle, its nose to
+# the path's right: `side = "left"` lays the path's x along the car's length, nose forward, and its y up the car. Each
+# arch is cut from the body's lower edge. The windows are glass laid on both faces, not holes: the slab is as deep as
+# the car is wide, so a hole the size of a window shows its own red wall at every angle but square on. The glass, the
+# lamps and the door are marks, written in the path's own coordinates, `front` on the car's right face and `back` on
+# its left. Its `lit` is low, 0.35, so a face turned partly from the light, the windscreen and the far side, takes the
+# shade: a square slab parts into two tones only where its faces straddle that split.
+#
+# THE WHEELS. Each part stands at its axle; its tire is a loft along x, the axle, its two ends closed to a hub, and
+# `stripes` round it show as spokes on the hub, so its turn reads. `frame.turn` turns it about x by how far the car has
+# rolled, a full turn each 2π times its radius.
+
+bingo = """
+let R = 26
+fn roll() = [travel / R * 180 / pi, 0, 0]
+"""
+
+[params]
+paint = "red"    # the body's enamel: red, orange, yellow, blue, cream or any role with its shade
+
+[group.body]
+joint = [0, 0, 0]
+
+[group.wheel-front-left]
+in = "body"
+joint = [44, 26, 72]
+frame.turn = "= roll()"
+
+[group.wheel-front-right]
+in = "body"
+joint = [-44, 26, 72]
+frame.turn = "= roll()"
+
+[group.wheel-back-left]
+in = "body"
+joint = [44, 26, -72]
+frame.turn = "= roll()"
+
+[group.wheel-back-right]
+in = "body"
+joint = [-44, 26, -72]
+frame.turn = "= roll()"
+
+[template.tire]
+kind = "mesh"
+axis = [[-11, 0, 0], [11, 0, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.02, size = [30, 30] },
+  { at = 0.12, size = [48, 48] },
+  { at = 0.2, size = [52, 52] },
+  { at = 0.8, size = [52, 52] },
+  { at = 0.88, size = [48, 48] },
+  { at = 0.98, size = [30, 30] },
+  { at = 1, size = [0, 0] },
+]
+around = 24
+steps = 12
+color = "black"
+lit = 0.5
+pattern = { kind = "stripes", count = 4, color = "steel" }
+
+# ---- the marks, each written once and laid on both faces
+[template.windscreen]
+kind = "path"
+over = "shell"
+box = [44, 25]
+size = [44, 25]
+d = "M 44 25 L 23 0 L 0 0 L 0 25 Z"
+radius = 3
+at = [17, -88.5]
+color = "hood"
+
+[template.backlight]
+kind = "path"
+over = "shell"
+box = [46, 26]
+size = [46, 26]
+d = "M 46 26 L 46 1 L 24 0 L 0 26 Z"
+radius = 3
+at = [-42, -89]
+color = "hood"
+
+[template.shine]
+kind = "line"
+over = "shell"
+from = [10, -80]
+to = [22, -95]
+stroke = "hood-shine"
+stroke_width = 3
+
+[template.headlamp]
+kind = "disc"
+over = "shell"
+at = [128, -50]
+size = [14, 14]
+color = "amber"
+
+[template.taillamp]
+kind = "rect"
+over = "shell"
+at = [-131, -58]
+size = [8, 14]
+radius = 3
+color = "red"
+
+[template.door]
+kind = "rect"
+over = "shell"
+at = [-13, -46]
+size = [3, 42]
+color = "black"
+opacity = 0.35
+
+[template.handle]
+kind = "rect"
+over = "shell"
+at = [-28, -60]
+size = [14, 4]
+radius = 2
+color = "cream"
+
+# ---- the body: the side view, its two arches cut from its sill
+[[shape]]
+in = "body"
+id = "shell"
+kind = "mesh"
+d = """
+M -134 -20 L -108 -20 A 32 32 0 0 1 -36 -20 L 36 -20 A 32 32 0 0 1 108 -20 L 132 -20
+L 140 -36 L 138 -58 L 124 -66 L 50 -70 L 22 -108 L -48 -110 L -80 -72 L -126 -68 L -138 -52 Z
+"""
+thick = 84
+side = "left"
+color = "$paint"
+lit = 0.35
+
+[[shape]]
+in = "body"
+id = "windscreen-right"
+like = "windscreen"
+
+[[shape]]
+in = "body"
+id = "windscreen-left"
+like = "windscreen"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "backlight-right"
+like = "backlight"
+
+[[shape]]
+in = "body"
+id = "backlight-left"
+like = "backlight"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "shine-right"
+like = "shine"
+
+[[shape]]
+in = "body"
+id = "shine-left"
+like = "shine"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "headlamp-right"
+like = "headlamp"
+
+[[shape]]
+in = "body"
+id = "headlamp-left"
+like = "headlamp"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "taillamp-right"
+like = "taillamp"
+
+[[shape]]
+in = "body"
+id = "taillamp-left"
+like = "taillamp"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "door-right"
+like = "door"
+
+[[shape]]
+in = "body"
+id = "door-left"
+like = "door"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "handle-right"
+like = "handle"
+
+[[shape]]
+in = "body"
+id = "handle-left"
+like = "handle"
+side = "back"
+
+# ---- the wheels
+[[shape]]
+in = "wheel-front-left"
+id = "tire-front-left"
+like = "tire"
+
+[[shape]]
+in = "wheel-front-right"
+id = "tire-front-right"
+like = "tire"
+
+[[shape]]
+in = "wheel-back-left"
+id = "tire-back-left"
+like = "tire"
+
+[[shape]]
+in = "wheel-back-right"
+id = "tire-back-right"
+like = "tire"

@@ -1,0 +1,37 @@
+about = "the arm that bends, its axis written as its joints' numbers, so it is one stiff loft"
+category = "things"
+height = 240
+
+# The same arm as `bend-arm.toml` with each part's name in its axis written as that joint's numbers in `upper`'s
+# space. At rest the two are one surface and paint alike; this one does not bend.
+
+[group.upper]
+joint = [0, 0, 0]
+
+[group.lower]
+in = "upper"
+joint = [0, 90, 0]
+
+[group.hand]
+in = "lower"
+joint = [0, 180, 0]
+
+[pose.curl]
+lower = { turn = [0, 0, 80] }
+hand = { turn = [0, 0, 70] }
+
+[[shape]]
+in = "upper"
+id = "arm"
+kind = "mesh"
+axis = [[0, -10, 0], [0, 0, 0], [0, 90, 0], [0, 180, 0], [0, 230, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.03, size = [44, 44] },
+  { at = 0.97, size = [36, 36] },
+  { at = 1, size = [0, 0] },
+]
+around = 24
+steps = 24
+color = "#cc2222"
+lit = 1

@@ -1,0 +1,75 @@
+about = "the arm that bends, dressed: stripes down it, an eye laid on it, a horn grown from it and a tip on the horn"
+category = "things"
+height = 240
+
+# THE DRESSED ARM. `bend-arm.toml`'s arm with what rides a bend: a pattern of stripes laid by its address, an eye of
+# flat art laid at an address on its lower stretch, a horn grown from its side there and a tip grown from the horn.
+# `BentRidersTests` reads it.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall. The parts stand up the y axis,
+# 90 px apart; `curl` turns the elbow and the wrist about z, toward -x. The elbow's joint stands at a share 100/240 of
+# the arm and the wrist's at 190/240, so an address at 0.6 lies on the stretch between them.
+
+[group.upper]
+joint = [0, 0, 0]
+
+[group.lower]
+in = "upper"
+joint = [0, 90, 0]
+
+[group.hand]
+in = "lower"
+joint = [0, 180, 0]
+
+[pose.curl]
+lower = { turn = [0, 0, 80] }
+hand = { turn = [0, 0, 70] }
+
+[[shape]]
+in = "upper"
+id = "arm"
+kind = "mesh"
+axis = [[0, -10, 0], "upper", "lower", "hand", [0, 230, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.03, size = [44, 44] },
+  { at = 0.97, size = [36, 36] },
+  { at = 1, size = [0, 0] },
+]
+around = 24
+steps = 24
+color = "#cc2222"
+lit = 1
+pattern = { kind = "stripes", count = 6, color = "cream" }
+
+# ---- the eye: flat art on the lower stretch, facing front
+[[shape]]
+in = "upper"
+id = "eye"
+kind = "disc"
+over = "arm"
+address = [0.6, 0]
+at = [0, 0]
+size = [16, 16]
+color = "black"
+
+# ---- the horn: a lock grown from the arm's side there, and a tip grown from the horn
+[[shape]]
+in = "upper"
+id = "horn"
+kind = "mesh"
+over = "arm"
+address = [0.6, 90]
+axis = [[0, 0, 0], [0, 0, 24]]
+rings = [{ at = 0, size = [12, 12] }, { at = 1, size = [4, 4] }]
+color = "bakelite"
+
+[[shape]]
+in = "upper"
+id = "tip"
+kind = "mesh"
+over = "horn"
+address = [0.9, 0]
+axis = [[0, 0, 0], [0, 0, 8]]
+rings = [{ at = 0, size = [6, 6] }, { at = 1, size = [0, 0] }]
+color = "cream"

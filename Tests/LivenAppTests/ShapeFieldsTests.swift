@@ -143,10 +143,10 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertEqual(written[1].map(\.0), ["at", "size", "shift"])
         XCTAssertEqual(written[2].map(\.0), ["at", "radii"])
         XCTAssertTrue(written[0][1].1 is [Any])
-        XCTAssertNil(FieldValue.rings("0 1 1"), "one ring is not a mesh")
-        XCTAssertNil(FieldValue.rings("0 1; 1 1 1"), "a ring has its share and two or more measures")
-        XCTAssertNil(FieldValue.rings("0 1 1 + 2; 1 1 1"), "a shift is two numbers")
-        XCTAssertNotNil(FieldValue.rings(""), "nothing removes the key")
+        XCTAssertNil(FieldValue.rings("0 1 1") as Any?, "one ring is not a mesh")
+        XCTAssertNil(FieldValue.rings("0 1; 1 1 1") as Any?, "a ring has its share and two or more measures")
+        XCTAssertNil(FieldValue.rings("0 1 1 + 2; 1 1 1") as Any?, "a shift is two numbers")
+        XCTAssertNotNil(FieldValue.rings("") as Any?, "nothing removes the key")
         XCTAssertEqual(FieldValue.ringsText([["at": 0, "size": [10, 20]], ["at": 1, "radii": [1, 2, 3], "shift": [4, 5]]]), "0 10 20; 1 1 2 3 + 4 5")
     }
 
@@ -157,11 +157,11 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertEqual(FieldValue.patternText(typed), "stripes 4 red 45")
         XCTAssertEqual(FieldValue.patternText(["kind": "bands", "count": 2, "color": "cream"]), "bands 2 cream")
         XCTAssertEqual((FieldValue.pattern("checks 1 cream") as? [(String, Any)])?.count, 3)
-        XCTAssertNil(FieldValue.pattern("spots 4 red"), "a kind it does not draw")
-        XCTAssertNil(FieldValue.pattern("bands 1.5 red"), "a count that is not whole")
-        XCTAssertNil(FieldValue.pattern("bands 0 red"), "no bands")
-        XCTAssertNil(FieldValue.pattern("bands 2"), "no color")
-        XCTAssertNotNil(FieldValue.pattern(""), "nothing removes the key")
+        XCTAssertNil(FieldValue.pattern("spots 4 red") as Any?, "a kind it does not draw")
+        XCTAssertNil(FieldValue.pattern("bands 1.5 red") as Any?, "a count that is not whole")
+        XCTAssertNil(FieldValue.pattern("bands 0 red") as Any?, "no bands")
+        XCTAssertNil(FieldValue.pattern("bands 2") as Any?, "no color")
+        XCTAssertNotNil(FieldValue.pattern("") as Any?, "nothing removes the key")
     }
 
     func testNumbersCropsSpansAndPathsAreReadAndWrittenAsTheFileHasThem() {

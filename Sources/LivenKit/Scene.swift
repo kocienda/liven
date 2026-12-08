@@ -2346,7 +2346,8 @@ public final class Scene: Drawing {
         self.formPlaces = try Scene.formPlaces(actors: actors, groups: groups, useRigs: useRigs, table: { shapeRest[$0].table }, here: { "`\(shapeRest[$0].table.path)`" })
         self.formZUses = Set(formPlaces.filter { actors[$0.key].z != nil || actors[$0.key].frame["z"] != nil }.map(\.value.use))
         try Scene.checkMeshMasks(actors: actors, groups: groups, here: { "`\(shapeRest[$0].table.path)`" })
-        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, table: { shapeRest[$0].table })
+        let bentMeshes = try Scene.bentMeshes(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
+        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, table: { shapeRest[$0].table })
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }

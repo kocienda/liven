@@ -30,7 +30,7 @@ final class MeshFixtureTests: XCTestCase {
             let place = try XCTUnwrap(s.formPlaces[n])
             XCTAssertEqual(place.use, use)
             let egg = try XCTUnwrap(place.over)
-            let loft = try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft
+            let loft = try XCTUnwrap(try XCTUnwrap(s.actors[egg].shape as? MeshShape).loft)
             let part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
             let address = try XCTUnwrap(place.address)
             out.append(try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: address)))).point)

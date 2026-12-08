@@ -141,10 +141,13 @@ public struct SurfacePaint {
     /// In a flat picture, surfaces of one band settle what hides what among themselves by depth, and bands are
     /// painted in the order their first surface is. A picture seen through a camera reads none of it.
     package var band: Int
+    /// The bones it bends by, its vertices carried by their `along` in the vertex shader; nil, or bones all at
+    /// rest, for a surface painted as it was lofted.
+    package var bones: SurfaceBones?
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
-                 light: Direction3 = Direction3(0, 0, 1), band: Int = 0) {
+                 light: Direction3 = Direction3(0, 0, 1), band: Int = 0, bones: SurfaceBones? = nil) {
         self.color = color
         self.shade = shade
         self.threshold = threshold
@@ -156,6 +159,7 @@ public struct SurfacePaint {
         self.toWorld = toWorld
         self.light = light
         self.band = band
+        self.bones = bones
     }
 
     /// The most tones a surface is painted in: its color, its shade and three deeper.
@@ -235,6 +239,14 @@ package final class SurfaceCache {
     private let cap: Int
     private var entries: [LoftSpec: Entry] = [:]
     private var arts: [ArtKey: Art] = [:]
+    /// Each slab cut from a path, by its spec.
+    private var slabs: [ExtrusionSpec: (mesh: SurfaceMesh, size: Int, used: UInt64)] = [:]
+    /// Flat art laid on a slab's face, by a digest of its triangles and the depth of the face it lies on.
+    private struct FaceKey: Hashable {
+        var digest: TriangleDigest
+        var z: Double
+    }
+    private var faces: [FaceKey: Art] = [:]
     private var loftHeld = 0
     private var artHeld = 0
     private var tick: UInt64 = 0
@@ -267,6 +279,10 @@ package final class SurfaceCache {
 
     static func bytes(of mesh: SurfaceMesh) -> Int {
         mesh.positions.count * (2 * MemoryLayout<SIMD3<Float>>.stride + MemoryLayout<SIMD2<Float>>.stride) + mesh.indices.count * MemoryLayout<UInt32>.stride
+    }
+
+    static func bytes(of spec: ExtrusionSpec) -> Int {
+        MemoryLayout<ExtrusionSpec>.stride + spec.elements.count * MemoryLayout<ExtrusionSpec.Element>.stride
     }
 
     static func bytes(of spec: LoftSpec) -> Int {
@@ -335,17 +351,81 @@ package final class SurfaceCache {
         return (loft, mesh)
     }
 
-    /// Past the cap, the least recently used of either kind go until the cache is an eighth under it; the one just
+    /// Flat art laid on a slab's face at depth `z` (`ExtrusionSpec.faceArt`). Art at rest is asked with `keep`:
+    /// made the first time and shared after; art that moves is made for the asking and stored nowhere.
+    package func faceArt(triangles: [SIMD2<Float>], z: Double, keep: Bool) -> SurfaceMesh {
+        guard keep else {
+            let mesh = ExtrusionSpec.faceArt(triangles: triangles, z: z)
+            lock.lock()
+            count += 1
+            lock.unlock()
+            return mesh
+        }
+        let key = FaceKey(digest: TriangleDigest(triangles), z: z)
+        lock.lock()
+        tick += 1
+        if let kept = faces[key] {
+            faces[key]!.used = tick
+            lock.unlock()
+            return kept.mesh
+        }
+        lock.unlock()
+        let mesh = ExtrusionSpec.faceArt(triangles: triangles, z: z)
+        let size = Self.bytes(of: mesh) + MemoryLayout<FaceKey>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = faces[key] { return kept.mesh }
+        guard size <= cap else { return mesh }
+        tick += 1
+        faces[key] = Art(mesh: mesh, size: size, used: tick)
+        artHeld += size
+        trim()
+        return mesh
+    }
+
+    /// The slab of a spec, cut the first time the spec is asked for and shared after: every use whose path and
+    /// thickness are equal draws one mesh. Its bytes count with the lofts'.
+    package func mesh(for spec: ExtrusionSpec) throws -> SurfaceMesh {
+        lock.lock()
+        tick += 1
+        if let kept = slabs[spec] {
+            slabs[spec]!.used = tick
+            lock.unlock()
+            return kept.mesh
+        }
+        lock.unlock()
+        let mesh = try spec.mesh()
+        let size = Self.bytes(of: mesh) + 2 * Self.bytes(of: spec)
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = slabs[spec] { return kept.mesh }
+        guard size <= cap else { return mesh }
+        tick += 1
+        slabs[spec] = (mesh, size, tick)
+        loftHeld += size
+        trim()
+        return mesh
+    }
+
+    /// Past the cap, the least recently used of every kind go until the cache is an eighth under it; the one just
     /// stored, the most recent, goes last. Called with the lock held.
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        var all: [(used: UInt64, spec: LoftSpec?, art: ArtKey?)] = entries.map { ($0.value.used, $0.key, nil) } + arts.map { ($0.value.used, nil, $0.key) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey) }
+        var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
+            + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
-            if let spec = old.spec, let gone = entries.removeValue(forKey: spec) { loftHeld -= gone.size }
-            if let key = old.art, let gone = arts.removeValue(forKey: key) { artHeld -= gone.size }
+            switch old.key {
+            case .loft(let spec): if let gone = entries.removeValue(forKey: spec) { loftHeld -= gone.size }
+            case .art(let key): if let gone = arts.removeValue(forKey: key) { artHeld -= gone.size }
+            case .slab(let spec): if let gone = slabs.removeValue(forKey: spec) { loftHeld -= gone.size }
+            case .face(let key): if let gone = faces.removeValue(forKey: key) { artHeld -= gone.size }
+            }
         }
     }
 }

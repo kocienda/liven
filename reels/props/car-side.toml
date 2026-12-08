@@ -1,0 +1,68 @@
+about = "the car's side view alone, extruded: one slab with a window cut through it and its lamps on both faces, its thickness a param so the same path can stand as a card"
+category = "things"
+height = 120
+
+# THE CAR'S BODY ALONE, for the Shape reel's first passage: `car.toml`'s side view as one slab with no wheels, its
+# middle window cut through it as a hole so the room shows through, and its lamps laid on both faces. `thick` is a param:
+# the passage's Before gives it 1, the same path standing as a card that thins to a line edge on. No test reads it.
+#
+# SPACE. As the car's: x to its left, y up with the floor at 0, z out of its nose, px at 120 tall; its one part `body`
+# stands at the origin, so a use's `turn` turns it about its middle.
+
+[params]
+thick = 84       # the slab's whole thickness in px: 84 the car's width, 1 a card
+
+[group.body]
+joint = [0, 0, 0]
+
+[template.headlamp]
+kind = "disc"
+over = "shell"
+at = [128, -50]
+size = [14, 14]
+color = "amber"
+
+[template.taillamp]
+kind = "rect"
+over = "shell"
+at = [-131, -58]
+size = [8, 14]
+radius = 3
+color = "red"
+
+[[shape]]
+in = "body"
+id = "shell"
+kind = "mesh"
+d = """
+M -134 -20 L -108 -20 A 32 32 0 0 1 -36 -20 L 36 -20 A 32 32 0 0 1 108 -20 L 132 -20
+L 140 -36 L 138 -58 L 124 -66 L 50 -70 L 22 -108 L -48 -110 L -80 -72 L -126 -68 L -138 -52 Z
+M 40 -74 L 18 -102 L -44 -103 L -68 -74 Z
+"""
+rule = "evenodd"
+thick = "$thick"
+side = "left"
+color = "red"
+lit = 0.55
+
+[[shape]]
+in = "body"
+id = "headlamp-right"
+like = "headlamp"
+
+[[shape]]
+in = "body"
+id = "headlamp-left"
+like = "headlamp"
+side = "back"
+
+[[shape]]
+in = "body"
+id = "taillamp-right"
+like = "taillamp"
+
+[[shape]]
+in = "body"
+id = "taillamp-left"
+like = "taillamp"
+side = "back"

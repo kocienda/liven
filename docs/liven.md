@@ -1906,8 +1906,15 @@ size = [14, 8]
 ```
 
 **Meshes.** A mesh is a surface in depth that turns to any angle and stays
-the same thing: `kind = "mesh"`, only `in` a part of a member in depth,
-lofted from `rings` along an `axis` of two or more points in its part's
+the same thing: `kind = "mesh"`, only `in` a part of a member in depth. It
+is made one of two ways: lofted from `rings` along an `axis`, round things
+such as a head, a wheel or a tail, or extruded from a path `d` by `thick`,
+things with a flat silhouette and real sides, such as a car's body ("A
+slab", below). Writing both is refused. Either way it is painted by the
+same keys, shares the same cache and casts the same shadow, so all that is
+said of a mesh here holds of both but where a slab is named.
+
+A lofted mesh runs along an `axis` of two or more points in its part's
 space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
 x and `d` across its z, or `{ at, radii = [r0, r1, …] }`, three or more
 distances from the axis evenly around it, the first at the front; `at` is how
@@ -1919,9 +1926,10 @@ split where the surface turns from it by `lit` (0 to 1, 0.5 by default, as a
 ball's), in `color` and `shade`, `far` as a form takes it, and hides what is
 behind it, itself included. It takes `opacity`, `z`, `hide` and
 `frame.color`, `frame.opacity` and `frame.z`, and is refused a gradient, `fill = false`,
-`stroke`, `stroke_width`, `draw`, `radius`, `side`, `at`, `size` and every
-key a form is refused. It is lofted once when the movie is read and shared
-by every use with the same measures, so a turning mesh cuts nothing.
+`stroke`, `stroke_width`, `draw`, `radius`, `size` and every key a form is
+refused, and a lofted one `side`, `at`, `thick` and `rule` too. It is made
+once when the movie is read and shared by every use with the same measures,
+so a turning mesh cuts nothing.
 
 Four keys say how the light falls on a mesh, each fixed for the mesh and
 set by a member's params as any value is. `tones` (2 to 5, 2 by default)
@@ -1957,8 +1965,8 @@ own color takes the mesh's very tones, so a lid or a cheek in the skull's
 color is not seen as a patch, and art in another color takes that color's
 tones, worked out under the light as a mesh's are; the default is untoned,
 as an eye or a mouth wants.
-Over a mesh a mark is refused `side` and a gradient, and `address` over anything
-but a mesh is refused. Art over a mesh takes `clip` and `op` among art over
+Over a lofted mesh a mark is refused `side` and a gradient, and `address` over anything
+but a lofted mesh is refused. Art over a mesh takes `clip` and `op` among art over
 the same mesh at the same address: the outlines are combined and cut in
 their shared flat plane before the surface lifts them, so an eye written as
 an `op = "intersect"` of hidden discs, with its iris clipped to it, is
@@ -1998,6 +2006,110 @@ kind = "mesh"
 axis = [[0, 0, 0], [0, 4, 16], [0, -6, 30], [0, -22, 32]]
 rings = [{ at = 0, size = [14, 14] }, { at = 1, size = [0, 0] }]
 color = "bakelite"
+```
+
+**A slab.** A mesh with `d` is a path given thickness. `d` is path data
+written as every path's is, flat with y down, about its own origin; `thick`
+is the slab's whole thickness in px, half each way from the path's plane,
+and required; `at = [x, y, z]` puts the path's origin in the part's space
+(`[0, 0, 0]` by default); and `side` says which way its front face looks,
+one of the sides a mark names, `front` by default. So a car's body is its
+side view with `side = "right"` and `thick` the car's width. Every subpath
+gets a wall, and `rule`, `nonzero` (the default) or `evenodd`, says what is
+solid, so a window cut in the body is a hole through it with walls of its
+own. Its edges are square: its two faces are flat, and along its wall two
+segments that meet at less than 30° share a normal, so a wheel arch shades
+as a curve, while a sharper join stays a corner. The path is flattened once
+when the movie is read. A slab takes no `rings`, `axis`, `around`, `steps`,
+`over`, `address`, `blend` or `pattern`: a pattern is laid by an address a
+slab has no way to say, and its faces take marks instead.
+
+A mark `over` a slab names the face it lies on, `side = "front"` or
+`"back"`, and is laid flat on it, a quarter px over the face: its `at`,
+`size` and outline are written in the slab's own path coordinates, so a
+window traced from the same drawing as the body lands where it was drawn.
+It is cut and lifted as art over a lofted mesh is, painted untoned or with
+`toned = true` in the slab's tones, turns with the slab and is hidden where
+its face turns away; it takes `clip` and `op` among art on the same face.
+It takes no `address`, and a mark on the slab's wall is not offered. A face
+is one flat tone, so two faces that meet the light at about one angle paint
+as one enamel with no line between them: a slab reads as a thing with sides
+where its faces fall either side of the light's split, which a lower `lit`
+helps.
+
+```toml
+[[shape]]
+in = "body"
+id = "shell"
+kind = "mesh"
+d = "M -130 -20 L 130 -20 L 136 -60 L 40 -70 L 10 -105 L -60 -105 L -90 -70 L -134 -60 Z"
+thick = 84
+side = "right"                # the side view, its front face toward the part's +x
+color = "red"
+lit = 0.35
+
+[[shape]]
+in = "body"
+over = "shell"                # glass on the near face, in the path's coordinates
+side = "front"
+kind = "rect"
+at = [-25, -86]
+size = [60, 28]
+color = "hood"
+```
+
+**A mesh that bends.** A lofted mesh's `axis` may name parts: a point is
+three numbers, as above, or a part's name in quotes, its joint, as a limb's
+end is. The named parts run down one chain of the skeleton in the order
+written, starting at the mesh's own part or below it, and numbers may stand
+only before the first name and after the last, for a tip; a number is in
+the mesh's own part's space. A mesh through parts bends as they turn, one
+surface with no gap at a joint: an arm through the upper arm, the forearm
+and the hand, or a tail through a spine. It is lofted once at rest, through
+the joints as the skeleton rests, and bent in each frame by the painter
+alone, so bending moves nothing on the processor. Across each joint the
+surface turns by a share of that joint's turn, running from none partway
+along the stretch before to all of it partway along the stretch after;
+`blend`, more than 0 and at most 1 (1 by default), is how much of the
+stretch to either side the turn is spread over. At 1 it spreads to the
+middle of each stretch, which reads as one smooth curve on a long body of
+many joints and as rubber on a short one; an arm wants about 0.4, which
+gathers the elbow's turn near the joint and keeps the forearm firm, and a
+small `blend` is nearly a crease. A ring keeps its size through a bend, its
+tones' edge, its pattern and its shine ride it, and a mesh names at most 16
+parts, so a longer creature is two meshes that meet at a shared joint. A
+bone's length never changes, so nothing stretches. `blend` on a mesh that
+names no part is refused, and a name that is no part of the member, a part
+off the chain, a joint standing where the one before it stands and a number
+between two names are each refused with the chain named.
+
+What rides a bend goes with it. Art laid at an address bends with the
+surface under it and stays on it. A lock grown from a bent mesh rides it
+whole, taking the one turn the surface has at its address, so a horn or a
+spine stays straight and follows its place on the neck; a lock's own axis
+names no part. The mesh's box on the picture, its nearness and its shadow's
+box are worked from its joints as they stand, so it is never cut as it
+curls, and its shadow on a floor is the bent mesh slid onto it, so a tail's
+shadow bends as the tail does.
+
+```toml
+[group.upper]
+joint = [0, 0, 0]
+[group.lower]
+in = "upper"
+joint = [0, 100, 0]
+[group.hand]
+in = "lower"
+joint = [0, 190, 0]
+
+[[shape]]
+in = "upper"
+id = "arm"
+kind = "mesh"
+axis = [[0, -10, 0], "upper", "lower", "hand", [0, 230, 0]]
+rings = [{ at = 0, size = [0, 0] }, { at = 0.05, size = [34, 34] }, { at = 0.95, size = [24, 24] }, { at = 1, size = [0, 0] }]
+blend = 0.4
+color = "orange"
 ```
 
 **Routes.** A route is a path a use of a member in depth rides by one

@@ -87,29 +87,30 @@ extension Scene {
     /// Mesh `n`'s shadow on the floor the lens `lens` lays onto at `t`: the mesh itself, a rooted lock among them, set
     /// down in the world by `world`, which slides its part's world onto the floor along the lens's light and lifts it a
     /// quarter px over it, and its box on the floor in the floor's frame coordinates, its bounds' corners laid there.
+    /// A mesh that bends casts the bent mesh: the same bones carry it before it is slid onto the floor.
     /// Nil for anything but a mesh, and a mesh not drawn, unseen or wholly faded at `t`.
-    func meshShadow(_ n: Int, at t: Double, lens: FormLens) -> (mesh: SurfaceMesh, world: Transform3, box: CGRect, alpha: Double)? {
+    func meshShadow(_ n: Int, at t: Double, lens: FormLens) -> (mesh: SurfaceMesh, world: Transform3, box: CGRect, alpha: Double, bones: SurfaceBones?)? {
         guard let onto = lens.onto, formPlaces[n] != nil, actors[n].shape is MeshShape,
               let (p, _) = framePose(actors[n], t), p.alpha > 0, !dark(actors[n], t),
               let drawn = formDrawn(n, p, at: t, lens: lens), let solid = drawn.solid, let surface = drawn.surface,
               let slide = Scene.sliding(onto: onto.plane, light: onto.light, lift: ContactShadow.meshLift / onto.k) else { return nil }
         let box = CGRect(x: drawn.transform.tx - drawn.w / 2, y: drawn.transform.ty - drawn.h / 2, width: drawn.w, height: drawn.h)
-        return (surface.mesh, slide * solid, box, p.alpha)
+        return (surface.mesh, slide * solid, box, p.alpha, surface.bones)
     }
 
     /// The meshes' shadows of `o`, a use of a member in depth standing on its floor, at `t`: each mesh set down on the
     /// floor's plane as one flat color, the floor's shade at the mesh's alpha, in the band its meshes are, and the floor's outline in its frame
     /// coordinates, which the painter cuts them to as it cuts a clipped mark. Nil where it has no mesh or casts none.
-    func meshShadows(_ o: Target, at t: Double) -> (shadows: [(mesh: SurfaceMesh, world: Transform3, color: CGColor)], floor: Int, outline: CGPath, rule: CGPathFillRule, band: Int)? {
+    func meshShadows(_ o: Target, at t: Double) -> (shadows: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?)], floor: Int, outline: CGPath, rule: CGPathFillRule, band: Int)? {
         guard case .group(let g) = o, useRigs[g] != nil else { return nil }
         let owner = groups[g]
         guard let floor = owner.floor, let ink = owner.contactInk,
               let lens = shadowLens(onto: floor, light: owner.light?.from ?? SceneLight.defaultFrom, at: t),
               let (ground, rule) = frameOutline(floor, t) else { return nil }
-        var out: [(mesh: SurfaceMesh, world: Transform3, color: CGColor)] = []
+        var out: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?)] = []
         for n in contactShapes(o) {
             guard let s = meshShadow(n, at: t, lens: lens), let color = (try? env.style.color(ink, s.alpha))?.pulled(by: owner.pull) else { continue }
-            out.append((s.mesh, s.world, color))
+            out.append((s.mesh, s.world, color, s.bones))
         }
         if out.isEmpty { return nil }
         return (shadows: out, floor: floor, outline: ground, rule: rule, band: outermostUse(g))

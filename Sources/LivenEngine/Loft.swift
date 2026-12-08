@@ -325,6 +325,13 @@ public struct Loft: Sendable {
         alongs.flatMap { along in (0 ..< spec.around).map { SurfaceAddress(along, 360 * Double($0) / Double(spec.around)) } }
     }
 
+    /// The share of the axis's length from its start to its `k`th written point, 0 at the first and 1 at the last:
+    /// where a vertex's `along` stands at that point.
+    public func share(atAxisPoint k: Int) -> Double {
+        let i = min(max(k, 0), spec.axis.count - 1) * Self.perSpan
+        return min(max(samples[i].length / length, 0), 1)
+    }
+
     // MARK: The mesh
 
     /// The surface as triangles: the grid, a row an along and its samples round, and a flat cap fanned to the

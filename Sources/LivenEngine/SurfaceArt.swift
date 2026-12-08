@@ -26,7 +26,8 @@ public enum SurfaceArt {
     /// grid's points on an edge moved onto that edge's own, so a small triangle beside a long one is cut no finer
     /// than it needs; each corner `q` then stands at the address `q.x` px around and `q.y` px down from `address`,
     /// read by the surface's own lengths per degree and per share there, and `lift` off it, with the normal the
-    /// surface is painted with there, so art toned by the light steps where the surface does.
+    /// surface is painted with there, so art toned by the light steps where the surface does, and with its address
+    /// there, so art on a surface that bends is carried by the same bones as the surface under it.
     ///
     /// The surface is worked out exactly on a lattice over the art's box at the cut's own step, each point stood
     /// `lift` off along the surface's own normal, and each corner placed by blending the four of its cell: over a
@@ -53,7 +54,7 @@ public enum SurfaceArt {
             if step >= n { return to }
             return from + (to - from) * (Float(step) / Float(n))
         }
-        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], indices: [UInt32] = []
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = [], indices: [UInt32] = []
         func addressAt(_ q: SIMD2<Double>) -> SurfaceAddress {
             SurfaceAddress(min(max(address.along - q.y / perShare, 0), 1), address.around + q.x / perDegree)
         }
@@ -124,7 +125,9 @@ public enum SurfaceArt {
             // the normal it is painted with is the mesh's.
             let at = SIMD2<Double>(q)
             positions.append(placed(at))
-            normals.append(SIMD3<Float>(loft.paintedNormal(at: addressAt(at)).vector))
+            let here = addressAt(at)
+            normals.append(SIMD3<Float>(loft.paintedNormal(at: here).vector))
+            addresses.append(SIMD2<Float>(Float(here.along), Float(here.around)))
             return UInt32(positions.count - 1)
         }
         k = 0
@@ -184,6 +187,6 @@ public enum SurfaceArt {
                 }
             }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices)
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
     }
 }

@@ -1,0 +1,21 @@
+# `bend-arm-numbers` at rest, turned a little about y so its depth shows, under a camera facing the frame. `BentMeshTests` holds
+# the picture of `rest.liven` equal to that of `rest-numbers.liven`.
+
+size = [300, 400]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.4, 0.3, 0.8]
+
+[camera]
+
+[[shape]]
+cast-member = "bend-arm-numbers"
+id = "arm"
+at = [150, 300]
+turn = [0, 30, 0]

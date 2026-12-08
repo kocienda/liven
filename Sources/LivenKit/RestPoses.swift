@@ -83,7 +83,7 @@ final class RestPoses {
         let groupFrame = scene.groups.indices.map { max(groupOwn[$0], above(scene.groups[$0].parent)) }
         let shapeFrame = scene.actors.indices.map { max(shapeOwn[$0], above(scene.actors[$0].parent)) }
         var artFlat: [Int: Double] = [:]
-        for (n, place) in scene.formPlaces where place.address != nil && place.over != nil {
+        for (n, place) in scene.formPlaces where place.isArt {
             artFlat[n] = settle(scene.flatArtStirs(of: scene.actors[n]))
         }
         let rest = RestPoses(shapeOwn: shapeOwn, shapeFrame: shapeFrame, groupOwn: groupOwn, groupFrame: groupFrame, artFlat: artFlat)

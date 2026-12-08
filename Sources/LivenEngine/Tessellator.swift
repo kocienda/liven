@@ -62,6 +62,22 @@ package enum Tessellator {
         return sweep(flatten(whole.normalized(using: rule), tolerance: tolerance))
     }
 
+    /// A solid's face and its edges: the triangles `fill` gives of `path` by `rule`, and the closed outlines that
+    /// bound exactly what they cover, crossing neither themselves nor one another, so the fill is inside an odd
+    /// number of them. A slab's faces are the triangles and its walls stand on the outlines.
+    package static func solid(_ path: CGPath, rule: CGPathFillRule, tolerance: Double) -> (triangles: [Point], outlines: [[CGPoint]]) {
+        let lines = flatten(path, tolerance: tolerance)
+        guard !lines.isEmpty else { return ([], []) }
+        if lines.count == 1, isConvex(lines[0]) { return (fan(lines[0]), lines) }
+        let whole = CGMutablePath()
+        for line in lines {
+            whole.addLines(between: line)
+            whole.closeSubpath()
+        }
+        let outlines = flatten(whole.normalized(using: rule), tolerance: tolerance)
+        return (sweep(outlines), outlines)
+    }
+
     /// Triangles that cover `path` stroked by `style`. With `lineSpace`, the line is measured in the space it takes
     /// the path back into (a stroke's `lineSpace`): the outline is stretched and its line is not. A width of 0 or less
     /// gives none.

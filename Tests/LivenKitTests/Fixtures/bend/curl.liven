@@ -1,0 +1,37 @@
+# The arm that bends, two uses of it going from rest to `curl` over the first second and holding there, under a
+# camera facing the frame and a light from the viewer. `BentMeshTests` reads it.
+
+size = [600, 400]
+fps = 12
+end = 2
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+[[shape]]
+cast-member = "bend-arm"
+id = "left"
+at = [200, 300]
+
+[[shape]]
+cast-member = "bend-arm"
+id = "right"
+at = [450, 300]
+
+[[go]]
+use = "left"
+to = "curl"
+at = 0
+dur = 1
+
+[[go]]
+use = "right"
+to = "curl"
+at = 0
+dur = 1

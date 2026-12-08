@@ -520,7 +520,7 @@ extension Scene {
                             let st = stood(m.floor, at: t), space = st.map { $0.space * Transform3(outer) } ?? Transform3(outer)
                             let clip = FramePlan.Mask(shape: m.floor, path: m.outline, rule: m.rule)
                             for s in m.shadows {
-                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band)
+                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones)
                                 out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
                                                           scissor: scissor, route: .direct, plane: st?.plane))
                             }
@@ -643,7 +643,7 @@ extension Scene {
         // Art over a mesh is cut to its `clip` in its flat plane before it is lifted (`meshArtOutline`), so the
         // painter has no clip of its own to cut it by.
         var own = a.clip
-        if case .shape(let n)? = a.target, formPlaces[n]?.address != nil { own = nil }
+        if case .shape(let n)? = a.target, formPlaces[n]?.isArt == true { own = nil }
         if own == nil, a.trace == nil, a.parent == nil { return [] }
         var outlines = own.map { [$0] } ?? []
         var lines = a.trace.map { [$0] } ?? []

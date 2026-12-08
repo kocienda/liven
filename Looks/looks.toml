@@ -436,3 +436,10 @@ at = 10
 name = "reel-ground"
 movie = "../reels/ground.liven"
 at = 39
+
+# The Shape reel's dragon, six seconds into its last passage: one loft through nine parts weaving through the box set,
+# its bands, eyes, horns and spines riding the bend and its shadow bending on the floor under it, the camera following.
+[[look]]
+name = "reel-shape"
+movie = "../reels/shape.liven"
+at = 30

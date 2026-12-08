@@ -1,0 +1,92 @@
+about = "an arm in depth that swings and curls: three stiff lofts, one a part, or one loft through the same three joints, striped so the bend can be read"
+category = "things"
+height = 240
+
+# THE ARM, for the Shape reel's third passage: the same three parts made two ways, chosen by `bent`. With `bent = 0`
+# each part carries a loft of its own from its joint to the next, so the arm gaps on the outside of the elbow and the
+# wrist as it curls. With `bent = 1` one loft runs through the three joints and bends with them. Both are striped down
+# their length so the bend can be read. No test reads it.
+#
+# SPACE. The member's own: x to the arm's left, y up, z out of its front, px at 240 tall. The parts stand up the y axis
+# from the shoulder at the origin; each turns about z, toward -x, and the whole arm swings about the shoulder.
+#
+# THE MOTION. A formula of time, one cycle every `cycle` seconds: the arm swings out and back while the elbow and the
+# wrist curl from straight to most of a right angle and open again.
+
+bingo = """
+let C = $cycle
+fn wave(lo, hi) = lo + (hi - lo) * (0.5 - 0.5 * cos(360 * t / C))
+"""
+
+[params]
+bent = 1         # 1 one loft through the three joints, 0 three stiff lofts, one a part
+cycle = 4        # the seconds one swing and curl takes
+blend = 0.4      # how much of each stretch beside a joint the bent loft spreads its turn over: 1 the smoothest,
+                 # which reads as rubber on an arm; 0.4 gathers the elbow's turn near it and keeps the forearm firm
+
+[group.upper]
+joint = [0, 0, 0]
+frame.turn = "= [0, wave(-20, 20), wave(-10, 15)]"
+
+[group.lower]
+in = "upper"
+joint = [0, 100, 0]
+frame.turn = "= [0, 0, wave(0, 85)]"
+
+[group.hand]
+in = "lower"
+joint = [0, 190, 0]
+frame.turn = "= [0, 0, wave(0, 70)]"
+
+[template.piece]
+kind = "mesh"
+around = 24
+steps = 12
+color = "orange"
+lit = 0.55
+hide = "= $bent"
+
+# ---- three stiff lofts, one a part, each from its joint to the next
+[[shape]]
+in = "upper"
+id = "upper-piece"
+like = "piece"
+axis = [[0, -10, 0], [0, 100, 0]]
+rings = [{ at = 0, size = [0, 0] }, { at = 0.04, size = [44, 44] }, { at = 1, size = [41, 41] }]
+pattern = { kind = "stripes", count = 6, color = "maroon" }
+
+[[shape]]
+in = "lower"
+id = "lower-piece"
+like = "piece"
+axis = [[0, 0, 0], [0, 90, 0]]
+rings = [{ at = 0, size = [41, 41] }, { at = 1, size = [38, 38] }]
+pattern = { kind = "stripes", count = 6, color = "maroon" }
+
+[[shape]]
+in = "hand"
+id = "hand-piece"
+like = "piece"
+axis = [[0, 0, 0], [0, 40, 0]]
+rings = [{ at = 0, size = [38, 38] }, { at = 0.96, size = [36, 36] }, { at = 1, size = [0, 0] }]
+pattern = { kind = "stripes", count = 6, color = "maroon" }
+
+# ---- one loft through the three joints
+[[shape]]
+in = "upper"
+id = "arm"
+kind = "mesh"
+axis = [[0, -10, 0], "upper", "lower", "hand", [0, 230, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.017, size = [44, 44] },
+  { at = 0.983, size = [36, 36] },
+  { at = 1, size = [0, 0] },
+]
+around = 24
+steps = 24
+color = "orange"
+lit = 0.55
+pattern = { kind = "stripes", count = 6, color = "maroon" }
+blend = "$blend"
+hide = "= 1 - $bent"

@@ -1,0 +1,212 @@
+# THE SHAPE REEL. The two shapes a surface in depth can now take beside a loft along a fixed axis, as four passages: a
+# path given thickness, and a loft whose axis runs through a skeleton's joints and bends with them. The first and the
+# third each hold their Before and their After side by side in one picture; the second and the fourth are single shots
+# of the finished thing, a car and a serpent, whose Before is the passage before them.
+#
+#     Scripts/make-reel.sh shape        (or `just reel shape`)
+#
+# renders this movie to `reels/out/shape.mp4` and writes the middle frame of each shot as `reels/out/shape.png`, two to
+# a row.
+#
+# THE CAST. `props/` beside this file: `car-side.toml`, the car's side view alone with a window cut through it, its
+# thickness a param; `car.toml`, the car on four lofted wheels; `arm.toml`, three parts made as three stiff lofts or one
+# loft through them; `serpent.toml`, one loft through nine parts. The room is the Ground reel's box set, standing at the
+# frame's middle, so in passages two and four the world is the frame's: x across, y up from the floor at 0, z toward
+# the viewer from the room's open front at 0. The light is raised and to the left, so a slab's roof and its side part
+# into two tones.
+
+size = [1280, 720]
+fps = 30
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+from = [-0.5, 0.8, 0.3]
+
+[camera]
+
+[shots]
+about = "The Shape reel: a path given thickness, and a loft that bends through a skeleton's joints, each Before beside After, then a car and a serpent built from them."
+
+# ---- 1. A SILHOUETTE WITH SIDES: the car's side view turning through a full turn. Before: the same path as a card,
+# one px thick, which thins to a line edge on. After: extruded as thick as the car is wide, with walls, a window cut
+# through it and its lamps on both faces.
+[shot.silhouette]
+kind = "graphic"
+note = "The car's side view as a card beside the same path extruded, turning"
+length = 8
+
+  [[shot.silhouette.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A path with thickness"
+  at = [640, 64]
+  size = [1100, 48]
+
+  [[shot.silhouette.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh's d, thick, at and side; a mark on its face"
+  at = [640, 112]
+  size = [1100, 24]
+
+  [[shot.silhouette.shape]]
+  cast-member = "car-side"
+  id = "before"
+  with = { thick = 1 }
+  at = [320, 430]
+  size = 210
+  frame.turn = "= [0, 45 * t - 45, 0]"
+
+  [[shot.silhouette.shape]]
+  cast-member = "car-side"
+  id = "after"
+  at = [960, 430]
+  size = 210
+  frame.turn = "= [0, 45 * t - 45, 0]"
+
+  [[shot.silhouette.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: the path as a card"
+  at = [320, 640]
+  size = [560, 30]
+
+  [[shot.silhouette.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: thick = 84, a window and lamps"
+  at = [960, 640]
+  size = [560, 30]
+
+# ---- 2. A CAR: the body on four lofted wheels drives a curve across the room's floor, its wheels turning by how far
+# it has gone, its shadow under it, and the camera following.
+[shot.car]
+kind = "graphic"
+note = "The car drives across the room, wheels turning, the camera following"
+length = 8
+
+  [[shot.car.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.car.camera.frame]
+  look = "= world('car/car') + [0, 40, 0]"
+  at = "= world('car/car') + [-420, 460, 900]"
+
+  [[shot.car.shape]]
+  kind = "route"
+  id = "drive"
+  through = [[140, 0, -900], [640, 0, -380], [1140, 0, -700]]
+  radius = 260
+
+  [[shot.car.shape]]
+  cast-member = "car"
+  id = "car"
+  route = "drive"
+  size = 120
+  travel = 150
+  frame.travel = "= 150 + 900 * ease('in-out-quad', (t - 0.3) / 7.2)"
+  floor = "room/floor"
+
+# ---- 3. A LIMB THAT BENDS: one arm swinging and curling. Before: three stiff lofts, one a part, gapping on the
+# outside of the elbow and the wrist. After: one loft through the same three joints, striped so the bend can be read.
+[shot.limb]
+kind = "graphic"
+note = "Three stiff lofts beside one loft through the same three joints"
+length = 8
+
+  [[shot.limb.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A loft that bends"
+  at = [640, 64]
+  size = [1100, 48]
+
+  [[shot.limb.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "axis = [[0, -10, 0], \"upper\", \"lower\", \"hand\", [0, 230, 0]]"
+  at = [640, 112]
+  size = [1100, 24]
+
+  [[shot.limb.shape]]
+  cast-member = "arm"
+  id = "before"
+  with = { bent = 0, cycle = 8 }
+  at = [400, 590]
+  size = 360
+
+  [[shot.limb.shape]]
+  cast-member = "arm"
+  id = "after"
+  with = { cycle = 8 }
+  at = [880, 590]
+  size = 360
+
+  [[shot.limb.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: three stiff lofts"
+  at = [320, 660]
+  size = [560, 30]
+
+  [[shot.limb.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: one loft through three joints"
+  at = [960, 660]
+  size = [560, 30]
+
+# ---- 4. A DRAGON: the serpent weaves along a route through the room, its bands, eyes, horns and spines riding its
+# body and its shadow bending under it, the camera following.
+[shot.dragon]
+kind = "graphic"
+note = "The serpent weaves through the room, its riders and its shadow bending with it"
+length = 10
+
+  [[shot.dragon.shape]]
+  cast-member = "room"
+  id = "room"
+  at = [640, 360]
+
+  [shot.dragon.camera.frame]
+  look = "= joint('dragon/serpent/spine-1')"
+  at = "= joint('dragon/serpent/spine-1') + [-260, 420, 950]"
+
+  [[shot.dragon.shape]]
+  kind = "route"
+  id = "path"
+  through = [[60, 0, -1250], [300, 0, -700], [700, 0, -850], [1000, 0, -400], [1200, 0, -250]]
+  radius = 220
+
+  [[shot.dragon.shape]]
+  cast-member = "serpent"
+  id = "serpent"
+  route = "path"
+  with = { swing = 20 }
+  size = 60
+  travel = 600
+  frame.travel = "= 600 + 820 * (t / 10)"
+  floor = "room/floor"

@@ -1,0 +1,36 @@
+# The dressed arm curling from rest over the first second and holding there, standing on a floor in the picture
+# plane, 60 px before it, under a light from the viewer, so its meshes cast themselves on it. `BentRidersTests` reads it.
+
+size = [600, 400]
+fps = 12
+end = 2
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+[[shape]]
+kind = "rect"
+id = "ground"
+radius = 0
+at = [300, 200]
+size = [600, 400]
+color = "#e0b07a"
+
+[[shape]]
+cast-member = "bend-arm-dressed"
+id = "arm"
+at = [350, 320]
+depth = -60
+floor = "ground"
+
+[[go]]
+use = "arm"
+to = "curl"
+at = 0
+dur = 1

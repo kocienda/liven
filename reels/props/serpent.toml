@@ -1,0 +1,213 @@
+about = "a serpent in depth: one body lofted through a spine of nine parts that weave as it goes, banded, with eyes laid on its head and spines and horns grown from its back"
+category = "animals"
+height = 60
+
+# THE SERPENT, as the Shape reel draws it. Its body is one loft whose axis runs through the joints of a chain of parts,
+# from its snout back through the head and eight more to its tail, so it bends where they turn and never gaps. Its
+# bands are a pattern laid by its address, its eyes flat art laid at an address, and its spines and horns locks grown
+# from its surface; each rides the bend. No test reads it.
+#
+# SPACE. The member's own: x to the serpent's left, y up with the floor at 0, z out of its snout, px at 60 tall. A use
+# that rides a route stands its origin on the route at `travel`, its snout along the route's heading; the body trails
+# behind it toward -z.
+#
+# ADDRESSES. A place on the body is `[along, around]`: along from 0 at the snout to 1 at the tail's tip, around in
+# degrees about the axis, 0 its underside and 180 its back. The head's joint stands at a share 34/574 of the axis. The
+# axis's two points written in numbers, the snout's and the tail's tip, are in the head's space, about its joint.
+#
+# THE WEAVE. One number moves it: `travel`. Each part behind the head swings about y in a wave that runs down the body
+# at the speed it goes, `swing` degrees at most, one `wave` long, so the tail sweeps and the head keeps to its route.
+
+bingo = """
+let A = $swing
+let L = $wave
+fn weave(k) = [0, A * sin(360 * travel / L - 55 * k), 0]
+"""
+
+[params]
+paint = "blue"     # the body's enamel
+bands = "gold"     # the bands round it
+swing = 14         # the most each part swings, in degrees
+wave = 300         # the wave's length along the route, in px
+
+[group.head]
+joint = [0, 26, 0]
+
+[group.neck]
+in = "head"
+joint = [0, 26, -60]
+frame.turn = "= weave(1)"
+
+[group.spine-1]
+in = "neck"
+joint = [0, 26, -120]
+frame.turn = "= weave(2)"
+
+[group.spine-2]
+in = "spine-1"
+joint = [0, 26, -180]
+frame.turn = "= weave(3)"
+
+[group.spine-3]
+in = "spine-2"
+joint = [0, 26, -240]
+frame.turn = "= weave(4)"
+
+[group.spine-4]
+in = "spine-3"
+joint = [0, 26, -300]
+frame.turn = "= weave(5)"
+
+[group.spine-5]
+in = "spine-4"
+joint = [0, 26, -360]
+frame.turn = "= weave(6)"
+
+[group.spine-6]
+in = "spine-5"
+joint = [0, 26, -420]
+frame.turn = "= weave(7)"
+
+[group.tail]
+in = "spine-6"
+joint = [0, 26, -480]
+frame.turn = "= weave(8)"
+
+[template.spine]
+in = "head"
+kind = "mesh"
+over = "body"
+axis = [[0, 0, 0], [0, 6, 22]]
+rings = [{ at = 0, size = [14, 10] }, { at = 1, size = [0, 0] }]
+around = 8
+steps = 4
+color = "orange"
+lit = 0.5
+
+# ---- the body, from the snout through every joint to the tail's tip
+[[shape]]
+in = "head"
+id = "body"
+kind = "mesh"
+axis = [[0, 0, 34], "head", "neck", "spine-1", "spine-2", "spine-3", "spine-4", "spine-5", "spine-6", "tail", [0, 0, -540]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.012, size = [30, 22] },
+  { at = 0.04, size = [50, 38] },
+  { at = 0.075, size = [46, 36] },
+  { at = 0.12, size = [34, 30] },
+  { at = 0.25, size = [46, 40] },
+  { at = 0.55, size = [42, 37] },
+  { at = 0.8, size = [28, 25] },
+  { at = 0.95, size = [12, 11] },
+  { at = 1, size = [0, 0] },
+]
+around = 24
+steps = 16
+color = "$paint"
+lit = 0.55
+pattern = { kind = "bands", count = 9, color = "$bands" }
+
+# ---- the eyes, laid on the head
+[[shape]]
+in = "head"
+id = "eye-left"
+kind = "disc"
+over = "body"
+address = [0.05, 120]
+at = [0, 0]
+size = [14, 14]
+color = "cream"
+
+[[shape]]
+in = "head"
+id = "pupil-left"
+kind = "disc"
+over = "body"
+address = [0.05, 120]
+at = [-2, 0]
+size = [7, 9]
+color = "black"
+
+[[shape]]
+in = "head"
+id = "eye-right"
+kind = "disc"
+over = "body"
+address = [0.05, -120]
+at = [0, 0]
+size = [14, 14]
+color = "cream"
+
+[[shape]]
+in = "head"
+id = "pupil-right"
+kind = "disc"
+over = "body"
+address = [0.05, -120]
+at = [2, 0]
+size = [7, 9]
+color = "black"
+
+# ---- the horns, grown from the head and swept back
+[[shape]]
+in = "head"
+id = "horn-left"
+kind = "mesh"
+over = "body"
+address = [0.07, 150]
+axis = [[0, 0, 0], [0, 10, 14], [0, 26, 20]]
+rings = [{ at = 0, size = [12, 12] }, { at = 1, size = [0, 0] }]
+around = 10
+steps = 8
+color = "cream"
+lit = 0.5
+
+[[shape]]
+in = "head"
+id = "horn-right"
+kind = "mesh"
+over = "body"
+address = [0.07, -150]
+axis = [[0, 0, 0], [0, 10, 14], [0, 26, 20]]
+rings = [{ at = 0, size = [12, 12] }, { at = 1, size = [0, 0] }]
+around = 10
+steps = 8
+color = "cream"
+lit = 0.5
+
+# ---- the spines down its back
+[[shape]]
+id = "spine-a"
+like = "spine"
+address = [0.18, 180]
+
+[[shape]]
+id = "spine-b"
+like = "spine"
+address = [0.28, 180]
+
+[[shape]]
+id = "spine-c"
+like = "spine"
+address = [0.38, 180]
+
+[[shape]]
+id = "spine-d"
+like = "spine"
+address = [0.48, 180]
+
+[[shape]]
+id = "spine-e"
+like = "spine"
+address = [0.58, 180]
+
+[[shape]]
+id = "spine-f"
+like = "spine"
+address = [0.68, 180]
+
+[[shape]]
+id = "spine-g"
+like = "spine"
+address = [0.78, 180]
