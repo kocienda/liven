@@ -226,10 +226,9 @@ final class AgentShootTests: XCTestCase {
         let (server, client, _) = try serve()
         defer { server.stop() }
         let bundle = scratch.appendingPathComponent("t-shoot")
-        let asked = Date()
         // The `serve` reader's shoot ends at 0.3 s; a cancel asked at once lands well before.
         XCTAssertThrowsError(try AgentClient.conduct(on: client, file: scratch.appendingPathComponent("t.shoot.toml"),
-                                                     beats: nil, out: bundle) { Date().timeIntervalSince(asked) >= 0 }) { error in
+                                                     beats: nil, out: bundle) { true }) { error in
             XCTAssertEqual((error as? ShootFailure)?.reason, "interrupted")
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: bundle.path))
