@@ -5,7 +5,8 @@
 //     stage     set the window's content size, run the setup program, wait until the window has settled
 //     measure   `locate` each anchor in name order, then `window.get` once, the window the recorder will see
 //     perform   t = 0, each act sent at its time in order, then wait until `end`
-//               (a `filming` is started on the measured window before t = 0, told the moment t = 0 is, and stopped
+//               (a subject that holds the screen is brought to the front and its stop key armed first; a `filming` is
+//               started on the measured window before t = 0, told the moment t = 0 is, and stopped
 //               after `end`, its answer the bundle's pictures)
 //
 // Whatever happens after launch, the subject is sent `quit`, its process is ended if it lingers, and the socket folder
@@ -40,6 +41,14 @@ public protocol ShootFilming: AnyObject {
     func abandon()
 }
 
+/// A subject that needs the front of the screen to perform: the system adapter, which sends keys and clicks. Before
+/// perform it is brought to the front and arms its stop key, which calls `stop` with why when a person presses it;
+/// after perform, however it ended, it lets go of the screen and releases anything held.
+public protocol HoldsTheScreen: AnyObject {
+    func performBegins(stop: @escaping (String) -> Void) throws
+    func performEnds()
+}
+
 public final class Conductor: @unchecked Sendable {
     /// Makes the subject for a shoot: given its sockets and id, a subject to talk to and the process to end, if any.
     public typealias Maker = (ShootSockets, String) throws -> (Subject, LaunchedSubject?)
@@ -54,7 +63,7 @@ public final class Conductor: @unchecked Sendable {
     public let id: String
     private let makeSubject: Maker
     private let lock = NSLock()
-    private var cancelled = false
+    private var cancelled: String?
     private var made: ShootSockets?
     /// What films perform, nil for a shoot that keeps no pictures.
     public var filming: ShootFilming?
@@ -66,9 +75,11 @@ public final class Conductor: @unchecked Sendable {
         self.makeSubject = makeSubject ?? Conductor.launching(spec)
     }
 
-    /// The default maker: the subject launched as the spec says, and a cooperative subject over its socket.
+    /// The default maker: the subject launched as the spec says, and a cooperative subject over its socket, or for a
+    /// system subject the app opened through LaunchServices, or found running, and driven through Accessibility.
     public static func launching(_ spec: ShootSpec) -> Maker {
-        { sockets, id in
+        if spec.subject.adapter == .system { return launchingSystem(spec) }
+        return { sockets, id in
             let process = try spec.subject.launch.launch(socket: sockets.subject, id: id)
             do {
                 let client = try WireClient.connect(path: sockets.subject, timeout: spec.subject.launchTimeout)
@@ -80,6 +91,31 @@ public final class Conductor: @unchecked Sendable {
         }
     }
 
+    /// The maker for a system subject. An app already running is driven where it stands and never ended; an app Liven
+    /// launched is waited on until it shows a window.
+    public static func launchingSystem(_ spec: ShootSpec) -> Maker {
+        { _, id in
+            guard case .app(let named) = spec.subject.launch.kind else {
+                throw SystemSubjectError("a system subject is an app, named by `app`")
+            }
+            if spec.subject.running {
+                let subject = SystemSubject(app: try SystemSubject.running(named), attached: true)
+                try subject.waitForWindow(timeout: spec.subject.launchTimeout)
+                return (subject, nil)
+            }
+            let process = try spec.subject.launch.launchSystem(id: id)
+            guard let app = process.application else { throw SystemSubjectError("LaunchServices gave no app") }
+            let subject = SystemSubject(app: app, attached: false)
+            do {
+                try subject.waitForWindow(timeout: spec.subject.launchTimeout)
+            } catch {
+                process.stop(within: 0)
+                throw error
+            }
+            return (subject, process)
+        }
+    }
+
     /// The socket folder of the run under way or last run.
     public var sockets: ShootSockets? {
         lock.lock()
@@ -87,14 +123,15 @@ public final class Conductor: @unchecked Sendable {
         return made
     }
 
-    /// Asks the run to stop: its current wait ends within a slice and it throws `interrupted`, still quitting.
-    public func cancel() {
+    /// Asks the run to stop: its current wait ends within a slice and it throws with `reason`, still quitting.
+    public func cancel(reason: String = "interrupted") {
         lock.lock()
-        cancelled = true
+        if cancelled == nil { cancelled = reason }
         lock.unlock()
     }
 
-    private var isCancelled: Bool {
+    /// Why the run was asked to stop, nil while it runs.
+    private var cancelReason: String? {
         lock.lock()
         defer { lock.unlock() }
         return cancelled
@@ -103,7 +140,7 @@ public final class Conductor: @unchecked Sendable {
     /// Sleeps until the monotonic time `deadline`, in slices, throwing `interrupted` in `phase` on a cancel.
     func sleep(until deadline: Double, phase: String) throws {
         while true {
-            if isCancelled { throw ShootFailure(phase: phase, reason: "interrupted") }
+            if let reason = cancelReason { throw ShootFailure(phase: phase, reason: reason) }
             let left = deadline - Posix.now()
             if left <= 0 { return }
             usleep(useconds_t(min(left, Self.slice) * 1e6))
@@ -149,6 +186,10 @@ public final class Conductor: @unchecked Sendable {
         for verb in spec.appVerbs where !hello.verbs.contains(verb) {
             throw ShootFailure(phase: "launch", reason: "the subject \(hello.name) does not offer the verb `\(verb)`")
         }
+        if spec.background, !hello.capabilities.contains("background") {
+            throw ShootFailure(phase: "launch", reason: "the shoot runs in the background, and the subject "
+                + "\(hello.name) does not declare `background`")
+        }
 
         // Stage.
         do {
@@ -190,7 +231,16 @@ public final class Conductor: @unchecked Sendable {
             throw ShootFailure(phase: "measure", reason: "\(error)")
         }
 
-        // Perform, filmed from just before its start.
+        // Perform, with the screen held where the subject needs it and filmed from just before its start.
+        let holder = subject as? HoldsTheScreen
+        if let holder {
+            do {
+                try holder.performBegins { [weak self] reason in self?.cancel(reason: reason) }
+            } catch {
+                throw ShootFailure(phase: "perform", reason: "\(error)")
+            }
+        }
+        defer { holder?.performEnds() }
         var filmed = false
         if let filming {
             do {
@@ -216,6 +266,8 @@ public final class Conductor: @unchecked Sendable {
                 value = verb == "act" ? try subject.act(act.fields)
                     : try subject.call(verb, act.fields, timeout: CooperativeSubject.callTimeout)
             } catch {
+                // An act cut short by a stop says the stop, not what the act was doing when it came.
+                if let reason = cancelReason { throw ShootFailure(phase: "perform", reason: reason) }
                 throw ShootFailure(phase: "perform", reason: "act[\(index)] (\(verb) at \(act.time)): \(error)")
             }
             let answered = Posix.now() - t0

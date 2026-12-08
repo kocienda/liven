@@ -14,7 +14,21 @@ import LivenShoot
 
 /// What macOS sees of this process's grants now.
 func grantsNow() -> AgentGrants {
-    AgentGrants(screenRecording: CGPreflightScreenCaptureAccess(), accessibility: AXIsProcessTrusted())
+    let trusted = AXIsProcessTrusted()
+    return AgentGrants(screenRecording: CGPreflightScreenCaptureAccess(), accessibility: trusted,
+                       accessibilityAnswers: trusted ? accessibilityAnswers() : nil)
+}
+
+/// Whether an Accessibility read of another app answers: the role of the Dock's application element, the one app every
+/// session runs. macOS refuses the read with `apiDisabled` where it does not honor this process's grant.
+func accessibilityAnswers() -> Bool {
+    guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else {
+        return false
+    }
+    var role: CFTypeRef?
+    let error = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(dock.processIdentifier),
+                                              kAXRoleAttribute as CFString, &role)
+    return error == .success
 }
 
 /// The bundle id, or else the path, of the process macOS charges this one's requests to. The call is private, so it is

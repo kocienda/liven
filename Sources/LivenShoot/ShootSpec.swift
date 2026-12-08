@@ -53,7 +53,17 @@ public struct ShootSpec {
     }
 
     public struct SubjectSpec {
+        /// How Liven talks to the subject: over the socket a cooperating app opens, or through Accessibility for an app
+        /// that knows nothing of Liven.
+        public enum Adapter: String, Equatable, Sendable {
+            case cooperative
+            case system
+        }
+
+        public var adapter: Adapter
         public var launch: SubjectLaunch
+        /// For a system subject, whether it is an app already running, driven where it stands rather than launched.
+        public var running: Bool
         /// The window's content size in points.
         public var size: [Double]
         public var launchTimeout: Double
@@ -68,8 +78,10 @@ public struct ShootSpec {
 
     public struct Anchor: Equatable {
         public var name: String
-        /// The subject's own anchor string.
+        /// The subject's own anchor string; a system subject's is its query as `AnchorQuery.anchor` writes it.
         public var anchor: String
+        /// A system subject's Accessibility query.
+        public var query: AnchorQuery?
     }
 
     public struct Act {
@@ -129,6 +141,9 @@ public struct ShootSpec {
     public var end: Double
     /// What perform is filmed as, nil for a shoot that keeps no pictures (`pictures = false`).
     public var pictures: Pictures?
+    /// Whether the shoot runs in the background, without the front of the screen: refused for a system subject, which
+    /// holds the screen, and at launch for a subject that does not declare `background`.
+    public var background = false
 
     /// The longest a whole shoot may run before every timeout of its own has run out, in seconds: launch, setup,
     /// settling and perform.
@@ -262,7 +277,7 @@ private struct Reader {
     }
 
     mutating func read(_ values: [String: Any]) -> ShootSpec? {
-        only(values, ["movie", "from", "end", "subject", "setup", "anchors", "act", "pictures"], at: "")
+        only(values, ["movie", "from", "end", "subject", "setup", "anchors", "act", "pictures", "background"], at: "")
 
         var movie: URL?
         if let path = string(values["movie"], at: "movie") {
@@ -272,9 +287,23 @@ private struct Reader {
 
         let subject = readSubject(values["subject"])
         let setup = readSetup(values["setup"])
-        let anchors = readAnchors(values["anchors"])
-        let acts = readActs(values["act"], from: from)
+        // As the file says it, so a subject refused for another key still has its anchors and acts read as its own.
+        let system = ((values["subject"] as? [String: Any])?["adapter"] as? String) == ShootSpec.SubjectSpec.Adapter.system.rawValue
+        let anchors = readAnchors(values["anchors"], system: system)
+        let acts = readActs(values["act"], from: from, system: system, anchors: anchors)
         let pictures = readPictures(values["pictures"])
+        var background = false
+        if let given = values["background"] {
+            if let on = given as? Bool {
+                background = on
+                if on, system {
+                    problem("background", "a system subject holds the front of the screen while it performs, so its "
+                        + "shoot cannot run in the background")
+                }
+            } else {
+                problem("background", "should be true or false")
+            }
+        }
 
         var end = acts.last?.at ?? 0
         if let written = values["end"], let movieEnd = time(written, at: "end") {
@@ -286,7 +315,7 @@ private struct Reader {
         }
         guard let subject else { return nil }
         return ShootSpec(file: file, movie: movie, from: from, subject: subject, setup: setup, anchors: anchors,
-                         acts: acts, end: end, pictures: pictures)
+                         acts: acts, end: end, pictures: pictures, background: background)
     }
 
     /// `pictures`: absent or `true` films with every default, `false` films nothing, and a table says how.
@@ -334,18 +363,34 @@ private struct Reader {
             return nil
         }
         guard let table = table(value, at: "subject") else { return nil }
-        only(table, ["app", "command", "args", "env", "size", "launch_timeout", "settle_timeout"], at: "subject")
+        only(table, ["adapter", "app", "command", "args", "env", "documents", "running", "size", "launch_timeout",
+                     "settle_timeout"], at: "subject")
+
+        var adapter = ShootSpec.SubjectSpec.Adapter.cooperative
+        if let name = string(table["adapter"], at: "subject.adapter") {
+            if let named = ShootSpec.SubjectSpec.Adapter(rawValue: name) {
+                adapter = named
+            } else {
+                problem("subject.adapter", "should be \"cooperative\" or \"system\"")
+            }
+        }
+        let system = adapter == .system
 
         var kind: SubjectLaunch.Kind?
         switch (table["app"], table["command"]) {
         case (nil, nil):
-            problem("subject", "names neither an `app` nor a `command`")
+            problem("subject", system ? "names no `app`: a system subject is an app, by its bundle id or its path"
+                : "names neither an `app` nor a `command`")
         case (.some, .some):
             problem("subject", "names both an `app` and a `command`; a shoot launches one")
         case (.some(let app), nil):
             if let app = string(app, at: "subject.app") { kind = .app(app) }
         case (nil, .some(let command)):
-            if let command = self.command(command, at: "subject.command") { kind = .command(command) }
+            if system {
+                problem("subject.command", "is not a system subject's: it is an app LaunchServices opens, named by `app`")
+            } else if let command = self.command(command, at: "subject.command") {
+                kind = .command(command)
+            }
         }
 
         let args = strings(table["args"], at: "subject.args") ?? []
@@ -359,8 +404,42 @@ private struct Reader {
                 env[key] = string
             }
         }
-        if !env.values.contains(where: { $0.contains("{socket}") }) {
+        if !system, !env.values.contains(where: { $0.contains("{socket}") }) {
             problem("subject.env", "never says {socket}, so the subject would not learn where to listen")
+        }
+
+        var documents: [URL] = []
+        if let written = strings(table["documents"], at: "subject.documents") {
+            if !system {
+                problem("subject.documents", "is a system subject's: a cooperating app is staged by its setup program")
+            }
+            for (index, path) in written.enumerated() {
+                let url = path.hasPrefix("/") ? URL(fileURLWithPath: path) : folder.appendingPathComponent(path).standardizedFileURL
+                if FileManager.default.fileExists(atPath: url.path) {
+                    documents.append(url)
+                } else {
+                    problem("subject.documents[\(index)]", "names \(url.path), which is not there")
+                }
+            }
+        }
+
+        var running = false
+        if let given = table["running"] {
+            if let on = given as? Bool {
+                running = on
+            } else {
+                problem("subject.running", "should be true or false")
+            }
+            if !system {
+                problem("subject.running", "is a system subject's: Liven launches its own instance of a cooperating app")
+            } else if running {
+                for key in ["args", "env", "documents"] where table[key] != nil {
+                    problem("subject.\(key)", "launches nothing: the subject is an app already running")
+                }
+                if case .app(let named)? = kind, named.contains("/") || named.hasSuffix(".app") {
+                    problem("subject.app", "should be a bundle id: an app already running is found by its bundle id")
+                }
+            }
         }
 
         var size: [Double]?
@@ -380,8 +459,11 @@ private struct Reader {
         let settleTimeout = positive(table["settle_timeout"], at: "subject.settle_timeout",
                                      default: ShootSpec.defaultSettleTimeout)
         guard let kind, let size else { return nil }
-        return ShootSpec.SubjectSpec(launch: SubjectLaunch(kind: kind, args: args, env: env, baseFolder: folder),
-                                     size: size, launchTimeout: launchTimeout, settleTimeout: settleTimeout)
+        return ShootSpec.SubjectSpec(adapter: adapter,
+                                     launch: SubjectLaunch(kind: kind, args: args, env: env, documents: documents,
+                                                           baseFolder: folder),
+                                     running: running, size: size, launchTimeout: launchTimeout,
+                                     settleTimeout: settleTimeout)
     }
 
     mutating func readSetup(_ value: Any?) -> ShootSpec.Setup? {
@@ -396,18 +478,28 @@ private struct Reader {
         return ShootSpec.Setup(command: command, timeout: timeout)
     }
 
-    mutating func readAnchors(_ value: Any?) -> [ShootSpec.Anchor] {
+    /// `[anchors]`: a cooperating subject's are strings it defines, a system subject's Accessibility queries.
+    mutating func readAnchors(_ value: Any?, system: Bool) -> [ShootSpec.Anchor] {
         guard let value, let table = table(value, at: "anchors") else { return [] }
         var anchors: [ShootSpec.Anchor] = []
         for name in table.keys.sorted() {
-            if let anchor = string(table[name], at: "anchors.\(name)") {
-                anchors.append(.init(name: name, anchor: anchor))
+            let place = "anchors.\(name)"
+            if system {
+                guard let query = table[name] as? [String: Any] else {
+                    problem(place, "should be a table, an Accessibility query with a `role`")
+                    continue
+                }
+                let (read, found) = AnchorQuery.read(query)
+                for (key, what) in found { problem("\(place).\(key)", what) }
+                if let read { anchors.append(.init(name: name, anchor: read.anchor, query: read)) }
+            } else if let anchor = string(table[name], at: place) {
+                anchors.append(.init(name: name, anchor: anchor, query: nil))
             }
         }
         return anchors
     }
 
-    mutating func readActs(_ value: Any?, from: Double) -> [ShootSpec.Act] {
+    mutating func readActs(_ value: Any?, from: Double, system: Bool, anchors: [ShootSpec.Anchor]) -> [ShootSpec.Act] {
         guard let value else { return [] }
         guard let list = value as? [[String: Any]] else {
             problem("act", "should be a list of [[act]] tables")
@@ -440,15 +532,21 @@ private struct Reader {
                     problem("\(place).verb", "\(named) is not a verb an act may send")
                 } else if !ShootSpec.coreVerbs.contains(named) && !isAppVerb(named) {
                     problem("\(place).verb", "\(named) is neither a core verb nor an <app>.<verb>")
+                } else if system, !ShootSpec.coreVerbs.contains(named) {
+                    problem("\(place).verb", "\(named) is an app's own verb, which a system subject does not offer")
                 }
+                let kinds = system ? ShootSpec.actKinds + SystemSubject.actionKinds : ShootSpec.actKinds
                 if named == "act" {
                     let kind = fields["kind"] as? String
-                    if let kind, !ShootSpec.actKinds.contains(kind) {
-                        problem("\(place).kind", "\"\(kind)\" is not one of \(ShootSpec.actKinds.joined(separator: ", "))")
+                    if let kind, SystemSubject.actionKinds.contains(kind), !system {
+                        problem("\(place).kind", "\"\(kind)\" is a system subject's, an Accessibility action")
+                    } else if let kind, !kinds.contains(kind) {
+                        problem("\(place).kind", "\"\(kind)\" is not one of \(kinds.joined(separator: ", "))")
                     } else if kind == nil {
-                        problem("\(place).kind", "is missing: one of \(ShootSpec.actKinds.joined(separator: ", "))")
+                        problem("\(place).kind", "is missing: one of \(kinds.joined(separator: ", "))")
                     }
                 }
+                if system { readSystemFields(named, &fields, at: place, anchors: anchors) }
             }
             guard let at else { continue }
             if at < from {
@@ -459,6 +557,130 @@ private struct Reader {
         }
         // Stable: equal times keep the order they were written in.
         return acts.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
+    }
+
+    /// The fields a system subject's verb takes, each checked as the adapter will read it, and an `anchor`, the name of
+    /// an entry of `[anchors]`, given its query as `query`. What a shoot types is the file's own `text` and `key`.
+    mutating func readSystemFields(_ verb: String, _ fields: inout [String: Any], at place: String,
+                                   anchors: [ShootSpec.Anchor]) {
+        func keys(_ allowed: Set<String>) { only(fields, allowed, at: place) }
+        func anchor(required: Bool) {
+            guard let written = fields["anchor"] else {
+                if required { problem("\(place).anchor", "is missing: the name of an entry of [anchors]") }
+                return
+            }
+            guard let name = written as? String, let found = anchors.first(where: { $0.name == name }) else {
+                problem("\(place).anchor", "should name an entry of [anchors]")
+                return
+            }
+            fields["query"] = found.anchor
+        }
+        func point(_ key: String) {
+            guard let table = fields[key] as? [String: Any], ShootSpec.number(table["x"]) != nil,
+                  ShootSpec.number(table["y"]) != nil, table.count == 2 else {
+                problem("\(place).\(key)", "should be a point { x, y } in window points")
+                return
+            }
+        }
+        func positive(_ key: String) {
+            guard let given = fields[key] else { return }
+            if ShootSpec.number(given).map({ $0 >= 0 }) != true { problem("\(place).\(key)", "should be 0 or more") }
+        }
+        switch verb {
+        case "act":
+            guard let kind = fields["kind"] as? String else { return }
+            switch kind {
+            case "press":
+                keys(["kind", "anchor"])
+                anchor(required: true)
+            case "set":
+                keys(["kind", "anchor", "value"])
+                anchor(required: true)
+                let value = fields["value"]
+                if !(value is String || value is Bool || ShootSpec.number(value) != nil) {
+                    problem("\(place).value", "should be the text, number or true or false the element is set to")
+                }
+            case "menu":
+                keys(["kind", "path"])
+                if fields["path"] == nil {
+                    problem("\(place).path", "is missing: the menu item's titles from the menu bar down, like "
+                        + "[\"Format\", \"Font\", \"Bold\"]")
+                } else if (fields["path"] as? [String]).map({ !$0.isEmpty && !$0.contains("") }) != true {
+                    problem("\(place).path", "should be a list of menu titles that are not empty")
+                }
+            case "key":
+                keys(["kind", "key", "modifiers"])
+                if let key = fields["key"] as? String {
+                    if SystemKeys.code(for: key) == nil {
+                        problem("\(place).key", "\"\(key)\" is neither one character nor a named key such as "
+                            + "Return, Escape or Left")
+                    }
+                } else {
+                    problem("\(place).key", "is missing: a character or a named key")
+                }
+                if let given = fields["modifiers"],
+                   (given as? [String]).flatMap({ SystemKeys.flags($0) }) == nil {
+                    problem("\(place).modifiers", "should be a list of cmd, shift, alt and ctrl")
+                }
+            case "type":
+                keys(["kind", "text", "delayMs"])
+                if (fields["text"] as? String).map({ !$0.isEmpty }) != true {
+                    problem("\(place).text", "is missing: the text typed, which is all a shoot types")
+                }
+                positive("delayMs")
+            case "click":
+                keys(["kind", "anchor", "x", "y", "button", "clickCount"])
+                if fields["anchor"] != nil {
+                    anchor(required: true)
+                    if fields["x"] != nil || fields["y"] != nil {
+                        problem(place, "names both an `anchor` and `x` and `y`; a click is at one")
+                    }
+                } else if ShootSpec.number(fields["x"]) == nil || ShootSpec.number(fields["y"]) == nil {
+                    problem(place, "clicks nowhere: give an `anchor`, or `x` and `y` in window points")
+                }
+                if let button = fields["button"], !["left", "right"].contains(button as? String ?? "") {
+                    problem("\(place).button", "should be \"left\" or \"right\"")
+                }
+                if let count = fields["clickCount"], ShootSpec.number(count).map({ $0 >= 1 && $0 == $0.rounded() }) != true {
+                    problem("\(place).clickCount", "should be a whole number, 1 or more")
+                }
+            case "drag":
+                keys(["kind", "from", "to", "steps", "stepDelayMs"])
+                point("from")
+                point("to")
+                positive("steps")
+                positive("stepDelayMs")
+            default:
+                break
+            }
+        case "wait":
+            keys(["condition", "anchor", "timeoutMs", "quietMs"])
+            guard let condition = fields["condition"] as? String else {
+                problem("\(place).condition", "is missing: one of \(SystemSubject.conditions.joined(separator: ", "))")
+                return
+            }
+            guard SystemSubject.conditions.contains(condition) else {
+                problem("\(place).condition", "\"\(condition)\" is not one of "
+                    + SystemSubject.conditions.joined(separator: ", "))
+                return
+            }
+            let named = condition == "exists" || condition == "gone"
+            if named {
+                anchor(required: true)
+            } else if fields["anchor"] != nil {
+                problem("\(place).anchor", "is not \(condition)'s: only exists and gone wait on an anchor")
+            }
+            if fields["quietMs"] != nil, condition != "quiet" {
+                problem("\(place).quietMs", "is quiet's alone")
+            }
+            positive("timeoutMs")
+            positive("quietMs")
+        case "locate":
+            keys(["anchor"])
+            anchor(required: true)
+        default:
+            break
+        }
     }
 
     func isAppVerb(_ verb: String) -> Bool {

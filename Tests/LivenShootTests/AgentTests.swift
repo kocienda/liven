@@ -75,6 +75,9 @@ final class AgentTests: XCTestCase {
     func testGrantsReadBackWhatTheyWrite() {
         let grants = AgentGrants(screenRecording: true, accessibility: false)
         XCTAssertEqual(AgentGrants(grants.raw), grants)
+        XCTAssertNil(grants.raw["accessibilityAnswers"])
+        let proved = AgentGrants(screenRecording: true, accessibility: true, accessibilityAnswers: true)
+        XCTAssertEqual(AgentGrants(proved.raw), proved)
         XCTAssertEqual(grants.missing, [.accessibility])
         XCTAssertNil(AgentGrants(["screenRecording": true]))
         XCTAssertEqual(AgentGrants.Grant(rawValue: "screen-recording"), .screenRecording)
@@ -101,11 +104,26 @@ final class AgentTests: XCTestCase {
         XCTAssertTrue(text.contains("about once a month"))
         XCTAssertTrue(text.contains("liven grants --request"))
         XCTAssertFalse(text.contains("charges the agent's requests to"))
+        XCTAssertTrue(text.contains("Accessibility drives an app that knows nothing of Liven"))
+        XCTAssertTrue(text.contains("To grant Accessibility by hand, turn on LivenAgent in System Settings ▸ Privacy & "
+            + "Security ▸ Accessibility, which `liven grants --open accessibility` opens."))
+        XCTAssertFalse(text.contains("To grant Screen Recording"))
 
         var borrowed = hello
         borrowed.responsible = "dev.tugapp.app"
         let all = GrantsReport.text(AgentGrants(screenRecording: true, accessibility: true), hello: borrowed)
         XCTAssertTrue(all.contains("macOS charges the agent's requests to dev.tugapp.app"))
         XCTAssertFalse(all.contains("liven grants --request"))
+        XCTAssertFalse(all.contains("refused the agent's read"))
+    }
+
+    func testTheReportSaysWhenAGrantedAccessibilityIsNotHonored() {
+        let hello = AgentHello(agent: LivenAgent.bundleID, path: "/A/LivenAgent.app", pid: 12, responsible: LivenAgent.bundleID)
+        let refused = GrantsReport.text(AgentGrants(screenRecording: true, accessibility: true, accessibilityAnswers: false),
+                                        hello: hello)
+        XCTAssertTrue(refused.contains("macOS reports Accessibility as granted but refused the agent's read of another app"))
+        let honored = GrantsReport.text(AgentGrants(screenRecording: true, accessibility: true, accessibilityAnswers: true),
+                                        hello: hello)
+        XCTAssertFalse(honored.contains("refused the agent's read"))
     }
 }

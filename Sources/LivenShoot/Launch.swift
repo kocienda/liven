@@ -24,13 +24,16 @@ public struct SubjectLaunch {
     public var kind: Kind
     public var args: [String]
     public var env: [String: String]
+    /// For a system subject, the documents LaunchServices opens in the app as it launches it.
+    public var documents: [URL]
     /// The folder a relative path is resolved against: the shoot file's.
     public var baseFolder: URL
 
-    public init(kind: Kind, args: [String] = [], env: [String: String] = [:], baseFolder: URL) {
+    public init(kind: Kind, args: [String] = [], env: [String: String] = [:], documents: [URL] = [], baseFolder: URL) {
         self.kind = kind
         self.args = args
         self.env = env
+        self.documents = documents
         self.baseFolder = baseFolder
     }
 
@@ -86,7 +89,17 @@ public struct SubjectLaunch {
         }
     }
 
-    private func launchApp(_ named: String, environment: [String: String]) throws -> LaunchedSubject {
+    /// Launches a new instance of a system subject's app through LaunchServices, with its documents opened in it. It is
+    /// told nothing of Liven: `env` is laid over this process's environment with `{id}` and `{home}` filled in.
+    public func launchSystem(id: String) throws -> LaunchedSubject {
+        guard case .app(let named) = kind else { throw LaunchError("a system subject is an app, named by `app`") }
+        var environment = ProcessInfo.processInfo.environment
+        environment.merge(self.environment(socket: "", id: id)) { _, given in given }
+        return try launchApp(named, environment: environment, documents: documents)
+    }
+
+    /// The app a bundle id or a path names, as LaunchServices finds it.
+    public func appURL(_ named: String) throws -> URL {
         let url: URL
         if named.contains("/") || named.hasSuffix(".app") {
             url = resolve(named)
@@ -97,6 +110,11 @@ public struct SubjectLaunch {
             }
             url = found
         }
+        return url
+    }
+
+    private func launchApp(_ named: String, environment: [String: String], documents: [URL] = []) throws -> LaunchedSubject {
+        let url = try appURL(named)
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         configuration.activates = false
@@ -108,10 +126,18 @@ public struct SubjectLaunch {
             var error: Error?
         }
         let outcome = Outcome()
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { app, error in
-            outcome.app = app
-            outcome.error = error
-            done.signal()
+        if documents.isEmpty {
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration) { app, error in
+                outcome.app = app
+                outcome.error = error
+                done.signal()
+            }
+        } else {
+            NSWorkspace.shared.open(documents, withApplicationAt: url, configuration: configuration) { app, error in
+                outcome.app = app
+                outcome.error = error
+                done.signal()
+            }
         }
         done.wait()
         guard let launched = outcome.app else {
@@ -126,7 +152,7 @@ public final class LaunchedSubject {
     private let app: NSRunningApplication?
     private let process: Process?
 
-    init(app: NSRunningApplication) {
+    public init(app: NSRunningApplication) {
         self.app = app
         self.process = nil
     }
@@ -150,6 +176,9 @@ public final class LaunchedSubject {
 
     /// The process id, for a message.
     public var pid: Int32 { app?.processIdentifier ?? process?.processIdentifier ?? 0 }
+
+    /// The app, for one LaunchServices opened.
+    public var application: NSRunningApplication? { app }
 
     /// Waits up to `within` seconds for it to exit by itself, then ends it.
     public func stop(within: Double) {

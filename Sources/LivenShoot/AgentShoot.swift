@@ -195,6 +195,9 @@ public final class AgentShoots: @unchecked Sendable {
         if spec.pictures != nil, !grants().screenRecording {
             return .failure(.failed("shoot", AgentShoots.noGrant, name: "NoGrant"))
         }
+        if spec.subject.adapter == .system, !grants().accessibility {
+            return .failure(.failed("shoot", AgentShoots.noAccessibility, name: "NoGrant"))
+        }
         let conductor = make(spec)
         let bundle = URL(fileURLWithPath: out)
         if let pictures = spec.pictures {
@@ -224,6 +227,10 @@ public final class AgentShoots: @unchecked Sendable {
     /// The words a shoot that films without the Screen Recording grant is refused with, before anything is launched.
     public static let noGrant = "Liven's agent has no Screen Recording grant, which filming a shoot takes: run "
         + "`liven grants --request`, or write `pictures = false` in the shoot file to keep no pictures"
+
+    /// The words a system shoot is refused with when the agent lacks Accessibility, before anything is launched.
+    public static let noAccessibility = "Liven's agent has no Accessibility grant, which driving an app that knows "
+        + "nothing of Liven takes: run `liven grants --request`"
 
     /// Runs the shoot to its end and writes its bundle, answering what `shoot.wait` tells of it.
     static func conduct(_ conductor: Conductor, bundle: URL) -> [String: Any] {

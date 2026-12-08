@@ -113,19 +113,28 @@ public enum LivenAgent {
 public struct AgentGrants: Equatable, Sendable {
     public var screenRecording: Bool
     public var accessibility: Bool
+    /// Whether an Accessibility read of another app answered when the agent tried one: the proof that the grant macOS
+    /// reports is one it honors for this process. Nil where the agent did not try, as an older agent does not.
+    public var accessibilityAnswers: Bool?
 
-    public init(screenRecording: Bool, accessibility: Bool) {
+    public init(screenRecording: Bool, accessibility: Bool, accessibilityAnswers: Bool? = nil) {
         self.screenRecording = screenRecording
         self.accessibility = accessibility
+        self.accessibilityAnswers = accessibilityAnswers
     }
 
     public init?(_ raw: Any) {
         guard let object = raw as? [String: Any], let screen = object["screenRecording"] as? Bool,
               let access = object["accessibility"] as? Bool else { return nil }
-        self.init(screenRecording: screen, accessibility: access)
+        self.init(screenRecording: screen, accessibility: access,
+                  accessibilityAnswers: object["accessibilityAnswers"] as? Bool)
     }
 
-    public var raw: [String: Any] { ["screenRecording": screenRecording, "accessibility": accessibility] }
+    public var raw: [String: Any] {
+        var raw: [String: Any] = ["screenRecording": screenRecording, "accessibility": accessibility]
+        if let accessibilityAnswers { raw["accessibilityAnswers"] = accessibilityAnswers }
+        return raw
+    }
 
     /// A grant by the name `request` takes.
     public enum Grant: String, CaseIterable, Sendable {
@@ -133,6 +142,12 @@ public struct AgentGrants: Equatable, Sendable {
         case accessibility
 
         public var title: String { self == .screenRecording ? "Screen Recording" : "Accessibility" }
+
+        /// What Liven does with it.
+        public var purpose: String {
+            self == .screenRecording ? "films a subject's window"
+                : "drives an app that knows nothing of Liven: reads its windows and controls, presses and types"
+        }
 
         /// The pane of System Settings that lists the apps holding it.
         public var settings: URL {
@@ -182,6 +197,10 @@ public enum GrantsReport {
             let title = grant.title.padding(toLength: 18, withPad: " ", startingAt: 0)
             lines.append(title + (grants.holds(grant) ? "granted" : "not granted"))
         }
+        if grants.accessibility, grants.accessibilityAnswers == false {
+            lines.append("macOS reports Accessibility as granted but refused the agent's read of another app: turn "
+                + "LivenAgent off and on again in System Settings ▸ Privacy & Security ▸ Accessibility.")
+        }
         lines.append("")
         lines.append("Held by Liven's agent, \(hello.agent), at \(hello.path).")
         if !hello.ownsItsGrants {
@@ -190,6 +209,9 @@ public enum GrantsReport {
         }
         lines.append("These permissions belong to Liven's agent, whichever app or terminal starts a shoot. macOS asks "
             + "for Screen Recording again about once a month.")
+        for grant in AgentGrants.Grant.allCases {
+            lines.append("\(grant.title) \(grant.purpose).")
+        }
         if let approval {
             let day = DateFormatter()
             day.dateFormat = "yyyy-MM-dd"
@@ -205,6 +227,10 @@ public enum GrantsReport {
         }
         if !grants.missing.isEmpty {
             lines.append("`liven grants --request` asks for what is missing and opens its pane of System Settings.")
+            for grant in grants.missing {
+                lines.append("To grant \(grant.title) by hand, turn on LivenAgent in System Settings ▸ Privacy & "
+                    + "Security ▸ \(grant.title), which `liven grants --open \(grant.rawValue)` opens.")
+            }
         }
         return lines.joined(separator: "\n")
     }

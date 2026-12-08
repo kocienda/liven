@@ -8450,6 +8450,7 @@ movie = "overture.liven"        # optional: the movie whose [beats] a time may n
 from = 0                        # optional: the movie time perform starts at, seconds or a beat (needs `movie`)
 end = "out"                     # optional: when perform ends, seconds or a beat; default the last act's time
 pictures = false                # optional: keep no pictures; or a [pictures] table, below; default frames of the app
+background = false              # optional: true promises the shoot needs no front of the screen
 
 [subject]
 app = "dev.liven.fake"          # a bundle id or a path to a .app; or `command`, exactly one of the two
@@ -8492,7 +8493,7 @@ at = "land"
 mark = "land"                   # only `at` and `mark`: sends nothing, records a mark at `at`
 ```
 
-The subject is told where to listen through its environment: `{socket}` in an `env` value is the socket's path, which some value must name, `{id}` is the shoot's id and `{home}` the user's home folder. Unknown keys are refused at every level, but an `[[act]]`'s keys other than `at`, `verb` and `mark` are its verb's fields, passed through. `size` is two positive numbers. A time is a number of seconds at or past 0, a beat of the movie, or a beat with `+<n>` or `-<n>`; a beat needs `movie`, which is read for its `[beats]` alone. Every time is a movie time, and perform's own clock starts at `from`, so an act before `from` is refused. An `act` names its `kind`: `key`, `type`, `click`, `drag` or `menu`. A `command`'s program must exist and be runnable; anchor strings are not empty; anchor and mark names are each given once.
+The subject is told where to listen through its environment: `{socket}` in an `env` value is the socket's path, which some value must name, `{id}` is the shoot's id and `{home}` the user's home folder. Unknown keys are refused at every level, but an `[[act]]`'s keys other than `at`, `verb` and `mark` are its verb's fields, passed through. `size` is two positive numbers. A time is a number of seconds at or past 0, a beat of the movie, or a beat with `+<n>` or `-<n>`; a beat needs `movie`, which is read for its `[beats]` alone. Every time is a movie time, and perform's own clock starts at `from`, so an act before `from` is refused. An `act` names its `kind`: `key`, `type`, `click`, `drag` or `menu`. A shoot with `background = true` is refused at launch unless its subject's `hello` declares `background`, and refused when it is read for a system subject, which holds the front of the screen. A `command`'s program must exist and be runnable; anchor strings are not empty; anchor and mark names are each given once.
 
 ### The four phases
 
@@ -8503,7 +8504,7 @@ A shoot runs in four phases, and a failure names the one it stopped in.
 3. **measure**: `locate` each anchor in name order, then `window.get` once, which is the window the bundle records.
 4. **perform**: start the clock, send each act at its time in order, and wait until `end`.
 
-After perform, and after any failure once the subject is launched, the subject is told to `quit` and given 10 s to exit before it is ended, and the socket folder is removed. An interrupt (`SIGINT` or `SIGTERM`) ends the wait in hand, quits the subject the same way, writes no bundle and exits 130. A shoot that films is conducted by Liven's agent, not by the command, since macOS charges a recording to whatever runs the recorder: the command checks the file, finds or opens the agent, refuses before launching anything where the agent lacks Screen Recording, and hands it the file and its movie's beats. The agent runs the four phases, starts filming after measure on the window at its final size, which `window.get` names, and writes the bundle; an interrupt of the command tells the agent to stop. A shoot with `pictures = false` films nothing and is conducted by the command itself, with no agent and no grant. Each shoot's sockets live in `/tmp/liven-<uid>-<first 8 of its id>/`, owner-only: `subject.sock`, where the subject listens, and `shoot.sock`, where Liven listens for the setup program.
+After perform, and after any failure once the subject is launched, the subject is told to `quit` and given 10 s to exit before it is ended, and the socket folder is removed. An interrupt (`SIGINT` or `SIGTERM`) ends the wait in hand, quits the subject the same way, writes no bundle and exits 130. A shoot that films is conducted by Liven's agent, not by the command, since macOS charges a recording to whatever runs the recorder: the command checks the file, finds or opens the agent, refuses before launching anything where the agent lacks Screen Recording, and hands it the file and its movie's beats. The agent runs the four phases, starts filming after measure on the window at its final size, which `window.get` names, and writes the bundle; an interrupt of the command tells the agent to stop. A shoot with `pictures = false` films nothing and is conducted by the command itself, with no agent and no grant, unless its subject is a system subject ("Shooting any app", below), which only the agent can drive. Each shoot's sockets live in `/tmp/liven-<uid>-<first 8 of its id>/`, owner-only: `subject.sock`, where the subject listens, and `shoot.sock`, where Liven listens for the setup program.
 
 ### The setup program
 
@@ -8575,6 +8576,68 @@ key = "Escape"
 ```
 
 Build the bundle with `just app-test-build` in a Tug checkout, and shoot it while that checkout stands: the bundle starts its server from the tree it was built in, and one built in a worktree since removed never comes up, `hello` answering `NotReady`. A setup program stages the deck with `tug.seedDeck` and the rest of Tug's `tug.` verbs, which `hello` lists.
+
+### Shooting any app
+
+An app that knows nothing of Liven is shot through a *system subject*: `adapter = "system"` in `[subject]`, and Liven speaks the protocol for it through macOS's Accessibility and synthesized events, with nothing asked of the app. The same shoot file's shape serves it, the same four phases run and the same bundle is written, so a movie binds to it as it binds to a cooperating app. Only Liven's agent holds the Accessibility grant a system subject needs (`liven grants --request`), so every system shoot is handed to the agent, filmed or not, and is refused before launch where the grant is not held.
+
+```toml
+# note.shoot.toml
+movie = "beats.liven"
+end = 5.6
+
+[subject]
+adapter = "system"
+app = "com.apple.TextEdit"      # a bundle id or a path to a .app, opened through LaunchServices
+documents = ["note.rtf"]        # optional: files it opens, relative to the shoot file
+size = [640, 420]
+# running = true                # drive the one instance already running, by bundle id: not launched, not quit
+
+[anchors.text]                  # an anchor is an Accessibility query, a table
+role = "textArea"               # the element's role: `textArea` is read as `AXTextArea`
+path = [{ role = "scrollArea" }]  # optional: the steps from the window down to it
+
+[anchors.bold]
+role = "checkBox"
+description = "bold"            # at most one each of `title`, `description`, `identifier` and `value`
+
+[[act]]
+at = "bold"
+kind = "press"                  # by the element's Accessibility action
+anchor = "bold"
+
+[[act]]
+at = "menu"
+kind = "menu"
+path = ["Format", "Font", "Italic"]
+
+[[act]]
+at = "type"
+kind = "type"                   # a synthesized key a character
+text = "Typed at a beat."
+
+[[act]]
+at = "type+1"
+verb = "wait"
+condition = "quiet"
+```
+
+**The subject.** `app` names it by bundle id or path, `command` is refused, and `documents` are the files LaunchServices hands it as it launches. Liven launches an instance of its own and waits within `launch_timeout` for it to show a window; with `running = true` it drives the one instance of the bundle id already running instead, where it stands, which the command says on stderr before it does, and leaves running after. `args` and `env` are passed at launch; there is no socket, so no value need name `{socket}`. The subject's window is its main window, else its focused one, else its first; `window.setContentSize` sets its frame through Accessibility as the size plus AppKit's standard title bar, 28 pt, since Accessibility does not say where an app's content starts. `hello` answers with the app's name, bundle id, version and pid, the capabilities `window`, `locate` and `settled`, no verbs of its own and never `background`, so `background = true` is refused for it, and an act's `verb` may be a core verb alone. `quit` presses the app's own Quit, the menu item whose key is ⌘Q, as a person choosing Quit would; an app with none is ended.
+
+**Anchors.** Each anchor is a table, a query of steps, its own last and its `path` above it: each step a `role`, written as Accessibility names it (`AXButton`) or with the prefix left off (`button`), and any of `title`, `description`, `identifier` and `value`, each matched whole. A control with no title of its own, a toolbar's checkbox, is usually named by its `description`, the words a screen reader says. Each step is found depth first, in the order the app lists its children, beneath what the step before it found, the first beneath the window, and the anchor's rect is the last one's frame in window points, the space a cooperating subject answers in. `locate` gives an anchor up to 5 s to appear, since a web view builds its Accessibility tree only once a client first asks, and with each try it sets `AXManualAccessibility` on the app, which Chromium, and so every Electron app, waits for before it shows its web content.
+
+**Acts.** Actions come before events. `press` performs the anchor's Accessibility press, or clicks its middle where it has none; `set` sets its value to the act's `value`, text, a number or true or false; `menu` picks the item its `path` of titles names, from the menu bar down, by the item's own action, a title matching by its words before a tab where an app writes its key equivalent into the title. None of the three moves the pointer or needs the subject frontmost. What has no action is a synthesized event: `key` (`key` and `modifiers`, as for a cooperating subject), `type` (`text`, a key a character, `delayMs` apart, 30 by default), `click` (an `anchor`, at its middle, or `x` and `y` in window points; `button` and `clickCount`) and `drag` (`from` and `to`, `steps` and `stepDelayMs`). A shoot types what its file says and nothing else: no pasteboard, no keychain, no environment. `wait` takes a `condition`: `settled`, the window's frame still for 0.5 s; `quiet`, its elements' roles, titles, values and frames unchanged for `quietMs`, 500 by default; and `exists` and `gone`, an `anchor` found or not found; each within `timeoutMs`.
+
+**The front of the screen.** Synthesized events go to the frontmost app, so a system shoot holds the screen while it performs: before perform the subject is brought to the front, within 3 s or the shoot fails, and before every synthesized event the adapter sees that it still is; an act that finds another app frontmost stops the shoot, `perform: TextEdit is no longer frontmost (Finder is): …`, rather than send keys or clicks elsewhere. Do not use the Mac while a system shoot performs. **Escape**, pressed by a person at any time during perform, stops the shoot, `perform: stopped by the stop key (Escape)`, and releases any key or button held; the shoot's own events carry a mark the key passes over, so an Escape the shoot types does not stop it. The key is read for perform alone, and is armed before the first event is sent or the shoot is refused.
+
+**What it cannot reach.** A system subject sees only what an app shows Accessibility, and these were met on 2026-12-08:
+
+- TextEdit, an AppKit document app: everything a shoot asked for. Its scroll area starts 4 pt lower than the content size counts.
+- Typora, a WebKit web view: its paragraphs, by `textArea` and `value`, a few tenths of a second after its window shows. Its web area has no press action, so a press of it is a click.
+- VS Code, Electron: its editor's text area locates, but as the hidden input at the caret, one point wide, not the editor as drawn; an anchor on the drawn editor is another element or a point in the window.
+- Sublime Text, drawn by the app itself: only the title bar's controls and texts. Its editor, tabs and sidebar have no elements, so a shoot of it clicks at window points and acts by keys and menus.
+
+An app carries its own state into a shoot. Typora saved what the shoot typed into the document it opened, and Sublime Text reopened its last session, unsaved text included, so a shoot's documents should be copies made for it and an app that restores its windows may not start as the file expects. macOS draws its capture control, a button in the title bar of the frontmost window, while the agent films, and it is in the frames.
 
 ### The agent and its grants
 

@@ -47,7 +47,8 @@ func runShoot(_ args: [String]) -> Never {
         }
         guard let path else { fail(shootUsage, code: 2) }
         let (spec, beats) = checkShoot(path)
-        if spec.pictures == nil { runShootFile(spec, path: path, out: out) }
+        // A system subject is driven through Accessibility, which only the agent holds, so it always goes there.
+        if spec.pictures == nil, spec.subject.adapter != .system { runShootFile(spec, path: path, out: out) }
         runShootThroughAgent(spec, beats: beats, path: path, out: out)
     case "record":
         runShootRecord(rest)
@@ -155,9 +156,10 @@ func printShootSummary(_ summary: [String: Any]) {
     print(String(decoding: data, as: UTF8.self))
 }
 
-/// Hands a shoot that films its perform to Liven's agent, which conducts it, films it and writes the bundle, since
-/// macOS would charge a recording made here to whatever ran the command; never returns. A shoot the agent cannot film
-/// for want of the Screen Recording grant stops here, before its subject is launched. A failure prints
+/// Hands a shoot that films its perform, or drives a system subject, to Liven's agent, which conducts it, films it and
+/// writes the bundle, since macOS would charge a recording or an Accessibility read made here to whatever ran the
+/// command; never returns. A shoot the agent lacks a grant for stops here, before its subject is launched, and one that
+/// drives an app already running says so before it does. A failure prints
 /// `liven: shoot: <phase>: <reason>` and exits 1; an interrupt tells the agent to stop, which quits the subject, and
 /// exits 130.
 func runShootThroughAgent(_ spec: ShootSpec, beats: [String: Double]?, path: String, out: String?) -> Never {
@@ -166,7 +168,13 @@ func runShootThroughAgent(_ spec: ShootSpec, beats: [String: Double]?, path: Str
     defer { client.close() }
     let grants: AgentGrants
     do { grants = try client.grants() } catch { fail("shoot: \(error)") }
-    guard grants.screenRecording else { fail("shoot: launch: \(AgentShoots.noGrant)") }
+    guard spec.pictures == nil || grants.screenRecording else { fail("shoot: launch: \(AgentShoots.noGrant)") }
+    if spec.subject.adapter == .system {
+        guard grants.accessibility else { fail("shoot: launch: \(AgentShoots.noAccessibility)") }
+        if spec.subject.running, case .app(let named) = spec.subject.launch.kind {
+            complain("liven: shoot: driving \(named), an app already running: it is not launched, and not quit after")
+        }
+    }
     let interrupted = Flag()
     var sources: [DispatchSourceSignal] = []
     for number in [SIGINT, SIGTERM] {
