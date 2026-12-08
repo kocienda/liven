@@ -1,7 +1,8 @@
 # A box set: a room made of five flat planes that run to one vanishing point, in the Neomod manner. The back wall
 # faces the viewer and has three openings of light; each side wall is one canted plane with a dark hanging repeated
 # down it, which is what measures the depth; the ceiling is ruled with a grid that narrows as it does; the floor is
-# one plate.
+# one plate. Each plane has an `id` and a `material`, so a movie's `[physics] planes` names it and a ball bounces off
+# it as what it is: the floor `wood`, the walls and the ceiling `stone`.
 #
 # The room is 1280 wide and 720 high about its origin, open at the front, and runs 1400 back from there.
 # Each plane is a part: it stands at its joint, turned by its `plane` and set back by its `depth`, and what is drawn
@@ -55,8 +56,10 @@ depth = 700
 # ---- the back wall and its three openings of light
 
 [[shape]]
+id = "back-wall"
 in = "back"
 like = "flat"
+material = "stone"
 color = "navy"
 at = [0, 0]
 size = [1280, 720]
@@ -85,8 +88,10 @@ size = [200, 210]
 # ---- the left wall and its hangings, the same shape three times down it
 
 [[shape]]
+id = "left-wall"
 in = "left"
 like = "flat"
+material = "stone"
 color = "steel"
 at = [-640, 0]
 size = [1400, 720]
@@ -115,8 +120,10 @@ size = [200, 440]
 # ---- the right wall and its hangings
 
 [[shape]]
+id = "right-wall"
 in = "right"
 like = "flat"
+material = "stone"
 color = "steel"
 at = [640, 0]
 size = [1400, 720]
@@ -145,8 +152,10 @@ size = [200, 440]
 # ---- the ceiling, ruled: three rules running back and four across
 
 [[shape]]
+id = "ceiling-plate"
 in = "ceiling"
 like = "flat"
+material = "stone"
 color = "hood"
 at = [0, -360]
 size = [1280, 1400]
@@ -206,6 +215,7 @@ size = [1280, 10]
 id = "floor"
 in = "ground"
 like = "flat"
+material = "wood"
 color = "plate"
 at = [0, 360]
 size = [1280, 1400]

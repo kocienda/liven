@@ -139,10 +139,10 @@ public extension Style {
 
     /// The names of every material a thing in this style may name, in name order: what the inspector's Material
     /// pop-up offers.
-    public var materialNames: [String] { allMaterials.keys.sorted() }
+    var materialNames: [String] { allMaterials.keys.sorted() }
 
     /// The names of the materials laid under every style, in name order: those a thing may name in any look.
-    public static var underlayMaterialNames: [String] { underlayMaterials.keys.sorted() }
+    static var underlayMaterialNames: [String] { underlayMaterials.keys.sorted() }
 
     /// The refusal of a material named nowhere, with the names there are.
     func unknownMaterial(_ name: String) -> LivenError {

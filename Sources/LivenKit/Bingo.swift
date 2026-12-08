@@ -328,7 +328,7 @@ public enum Bingo {
             else if name == "material" { kind = .material }
             else if name == "sum" { kind = .sum }
             else if Bingo.pairReaders.contains(name) { kind = .pair }
-            else if name == "vel" || Bingo.strikeReaders.contains(name) { kind = .vel }
+            else if Bingo.velReaders.contains(name) || Bingo.strikeReaders.contains(name) { kind = .vel }
             else if Bingo.routeReaders.contains(name) { kind = .route }
             else if Bingo.jointReaders.contains(name) { kind = .joint }
             else if let f = Bingo.functions[name] { kind = .builtIn(f) }
@@ -670,7 +670,7 @@ public enum Bingo {
                 guard j >= 1, let reader = tokens[j - 1].name else { continue }
                 // A reader's first value is a name; a two-name reader's every quoted value is one.
                 let first = j == k - 1
-                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.strikeReaders.contains(reader) || Bingo.outlineReaders.contains(reader) || Bingo.jointReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
+                guard ((Bingo.readers.contains(reader) || Bingo.velReaders.contains(reader) || Bingo.strikeReaders.contains(reader) || Bingo.outlineReaders.contains(reader) || Bingo.jointReaders.contains(reader) || (shots && reader == "shot_length")) && first) || Bingo.pairReaders.contains(reader),
                       let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true
@@ -1086,14 +1086,17 @@ public enum Bingo {
     /// The calls whose value hangs on the clock itself rather than on another thing's pose: `vel`, a difference of
     /// motion over time, the two pair readers, which read the simulation's record, and the two moments. A file's own
     /// `fn` of one of these names is counted as the call all the same, as `timed` counts it.
-    static let clocked: Set<String> = ["vel", "hit", "overlaps", "impact", "squash", "ago", "at_time"]
+    static let clocked: Set<String> = ["vel", "world_vel", "hit", "overlaps", "impact", "squash", "ago", "at_time"]
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
 
     /// The readers of bodies, which a file's own `let` or `fn` of the same name replaces [P10]. `hit` and
     /// `overlaps` read two things, each a quoted name with an optional copy.
-    static let bodyReaders: Set<String> = ["vel", "hit", "overlaps", "impact", "squash"]
+    static let bodyReaders: Set<String> = ["vel", "world_vel", "hit", "overlaps", "impact", "squash"]
+    /// The readers of a thing's speed: `vel`, a pair in the reader's space, and `world_vel`, three numbers in the
+    /// world's axes, y up, the pair of `world`.
+    static let velReaders: Set<String> = ["vel", "world_vel"]
     static let pairReaders: Set<String> = ["hit", "overlaps"]
     /// The readers of how a thing was struck, read off the bake's record as `hit` is: `impact(name)`, the latest
     /// strike's `[when, speed]`, and `squash(name)`, the share its material gives after it (`Scene.strikeValue`).
@@ -1249,7 +1252,7 @@ public enum Bingo {
                         if case .name(let s) = copy.kind, s.text == inner.index { bare = true }
                         return Over(count: inner.count, bare: bare, indices: totals.map(\.index), slots: totals.map(\.slot))
                     }
-                    if Bingo.readers.contains(f) || ((f == "vel" || Bingo.strikeReaders.contains(f)) && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
+                    if Bingo.readers.contains(f) || ((Bingo.velReaders.contains(f) || Bingo.strikeReaders.contains(f)) && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
                         out.append((f, name, copy, over(copy), e.offset, moment))
                     } else if Bingo.jointReaders.contains(f), let first = args.first, case .quoted(let name) = first.kind {
@@ -2220,7 +2223,7 @@ public enum Bingo {
             let f = callee.name
             if program.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
-            if ["vel", "count", "total", "most", "least", "ease", "shot_length", "material", "squash"].contains(f) { return true }
+            if ["vel", "world_vel", "count", "total", "most", "least", "ease", "shot_length", "material", "squash"].contains(f) { return true }
             if ["join", "format", "mix", "shade", "item", "column"].contains(f) { return false }
             return functions[f] != nil
         case .choose(_, let a, let b): return givesNumber(a, program) || givesNumber(b, program)

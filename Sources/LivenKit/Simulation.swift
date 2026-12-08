@@ -146,12 +146,27 @@ extension Scene {
         return s.place(i, at: t, segment: { self.state(at: $0, in: s) })
     }
 
+    /// How deep simulated thing `i` stands at `t`, in the frame's px away from the viewer; nil while its acts hold
+    /// it, as for its place, and 0 for a thing simulated in the flat.
+    func simulatedDepth(_ i: Int, at t: Double) -> Double? {
+        guard let s = store, !letGo(i, at: t) else { return nil }
+        return s.depth(i, at: t, segment: { self.state(at: $0, in: s) })
+    }
+
     /// How fast simulated thing `i` moves at `t`; nil before its handover or before the bake has reached it, and
     /// (0, 0) from its `until` on, since a thing let go is handed back at rest.
     func simulatedVelocity(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
         guard let s = store else { return nil }
         if letGo(i, at: t) { return s.start[i] == nil ? nil : (0, 0) }
         return s.velocity(i, at: t, segment: { self.state(at: $0, in: s) })
+    }
+
+    /// How fast simulated thing `i` moves in depth at `t`, by the rule `simulatedVelocity` reads its speed by: 0 for
+    /// a thing simulated in the flat.
+    func simulatedDepthSpeed(_ i: Int, at t: Double) -> Double? {
+        guard let s = store else { return nil }
+        if letGo(i, at: t) { return s.start[i] == nil ? nil : 0 }
+        return s.depth(i, at: t, velocity: true, segment: { self.state(at: $0, in: s) })
     }
 
     /// When simulated thing `i` is let go, in the scene's time; nil for one simulated to the end.
@@ -168,15 +183,18 @@ extension Scene {
 
     /// Where `a`, let go by `now`, lay when it was, in the space it is written in as that space stood then, and its
     /// `until` on its own clock; nil for a thing not simulated, not yet let go, never handed over, or let go where
-    /// the bake has not reached.
-    func handedBack(_ a: Actor, at now: Double) -> (x: Double, y: Double, local: Double)? {
+    /// the bake has not reached. `depth` is where a thing simulated in depth lay in depth, in the space it is written
+    /// in; nil for a thing simulated in the flat, which keeps its own.
+    func handedBack(_ a: Actor, at now: Double) -> (x: Double, y: Double, depth: Double?, local: Double)? {
         guard let i = a.simulation, let u = letGoTime(of: i), now >= u - 1e-9 else { return nil }
         storeLock.lock()
         let q = laid[i]
         storeLock.unlock()
         guard let q else { return nil }
         let l = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: u)
-        return (l.x, l.y, ownTime(a, u))
+        let deep = simulation?.things[i].physics.depth == true
+        let depth = deep ? q.depth / (a.parent.map { frameScale(ofGroup: $0, at: u) } ?? 1) : nil
+        return (l.x, l.y, depth, ownTime(a, u))
     }
 
     /// The whole state at step `k` of a checkpointed store: from the segment holding it, re-stepped from the
@@ -246,7 +264,8 @@ extension Scene {
         let end = readsLater ? until : min(through ?? until, until)
         let last = simulation.last(through: end)
         var s = store ?? SimulationStore(rate: simulation.rate, first: simulation.first, things: simulation.things.count,
-                                         steps: simulation.last(through: until) - simulation.first + 1)
+                                         steps: simulation.last(through: until) - simulation.first + 1,
+                                         deep: simulation.things.map(\.physics.depth))
         if s.frontier < last {
             let from = s.frontier + 1
             var state = s.last
@@ -270,7 +289,7 @@ extension Scene {
                 try checkBounded(k, simulation, state)
                 for i in state.off.indices where state.off[i] && !p.off[i] {
                     storeLock.lock()
-                    laid[i] = (state.x[i], state.y[i])
+                    laid[i] = (state.x[i], state.y[i], state.depth[i])
                     storeLock.unlock()
                 }
                 s.append(k, state)
@@ -351,6 +370,11 @@ extension Scene {
                 s.on[i] = true
                 s.x[i] = here.x; s.y[i] = here.y
                 s.vx[i] = v.x; s.vy[i] = v.y
+                if thing.physics.depth, let d = actsDepth(actor(thing.target), t) {
+                    // In depth as across: where its acts stand it, at the speed they move it then.
+                    s.depth[i] = d
+                    if let was = actsDepth(actor(thing.target), before) { s.vdepth[i] = (d - was) * rate }
+                }
                 s.values[i] = thing.physics.state
                 continue
             }
@@ -358,7 +382,7 @@ extension Scene {
             if let u = thing.until, k >= u {
                 // Let go: where the step before left it, and still.
                 s.off[i] = true
-                s.vx[i] = 0; s.vy[i] = 0
+                s.vx[i] = 0; s.vy[i] = 0; s.vdepth[i] = 0
                 continue
             }
             let g = thing.physics.gravity ?? physics.gravity
@@ -376,6 +400,13 @@ extension Scene {
             }
             s.x[i] = p.x[i] + vx * dt; s.y[i] = p.y[i] + vy * dt
             s.vx[i] = vx; s.vy[i] = vy
+            if thing.physics.depth {
+                // Depth moves by its own speed, slowed by drag and pulled by its springs; gravity is down the picture
+                // and pulls nothing in depth. A flat thing's depth is never touched.
+                let vd = p.vdepth[i] + f.depth * dt
+                s.depth[i] = p.depth[i] + vd * dt
+                s.vdepth[i] = vd
+            }
         }
         collide(k, simulation, p, &s)
         for (i, thing) in simulation.things.enumerated() where p.on[i] && !s.off[i] && !thing.physics.step.isEmpty {
@@ -431,16 +462,21 @@ extension Scene {
     }
 
     /// The acceleration on thing `i` at step `k` beside gravity, from the state at `k − 1`: drag against its velocity,
-    /// and each spring toward its target, `(stiffness · (|D| − length) · unit(D) + damping · (V − v)) / mass`.
-    private func forces(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState) -> (x: Double, y: Double) {
+    /// and each spring toward its target, `(stiffness · (|D| − length) · unit(D) + damping · (V − v)) / mass`. A thing
+    /// in depth is pulled across depth too, `D` and `V` taking the target's depth and its speed in depth; `depth` is
+    /// 0 for a flat thing, which no force moves in depth.
+    private func forces(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState) -> (x: Double, y: Double, depth: Double) {
         let ph = thing.physics
+        let deep = ph.depth
         // Under a clock at `pace`, a rate (drag, damping) is `pace` times as strong and a stiffness `pace²`.
         let pace = thing.pace
         let drag = pace != 1 ? ph.drag * pace : ph.drag
         var ax = -drag * p.vx[i], ay = -drag * p.vy[i]
+        var ad = deep ? -drag * p.vdepth[i] : 0
         let rate = Double(physics.rate), before = Double(k - 1) / rate
         for (n, spring) in ph.springs.enumerated() {
             var target: (x: Double, y: Double), v = (x: 0.0, y: 0.0)
+            var targetDepth = 0.0, vDepth = 0.0
             if let to = spring.target {
                 target = bakePlace(to, p, before)
                 if let j = actor(to).simulation, p.on[j], !p.off[j] {
@@ -449,18 +485,30 @@ extension Scene {
                     let was = bakePlace(to, p, Double(k - 2) / rate)
                     v = ((target.x - was.x) * rate, (target.y - was.y) * rate)
                 }
+                if deep {
+                    // A target in depth is where the bake has it, and any other as its acts stand it.
+                    if let j = actor(to).simulation, p.on[j], !p.off[j], simulation?.things[j].physics.depth == true {
+                        targetDepth = p.depth[j]; vDepth = p.vdepth[j]
+                    } else {
+                        targetDepth = actsDepth(actor(to), before) ?? 0
+                        vDepth = (targetDepth - (actsDepth(actor(to), Double(k - 2) / rate) ?? targetDepth)) * rate
+                    }
+                }
             } else {
-                target = anchors[i][n]!
+                let anchor = anchors[i][n]!
+                target = (anchor.x, anchor.y)
+                targetDepth = anchor.depth
             }
-            let dx = target.x - p.x[i], dy = target.y - p.y[i]
-            let d = (dx * dx + dy * dy).squareRoot()
+            let dx = target.x - p.x[i], dy = target.y - p.y[i], dd = deep ? targetDepth - p.depth[i] : 0
+            let d = deep ? (dx * dx + dy * dy + dd * dd).squareRoot() : (dx * dx + dy * dy).squareRoot()
             let stiffness = pace != 1 ? spring.stiffness * pace * pace : spring.stiffness
             let damping = pace != 1 ? spring.damping * pace : spring.damping
             let pull = d > 0 ? stiffness * (d - spring.length) / d : 0
             ax += (pull * dx + damping * (v.x - p.vx[i])) / ph.mass
             ay += (pull * dy + damping * (v.y - p.vy[i])) / ph.mass
+            if deep { ad += (pull * dd + damping * (vDepth - p.vdepth[i])) / ph.mass }
         }
-        return (ax, ay)
+        return (ax, ay, ad)
     }
 
     /// Where `x` is in the frame at `t`, a time of the step before, as the bake reads it: a simulated thing handed
@@ -475,12 +523,14 @@ extension Scene {
     }
 
     /// A thing's springs' point anchors in the frame: written in its own space, taken through its parent at rest.
-    func springAnchors(_ thing: Simulation.Thing) -> [(x: Double, y: Double)?] {
+    /// A written depth is in its own space too, scaled by the groups above it as a depth key is.
+    func springAnchors(_ thing: Simulation.Thing) -> [(x: Double, y: Double, depth: Double)?] {
         thing.physics.springs.map { spring in
             guard case .point(let x, let y) = spring.to else { return nil }
-            guard let up = actor(thing.target).parent else { return (x, y) }
+            let depth = spring.depth ?? 0
+            guard let up = actor(thing.target).parent else { return (x, y, depth) }
             let m = Scene.mapped(Pose(x: x, y: y, w: 1, h: 1, tilt: 0), through: restFrame(groups[up]), group: false)
-            return (m.x, m.y)
+            return (m.x, m.y, depth * frameScale(ofGroup: up, at: 0))
         }
     }
 
@@ -495,8 +545,10 @@ extension Scene {
         let rate = Double(physics.rate), t = Double(k) / Double(physics.rate), before = Double(k - 1) / rate
         var names = p.values[i]
         names["dt"] = .number(1 / rate)
-        names["place"] = .point(p.x[i], p.y[i])
-        names["velocity"] = .point(p.vx[i], p.vy[i])
+        // A thing in depth reads its place and speed as three numbers, `[x, y, depth]`, as its state holds them.
+        let deep = thing.physics.depth
+        names["place"] = deep ? .point3(p.x[i], p.y[i], p.depth[i]) : .point(p.x[i], p.y[i])
+        names["velocity"] = deep ? .point3(p.vx[i], p.vy[i], p.vdepth[i]) : .point(p.vx[i], p.vy[i])
         let a = actor(thing.target)
         func refused(_ kept: Bingo.Kept, _ why: String) -> LivenError {
             LivenError("`\(kept.path)` is `\(kept.text)`: \(why) at t = \(String(format: "%.2f", t)) s (step \(k))")
@@ -505,8 +557,8 @@ extension Scene {
             let kept = thing.physics.step[key]!
             let pose: Bingo.Value
             switch key {
-            case "place": pose = .point(s.x[i], s.y[i])
-            case "velocity": pose = .point(s.vx[i], s.vy[i])
+            case "place": pose = deep ? .point3(s.x[i], s.y[i], s.depth[i]) : .point(s.x[i], s.y[i])
+            case "velocity": pose = deep ? .point3(s.vx[i], s.vy[i], s.vdepth[i]) : .point(s.vx[i], s.vy[i])
             default: pose = p.values[i][key]!
             }
             let value: Bingo.Value
@@ -523,8 +575,12 @@ extension Scene {
                 throw refused(kept, "\(failure)")
             }
             switch (key, value) {
-            case ("place", .point(let x, let y)): s.x[i] = x; s.y[i] = y
-            case ("velocity", .point(let x, let y)): s.vx[i] = x; s.vy[i] = y
+            case ("place", .point(let x, let y)) where !deep: s.x[i] = x; s.y[i] = y
+            case ("velocity", .point(let x, let y)) where !deep: s.vx[i] = x; s.vy[i] = y
+            case ("place", .point3(let x, let y, let d)) where deep: s.x[i] = x; s.y[i] = y; s.depth[i] = d
+            case ("velocity", .point3(let x, let y, let d)) where deep: s.vx[i] = x; s.vy[i] = y; s.vdepth[i] = d
+            case ("place", _) where deep, ("velocity", _) where deep:
+                throw refused(kept, "three numbers, `[x, y, depth]`, for `step.\(key)` of a thing simulated in depth, not \(value.kind) (\(value))")
             case ("place", _), ("velocity", _):
                 throw refused(kept, "a point for `step.\(key)`, not \(value.kind) (\(value))")
             default:
@@ -549,23 +605,34 @@ extension Scene {
             actsPlace(a, t) ?? { let r = restFrame(a); return (r.x, r.y) }()
         }
         var names: [String: Bingo.Value]
+        let deep = thing.physics.depth
         if was.on[i] {
             names = was.values[i]
-            names["place"] = .point(was.x[i], was.y[i])
-            names["velocity"] = .point(was.vx[i], was.vy[i])
+            names["place"] = deep ? .point3(was.x[i], was.y[i], was.depth[i]) : .point(was.x[i], was.y[i])
+            names["velocity"] = deep ? .point3(was.vx[i], was.vy[i], was.vdepth[i]) : .point(was.vx[i], was.vy[i])
         } else {
             names = thing.physics.state
             let place = acts(before), v = movingVelocity(a, at: before)
-            names["place"] = .point(place.x, place.y)
-            names["velocity"] = .point(v.x, v.y)
+            names["place"] = deep ? .point3(place.x, place.y, depthNow(thing.target, at: before)) : .point(place.x, place.y)
+            names["velocity"] = deep ? .point3(v.x, v.y, depthSpeed(thing.target, at: before)) : .point(v.x, v.y)
         }
         names["dt"] = .number(1 / rate)
         let pose: Bingo.Value?
         switch key {
         case "place":
-            if then.on[i] { pose = .point(then.x[i], then.y[i]) } else { let q = acts(at); pose = .point(q.x, q.y) }
+            if then.on[i] {
+                pose = deep ? .point3(then.x[i], then.y[i], then.depth[i]) : .point(then.x[i], then.y[i])
+            } else {
+                let q = acts(at)
+                pose = deep ? .point3(q.x, q.y, depthNow(thing.target, at: at)) : .point(q.x, q.y)
+            }
         case "velocity":
-            if then.on[i] { pose = .point(then.vx[i], then.vy[i]) } else { let v = movingVelocity(a, at: at); pose = .point(v.x, v.y) }
+            if then.on[i] {
+                pose = deep ? .point3(then.vx[i], then.vy[i], then.vdepth[i]) : .point(then.vx[i], then.vy[i])
+            } else {
+                let v = movingVelocity(a, at: at)
+                pose = deep ? .point3(v.x, v.y, depthSpeed(thing.target, at: at)) : .point(v.x, v.y)
+            }
         default:
             pose = was.on[i] ? was.values[i][key] : thing.physics.state[key]
         }
@@ -608,6 +675,11 @@ extension Scene {
             if let j = target.simulation, p.on[j] { return .point(p.vx[j], p.vy[j]) }
             let v = movingVelocity(target, at: t)
             return .point(v.x, v.y)
+        case "world_vel":
+            // In the world's axes, y up and z toward the viewer, from the state where the bake holds the thing.
+            if let j = target.simulation, p.on[j] { return .point3(p.vx[j], -p.vy[j], -p.vdepth[j]) }
+            let v = movingVelocity(target, at: t)
+            return .point3(v.x, -v.y, -depthSpeed(x, at: t))
         default:
             break
         }
@@ -632,11 +704,13 @@ extension Scene {
                 guard let (shape, place) = body(z, pose: { self.actsChainPose($0, t) }) else { return nil }
                 var b = shape
                 b.x = p.x[j] + shape.x - place.x; b.y = p.y[j] + shape.y - place.y
-                return b
+                return isDeep(z) ? BodyShape.sphere(b, depth: p.depth[j]) : b
             }
-            return body(z, pose: { self.framePose($0, t)?.0 })?.shape
+            guard let b = body(z, pose: { self.framePose($0, t)?.0 })?.shape else { return nil }
+            return isDeep(z) ? BodyShape.sphere(b, depth: depthNow(z, at: t)) : b
         }
         guard let a = bodyThen(x), let b = bodyThen(y) else { return .number(0) }
+        if isDeep(x), isDeep(y) { return .number(BodyShape.sphereContact(a, b, tolerance: 1e-6) == nil ? 0 : 1) }
         return .number(BodyShape.contact(a, b, tolerance: 1e-6) == nil ? 0 : 1)
     }
 
@@ -644,6 +718,13 @@ extension Scene {
     /// nil while it is not in the frame. Its `frame` formulas write no place, so they are not worked out.
     func actsPlace(_ a: Actor, _ t: Double) -> (x: Double, y: Double)? {
         actsFramePose(a, t, frames: false).map { ($0.x, $0.y) }
+    }
+
+    /// How deep `a`, a simulated thing, stands at `t` by its acts alone, in the frame's px: its pose's depth times
+    /// the scale of the groups above it, none of which has a standing of its own; nil while it is not in the frame.
+    func actsDepth(_ a: Actor, _ t: Double) -> Double? {
+        guard let (l, _) = try? posed(a, t, strict: false, simulate: false, frames: false) else { return nil }
+        return l.depth * (a.parent.map { frameScale(ofGroup: $0, at: t) } ?? 1)
     }
 
     /// `a`'s whole pose in the frame at `t` by its acts alone; nil while it is not in the frame.

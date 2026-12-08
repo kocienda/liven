@@ -1,0 +1,422 @@
+# THE MOTION REEL. What physics does in depth, as five passages: a ball in the room, a dozen poured into it, what the
+# floor is made of, a floor that ends, and everything together. The first three are two shots back to back, Before and
+# then After, as the Ground reel's are, since one picture has one camera; the last two are one shot each.
+#
+#     Scripts/make-reel.sh motion        (or `just reel motion`)
+#
+# renders this movie to `reels/out/motion.mp4` and writes the middle frame of each shot as `reels/out/motion.png`, two
+# to a row, so each passage's Before stands beside its After on the sheet.
+#
+# THE ROOM. `props/room-lit.toml`, the box set with its own light, stands at the frame's middle, so the world is the
+# frame's: x across from the left wall at 0 to the right wall at 1280, y down the picture to the floor at 720, and a
+# thing's `depth` back from the room's open front at 0 to its back wall at 1400. Each of its planes has an `id` and a
+# `material`, the floor `wood` and the walls `stone`, and each shot's `[physics] planes` entry names its own room's
+# planes by the shot's name: `<shot>/room/floor`.
+#
+# THE BALLS. `props/ball.toml`, a lofted ball 120 tall that names no material, so each use gives it one: it bounces by
+# that material and squashes by it, its `give` at rest and its `squash` after each strike, with no formula in this
+# file. A Before's ball is a flat `disc` that bounces off the frame's edges, `[physics] walls`, which no deep thing
+# meets. The egg is `props/egg-soft.toml`, the reels' egg with no written `press`, so its material presses it.
+#
+# THE BODIES. Every simulated thing hands itself back with an `until` just before its shot cuts, so nothing of one
+# passage is there to be struck by the next one's.
+#
+# THE SHUTTER. A movie's `shutter` is its own, not a shot's, so every passage is drawn with film's half-open shutter:
+# a fast ball smears along its path, a resting one is sharp.
+
+size = [1280, 720]
+fps = 30
+shutter = 0.5
+samples = 4
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[physics]
+gravity = [0, 980]
+walls = ["bottom", "left", "right"]
+planes = [
+  "ball-after/room/floor", "ball-after/room/left-wall", "ball-after/room/right-wall", "ball-after/room/back-wall",
+  "dozen-after/room/floor", "dozen-after/room/left-wall", "dozen-after/room/right-wall", "dozen-after/room/back-wall",
+  "floor-before/room/floor",
+  { shape = "floor-after/room/floor", material = "cloth" },
+  "edge/room/floor", "edge/room/left-wall", "edge/room/right-wall",
+  "together/room/floor", "together/room/left-wall", "together/room/right-wall", "together/room/back-wall",
+]
+
+[shots]
+about = "The Motion reel: physics in depth, a ball, a dozen, what the floor is, a floor that ends and everything together."
+
+# The dozen: four each of rubber, metal and clay, in the order they are poured, each from a place of its own on a ring
+# 240 across about the room's middle, a quarter second apart.
+[[data.dozen]]
+material = "rubber"
+color = "red"
+x = 880
+depth = 650
+from = 0.4
+
+[[data.dozen]]
+material = "metal"
+color = "steel"
+x = 463
+depth = 812
+from = 0.65
+
+[[data.dozen]]
+material = "clay"
+color = "brass"
+x = 661
+depth = 411
+from = 0.9
+
+[[data.dozen]]
+material = "rubber"
+color = "red"
+x = 786
+depth = 841
+from = 1.15
+
+[[data.dozen]]
+material = "metal"
+color = "steel"
+x = 404
+depth = 608
+from = 1.4
+
+[[data.dozen]]
+material = "clay"
+color = "brass"
+x = 843
+depth = 521
+from = 1.65
+
+[[data.dozen]]
+material = "rubber"
+color = "red"
+x = 578
+depth = 882
+from = 1.9
+
+[[data.dozen]]
+material = "metal"
+color = "steel"
+x = 531
+depth = 436
+from = 2.15
+
+[[data.dozen]]
+material = "clay"
+color = "brass"
+x = 865
+depth = 734
+from = 2.4
+
+[[data.dozen]]
+material = "rubber"
+color = "red"
+x = 418
+depth = 741
+from = 2.65
+
+[[data.dozen]]
+material = "metal"
+color = "steel"
+x = 742
+depth = 433
+from = 2.9
+
+[[data.dozen]]
+material = "clay"
+color = "brass"
+x = 712
+depth = 879
+from = 3.15
+
+# ---- 1. A BALL IN A ROOM. Before: a flat ball thrown in front of the room, bouncing in the picture's plane off its
+# edges, the room a backdrop. After: the lofted ball, `rubber`, thrown from the back, bouncing forward across the floor
+# and off the right wall, growing as it comes, its shadow under it, its patch at each landing and squashing there.
+[shot.ball-before]
+kind = "graphic"
+note = "A flat ball in front of the room, bouncing off the picture's edges"
+length = 6
+
+  [[shot.ball-before.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.ball-before.shape]]
+  kind = "disc"
+  id = "ball"
+  material = "rubber"
+  color = "red"
+  at = [260, 200]
+  size = 120
+  move = { at = 0, dur = 0.5, to = [460, 200], ease = "linear" }
+  physics = { from = 0.5, until = 5.9, collide = true }
+
+  [[shot.ball-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: a ball in the picture's plane, off its edges"
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.ball-after]
+kind = "graphic"
+note = "The lofted rubber ball thrown from the back: across the floor, off a wall, squashing as it lands"
+length = 6
+
+  [[shot.ball-after.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.ball-after.shape]]
+  cast-member = "ball"
+  id = "ball"
+  material = "rubber"
+  at = [200, 420]
+  depth = 1300
+  size = 120
+  move = { at = 0, dur = 0.5, to = [600, 420], depth = 850, ease = "linear" }
+  floor = "room/floor"
+  physics = { from = 0.5, until = 5.9, depth = true, body = { radius = 60 }, collide = true }
+
+  [[shot.ball-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: depth = true, a rubber ball off the room's floor and walls"
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 2. A DOZEN. Before: twelve flat balls poured into a heap on the frame's bottom. After: twelve lofted balls poured
+# into the room, four each of rubber, metal and clay, striking one another in depth and spreading across the floor,
+# each coming to rest as what it is.
+[shot.dozen-before]
+kind = "graphic"
+note = "Twelve flat balls poured into a heap on the frame's bottom"
+length = 6
+
+  [[shot.dozen-before.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.dozen-before.shape]]
+  kind = "disc"
+  id = "ball"
+  each = "dozen"
+  material = "$material"
+  color = "$color"
+  at = ["$x", 110]
+  size = 80
+  physics = { from = "$from", until = 5.9, collide = true }
+
+  [[shot.dozen-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: a dozen poured onto the frame's bottom"
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.dozen-after]
+kind = "graphic"
+note = "Twelve lofted balls poured into the room, rubber, metal and clay, striking one another in depth"
+length = 6
+
+  [[shot.dozen-after.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.dozen-after.shape]]
+  cast-member = "ball"
+  id = "ball"
+  each = "dozen"
+  with = { color = "$color" }
+  material = "$material"
+  at = ["$x", 110]
+  depth = "$depth"
+  size = 80
+  floor = "room/floor"
+  physics = { from = "$from", until = 5.9, depth = true, body = { radius = 40 }, collide = true }
+
+  [[shot.dozen-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: a dozen in depth, rubber, metal and clay"
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 3. WHAT THE FLOOR IS. Before: a rubber ball dropped on the room's wood floor. After: the same drop on the floor's
+# entry written `material = "cloth"`: it lands, squashes once and stays.
+[shot.floor-before]
+kind = "graphic"
+note = "A rubber ball dropped on the room's wood floor"
+length = 5
+
+  [[shot.floor-before.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.floor-before.shape]]
+  cast-member = "ball"
+  id = "ball"
+  material = "rubber"
+  at = [640, 160]
+  depth = 600
+  size = 120
+  floor = "room/floor"
+  physics = { from = 0.4, until = 4.9, depth = true, body = { radius = 60 }, collide = true }
+
+  [[shot.floor-before.shape]]
+  kind = "text"
+  id = "title"
+  text = "Before: rubber on the room's wood floor"
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+[shot.floor-after]
+kind = "graphic"
+note = "The same drop on a floor whose entry is written cloth: it lands, squashes once and stays"
+length = 5
+
+  [[shot.floor-after.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.floor-after.shape]]
+  cast-member = "ball"
+  id = "ball"
+  material = "rubber"
+  at = [640, 160]
+  depth = 600
+  size = 120
+  floor = "room/floor"
+  physics = { from = 0.4, until = 4.9, depth = true, body = { radius = 60 }, collide = true }
+
+  [[shot.floor-after.shape]]
+  kind = "text"
+  id = "title"
+  text = "After: the floor's planes entry written material = \"cloth\""
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 4. OFF THE EDGE: a ball rolls forward across the floor, passes its open front edge and falls out of the picture.
+[shot.edge]
+kind = "graphic"
+note = "A ball rolls forward across the floor, past its open front edge, and falls out of the picture"
+length = 5
+
+  [[shot.edge.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.edge.shape]]
+  cast-member = "ball"
+  id = "ball"
+  with = { color = "steel" }
+  material = "metal"
+  at = [760, 640]
+  depth = 1300
+  size = 120
+  move = { at = 0, dur = 0.5, depth = 750, ease = "linear" }
+  floor = "room/floor"
+  physics = { from = 0.5, until = 4.9, depth = true, body = { radius = 60 }, collide = true }
+
+  [[shot.edge.shape]]
+  kind = "text"
+  id = "title"
+  text = "Off the edge: a plane ends where its shape does"
+  at = [640, 40]
+  size = 34
+  color = "letter"
+  shadow = false
+  stand = "held"
+
+# ---- 5. EVERYTHING TOGETHER: the egg, jelly, dropped into the room among the vases, turning by how far it has gone,
+# squashing and quivering as it lands, its true shadow and patch under it, the camera following it by `world`.
+[shot.together]
+kind = "graphic"
+note = "A jelly egg dropped among the vases, turning, quivering as it lands, the camera following it"
+length = 6
+
+  [[shot.together.shape]]
+  cast-member = "room-lit"
+  id = "room"
+  at = [640, 360]
+
+  [[shot.together.shape]]
+  cast-member = "vase"
+  id = "vase"
+  at = [300, 645]
+  depth = 800
+  size = 150
+  floor = "room/floor"
+
+  [[shot.together.shape]]
+  cast-member = "vase-patterned"
+  id = "checks"
+  with = { kind = "checks" }
+  at = [1000, 645]
+  depth = 900
+  size = 150
+  floor = "room/floor"
+
+  [[shot.together.shape]]
+  cast-member = "egg-soft"
+  id = "egg"
+  material = "jelly"
+  at = [520, 200]
+  depth = 1000
+  size = 160
+  move = { at = 0, dur = 0.5, to = [600, 200], depth = 900, ease = "linear" }
+  frame.turn = "= [0, 0, -(x(place) - 600) * 0.4]"
+  floor = "room/floor"
+  physics = { from = 0.5, until = 5.9, depth = true, body = { radius = 75 }, collide = true }
+
+  [shot.together.camera]
+  at = [640, 380, 700]
+  look = [640, 100, -800]
+
+  [shot.together.camera.frame]
+  look = "= (world('egg') + [640, 100, -800]) * 0.5"
+
+  [[shot.together.shape]]
+  kind = "text"
+  id = "title"
+  text = "Together: a jelly egg, its shadow and patch, the camera following by world"
+  at = [640, 430]
+  depth = 1380
+  size = 34
+  color = "letter"
+  shadow = false

@@ -2,18 +2,27 @@ import Foundation
 
 /// The scene's `[physics]`: what every simulated thing shares. Plain values, read as written: `gravity`, a point in
 /// px/s² (none by default, so a spring or a flock alone does not fall), `rate`, the steps a second the simulation
-/// is worked out at, and `walls`, the frame's edges a colliding thing stays inside.
+/// is worked out at, `walls`, the frame's edges a colliding flat thing stays inside, and `planes`, the shapes a
+/// colliding thing simulated in depth bounces off.
 struct PhysicsSettings: Equatable {
     enum Wall: String, CaseIterable { case top, bottom, left, right }
+
+    /// A `planes` entry: the shape named by its `id`, and the material, bounce and friction the entry gives it.
+    struct PlaneEntry: Equatable {
+        var shape: String
+        var material: String? = nil
+        var bounce: Double? = nil, friction: Double? = nil
+    }
 
     var gravity: (x: Double, y: Double) = (0, 0)
     var rate = 120
     var walls: Set<Wall> = []
+    var planes: [PlaneEntry] = []
 
-    static let keys = ["gravity", "rate", "walls"]
+    static let keys = ["gravity", "rate", "walls", "planes"]
 
     static func == (a: PhysicsSettings, b: PhysicsSettings) -> Bool {
-        a.gravity == b.gravity && a.rate == b.rate && a.walls == b.walls
+        a.gravity == b.gravity && a.rate == b.rate && a.walls == b.walls && a.planes == b.planes
     }
 
     /// The scene's `[physics]`, or the defaults where it writes none.
@@ -42,6 +51,28 @@ struct PhysicsSettings: Equatable {
                 throw LivenError("\(t.here("walls")) is true (all four edges), false (none), or a list of top, bottom, left, right")
             }
         }
+        if let raw = t.values["planes"] {
+            let shape = "a shape's `id`, or a table of its `shape` and any of `material`, `bounce` and `friction`"
+            guard let list = raw as? [Any] else { throw LivenError("\(t.here("planes")) is a list, each \(shape)") }
+            for (i, v) in list.enumerated() {
+                let path = "\(t.path).planes[\(i)]"
+                if let name = v as? String {
+                    out.planes.append(PlaneEntry(shape: name))
+                    continue
+                }
+                guard let values = v as? [String: Any] else { throw LivenError("`\(path)` is \(BingoValues.shown(v)): an entry is \(shape)") }
+                let e = Table(values, path: path)
+                try e.only(["shape", "material", "bounce", "friction"])
+                var entry = PlaneEntry(shape: try e.require("shape", try e.string("shape")))
+                entry.material = try e.string("material")
+                entry.bounce = try e.number("bounce")
+                entry.friction = try e.number("friction")
+                for (k, x) in [("bounce", entry.bounce), ("friction", entry.friction)] {
+                    if let x, x < 0 { throw LivenError("\(e.here(k)) is \(x): it is 0 or more") }
+                }
+                out.planes.append(entry)
+            }
+        }
         return out
     }
 }
@@ -59,6 +90,9 @@ struct Physics {
         /// `to` resolved, once the scene's names are known; nil for a point.
         var target: Scene.Target? = nil
         var stiffness = 50.0, damping = 5.0, length = 0.0
+        /// A written point's third number, how deep it stands in the frame's px, which only a thing simulated in depth
+        /// may write; nil where two are written, a point at depth 0.
+        var depth: Double? = nil
     }
     struct Collide: Equatable {
         var bounce = 0.5, friction = 0.2
@@ -88,6 +122,9 @@ struct Physics {
     var flock: Flock? = nil
     /// False for a thing moved by its acts that collides: it pushes and is not pushed, and is not simulated.
     var pushed = true
+    /// True for a thing simulated in depth: a sphere moving in `x`, `y` and `depth`, which meets only other deep
+    /// things and the scene's `planes`, never the frame's edges or a flat thing.
+    var depth = false
     /// Its own values the simulation carries from step to step, by name, at their starting values.
     var state: [String: Bingo.Value] = [:]
     /// Its step formulas, by the key each replaces: `place`, `velocity` or a `state` name.
@@ -102,7 +139,7 @@ struct Physics {
     /// True for a thing the simulation moves from `from` on.
     var simulated: Bool { pushed }
 
-    static let keys = ["from", "until", "mass", "gravity", "drag", "spring", "collide", "body", "flock", "pushed", "state", "step"]
+    static let keys = ["from", "until", "mass", "gravity", "drag", "spring", "collide", "body", "flock", "pushed", "state", "step", "depth"]
     /// The names a step formula gives beside a thing's `state`, which no `state` name may take.
     static let stepNames: Set<String> = ["dt", "place", "velocity"]
     /// The readers of bodies, which a `state` name may not take either.
@@ -118,13 +155,14 @@ struct Physics {
         var p = Physics()
         p.pushed = try t.bool("pushed", or: true)
         if !p.pushed {
-            for k in keys where t.has(k) && !["pushed", "collide", "body"].contains(k) {
-                throw LivenError("\(t.here(k)) beside `pushed = false`: a thing that is not pushed is moved by its acts, and takes only `collide` and `body`")
+            for k in keys where t.has(k) && !["pushed", "collide", "body", "depth"].contains(k) {
+                throw LivenError("\(t.here(k)) beside `pushed = false`: a thing that is not pushed is moved by its acts, and takes only `collide`, `body` and `depth`")
             }
             guard t.has("collide") else {
                 throw LivenError("\(t.here("pushed")) is false, which says the thing pushes what it meets and is not pushed: give it `collide`")
             }
         }
+        p.depth = try t.bool("depth", or: false)
         if t.has("from") { p.from = try t.require("from", try time(t, "from")) }
         if t.has("until") {
             let u = try t.require("until", try time(t, "until"))
@@ -146,6 +184,9 @@ struct Physics {
         let springs = try t.tables("spring")
         guard springs.count <= 8 else { throw LivenError("\(t.here("spring")) has \(springs.count) springs: a thing has at most 8") }
         p.springs = try springs.map(readSpring)
+        if !p.depth, let n = p.springs.firstIndex(where: { $0.depth != nil }) {
+            throw LivenError("\(t.here("spring"))\(p.springs.count > 1 ? "[\(n)]" : "").to has three numbers, and the third is a depth: only a thing whose `physics` says `depth = true` is pulled in depth")
+        }
         if let c = t.values["collide"] {
             if let b = c as? Bool {
                 p.collide = b ? Collide() : nil
@@ -173,11 +214,17 @@ struct Physics {
                 guard r > 0 else { throw LivenError("\(b.here("radius")) is more than 0") }
                 p.body = .radius(r)
             } else if let wh = try b.numbers("box", count: [2]) {
+                if p.depth {
+                    throw LivenError("\(b.here("box")) beside `depth = true`: a thing simulated in depth is a sphere, `body = { radius = r }`")
+                }
                 guard wh[0] > 0, wh[1] > 0 else { throw LivenError("\(b.here("box")) is a width and a height, each more than 0") }
                 p.body = .box(wh[0], wh[1])
             } else {
                 throw LivenError("\(t.here("body")) is `{ radius = r }` or `{ box = [w, h] }`")
             }
+        }
+        if p.depth, t.has("flock") {
+            throw LivenError("\(t.here("flock")) beside `depth = true`: a flock moves in the picture's plane alone")
         }
         if let f = t.values["flock"] {
             if let b = f as? Bool {
@@ -209,10 +256,10 @@ struct Physics {
                 let v = s.values[k]!
                 if let d = Table.double(v) {
                     p.state[k] = .number(d)
-                } else if let xy = try? s.numbers(k, count: [2]) {
-                    p.state[k] = .point(xy[0], xy[1])
+                } else if let xy = try? s.numbers(k, count: [2, 3]) {
+                    p.state[k] = xy.count == 2 ? .point(xy[0], xy[1]) : .point3(xy[0], xy[1], xy[2])
                 } else {
-                    throw LivenError("\(s.here(k)) is \(BingoValues.shown(v)): a state's starting value is a number or a point" + s.note(k))
+                    throw LivenError("\(s.here(k)) is \(BingoValues.shown(v)): a state's starting value is a number, a point or three numbers" + s.note(k))
                 }
             }
         }
@@ -261,16 +308,19 @@ struct Physics {
     private static func readSpring(_ s: Table) throws -> Spring {
         try s.only(["to", "stiffness", "damping", "length"])
         let to: Anchor
+        var depth: Double? = nil
         if let name = s.values["to"] as? String {
             to = .name(name)
-        } else if let xy = try? s.numbers("to", count: [2]) {
+        } else if let xy = try? s.numbers("to", count: [2, 3]) {
             to = .point(xy[0], xy[1])
+            depth = xy.count == 3 ? xy[2] : nil
         } else if s.has("to") {
-            throw LivenError("\(s.here("to")) is a thing's name or a point")
+            throw LivenError("\(s.here("to")) is a thing's name or a point, two numbers or three with a depth")
         } else {
             throw LivenError("\(s.here("to")) is missing: a spring pulls toward a thing's name or a point")
         }
         var out = Spring(to: to)
+        out.depth = depth
         for (k, path) in [("stiffness", \Spring.stiffness), ("damping", \Spring.damping), ("length", \Spring.length)] {
             guard let v = try s.number(k) else { continue }
             guard v >= 0 else { throw LivenError("\(s.here(k)) is 0 or more") }
@@ -288,6 +338,9 @@ extension Scene {
         if p.simulated {
             if (t.values["frame"] as? [String: Any])?["at"] != nil {
                 throw LivenError("\(t.here("frame.at")) beside `physics`: a simulated thing's place is the simulation's from `from` on; `frame` may still give its size, tilt and opacity")
+            }
+            if p.depth, (t.values["frame"] as? [String: Any])?["depth"] != nil {
+                throw LivenError("\(t.here("frame.depth")) beside `physics.depth = true`: a thing simulated in depth has its depth from the simulation from `from` on")
             }
             if t.has("tuck") {
                 throw LivenError("\(t.here("tuck")) beside `physics`: a simulated thing's place is the simulation's from `from` on, so it does not tuck")

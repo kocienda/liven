@@ -4071,6 +4071,7 @@ The movie says what its simulated things share in `[physics]`:
 gravity = [0, 1800]          # px/s², downward; none by default
 rate = 120                   # steps a second, a whole number from 10 to 1,000; 120 by default
 walls = ["bottom", "left", "right"]   # the frame's edges a colliding thing stays inside; true for all four
+planes = ["room/floor"]       # the shapes a thing simulated in depth bounces off ("Physics in depth", below)
 ```
 
 A shape, a group or a sprite is simulated by its own `physics` table:
@@ -4097,6 +4098,7 @@ physics = { state = { heat = 0 }, step = { heat = "= heat + dt", velocity = "= p
 | `pushed` | `false`: moved by its acts, colliding | true |
 | `state` | its own values, by name, at their starting values: numbers or points | none |
 | `step` | formulas, each replacing `place`, `velocity` or a `state` value at every step | none |
+| `depth` | `true`: simulated in depth as well, a sphere bouncing off `[physics] planes` ("Physics in depth", below) | false |
 
 **The handover.** Its acts own a simulated thing until the first step at or
 after `from` at which they have it in the frame. There the simulation takes
@@ -4336,6 +4338,145 @@ frame.scale = "= [1 + squash('body'), 1 - squash('body')]"
 `reels/materials.liven` drops the thirteen, pairs them, rests a mesh by its
 give, squashes four balls by one formula and shows a written number
 winning.
+
+### Physics in depth
+
+A simulated thing moves in the picture's plane, against the frame's edges,
+until its `physics` says `depth = true`. Then it is simulated in the
+world's depth as well: it falls across a room's floor, comes forward
+toward the viewer and bounces off the room's walls. The switch is the
+thing's own, so one movie can hold flat things and deep things side by
+side, and a movie that writes no `depth = true` is simulated exactly as
+it was.
+
+```toml
+[physics]
+gravity = [0, 980]
+planes = ["room/floor", "room/back-wall", "room/left-wall", "room/right-wall"]
+
+[[shape]]
+cast-member = "ball"
+id = "ball"
+material = "rubber"
+at = [560, 260]
+depth = 1000
+size = 120
+floor = "room/floor"
+physics = { from = 0.5, depth = true, body = { radius = 60 }, collide = true }
+```
+
+**Three numbers.** A deep thing's place is `x`, `y` and its `depth`, each
+with a speed, in the frame's pixels and the senses its keys already have:
+`x` right, `y` down and `depth` away from the viewer. So its `at` and
+`depth` are where it starts, and nothing is converted. At its handover it
+takes its depth and the speed its acts were moving it in depth, as it
+takes its place; from then to its `until` its depth is the simulation's,
+and it takes no `frame.depth`. It is handed back at rest at the depth it
+lay at. Gravity stays a pair, down the picture: nothing falls toward the
+viewer.
+
+**Where it may stand.** A deep thing stands in the frame's own space: at
+the top level, or in groups none of which stands in the world by a
+`depth`, `plane` or `stand` of its own, so its three numbers are the
+world's by one fixed rule. A box set placed at the frame's middle, as
+`props/room.toml` is in `Examples/box-set.liven`, makes the world the
+frame's: x from its left wall at 0 to its right at 1280, y down to its
+floor at 720, and depth back from its open front at 0 to its back wall at
+1400.
+
+**Its body is a sphere**: half the larger side of a `disc`, the radius a
+`body = { radius }` writes, and for any other shape a sphere about its
+bounds. A use of a member in depth has no flat bounds to find one from,
+so it writes its `body`'s radius. A deep thing does not roll or spin; one
+that should look as if it rolls turns by a `frame` formula from its
+speed, as the Motion reel's egg turns by its own `place`.
+
+**Planes.** `[physics] planes` names the shapes a deep thing bounces off,
+by `id`, as `floor` names one: a set's walls are named from the movie,
+`room/floor`, since a movie cannot write `physics` into a cast member's
+shapes. Each is its shape's box as it stands on its plane in the world,
+not an endless sheet, so a ball that rolls past a floor's open front edge
+falls off it. A plane is solid from both sides, and a ball is pushed out
+on the side its center stands. Planes meet deep things alone, and `walls`
+flat things alone. In a movie with shots a plane is named by its shot,
+`<shot>/room/floor`.
+
+**A plane's material** is its shape's, by the rule of who names one
+("Materials", above), so a room whose floor says `material = "wood"` is a
+wooden floor to every movie. An entry may be a table that names its
+`shape` and gives it another `material`, or writes a `bounce` or a
+`friction`, which wins as a written number does everywhere:
+
+```toml
+planes = [{ shape = "room/floor", material = "cloth" }, "room/back-wall"]
+```
+
+A ball and a plane meet by Materials' rule for two sides: bounce the
+product, friction the square root of the product, so one ball is lively
+on wood and dead on cloth. A ball with no material meets every plane
+with its own numbers, as it meets the frame's edges. A plane never
+deforms, whatever its `give`. A ball's grip takes its speed along a
+floor at the first landing, so a ball meant to travel across a room is
+thrown low and hard, or is made of something that grips less.
+
+**The crossing.** A ball whose center stood on one side of a plane at one
+step and on the other at the next, having crossed inside the plane's box,
+met the plane between the two steps: it is a contact at the crossing,
+pushed back to the side it came from. So a fast small ball does not pass
+through a floor with no thickness.
+
+**Two deep things** collide by the rule two flat bodies do, with the third
+term added: the same passes, the same share by weight, the same resting
+speed, the same combining of two materials and the same record for
+`hit`. A thing moved by its acts that pushes, `pushed = false`, may say
+`depth = true` too, and pushes deep things as a sphere, its speed in
+depth read from its acts. A deep thing and a flat one never touch: they
+are two simulations side by side in one bake.
+
+**Reading a deep thing.** `at`, `vel`, `hit` and `overlaps` keep their
+answers for every flat thing; `hit` and `overlaps` of two deep things read
+their spheres. `vel('ball')` stays a pair across and down the picture,
+and `world_vel('ball')` gives a deep thing's speed in the world, `[x, y,
+z]` with y up and z toward the viewer, the pair of `world('ball')`
+("In each frame: frame", above). In a deep thing's `step`
+formulas `place` and `velocity` are three numbers, `[x, y, depth]`, as
+its state holds them, and a formula that gives two is refused; a `state`
+value may be three numbers too. A `spring` pulls in depth: its anchor's
+depth is the named thing's, or the third number of a written point, the
+picture plane where it writes two. `liven trace` prints a deep thing's
+`depth` beside its place, the app's graph lanes offer it, and the guides
+draw its course where the camera sees it.
+
+**Struck and squashed.** The bake keeps, for a deep thing, how hard it was
+struck at each contact with a plane or another deep sphere that bounced
+rather than rested, its change of speed across all three axes, so
+`impact` and `squash` answer for it as for a flat body. A lofted ball
+squashes by itself: a mesh in a simulated use, with no written `press`
+and no `frame.press`, is pressed on its floor in each frame by its
+material's `give` at rest plus its use's `squash`, times its height
+("Press", above). So a `rubber` ball flattens as it lands and recovers, a
+`jelly` one quivers, a `clay` one stays flattened and a `metal` one does
+nothing, with no formula in the movie. A written `press` or `frame.press`
+wins and nothing is added to it; a thing with no material is not
+squashed; it squashes against its floor alone, not a wall; and a flat
+`disc` is not a mesh and squashes only by a formula over `squash`.
+
+**Refused when the movie is read**, each naming the value: a box body
+beside `depth = true`; `flock` beside it, since a flock moves in the
+picture's plane alone; `frame.depth` on a deep thing; a deep thing inside
+a group that stands in the world by a `depth`, `plane` or `stand` of its
+own, naming the group; a use of a member in depth simulated in depth with
+no `body = { radius }`; a spring's `to` of three numbers on a thing that
+is not deep; a `planes` entry that names no shape's `id`, with the ids
+there are, or a key an entry does not take; `hit` or `overlaps` of a deep
+thing and a flat one; `world_vel` of a thing that is not deep, pointing
+at `vel`; and a deep thing's `step` formula for `place` or `velocity` that
+gives anything but three numbers.
+
+`Examples/bounce-in-depth.liven` throws a rubber ball and drops a clay one
+in the box set. `reels/motion.liven` is the Motion reel: a ball in a room,
+a dozen poured into it, what the floor is made of, a floor that ends, and
+everything together, each beside the same thing done in the flat.
 
 ### Light: a scene's own
 
@@ -4727,7 +4868,15 @@ prints and a movie's own file of the name replaces:
 
 The first eight write `frame` formulas; the last four write `physics`, so
 they need nothing else of the movie but, for `bounce`, something to meet:
-`[physics] walls = true` makes the frame's edges solid. `Examples/behaviors.liven`
+`[physics] walls = true` makes the frame's edges solid. Their `physics` is
+merged with the thing's own, so a thing whose `physics` says `depth = true`
+takes three of them in depth ("Physics in depth", above): `fall` drops it
+down the picture, gravity being a pair; `bounce` bounces it off the
+`[physics] planes` and the other deep things, never the frame's edges, so
+a deep thing needs a plane to meet; `spring-to` pulls it to a thing at
+that thing's depth or to a point on the picture plane, its `to` being a
+place of two numbers; and `flock` is refused beside it, since a flock
+moves in the picture's plane alone. `Examples/behaviors.liven`
 and `Examples/behaviors-physics.liven` use every one but `ride`, which
 `Examples/ride.liven` uses.
 

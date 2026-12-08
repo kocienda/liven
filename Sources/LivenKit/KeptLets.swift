@@ -103,7 +103,7 @@ extension Bingo.Program {
                     // called for a value gives none.
                     guard f != "column", let first = args.first, listArgument(first, bound: bound) else { return false }
                     return args.dropFirst().allSatisfy { keeps($0, bound: bound) }
-                } else if Bingo.outlineReaders.contains(f) || Bingo.pairReaders.contains(f) || Bingo.strikeReaders.contains(f) || ["vel", "spread", "stagger", "grid"].contains(f) {
+                } else if Bingo.outlineReaders.contains(f) || Bingo.pairReaders.contains(f) || Bingo.strikeReaders.contains(f) || ["vel", "world_vel", "spread", "stagger", "grid"].contains(f) {
                     return false
                 } else {
                     fnKeeps = Bingo.functions[f] != nil

@@ -165,6 +165,13 @@ name = "bounce"
 movie = "../Examples/bounce.liven"
 at = 0.9
 
+# Two lofted balls simulated in the box set's depth: the rubber one flying forward through the room with its shadow on
+# the floor, the clay one falling toward the floor.
+[[look]]
+name = "bounce-in-depth"
+movie = "../Examples/bounce-in-depth.liven"
+at = 1.2
+
 # The box set through its wide view: five planes to one vanishing point, the lady on its middle mark with her
 # shadow on its floor, and the label held over her.
 [[look]]
@@ -457,3 +464,11 @@ at = 42
 name = "reel-materials"
 movie = "../reels/materials.liven"
 at = 23.36
+
+# The Motion reel's dozen, 4.5 s into its After shot: twelve lofted balls poured into the lit room in depth, the clay
+# ones flattened where they landed, the rubber and metal ones struck apart and spread across the wood floor, each with
+# its shadow and patch, drawn through the reel's half-open shutter.
+[[look]]
+name = "reel-motion"
+movie = "../reels/motion.liven"
+at = 22.5

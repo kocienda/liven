@@ -1,4 +1,5 @@
 import CoreGraphics
+import LivenEngine
 
 /// What `--guides` draws over a frame: each path's anchors and the control points that pull its curves, and each
 /// move's `along` as the line it travels. Everything is in the frame's coordinates as the frame stands at one moment,
@@ -295,7 +296,8 @@ extension Scene {
     /// Where the thing `x` stands in the frame at every frame, read from its runs: a thing whose `frame` formula
     /// writes `at`, where the sweep found it, taken through its group's place at that frame; a simulated thing,
     /// where the bake has it, and where its acts hold it before the handover. Nil for a thing moved by neither.
-    /// Under a camera each point is where the picture of its own frame shows it.
+    /// Under a camera each point is where the picture of its own frame shows it, and a thing simulated in depth is
+    /// seen at its depth, where the camera of that frame sees it.
     func course(_ x: Target, now t: Double) -> Guides.Course? {
         let a = actor(x)
         let fps = env.fps
@@ -310,6 +312,19 @@ extension Scene {
             }
         } else if let i = a.simulation {
             let reached = bakedUntil
+            if hasCamera, simulation!.things[i].physics.depth {
+                // In the frame's own space, so in the world by the frame's one rule: x across, y up, z toward the eye.
+                let h = env.height
+                points = (0..<frames).map { k in
+                    let s = Double(k) / fps
+                    guard s <= reached + 1e-9, let p = framePose(a, s)?.0 else { return nil }
+                    let place = simulatedPlace(i, at: s).map { CGPoint(x: $0.x, y: $0.y) } ?? CGPoint(x: p.x, y: p.y)
+                    let world = Point3(Double(place.x), h - Double(place.y), -depthNow(x, at: s))
+                    return formLens(at: s).seen(world)?.point
+                }
+                let now = Int((t * fps + 1e-9).rounded(.down))
+                return Guides.Course(address: a.address, copy: a.copy?.index, points: points, now: max(0, min(points.count - 1, now)))
+            }
             points = (0..<frames).map { k in
                 let s = Double(k) / fps
                 guard s <= reached + 1e-9 else { return nil }

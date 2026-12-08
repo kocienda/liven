@@ -219,7 +219,7 @@ final class PhysicsTests: XCTestCase {
         refused(head + disc("physics = { state = { hit = 0 } }"), ["`shape[0].physics.state.hit`"])
         refused(head + disc("physics = { state = { pi = 0 } }"), ["`shape[0].physics.state.pi`"])
         refused(head + disc("physics = { state = { at = 0 } }"), ["`shape[0].physics.state.at`"])
-        refused(head + disc("physics = { state = { heat = \"warm\" } }"), ["`shape[0].physics.state.heat`", "a number or a point"])
+        refused(head + disc("physics = { state = { heat = \"warm\" } }"), ["`shape[0].physics.state.heat`", "a number, a point or three numbers"])
         refused("bingo = \"let heat = 2\"\n" + head + disc("physics = { state = { heat = 0 } }"), ["`shape[0].physics.state.heat`", "the file's own `let`"])
         refused(head + disc("physics = { step = { spin = \"= 1\" } }"), ["`shape[0].physics.step.spin` is not a value the simulation carries", "place, velocity"])
         refused(head + disc("physics = { step = { velocity = [1, 2] } }"), ["`shape[0].physics.step.velocity`", "a formula"])

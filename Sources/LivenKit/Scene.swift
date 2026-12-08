@@ -350,6 +350,8 @@ public final class Scene: Drawing {
     let scope: Bingo.Scope
     /// The scene's `[physics]`: the gravity, the rate and the walls every simulated thing shares.
     let physics: PhysicsSettings
+    /// The shapes `[physics] planes` names, each with what it is made of: what a thing simulated in depth bounces off.
+    var physicsPlanes: [PhysicsPlane] = []
     /// The things it simulates; nil for a scene with none, which never bakes.
     let simulation: Simulation?
     /// True when any `frame` formula, or any simulated thing's `step` formula, reads another moment with `ago` or
@@ -438,10 +440,11 @@ public final class Scene: Drawing {
     var segments: [(c: Int, states: [SimulationState])] = []
     /// Per simulated thing let go by the bake so far, where it lay in the frame then; under `storeLock`. The bake
     /// writes it the step it lets a thing go, so its acts read it before the store is published.
-    var laid: [Int: (x: Double, y: Double)] = [:]
+    var laid: [Int: (x: Double, y: Double, depth: Double)] = [:]
     /// Per simulated thing, each spring's point anchor in the frame, from the thing's own space through its parent
-    /// at rest; nil for a spring to a thing. Set once the scene is read.
-    var anchors: [[(x: Double, y: Double)?]] = []
+    /// at rest, its depth the written point's third number (0 where two are written); nil for a spring to a thing.
+    /// Set once the scene is read.
+    var anchors: [[(x: Double, y: Double, depth: Double)?]] = []
     /// Held for the whole of a bake, so two callers never step one scene at once.
     let bakeLock = NSLock()
     /// How many frames, from the first, the `frame` formulas have been worked out at when the scene was read.
@@ -2419,6 +2422,13 @@ public final class Scene: Drawing {
         try checkClockFormulas()
         // How each thing stands in the world, before anything is posed: a cast shade carried across planes reads it.
         standings = try makeStandings()
+        try checkDeepPhysics()
+        physicsPlanes = try physics.planes.enumerated().map { i, entry in
+            guard let n = ids[entry.shape] else {
+                throw LivenError("`physics.planes[\(i)]` names `\(entry.shape)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(entry.shape))
+            }
+            return try PhysicsPlane(shape: n, entry: entry, madeOf: actors[n].madeOf, style: env.style)
+        }
         try checkCastPlanes()
         LoadPhases.current?.mark("build")
 
@@ -2752,7 +2762,7 @@ public final class Scene: Drawing {
         // its `until` gives the place nothing, since the simulation owned the place then.
         let back = handedBack(a, at: now)
         var p = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
-        p.depth = a.depth
+        p.depth = back?.depth ?? a.depth
         p.turn = a.turn
         p.travel = a.travel
         let group = a.shape == nil
@@ -2803,7 +2813,7 @@ public final class Scene: Drawing {
         // `rest` is where the actor stands once every move so far has run its course: the next act starts from it.
         let written = (a.shape as? Tintable)?.written
         var rest = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
-        rest.depth = a.depth
+        rest.depth = back?.depth ?? a.depth
         rest.turn = a.turn
         rest.travel = a.travel
         for m in a.moves {
@@ -2831,7 +2841,11 @@ public final class Scene: Drawing {
                 after.x = end.x; after.y = end.y
                 if m.orient { after.tilt = m.tilt + end.angle }
             }
-            if owned { after.x = rest.x; after.y = rest.y }
+            if owned {
+                after.x = rest.x; after.y = rest.y
+                // A thing simulated in depth owned its depth while it ran, as its place.
+                if back?.depth != nil { after.depth = rest.depth }
+            }
             if m.morph { after.morph = 1 }
             if t > leave {
                 if m.gone && t >= leave + m.dur { return nil }
@@ -2980,6 +2994,11 @@ public final class Scene: Drawing {
             let local = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: now)
             p.x = local.x
             p.y = local.y
+            // A thing simulated in depth takes its depth from the simulation too, in the frame's px; the groups
+            // above it have no standing of their own, so their scale alone stands between the two.
+            if simulation?.things[i].physics.depth == true, let d = simulatedDepth(i, at: now) {
+                p.depth = d / (a.parent.map { frameScale(ofGroup: $0, at: now) } ?? 1)
+            }
         }
         // The opacity it stands at, which every fade and dimming above multiplies with.
         p.alpha *= p.opacity

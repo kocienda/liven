@@ -80,7 +80,7 @@ extension Bingo {
         }
 
         /// Every name `Kept.reads()` gives a call for: the readers of a pose, of an outline and of a pair, and `vel`.
-        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(Bingo.jointReaders).union(["vel"]).union(Bingo.strikeReaders)
+        static let readerNames = Bingo.readers.union(Bingo.outlineReaders).union(Bingo.pairReaders).union(Bingo.jointReaders).union(Bingo.velReaders).union(Bingo.strikeReaders)
 
         /// The functions that read the copy.
         static let copyCalls: Set<String> = ["spread", "stagger", "grid"]

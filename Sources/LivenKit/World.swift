@@ -57,9 +57,34 @@ extension Scene {
         return (depth, plane, stand)
     }
 
-    /// Whether `a` has a standing of its own.
+    /// Whether `a` has a standing of its own. A thing simulated in depth has, its depth being the simulation's.
     static func stands(_ a: Actor) -> Bool {
         a.depth != 0 || a.plane != nil || a.stand != .card || a.frame["depth"] != nil || a.moves.contains { ($0.depth ?? 0) != 0 }
+            || a.physics?.depth == true
+    }
+
+    /// Refuses, once the standings are known, a thing simulated in depth that is not in the frame's own space: one
+    /// inside a group with a standing of its own, whose depth and place would have to be carried through that
+    /// group's plane at every step; and a use of a member in depth whose body is not a written sphere, since it has
+    /// no flat outline to find one from.
+    func checkDeepPhysics() throws {
+        for (target, a) in groups.enumerated().map({ (Target.group($0.offset), $0.element) })
+            + actors.enumerated().map({ (Target.shape($0.offset), $0.element) }) {
+            guard let p = a.physics, p.depth else { continue }
+            var up = a.parent, seen = 0
+            while let g = up, seen <= groups.count {
+                if standings.groups[g] {
+                    throw LivenError("`\(label(target)).physics.depth`: it is inside `\(label(.group(g)))`, which stands in the world by a `depth`, `plane` or `stand` of its own: a thing simulated in depth stands in the frame's own space, in groups that stand on the picture plane")
+                }
+                up = groups[g].parent
+                seen += 1
+            }
+            if case .group(let g) = target, useRigs[g] != nil {
+                guard case .radius = p.body else {
+                    throw LivenError("`\(label(target)).physics.depth`: a use of a member in depth has no flat outline to find its body from: give it `body = { radius = r }`")
+                }
+            }
+        }
     }
 
     /// The scene's `Standings`, from its shapes and groups as built. A billboard or a held thing inside another

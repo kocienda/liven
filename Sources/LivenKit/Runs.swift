@@ -56,6 +56,8 @@ public struct RunKeys: Equatable {
     public let hits: [RunHit]
     /// When the simulation lets it go, in the scene's time; nil for a thing simulated to the end or not at all.
     public var until: Double? = nil
+    /// True for a thing simulated in depth, which shows its `depth` beside its place.
+    public var deep = false
 
     public init(formulas: [String], simulated: Bool, states: [String], hits: [RunHit]) {
         self.formulas = formulas
@@ -64,8 +66,12 @@ public struct RunKeys: Equatable {
         self.hits = hits
     }
 
-    /// Every key it has to show, the formulas' first: then a simulated thing's `place` and `velocity` and its states.
-    public var keys: [String] { formulas + (simulated ? Scene.simulatedKeys + states : []) }
+    /// Every key it has to show, the formulas' first: then a simulated thing's `place`, its `depth` where it is
+    /// simulated in depth, its `velocity` and its states.
+    public var keys: [String] {
+        guard simulated else { return formulas }
+        return formulas + (deep ? ["place", "depth", "velocity"] : Scene.simulatedKeys) + states
+    }
 
     /// True for a thing with nothing of its own to show: no formula and no simulation. Its acts still answer a run.
     public var isEmpty: Bool { formulas.isEmpty && !simulated }
@@ -189,6 +195,7 @@ extension Scene {
         }.sorted { ($0.at, $0.with) < ($1.at, $1.with) }
         var keys = RunKeys(formulas: formulas, simulated: true, states: states, hits: hits)
         keys.until = letGoTime(of: i)
+        keys.deep = simulation!.things[i].physics.depth
         return keys
     }
 
@@ -208,6 +215,15 @@ extension Scene {
         let fps = env.fps
         let count = frames
         let times = (0..<count).map { Double($0) / fps }
+        // A thing simulated in depth: how deep the bake has it, in the frame's px as its place is, and where its acts
+        // stand it before its handover and from its `until` on.
+        if key == "depth", let i = a.simulation, simulation!.things[i].physics.depth {
+            return ValueRun(key: key, fps: fps, values: times.map { t in
+                guard t <= bakedUntil + 1e-9 else { return nil }
+                guard framePose(a, t) != nil else { return nil }
+                return .number(depthNow(x, at: t))
+            })
+        }
         if Scene.frameKeys.contains(key) {
             guard Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind, depth: a.depthPart || a.inDepthUse).contains(key), key != "glow" || a.glow != nil else { return nil }
             // The sweep kept a key the formulas set, and the pose the formulas left; any other key is its acts'.

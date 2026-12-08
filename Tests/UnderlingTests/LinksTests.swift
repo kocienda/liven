@@ -265,7 +265,7 @@ final class LinksTests: XCTestCase {
         XCTAssertEqual(view.string, link("/tmp/pasted/one.png") + " ")
     }
 
-    private final class UndoHost: NSObject, NSTextViewDelegate {
+    @MainActor private final class UndoHost: NSObject, NSTextViewDelegate {
         let undo = UndoManager()
         func undoManager(for view: NSTextView) -> UndoManager? { undo }
     }

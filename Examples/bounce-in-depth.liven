@@ -1,0 +1,57 @@
+size = [1280, 720]
+fps = 30
+end = 5
+
+[style]
+name = "neomod"
+
+# Balls bouncing in a box set: `props/room.toml` and `props/ball.toml`, a lofted ball that names no material, so each
+# use gives it one. Each says `depth = true` in its `physics`, so it is simulated in the room's depth as well as across
+# and down: a sphere of its body's radius that bounces off the planes `[physics] planes` names, the floor by its `wood`
+# and the walls by their `stone`, and off the other ball. The room stands at the frame's middle, so the world is the
+# frame's: x from the left wall at 0 to the right wall at 1280, y down to the floor at 720, and `depth` back from the
+# open front at 0 to the back wall at 1400.
+#
+# The rubber ball is thrown from the back by a `move` its acts own until its `from`, when the simulation takes its place,
+# its depth and the speed the move gave it. It falls forward through the room and bounces where it lands, its speed
+# along the floor taken by its grip at the first landing, flattening at each landing by its material alone. The clay ball is dropped where it stands and stays where it lands, flattened.
+# Neither writes a `press`: a mesh in a simulated use gives its material's `give` at rest and its `squash` after a
+# strike. Each draws its shadow and contact patch on the room's floor with `floor`.
+
+[light]
+sky = "#b9dfea"
+
+[camera]
+view = "room.wide"
+
+[physics]
+gravity = [0, 980]
+planes = ["room/floor", "room/back-wall", "room/left-wall", "room/right-wall"]
+
+[[shape]]
+cast-member = "room"
+id = "room"
+at = [640, 360]
+
+[[shape]]
+cast-member = "ball"
+id = "rubber"
+material = "rubber"
+with = { color = "red" }
+at = [240, 260]
+depth = 1250
+size = 120
+move = { at = 0, dur = 0.5, to = [560, 260], depth = 1000, ease = "linear" }
+floor = "room/floor"
+physics = { from = 0.5, depth = true, body = { radius = 60 }, collide = true }
+
+[[shape]]
+cast-member = "ball"
+id = "clay"
+material = "clay"
+with = { color = "teal" }
+at = [940, 200]
+depth = 1000
+size = 120
+floor = "room/floor"
+physics = { from = 1, depth = true, body = { radius = 60 }, collide = true }

@@ -10,6 +10,9 @@ struct SimulationState: Equatable {
     var off: [Bool]
     /// Per thing, its place and velocity in the frame's pixels and pixels a second; 0 before its handover.
     var x: [Double], y: [Double], vx: [Double], vy: [Double]
+    /// Per thing, its depth and its speed in depth, in the frame's pixels away from the viewer, the sense a thing's
+    /// `depth` key has; 0 for a flat thing, which no step moves in depth.
+    var depth: [Double], vdepth: [Double]
     /// Per thing, its own `state` values by name; empty before its handover.
     var values: [[String: Bingo.Value]]
     /// The step at which each pair of bodies was first found touching.
@@ -24,6 +27,7 @@ struct SimulationState: Equatable {
         off = on
         x = Array(repeating: 0, count: things)
         y = x; vx = x; vy = x
+        depth = x; vdepth = x
         values = Array(repeating: [:], count: things)
         impacts = Array(repeating: [], count: things)
     }
@@ -60,6 +64,10 @@ struct SimulationStore: Equatable {
     var end: [Int?]
     /// Dense: per thing, its place and velocity at each step from `start`.
     var x: [[Double]], y: [[Double]], vx: [[Double]], vy: [[Double]]
+    /// Per thing, whether it is simulated in depth: only such a thing's depth is kept, a flat thing's being 0.
+    let deep: [Bool]
+    /// Dense: per deep thing, its depth and speed in depth at each step from `start`; empty for a flat thing.
+    var depth: [[Double]], vdepth: [[Double]]
     /// Dense: per thing with `state` values, those values at each step from `start`; empty for one with none.
     var values: [[[String: Bingo.Value]]]
     /// Checkpointed: the steps between two checkpoints; nil for a dense store.
@@ -69,8 +77,9 @@ struct SimulationStore: Equatable {
     /// The state at the frontier, which a later bake continues from.
     var last: SimulationState
 
-    /// A store for `things` things over `steps` steps to the scene's end, dense under `denseLimit`.
-    init(rate: Double, first: Int, things: Int, steps: Int) {
+    /// A store for `things` things over `steps` steps to the scene's end, dense under `denseLimit`. `deep` says which
+    /// things are simulated in depth, none where it is empty.
+    init(rate: Double, first: Int, things: Int, steps: Int, deep: [Bool] = []) {
         self.rate = rate
         self.first = first
         frontier = first - 1
@@ -78,6 +87,8 @@ struct SimulationStore: Equatable {
         end = start
         x = Array(repeating: [], count: things)
         y = x; vx = x; vy = x
+        self.deep = deep.isEmpty ? Array(repeating: false, count: things) : deep
+        depth = x; vdepth = x
         values = Array(repeating: [], count: things)
         let size = things * steps
         every = size > SimulationStore.denseLimit ? (size + SimulationStore.denseLimit - 1) / SimulationStore.denseLimit : nil
@@ -93,6 +104,7 @@ struct SimulationStore: Equatable {
             if every == nil {
                 x[i].append(state.x[i]); y[i].append(state.y[i])
                 vx[i].append(state.vx[i]); vy[i].append(state.vy[i])
+                if deep[i] { depth[i].append(state.depth[i]); vdepth[i].append(state.vdepth[i]) }
                 if !state.values[i].isEmpty { values[i].append(state.values[i]) }
             }
         }
@@ -181,11 +193,33 @@ struct SimulationStore: Equatable {
             out.off[i] = end[i].map { m >= $0 } ?? false
             out.x[i] = x[i][j]; out.y[i] = y[i][j]
             out.vx[i] = vx[i][j]; out.vy[i] = vy[i][j]
+            if deep[i] { out.depth[i] = depth[i][j]; out.vdepth[i] = vdepth[i][j] }
             if !values[i].isEmpty { out.values[i] = values[i][j] }
         }
         out.hits = last.hits.filter { $0.value <= m }
         out.impacts = last.impacts.map { $0.filter { $0.step <= m } }
         return out
+    }
+
+    /// Thing `i`'s depth (`velocity` false) or speed in depth at `t`, by the rule `place` reads a place by: nil before
+    /// its handover, the frontier's past it and the straight line between two steps; 0 for a flat thing.
+    func depth(_ i: Int, at t: Double, velocity: Bool = false, segment: (Int) -> SimulationState = { _ in fatalError("a dense store") }) -> Double? {
+        guard let s = start[i], frontier >= s else { return nil }
+        guard deep[i] else { return 0 }
+        func at(_ k: Int) -> Double {
+            if every == nil {
+                let j = kept(i, k) - s
+                return velocity ? vdepth[i][j] : depth[i][j]
+            }
+            let state = k == frontier ? last : segment(k)
+            return velocity ? state.vdepth[i] : state.depth[i]
+        }
+        let (k, f) = locate(t)
+        if k < s { return nil }
+        if k >= frontier { return at(frontier) }
+        let p = at(k)
+        if f < 1e-9 { return p }
+        return p + (at(k + 1) - p) * f
     }
 
     /// How fast thing `i` moves at `t`, in pixels a second; nil while its acts hold it.

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LivenEngine
 
 /// Two things that may touch, keyed in one order whichever is named first: shapes before groups, each by index.
 struct BodyPair: Hashable {
@@ -17,11 +18,34 @@ struct BodyPair: Hashable {
     }
 }
 
-/// A body in the frame: a circle of `r` or an unturned box of half-sides `hw`, `hh`, about a center.
+/// A body in the frame: a circle of `r` or an unturned box of half-sides `hw`, `hh`, about a center, and for a thing
+/// simulated in depth a sphere of `r` whose center stands at `z` in depth as well.
 struct BodyShape {
     var x: Double, y: Double
     var r: Double?
     var hw: Double, hh: Double
+    var z = 0.0
+
+    /// Two spheres in depth: the normal from `a` to `b` across `x`, `y` and depth, and how deep they overlap; nil
+    /// where they do not. Two that overlap in the picture's plane but stand apart in depth do not touch. With a
+    /// `tolerance`, two that just touch count, as `contact` counts them.
+    static func sphereContact(_ a: BodyShape, _ b: BodyShape, tolerance: Double = 0) -> (n: SIMD3<Double>, d: Double)? {
+        guard let ra = a.r, let rb = b.r else { return nil }
+        let v = SIMD3(b.x - a.x, b.y - a.y, b.z - a.z)
+        let dist = (v * v).sum().squareRoot()
+        let d = ra + rb - dist
+        guard d > -tolerance else { return nil }
+        return (dist > 0 ? v / dist : SIMD3(1, 0, 0), d)
+    }
+
+    /// `b` as a body in depth at `depth`: a circle keeps its radius, and a body found from flat outlines as a box is
+    /// the sphere about its larger half-side.
+    static func sphere(_ b: BodyShape, depth: Double) -> BodyShape {
+        var s = b
+        if s.r == nil { s.r = max(s.hw, s.hh); s.hw = s.r!; s.hh = s.r! }
+        s.z = depth
+        return s
+    }
 
     /// The normal from `a` to `b` and how deep they overlap; nil where they do not. With a `tolerance`, two bodies
     /// that far apart or nearer count: a body the bake has just pushed out of another stands exactly touching it.
@@ -65,7 +89,85 @@ struct BodyShape {
     }
 }
 
+/// A shape `[physics] planes` names, and what a ball meets it with: its material's bounce and friction, the entry's
+/// own winning where it writes one. `collide.material` is whether it has numbers of its own, a material or a written
+/// number; where it has none the ball meets it with its own, as it meets the frame's edges.
+struct PhysicsPlane {
+    let shape: Int
+    let collide: Physics.Collide
+
+    init(shape: Int, entry: PhysicsSettings.PlaneEntry, madeOf: String?, style: Style) throws {
+        self.shape = shape
+        var c = Physics.Collide()
+        if let name = entry.material ?? madeOf {
+            guard let m = style.material(name) else { throw style.unknownMaterial(name) }
+            c.bounce = m.bounce; c.friction = m.friction; c.material = true
+        }
+        if let b = entry.bounce { c.bounce = b; c.material = true }
+        if let f = entry.friction { c.friction = f; c.material = true }
+        collide = c
+    }
+
+    /// The bounce and friction `ball` meets a plane of `plane` with: by the materials' rule where both have numbers of
+    /// their own, the product of the bounces and the root of the product of the frictions, else the ball's own.
+    static func meeting(_ ball: Physics.Collide, _ plane: Physics.Collide) -> (bounce: Double, friction: Double) {
+        guard ball.material, plane.material else { return (ball.bounce, ball.friction) }
+        return (ball.bounce * plane.bounce, (ball.friction * plane.friction).squareRoot())
+    }
+}
+
+/// A plane's box as it stands at a step, in the simulation's space (x right, y down, depth away from the viewer, in
+/// the frame's px): its center, two unit axes along it, its unit normal and its half-sides along the axes.
+struct PlaneBox {
+    var center: SIMD3<Double>, u: SIMD3<Double>, v: SIMD3<Double>, n: SIMD3<Double>
+    var hu: Double, hv: Double
+
+    /// A sphere of `r` at `c` against the box: the unit normal from the box toward the sphere and how deep they
+    /// overlap; nil where they do not touch. Solid from both sides, the sphere pushed out on the side its center
+    /// stands. A center that stood at `was` on one side at the step before and now stands on the other, having crossed
+    /// inside the box, is a contact at the crossing: pushed back to the side it came from.
+    func contact(_ c: SIMD3<Double>, r: Double, was: SIMD3<Double>?) -> (n: SIMD3<Double>, d: Double)? {
+        func dot(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { (a * b).sum() }
+        let rel = c - center
+        let a = dot(rel, u), b = dot(rel, v), h = dot(rel, n)
+        let before = was.map { dot($0 - center, n) }
+        if let was, let h0 = before, h0 * h < 0 {
+            let s = h0 / (h0 - h)
+            let p = was + (c - was) * s - center
+            if abs(dot(p, u)) <= hu, abs(dot(p, v)) <= hv { return (h0 > 0 ? n : -n, r + abs(h)) }
+        }
+        let qa = min(max(a, -hu), hu), qb = min(max(b, -hv), hv)
+        let toBox = u * (qa - a) + v * (qb - b) - n * h
+        let dist = (toBox * toBox).sum().squareRoot()
+        guard dist < r else { return nil }
+        if dist > 0 { return (-toBox / dist, r - dist) }
+        // Its center on the plane, inside the box: out on the side it came from.
+        return ((before ?? 1) >= 0 ? n : -n, r)
+    }
+}
+
 extension Scene {
+    /// The box of plane `p` as it stands at `t`, in the simulation's space: its shape's bounds on its plane, carried
+    /// into the world by its standing and turned into the simulation's axes. Nil while the shape is not in the frame.
+    func planeBox(_ p: PhysicsPlane, at t: Double) -> PlaneBox? {
+        let a = actors[p.shape]
+        guard let (pose, _) = framePose(a, t), let box = placedBounds(a, pose) else { return nil }
+        let world = (standing(of: .shape(p.shape), at: t, camera: nil)?.world ?? .identity) * Transform3.frame(height: env.height)
+        guard let c = world.applied(to: Point3(Double(box.midX), Double(box.midY), 0)) else { return nil }
+        // The world has y up and z toward the viewer; the simulation y down and depth away.
+        func sim(_ w: SIMD3<Double>) -> SIMD3<Double> { SIMD3(w.x, -w.y, -w.z) }
+        let ex = sim(world.applied(to: Direction3(1, 0, 0)).vector), ey = sim(world.applied(to: Direction3(0, 1, 0)).vector)
+        let lx = (ex * ex).sum().squareRoot(), ly = (ey * ey).sum().squareRoot()
+        guard lx > 0, ly > 0 else { return nil }
+        let u = ex / lx, v = ey / ly
+        let cx: Double = u.y * v.z - u.z * v.y, cy: Double = u.z * v.x - u.x * v.z, cz: Double = u.x * v.y - u.y * v.x
+        let cross = SIMD3(cx, cy, cz)
+        let ln = (cross * cross).sum().squareRoot()
+        guard ln > 0 else { return nil }
+        return PlaneBox(center: SIMD3(c.x, env.height - c.y, -c.z), u: u, v: v, n: cross / ln,
+                        hu: Double(box.width) / 2 * lx, hv: Double(box.height) / 2 * ly)
+    }
+
     /// `a`'s pose in the frame at `t` by its acts alone, through groups by their acts alone too: what a body's size
     /// and its offset from its place are worked out from during the bake, which reads no simulated place.
     func actsChainPose(_ a: Actor, _ t: Double) -> Pose? {
@@ -157,6 +259,10 @@ extension Scene {
             let offset: (x: Double, y: Double)
             let w: Double, collide: Physics.Collide
             var vx: Double, vy: Double
+            /// Whether it is simulated in depth, a sphere meeting only other such spheres, and its speed in depth.
+            var deep = false, vz = 0.0
+            /// A deep simulated body's center at the step before: what a crossing of a plane is read from.
+            var was: SIMD3<Double>? = nil
         }
         var bodies: [Live] = []
         for (i, thing) in simulation.things.enumerated() {
@@ -168,14 +274,29 @@ extension Scene {
             let offset = (x: shape.x - place.x, y: shape.y - place.y)
             b.x = s.x[i] + offset.x; b.y = s.y[i] + offset.y
             let area = b.r.map { .pi * $0 * $0 } ?? 4 * b.hw * b.hh
-            bodies.append(Live(target: thing.target, sim: i, shape: b, offset: offset, w: Scene.contactWeight(thing.physics, area: area), collide: c, vx: s.vx[i], vy: s.vy[i]))
+            var live = Live(target: thing.target, sim: i, shape: b, offset: offset, w: Scene.contactWeight(thing.physics, area: area), collide: c, vx: s.vx[i], vy: s.vy[i])
+            if thing.physics.depth {
+                live.shape = BodyShape.sphere(b, depth: s.depth[i])
+                live.deep = true; live.vz = s.vdepth[i]
+                live.was = SIMD3(p.x[i] + offset.x, p.y[i] + offset.y, p.depth[i])
+            }
+            bodies.append(live)
         }
         for x in simulation.pushers {
             let a = actor(x)
             guard let c = a.physics?.collide, let (shape, now) = body(x, pose: { self.framePose($0, t)?.0 }) else { continue }
             let was = framePose(a, before)?.0
             let v = was.map { ((now.x - $0.x) * rate, (now.y - $0.y) * rate) } ?? (0, 0)
-            bodies.append(Live(target: x, sim: nil, shape: shape, offset: (0, 0), w: 0, collide: c, vx: v.0, vy: v.1))
+            var live = Live(target: x, sim: nil, shape: shape, offset: (0, 0), w: 0, collide: c, vx: v.0, vy: v.1)
+            if a.physics?.depth == true {
+                // Its depth in the frame's px, as a simulated thing's is, and its speed in depth from a step apart.
+                let scale = { (t: Double) in a.parent.map { self.frameScale(ofGroup: $0, at: t) } ?? 1 }
+                let d = framePose(a, t).map { $0.0.depth * scale(t) } ?? 0
+                let dWas = framePose(a, before).map { $0.0.depth * scale(before) }
+                live.shape = BodyShape.sphere(shape, depth: d)
+                live.deep = true; live.vz = dWas.map { (d - $0) * rate } ?? 0
+            }
+            bodies.append(live)
         }
         bodies.sort { BodyPair.rank($0.target) < BodyPair.rank($1.target) }
         guard !bodies.isEmpty else { return }
@@ -183,11 +304,38 @@ extension Scene {
         let pairs = Scene.gridPairs(shapes.map { (x: $0.x, y: $0.y) }, cell: 2 * (shapes.map { max($0.hw, $0.hh) }.max() ?? 1))
         let frame = (w: env.width, h: env.height)
         let resting = Scene.restingSpeed(simulation, scene: physics.gravity)
+        // The planes as they stand now, met by deep bodies alone, as the frame's edges are by flat ones.
+        let planes = bodies.contains(where: { $0.deep && $0.sim != nil }) ? physicsPlanes.compactMap { p in planeBox(p, at: t).map { (p, $0) } } : []
         // How much each body's speed was changed this step by contacts that struck rather than rested, by body.
         var struck = Array(repeating: 0.0, count: bodies.count)
         for pass in 0..<4 {
             for (i, j) in pairs {
                 let wa = bodies[i].w, wb = bodies[j].w
+                // A body in depth meets only bodies in depth: a flat one and a deep one pass through each other.
+                if bodies[i].deep || bodies[j].deep {
+                    guard bodies[i].deep, bodies[j].deep, wa + wb > 0,
+                          let c = BodyShape.sphereContact(bodies[i].shape, bodies[j].shape) else { continue }
+                    if pass == 0 {
+                        let key = BodyPair(bodies[i].target, bodies[j].target)
+                        if s.hits[key] == nil { s.hits[key] = k }
+                    }
+                    let push = c.n * (c.d / (wa + wb))
+                    bodies[i].shape.x -= push.x * wa; bodies[i].shape.y -= push.y * wa; bodies[i].shape.z -= push.z * wa
+                    bodies[j].shape.x += push.x * wb; bodies[j].shape.y += push.y * wb; bodies[j].shape.z += push.z * wb
+                    let r = SIMD3(bodies[j].vx - bodies[i].vx, bodies[j].vy - bodies[i].vy, bodies[j].vz - bodies[i].vz)
+                    let vn = (r * c.n).sum()
+                    guard vn < 0 else { continue }
+                    let mu = (bodies[i].collide.friction * bodies[j].collide.friction).squareRoot()
+                    let change = Scene.contact(r, n: c.n, bounce: Scene.pairBounce(bodies[i].collide, bodies[j].collide), friction: mu, resting: resting)
+                    let weigh = 1 / (wa + wb)
+                    if -vn >= resting {
+                        let size = (change * change).sum().squareRoot() * weigh
+                        struck[i] += size * wa; struck[j] += size * wb
+                    }
+                    bodies[i].vx -= change.x * weigh * wa; bodies[i].vy -= change.y * weigh * wa; bodies[i].vz -= change.z * weigh * wa
+                    bodies[j].vx += change.x * weigh * wb; bodies[j].vy += change.y * weigh * wb; bodies[j].vz += change.z * weigh * wb
+                    continue
+                }
                 guard wa + wb > 0, let c = BodyShape.contact(bodies[i].shape, bodies[j].shape) else { continue }
                 if pass == 0 {
                     let key = BodyPair(bodies[i].target, bodies[j].target)
@@ -210,16 +358,32 @@ extension Scene {
                 bodies[i].vx -= change.x * weigh * wa; bodies[i].vy -= change.y * weigh * wa
                 bodies[j].vx += change.x * weigh * wb; bodies[j].vy += change.y * weigh * wb
             }
-            for n in bodies.indices where bodies[n].sim != nil && !physics.walls.isEmpty {
+            for n in bodies.indices where bodies[n].sim != nil && !bodies[n].deep && !physics.walls.isEmpty {
                 var b = bodies[n]
                 struck[n] += wall(&b.shape, &b.vx, &b.vy, bounce: b.collide.bounce, friction: b.collide.friction, resting: resting, frame: frame)
                 bodies[n] = b
+            }
+            for n in bodies.indices where bodies[n].sim != nil && bodies[n].deep {
+                for (plane, box) in planes {
+                    var b = bodies[n]
+                    let c = SIMD3(b.shape.x, b.shape.y, b.shape.z)
+                    guard let r = b.shape.r, let hit = box.contact(c, r: r, was: b.was) else { continue }
+                    b.shape.x += hit.n.x * hit.d; b.shape.y += hit.n.y * hit.d; b.shape.z += hit.n.z * hit.d
+                    let v = SIMD3(b.vx, b.vy, b.vz)
+                    let vn = (v * hit.n).sum()
+                    let meet = PhysicsPlane.meeting(b.collide, plane.collide)
+                    let change = Scene.contact(v, n: hit.n, bounce: meet.bounce, friction: meet.friction, resting: resting)
+                    if vn < 0, -vn >= resting { struck[n] += (change * change).sum().squareRoot() }
+                    b.vx += change.x; b.vy += change.y; b.vz += change.z
+                    bodies[n] = b
+                }
             }
         }
         for (n, b) in bodies.enumerated() {
             guard let i = b.sim else { continue }
             s.x[i] = b.shape.x - b.offset.x; s.y[i] = b.shape.y - b.offset.y
             s.vx[i] = b.vx; s.vy[i] = b.vy
+            if b.deep { s.depth[i] = b.shape.z; s.vdepth[i] = b.vz }
             if struck[n] > 0 { s.impacts[i].append(Impact(step: k, speed: struck[n])) }
         }
     }
@@ -243,6 +407,20 @@ extension Scene {
             x -= along * tx / tl; y -= along * ty / tl
         }
         return (x, y)
+    }
+
+    /// The same rule in depth, for two spheres simulated in `x`, `y` and depth: the relative velocity `r` against the
+    /// unit normal `n`, turned back across it by `bounce` or stopped below `resting`, and slowed along it by `friction`.
+    static func contact(_ r: SIMD3<Double>, n: SIMD3<Double>, bounce: Double, friction: Double, resting: Double) -> SIMD3<Double> {
+        let vn = (r * n).sum()
+        guard vn < 0 else { return .zero }
+        let e = -vn < resting ? 0 : bounce
+        let across = -(1 + e) * vn
+        var change = across * n
+        let tangent = r - vn * n
+        let tl = (tangent * tangent).sum().squareRoot()
+        if tl > 0 { change -= min(friction * across, tl) * tangent / tl }
+        return change
     }
 
     /// The closing speed below which a contact holds weight rather than strikes: what the strongest gravity on any
@@ -334,11 +512,37 @@ extension Scene {
         if r.what == "hit" { return .number(hitTime(x, y, in: store?.last.hits ?? [:])) }
         for z in [x, y] { if let j = actor(z).simulation, letGo(j, at: t) { return .number(0) } }
         guard let a = body(x, pose: { self.framePose($0, t)?.0 }), let b = body(y, pose: { self.framePose($0, t)?.0 }) else { return .number(0) }
+        if isDeep(x), isDeep(y) {
+            let sa = BodyShape.sphere(a.shape, depth: depthNow(x, at: t)), sb = BodyShape.sphere(b.shape, depth: depthNow(y, at: t))
+            return .number(BodyShape.sphereContact(sa, sb, tolerance: 1e-6) == nil ? 0 : 1)
+        }
         return .number(BodyShape.contact(a.shape, b.shape, tolerance: 1e-6) == nil ? 0 : 1)
     }
 
+    /// Whether `x` is simulated, or pushes, in depth (`physics.depth = true`).
+    func isDeep(_ x: Target) -> Bool { actor(x).physics?.depth == true }
+
+    /// How deep `x` stands at `t`, in the frame's px away from the viewer: a simulated thing's depth from the bake
+    /// while it holds it, and else as its acts stand it.
+    func depthNow(_ x: Target, at t: Double) -> Double {
+        let a = actor(x)
+        if let j = a.simulation, let d = simulatedDepth(j, at: t) { return d }
+        return actsDepth(a, t) ?? 0
+    }
+
+    /// How fast `x` moves in depth at `t`, in px a second away from the viewer: a simulated thing's from the bake
+    /// while it holds it, and else as its acts move it over one step of the simulation's rate.
+    func depthSpeed(_ x: Target, at t: Double) -> Double {
+        let a = actor(x)
+        if let j = a.simulation, let v = simulatedDepthSpeed(j, at: t) { return v }
+        let rate = Double(physics.rate)
+        guard let now = actsDepth(a, t), let was = actsDepth(a, t - 1 / rate) else { return 0 }
+        return (now - was) * rate
+    }
+
     /// Refuses, when the scene is read, a `hit` of two things that are not both colliding or of which neither is
-    /// simulated, and an `overlaps` naming a thing that has no body. A pair's two reads come next to each other.
+    /// simulated, an `overlaps` naming a thing that has no body, and either across a thing in depth and a flat one. A
+    /// pair's two reads come next to each other.
     func checkPairs(_ calls: [Bingo.Call], for kept: Bingo.Kept) throws {
         var n = 0
         while n + 1 < calls.count {
@@ -352,6 +556,12 @@ extension Scene {
                 }
                 if r.what == "overlaps", !hasBody(x) {
                     throw LivenError("`\(kept.path)`: \(call): `\(label(x))` is a group with no shape in it and no `body`, so it has no body to overlap")
+                }
+            }
+            for x in first {
+                for y in second where isDeep(x) != isDeep(y) {
+                    let (deep, flat) = isDeep(x) ? (x, y) : (y, x)
+                    throw LivenError("`\(kept.path)`: \(call): `\(label(deep))` is simulated in depth and `\(label(flat))` in the flat, and the two never touch: things in depth and flat things are simulated side by side")
                 }
             }
             if r.what == "hit" {

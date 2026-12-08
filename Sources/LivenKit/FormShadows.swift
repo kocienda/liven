@@ -383,6 +383,21 @@ extension Scene {
         return give * mesh.girth
     }
 
+    /// How far mesh `n` gives by its material at `t`, in its own px: its resting give (`restingPress`) and, where its
+    /// use is simulated, the share its material gives since the use's latest strike (`Squash.share`), both times its
+    /// `girth`. So a ball that lands flattens and recovers by its `give` and `ring` with no formula in the movie, and
+    /// a stretch can take it below its rest. Nil where `restingPress` is.
+    func materialPress(_ n: Int, at t: Double) -> Double? {
+        guard let resting = restingPress(n), let mesh = actors[n].shape as? MeshShape,
+              let m = material(of: .shape(n))?.material else { return nil }
+        guard let use = formPlaces[n]?.use, let i = groups[use].simulation,
+              let impacts = store?.last.impacts, impacts.indices.contains(i) else { return resting }
+        let rate = Double(physics.rate)
+        guard let latest = impacts[i].last(where: { Double($0.step) / rate <= t + 1e-9 }) else { return resting }
+        let share = Squash.share(give: m.give, ring: m.ring, speed: latest.speed, since: t - Double(latest.step) / rate)
+        return resting + share * mesh.girth
+    }
+
     /// How mesh `n`, standing in the world by `solid` after its `bones` with the pose `p`, is pressed on its use's
     /// floor at `t`: the floor's plane read in its own space and what it gives, its press less how far its lowest
     /// point stands clear of the floor, so a mesh lifted clear by its press or more is not touched and one that
@@ -397,7 +412,7 @@ extension Scene {
         // A material's give is a share of the mesh's own height, in its own px, carried into the world by the scale it
         // stands at there; a written press is in the floor's.
         let up = solid.matrix[1]
-        let resting = restingPress(top).map { $0 * simd_length(SIMD3(up.x, up.y, up.z)) }
+        let resting = materialPress(top, at: t).map { $0 * simd_length(SIMD3(up.x, up.y, up.z)) }
         if let resting { press = resting }
         guard press > 0, let onto = shadowLens(onto: floor, light: owner.light?.from ?? SceneLight.defaultFrom, at: t, overhead: true)?.onto else { return nil }
         // How low the pressing mesh stands: its own vertices', or its host's as the host is drawn.

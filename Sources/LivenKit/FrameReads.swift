@@ -140,6 +140,10 @@ extension Scene {
             let o = intoSpace(ofParent: parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
             let q = intoSpace(ofParent: parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
             return .point(q.x - o.x, q.y - o.y)
+        case "world_vel":
+            // In the world's axes, y up and z toward the viewer: a thing in depth stands in the frame's own space.
+            let v = velocity(x, at: t)
+            return .point3(v.x, -v.y, -depthSpeed(x, at: t))
         default:
             break
         }
@@ -370,6 +374,9 @@ extension Scene {
             throw LivenError("`\(kept.path)`: `size('\(r.name)')`: \(Scene.groupHasNoSize(r.name))")
         }
         if let refusal = inDepthRefusal(r.what, r.name, target) { throw LivenError("`\(kept.path)`: \(refusal)") }
+        if r.what == "world_vel", !isDeep(target) {
+            throw LivenError("`\(kept.path)`: `world_vel('\(r.name)')`: `\(r.name)` is not simulated in depth, so it has no speed in the world: `world_vel` reads a thing whose `physics` says `depth = true`, and `vel('\(r.name)')` reads a flat thing's speed")
+        }
         // A joint is worked out with its use's whole skeleton, so its read reaches every part and the use.
         if Bingo.jointReaders.contains(r.what) {
             // Where a thing stands in the world is its joint for a part or a use in depth, and else its own place.
@@ -417,9 +424,9 @@ extension Scene {
                     var targets = try reached(r, for: kept)
                     if r.what == "land" || r.what == "leave" { continue }
                     if !bake, r.what == "hit" || Bingo.strikeReaders.contains(r.what) { continue }
-                    if !bake, r.moment, r.what == "at" || r.what == "vel" {
+                    if !bake, r.moment, r.what == "at" || Bingo.velReaders.contains(r.what) {
                         targets = targets.flatMap { y in actor(y).simulation == nil ? [y] : dependencies(y, reads: [:]).map(\.thing) }
-                    } else if !bake, r.what == "vel" {
+                    } else if !bake, Bingo.velReaders.contains(r.what) {
                         targets.removeAll { actor($0).simulation != nil }
                     }
                     reads[x, default: []].append(contentsOf: targets)
