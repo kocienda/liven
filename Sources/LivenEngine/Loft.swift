@@ -91,8 +91,11 @@ public struct Loft: Sendable {
     /// Each span's three knot times past its first, which depend on the knots alone.
     private let spanTimes: [SIMD3<Double>]
     private let length: Double
+    /// What a step of the axis is measured against: the axis's length or how far it stands from its space's origin,
+    /// the larger, since a point's rounding grows with the second.
+    private let reach: Double
     /// Whether the first and last rings close at a point.
-    private let closedStart: Bool, closedEnd: Bool
+    let closedStart: Bool, closedEnd: Bool
     /// The grid, a row an `along` and `around` samples a row, in the order `mesh()` lays its vertices.
     private var grid: [SIMD3<Double>]
     /// The normal at each of the grid's vertices, in the same order: what the mesh is painted with there.
@@ -152,6 +155,8 @@ public struct Loft: Sendable {
         guard run > 1e-9 else { throw LivenError("a loft's axis has no length") }
         self.samples = samples
         length = run
+        let reach = max(run, knots.reduce(0) { max($0, simd_reduce_max(simd_abs($1))) })
+        self.reach = reach
 
         // The ring frame, carried from its first front without twist.
         let tangents = samples.map { Self.tangent(knots, at: $0.u, spans: spans) }
@@ -163,7 +168,7 @@ public struct Loft: Sendable {
         }
         var fronts = [simd_normalize(front)]
         for k in 1 ..< samples.count {
-            fronts.append(Self.carried(fronts[k - 1], from: sampled[k - 1], tangent: tangents[k - 1], to: sampled[k], tangent: tangents[k]))
+            fronts.append(Self.carried(fronts[k - 1], from: sampled[k - 1], tangent: tangents[k - 1], to: sampled[k], tangent: tangents[k], scale: reach))
         }
         self.fronts = fronts
         tangentsAt = tangents
@@ -207,6 +212,55 @@ public struct Loft: Sendable {
         let v = MemoryLayout<SIMD3<Double>>.stride
         return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count) * v
             + samples.count * MemoryLayout<(u: Double, length: Double)>.stride + alongs.count * MemoryLayout<Double>.stride
+    }
+
+    // MARK: Sampling
+
+    /// The most samples a ring and a stretch between two rings may have.
+    static let aroundMost = 256, stepsMost = 64
+
+    /// The vertices a loft of this spec's rings sampled at `around` and `steps` has.
+    private func vertices(around: Int, steps: Int) -> Int {
+        let rows = (spec.stations.count - 1) * steps + 1
+        return rows * around + (closedStart ? 0 : around + 1) + (closedEnd ? 0 : around + 1)
+    }
+
+    /// The sampling at which the grid stands within `tolerance` of the smooth surface, never below the spec's own:
+    /// `around` the least multiple of 4 at which a chord of the widest ring stands that near its arc, and `steps` the
+    /// spec's own grown by the square root of how far past the tolerance the middle of a chord between two rows
+    /// stands from the surface. Held to `aroundMost` and `stepsMost`, and then lowered, the steps first, until the
+    /// loft is within `vertexCap`.
+    package func sampling(within tolerance: Double) -> (around: Int, steps: Int) {
+        guard tolerance > 0 else { return (spec.around, spec.steps) }
+        let rows = alongs.count, base = spec.around
+        // The widest ring: the farthest a grid point stands from its row's middle.
+        var widest = 0.0
+        for r in 0 ..< rows {
+            let row = grid[r * base ..< (r + 1) * base]
+            let middle = row.reduce(SIMD3<Double>.zero, +) / Double(base)
+            for p in row { widest = max(widest, simd_distance(p, middle)) }
+        }
+        var around = spec.around
+        let needed = Int((Double.pi * (widest / (2 * tolerance)).squareRoot()).rounded(.up))
+        if needed > around { around = (needed + 3) / 4 * 4 }
+        around = min(around, max(Self.aroundMost, spec.around))
+        // How far the middle of a chord between two rows stands from the surface, at eight places round.
+        var strays = 0.0
+        for r in 0 ..< rows - 1 {
+            let a = alongs[r], b = alongs[r + 1]
+            for k in 0 ..< 8 {
+                let angle = Double(k) * 45
+                let chord = (position(at: SurfaceAddress(a, angle)) + position(at: SurfaceAddress(b, angle))) / 2
+                strays = max(strays, simd_distance(chord, position(at: SurfaceAddress((a + b) / 2, angle))))
+            }
+        }
+        var steps = spec.steps
+        if strays > tolerance { steps = Int((Double(spec.steps) * (strays / tolerance).squareRoot()).rounded(.up)) }
+        steps = min(steps, max(Self.stepsMost, spec.steps))
+        while vertices(around: around, steps: steps) > Self.vertexCap {
+            if steps > spec.steps { steps -= 1 } else if around > spec.around { around -= 4 } else { break }
+        }
+        return (max(around, spec.around), steps)
     }
 
     // MARK: Addresses
@@ -423,7 +477,7 @@ public struct Loft: Sendable {
         let u = samples[lo].u + (samples[hi].u - samples[lo].u) * t
         let spans = spec.axis.count - 1
         let center = Self.curve(knots, spanTimes, at: u), tangent = Self.tangent(knots, spanTimes, at: u, spans: spans)
-        let front = Self.carried(fronts[lo], from: pointsAt[lo], tangent: tangentsAt[lo], to: center, tangent: tangent)
+        let front = Self.carried(fronts[lo], from: pointsAt[lo], tangent: tangentsAt[lo], to: center, tangent: tangent, scale: reach)
         return (center, tangent, front)
     }
 
@@ -489,16 +543,25 @@ public struct Loft: Sendable {
     /// `v` made square to the unit `t`.
     private static func square(_ v: SIMD3<Double>, to t: SIMD3<Double>) -> SIMD3<Double> { v - simd_dot(v, t) * t }
 
-    /// A front carried from one place on the axis to the next without twist, by two reflections.
-    private static func carried(_ front: SIMD3<Double>, from x0: SIMD3<Double>, tangent t0: SIMD3<Double>, to x1: SIMD3<Double>, tangent t1: SIMD3<Double>) -> SIMD3<Double> {
+    /// A front carried from one place on the axis to the next without twist, by two reflections: the first across
+    /// the step between the two places, which turns the tangent about, and the second across the way from that
+    /// tangent to the new one.
+    ///
+    /// The two stand or fall together on whether the step has length. Across a step of none, where a place asked for
+    /// lands on a tabulated one to within rounding, the first has nothing to reflect across, and the second alone
+    /// would reflect across the difference of two tangents that are equal but for the noise of their own differences:
+    /// a direction that is noise, which turns the ring about the axis by any angle. So such a step reflects nothing,
+    /// and the front is only made square to the new tangent. `scale` is what a step's length is measured against.
+    private static func carried(_ front: SIMD3<Double>, from x0: SIMD3<Double>, tangent t0: SIMD3<Double>, to x1: SIMD3<Double>, tangent t1: SIMD3<Double>, scale: Double) -> SIMD3<Double> {
         let v1 = x1 - x0, c1 = simd_dot(v1, v1)
-        var r = front, t = t0
-        if c1 > 1e-20 {
+        var r = front
+        if c1.squareRoot() > 1e-9 * scale {
+            var t = t0
             r -= (2 / c1) * simd_dot(v1, r) * v1
             t -= (2 / c1) * simd_dot(v1, t) * v1
+            let v2 = t1 - t, c2 = simd_dot(v2, v2)
+            if c2 > 1e-12 { r -= (2 / c2) * simd_dot(v2, r) * v2 }
         }
-        let v2 = t1 - t, c2 = simd_dot(v2, v2)
-        if c2 > 1e-20 { r -= (2 / c2) * simd_dot(v2, r) * v2 }
         let squared = square(r, to: t1)
         return simd_length(squared) > 1e-12 ? simd_normalize(squared) : front
     }

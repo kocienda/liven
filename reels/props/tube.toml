@@ -1,0 +1,40 @@
+about = "an arm in a sleeve, in depth: a tube lofted on a tilted axis with a wider, shorter tube round it on an axis of the same slope"
+category = "things"
+height = 120
+
+# THE ARM IN ITS SLEEVE, for the Surfaces reel's second passage: two lofts, one inside the other, each on a straight
+# axis tilted out of the upright by numbers that are not exact in binary. A loft's frame carried along such an axis
+# is where a tube once drew as bands and discs, so this member is that passage's Before and its After. No test reads
+# it.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 120 tall. The one part, `body`, has its
+# joint 304 px before the origin and both axes are written about 304 px behind that joint, so the arm's middle stands
+# at the member's origin and a use's `turn` turns it there.
+#
+# WHY SO FAR FROM ITS JOINT. An axis written near its part's joint drew whole on the engine that broke this one: the
+# tube broke only where its axis stood about its own length or more to one side of the joint, as a collar stands from
+# a head's. These numbers are the ones the reel's Before was drawn from; keep them.
+#
+# THE SLOPE. The arm leans 4.2 px toward the viewer over its 120 px, and the sleeve's axis lies on the same line:
+# z = -306.1 + 0.035 * (y + 60).
+
+[group.body]
+joint = [0, 0, 304]
+
+[[shape]]
+in = "body"
+id = "arm"
+kind = "mesh"
+axis = [[0, -60, -306.1], [0, 60, -301.9]]
+rings = [{ at = 0, size = [40, 40] }, { at = 1, size = [40, 40] }]
+color = "cream"
+lit = 0.55
+
+[[shape]]
+in = "body"
+id = "sleeve"
+kind = "mesh"
+axis = [[0, -22, -304.77], [0, 26, -303.09]]
+rings = [{ at = 0, size = [58, 58] }, { at = 1, size = [58, 58] }]
+color = "red"
+lit = 0.55

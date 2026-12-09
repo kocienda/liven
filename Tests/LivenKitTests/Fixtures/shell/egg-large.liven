@@ -1,0 +1,21 @@
+# The capped egg drawn at ten times its written size, under a camera facing the frame: its shells are cut for the
+# size they are drawn at. `ShellFixtureTests` reads it and paints nothing of it.
+
+size = [2600, 2600]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.4]
+
+[camera]
+
+[[shape]]
+cast-member = "capped-egg"
+id = "egg"
+at = [1300, 1300]
+size = 2400

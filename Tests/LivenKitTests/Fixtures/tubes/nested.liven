@@ -1,0 +1,113 @@
+# Nested tubes on straight, tilted axes at eight headings, under one camera facing the frame and a light straight on,
+# so each tube is one flat color: a tube inside a wider, shorter one on the top row and a short tube under a rim on
+# the bottom. Each use is turned about y by its heading. `TubeFixtureTests` reads it, and the look `tubes-nested`
+# draws it.
+
+size = [2400, 640]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-0"
+at = [150, 170]
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-45"
+at = [450, 170]
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-90"
+at = [750, 170]
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-135"
+at = [1050, 170]
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-180"
+at = [1350, 170]
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-225"
+at = [1650, 170]
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-270"
+at = [1950, 170]
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "nested"
+id = "nested-315"
+at = [2250, 170]
+turn = [0, 315, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-0"
+at = [150, 470]
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-45"
+at = [450, 470]
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-90"
+at = [750, 470]
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-135"
+at = [1050, 470]
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-180"
+at = [1350, 470]
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-225"
+at = [1650, 470]
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-270"
+at = [1950, 470]
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "rim"
+id = "rim-315"
+at = [2250, 470]
+turn = [0, 315, 0]

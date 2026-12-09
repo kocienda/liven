@@ -334,6 +334,8 @@ extension Scene {
             var bones: SurfaceBones? = nil
             /// How it is pressed on its use's floor now; nil for one that is not.
             var press: SurfacePress? = nil
+            /// The step of the size it is drawn at (`Scene.drawnStep`), which everything cut for it is cut by.
+            var step = 1
         }
     }
 
@@ -510,6 +512,29 @@ extension Scene {
         return (x + y + z) / 3
     }
 
+    /// The step a mesh drawn at `scale` times its written size is cut for: 1 at or under its written size, and above
+    /// it the power of two at or over the scale, held to 256, so uses near in size share a cut. A scale a rounding
+    /// above a power of two stays on it.
+    static func drawnStep(scale: Double) -> Int {
+        guard scale > 1 else { return 1 }
+        return Int(min(256, pow(2, (log2(scale) - 1e-6).rounded(.up))))
+    }
+
+    /// The step the mesh `n`, or the mesh the art `n` lies over, is drawn at in `pose` through `lens`: its use's scale
+    /// times the lens's own where the mesh's part stands. 1 for anything else.
+    func drawnStep(of n: Int, pose: SkeletonPose, lens: FormLens) -> Int {
+        guard let own = formPlaces[n] else { return 1 }
+        let m = own.over ?? n
+        guard actors[m].shape is MeshShape, let place = formPlaces[m], place.part < pose.worlds.count else { return 1 }
+        return Scene.drawnStep(scale: Scene.drawnScale(pose.root) * (lens.seen(pose.worlds[place.part].moved(.origin))?.k ?? 1))
+    }
+
+    /// The same at `t`, its use's skeleton worked out as it stands then.
+    func drawnStep(of n: Int, at t: Double, lens: FormLens) -> Int {
+        guard let place = formPlaces[n], let pose = skeleton(of: place.use, at: t) else { return 1 }
+        return drawnStep(of: n, pose: pose, lens: lens)
+    }
+
     /// The camera a form is seen by at `t`: the movie's, or none, which sees the frame flat.
     func formLens(at t: Double) -> FormLens { formLens(camera(at: t)) }
 
@@ -623,7 +648,13 @@ extension Scene {
             }
             return drawn
         case let mesh as MeshShape:
-            return meshDrawn(mesh, rooted: rootedMeshes[n], use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens, isFar: isFar) {
+            if mesh.shell != nil {
+                guard let host = place.root else { return nil }
+                return shellDrawn(n, mesh: mesh, host: host, pose: pose, at: t, lens: lens, isFar: isFar)
+            }
+            let step = drawnStep(of: n, pose: pose, lens: lens)
+            return meshDrawn(mesh, rooted: sized(n, step: step), use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
+                             step: step, isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
             }
         default:

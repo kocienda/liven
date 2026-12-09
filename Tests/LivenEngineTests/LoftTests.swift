@@ -35,6 +35,53 @@ final class LoftTests: XCTestCase {
         atan2(simd_length(simd_cross(a, b)), simd_dot(a, b))
     }
 
+    // MARK: Sampling
+
+    func testSamplingHoldsTheSurfaceWithinItsTolerance() throws {
+        let radius = 17.5
+        let loft = try Loft(upright([ring(0, 2 * radius, 2 * radius), ring(1, 2 * radius, 2 * radius)]))
+        for tolerance in [0.25, 0.0625, 0.0039] {
+            let sampling = loft.sampling(within: tolerance)
+            // How far the middle of a chord between two neighbors round the ring stands inside the circle.
+            let sag = radius * (1 - cos(Double.pi / Double(sampling.around)))
+            XCTAssertLessThanOrEqual(sag, tolerance, "\(sampling.around) around at \(tolerance)")
+            XCTAssertGreaterThanOrEqual(sampling.around, 32)
+            XCTAssertEqual(sampling.around % 4, 0)
+            XCTAssertEqual(sampling.steps, 8, "a straight wall needs no more steps")
+        }
+        XCTAssertEqual(loft.sampling(within: 0.25).around, 32, "the written sampling is enough for a quarter px")
+        let fine = loft.sampling(within: 0.0039).around
+        XCTAssertTrue((140 ... 160).contains(fine), "\(fine) around")
+    }
+
+    func testSamplingFollowsACurveAlong() throws {
+        // A ball: its wall curves along as it does around, so a finer tolerance asks for more steps.
+        let ball = try Loft(upright([ring(0, 0, 0), ring(0.15, 71, 71), ring(0.5, 100, 100), ring(0.85, 71, 71), ring(1, 0, 0)]))
+        let loose = ball.sampling(within: 4), fine = ball.sampling(within: 0.01)
+        XCTAssertEqual(loose.steps, 8)
+        XCTAssertGreaterThan(fine.steps, 8)
+        let sized = try Loft(LoftSpec(axis: ball.spec.axis, stations: ball.spec.stations, around: fine.around, steps: fine.steps))
+        XCTAssertLessThan(sized.gridStep(at: SurfaceAddress(0.5, 0)), ball.gridStep(at: SurfaceAddress(0.5, 0)))
+    }
+
+    func testSamplingKeepsItsCaps() throws {
+        let stations = (0 ..< 24).map { k in ring(Double(k) / 23, 40 + 30 * sin(Double(k)), 40 + 30 * cos(Double(k))) }
+        let loft = try Loft(upright(stations))
+        let sampling = loft.sampling(within: 1e-6)
+        XCTAssertLessThanOrEqual(sampling.around, 256)
+        XCTAssertLessThanOrEqual(sampling.steps, 64)
+        XCTAssertGreaterThanOrEqual(sampling.around, 32)
+        XCTAssertGreaterThanOrEqual(sampling.steps, 8)
+        XCTAssertNoThrow(try Loft(LoftSpec(axis: loft.spec.axis, stations: stations, around: sampling.around, steps: sampling.steps)))
+    }
+
+    func testAWrittenSamplingIsAFloor() throws {
+        let loft = try Loft(upright([ring(0, 35, 35), ring(1, 35, 35)], around: 96, steps: 12))
+        let sampling = loft.sampling(within: 10)
+        XCTAssertEqual(sampling.around, 96)
+        XCTAssertEqual(sampling.steps, 12)
+    }
+
     // MARK: Addresses
 
     func testACylinderIsRoundAndUpright() throws {
@@ -130,6 +177,75 @@ final class LoftTests: XCTestCase {
         assertNear(loft.normal(at: SurfaceAddress(1, 0)), Direction3(turned), 1e-3, "the front at the end")
         XCTAssertEqual(simd_dot(loft.normal(at: SurfaceAddress(1, 0)).vector, end), 0, accuracy: 1e-3, "the front at the end is square to the axis there")
         XCTAssertLessThan(loft.normal(at: SurfaceAddress(1, 0)).y, -0.95, "the front has turned from forward to down with the bend")
+    }
+
+    // MARK: A straight, tilted axis
+
+    /// Straight axes tilted out of the upright, each standing well to one side of its space's origin, where a
+    /// point's rounding is largest against the axis's length: a collar's far from a head's joint among them.
+    var tilted: [[Point3]] {
+        [[Point3(0, -1.5, -7.7), Point3(0, 1.5, -7.5)],
+         [Point3(0, -60, -306.1), Point3(0, 60, -301.9)],
+         [Point3(211.3, -40.7, 0.9), Point3(214.9, 33.1, 6.7)]]
+    }
+
+    /// The front of the ring at `along`: the unit way from the straight axis's line to the surface at `around` 0.
+    func rowFront(_ loft: Loft, _ axis: [Point3], along: Double) -> SIMD3<Double> {
+        let a = axis.first!.vector, way = simd_normalize(axis.last!.vector - a)
+        let p = loft.point(at: SurfaceAddress(along, 0)).vector
+        let out = p - (a + simd_dot(p - a, way) * way)
+        return simd_normalize(out)
+    }
+
+    /// Every row of the grid, and the places a rounding to either side of it, keep one front. It reads the surface's
+    /// point and not its normal: a normal is a difference of the surface a little way to either side of a row, and
+    /// never meets the row's own frame.
+    func assertOneFront(_ axis: [Point3], _ what: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let steps = 8
+        let loft = try Loft(LoftSpec(axis: axis, stations: [ring(0, 14, 20), ring(1, 14, 20)], steps: steps))
+        let first = rowFront(loft, axis, along: 0)
+        var worst = 0.0
+        for k in 0 ... steps {
+            let along = Double(k) / Double(steps)
+            for nudge in [-1e-13, 0, 1e-13] where (0 ... 1).contains(along + nudge) {
+                worst = max(worst, simd_distance(rowFront(loft, axis, along: along + nudge), first))
+            }
+        }
+        XCTAssertLessThanOrEqual(worst, 1e-6, "\(what): a row's front parts from the first row's by \(worst)", file: file, line: line)
+    }
+
+    func testATiltedStraightAxisKeepsEveryRowsFront() throws {
+        for (k, axis) in tilted.enumerated() { try assertOneFront(axis, "tilt \(k + 1)") }
+    }
+
+    func testThreeCollinearPointsLoftAsTwo() throws {
+        for (k, axis) in tilted.enumerated() {
+            let a = axis[0].vector, b = axis[1].vector
+            try assertOneFront([axis[0], Point3(a + 0.37 * (b - a)), axis[1]], "tilt \(k + 1) through a third point")
+        }
+    }
+
+    /// A tilted tube of one round ring is a tube: every vertex of its grid stands the ring's radius from the axis's
+    /// line, and each column of the grid lies on one line parallel to the axis.
+    func testATiltedTubesMeshIsATube() throws {
+        for (k, axis) in tilted.enumerated() {
+            let a = axis[0].vector, way = simd_normalize(axis[1].vector - a)
+            let size = simd_distance(a, axis[1].vector) / 3, around = 32
+            let loft = try Loft(LoftSpec(axis: axis, stations: [ring(0, size, size), ring(1, size, size)], around: around))
+            let positions = loft.mesh().positions.map { SIMD3<Double>($0) }
+            let rows = loft.gridAddresses.count / around
+            // A vertex is held as a `Float`, a few millionths of where its axis stands.
+            let slack = 1e-3 * max(1, size / 40)
+            for r in 0 ..< rows {
+                for c in 0 ..< around {
+                    let p = positions[r * around + c]
+                    let out = p - (a + simd_dot(p - a, way) * way)
+                    XCTAssertEqual(simd_length(out), size / 2, accuracy: slack, "tilt \(k + 1): row \(r), column \(c) is not on the tube")
+                    let run = p - positions[c]
+                    XCTAssertLessThanOrEqual(simd_length(run - simd_dot(run, way) * way), slack, "tilt \(k + 1): row \(r), column \(c) has left its column's line")
+                }
+            }
+        }
     }
 
     /// Every vertex of the grid stands on the surface at its own address, as near as a `Float` holds it, and faces as

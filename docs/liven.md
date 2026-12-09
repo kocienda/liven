@@ -2179,7 +2179,9 @@ such as a head, a wheel or a tail, or extruded from a path `d` by `thick`,
 things with a flat silhouette and real sides, such as a car's body ("A
 slab", below). Writing both is refused. Either way it is painted by the
 same keys, shares the same cache and casts the same shadow, so all that is
-said of a mesh here holds of both but where a slab is named.
+said of a mesh here holds of both but where a slab is named. A third mesh
+lies on a lofted one and is made from it: a lock grown from its surface, or
+a shell raised off a region of it ("A shell", below).
 
 A lofted mesh runs along an `axis` of two or more points in its part's
 space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
@@ -2188,15 +2190,26 @@ distances from the axis evenly around it, the first at the front; `at` is how
 far along the axis, 0 at its first point and 1 at its last, and `shift = [x,
 z]` moves a ring off the axis. A ring of size 0 closes an end. `around`
 (8 to 256, 32 by default) samples a ring and `steps` (1 to 64, 8 by default)
-the stretch between two rings. A mesh is painted in two tones by the light,
+the stretch between two rings. Both are a floor: a mesh is sampled finer
+wherever the picture needs it, so that its surface stands within a quarter
+px of the smooth one at the size it is drawn, up to 256 around and 64
+between two rings. That size is the use's scale times the camera's at the
+mesh, taken in steps of two, 1, 2, 4 and on to 256, and never under 1: a
+member drawn at or under its written size is sampled for its written size,
+uses near in size share one surface, and a camera that brings a mesh across
+a step samples it once more. So a head written 48 px tall and drawn at 480
+is as round as one written large, and a mesh more than about 100 px across
+is sampled finer than 32 sides even at its written size. The picture's own
+scale, a still drawn at 2 times, is not counted. A mesh is painted in two tones by the light,
 split where the surface turns from it by `lit` (0 to 1, 0.5 by default, as a
 ball's), in `color` and `shade`, `far` as a form takes it, and hides what is
 behind it, itself included. It takes `opacity`, `z`, `hide` and
 `frame.color`, `frame.opacity`, `frame.z` and `frame.press`, and is refused a gradient, `fill = false`,
 `stroke`, `stroke_width`, `draw`, `radius`, `size` and every key a form is
 refused, and a lofted one `side`, `at`, `thick` and `rule` too. It is made
-once when the movie is read and shared by every use with the same measures,
-so a turning mesh cuts nothing.
+once for each size step it is drawn at, the first time a picture asks, and
+shared by every use with the same measures at that step, so a turning mesh
+cuts nothing.
 
 Four keys say how the light falls on a mesh, each fixed for the mesh and
 set by a member's params as any value is. `tones` (2 to 5, 2 by default)
@@ -2244,8 +2257,8 @@ not at all. A written `press` wins, 0 among them: `press = 0` keeps a
 
 A place on a mesh is its *address*, `[along, around]`: along its axis from 0
 to 1, and around it in degrees from 0 at its front (the part's +z) toward 90
-at the part's +x. A mesh with `over = "<mesh id>"` and `address` is grown
-from that mesh, a lock from a head: its `axis` starts at `[0, 0, 0]` and is
+at the part's +x. A mesh with `over = "<mesh id>"`, `address` and an `axis`
+is grown from that mesh, a lock from a head: its `axis` starts at `[0, 0, 0]` and is
 written in the frame of the host's surface at the address, x around, y along
 and z out along the surface's normal. A mark with `over` a mesh is flat art
 laid on its surface: it takes `address`, required, and its `at` and `size`
@@ -2254,7 +2267,11 @@ painted in its own color, untoned, turns with the surface, narrows toward
 its edge and is hidden where the surface turns it away. Its `stroke` is cut
 flat at the art's own size and lifted as its fill is, so a shut eye's arc or
 a mouth's line narrows and hides with the surface too; a `draw` on such a
-stroke is refused. With `toned = true` it is painted in the mesh's tones,
+stroke is refused. Art is cut for the picture as its mesh is: its fill and
+its stroke are flattened to a quarter px at the size step its mesh is drawn
+at and lifted onto the mesh as sampled for that step, so a mouth's arc on a
+member written small and drawn at ten times its size is a curve and not four
+straight pieces. With `toned = true` it is painted in the mesh's tones,
 stepped, blended and capped with shine where the mesh is: art in the mesh's
 own color takes the mesh's very tones, so a lid or a cheek in the skull's
 color is not seen as a patch, and art in another color takes that color's
@@ -2303,6 +2320,99 @@ rings = [{ at = 0, size = [14, 14] }, { at = 1, size = [0, 0] }]
 color = "bakelite"
 ```
 
+**A shell.** A mesh with `over`, `address` and a region is a shell: a
+surface of its own raised off a region of the mesh it lies on, a cap of hair
+on a skull, a beard, a heavy brow, a cuff round a wrist. `over` names its
+host, a mesh of its own part lofted from rings, bent or not, a lock or not;
+a slab or another shell as host is refused. `address` is the place on the
+host its region is written about, and the region is `d`, path data in art's
+flat coordinates there, x in px around the host and y in px down its axis,
+both measured where the address stands, so a shell is addressed at a ring of
+real width and never at a pole, where a degree has no length. `rule`,
+`nonzero` (the default) or `evenodd`, says what is solid, so a subpath may
+be a hole: a bald crown inside a ring of hair. `rise`, required and more
+than 0, is how far the shell stands off the host, in px.
+
+`edge` says how the shell comes down to the host at its outline: `wall`,
+straight down; `round`, the default, a quarter round; or `taper`, an easy
+slope to nothing, which a hairline wants at the temple. `lip` is the width
+from the outline the round or the taper works over, `rise` by default, and
+is refused with `edge = "wall"`. `swell` is a list of up to 8 of `{ at =
+[x, y], rise, reach }`: `at` a point in the region's coordinates, `rise`
+added to the shell's own there (less than 0 lowers it) and falling smoothly
+to nothing `reach` px away, measured on the surface, so a cap stands thicker
+at the crown than at the nape. A shell never stands lower than the quarter
+px art stands at.
+
+A region wider than its host is round is kept to half a turn either way and
+sewn to itself there, so a band written wider than the host goes all the way
+round with no seam. One that runs past an end of the host is kept to the
+end, and where that end closes at a point the shell closes on the point with
+it: a shell may reach a closed end, so a cap goes over a crown and a full
+beard runs whole under a chin. A region that fills nothing on the host is
+refused.
+
+In place of `d` the region may be built from art: `of` names two or more
+pieces of art laid on the host at the shell's own `address`, and `op`
+combines their outlines in order by a path's own words, `union`, `subtract`,
+`intersect` or `exclude`, so a beard is its band less the bare face. The art
+is drawn as a path's operands are, so it is usually written `hide = true`,
+and hidden art still counts. The region is made once when the movie is
+read, so art that moves is refused, as are art over another mesh or at
+another address, `of` beside `d`, either of `of` and `op` without the other,
+and `rule` beside them.
+
+A shell is painted as a mesh is, in its own `color`, `shade`, `tones`,
+`lit`, `smooth`, `shine` and `far`, with `opacity`, `z`, `hide` and
+`frame.color`, `frame.opacity` and `frame.z`; it casts its shadow as a mesh
+does and is sampled for the size it is drawn at as its host is. It rides
+its host: it bends with the host's bones point by point, so a cuff across an
+elbow bends as the arm under it does, and it is pressed with its host
+against the same floor. It is refused `thick` (write `rise`), a slab's `at`
+and `side`, `rings`, `axis`, `around`, `steps`, `blend`, `pattern`, and a
+`press` or `frame.press` of its own.
+
+Art and locks go `over` a shell as over any lofted mesh, at addresses on
+the shell's host: one address space serves a whole head, and a light on the
+hair is written where it lies on the skull. The art lies on the shell's
+surface, and where it runs off the shell's edge it lies on the host; with
+`toned = true` it is stepped by the host's surface under it, not the
+shell's own, so near a taper or a swell its tone's edge may stand a little
+off the shell's. A lock starts at the shell's surface.
+
+A shell carries what lies on its host: a short head of hair, a balding
+ring, the cap of a longer hairdo, a beard, a brow, a cuff, a collar. What
+leaves the host is not a shell: a fall of hair below the jaw has no host
+under it and is a mesh of its own; a tail or a knot is a lock grown from the
+shell; a scalloped edge is locks along a shell's edge; and stubble is a
+pattern on the skin, not a thickness.
+
+```toml
+[[shape]]
+in = "head"
+id = "cap"
+kind = "mesh"
+over = "egg"                  # a shell on the egg, all the way round and over its crown
+address = [0.7, 0]
+d = "M -400 -200 L 400 -200 L 400 4 L -400 4 Z"
+rise = 8
+edge = "taper"
+lip = 14
+swell = [{ at = [0, -68], rise = 6, reach = 40 }]
+color = "#b0301e"
+lit = 0.55
+
+[[shape]]
+in = "head"
+over = "cap"                  # art on the cap, at an address on the egg
+address = [0.87, 45]
+kind = "rect"
+at = [0, 0]
+size = [30, 8]
+color = "#e8c020"
+toned = true
+```
+
 **A slab.** A mesh with `d` is a path given thickness. `d` is path data
 written as every path's is, flat with y down, about its own origin; `thick`
 is the slab's whole thickness in px, half each way from the path's plane,
@@ -2315,9 +2425,16 @@ solid, so a window cut in the body is a hole through it with walls of its
 own. Its edges are square: its two faces are flat, and along its wall two
 segments that meet at less than 30° share a normal, so a wheel arch shades
 as a curve, while a sharper join stays a corner. The path is flattened once
-when the movie is read. A slab takes no `rings`, `axis`, `around`, `steps`,
-`over`, `address`, `blend` or `pattern`: a pattern is laid by an address a
-slab has no way to say, and its faces take marks instead.
+when the movie is read, at a tolerance fixed by its own size and not by the
+size it is drawn at: a curve written as a curve stands within a quarter px
+of itself up to 25 times its written size for a path under 40 px across,
+and until it is drawn more than 1000 px across for a larger one, and its
+wall shades round. A curve written as straight sides, a ring as thirty of
+them, is a polygon and is drawn as one, its corners showing when it is
+drawn large; write the curve. A slab takes no `rings`, `axis`, `around`,
+`steps`, `blend` or `pattern`: a pattern is laid by an address a slab has
+no way to say, and its faces take marks instead. `over` and `address`
+beside `d` make it a shell, which takes `rise` and no `thick`.
 
 A mark `over` a slab names the face it lies on, `side = "front"` or
 `"back"`, and is laid flat on it, a quarter px over the face: its `at`,

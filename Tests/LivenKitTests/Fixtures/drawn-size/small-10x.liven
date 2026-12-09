@@ -1,0 +1,21 @@
+# The member written 48 px tall drawn at ten times its size, under one camera facing the frame and a light from the
+# front. `DrawnSizeTests` holds it to `large-1x.liven`, the same member written at the size it is drawn at here.
+
+size = [640, 640]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.15, 0.8]
+
+[camera]
+
+[[shape]]
+cast-member = "small"
+id = "head"
+at = [320, 320]
+size = 480

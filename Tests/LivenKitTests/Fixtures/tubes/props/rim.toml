@@ -1,0 +1,31 @@
+about = "a short tube in depth standing under a wide rim, both on one straight, tilted line"
+category = "things"
+height = 240
+
+# A SHORT TUBE UNDER A RIM, a neck under a collar: the rim 80 across and 30 long, the tube 44 across and 70 long and
+# ending where the rim begins, so from the tube's foot to the rim's top there is no gap for the ground to show
+# through. `TubeFixtureTests` reads it, and the look `tubes-nested` draws it.
+#
+# SPACE. As `plain.toml`'s: the joint 304 px before the origin and both axes about 304 px behind the joint, on the
+# line z = -304 + 0.035 * y.
+
+[group.body]
+joint = [0, 0, 304]
+
+[[shape]]
+in = "body"
+id = "under"
+kind = "mesh"
+axis = [[0, -50, -305.75], [0, 20, -303.3]]
+rings = [{ at = 0, size = [44, 44] }, { at = 1, size = [44, 44] }]
+color = "amber"
+lit = 1
+
+[[shape]]
+in = "body"
+id = "rim"
+kind = "mesh"
+axis = [[0, 20, -303.3], [0, 50, -302.25]]
+rings = [{ at = 0, size = [80, 80] }, { at = 1, size = [80, 80] }]
+color = "red"
+lit = 1

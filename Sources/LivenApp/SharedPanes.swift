@@ -181,6 +181,9 @@ import LivenKit
         case .pattern:
             return [entry({ FieldValue.patternText($0) }) { FieldValue.pattern($0) }]
 
+        case .swells:
+            return [entry({ FieldValue.swellsText($0) }) { FieldValue.swells($0) }]
+
         case .joins:
             return [entry({ FieldValue.joinsText($0) }) { FieldValue.joins($0) }]
 

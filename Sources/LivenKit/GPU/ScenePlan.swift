@@ -486,7 +486,7 @@ extension Scene {
                                               clipsMoved: clips.moved, plane: plane))
                 }
                 out.append(FramePlan.Item(source: source, place: place, ops: s.ops, opacity: s.opacity, shadow: s.shadow, clips: clips.clips, clipMoment: then, clipSpace: st.map { $0.space * Transform3(outer) } ?? Transform3(outer), scissor: scissor, route: s.layered ? .layered : .direct,
-                                          keep: mine == nil && !clips.moved ? keep : nil, clipsMoved: clips.moved, plane: plane))
+                                          keep: mine == nil && !clips.moved ? keep.map { FramePlan.Keep(shape: $0.shape, edge: $0.edge, from: $0.from, step: s.step) } : nil, clipsMoved: clips.moved, plane: plane))
             }
             func addEcho(_ echo: Echo, of owner: Actor, _ shapes: [Int]) throws {
                 let lt = owner.underClock ? ownTime(owner, t) : t
@@ -612,7 +612,9 @@ extension Scene {
                     // One a camera has brought to another scale step is forgotten and planned afresh, to be cut
                     // at its step now and kept there, so the picture is the one painted from nothing and the next
                     // one finds it kept.
-                    if !again, let view, mayCutAnew(kept.world, moved: setDown), plan.cutsAnew(kept, moved: setDown, world: seen) {
+                    // So is a surface kept at one step of its drawn size that a camera has brought to another.
+                    let stepped = formPlaces[n] != nil && kept.keep.step != drawnStep(of: n, at: t, lens: formLens(camera))
+                    if !again, let view, stepped || (mayCutAnew(kept.world, moved: setDown) && plan.cutsAnew(kept, moved: setDown, world: seen)) {
                         store?.stale(kept.keep, in: view.set)
                         try addShape(.shape(n), n, at: t, fade: 1, castsShadow: true, keep: FramePlan.Keep(shape: n, from: facts.from[n]))
                         addLamp(n)
@@ -664,6 +666,8 @@ extension Scene {
         var near: Double? = nil
         /// For a mesh: its own space into the world, which places it at its true place, under a camera or not.
         var solid: Transform3? = nil
+        /// For a mesh or art over one: the step of the size it is drawn at, which what is kept of it is kept at.
+        var step = 1
     }
 
     /// What an actor is drawn inside at `t`, as `clip` narrows a context: each outline of its own `clip` and every
@@ -735,7 +739,7 @@ extension Scene {
             // A mesh casts none of the style's shadow: its surface is drawn where it stands in depth.
             let cast = a.shadow && castsShadow && drawn.solid == nil ? frameShadow(ground: ground, shadowScale: shadowScale, scale: scale) : nil
             return Planned(ops: ops, transform: drawn.transform, opacity: p.alpha, clips: clips, shadow: cast,
-                           layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered, near: drawn.sheet, solid: drawn.solid)
+                           layered: FramePlan.way(ops, opacity: p.alpha, shadow: cast) == .layered, near: drawn.sheet, solid: drawn.solid, step: drawn.surface?.step ?? 1)
         }
         var m = p.isPlain
             ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)

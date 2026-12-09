@@ -1,0 +1,190 @@
+about = "an egg in depth wearing four shells: a cap over its crown with a stripe of art and a tuft on it, a band across its front, a patch with a hole on its side and a beard down to its foot, cut round its chin"
+category = "things"
+height = 240
+
+# THE CAPPED EGG, for the Surfaces reel's third passage: the lofted egg with its eyes and mouth, and four meshes that
+# lie on it, each a region of its surface raised off it. With `shelled = 0` every shell and what lies on one is left
+# out, so one member is the bare head and the shelled one. No test reads it.
+#
+# SPACE. The member's own: x to the egg's left (the picture's right while it faces the viewer), y up, z out of its
+# front, px at 240 tall. The one part, `head`, stands at the origin, the egg's middle; a use's `turn` turns it.
+#
+# ADDRESSES. A place on the egg is `[along, around]`: along from 0 at the axis's first point (its foot) to 1 at its
+# last (its crown), around in degrees from 0 at its front (+z) toward 90 at its left (+x).
+#
+# SHELLS. A shell's region `d` is flat about its `address`, as art's is: x in px around the egg and y in px down its
+# axis, both measured where the address stands, so each shell is addressed at a ring of real width and never at a
+# pole, where a degree has no length. A region wider than the egg is round is kept to half a turn either way and sewn
+# to itself there; one that runs past an end of the egg is kept to the end, and sewn at the point the egg closes at.
+#
+# ON A SHELL. Art and a lock that name a shell by `over` are addressed on the egg under it: the art lies on the
+# shell's surface there, and the lock starts at it. A shell's region may be built from art in place of `d`: `of`
+# names art laid on the egg at the shell's own address, usually hidden, and `op` combines its outlines.
+
+[params]
+shelled = 1      # 1 the egg wearing its cap, band, patch and beard, 0 the bare egg
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the face: flat art on the egg
+[[shape]]
+in = "head"
+id = "eye-right"
+kind = "disc"
+over = "egg"
+address = [0.62, -22]
+at = [0, 0]
+size = [20, 20]
+color = "black"
+
+[[shape]]
+in = "head"
+id = "eye-left"
+kind = "disc"
+over = "egg"
+address = [0.62, 22]
+at = [0, 0]
+size = [20, 20]
+color = "black"
+
+[[shape]]
+in = "head"
+id = "mouth"
+kind = "path"
+over = "egg"
+address = [0.4, 0]
+box = [44, 16]
+at = [0, 0]
+size = [44, 16]
+d = "M 0 2 Q 22 20 44 2 Q 22 10 0 2 Z"
+color = "ink"
+
+# ---- the cap: all the way round and over the crown, its edge tapering onto the egg, swelling at the crown. Its
+# region reaches past half a turn on both sides and past the egg's end, 68 px up from its address.
+[[shape]]
+in = "head"
+id = "cap"
+hide = "= 1 - $shelled"
+kind = "mesh"
+over = "egg"
+address = [0.7, 0]
+d = "M -400 -200 L 400 -200 L 400 4 L -400 4 Z"
+rise = 8
+edge = "taper"
+lip = 14
+swell = [{ at = [0, -68], rise = 6, reach = 40 }]
+color = "#b0301e"
+lit = 0.55
+
+# ---- the stripe: toned art on the cap, off the lines the egg is read along, at an address on the egg
+[[shape]]
+in = "head"
+id = "stripe"
+hide = "= 1 - $shelled"
+kind = "rect"
+over = "cap"
+address = [0.87, 45]
+at = [0, 0]
+size = [30, 8]
+color = "#e8c020"
+toned = true
+
+# ---- the tuft: a lock grown from the cap, starting at the cap's surface
+[[shape]]
+in = "head"
+id = "tuft"
+hide = "= 1 - $shelled"
+kind = "mesh"
+over = "cap"
+address = [0.9, 135]
+axis = [[0, 0, 0], [0, 2, 10], [0, -4, 18]]
+rings = [{ at = 0, size = [12, 12] }, { at = 0.5, size = [9, 9] }, { at = 1, size = [0, 0] }]
+color = "bakelite"
+
+# ---- the band: across the front between the eyes and the mouth, its edge a quarter round
+[[shape]]
+in = "head"
+id = "band"
+hide = "= 1 - $shelled"
+kind = "mesh"
+over = "egg"
+address = [0.51, 0]
+d = "M -50 -7 L 50 -7 L 50 7 L -50 7 Z"
+rise = 5
+edge = "round"
+lip = 5
+color = "#2255cc"
+lit = 0.55
+
+# ---- the patch: a square on the egg's left with a square hole through it, its edges walls
+[[shape]]
+in = "head"
+id = "patch"
+hide = "= 1 - $shelled"
+kind = "mesh"
+over = "egg"
+address = [0.45, 90]
+d = "M -24 -24 L 24 -24 L 24 24 L -24 24 Z M -10 -10 L 10 -10 L 10 10 L -10 10 Z"
+rule = "evenodd"
+rise = 6
+edge = "wall"
+color = "#1e8a3c"
+lit = 0.55
+
+# ---- the beard: under the mouth and down past the egg's foot, where its sides close on the point; its region is a
+# band less the bare chin, two pieces of hidden art at its address
+[[shape]]
+in = "head"
+id = "beard-band"
+kind = "rect"
+over = "egg"
+address = [0.22, 0]
+at = [0, 89]
+size = [90, 222]
+color = "#7a2a9a"
+hide = true
+
+[[shape]]
+in = "head"
+id = "beard-bare"
+kind = "disc"
+over = "egg"
+address = [0.22, 0]
+at = [0, -22]
+size = [44, 30]
+color = "#7a2a9a"
+hide = true
+
+[[shape]]
+in = "head"
+id = "beard"
+hide = "= 1 - $shelled"
+kind = "mesh"
+over = "egg"
+address = [0.22, 0]
+op = "subtract"
+of = ["beard-band", "beard-bare"]
+rise = 5
+edge = "round"
+lip = 6
+color = "#7a2a9a"
+lit = 0.55

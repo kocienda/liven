@@ -25,6 +25,13 @@ public struct ExtrusionSpec: Hashable, Sendable {
     public var thick: Double
 
     public init(path: CGPath, evenOdd: Bool = false, thick: Double) {
+        self.elements = Self.elements(of: path)
+        self.evenOdd = evenOdd
+        self.thick = thick
+    }
+
+    /// A path's elements, as Core Graphics walks it.
+    package static func elements(of path: CGPath) -> [Element] {
         var elements: [Element] = []
         path.applyWithBlock { e in
             let p = e.pointee.points
@@ -38,13 +45,14 @@ public struct ExtrusionSpec: Hashable, Sendable {
             @unknown default: break
             }
         }
-        self.elements = elements
-        self.evenOdd = evenOdd
-        self.thick = thick
+        return elements
     }
 
     /// The path the elements make.
-    public var path: CGPath {
+    public var path: CGPath { Self.path(of: elements) }
+
+    /// The path a list of elements makes.
+    package static func path(of elements: [Element]) -> CGPath {
         let path = CGMutablePath()
         func p(_ v: SIMD2<Double>) -> CGPoint { CGPoint(x: v.x, y: v.y) }
         for element in elements {

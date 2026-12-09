@@ -377,11 +377,15 @@ package struct FramePlan {
         package var shape: Int
         package var edge = false
         package var from: Double
+        /// For a surface cut for the size it is drawn at, the step it was cut at: kept at one step, it is not the
+        /// item a picture at another asks for.
+        package var step = 1
 
-        package init(shape: Int, edge: Bool = false, from: Double) {
+        package init(shape: Int, edge: Bool = false, from: Double, step: Int = 1) {
             self.shape = shape
             self.edge = edge
             self.from = from
+            self.step = step
         }
     }
 

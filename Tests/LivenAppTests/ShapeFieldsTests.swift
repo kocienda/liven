@@ -133,6 +133,28 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertTrue(FieldValue.written([390, 960])[0] is Int)
     }
 
+    /// A mesh's `edge` is how a shell comes down to the mesh it lies on, one of three words, and not paint's flag,
+    /// which a mesh refuses.
+    func testAMeshsEdgeIsAShellsAndNoFlag() throws {
+        let edge = try XCTUnwrap(ShapeFields.of("mesh").first { $0.key == "edge" })
+        XCTAssertEqual(edge.control, .choice(["wall", "round", "taper"], none: true))
+        XCTAssertNil(edge.fallback)
+        XCTAssertEqual(ShapeFields.of("rect").first { $0.key == "edge" }?.control, .flag)
+    }
+
+    /// A shell's swells are typed one a semicolon, each where it stands, how much higher and how far it reaches.
+    func testAShellsSwellsAreTypedAndShown() throws {
+        let typed = "0 -68 6 40; 12 4 -2 10"
+        let swells = try XCTUnwrap(try XCTUnwrap(FieldValue.swells(typed)))
+        XCTAssertEqual(FieldValue.swellsText(swells), typed)
+        let written = try XCTUnwrap(swells as? [[(String, Any)]])
+        XCTAssertEqual(written.map { $0.map(\.0) }, [["at", "rise", "reach"], ["at", "rise", "reach"]])
+        XCTAssertNil(FieldValue.swells("0 0 6") as Any?, "a swell is four numbers")
+        XCTAssertNil(FieldValue.swells("0 0 6 0") as Any?, "a swell reaches more than 0")
+        XCTAssertNil(FieldValue.swells(Array(repeating: "0 0 1 5", count: 9).joined(separator: "; ")) as Any?, "a shell takes at most eight")
+        XCTAssertNotNil(FieldValue.swells("") as Any?, "nothing typed removes the key")
+    }
+
     /// A mesh's rings are typed one a semicolon, an ellipse by two measures and a ring of radii by three or more,
     /// each with an optional shift, and read back as typed.
     func testAMeshsRingsAreReadAndWrittenAsTyped() throws {

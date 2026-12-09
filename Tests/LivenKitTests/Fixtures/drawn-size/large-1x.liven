@@ -1,0 +1,21 @@
+# The member written 480 px tall drawn at its own size, at the place and under the light and camera of
+# `small-10x.liven`: what a member drawn large is held to.
+
+size = [640, 640]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.15, 0.8]
+
+[camera]
+
+[[shape]]
+cast-member = "large"
+id = "head"
+at = [320, 320]
+size = 480

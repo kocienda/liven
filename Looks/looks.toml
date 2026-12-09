@@ -429,6 +429,35 @@ name = "mesh-egg"
 movie = "../Tests/LivenKitTests/Fixtures/mesh/egg.liven"
 at = 0
 
+# The capped egg at eight headings and once tipped: four shells lying on the lofted egg, a cap all the way round and
+# over its crown with a tapered edge and a swell, a band with a round edge, a patch with walls and a hole through it,
+# and a beard down to its foot, the fixture `ShellFixtureTests` reads.
+[[look]]
+name = "shell-egg"
+movie = "../Tests/LivenKitTests/Fixtures/shell/egg.liven"
+at = 0
+
+# The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
+# the fixture `ShellFixtureTests` reads.
+[[look]]
+name = "shell-bent"
+movie = "../Tests/LivenKitTests/Fixtures/shell/arm-curl.liven"
+at = 1.5
+
+# Tubes on straight, tilted axes written far from their parts' joints, at eight headings, each one flat color: a
+# plain tube and one through three points, whole from end to end, the fixture `TubeFixtureTests` reads.
+[[look]]
+name = "tubes-tilted"
+movie = "../Tests/LivenKitTests/Fixtures/tubes/tilted.liven"
+at = 0
+
+# A tube inside a wider, shorter one and a short tube under a rim, on tilted axes at eight headings: the outer seen
+# where it covers the inner and no ground between the tube and its rim, the fixture `TubeFixtureTests` reads.
+[[look]]
+name = "tubes-nested"
+movie = "../Tests/LivenKitTests/Fixtures/tubes/nested.liven"
+at = 0
+
 # The Light reel's tones passage, the egg turned 180° under a side light: two tones on the left and five stepped on
 # the right, each tone a step deeper than the one before, with the passage's title, keys and labels.
 [[look]]
@@ -457,6 +486,13 @@ at = 39
 name = "reel-shape"
 movie = "../reels/shape.liven"
 at = 30
+
+# The Surfaces reel's cap of hair, four seconds into its last passage: the egg bare beside the egg wearing four shells,
+# a tapered cap with a stripe of art on it, a band, a patch and a beard built by `op`, both a little past face on.
+[[look]]
+name = "reel-surfaces"
+movie = "../reels/surfaces.liven"
+at = 17
 
 # The Grounding reel's press, four seconds into its After shot: the car and the serpent under the lit room's own light,
 # each tire flat at the floor and spread with its contact patch under it, the serpent's belly settled on the floor.

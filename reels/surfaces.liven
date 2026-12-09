@@ -1,0 +1,232 @@
+# THE SURFACES REEL. A surface in depth at the size it is drawn, as three passages, each its Before beside its After:
+# a member written small and drawn large, a sleeve round an arm, and a cap of hair on a head.
+#
+#     Scripts/make-reel.sh surfaces        (or `just reel surfaces`)
+#
+# renders this movie to `reels/out/surfaces.mp4` and writes the middle frame of each shot as `reels/out/surfaces.png`,
+# two to a row.
+#
+# THE BEFORES. The first two passages' Before halves are pictures: `stills/surfaces-facets-before.png` and
+# `stills/surfaces-stripes-before.png`, drawn once from `before-surfaces-facets.liven` and
+# `before-surfaces-stripes.liven` on the engine as it stood before it was mended, which cannot be drawn again. Their
+# After halves are the same members under the same light, drawn live. The third passage's Before is the bare egg, which
+# is what a head was before a shell: `props/capped-egg.toml` with `shelled = 0`.
+#
+# THE CAST. `props/` beside this file: `small-head.toml`, a head written 48 px tall; `tube.toml`, an arm in a sleeve,
+# two lofts on tilted axes; `capped-egg.toml`, the egg wearing four shells or none.
+
+size = [1920, 1080]
+fps = 30
+
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
+[style]
+name = "neomod"
+
+# The light the Before stills were drawn under.
+[light]
+sky = "#b9dfea"
+from = [-0.6, 0.3, 0.7]
+
+[camera]
+
+[shots]
+about = "The Surfaces reel: a member drawn at ten times its written size, a sleeve round an arm, and a cap of hair raised off a head, each Before beside After."
+
+# ---- 1. DRAWN AT ANY SIZE: a head written 48 px tall, drawn at 480. Before: its skull many-sided and its mouth's arc
+# in straight pieces, cut for the size it was written at. After: sampled and cut for the size it is drawn at.
+[shot.size]
+kind = "graphic"
+note = "A head written 48 px tall drawn at 480: faceted, then cut for the picture"
+length = 5
+
+  [[shot.size.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Drawn at any size"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.size.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh's around and steps are a floor; art is cut for the picture"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.size.shape]]
+  kind = "picture"
+  id = "before"
+  path = "stills/surfaces-facets-before.png"
+  shadow = false
+  at = [480, 560]
+  size = [880, 520]
+
+  [[shot.size.shape]]
+  cast-member = "small-head"
+  id = "after"
+  at = [1440, 560]
+  size = 480
+  turn = [0, 20, 0]
+
+  [[shot.size.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: cut at 48 px, drawn at 480"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.size.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: cut for the size it is drawn at"
+  at = [1440, 960]
+  size = [800, 44]
+
+# ---- 2. A SLEEVE ROUND AN ARM: two lofts on tilted axes, one inside the other. Before: at four headings, the tubes
+# drawn as bands and discs. After: the same four, whole, and turning.
+[shot.sleeve]
+kind = "graphic"
+note = "An arm in a sleeve at four headings: in bands and discs, then whole and turning"
+length = 8
+
+  [[shot.sleeve.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A sleeve round an arm"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.sleeve.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh's axis, straight and tilted; one mesh inside another"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.sleeve.shape]]
+  kind = "picture"
+  id = "before"
+  path = "stills/surfaces-stripes-before.png"
+  shadow = false
+  at = [960, 400]
+  size = [1200, 390]
+
+  [[shot.sleeve.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before"
+  at = [180, 400]
+  size = [300, 44]
+
+  [[shot.sleeve.shape]]
+  cast-member = "tube"
+  id = "at-0"
+  at = [510, 800]
+  size = 270
+  frame.turn = "= [20, 45 * t, 0]"
+
+  [[shot.sleeve.shape]]
+  cast-member = "tube"
+  id = "at-45"
+  at = [810, 800]
+  size = 270
+  frame.turn = "= [20, 45 + 45 * t, 0]"
+
+  [[shot.sleeve.shape]]
+  cast-member = "tube"
+  id = "at-90"
+  at = [1110, 800]
+  size = 270
+  frame.turn = "= [20, 90 + 45 * t, 0]"
+
+  [[shot.sleeve.shape]]
+  cast-member = "tube"
+  id = "at-135"
+  at = [1410, 800]
+  size = 270
+  frame.turn = "= [20, 135 + 45 * t, 0]"
+
+  [[shot.sleeve.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After"
+  at = [180, 800]
+  size = [300, 44]
+
+# ---- 3. A CAP OF HAIR: the egg bare and the egg wearing four shells, a cap with a stripe and a tuft on it, a band, a
+# patch with a hole and a beard, both turning through a full turn from their backs, so the shot's middle is its front.
+[shot.cap]
+kind = "graphic"
+note = "The egg bare beside the egg in a cap, a band, a patch and a beard, turning"
+length = 8
+
+  [[shot.cap.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A cap of hair"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.cap.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh over a mesh with d or op, rise, edge, lip and swell"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.cap.shape]]
+  cast-member = "capped-egg"
+  id = "before"
+  with = { shelled = 0 }
+  at = [480, 560]
+  size = 480
+  frame.turn = "= [0, 45 * t - 160, 0]"
+
+  [[shot.cap.shape]]
+  cast-member = "capped-egg"
+  id = "after"
+  at = [1440, 560]
+  size = 480
+  frame.turn = "= [0, 45 * t - 160, 0]"
+
+  [[shot.cap.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: the bare head"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.cap.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: four shells, art and a lock on one"
+  at = [1440, 960]
+  size = [800, 44]

@@ -1,0 +1,31 @@
+about = "a tube in depth inside a wider, shorter tube, both on one straight, tilted line"
+category = "things"
+height = 240
+
+# ONE TUBE INSIDE ANOTHER, an arm in a sleeve: the inner 40 across and 200 long, the outer 64 across and 80 long,
+# so the inner stands 12 px clear inside the outer's wall all round and nothing of one passes through the other.
+# What is seen is then decided by depth alone. `TubeFixtureTests` reads it, and the look `tubes-nested` draws it.
+#
+# SPACE. As `plain.toml`'s: the joint 304 px before the origin and both axes about 304 px behind the joint, on the
+# line z = -304 + 0.035 * y.
+
+[group.body]
+joint = [0, 0, 304]
+
+[[shape]]
+in = "body"
+id = "inner"
+kind = "mesh"
+axis = [[0, -100, -307.5], [0, 100, -300.5]]
+rings = [{ at = 0, size = [40, 40] }, { at = 1, size = [40, 40] }]
+color = "cream"
+lit = 1
+
+[[shape]]
+in = "body"
+id = "outer"
+kind = "mesh"
+axis = [[0, -40, -305.4], [0, 40, -302.6]]
+rings = [{ at = 0, size = [64, 64] }, { at = 1, size = [64, 64] }]
+color = "red"
+lit = 1

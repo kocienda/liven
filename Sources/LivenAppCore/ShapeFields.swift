@@ -43,6 +43,8 @@ public struct ShapeField {
         case rings
         /// A mesh's pattern, typed `kind count color` and then a turn in degrees, as `stripes 4 red 45`.
         case pattern
+        /// A shell's swells, each typed `x y rise reach`, apart by semicolons.
+        case swells
         /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
         case joins
         /// A list of things' names, as a boolean path's `of` is.
@@ -199,12 +201,19 @@ public enum ShapeFields {
             ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),
             ShapeField("over", "Over", .word),
             ShapeField("address", "Address", .pair(-100000...100000)),
+            // A mesh with `over`, `address` and a region is a shell, raised off the mesh it lies on.
+            ShapeField("rise", "Rise", .number(0...100000, step: 1, places: 2)),
+            ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
+            ShapeField("swell", "Swells", .swells),
+            ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
+            ShapeField("of", "Of", .names),
             ShapeField("tones", "Tones", .number(2...5, step: 1, places: 0), fallback: "2"),
             ShapeField("smooth", "Smooth", .flag, fallback: "false"),
             ShapeField("shine", "Shine", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
             ShapeField("pattern", "Pattern", .pattern),
             ShapeField("press", "Press", .number(0...100000, step: 1, places: 0), fallback: "0"),
-        ] + paint(color: "blue"),
+            // A mesh takes no light edge, paint's `edge`: on a mesh the key is how a shell's edge comes down.
+        ] + paint(color: "blue").map { $0.key == "edge" ? ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)) : $0 },
         // A route, drawn nowhere, through points in depth.
         "route": [ShapeField("through", "Through", .points3, required: true), ShapeField("radius", "Radius", radius, fallback: "0")],
     ]
@@ -502,6 +511,37 @@ public enum FieldValue {
             table.append(("turn", written([turn])[0]))
         }
         return .some(table)
+    }
+
+    /// A shell's swells as the field shows them: each `x y rise reach`, apart by semicolons; empty where the file says
+    /// none or says what the field cannot.
+    public static func swellsText(_ value: Any?) -> String {
+        guard let a = value as? [Any] else { return "" }
+        var out: [String] = []
+        for item in a {
+            let swell: [String: Any]
+            if let d = item as? [String: Any] { swell = d } else if let pairs = item as? [(String, Any)] { swell = Dictionary(pairs, uniquingKeysWith: { a, _ in a }) } else { return "" }
+            guard let at = swell["at"] as? [Any], at.count == 2, let x = number(at[0]), let y = number(at[1]),
+                  let rise = number(swell["rise"]), let reach = number(swell["reach"]) else { return "" }
+            out.append([x, y, rise, reach].map { number($0, places: 2) }.joined(separator: " "))
+        }
+        return out.joined(separator: "; ")
+    }
+
+    /// Typed swells, as `swellsText` shows them: up to eight, each four numbers, where it stands, how much higher and
+    /// how far it reaches, more than 0; nothing removes the key; nil where it reads as none.
+    public static func swells(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        var out: [Any] = []
+        for part in s.split(separator: ";") {
+            let typed = part.split(separator: " ").map { Double($0) }
+            guard typed.count == 4, let n = typed as? [Double], n.allSatisfy(\.isFinite), n[3] > 0 else { return nil }
+            let swell: [(String, Any)] = [("at", written([n[0], n[1]])), ("rise", written([n[2]])[0]), ("reach", written([n[3]])[0])]
+            out.append(swell)
+        }
+        guard (1...8).contains(out.count) else { return nil }
+        return .some(out)
     }
 
     /// A mesh's rings as the field shows them: each `at w d` or `at r0 r1 r2 …`, then `+ x d` where shifted, apart

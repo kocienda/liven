@@ -1,0 +1,20 @@
+# The member written 48 px tall drawn at its own size: everything of it is cut as it is written.
+
+size = [640, 640]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.15, 0.8]
+
+[camera]
+
+[[shape]]
+cast-member = "small"
+id = "head"
+at = [320, 320]
+size = 48

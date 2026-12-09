@@ -1,0 +1,29 @@
+# The Surfaces reel's member drawn large, Before: `props/small-head.toml`, written 48 px tall, drawn at 480 on the
+# engine as it stood at 6c677629, where a curve was cut for the size a member was written at: the skull's outline
+# many-sided, the mouth's arc in straight pieces.
+#
+# DRAWN ONCE AND NEVER AGAIN. Its still, `stills/surfaces-facets-before.png`, was drawn at that commit, before curves
+# were cut for the picture, and the engine that drew it is gone: drawn today this movie shows the head smooth. The
+# name starts `before-` so that `Scripts/make-reel.sh`, which draws `reels/surfaces-*.liven`, never draws it again.
+
+size = [880, 520]
+fps = 30
+end = 1
+
+jaunt = 0
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+from = [-0.6, 0.3, 0.7]
+
+[camera]
+
+[[shape]]
+cast-member = "small-head"
+id = "head"
+at = [440, 260]
+size = 480
+turn = [0, 20, 0]

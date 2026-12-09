@@ -35,26 +35,16 @@ public enum SurfaceArt {
     /// the quarter px the art stands off, and one corner is one place in every triangle that has it. A corner costs
     /// a blend where the surface costs three frames of its axis, and an art cut into thousands of corners covers a
     /// lattice of a few hundred points.
-    package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, maxEdge: Double) -> SurfaceMesh {
+    ///
+    /// Art laid on a shell is lifted onto the shell's host, `loft`, and each corner stands off it by the shell's
+    /// height at the corner's own address and `lift` more, so the art lies on the shell where the shell is and on the
+    /// host where it runs off the shell's edge. A shell's height can fall across a lip narrower than a lattice's step,
+    /// so each such corner is worked out exactly, once a place.
+    package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, maxEdge: Double,
+                             over shell: Shell? = nil) -> SurfaceMesh {
         let ways = loft.tangents(at: address)
         let perDegree = max(ways.perDegree, 1e-9), perShare = max(ways.perShare, 1e-9)
-        var k = 0
-        /// The pieces an edge is cut into, each no longer than `longest`, by its length alone, which is the same from
-        /// either end.
-        func pieces(_ p: SIMD2<Float>, _ q: SIMD2<Float>, _ longest: Double) -> Int {
-            longest > 0 ? min(mostCuts, max(1, Int((Double(simd_distance(p, q)) / longest).rounded(.up)))) : 1
-        }
-        /// The point a share `t` of the way from `p` to `q`, moved to the nearest of the edge's `n` even points and
-        /// worked out from its lesser end, so either triangle that has the edge gets the same bits.
-        func onEdge(_ p: SIMD2<Float>, _ q: SIMD2<Float>, _ t: Float, _ n: Int) -> SIMD2<Float> {
-            let k = Int((t * Float(n)).rounded())
-            let forward = p.x < q.x || (p.x == q.x && p.y <= q.y)
-            let (from, to, step) = forward ? (p, q, k) : (q, p, n - k)
-            if step <= 0 { return from }
-            if step >= n { return to }
-            return from + (to - from) * (Float(step) / Float(n))
-        }
-        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = [], indices: [UInt32] = []
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = []
         func addressAt(_ q: SIMD2<Double>) -> SurfaceAddress {
             SurfaceAddress(min(max(address.along - q.y / perShare, 0), 1), address.around + q.x / perDegree)
         }
@@ -74,7 +64,7 @@ public enum SurfaceArt {
         let across = step > 0 ? Int(((high.x - low.x) / step).rounded(.up)) + 3 : 0
         let down = step > 0 ? Int(((high.y - low.y) / step).rounded(.up)) + 3 : 0
         let lattice: [SIMD3<Float>]
-        if step > 0, across * down <= mostLattice, !triangles.isEmpty {
+        if shell == nil, step > 0, across * down <= mostLattice, !triangles.isEmpty {
             var points: [SIMD3<Float>] = []
             points.reserveCapacity(across * down)
             for j in 0 ..< down {
@@ -104,12 +94,62 @@ public enum SurfaceArt {
             }
             return out
         }
-        // The art's outline: the edges only one triangle has. Where the art ends is where it shows against the
+        var onShell: [UInt64: SIMD3<Float>] = [:]
+        let indices = cut(triangles: triangles, maxEdge: maxEdge) { q in
+            // Stood off along the surface's own normal, which keeps it over the mesh where the surface turns away;
+            // the normal it is painted with is the mesh's.
+            let at = SIMD2<Double>(q)
+            let here = addressAt(at)
+            if let shell {
+                let key = bits(q)
+                if let known = onShell[key] {
+                    positions.append(known)
+                } else {
+                    let (point, normal) = loft.pointAndNormal(at: here)
+                    let stood = SIMD3<Float>(point + normal * (shell.height(at: here) + lift))
+                    onShell[key] = stood
+                    positions.append(stood)
+                }
+            } else {
+                positions.append(placed(at))
+            }
+            normals.append(SIMD3<Float>(loft.paintedNormal(at: here).vector))
+            addresses.append(SIMD2<Float>(Float(here.along), Float(here.around)))
+        }
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+    }
+
+    /// A flat point as one number: its two coordinates' bits.
+    static func bits(_ p: SIMD2<Float>) -> UInt64 { UInt64(p.x.bitPattern) | UInt64(p.y.bitPattern) << 32 }
+
+    /// The conforming cut `lift` describes, of flat triangles alone: `corner` is called once for each corner the cut
+    /// makes, in order, and the indices given back count those calls, three a triangle. `key` says which flat points
+    /// are one place, by which an edge two triangles have is told from one on the outline; a caller whose surface
+    /// meets itself gives the two flat points that meet one key.
+    static func cut(triangles: [SIMD2<Float>], maxEdge: Double, key: (SIMD2<Float>) -> UInt64 = SurfaceArt.bits, corner place: (SIMD2<Float>) -> Void) -> [UInt32] {
+        var k = 0
+        /// The pieces an edge is cut into, each no longer than `longest`, by its length alone, which is the same from
+        /// either end.
+        func pieces(_ p: SIMD2<Float>, _ q: SIMD2<Float>, _ longest: Double) -> Int {
+            longest > 0 ? min(mostCuts, max(1, Int((Double(simd_distance(p, q)) / longest).rounded(.up)))) : 1
+        }
+        /// The point a share `t` of the way from `p` to `q`, moved to the nearest of the edge's `n` even points and
+        /// worked out from its lesser end, so either triangle that has the edge gets the same bits.
+        func onEdge(_ p: SIMD2<Float>, _ q: SIMD2<Float>, _ t: Float, _ n: Int) -> SIMD2<Float> {
+            let k = Int((t * Float(n)).rounded())
+            let forward = p.x < q.x || (p.x == q.x && p.y <= q.y)
+            let (from, to, step) = forward ? (p, q, k) : (q, p, n - k)
+            if step <= 0 { return from }
+            if step >= n { return to }
+            return from + (to - from) * (Float(step) / Float(n))
+        }
+        var indices: [UInt32] = []
+        var made: UInt32 = 0
+        // The outline: the edges only one triangle has. Where the art ends is where it shows against the
         // surface, at a grazing turn to a pixel, so the outline is cut finer than the art inside it.
-        func bits(_ p: SIMD2<Float>) -> UInt64 { UInt64(p.x.bitPattern) | UInt64(p.y.bitPattern) << 32 }
         struct Edge: Hashable { let from: UInt64, to: UInt64 }
         func edge(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Edge {
-            let x = bits(p), y = bits(q)
+            let x = key(p), y = key(q)
             return x < y ? Edge(from: x, to: y) : Edge(from: y, to: x)
         }
         var uses: [Edge: Int] = [:]
@@ -121,14 +161,9 @@ public enum SurfaceArt {
         }
         func outline(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Bool { uses[edge(p, q)] == 1 }
         func corner(_ q: SIMD2<Float>) -> UInt32 {
-            // Stood off along the surface's own normal, which keeps it over the mesh where the surface turns away;
-            // the normal it is painted with is the mesh's.
-            let at = SIMD2<Double>(q)
-            positions.append(placed(at))
-            let here = addressAt(at)
-            normals.append(SIMD3<Float>(loft.paintedNormal(at: here).vector))
-            addresses.append(SIMD2<Float>(Float(here.along), Float(here.around)))
-            return UInt32(positions.count - 1)
+            place(q)
+            made += 1
+            return made - 1
         }
         k = 0
         while k + 2 < triangles.count {
@@ -146,7 +181,7 @@ public enum SurfaceArt {
             // The grid's corners, row `i` from `a` toward `b` and `j` across toward `c`, i + j ≤ cuts, laid in that
             // order from `base`, so row `i` starts `i` rows of shrinking length on; those on an edge shared with
             // another triangle are that edge's own, and those on the outline the grid's.
-            let base = UInt32(positions.count)
+            let base = made
             for i in 0 ... cuts {
                 for j in 0 ... (cuts - i) {
                     let u = Float(i) / Float(cuts), v = Float(j) / Float(cuts)
@@ -187,6 +222,6 @@ public enum SurfaceArt {
                 }
             }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+        return indices
     }
 }

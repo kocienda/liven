@@ -273,6 +273,8 @@ package final class SurfaceCache {
         var address: SurfaceAddress
         var digest: TriangleDigest
         var maxEdge: Double
+        /// The shell the art lies on, where it lies on one: art on a shell and on its bare host are two.
+        var shell: ShellSpec? = nil
     }
 
     private struct Art {
@@ -294,6 +296,12 @@ package final class SurfaceCache {
         var z: Double
     }
     private var faces: [FaceKey: Art] = [:]
+    /// A shell made on a surface, by the surface's spec and the shell's.
+    private struct ShellKey: Hashable {
+        var host: LoftSpec
+        var shell: ShellSpec
+    }
+    private var shells: [ShellKey: (shell: Shell, size: Int, used: UInt64)] = [:]
     private var loftHeld = 0
     private var artHeld = 0
     private var tick: UInt64 = 0
@@ -332,6 +340,10 @@ package final class SurfaceCache {
         MemoryLayout<ExtrusionSpec>.stride + spec.elements.count * MemoryLayout<ExtrusionSpec.Element>.stride
     }
 
+    static func bytes(of spec: ShellSpec) -> Int {
+        MemoryLayout<ShellSpec>.stride + spec.elements.count * MemoryLayout<ExtrusionSpec.Element>.stride + spec.swells.count * MemoryLayout<ShellSpec.Swell>.stride
+    }
+
     static func bytes(of spec: LoftSpec) -> Int {
         var n = MemoryLayout<LoftSpec>.stride + spec.axis.count * MemoryLayout<Point3>.stride + spec.stations.count * MemoryLayout<LoftSpec.Station>.stride
         for station in spec.stations { if case .radii(let r) = station.ring { n += r.count * MemoryLayout<Double>.stride } }
@@ -341,15 +353,15 @@ package final class SurfaceCache {
     /// Art lifted onto `loft` at `address` (`SurfaceArt.lift`). Art at rest is asked with `keep`: made the first time
     /// and shared after, so art that rests on a surface that turns is lifted once. Art that moves is lifted for the
     /// asking and stored nowhere, since a frame that moves it asks for triangles no other frame will.
-    package func art(triangles: [SIMD2<Float>], on loft: Loft, at address: SurfaceAddress, maxEdge: Double, keep: Bool) -> SurfaceMesh {
+    package func art(triangles: [SIMD2<Float>], on loft: Loft, at address: SurfaceAddress, maxEdge: Double, keep: Bool, over shell: Shell? = nil) -> SurfaceMesh {
         guard keep else {
-            let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge)
+            let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge, over: shell)
             lock.lock()
             count += 1
             lock.unlock()
             return mesh
         }
-        let key = ArtKey(spec: loft.spec, address: address, digest: TriangleDigest(triangles), maxEdge: maxEdge)
+        let key = ArtKey(spec: loft.spec, address: address, digest: TriangleDigest(triangles), maxEdge: maxEdge, shell: shell?.spec)
         lock.lock()
         tick += 1
         if let kept = arts[key] {
@@ -358,8 +370,8 @@ package final class SurfaceCache {
             return kept.mesh
         }
         lock.unlock()
-        let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge)
-        let size = Self.bytes(of: mesh) + MemoryLayout<ArtKey>.stride + Self.bytes(of: loft.spec)
+        let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge, over: shell)
+        let size = Self.bytes(of: mesh) + MemoryLayout<ArtKey>.stride + Self.bytes(of: loft.spec) + (shell.map { Self.bytes(of: $0.spec) } ?? 0)
         lock.lock()
         defer { lock.unlock() }
         count += 1
@@ -456,14 +468,40 @@ package final class SurfaceCache {
         return mesh
     }
 
+    /// The shell of a spec on a loft, made the first time the pair is asked for and shared after. Its bytes count
+    /// with the lofts'.
+    package func shell(for spec: ShellSpec, on loft: Loft) throws -> Shell {
+        let key = ShellKey(host: loft.spec, shell: spec)
+        lock.lock()
+        tick += 1
+        if let kept = shells[key] {
+            shells[key]!.used = tick
+            lock.unlock()
+            return kept.shell
+        }
+        lock.unlock()
+        let shell = try Shell(spec, on: loft)
+        let size = Self.bytes(of: shell.mesh) + 2 * (shell.heldBytes + Self.bytes(of: loft.spec))
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = shells[key] { return kept.shell }
+        guard size <= cap else { return shell }
+        tick += 1
+        shells[key] = (shell, size, tick)
+        loftHeld += size
+        trim()
+        return shell
+    }
+
     /// Past the cap, the least recently used of every kind go until the cache is an eighth under it; the one just
     /// stored, the most recent, goes last. Called with the lock held.
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
-            + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) }
+            + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -472,6 +510,7 @@ package final class SurfaceCache {
             case .art(let key): if let gone = arts.removeValue(forKey: key) { artHeld -= gone.size }
             case .slab(let spec): if let gone = slabs.removeValue(forKey: spec) { loftHeld -= gone.size }
             case .face(let key): if let gone = faces.removeValue(forKey: key) { artHeld -= gone.size }
+            case .shell(let key): if let gone = shells.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }
     }

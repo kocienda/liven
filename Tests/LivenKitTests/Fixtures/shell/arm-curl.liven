@@ -1,0 +1,38 @@
+# The sleeved arm, two uses of it going from rest to `curl` over the first second and holding there, under a camera
+# facing the frame and a light from the viewer: its cuff lies across the elbow and bends with it.
+# `ShellFixtureTests` reads it, and the look `shell-bent` draws it.
+
+size = [600, 400]
+fps = 12
+end = 2
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+[[shape]]
+cast-member = "sleeved-arm"
+id = "left"
+at = [200, 300]
+
+[[shape]]
+cast-member = "sleeved-arm"
+id = "right"
+at = [450, 300]
+
+[[go]]
+use = "left"
+to = "curl"
+at = 0
+dur = 1
+
+[[go]]
+use = "right"
+to = "curl"
+at = 0
+dur = 1

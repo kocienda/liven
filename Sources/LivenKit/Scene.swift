@@ -421,6 +421,8 @@ public final class Scene: Drawing {
     private(set) var formShadowSettles: [Target: Double] = [:]
     /// The draw order kept from when everything and the camera stop (`orderSettle`).
     let orderKept = OrderKeep()
+    /// Each lofted mesh sampled for a step of the size it is drawn at (`sized`).
+    let sizedKept = SizedKeep()
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]
@@ -2113,15 +2115,17 @@ public final class Scene: Drawing {
         }
 
         /// The shapes a boolean path's `of` names, in order: each a shape with an outline, and not the path itself.
+        /// A shell whose region is built by `op` names its art the same way.
         func operands(_ s: Table, _ shape: Shape, own: Int) throws -> [Int] {
-            guard let path = shape as? PathShape, path.op != nil else { return [] }
-            return try path.of.enumerated().map { i, name in
+            let path = shape as? PathShape
+            let of = path?.op != nil ? path!.of : (shape as? MeshShape)?.shell?.of ?? []
+            return try of.enumerated().map { i, name in
                 // A cast shade's two operands are written as `cast` and `onto`, and named so.
-                let key = path.reach == nil ? "of[\(i)]" : (i == 0 ? "cast" : "onto")
+                let key = path?.reach == nil ? "of[\(i)]" : (i == 0 ? "cast" : "onto")
                 guard let n = ids[name] else {
                     throw LivenError("`\(s.path).\(key)` names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))") + leftOutNote(name))
                 }
-                if n == own { throw LivenError("`\(s.path).\(key)` names this path itself: a path is built from other shapes") }
+                if n == own { throw LivenError("`\(s.path).\(key)` names this \(path == nil ? "shell itself: its region is built from art laid on the mesh it lies on" : "path itself: a path is built from other shapes")") }
                 guard shapeRest[n].shape is Outlined else {
                     throw LivenError("`\(s.path).\(key)` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a shape with an outline has one (`liven shapes`)")
                 }
@@ -2606,6 +2610,11 @@ public final class Scene: Drawing {
         // Each thing's stirs, worked out once now every read is known, for the change spans and the rest poses.
         cameraReadSpans = workCameraReadStirs()
         thingStirs = workThingStirs()
+        // A shell whose region is built by `op` is made now its art can be posed, and what grows from it with it.
+        let regions = try shellRegions(table: { shapeRest[$0].table })
+        if !regions.isEmpty {
+            rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, table: { shapeRest[$0].table }, regions: regions)
+        }
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.
         if keepsFrames {
             let made = makeValueSpans()

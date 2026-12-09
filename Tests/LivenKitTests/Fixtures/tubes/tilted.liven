@@ -1,0 +1,112 @@
+# Tubes on straight, tilted axes at eight headings, under one camera facing the frame and a light straight on, so
+# each tube is one flat color: the plain tube on the top row and the tube through three points on the bottom. Each
+# use is turned about y by its heading. `TubeFixtureTests` reads it, and the look `tubes-tilted` draws it.
+
+size = [2400, 640]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-0"
+at = [150, 170]
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-45"
+at = [450, 170]
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-90"
+at = [750, 170]
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-135"
+at = [1050, 170]
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-180"
+at = [1350, 170]
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-225"
+at = [1650, 170]
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-270"
+at = [1950, 170]
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "plain"
+id = "plain-315"
+at = [2250, 170]
+turn = [0, 315, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-0"
+at = [150, 470]
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-45"
+at = [450, 470]
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-90"
+at = [750, 470]
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-135"
+at = [1050, 470]
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-180"
+at = [1350, 470]
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-225"
+at = [1650, 470]
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-270"
+at = [1950, 470]
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "three"
+id = "three-315"
+at = [2250, 470]
+turn = [0, 315, 0]

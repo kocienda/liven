@@ -1,0 +1,65 @@
+about = "the drawn-size fixture's head written large: `small.toml` with every length times 10, 480 px tall"
+category = "things"
+height = 480
+
+# THE MEMBER WRITTEN LARGE: `small.toml` with every length multiplied by 10, the axis, the rings' sizes, the art's
+# `at`, `size`, `box` and path data, the stroke's width and the slab's `d`, `thick` and `at`. Addresses and angles are
+# unchanged. Drawn at its own size it is what `small` drawn at ten times its size is held to.
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "skull"
+kind = "mesh"
+axis = [[0, -240, 0], [0, 240, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.05, size = [160, 150] },
+  { at = 0.2, size = [290, 270] },
+  { at = 0.5, size = [360, 340] },
+  { at = 0.8, size = [290, 270] },
+  { at = 0.95, size = [160, 150] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+[[shape]]
+in = "head"
+id = "eye"
+kind = "disc"
+over = "skull"
+address = [0.6, 0]
+at = [0, 0]
+size = [50, 50]
+color = "black"
+
+[[shape]]
+in = "head"
+id = "mouth"
+kind = "path"
+over = "skull"
+address = [0.36, 0]
+box = [120, 40]
+at = [0, 0]
+size = [120, 40]
+d = "M 0 0 Q 60 70 120 0"
+color = "#00000000"
+stroke = "ink"
+stroke_width = 8
+
+[[shape]]
+in = "head"
+id = "rim"
+kind = "mesh"
+d = """
+M -70 0 A 70 70 0 1 0 70 0 A 70 70 0 1 0 -70 0 Z
+M -56 0 A 56 56 0 1 0 56 0 A 56 56 0 1 0 -56 0 Z
+"""
+rule = "evenodd"
+thick = 12
+at = [0, 48, 194]
+color = "brass"
+lit = 0.5

@@ -1,0 +1,22 @@
+about = "a tube in depth on a straight, tilted axis written through three points"
+category = "things"
+height = 240
+
+# A TILTED TUBE THROUGH THREE POINTS on one line, the middle one no even share of the way: a straight axis of two
+# spans, each tabulated on its own, drawn as the tube of two points is. `TubeFixtureTests` reads it, and the look
+# `tubes-tilted` draws it.
+#
+# SPACE. As `plain.toml`'s: the joint 304 px before the origin and the axis about 304 px behind the joint, on the
+# line z = -304 + 0.035 * y.
+
+[group.body]
+joint = [0, 0, 304]
+
+[[shape]]
+in = "body"
+id = "tube"
+kind = "mesh"
+axis = [[0, -90.3, -307.1605], [0, -23.7, -304.8295], [0, 90.3, -300.8395]]
+rings = [{ at = 0, size = [50, 50] }, { at = 1, size = [50, 50] }]
+color = "amber"
+lit = 1

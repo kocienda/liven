@@ -151,6 +151,16 @@ Three pieces follow. Each is stated as what round 1 met, what is known of the ca
 
 **The arc's reel.** As the seven depth arcs each had one: a member written small and drawn large, before and after; a sleeve round an arm, before and after; and a head with a cap of hair, bare and shelled, turning.
 
+**Landed, 2026-12-08.** The arc's engine work is in, on fixtures of its own under `Tests/LivenKitTests/Fixtures/` (`tubes/`, `drawn-size/`, `shell/`); `docs/liven.md`, "Meshes", "A shell" and "A slab", is the reference. The answers to its five open questions:
+
+- *Is the cause of the stripes as read?* Yes. A loft's frame was reflected across a step of no length, which is rounding noise, and the mend is to carry it across such a step with no reflection. A tilted tube only showed the defect where its axis stands a length or more from its part's joint. Nested lofts that are whole paint by depth and needed no mend. The serpent's spines on the Shape and Grounding reels were the same defect and are whole cones now.
+- *What makes a slab facet?* Its writing, not the engine. A ring written with arcs and drawn at ten times stands 0.09 px off its circle and shades as a curve; the same ring written as thirty straight sides, as round 1 wrote its rims, stands 0.38 px off and turns 12° a corner. A slab is still cut once, at a tolerance fixed by its path's size, which holds a quarter px up to 25 times the written size for a path under 40 px across. So a curve is written as a curve.
+- *Is the lift fine enough once the flat cut is?* Yes. With art's flat cut at a quarter px over the drawn step and the loft sampled for the picture, the lift follows with no change of its own.
+- *Can a shell carry a full beard below the chin?* Yes. A shell may reach a closed end of its host and closes on the point with it; the capped egg's beard reads whole down to its foot. What has no host under it, a fall below the jaw, is still a mesh of its own.
+- *What does a finer loft cost?* Little, and nothing warm. The small member drawn at ten times: cold load 56 to 46 ms, cold picture 9.3 to 12.5 ms, warm picture 1.2 to 1.2 ms. `reels/shape.liven`: cold load 126 to 122 ms, cold picture at 30 s 17.1 to 33.2 ms, warm picture 4.0 to 4.1 ms. The sized lofts are made at the first picture, so the target for `steps` stands as first set.
+
+A shell's region may also be built by `op` from hidden art at its address, and art and locks go over a shell at the host's addresses; toned art on a shell is stepped by the host's surface under it, a small known difference near a taper. Round 2 may now take out of `spikes/head-in-depth/props/head.toml` what round 1 wrote to work round the engine: `dnk0`, so the neck starts where a neck starts; `hide = true` on the shape `collar`; the thirty-sided `cir` rims, written as curves instead; and fake 1, the flat hair, which becomes a shell.
+
 #### `#head-side` The head's side, written down
 
 Not engine work, and not a round: a sketch of the rig's own framework, corrected by the user before round 2 is drawn. Three parts.

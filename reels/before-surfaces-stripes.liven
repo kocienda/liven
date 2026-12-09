@@ -1,0 +1,53 @@
+# The Surfaces reel's sleeve round an arm, Before: `props/tube.toml` at four headings, each tipped a little toward
+# the viewer, on the engine as it stood at 6c677629, where a loft on a straight, tilted axis drew as bands and discs.
+#
+# DRAWN ONCE AND NEVER AGAIN. Its still, `stills/surfaces-stripes-before.png`, was drawn at that commit, before the
+# loft's frame was mended, and the engine that drew it is gone: drawn today this movie shows the tubes whole. The name
+# starts `before-` so that `Scripts/make-reel.sh`, which draws `reels/surfaces-*.liven`, never draws it again.
+
+size = [1600, 520]
+fps = 30
+end = 1
+
+jaunt = 0
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#b9dfea"
+from = [-0.6, 0.3, 0.7]
+
+[camera]
+
+# ---- headed 0
+[[shape]]
+cast-member = "tube"
+id = "at-0"
+at = [200, 260]
+size = 360
+turn = [20, 0, 0]
+
+# ---- headed 45
+[[shape]]
+cast-member = "tube"
+id = "at-45"
+at = [600, 260]
+size = 360
+turn = [20, 45, 0]
+
+# ---- headed 90
+[[shape]]
+cast-member = "tube"
+id = "at-90"
+at = [1000, 260]
+size = 360
+turn = [20, 90, 0]
+
+# ---- headed 135
+[[shape]]
+cast-member = "tube"
+id = "at-135"
+at = [1400, 260]
+size = 360
+turn = [20, 135, 0]

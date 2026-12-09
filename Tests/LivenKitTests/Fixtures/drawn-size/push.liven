@@ -1,0 +1,26 @@
+# The member at rest at twice its written size under a camera that pushes in on it, from where it is drawn under
+# four times its written size on the picture to where it is drawn over it, and then rests. Nothing but the camera
+# moves: the member is cut in each frame of the push for the step it is drawn at then, and kept once the camera
+# has stopped, at the step it stopped on.
+
+size = [640, 640]
+fps = 12
+end = 1.5
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.15, 0.8]
+
+[camera]
+at = [320, 320, 600]
+look = [320, 320, 0]
+move = { at = 0, dur = 1, to = [320, 320, 340], ease = "linear" }
+
+[[shape]]
+cast-member = "small"
+id = "head"
+at = [320, 320]
+size = 96

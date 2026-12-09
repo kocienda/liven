@@ -123,6 +123,29 @@ final class ExtrusionTests: XCTestCase {
         }
     }
 
+    /// A curve is cut to the slab's tolerance, and straight sides are kept as written: a ring written as thirty
+    /// straight sides is a slab of thirty walls, however round its writer meant it.
+    func testACurveIsCutToTheToleranceAndStraightSidesAreKept() {
+        let round = ExtrusionSpec(path: CGPath(ellipseIn: CGRect(x: -7, y: -7, width: 14, height: 14), transform: nil), thick: 1.2)
+        let (_, curved) = Tessellator.solid(round.path, rule: .winding, tolerance: round.tolerance)
+        XCTAssertEqual(curved.count, 1)
+        for (i, p) in curved[0].enumerated() {
+            let q = curved[0][(i + 1) % curved[0].count]
+            XCTAssertLessThanOrEqual(7 - hypot(Double(p.x + q.x) / 2, Double(p.y + q.y) / 2), round.tolerance, "chord \(i)")
+        }
+        let sided = CGMutablePath()
+        for k in 0 ..< 30 {
+            let a = Double(k) * .pi / 15, p = CGPoint(x: 7 * cos(a), y: 7 * sin(a))
+            if k == 0 { sided.move(to: p) } else { sided.addLine(to: p) }
+        }
+        sided.closeSubpath()
+        let spec = ExtrusionSpec(path: sided, thick: 1.2)
+        let (_, straight) = Tessellator.solid(spec.path, rule: .winding, tolerance: spec.tolerance)
+        XCTAssertEqual(straight.first?.count, 30)
+        // Its chords stand four times the tolerance inside the circle it was written for.
+        XCTAssertGreaterThan(7 * (1 - cos(Double.pi / 30)), 3 * spec.tolerance)
+    }
+
     func testTheCacheCutsASlabOnce() throws {
         let cache = SurfaceCache()
         let spec = ExtrusionSpec(path: CGPath(rect: CGRect(x: 0, y: 0, width: 10, height: 10), transform: nil), thick: 4)
