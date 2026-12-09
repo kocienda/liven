@@ -45,13 +45,21 @@ The direction brief's [F05], [F09] and [F10] are this arc's ground. Its own:
 
 ### Neomod's settings
 
-**[B01] Neomod's `jaunt` is set by a spike, from below.** `spikes/jaunt-neomod/` asks one question: what is the least `jaunt` at which Neomod's hardware reads as lively and its living things as alive, with nothing reading as rubber or jelly? Each round draws the same six of the cast (a lock, a cart, a phone, a person, a dog, a tree) through the same six moves at several settings, a strip each, and each strip also as a short movie, since restraint is judged in motion. Round 1's settings are 0, 0.15, 0.25, 0.4 and 0.6; nothing at or above 1 is drawn unless the user asks. The user chooses, and the arc expects the answer well below 1.
+**[B01] Neomod's `jaunt` is set by a spike, from below.** `spikes/jaunt-neomod/` asks one question: what is the least `jaunt` at which Neomod's hardware reads as lively and its living things as alive, with nothing reading as rubber or jelly? Each round draws the same six of the cast (a lock, a cart, a phone, a person, a dog, a tree) through the same six moves at several settings, a strip each, and each strip also as a short movie, since restraint is judged in motion. Round 1's settings are 0, 0.15, 0.25, 0.4 and 0.6; nothing at or above 1 is drawn unless the user asks. The user chooses, and the arc expects the answer well below 1. Every move the spike draws already carries the trimmed carriage of [B14] at the lowered amounts of [B15], so Neomod's `jaunt` is chosen on what a movie will really show, not on the full-measure reels.
 
-**[B02] A style says what its things carry.** `[motion] carriage` is a list of carriage behaviors every thing in that style takes while a named move moves it, with nothing written on the thing. A thing's own `carriage = […]` stands in for it, and `carriage = []` takes it off. It applies only while a move of the catalog runs, so a thing moved by hand-written acts is untouched, and nothing at rest stirs. Neomod's starts empty, and the spike decides whether anything goes in it: `settle` alone is the first candidate, and `lean` the second, each at the style's low `jaunt`. `stretch` and `trail` are never a default [B00].
+**[B02] A style says what its things carry.** `[motion] carriage` is a list of carriage behaviors every thing in that style takes while a named move moves it, with nothing written on the thing. A thing's own `carriage = […]`, on a shape, a group or a use, replaces every carriage behavior that thing would take, what a catalog move brings as well as the style's default, and `carriage = []` takes every carriage behavior off it, whatever move carries it. A move's carriage, the style's and the thing's own resolve in that order, the nearest winning: a thing that writes none takes its move's and its style's together, the style's use of a behavior winning where both bring it, and a thing that writes one takes that list alone. A test holds that `carriage = []` on a thing that enters by `hop-in` draws as the plain move. It applies only while a move of the catalog runs, so a thing moved by hand-written acts is untouched, and nothing at rest stirs. Neomod's starts empty, and the spike decides whether anything goes in it: `settle` alone is the first candidate, and `lean` the second, each at the style's low `jaunt`. `stretch` and `trail` are never a default [B00].
 
 **[B03] The spike may move a material's `give` and `ring`, and only down.** Materials set the thirteen by reasoning and looked at them bouncing. Here they are looked at moving, where a give that read well in a bounce may read as jelly in an everyday move. A number the spike changes is changed in the style and said in the report. Bounces already settled on the Materials and Motion reels are kept as they look: a change to `give` or `ring` that moves those reels is shown on them before it is accepted.
 
 **[B04] `tug` and every other style stay at 0,** and write no `carriage`.
+
+### The moves and behaviors, trimmed
+
+**[B14] A built-in move's carriage is the least that makes the move read, never a showcase.** Several moves bring carriage whatever the style says: `hop-in` brings `stretch` at 0.5, `settle` and `trail`, and `dart-in` brings `stretch`, `settle` and `trail`. That is the overdone look on the reels [F06]. Every built-in move's carriage list is gone through: `stretch` and `trail` come out of all of them; `settle` stays, and `roll` or `face` where the move needs it (a rolled thing turns, a dart faces its way), each at a low amount. The rule is written into `docs/motion.md`. At `jaunt` 0 every move is still the plain move, which the existing test holds.
+
+**[B15] A carriage behavior's default strength is lowered.** Each carriage behavior's `amount` defaults to 1, which is its law's full number. Each default is settled on the spike's sheets at Neomod's chosen `jaunt`, aiming for felt, not seen, and the numbers settled are written into `docs/motion.md` and the report.
+
+**[B16] What the trim changes is reported and shown.** The report lists each move whose carriage changed, with its old list and its new, and each default amount settled. Any built-in reel or example that changes because of the trim is shown as a sheet before its look is accepted.
 
 ### The cast
 
@@ -81,12 +89,14 @@ The direction brief's [F05], [F09] and [F10] are this arc's ground. Its own:
 
 One frame of the second run is the look `reel-jaunt`.
 
+**[B13] The four earlier reels are redrawn at Neomod's setting.** `reels/jaunt-dial.liven`, `jaunt-strike.liven`, `jaunt-behaviors.liven` and `jaunt-moves.liven` each show their passages first at Neomod's own setting, and then keep the passages they have now as a second half, labeled "at full measure" [F06]. So each reel shows taste first and range after. The user, asked whether to redraw them: "yes. redo them." (2026-12-08)
+
 ---
 
 ## Open Questions {#open-questions}
 
 - **Should a style carry anything by default at all?** [B02]. `settle` alone, `settle` and `lean`, or nothing. The spike's rounds try each at the chosen `jaunt`, and nothing is the answer unless a carriage is plainly better.
-- **Should the four earlier reels be redrawn at a lower setting?** [F06]. They stand as demonstrations of the laws. If the user wants them to show taste as well as range, each is redrawn at Neomod's setting with its current passages kept as a second, labeled "at full measure".
+
 - **Can one gesture's definition serve 77 members?** [B05]. `shake` is written in each file. If a gesture cannot be shared, the arc changes the files by a rule and a test holds them to it.
 - **Do any tests measure a Neomod movie mid-move?** The skeleton and mesh fixtures draw in Neomod. If a measured number moves, the fixture's movie writes `jaunt = 0`; a fixture marked never to be edited is not one of them, and if one is, the arc stops and says so.
 
@@ -105,13 +115,13 @@ One frame of the second run is the look `reel-jaunt`.
 
 **An arc, `liven-jaunt-manner`,** opened after `liven-jaunt-moves` has landed. Its work in the order it would land:
 
-1. `[motion] carriage` and a thing's own [B02], with nothing changed while Neomod writes neither.
-2. The spike, its rounds shown to the user, and Neomod's `jaunt`, `carriage` and any material it moved [B01], [B03].
+1. `[motion] carriage` and a thing's own, which replaces a move's as well [B02], and the built-in moves' carriage trimmed [B14], [B16].
+2. The spike, its rounds shown to the user, and Neomod's `jaunt`, `carriage` and any material it moved [B01], [B03], and each carriage behavior's default amount [B15].
 3. The shared gestures and the audit of the rest [B05], [B06].
 4. The `moving` instruction in both connections and `check`'s note [B07], [B08].
 5. The inspector's three fields [B09].
 6. The examples, the changed looks shown and accepted, and `Examples/jaunt.liven` [B10], [B11].
-7. The reel and its look [B12].
+7. The reel and its look [B12], and the four earlier reels redrawn [B13].
 8. The documents: `docs/motion.md` finished, with nothing in it marked as not yet landed and a section on restraint, [B00] in its own words, placed before the laws so it is read first; `docs/neomod.md`'s "Rigging and motion" on its `jaunt`, its carriage and how its hardware and its living things each move; `manner.md` held equal; `docs/liven.md`; and `CLAUDE.md`'s layout.
 
-It ends by rendering the reel with `just reel jaunt` and reporting `reels/out/jaunt.mp4` and `reels/out/jaunt.png`, with one sentence a passage on what to look at, the numbers Neomod settled at and the lower settings that were judged and passed over, which gestures changed and which passed as they were, which examples were set to 0, and how each open question settled.
+It ends by rendering the reel with `just reel jaunt` and reporting `reels/out/jaunt.mp4` and `reels/out/jaunt.png`, with one sentence a passage on what to look at, the numbers Neomod settled at and the lower settings that were judged and passed over, each move whose carriage changed with its old list and its new, each carriage behavior's default amount, which gestures changed and which passed as they were, which examples were set to 0, and how each open question settled.
