@@ -1,0 +1,194 @@
+# The ladder of light: Jobs's head in depth, front and three-quarters, under one light, in six ways of lighting it.
+#
+#   A  Neomod as it is: one skin tone, and one hard crescent of shade on the far side.
+#   B  two hard tones, split at the form's middle.
+#   C  three hard tones, in the skin's own ramp.
+#   D  four hard tones.
+#   E  four tones, and by hand what a light would add: the shades the nose, the brow and the chin cast, the dark
+#      where two forms meet, and shine on the forehead, the nose's ridge, the cheekbone and the lower lip.
+#   F  E, with the tones blended (`smooth`).
+#
+# From C on the skin is the role `jobs-skin` of this spike's style, whose shade, deeper shade and shine are roles
+# too (`styles/head.toml`), each warmer than the engine's own step. The marks of E and F are fakes: see notes.md.
+#
+# `[template.jobs]` is the casting of spikes/target-frames/individual.liven, copied and not changed; each head
+# lays its own `with` over it.
+
+size = [3000, 1460]
+fps = 30
+end = 2
+
+[style]
+name = "head"
+
+[light]
+sky = "#2f4f5a"
+from = [-0.55, 0.4, 0.73]
+
+[camera]
+kind = "orthographic"
+
+[stills]
+ladder = 0.5
+
+[template.jobs]
+cast-member = "individual"
+with = { head = 46, head_w = 33, forehead = 0,cheek = 0.86, jaw_w = 0.66, jaw_y = 0.15, chin = 21, chin_l = 1, chin_point = -0.1, full = -0.3, age = 0.5, eye = 7.6, eye_y = 0.44, eye_gap = 0.25, eye_shape = "almond", eye_deep = 0.5, ridge = 0.8, eyes = "bakelite", brow_shape = "heavy", brow = 1.25, brows = "#2e2a26", nose_shape = "long", nose = 1.05, nose_l = 1.15, bridge = 0.6, mouth_y = 0.2, mouth_w = 9.6, lips = "thin", lip = "#8c4a3e", ears = "large", ear_out = 0.2, glasses = "round", frames = "#3a3835", beard = "stubble", beard_color = "#a2a39e", beard_density = 0.15, beard_cover = 0.85, hairdo = "receding", hair = "#7b7c77", skin = "#e2aa88",neck = 10, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, top = "black", collar = "mock", trousers = "#45638f", shoe = "sneaker", shoes = "#c4c5c0", sole = "#f4f1ea", cut = "jeans", belt = 0, mood = "knowing" }
+
+# ---- the letters
+
+[[shape]]
+kind = "text"
+text = "A"
+color = "cream"
+shadow = false
+at = [250, 60]
+size = [120, 70]
+
+[[shape]]
+kind = "text"
+text = "B"
+color = "cream"
+shadow = false
+at = [750, 60]
+size = [120, 70]
+
+[[shape]]
+kind = "text"
+text = "C"
+color = "cream"
+shadow = false
+at = [1250, 60]
+size = [120, 70]
+
+[[shape]]
+kind = "text"
+text = "D"
+color = "cream"
+shadow = false
+at = [1750, 60]
+size = [120, 70]
+
+[[shape]]
+kind = "text"
+text = "E"
+color = "cream"
+shadow = false
+at = [2250, 60]
+size = [120, 70]
+
+[[shape]]
+kind = "text"
+text = "F"
+color = "cream"
+shadow = false
+at = [2750, 60]
+size = [120, 70]
+
+# ---- A: Neomod as it is
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [250, 610]
+size = 2000
+turn = [0, 0, 0]
+with = { tones = 2, lit = 0.74 }
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [250, 1290]
+size = 2000
+turn = [0, 40, 0]
+with = { tones = 2, lit = 0.74 }
+
+# ---- B: two hard tones
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [750, 610]
+size = 2000
+turn = [0, 0, 0]
+with = { tones = 2, lit = 0.5 }
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [750, 1290]
+size = 2000
+turn = [0, 40, 0]
+with = { tones = 2, lit = 0.5 }
+
+# ---- C: three hard tones, the skin's own ramp
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [1250, 610]
+size = 2000
+turn = [0, 0, 0]
+with = { tones = 3, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade" }
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [1250, 1290]
+size = 2000
+turn = [0, 40, 0]
+with = { tones = 3, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade" }
+
+# ---- D: four hard tones
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [1750, 610]
+size = 2000
+turn = [0, 0, 0]
+with = { tones = 4, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade" }
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [1750, 1290]
+size = 2000
+turn = [0, 40, 0]
+with = { tones = 4, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade" }
+
+# ---- E: four tones, with cast shade, occlusion and shine by hand
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [2250, 610]
+size = 2000
+turn = [0, 0, 0]
+with = { tones = 4, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade", cast = 1, gloss = 0.06 }
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [2250, 1290]
+size = 2000
+turn = [0, 40, 0]
+with = { tones = 4, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade", cast = 1, gloss = 0.06, cast_far = 1.6 }
+
+# ---- F: E, blended
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [2750, 610]
+size = 2000
+turn = [0, 0, 0]
+with = { tones = 4, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade", cast = 1, gloss = 0.06, soft = true }
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+at = [2750, 1290]
+size = 2000
+turn = [0, 40, 0]
+with = { tones = 4, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade", cast = 1, gloss = 0.06, cast_far = 1.6, soft = true }

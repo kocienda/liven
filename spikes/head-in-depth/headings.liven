@@ -1,0 +1,149 @@
+# Jobs's head in depth at eight headings, beside the flat individual's head it is carried from.
+#
+# `[template.jobs]` is the casting of spikes/target-frames/individual.liven, copied and not changed: the flat
+# individual takes it as it always has, and the head in depth takes the same `with` by naming its own member.
+#
+# Top row: the flat head, then the head in depth at 0, 45, 90 and 135 degrees. Bottom row: the flat head laid at
+# half opacity over the head in depth at heading 0, then 180, 225, 270 and 315 degrees. The camera is orthographic,
+# so the head at heading 0 is drawn at the flat head's own size and can be laid under it.
+
+size = [2900, 1500]
+fps = 30
+end = 2
+
+[style]
+name = "head"
+
+[light]
+sky = "#2f4f5a"
+from = [-0.55, 0.4, 0.73]
+
+[camera]
+kind = "orthographic"
+
+[stills]
+eight_headings = 0.5
+
+[template.jobs]
+cast-member = "individual"
+with = { head = 46, head_w = 33, forehead = 0,cheek = 0.86, jaw_w = 0.66, jaw_y = 0.15, chin = 21, chin_l = 1, chin_point = -0.1, full = -0.3, age = 0.5, eye = 7.6, eye_y = 0.44, eye_gap = 0.25, eye_shape = "almond", eye_deep = 0.5, ridge = 0.8, eyes = "bakelite", brow_shape = "heavy", brow = 1.25, brows = "#2e2a26", nose_shape = "long", nose = 1.05, nose_l = 1.15, bridge = 0.6, mouth_y = 0.2, mouth_w = 9.6, lips = "thin", lip = "#8c4a3e", ears = "large", ear_out = 0.2, glasses = "round", frames = "#3a3835", beard = "stubble", beard_color = "#a2a39e", beard_density = 0.15, beard_cover = 0.85, hairdo = "receding", hair = "#7b7c77", skin = "#e2aa88",neck = 10, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, top = "black", collar = "mock", trousers = "#45638f", shoe = "sneaker", shoes = "#c4c5c0", sole = "#f4f1ea", cut = "jeans", belt = 0, mood = "knowing" }
+
+# ---- the flat head, in its window
+
+[[shape]]
+id = "flat-window"
+kind = "rect"
+hide = true
+at = [290, 375]
+size = [570, 730]
+
+[[shape]]
+like = "jobs"
+id = "flat"
+clip = "flat-window"
+at = [290, 610]
+size = 2400
+
+[[go]]
+use = "flat"
+to = "square"
+at = 0
+dur = 0.01
+
+# ---- the head in depth, at eight headings
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h0"
+at = [870, 610]
+size = 2400
+turn = [0, 0, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h45"
+at = [1450, 610]
+size = 2400
+turn = [0, 45, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h90"
+at = [2030, 610]
+size = 2400
+turn = [0, 90, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h135"
+at = [2610, 610]
+size = 2400
+turn = [0, 135, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h180"
+at = [870, 1360]
+size = 2400
+turn = [0, 180, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h225"
+at = [1450, 1360]
+size = 2400
+turn = [0, 225, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h270"
+at = [2030, 1360]
+size = 2400
+turn = [0, 270, 0]
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "h315"
+at = [2610, 1360]
+size = 2400
+turn = [0, 315, 0]
+
+# ---- the flat head at half opacity over the head in depth at heading 0
+
+[[shape]]
+like = "jobs"
+cast-member = "head"
+id = "under"
+at = [290, 1360]
+size = 2400
+turn = [0, 0, 0]
+
+[[shape]]
+id = "ghost-window"
+kind = "rect"
+hide = true
+at = [290, 1125]
+size = [570, 730]
+
+[[shape]]
+like = "jobs"
+id = "ghost"
+clip = "ghost-window"
+at = [290, 1360]
+size = 2400
+opacity = 0.5
+depth = -400
+
+[[go]]
+use = "ghost"
+to = "square"
+at = 0
+dur = 0.01
