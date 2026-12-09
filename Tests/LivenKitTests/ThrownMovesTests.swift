@@ -165,11 +165,17 @@ final class ThrownMovesTests: XCTestCase {
         XCTAssertEqual(fly.flight, Jaunt.tripTime(dur: 0.7, distance: 400, weight: 1, jaunt: 1), accuracy: 1e-12)
         XCTAssertEqual(fly.land - fly.flight, 1, accuracy: 1e-12)
         XCTAssertEqual(fly.ease, Curve.named("bounce"))
-        // Struck at each of its curve's four landings, a soft thing gives there and wobbles as it stills.
+        // Struck at each of its curve's four landings. A drop no longer brings `stretch`, a decision reversed on
+        // purpose when the built-in moves' carriage was trimmed, so a soft thing falls true and gives only as it
+        // stills, by the move's own accent; a thing that writes `stretch` as its own carriage gives at each landing.
         XCTAssertEqual(s.actStrikes[try XCTUnwrap(s.actors[0].target)]?.count, 4)
-        var widest = 1.0
-        for k in 0...60 { widest = max(widest, try pose(s, 1 + fly.flight * Double(k) / 60).sx) }
-        XCTAssertGreaterThan(widest, 1.02)
+        func widest(_ s: Scene) throws -> Double {
+            try (0...60).reduce(1.0) { max($0, try pose(s, 1 + fly.flight * Double($1) / 60).sx) }
+        }
+        XCTAssertEqual(try widest(s), 1, accuracy: 1e-9)
+        let stretched = try load("enter = { move = \"drop\", at = 1 }\ncarriage = [{ use = \"stretch\", amount = 0.5 }]", material: "jelly")
+        XCTAssertGreaterThan(try widest(stretched), 1.02)
+        XCTAssertGreaterThan(try (0...30).reduce(1.0) { max($0, try pose(s, fly.land + Double($1) / 60).sx) }, 1.02, "it still gives as it stills")
         XCTAssertEqual(s.actors[0].accents.first?.at ?? 0, fly.land, accuracy: 1e-9)
         XCTAssertEqual(try pose(s, 5).sx, 1, accuracy: 1e-9)
         XCTAssertEqual(try pose(s, 5).y, 200, accuracy: 1e-9)

@@ -1,0 +1,114 @@
+# A key in the neomod manner: a brass enamel key, a round bow, a long thin shaft and its teeth on one side at the end,
+# set on a slant, with a black boss in the bow and a turquoise lamp lit in it, its one lit part.
+about = "a key in the Neomod manner: a brass enamel key, a round bow with a black boss and a turquoise lamp lit in it, a long thin shaft and its teeth on one side, set on a slant"
+category = "tech"
+material = "metal"
+label = "key"
+height = 240
+lines = "scale"
+
+# The key is written level, its bow at the left and its teeth hanging under the shaft's end, its shaft on the box's
+# middle line, and the `mark` rests turned 45° about the box's center so the shaft runs down to the right. `turn` is a
+# twist about the shaft's line, as in a lock: the mark is pressed flat across the shaft and opened out the other way,
+# the teeth coming over to the shaft's far side at the middle, and back. The forms are drawn on the slant, their bow's
+# center turned with them.
+
+[template.piece]           # the key, a piece of enamel, which casts the shadow, written level in the 240 box
+kind = "path"
+color = "brass"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole key, about the middle of its shaft's line, resting on the slant
+joint = [0, 0]
+tilt = 45
+
+[gesture.pulse]            # the key swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # a twist about the shaft's line, the teeth over to its far side, and back
+span = 0.8
+mark = { at = 0, dur = 0.8, scale = [1, -1] }
+
+# ---- the key, then the boss in its bow, then the lamp in the boss
+
+[[shape]]
+id = "key"
+in = "mark"
+like = "piece"
+d = "M 77.15 112 L 230 112 L 230 150 L 220 150 L 220 140 L 210 140 L 210 152 L 198 152 L 198 138 L 188 138 L 188 146 L 172 146 L 172 128 L 77.15 128 A 38 38 0 1 1 77.15 112 Z"
+
+[[shape]]
+id = "boss"
+in = "mark"
+kind = "disc"
+color = "black"
+shadow = false
+at = [-80, 0]
+size = 30
+
+[[shape]]
+id = "halo"
+in = "mark"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd0c299"], [1, "#3fd0c200"]], radial = true }
+opacity = 0.35
+at = [-80, 0]
+size = 48
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [-80, 0]
+size = 16
+
+[form.small]               # the key, its shaft thicker and three teeth, the boss and a larger lamp, with no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+tilt = 45
+d = "M 80.46 109 L 230 109 L 230 156 L 216 156 L 216 144 L 202 144 L 202 158 L 186 158 L 186 131 L 80.46 131 A 40 40 0 1 1 80.46 109 Z"
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-55.2, -55.2]
+size = 36
+
+[[form.small.shape]]
+like = "lamp"
+at = [-55.2, -55.2]
+size = 24
+
+[form.mark]                # the key as heavy as it goes, two teeth, and the lamp as large as the bow holds
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+tilt = 45
+d = "M 87.7 106 L 230 106 L 230 162 L 212 162 L 212 148 L 196 148 L 196 162 L 180 162 L 180 134 L 87.7 134 A 44 44 0 1 1 87.7 106 Z"
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-52.3, -52.3]
+size = 40

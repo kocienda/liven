@@ -240,7 +240,7 @@ twin       the name of the style's other half, which the app switches to (option
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient), second, second_line, use
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Neomod's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then the roles of Tooled's, retired, that Neomod lacks
 [shadow]   dx, dy, blur, alpha (dx moves the shadow across, positive to the right, for a raking light; 0 by default)
-[motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts), jaunt (how far past true its things move, 0 to 2; 0 by default: "The dial: jaunt")
+[motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts), jaunt (how far past true its things move, 0 to 2; 0 by default: "The dial: jaunt"), carriage (the carriage behaviors a thing takes while a named move moves it; none by default: "What a moved thing carries")
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 [drawing]  height, line, detail, fine, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line, a fine line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
@@ -1153,8 +1153,10 @@ is the thing's `jaunt` and what it is made of ("The dial: jaunt" and
 "Materials"). At `jaunt` 0 every move is the plain move, with no wind and no
 give, in its written time. Above 0 a move that serves the law of timing
 takes longer for a farther place and a heavier thing, between half and twice
-its `dur`, and a soft thing squashes where it lands, stretches as it speeds
-and settles past its stop, where metal gives nothing and stops true.
+its `dur`, and a soft thing crouches before a hop and settles past its stop,
+where metal gives nothing and stops true. A built-in move brings only the
+least carriage that makes it read, `settle`, `roll` or `face`, never `stretch`
+or `trail` ("What a moved thing carries").
 
 | Move | Role | Way | dur | Params (default) | What it is |
 |---|---|---|---|---|---|
@@ -1257,7 +1259,9 @@ entries, a crouch before a hop, say. `carriage` is a list of behaviors
 ("Behaviors: behave"), each a name or a table with `use`, put on the thing
 the move is used on and held to one stretch of its motion: from the start of
 the move's first act until a moment past the end of its last, long enough
-for the thing to settle, so the thing rests before and after. An act of the
+for the thing to settle, so the thing rests before and after. A style and a
+thing may say what a moved thing carries instead ("What a moved thing
+carries", under "The dial: jaunt"). An act of the
 thing that starts before that moment, the next trip, say, joins the stretch,
 which then runs until the thing has settled after its last act; a behavior
 two such moves both bring works once across it.
@@ -1306,7 +1310,13 @@ nearest group above it winning as `material` does; else the movie's
 top-level `jaunt`; else its style's `[motion] jaunt`, which a movie may
 override as `[style.motion] jaunt`; else 0. It is fixed for the movie, and
 `liven check` prints a `jaunt:` line where any thing's is above 0: the
-movie's own and how many things set their own.
+movie's own and how many things set their own. Neomod's `[motion] jaunt` is
+0.25 and every other look's 0, so a movie in Neomod moves a little past true
+with nothing written. `docs/motion.md`, "Restraint", says how little to add:
+leave the dial where the style sets it, and give a thing its own `jaunt` only
+to make the one thing the eye should follow a little livelier.
+`Examples/jaunt.liven` is the worked example, a delivery arriving one thing
+at a time at Neomod's own setting, one thing given a little more.
 
 At 0 nothing changes: the dial says how much of each law shows, and the
 moves and behaviors that follow a law multiply by it. Two functions read it,
@@ -1343,7 +1353,48 @@ fly = { land = "= $at + trip_time($dur, $distance)", flight = "= trip_time($dur,
 At `jaunt` 1 a `metal` thing (weight 4) takes 1.53 s for that trip, one of
 no material 1.08 s and a `leaf` (weight 0.2) 0.72 s; at `jaunt` 0 each takes
 0.8 s. The Jaunt dial reel, `reels/jaunt-dial.liven`, shows the two curves,
-the dial, weight and distance.
+the dial, weight and distance, first at Neomod's setting and then at full
+measure.
+
+#### What a moved thing carries
+
+A thing a named move moves takes carriage behaviors ("Behaviors: behave")
+while that move runs, held to the move's stretch as a move file's own
+`carriage` is. They come from three places, the nearest winning:
+
+- **the thing's own `carriage`**, on a shape, a group or a cast member's use:
+  a list of behaviors, each a name or a table with `use` and its params. A
+  thing that writes one carries that list alone over every move made on it,
+  its `enter`, `leave` and each `travel` and `accent`, and `carriage = []`
+  carries nothing, its moves' own taken off too. It is read on the thing the
+  move is written on: a group's `carriage` does not reach the things in it.
+- **else its move's own `carriage` and its style's `[motion] carriage`
+  together**, the style's use of a behavior standing in for the move's where
+  both name it, so a style that adds `settle` keeps a move's `roll`. A movie
+  turns its style's off with `[style.motion] carriage = []`, which leaves each
+  move's own. A style's is not added at all in a movie whose `jaunt`, its own
+  or its style's, is 0 and that writes no `jaunt` on any shape or group.
+
+```toml
+[style.motion]
+carriage = ["settle"]                      # every thing a named move moves settles as it stops
+
+[[shape]]
+kind = "disc"
+id = "ball"
+material = "rubber"
+enter = { move = "toss-in", at = 1 }
+carriage = [{ use = "stretch", amount = 0.5 }, "settle"]   # this one also stretches, and carries only these
+```
+
+Only the carriage family may be named: `lean`, `stretch`, `settle`, `trail`,
+`roll` and `face`, and any other is refused naming the key and the six. A
+`parts = true` behavior, `trail`, goes to a sprite's parts and is left out on
+anything else. A thing moved by hand-written acts takes none of it, and
+nothing carried stirs a thing at rest. Neomod's style carries nothing, and the
+built-in moves bring only `settle`, `roll` and `face` (`docs/motion.md`,
+"Which move serves which law"). `liven style` prints a style's `carriage`
+under `[motion]` where it is not empty.
 
 ### Groups
 
@@ -1488,6 +1539,13 @@ note: names that say nothing; give each thing an `id` that says what it is, such
 ```
 
 In the app anything in a movie is renamed in place, and the rename carries through the file (see "The Property Inspector" and "The Score" under "The app").
+
+`liven check` also notes crowded staging: one thing should arrive at a time (`docs/motion.md`, law 10). A landing is the moment a top-level thing's enter ends, a `fly`'s `land`, an `appear`'s end or a named enter's last act's end, in the movie's time; three or more landings whose first and last are within 0.1 s of one another are noted at the first's time. A sprite counts once and never its parts, the copies of one `each` entry count as one, and a thing inside a group that itself enters counts as that group. The note fails nothing, under `lenient` or otherwise.
+
+```
+note: crowded staging, which fails nothing (one thing should arrive at a time):
+  at 2.40 s: `cart`, `gal` and `lock` land within 0.1 s of one another
+```
 
 ### Cast members
 
@@ -1835,7 +1893,10 @@ and played by any use: a nod, a wave, a step. It is a `[gesture.<name>]` of the
 cast member's file, keyed by a part or a shape's `id`, each entry one accent or a list of
 them, with `at` in seconds from the gesture's start and every other key an
 accent takes (`dur`, `tilt`, `by`, `scale`, `fade`, `color`, `wave`, `count`,
-`decay`). A sprite plays it with `play`, one table or a list: `gesture`, its
+`decay`). In an entry's `=` arithmetic `jaunt()` gives the jaunt of the thing
+the entry is on and `material('<key>')` a number of its material, as they do
+in a named move's, and an accent whose arithmetic works out to no change is
+left out. A sprite plays it with `play`, one table or a list: `gesture`, its
 name; `at`, the time it starts, in seconds or a marker as an act's time is; and
 `count`, how many times, from 1 to 100 (1 when not given), each `span` seconds
 after the last. A gesture's `span` is its own where it says one, else the
@@ -2671,10 +2732,11 @@ with `[params]`) draw one sprite of it alone, in the built-in look unless
 <name>=<value>`, given once a param, sets its `with`: a value that reads as
 a number is one, `true` and `false` are a flag, and anything else is a
 word. `--expression <name>` is the sprite's `expression`, for a member with a
-face. A cast member takes its values only by `--with` and its members' folder is its
+face. `--jaunt <n>`, 0 to 2, is the sprite's own `jaunt`, so its gestures
+play at that setting rather than its style's. A cast member takes its values only by `--with` and its members' folder is its
 own, so `--bind`, `--data`, `--words` and `--props` are refused for one, as
 are `--state` and `--still`, which a cast member has none of; `--size`,
-`--with` and `--expression` are refused for a movie.
+`--with`, `--expression` and `--jaunt` are refused for a movie.
 
 ```bash
 swift run liven check Examples/props/phone.toml
@@ -5139,7 +5201,12 @@ which law", says which.
 motion, needs no other thing, and multiplies by its `jaunt` ("The dial",
 `docs/motion.md`): at `jaunt = 0` it does nothing, so a movie gives the
 things it carries a `jaunt`, its own, a group's or the movie's. Each has one
-param, `amount` 1, a share of what its law gives.
+param, `amount`, a share of what its law gives, its law's full number at 1.
+Its default is low, since carriage is felt rather than seen: `lean` 0.25,
+`stretch`, `settle`, `trail` and `face` 0.5, and `roll` 1 (`docs/motion.md`,
+"Which behavior serves which law"). `roll` and `face` multiply by `jaunt`
+held to 1, so below 1 a wheel turns that share of what it rolls; one that
+must roll true writes its `amount` as 1 over its `jaunt`.
 
 | Name | What it does | Writes |
 |---|---|---|
@@ -5194,7 +5261,9 @@ its feet, with the behavior and the `move` on the group.
 **A known limit of `stretch`.** It lays its axis along the thing's way in
 the frame, not along the thing's own turned axes, so on a thing turned far
 by its acts or by `face` the stretch leans off its heading by that turn: it
-is exact for a level thing and off by a few degrees under `lean`.
+is exact for a level thing and off by a few degrees under `lean`. A thing
+that turns while it stretches is put in a group that carries the stretch, the
+turn on the thing and `behave = "stretch"` on the group.
 
 **`wiggle` is read as `jitter`.** The behavior was renamed; a movie that
 writes `behave = "wiggle"`, alone, in a list or as a `use`, draws what it
@@ -6609,7 +6678,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     movie that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
-    the movie's stills by name and time, where a click goes to one. A
+    the movie's stills by name and time, where a click goes to one. Under
+    the Shutter and Samples fields, Jaunt is the movie's top-level `jaunt`, the same slider and
+    field as a thing's, grayed at its style's where the movie writes none;
+    a pile has none. A
     movie with data has a Data section after the stills, one row a list:
     its name, how many items of which kind (`5 rows`, `3 numbers`), and
     where it came from, `in the movie`, the file's name (`team.csv`,
@@ -6644,7 +6716,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     gradient, pattern, pitch, and the line's color, alpha and width);
     Palette (a row per role with a color well and its hex, the `-dark` tone
     beside its role, and Add Role; a role is removed only where the movie's
-    override added it); Shadow; Motion; and Type, a family and a typeface,
+    override added it); Shadow; Motion, its times and its Jaunt, a number
+    field from 0 to 2 that writes `[style.motion] jaunt`; and Type, a family and a typeface,
     with a warning for a font the Mac does not have. A value the movie
     overrides is marked, a section's Reset removes that table's overrides,
     and Revert to Style removes them all. "Save as New Style…" writes the
@@ -6687,7 +6760,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     linear one's Angle. Then
     Position, Size and Rotate, which write what a drag would: the key that
     holds the number at the playhead, in its own terms. They are grayed while
-    the thing is in motion. Under them, a shape's or a group's Clip and
+    the thing is in motion. Jaunt, after Material, is a slider and a field
+    from 0 to 2 in steps of 0.05: the thing's own `jaunt`, or grayed the one
+    it takes from a group, the movie or the style. The slider's first half
+    covers 0 to 0.5 and its second 0.5 to 2, since a manner moves well below
+    1 and the low settings are the ones chosen. Setting it writes `jaunt` on
+    the thing and emptying the field takes it out, one undo step named Jaunt;
+    under a state it is held as Material is. Under them, a shape's or a group's Clip and
     Trace are each a pop-up of the movie's named paths, rects, discs and
     texts; None takes the clip or the trace away. A trace's width is the
     named shape's Stroke Width, or `trace_width` written in the file. Under

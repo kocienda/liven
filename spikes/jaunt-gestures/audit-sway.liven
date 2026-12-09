@@ -1,0 +1,42 @@
+# JAUNT GESTURES: `sway`, audited as it stands, at Neomod's jaunt, 0.25. Each member plays it once at 0.5 s;
+# the sheet is a strip of eight frames across the play.
+
+size = [1920, 1080]
+fps = 30
+end = 7.10
+jaunt = 0.25
+
+[style]
+name = "neomod"
+[[shape]]
+kind = "text"
+id = "label-tree"
+text = "tree"
+at = [240, 270]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "tree"
+id = "tree-now"
+at = [1000, 270]
+size = 420
+play = { gesture = "sway", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-flower"
+text = "flower"
+at = [240, 810]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "flower"
+id = "flower-now"
+at = [1000, 810]
+size = 420
+play = { gesture = "sway", at = 0.5 }
+

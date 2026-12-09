@@ -1,0 +1,345 @@
+# A sofa in the neomod manner, a two-seat sofa front on: two back cushions side by side, a seat cushion over a
+# base a tone darker, and two arms that lean out from the base, the sofa's one way, an angle in its sides, on short
+# tapered bakelite feet set level on one line. Every part throws the hard shadow, which is what parts one cushion
+# from the next. Cloth is matte, so nothing shines and nothing is lit. `paint` paints the upholstery.
+about = "a sofa in the Neomod manner: a two-seat sofa front on, two back cushions over a seat cushion and a darker base, between two arms that lean out, on short tapered feet; `paint` paints the upholstery"
+category = "things"
+material = "cloth"
+label = "sofa"
+height = 240
+lines = "scale"
+
+[params]
+paint = "orange"           # the upholstery's enamel
+
+[template.part]            # a solid part
+kind = "rect"
+radius = 4
+
+[template.piece]           # a part cut as a path, in the cast member's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.veil]            # the shade over a painted part, which a named tone cannot follow
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.22
+
+[template.base-cut]        # the base under the seat, wider at its top
+like = "piece"
+color = "$paint"
+radius = 6
+d = "M 26 168 H 214 L 208 206 H 32 Z"
+
+[template.arm-left-cut]    # the left arm, leaning out to its rounded top
+like = "piece"
+color = "$paint"
+radius = 14
+d = "M 6 104 H 46 L 58 206 H 24 Z"
+
+[template.arm-right-cut]   # the right arm, its mirror
+like = "piece"
+color = "$paint"
+radius = 14
+d = "M 194 104 H 234 L 216 206 H 182 Z"
+
+[template.foot-cut]        # a short foot, tapered to the floor
+like = "piece"
+color = "bakelite"
+radius = 2
+d = "M 38 202 H 62 L 56 230 H 44 Z"
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole sofa, about the box's center
+joint = [0, 0]
+
+[gesture.pulse]            # the sofa swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front: the feet, the two back cushions, the base and its shade, the seat, then the arms
+
+[[shape]]                  # the left foot
+in = "mark"
+like = "foot-cut"
+
+[[shape]]                  # the right foot
+in = "mark"
+like = "foot-cut"
+d = "M 178 202 H 202 L 196 230 H 184 Z"
+
+[[shape]]                  # the back, a tone darker, which shows over and between the cushions
+id = "back"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 18
+at = [0, -8]
+size = [180, 132]
+
+[[shape]]                  # the back's shade
+in = "mark"
+like = "part"
+shadow = false
+color = "black"
+opacity = 0.3
+radius = 18
+at = [0, -8]
+size = [180, 132]
+
+[[shape]]                  # the left back cushion, a gap from the right one
+id = "back-left"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 16
+at = [-42, -10]
+size = [76, 92]
+
+[[shape]]                  # the right back cushion
+id = "back-right"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 16
+at = [42, -10]
+size = [76, 92]
+
+[[shape]]                  # the base
+id = "base"
+in = "mark"
+like = "base-cut"
+
+[[shape]]                  # the base's shade
+in = "mark"
+like = "veil"
+radius = 6
+d = "M 26 168 H 214 L 208 206 H 32 Z"
+
+[[shape]]                  # the left seat cushion, a tone lighter where the light falls on its top
+id = "seat-left"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 12
+at = [-40, 38]
+size = [76, 36]
+
+[[shape]]                  # its light
+in = "mark"
+like = "part"
+shadow = false
+color = "cream"
+opacity = 0.3
+radius = 12
+at = [-40, 38]
+size = [76, 36]
+
+[[shape]]                  # the right seat cushion
+id = "seat-right"
+in = "mark"
+like = "part"
+color = "$paint"
+radius = 12
+at = [40, 38]
+size = [76, 36]
+
+[[shape]]                  # its light
+in = "mark"
+like = "part"
+shadow = false
+color = "cream"
+opacity = 0.3
+radius = 12
+at = [40, 38]
+size = [76, 36]
+
+[[shape]]                  # the left arm
+id = "arm-left"
+in = "mark"
+like = "arm-left-cut"
+
+[[shape]]                  # the right arm
+id = "arm-right"
+in = "mark"
+like = "arm-right-cut"
+
+# ---- the small form, at rest and with no shadow: with no shadow to part them, the back cushions stand a gap
+# apart over a darker base, and the arms are a tone darker than the cushions
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "foot-cut"
+shadow = false
+d = "M 34 200 H 68 L 60 234 H 42 Z"
+
+[[form.small.shape]]
+like = "foot-cut"
+shadow = false
+d = "M 172 200 H 206 L 198 234 H 180 Z"
+
+[[form.small.shape]]       # the back board, dark between the cushions
+like = "part"
+shadow = false
+color = "$paint"
+radius = 16
+at = [0, -14]
+size = [160, 100]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "black"
+opacity = 0.4
+radius = 16
+at = [0, -14]
+size = [160, 100]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "$paint"
+radius = 16
+at = [-43, -18]
+size = [78, 108]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "$paint"
+radius = 16
+at = [43, -18]
+size = [78, 108]
+
+[[form.small.shape]]
+like = "base-cut"
+shadow = false
+
+[[form.small.shape]]
+like = "veil"
+opacity = 0.4
+radius = 6
+d = "M 26 168 H 214 L 208 206 H 32 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "$paint"
+radius = 12
+at = [0, 36]
+size = [150, 40]
+
+[[form.small.shape]]
+like = "arm-left-cut"
+shadow = false
+d = "M 4 100 H 50 L 62 206 H 22 Z"
+
+[[form.small.shape]]
+like = "veil"
+radius = 14
+d = "M 4 100 H 50 L 62 206 H 22 Z"
+
+[[form.small.shape]]
+like = "arm-right-cut"
+shadow = false
+d = "M 190 100 H 236 L 218 206 H 178 Z"
+
+[[form.small.shape]]
+like = "veil"
+radius = 14
+d = "M 190 100 H 236 L 218 206 H 178 Z"
+
+[form.mark]               # for a use under 32 px: the small form again
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "foot-cut"
+shadow = false
+d = "M 34 200 H 68 L 60 234 H 42 Z"
+
+[[form.mark.shape]]
+like = "foot-cut"
+shadow = false
+d = "M 172 200 H 206 L 198 234 H 180 Z"
+
+[[form.mark.shape]]       # the back board, dark between the cushions
+like = "part"
+shadow = false
+color = "$paint"
+radius = 16
+at = [0, -14]
+size = [160, 100]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "black"
+opacity = 0.4
+radius = 16
+at = [0, -14]
+size = [160, 100]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "$paint"
+radius = 16
+at = [-43, -18]
+size = [78, 108]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "$paint"
+radius = 16
+at = [43, -18]
+size = [78, 108]
+
+[[form.mark.shape]]
+like = "base-cut"
+shadow = false
+
+[[form.mark.shape]]
+like = "veil"
+opacity = 0.4
+radius = 6
+d = "M 26 168 H 214 L 208 206 H 32 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "$paint"
+radius = 12
+at = [0, 36]
+size = [150, 40]
+
+[[form.mark.shape]]
+like = "arm-left-cut"
+shadow = false
+d = "M 4 100 H 50 L 62 206 H 22 Z"
+
+[[form.mark.shape]]
+like = "veil"
+radius = 14
+d = "M 4 100 H 50 L 62 206 H 22 Z"
+
+[[form.mark.shape]]
+like = "arm-right-cut"
+shadow = false
+d = "M 190 100 H 236 L 218 206 H 178 Z"
+
+[[form.mark.shape]]
+like = "veil"
+radius = 14
+d = "M 190 100 H 236 L 218 206 H 178 Z"

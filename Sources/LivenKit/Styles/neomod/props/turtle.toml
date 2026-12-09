@@ -70,7 +70,11 @@ tail = { tilt = 10 }
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+span = 0.8
+head = [
+  { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.8, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.walk]             # a slow crawl in diagonal pairs: each foot down three quarters of the stride, its leg tilting
 span = 2                   # back evenly while it is down and swinging forward drawn up a little, the near hind with the

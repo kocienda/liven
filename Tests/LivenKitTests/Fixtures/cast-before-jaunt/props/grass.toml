@@ -1,0 +1,141 @@
+# The grass in Neomod, drawn bold: a tuft of five long pointed blades fanned from one point on the ground, the middle
+# one tallest and the outer two lowest, each split down its middle into a lit half and a shaded half, standing true.
+# Every blade is the one drawing, stood upright and fanned by its part's tilt, so the fan sways as it was drawn. The
+# foot of the tuft stands on y = 114 as every plant's does.
+#
+# The rig: five blades, each a part jointed at the one point, `leaf-3` the middle and `leaf-1` and `leaf-5` the outer.
+about = "a grass in the Neomod manner: a tuft of five long pointed blades fanned from one point, each split down its middle into a lit and a shaded half, standing true; rigged to sway in the wind and grow"
+category = "plants"
+material = "leaf"
+label = "grass"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.blade]           # a blade stood upright from the foot
+like = "piece"
+color = "#4ea06c"
+d = "M 108 234 C 104 160 110 90 120 14 C 130 90 136 160 132 234 Z"
+
+[template.blade-half]
+like = "piece"
+color = "green-shade"
+d = "M 120 234 H 132 C 136 160 130 90 120 14 C 123 90 123 160 120 234 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.leaf-1]             # the left outer blade, the lowest, at the one point
+joint = [0, 114]
+tilt = -56
+scale = [0.72, 0.72]
+
+[group.leaf-2]             # the left inner blade
+joint = [0, 114]
+tilt = -26
+scale = [0.88, 0.88]
+
+[group.leaf-3]             # the middle blade, the tallest
+joint = [0, 114]
+
+[group.leaf-4]             # the right inner blade
+joint = [0, 114]
+tilt = 26
+scale = [0.88, 0.88]
+
+[group.leaf-5]             # the right outer blade, the lowest
+joint = [0, 114]
+tilt = 56
+scale = [0.72, 0.72]
+
+[gesture.sway]             # the wind: the middle blade leans first and least, each pair outward a beat behind and
+span = 2.4                 # further; every swing joins its own start, so a scene repeats it with `count`
+leaf-3 = { at = 0, dur = 2.4, tilt = 4, wave = "swing" }
+leaf-2 = { at = 0.2, dur = 2.4, tilt = 5, wave = "swing" }
+leaf-4 = { at = 0.2, dur = 2.4, tilt = 5, wave = "swing" }
+leaf-1 = { at = 0.4, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-5 = { at = 0.4, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the blades rise from the point, the middle one first and the outer two last
+span = 2
+leaf-3 = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-2 = { at = 0.15, dur = 1.6, scale = [0.3, 0.02] }
+leaf-4 = { at = 0.15, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.3, dur = 1.6, scale = [0.3, 0.02] }
+leaf-5 = { at = 0.3, dur = 1.6, scale = [0.3, 0.02] }
+
+# ---- the blades, the outer pair first and the middle last, each lit and then its shaded half
+
+[[shape]]
+in = "leaf-1"
+like = "blade"
+shadow = true
+
+[[shape]]
+in = "leaf-1"
+like = "blade-half"
+
+[[shape]]
+in = "leaf-5"
+like = "blade"
+shadow = true
+
+[[shape]]
+in = "leaf-5"
+like = "blade-half"
+
+[[shape]]
+in = "leaf-2"
+like = "blade"
+shadow = true
+
+[[shape]]
+in = "leaf-2"
+like = "blade-half"
+
+[[shape]]
+in = "leaf-4"
+like = "blade"
+shadow = true
+
+[[shape]]
+in = "leaf-4"
+like = "blade-half"
+
+[[shape]]
+in = "leaf-3"
+like = "blade"
+shadow = true
+
+[[shape]]
+in = "leaf-3"
+like = "blade-half"
+
+# ---- the small form: five broad blades fanned in one green; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "#4ea06c"
+radius = 4
+d = "M 106 234 L 120 14 L 134 234 Z M 104 234 L 196 72 L 132 234 Z M 136 234 L 44 72 L 108 234 Z M 110 234 L 232 142 L 132 234 Z M 130 234 L 8 142 L 108 234 Z"
+
+[form.mark]                # three blades in one green
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "#4ea06c"
+radius = 4
+d = "M 100 234 L 120 10 L 140 234 Z M 98 234 L 206 70 L 140 234 Z M 142 234 L 34 70 L 100 234 Z"

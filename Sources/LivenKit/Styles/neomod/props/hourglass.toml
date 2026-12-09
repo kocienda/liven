@@ -38,8 +38,15 @@ stream = { opacity = 0 }
 sand-heap = { d = "M 82 202 C 86 176 102 156 120 152 C 138 156 154 176 158 202 Z" }
 
 [gesture.pulse]            # the whole hourglass swells and comes back, about its waist
-mark = { at = 0, dur = 0.5, scale = 1.08 }
-sand = { at = 0, dur = 0.5, scale = 1.08 }
+span = 0.5
+mark = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+sand = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

@@ -1,0 +1,42 @@
+# JAUNT GESTURES: `land`, audited as it stands, at Neomod's jaunt, 0.25. Each member plays it once at 0.5 s;
+# the sheet is a strip of eight frames across the play.
+
+size = [1920, 1080]
+fps = 30
+end = 2.00
+jaunt = 0.25
+
+[style]
+name = "neomod"
+[[shape]]
+kind = "text"
+id = "label-crow"
+text = "crow"
+at = [240, 270]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "crow"
+id = "crow-now"
+at = [1000, 270]
+size = 420
+play = { gesture = "land", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-duck"
+text = "duck"
+at = [240, 810]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "duck"
+id = "duck-now"
+at = [1000, 810]
+size = 420
+play = { gesture = "land", at = 0.5 }
+

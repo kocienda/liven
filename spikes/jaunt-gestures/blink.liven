@@ -1,0 +1,107 @@
+# JAUNT GESTURES: `blink` before and after its rule, at Neomod's jaunt, 0.25. Left: each member as it was, from
+# this spike's `props/<name>-was.toml`. Right: the member as it is now. Each plays `blink` once at 0.5 s.
+
+size = [1920, 1080]
+fps = 30
+end = 1.60
+jaunt = 0.25
+
+[style]
+name = "neomod"
+
+[stills]
+s0 = 0.52
+s1 = 0.67
+s2 = 0.82
+s3 = 0.97
+s4 = 1.12
+s5 = 1.27
+s6 = 1.42
+
+[[shape]]
+kind = "text"
+id = "head-before"
+text = "before"
+at = [760, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "head-now"
+text = "now"
+at = [1360, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "label-gal"
+text = "gal"
+at = [240, 180]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "gal-was"
+id = "gal-was"
+at = [760, 180]
+size = 295
+play = { gesture = "blink", at = 0.5 }
+
+[[shape]]
+cast-member = "gal"
+id = "gal-now"
+at = [1360, 180]
+size = 295
+play = { gesture = "blink", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-cat"
+text = "cat"
+at = [240, 540]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cat-was"
+id = "cat-was"
+at = [760, 540]
+size = 295
+play = { gesture = "blink", at = 0.5 }
+
+[[shape]]
+cast-member = "cat"
+id = "cat-now"
+at = [1360, 540]
+size = 295
+play = { gesture = "blink", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-crow"
+text = "crow"
+at = [240, 900]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "crow-was"
+id = "crow-was"
+at = [760, 900]
+size = 295
+play = { gesture = "blink", at = 0.5 }
+
+[[shape]]
+cast-member = "crow"
+id = "crow-now"
+at = [1360, 900]
+size = 295
+play = { gesture = "blink", at = 0.5 }
+

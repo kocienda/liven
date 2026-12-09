@@ -57,9 +57,19 @@ size = [160, 100]
 after = "cloud"
 
 [gesture.pulse]            # the cloud and its trail swell and come back
-board = { at = 0, dur = 0.5, scale = 1.08 }
-content = { at = 0, dur = 0.5, scale = 1.08 }
-trail = { at = 0, dur = 0.5, scale = 1.08 }
+span = 0.5
+board = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+content = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+trail = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

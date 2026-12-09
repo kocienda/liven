@@ -1,6 +1,8 @@
 # THE JAUNT BEHAVIORS REEL. The built-in behaviors in their three families, as three passages: carriage, how a thing
 # answers its own motion; life, what a thing does standing; and relation and force, a thing moved by another thing,
-# a place or a force. Each behavior is put on a thing with `behave` and nothing else is written.
+# a place or a force. Each behavior is put on a thing with `behave` and nothing else is written. The passages run
+# twice: first at Neomod's setting, the style's `jaunt` of 0.25, each behavior at its own default amount; then as first
+# drawn, at full measure, every thing there writing `jaunt = 1` and each carriage behavior `amount = 1`.
 #
 #     Scripts/make-reel.sh jaunt-behaviors        (or `just reel jaunt-behaviors`)
 #
@@ -8,10 +10,10 @@
 # `reels/out/jaunt-behaviors.png`.
 #
 # CARRIAGE. A carriage behavior reads the thing's own motion, its speed, its change of speed and how far it carries
-# on past a stop, and multiplies by its `jaunt`, 1 here. `lean`, `stretch` and `settle` turn and deform about the
-# point the engine turns a thing about, so each carried sprite stands in a group whose origin is at its feet, and the
-# group is what crosses the frame. `roll` turns each of the cart's wheels as far as it rolls; `trail` swings each soft
-# part of the gal, her ponytail, her arms and her head, behind her by its own material.
+# on past a stop, and multiplies by its `jaunt` and its `amount`. `lean`, `stretch` and `settle` turn and deform about
+# the point the engine turns a thing about, so each carried sprite stands in a group whose origin is at its feet, and
+# the group is what crosses the frame. `roll` turns each of the cart's wheels as far as it rolls; `trail` swings each
+# soft part of the gal, her ponytail, her arms and her head, behind her by its own material.
 #
 # THE CAST. `props/cart-roll.toml` is the built-in cart with each wheel a part of its own that rolls, and
 # `props/gal-trail.toml` the built-in gal with her ponytail a part of cloth and her legs held still by `jaunt = 0`.
@@ -19,7 +21,6 @@
 
 size = [1280, 720]
 fps = 30
-jaunt = 1
 
 [style]
 name = "neomod"
@@ -31,20 +32,629 @@ walls = true
 about = "The Jaunt behaviors reel: carriage, life, and relation and force."
 
 # ---- 1. CARRIAGE, Before: the built-in cart and gal cross the frame by one plain move and stop, as written.
+[shot.neomod-carriage-bare]
+kind = "graphic"
+note = "The built-in cart and gal crossing by one plain move, as written, at Neomod's setting"
+length = 4.5
+
+  [shot.neomod-carriage-bare.group.gal-carrier]
+  at = [190, 350]
+  move = { at = 0.6, dur = 2.2, to = [1090, 350] }
+
+  [shot.neomod-carriage-bare.group.cart-carrier]
+  at = [190, 640]
+  move = { at = 0.6, dur = 2.2, to = [1090, 640] }
+
+  [[shot.neomod-carriage-bare.shape]]
+  kind = "rect"
+  id = "floor-gal"
+  color = "letter"
+  shadow = false
+  at = [640, 353]
+  size = [1200, 4]
+
+  [[shot.neomod-carriage-bare.shape]]
+  kind = "rect"
+  id = "floor-cart"
+  color = "letter"
+  shadow = false
+  at = [640, 643]
+  size = [1200, 4]
+
+  [[shot.neomod-carriage-bare.shape]]
+  cast-member = "gal"
+  id = "gal"
+  in = "gal-carrier"
+  at = [0, -130]
+  size = 260
+
+  [[shot.neomod-carriage-bare.shape]]
+  cast-member = "cart"
+  id = "cart"
+  in = "cart-carrier"
+  at = [0, -80]
+  size = 200
+
+  [[shot.neomod-carriage-bare.shape]]
+  kind = "text"
+  id = "title"
+  text = "Carriage, Before: each crosses and stops, as written"
+  at = [640, 40]
+  size = 28
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-carriage-bare.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 1. CARRIAGE, After: the same crossings. The cart leans into its start and out of its stop and its wheels roll;
+# the gal leans, stretches along her way and settles past her stop, and her ponytail, arms and head trail behind.
+[shot.neomod-carriage]
+kind = "graphic"
+note = "The same crossings with lean, roll, stretch, settle and trail, at Neomod's setting"
+length = 4.5
+
+  [shot.neomod-carriage.group.gal-carrier]
+  at = [190, 350]
+  move = { at = 0.6, dur = 2.2, to = [1090, 350] }
+  behave = ["lean", "stretch", "settle"]
+
+  [shot.neomod-carriage.group.cart-carrier]
+  at = [190, 640]
+  move = { at = 0.6, dur = 2.2, to = [1090, 640] }
+  behave = "lean"
+
+  [[shot.neomod-carriage.shape]]
+  kind = "rect"
+  id = "floor-gal"
+  color = "letter"
+  shadow = false
+  at = [640, 353]
+  size = [1200, 4]
+
+  [[shot.neomod-carriage.shape]]
+  kind = "rect"
+  id = "floor-cart"
+  color = "letter"
+  shadow = false
+  at = [640, 643]
+  size = [1200, 4]
+
+  [[shot.neomod-carriage.shape]]
+  cast-member = "gal-trail"
+  id = "gal"
+  in = "gal-carrier"
+  at = [0, -130]
+  size = 260
+  behave = "trail"
+
+  [[shot.neomod-carriage.shape]]
+  cast-member = "cart-roll"
+  id = "cart"
+  in = "cart-carrier"
+  at = [0, -80]
+  size = 200
+
+  [[shot.neomod-carriage.shape]]
+  kind = "text"
+  id = "title"
+  text = "Carriage, After: lean, stretch, settle and trail; lean and roll"
+  at = [640, 40]
+  size = 28
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-carriage.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 2. LIFE: nine of the built-in cast standing, one behavior each, named under it. Each stirs while it lives,
+# from its `from` to its `until`, here the whole shot.
+[shot.neomod-life]
+kind = "graphic"
+note = "Nine standing things, one life behavior each, at Neomod's setting"
+length = 6
+
+  [[shot.neomod-life.shape]]
+  cast-member = "dog"
+  id = "dog"
+  at = [260, 190]
+  size = 130
+  behave = "breathe"
+
+  [shot.neomod-life.group.tulip-foot]
+  at = [640, 255]
+
+  [[shot.neomod-life.shape]]
+  cast-member = "tulip"
+  id = "tulip"
+  in = "tulip-foot"
+  at = [0, -65]
+  size = 130
+  behave = "sway"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "duck"
+  id = "duck"
+  at = [1020, 190]
+  size = 130
+  behave = "bob"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "paper-plane"
+  id = "paper-plane"
+  at = [260, 400]
+  size = 130
+  behave = "hover"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "cloud"
+  id = "cloud"
+  at = [640, 400]
+  size = 130
+  behave = "drift"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "bug"
+  id = "bug"
+  at = [1020, 400]
+  size = 110
+  behave = "jitter"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "gear"
+  id = "gear"
+  at = [260, 610]
+  size = 120
+  behave = "spin"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "stopwatch"
+  id = "stopwatch"
+  at = [640, 610]
+  size = 120
+  behave = "tick"
+
+  [[shot.neomod-life.shape]]
+  cast-member = "flame"
+  id = "flame"
+  at = [1020, 610]
+  size = 120
+  behave = "flicker"
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-dog"
+  text = "breathe"
+  at = [400, 190]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-tulip"
+  text = "sway"
+  at = [760, 190]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-duck"
+  text = "bob"
+  at = [1140, 190]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-plane"
+  text = "hover"
+  at = [400, 400]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-cloud"
+  text = "drift"
+  at = [780, 400]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-bug"
+  text = "jitter"
+  at = [1150, 400]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-gear"
+  text = "spin"
+  at = [390, 610]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-stopwatch"
+  text = "tick"
+  at = [760, 610]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "label-flame"
+  text = "flicker"
+  at = [1150, 610]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "title"
+  text = "Life: what a thing does standing"
+  at = [640, 40]
+  size = 28
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-life.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 3. RELATION AND FORCE, the three new: a coin tossed up and over, a sign swinging from its pivot and dying
+# away, and a leaf coming down, timed by its weight and rocking as it goes.
+[shot.neomod-new-forces]
+kind = "graphic"
+note = "toss on a coin, swing on a sign from a pivot, float on a leaf, at Neomod's setting"
+length = 4.5
+
+  [[shot.neomod-new-forces.shape]]
+  cast-member = "coin"
+  id = "coin"
+  at = [160, 600]
+  size = 80
+  behave = { use = "toss", from = 0.6 }
+  physics = { until = 4.4 }  # let go before the cut, so it is not stepped through the rest of the reel
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "disc"
+  id = "pivot"
+  color = "letter"
+  shadow = false
+  at = [640, 130]
+  size = 16
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "line"
+  id = "cord"
+  from = [640, 130]
+  to = [640, 330]
+  stroke = "letter"
+  stroke_width = 3
+  shadow = false
+  frame.to = "= at('warning')"
+
+  [[shot.neomod-new-forces.shape]]
+  cast-member = "warning"
+  id = "warning"
+  at = [640, 380]
+  size = 120
+  behave = { use = "swing", pivot = "pivot", from = 0.6 }
+
+  [[shot.neomod-new-forces.shape]]
+  cast-member = "leaf"
+  id = "leaf"
+  at = [1040, 140]
+  size = 90
+  behave = { use = "float", from = 0.6 }
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "text"
+  id = "label-coin"
+  text = "toss"
+  at = [220, 680]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "text"
+  id = "label-warning"
+  text = "swing"
+  at = [640, 680]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "text"
+  id = "label-leaf"
+  text = "float"
+  at = [1040, 680]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "text"
+  id = "title"
+  text = "Relation and force: toss, swing and float"
+  at = [640, 40]
+  size = 28
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-new-forces.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 3. RELATION AND FORCE, five kept that read another thing: a moon orbits a sun with a tail following it, an
+# arrow looks at the moon, a bead rides a ring, and pebbles bob once as the ripple from a stone's landing reaches them.
+[shot.neomod-relations]
+kind = "graphic"
+note = "orbit, follow, look-at, ride and ripple, at Neomod's setting"
+length = 4.5
+
+  [[shot.neomod-relations.shape]]
+  kind = "disc"
+  id = "sun"
+  color = "brass"
+  at = [280, 330]
+  size = 90
+
+  [[shot.neomod-relations.shape]]
+  kind = "disc"
+  id = "moon"
+  color = "cream"
+  at = [280, 330]
+  size = 36
+  behave = { use = "orbit", around = "sun", radius = 150, period = 3 }
+
+  [[shot.neomod-relations.shape]]
+  kind = "disc"
+  id = "tail"
+  color = "pink"
+  at = [280, 330]
+  size = 22
+  behave = { use = "follow", of = "moon", lag = 0.35 }
+
+  [[shot.neomod-relations.shape]]
+  kind = "rect"
+  id = "arrow"
+  color = "red"
+  at = [640, 330]
+  size = [100, 18]
+  behave = { use = "look-at", target = "moon" }
+
+  [[shot.neomod-relations.shape]]
+  kind = "disc"
+  id = "ring"
+  color = "#00000000"
+  stroke = "steel"
+  stroke_width = 4
+  shadow = false
+  at = [1000, 330]
+  size = 260
+
+  [[shot.neomod-relations.shape]]
+  kind = "rect"
+  id = "bead"
+  color = "teal"
+  at = [1000, 330]
+  size = 40
+  behave = { use = "ride", thing = "ring", turns = 0.25, face = "yes" }
+
+  [[shot.neomod-relations.shape]]
+  kind = "disc"
+  id = "stone"
+  color = "pink"
+  at = [400, 600]
+  size = 44
+  fly = { land = 1.4, flight = 0.8, from = [-300, -400] }
+
+  [[shot.neomod-relations.shape]]
+  kind = "disc"
+  id = "pebble"
+  each = 6
+  color = "teal"
+  at = "= [520 + 110 * i, 600]"
+  size = 28
+  behave = { use = "ripple", of = "stone", height = 40 }
+
+  [[shot.neomod-relations.shape]]
+  kind = "text"
+  id = "labels-top"
+  text = "orbit and follow                     look-at                     ride"
+  at = [640, 130]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-relations.shape]]
+  kind = "text"
+  id = "label-ripple"
+  text = "ripple"
+  at = [640, 680]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-relations.shape]]
+  kind = "text"
+  id = "title"
+  text = "Relation: orbit, follow, look-at, ride and ripple"
+  at = [640, 40]
+  size = 28
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-relations.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 3. RELATION AND FORCE, four kept that work by physics: a sign that falls, a rubber and a metal ball that
+# bounce off the frame's walls as what each is made of, a weight on a spring from a moving anchor, and a flock.
+# Each lets go of its body before the cut, so nothing of it stands in a later shot's way.
+[shot.neomod-forces]
+kind = "graphic"
+note = "fall, bounce on rubber and metal, spring-to and flock, at Neomod's setting"
+length = 5
+
+  [[shot.neomod-forces.shape]]
+  kind = "rect"
+  id = "sign"
+  color = "orange"
+  at = [140, 200]
+  size = [90, 60]
+  behave = { use = "fall", from = 1 }
+  physics = { until = 4.9 }
+
+  [[shot.neomod-forces.shape]]
+  kind = "disc"
+  id = "rubber-ball"
+  material = "rubber"
+  color = "red"
+  at = [300, 160]
+  size = 60
+  behave = "bounce"
+  physics = { until = 4.9 }
+
+  [[shot.neomod-forces.shape]]
+  kind = "disc"
+  id = "metal-ball"
+  material = "metal"
+  color = "steel"
+  at = [440, 160]
+  size = 60
+  behave = "bounce"
+  physics = { until = 4.9 }
+
+  [[shot.neomod-forces.shape]]
+  kind = "rect"
+  id = "anchor"
+  color = "letter"
+  shadow = false
+  at = [660, 140]
+  size = [100, 16]
+  move = [
+    { at = 0.5, dur = 1.2, to = [900, 140] },
+    { at = 2.2, dur = 1, to = [760, 140] },
+  ]
+
+  [[shot.neomod-forces.shape]]
+  kind = "disc"
+  id = "weight"
+  color = "blue"
+  at = [660, 360]
+  size = 60
+  behave = { use = "spring-to", to = "neomod-forces/anchor", stiffness = 30, damping = 2.5, length = 220 }
+  physics = { until = 4.9 }
+
+  [[shot.neomod-forces.shape]]
+  kind = "rect"
+  id = "bird"
+  each = 16
+  color = "teal"
+  at = "= [820 + 50 * mod(i, 4), 420 + 50 * floor(i / 4)]"
+  size = [26, 9]
+  move = { at = 0, dur = 1, to = "= [860 + 50 * mod(i, 4), 420 + 50 * floor(i / 4) + 40 * sin(i * 47)]", ease = "linear" }
+  behave = { use = "flock", from = 0.5, radius = 110, separation = 0.4, alignment = 1.5, speed = 260 }
+  physics = { until = 4.9 }
+
+  [[shot.neomod-forces.shape]]
+  kind = "text"
+  id = "labels"
+  text = "fall          bounce: rubber, metal                spring-to                    flock"
+  at = [640, 90]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-forces.shape]]
+  kind = "text"
+  id = "title"
+  text = "Force: fall, bounce, spring-to and flock"
+  at = [640, 40]
+  size = 28
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-forces.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- AT FULL MEASURE: the passages as first drawn, each thing at `jaunt` 1 and each carriage behavior at amount 1.
+#
+# ---- 1. CARRIAGE, Before: the built-in cart and gal cross the frame by one plain move and stop, as written.
 [shot.carriage-bare]
 kind = "graphic"
-note = "The built-in cart and gal crossing by one plain move, as written"
+note = "The built-in cart and gal crossing by one plain move, as written, at full measure"
 length = 4.5
 
   [shot.carriage-bare.group.gal-carrier]
+  jaunt = 1
   at = [190, 350]
   move = { at = 0.6, dur = 2.2, to = [1090, 350] }
 
   [shot.carriage-bare.group.cart-carrier]
+  jaunt = 1
   at = [190, 640]
   move = { at = 0.6, dur = 2.2, to = [1090, 640] }
 
   [[shot.carriage-bare.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-gal"
   color = "letter"
@@ -53,6 +663,7 @@ length = 4.5
   size = [1200, 4]
 
   [[shot.carriage-bare.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-cart"
   color = "letter"
@@ -75,6 +686,7 @@ length = 4.5
   size = 200
 
   [[shot.carriage-bare.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Carriage, Before: each crosses and stops, as written"
@@ -83,24 +695,37 @@ length = 4.5
   color = "letter"
   shadow = false
 
+  [[shot.carriage-bare.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 1. CARRIAGE, After: the same crossings. The cart leans into its start and out of its stop and its wheels roll;
 # the gal leans, stretches along her way and settles past her stop, and her ponytail, arms and head trail behind.
 [shot.carriage]
 kind = "graphic"
-note = "The same crossings with lean, roll, stretch, settle and trail"
+note = "The same crossings with lean, roll, stretch, settle and trail, at full measure"
 length = 4.5
 
   [shot.carriage.group.gal-carrier]
+  jaunt = 1
   at = [190, 350]
   move = { at = 0.6, dur = 2.2, to = [1090, 350] }
-  behave = ["lean", "stretch", "settle"]
+  behave = [{ use = "lean", amount = 1 }, { use = "stretch", amount = 1 }, { use = "settle", amount = 1 }]
 
   [shot.carriage.group.cart-carrier]
+  jaunt = 1
   at = [190, 640]
   move = { at = 0.6, dur = 2.2, to = [1090, 640] }
-  behave = "lean"
+  behave = { use = "lean", amount = 1 }
 
   [[shot.carriage.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-gal"
   color = "letter"
@@ -109,6 +734,7 @@ length = 4.5
   size = [1200, 4]
 
   [[shot.carriage.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-cart"
   color = "letter"
@@ -122,7 +748,7 @@ length = 4.5
   in = "gal-carrier"
   at = [0, -130]
   size = 260
-  behave = "trail"
+  behave = { use = "trail", amount = 1 }
 
   [[shot.carriage.shape]]
   cast-member = "cart-roll"
@@ -132,6 +758,7 @@ length = 4.5
   size = 200
 
   [[shot.carriage.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Carriage, After: lean, stretch, settle and trail; lean and roll"
@@ -140,14 +767,25 @@ length = 4.5
   color = "letter"
   shadow = false
 
+  [[shot.carriage.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 2. LIFE: nine of the built-in cast standing, one behavior each, named under it. Each stirs while it lives,
 # from its `from` to its `until`, here the whole shot.
 [shot.life]
 kind = "graphic"
-note = "Nine standing things, one life behavior each"
+note = "Nine standing things, one life behavior each, at full measure"
 length = 6
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "dog"
   id = "dog"
   at = [260, 190]
@@ -155,6 +793,7 @@ length = 6
   behave = "breathe"
 
   [shot.life.group.tulip-foot]
+  jaunt = 1
   at = [640, 255]
 
   [[shot.life.shape]]
@@ -166,6 +805,7 @@ length = 6
   behave = "sway"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "duck"
   id = "duck"
   at = [1020, 190]
@@ -173,6 +813,7 @@ length = 6
   behave = "bob"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "paper-plane"
   id = "paper-plane"
   at = [260, 400]
@@ -180,6 +821,7 @@ length = 6
   behave = "hover"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "cloud"
   id = "cloud"
   at = [640, 400]
@@ -187,6 +829,7 @@ length = 6
   behave = "drift"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "bug"
   id = "bug"
   at = [1020, 400]
@@ -194,6 +837,7 @@ length = 6
   behave = "jitter"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "gear"
   id = "gear"
   at = [260, 610]
@@ -201,6 +845,7 @@ length = 6
   behave = "spin"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "stopwatch"
   id = "stopwatch"
   at = [640, 610]
@@ -208,6 +853,7 @@ length = 6
   behave = "tick"
 
   [[shot.life.shape]]
+  jaunt = 1
   cast-member = "flame"
   id = "flame"
   at = [1020, 610]
@@ -215,6 +861,7 @@ length = 6
   behave = "flicker"
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-dog"
   text = "breathe"
@@ -224,6 +871,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-tulip"
   text = "sway"
@@ -233,6 +881,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-duck"
   text = "bob"
@@ -242,6 +891,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-plane"
   text = "hover"
@@ -251,6 +901,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-cloud"
   text = "drift"
@@ -260,6 +911,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-bug"
   text = "jitter"
@@ -269,6 +921,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-gear"
   text = "spin"
@@ -278,6 +931,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-stopwatch"
   text = "tick"
@@ -287,6 +941,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-flame"
   text = "flicker"
@@ -296,6 +951,7 @@ length = 6
   shadow = false
 
   [[shot.life.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Life: what a thing does standing"
@@ -304,21 +960,34 @@ length = 6
   color = "letter"
   shadow = false
 
+  [[shot.life.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 3. RELATION AND FORCE, the three new: a coin tossed up and over, a sign swinging from its pivot and dying
 # away, and a leaf coming down, timed by its weight and rocking as it goes.
 [shot.new-forces]
 kind = "graphic"
-note = "toss on a coin, swing on a sign from a pivot, float on a leaf"
+note = "toss on a coin, swing on a sign from a pivot, float on a leaf, at full measure"
 length = 4.5
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   cast-member = "coin"
   id = "coin"
   at = [160, 600]
   size = 80
   behave = { use = "toss", from = 0.6 }
+  physics = { until = 4.4 }  # let go before the cut, so it is not stepped through the rest of the reel
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   kind = "disc"
   id = "pivot"
   color = "letter"
@@ -327,6 +996,7 @@ length = 4.5
   size = 16
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   kind = "line"
   id = "cord"
   from = [640, 130]
@@ -337,6 +1007,7 @@ length = 4.5
   frame.to = "= at('warning')"
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   cast-member = "warning"
   id = "warning"
   at = [640, 380]
@@ -344,6 +1015,7 @@ length = 4.5
   behave = { use = "swing", pivot = "pivot", from = 0.6 }
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   cast-member = "leaf"
   id = "leaf"
   at = [1040, 140]
@@ -351,6 +1023,7 @@ length = 4.5
   behave = { use = "float", from = 0.6 }
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-coin"
   text = "toss"
@@ -360,6 +1033,7 @@ length = 4.5
   shadow = false
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-warning"
   text = "swing"
@@ -369,6 +1043,7 @@ length = 4.5
   shadow = false
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-leaf"
   text = "float"
@@ -378,6 +1053,7 @@ length = 4.5
   shadow = false
 
   [[shot.new-forces.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Relation and force: toss, swing and float"
@@ -386,14 +1062,25 @@ length = 4.5
   color = "letter"
   shadow = false
 
+  [[shot.new-forces.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 3. RELATION AND FORCE, five kept that read another thing: a moon orbits a sun with a tail following it, an
 # arrow looks at the moon, a bead rides a ring, and pebbles bob once as the ripple from a stone's landing reaches them.
 [shot.relations]
 kind = "graphic"
-note = "orbit, follow, look-at, ride and ripple"
+note = "orbit, follow, look-at, ride and ripple, at full measure"
 length = 4.5
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "disc"
   id = "sun"
   color = "brass"
@@ -401,6 +1088,7 @@ length = 4.5
   size = 90
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "disc"
   id = "moon"
   color = "cream"
@@ -409,6 +1097,7 @@ length = 4.5
   behave = { use = "orbit", around = "sun", radius = 150, period = 3 }
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "disc"
   id = "tail"
   color = "pink"
@@ -417,6 +1106,7 @@ length = 4.5
   behave = { use = "follow", of = "moon", lag = 0.35 }
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "rect"
   id = "arrow"
   color = "red"
@@ -425,6 +1115,7 @@ length = 4.5
   behave = { use = "look-at", target = "moon" }
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "disc"
   id = "ring"
   color = "#00000000"
@@ -435,6 +1126,7 @@ length = 4.5
   size = 260
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "rect"
   id = "bead"
   color = "teal"
@@ -443,6 +1135,7 @@ length = 4.5
   behave = { use = "ride", thing = "ring", turns = 0.25, face = "yes" }
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "disc"
   id = "stone"
   color = "pink"
@@ -451,6 +1144,7 @@ length = 4.5
   fly = { land = 1.4, flight = 0.8, from = [-300, -400] }
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "disc"
   id = "pebble"
   each = 6
@@ -460,6 +1154,7 @@ length = 4.5
   behave = { use = "ripple", of = "stone", height = 40 }
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "text"
   id = "labels-top"
   text = "orbit and follow                     look-at                     ride"
@@ -469,6 +1164,7 @@ length = 4.5
   shadow = false
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-ripple"
   text = "ripple"
@@ -478,6 +1174,7 @@ length = 4.5
   shadow = false
 
   [[shot.relations.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Relation: orbit, follow, look-at, ride and ripple"
@@ -486,15 +1183,26 @@ length = 4.5
   color = "letter"
   shadow = false
 
+  [[shot.relations.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 3. RELATION AND FORCE, four kept that work by physics: a sign that falls, a rubber and a metal ball that
 # bounce off the frame's walls as what each is made of, a weight on a spring from a moving anchor, and a flock.
 # Each lets go of its body before the cut, so nothing of it stands in a later shot's way.
 [shot.forces]
 kind = "graphic"
-note = "fall, bounce on rubber and metal, spring-to and flock"
+note = "fall, bounce on rubber and metal, spring-to and flock, at full measure"
 length = 5
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "rect"
   id = "sign"
   color = "orange"
@@ -504,6 +1212,7 @@ length = 5
   physics = { until = 4.9 }
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "disc"
   id = "rubber-ball"
   material = "rubber"
@@ -514,6 +1223,7 @@ length = 5
   physics = { until = 4.9 }
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "disc"
   id = "metal-ball"
   material = "metal"
@@ -524,6 +1234,7 @@ length = 5
   physics = { until = 4.9 }
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "rect"
   id = "anchor"
   color = "letter"
@@ -536,6 +1247,7 @@ length = 5
   ]
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "disc"
   id = "weight"
   color = "blue"
@@ -545,6 +1257,7 @@ length = 5
   physics = { until = 4.9 }
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "rect"
   id = "bird"
   each = 16
@@ -556,6 +1269,7 @@ length = 5
   physics = { until = 4.9 }
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "text"
   id = "labels"
   text = "fall          bounce: rubber, metal                spring-to                    flock"
@@ -565,10 +1279,21 @@ length = 5
   shadow = false
 
   [[shot.forces.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Force: fall, bounce, spring-to and flock"
   at = [640, 40]
   size = 28
   color = "letter"
+  shadow = false
+
+  [[shot.forces.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1160, 24]
+  size = 20
+  color = "letter"
+  opacity = 0.7
   shadow = false

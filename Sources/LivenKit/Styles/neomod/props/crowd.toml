@@ -91,7 +91,11 @@ in = "head"
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, by = [0, 5], count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.bob]              # the two behind bob up and back, one after the other, as a crowd shifts on its feet
 span = 1.2

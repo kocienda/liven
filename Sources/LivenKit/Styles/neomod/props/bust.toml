@@ -63,7 +63,11 @@ in = "head"
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, by = [0, 7], count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 # ---- the neck, behind the pullover, so a nod takes it down under the crew neck
 

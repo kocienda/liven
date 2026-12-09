@@ -1,0 +1,5 @@
+question = "Which of the cast's gestures pass intent, weight and settle at Neomod's jaunt?"
+opened = "2026-12-08"
+state = "closed"
+round = 2
+findings = "docs/neomod.md"

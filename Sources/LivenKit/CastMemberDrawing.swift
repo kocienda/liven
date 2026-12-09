@@ -38,14 +38,15 @@ import Foundation
 /// member's face set, the member's face drawn in it; `expressions` are expressions laid over the host movie's own,
 /// each a face table by its name, which a member drawn with no movie may then be drawn in. `wearing` is laid on the
 /// use as a movie's sprite writes its face: its `expression`, `face` and `head`, so a member is seen in a face that no
-/// file says; an `expression` given apart wins over the one it holds.
+/// file says; an `expression` given apart wins over the one it holds. `jaunt`, when given, is the use's `jaunt`, so a
+/// member's gestures and carriage are seen at a setting no file says.
 ///
 /// `steady`, for a member drawn with no movie, draws it in the one frame that holds it at rest, held in each of its
 /// poses, through every frame of a visit to each, and through every frame of each of its gestures, with the use
 /// placed in it at one place: so the member is drawn at one size and one place whatever `pose`, `play` or `visit`
 /// asks, and a gesture that reaches out stays in the frame. Off, the frame is fitted to what this drawing shows
 /// alone, as above. Beside a movie the frame is the movie's either way.
-public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], view chosen: String? = nil, steady: Bool = false, bake: BakeExtent = .whole) throws -> Scene {
+public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], view chosen: String? = nil, steady: Bool = false, jaunt: Double? = nil, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -186,6 +187,7 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if let gesture { placed["play"] = ["gesture": gesture, "at": 0.0] }
         for key in ["expression", "face", "head"] { if let value = wearing[key] { placed[key] = value } }
         if let expression { placed["expression"] = expression }
+        if let jaunt { placed["jaunt"] = jaunt }
         var shapes: [[String: Any]] = [placed]
         // A member that rides a route is drawn alone standing at the start of one: a straight route from its place in
         // the world toward the viewer, so it faces out and its walk reads a route it is on. Drawn nowhere.

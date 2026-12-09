@@ -1,0 +1,201 @@
+# A router in the neomod manner: a low wide putty box cut on a tilt, standing on two black feet, with two black
+# antennas up from its back, three green lamps lit along its front from the left and a navy strip of black ports at its
+# right; the lamps are its one lit part.
+about = "a router in the Neomod manner: a low wide putty box on black feet with two black antennas up from its back, three green lamps lit along its front and a navy strip of ports"
+category = "tech"
+material = "plastic"
+label = "router"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the box, in every form
+kind = "path"
+box = [218, 72]
+d = "M 4 4 L 218 0 L 214 72 L 0 68 Z"
+radius = 16
+color = "plate"
+
+[template.antenna]
+kind = "rect"
+radius = 6
+color = "black"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The lamps are numbered from the
+# left, each a part of its own, which `blink` dims and lights in turn.
+
+[group.case]               # the box, its feet and antennas, about the box's middle
+joint = [0, 30]
+
+[group.lamp-1]
+joint = [-62, 30]
+
+[group.lamp-2]
+joint = [-30, 30]
+
+[group.lamp-3]
+joint = [2, 30]
+
+[gesture.blink]            # the lamps dim and light again, left to right
+span = 1.2
+lamp-1 = { at = 0, dur = 0.4, fade = 0.85 }
+lamp-2 = { at = 0.4, dur = 0.4, fade = 0.85 }
+lamp-3 = { at = 0.8, dur = 0.4, fade = 0.85 }
+
+# ---- the antennas, behind the box, and the feet
+
+[[shape]]
+id = "antennas"
+in = "case"
+like = "antenna"
+each = 2
+at = ["= -74 + i * 148", -34]
+size = [12, 112]
+
+[[shape]]
+id = "feet"
+in = "case"
+kind = "rect"
+radius = 3
+color = "black"
+each = 2
+at = ["= -76 + i * 152", 70]
+size = [30, 12]
+
+# ---- the box and its strip of ports
+
+[[shape]]
+id = "box"
+in = "case"
+like = "body"
+at = [0, 30]
+size = [218, 72]
+
+[[shape]]
+id = "strip"
+in = "case"
+kind = "rect"
+radius = 6
+color = "hood"
+shadow = false
+at = [62, 30]
+size = [64, 26]
+
+[[shape]]
+id = "ports"
+in = "case"
+kind = "rect"
+radius = 2
+color = "black"
+shadow = false
+each = 3
+at = ["= 46 + i * 16", 30]
+size = [10, 10]
+
+# ---- the lamps, lit
+
+[[shape]]
+in = "lamp-1"
+like = "halo"
+at = [-62, 30]
+size = 36
+
+[[shape]]
+id = "light-1"
+in = "lamp-1"
+like = "lamp"
+at = [-62, 30]
+size = 17
+
+[[shape]]
+in = "lamp-2"
+like = "halo"
+at = [-30, 30]
+size = 36
+
+[[shape]]
+id = "light-2"
+in = "lamp-2"
+like = "lamp"
+at = [-30, 30]
+size = 17
+
+[[shape]]
+in = "lamp-3"
+like = "halo"
+at = [2, 30]
+size = 36
+
+[[shape]]
+id = "light-3"
+in = "lamp-3"
+like = "lamp"
+at = [2, 30]
+size = 17
+
+[form.small]               # the antennas, the box on its feet and its three lit lamps, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "antenna"
+radius = 8
+each = 2
+at = ["= -76 + i * 152", -30]
+size = [20, 116]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 4
+color = "black"
+shadow = false
+each = 2
+at = ["= -78 + i * 156", 80]
+size = [38, 16]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 34]
+size = [230, 84]
+
+[[form.small.shape]]
+like = "lamp"
+each = 3
+at = ["= -64 + i * 40", 34]
+size = 28
+
+[form.mark]                # the antennas, the box and its three lit lamps, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "antenna"
+radius = 12
+each = 2
+at = ["= -80 + i * 160", -36]
+size = [28, 120]
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 40]
+size = [236, 100]
+
+[[form.mark.shape]]
+like = "lamp"
+each = 3
+at = ["= -68 + i * 50", 40]
+size = 36

@@ -110,7 +110,11 @@ wing-far-piece = { d = "M 0 100 C 26 82 86 80 124 84 C 148 86 164 96 164 107 C 1
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }

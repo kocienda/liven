@@ -1,0 +1,42 @@
+# JAUNT GESTURES: `type`, audited as it stands, at Neomod's jaunt, 0.25. Each member plays it once at 0.5 s;
+# the sheet is a strip of eight frames across the play.
+
+size = [1920, 1080]
+fps = 30
+end = 2.30
+jaunt = 0.25
+
+[style]
+name = "neomod"
+[[shape]]
+kind = "text"
+id = "label-laptop"
+text = "laptop"
+at = [240, 270]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "laptop"
+id = "laptop-now"
+at = [1000, 270]
+size = 420
+play = { gesture = "type", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-keyboard"
+text = "keyboard"
+at = [240, 810]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "keyboard"
+id = "keyboard-now"
+at = [1000, 810]
+size = 420
+play = { gesture = "type", at = 0.5 }
+

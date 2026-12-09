@@ -166,15 +166,36 @@ import LivenKit
         let opacityField = ValueField(in: 0...1, step: 0.05, fraction: 2, get: opacityNow, set: setOpacity)
         opacityField.isDefault = { [weak ctx] in ctx?.written("opacity") == nil }
         let opacity = SliderRow("Opacity", field: opacityField, in: 0...1, get: opacityNow, set: setOpacity)
+        // How far past true it moves, a shape's, a group's or a use's alike: its own `jaunt`, or grayed the one it
+        // takes from above. The slider's first half covers 0 to 0.5 (`JauntDial`); emptying the field takes the key out.
+        let jauntNow = { [weak ctx] () -> CGFloat in
+            guard let ctx, let one = ctx.one, let reading = ctx.drawing?.jauntReading(at: one) else {
+                return CGFloat((ctx?.written(ShapeFields.jaunt.key) as? Double) ?? 0)
+            }
+            return CGFloat(reading.own ?? reading.taken)
+        }
+        let setJaunt = { [weak ctx] (v: CGFloat) in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.track(ShapeFields.setJaunt(Double(v), of: one))
+        }
+        let jauntField = ValueField(in: 0...2, step: 0.05, fraction: 2, get: jauntNow, set: setJaunt)
+        jauntField.isDefault = { [weak ctx] in ctx?.written(ShapeFields.jaunt.key) == nil }
+        jauntField.cleared = { [weak ctx] in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.edit(ShapeFields.setJaunt(nil, of: one))
+        }
+        let jaunt = SliderRow(ShapeFields.jaunt.label, field: jauntField, in: 0...1, get: jauntNow, set: setJaunt,
+                              toValue: { CGFloat(JauntDial.jaunt(at: Double($0))) }, toTravel: { CGFloat(JauntDial.travel(of: Double($0))) })
         let framed = frameSection(ctx).map { ctx.held($0, StateFields.allows(.frame)) }
         ctx.held(clip, StateFields.allows(.clip))
         ctx.held(trace, StateFields.allows(.trace))
         // A state moves a thing and paints it; what it is made of is the movie's, so the pop-up holds while one is shown.
         ctx.held(material, false)
+        ctx.held(jaunt, false)
         guard shape else {
             // A group clips its shapes as a shape clips itself; a cast member's use is placed and not clipped here.
             let group = ctx.one.map(ShapeList.isGroup) ?? false
-            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []) + [material])]
+            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []) + [material, jaunt])]
                 + clockSection(ctx).map { ctx.held($0, StateFields.allows(.clock)) } + framed
         }
 
@@ -193,8 +214,8 @@ import LivenKit
             }
         }
         // A cast member's shape stands in no group, so neither In nor On is shown in a cast member's window.
-        if ctx.document?.isCastMember == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, material])] + framed }
-        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, material, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
+        if ctx.document?.isCastMember == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, material, jaunt])] + framed }
+        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, material, jaunt, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
     }
 
     /// "Clock", for a lone group or cast member's use (`Clocking`): Start, typed as seconds or a beat with an offset; Mode,

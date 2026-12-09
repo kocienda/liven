@@ -1,0 +1,272 @@
+# A shopping cart in profile in the neomod manner: a solid red tub cut on a tilt, its open top rising toward the
+# front and its front leaning out, its floor level, three ribs pressed into it, and a navy rim band along its top
+# that carries its one light, a pink tube the length of the rim. Its handle rises back to a black grip, and it
+# stands level, a steel chassis on two black wheels side by side on one line, with brass hubs. It reads apart from
+# `crate` and `trash` by its handle and its wheels. Every path is written in the 240 box, at the origin.
+about = "a shopping cart in profile in the Neomod manner: a red tub cut on a tilt, its top rising to the front, a navy rim along its top lit by a pink tube, its handle rising back, on a steel chassis and two black wheels with brass hubs; what it holds rides in the tub"
+category = "things"
+material = "metal"
+label = "cart"
+height = 240
+lines = "scale"
+
+[template.whole]
+kind = "path"
+box = [240, 240]
+
+[template.rim]             # the tube's line along the rim
+kind = "line"
+from = [-52, -42]
+to = [90, -56]
+stroke = "pink"
+cap = "round"
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, facing right
+
+[group.back]               # the tub, its rim and light, its handle and the chassis under it
+joint = [0, 0]
+
+[group.wheels]             # the two wheels, under the chassis
+material = "rubber"
+joint = [0, 78]
+
+[slot.inside]              # what a scene puts in the cart: in the tub, behind its front, showing over the rim
+at = [18, -72]
+size = [120, 60]
+in = "back"
+after = "chassis"
+
+[gesture.shake]            # a short shake from side to side, the whole cart together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+wheels = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+
+[gesture.roll]             # rolled a short way forward and back, the wheels turning as it goes
+span = 1
+back = { at = 0, dur = 1, by = [14, 0] }
+wheels = { at = 0, dur = 1, by = [14, 0] }
+wheel-back = { at = 0, dur = 1, tilt = 110 }
+wheel-front = { at = 0, dur = 1, tilt = 110 }
+hub-back = { at = 0, dur = 1, tilt = 110 }
+hub-front = { at = 0, dur = 1, tilt = 110 }
+
+# ---- the shapes, back to front: the handle, the grip, the chassis, what fills the tub, the tub, its rim and light,
+# then the wheels
+
+[[shape]]                  # the handle, rising back from the tub
+id = "handle"
+in = "back"
+like = "whole"
+d = "M 52 88 L 30 44 L 10 42"
+stroke = "steel"
+stroke_width = 11
+cap = "round"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the grip
+id = "grip"
+in = "back"
+kind = "rect"
+radius = 6
+color = "black"
+tilt = 6
+at = [-106, -78]
+size = [30, 16]
+
+[[shape]]                  # the chassis under the tub
+id = "chassis"
+in = "back"
+like = "whole"
+d = "M 60 168 L 216 168 L 216 182 L 60 182 Z"
+radius = 6
+color = "steel"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tub, its top rising toward the front, its front leaning out
+id = "tub"
+in = "back"
+like = "whole"
+d = "M 44 78 L 232 60 L 204 170 L 74 170 Z"
+radius = 14
+color = "red"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # three ribs pressed into the tub, on its lean
+id = "ribs"
+in = "back"
+like = "whole"
+d = "M 106 106 L 110 156 M 146 102 L 148 156 M 186 98 L 182 156"
+stroke = "maroon"
+stroke_width = 9
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the rim band the light sits on
+id = "rim"
+in = "back"
+like = "whole"
+d = "M 42 76 L 234 58 L 228 86 L 48 100 Z"
+radius = 8
+color = "hood"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tube's light, twice, then the tube
+in = "back"
+like = "rim"
+stroke_width = 30
+opacity = 0.16
+
+[[shape]]
+in = "back"
+like = "rim"
+stroke_width = 20
+opacity = 0.3
+
+[[shape]]
+id = "tube"
+in = "back"
+like = "rim"
+stroke_width = 10
+core = "#fff0f4"
+core_width = 4
+
+[[shape]]
+id = "wheel-back"
+in = "wheels"
+kind = "disc"
+color = "black"
+at = [-34, 78]
+size = 36
+
+[[shape]]
+id = "hub-back"
+in = "wheels"
+kind = "disc"
+color = "brass"
+shadow = false
+at = [-34, 78]
+size = 12
+
+[[shape]]
+id = "wheel-front"
+in = "wheels"
+kind = "disc"
+color = "black"
+at = [66, 78]
+size = 36
+
+[[shape]]
+id = "hub-front"
+in = "wheels"
+kind = "disc"
+color = "brass"
+shadow = false
+at = [66, 78]
+size = 12
+
+[form.small]               # the tub, its rim and the tube heavier and unhaloed, the handle and two wheels
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "whole"
+d = "M 52 92 L 28 42 L 6 40"
+stroke = "steel"
+stroke_width = 14
+cap = "round"
+join = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 40 74 L 236 56 L 206 178 L 70 178 Z"
+radius = 16
+color = "red"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 38 70 L 238 52 L 230 92 L 46 108 Z"
+radius = 10
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "rim"
+from = [-58, -40]
+to = [94, -54]
+stroke_width = 20
+core = "#fff0f4"
+core_width = 7
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-34, 84]
+size = 48
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [66, 84]
+size = 48
+
+[form.mark]                # the tub, its rim and the wheels, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "whole"
+d = "M 26 60 L 238 40 L 208 184 L 66 184 Z"
+radius = 18
+color = "red"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+like = "whole"
+d = "M 24 56 L 240 36 L 232 84 L 32 104 Z"
+radius = 12
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]                  # the tube along the rim, as heavy as it goes, the one light
+like = "rim"
+from = [-80, -46]
+to = [104, -64]
+stroke_width = 24
+core = "#fff0f4"
+core_width = 9
+
+[[form.mark.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-40, 86]
+size = 56
+
+[[form.mark.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [68, 86]
+size = 56

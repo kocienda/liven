@@ -1,0 +1,235 @@
+# A power cable in the neomod manner: a thick black cord in one swoop from a cream wall plug lying level, its two flat
+# steel prongs to the left, to a cream plug standing with its steel tongue straight up, so the one cable runs from a
+# socket in a wall to a port in a thing's foot. A green lamp lit on a navy round in the wall plug's face, its one lit
+# part, says the power is on.
+about = "a power cable in the Neomod manner: a thick black cord in one swoop from a cream wall plug lying level, its two flat steel prongs to the left and a green lamp lit on a navy round in its face, to a cream plug standing with its steel tongue straight up"
+category = "tech"
+material = "rubber"
+label = "power-cable"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.lit]             # a plug's lit face, cut over its shade
+shadow = false
+
+[template.cord]            # the cord, in the cast member's own space: one swoop from the wall plug's collar round into the far one
+kind = "path"
+box = [240, 200]
+d = "M 48 66 C 130 66, 212 200, 212 103"
+fill = false
+stroke = "black"
+cap = "round"
+at = [0, 0]
+size = [240, 200]
+
+[template.prong]
+kind = "rect"
+radius = 2
+color = "steel"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+# ---- the rig, in the cast member's own space. The cord stands; each plug is a part about its body's middle, so a scene
+# reaches it as `<use>/near` and `<use>/far`, and `seat` pushes each home, the wall plug along its prongs.
+
+[group.cord]               # the cord, about the middle of its swoop
+joint = [10, 8]
+
+[group.near]               # the wall plug, lying level, about its head's middle
+material = "plastic"
+joint = [-92, -34]
+
+[group.far]                # the far plug, standing, about its body's middle
+material = "plastic"
+joint = [92, -19]
+
+[gesture.seat]             # each plug pushes home and settles
+span = 0.4
+near = { at = 0, dur = 0.4, by = [-3, 0] }
+far = { at = 0, dur = 0.4, by = [0, -3] }
+
+# ---- the cord, under both plugs
+
+[[shape]]
+id = "lead"
+in = "cord"
+like = "cord"
+stroke_width = 10
+
+# ---- the wall plug, lying level: its two prongs, its collar, its head in two tones and its lamp
+
+[[shape]]
+id = "prongs"
+in = "near"
+like = "prong"
+each = 2
+at = [-116, "= -43 + i * 18"]
+size = [16, 6]
+
+[[shape]]
+id = "near-collar"
+in = "near"
+kind = "rect"
+color = "black"
+radius = 2
+at = [-72.5, -34]
+size = [9, 15]
+
+[[shape]]
+id = "near-body"
+in = "near"
+kind = "rect"
+color = "cream-shade"
+radius = 5
+at = [-92, -34]
+size = [34, 34]
+
+[[shape]]
+id = "near-face"
+in = "near"
+like = "lit"
+kind = "path"
+d = "M 0 26 V 5 A 5 5 0 0 1 5 0 H 29 A 5 5 0 0 1 34 5 V 26 Z"
+box = [34, 26]
+color = "cream"
+at = [-92, -38]
+size = [34, 26]
+
+[[shape]]
+id = "round"
+in = "near"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [-92, -38]
+size = 13
+
+[[shape]]
+id = "light"
+in = "near"
+like = "lamp"
+at = [-92, -38]
+size = 7
+
+# ---- the far plug, standing: its tongue straight up, its collar under it, its shaded side on the right
+
+[[shape]]
+id = "far-tongue"
+in = "far"
+kind = "rect"
+color = "steel"
+radius = 1.5
+at = [92, -39]
+size = [9, 12]
+
+[[shape]]
+id = "far-collar"
+in = "far"
+kind = "rect"
+color = "black"
+radius = 2
+at = [92, 0.5]
+size = [13, 9]
+
+[[shape]]
+id = "far-body"
+in = "far"
+kind = "rect"
+color = "cream-shade"
+radius = 4
+at = [92, -19]
+size = [20, 30]
+
+[[shape]]
+id = "far-face"
+in = "far"
+like = "lit"
+kind = "path"
+d = "M 14 0 H 4 A 4 4 0 0 0 0 4 V 26 A 4 4 0 0 0 4 30 H 14 Z"
+box = [14, 30]
+color = "cream"
+at = [89, -19]
+size = [14, 30]
+
+[form.small]               # the cord, the wall plug with its prongs and lit lamp, and the far plug, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cord"
+stroke_width = 18
+shadow = false
+
+[[form.small.shape]]
+like = "prong"
+radius = 3
+each = 2
+at = [-116, "= -46 + i * 24"]
+size = [16, 10]
+
+[[form.small.shape]]
+kind = "rect"
+color = "cream"
+radius = 8
+shadow = false
+at = [-88, -34]
+size = [44, 46]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-88, -34]
+size = 20
+
+[[form.small.shape]]
+kind = "rect"
+color = "steel"
+radius = 3
+shadow = false
+at = [92, -46]
+size = [16, 14]
+
+[[form.small.shape]]
+kind = "rect"
+color = "cream"
+radius = 7
+shadow = false
+at = [92, -18]
+size = [32, 44]
+
+[form.mark]                # the wall plug with its prongs and lit lamp and a stub of its cord, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "black"
+radius = 17
+shadow = false
+at = [74, 0]
+size = [68, 34]
+
+[[form.mark.shape]]
+like = "prong"
+radius = 6
+each = 2
+at = [-90, "= -26 + i * 52"]
+size = [40, 22]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cream"
+radius = 22
+shadow = false
+at = [-14, 0]
+size = [112, 104]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-14, 0]
+size = 46

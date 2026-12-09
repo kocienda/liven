@@ -528,8 +528,11 @@ enum CastMembers {
     /// `diagrams` are the scene's `[[diagram]]` entries, whose parts are put at the head of the shapes, beneath
     /// everything the scene writes.
     static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:],
-                       diagrams: [Table] = [], goParams: [String: [GoParams]] = [:]) throws -> Expanded {
+                       diagrams: [Table] = [], goParams: [String: [GoParams]] = [:], jaunt: Double? = nil) throws -> Expanded {
         let sceneBeats = beats
+        // The jaunt the movie gives a thing that sets none, which a gesture's arithmetic reads: its top-level `jaunt`,
+        // handed in, else its style's.
+        let movieJaunt = jaunt ?? env.style.motion.jaunt
         // The exact text of each list of the movie's data a use takes by name, made once a load.
         let dataMarks = OSAllocatedUnfairLock(initialState: [String: String]())
         var out = Expanded()
@@ -616,7 +619,7 @@ enum CastMembers {
                 let params = (try? Table(values, path: "cast member \(name):").table("params"))?.values ?? [:]
                 readOwnBlockParams[name] = params.keys.filter { k in runs.contains { $0.hasPrefix(k) } }.sorted()
             }
-            if BingoValues.uses(values, catalog: env.catalog), readOwnBlocks[name] == nil {
+            if BingoValues.uses(values, catalog: env.catalog, standing: env.standing), readOwnBlocks[name] == nil {
                 let own = try BingoValues.program(values, reserved: Set(beats.keys), file: "cast member `\(name)`")
                 let shared = try sharedResult.get()
                 events.append(.shared)
@@ -1363,6 +1366,55 @@ enum CastMembers {
             // The use's plays: each copies its gesture's accents onto the things they move, at the play's time and
             // `count` times a span apart, after the accents the cast member wrote there. A smaller form rests, so its plays
             // are noted and dropped.
+            // The jaunt and the material of a thing a gesture's entry names, which the entry's arithmetic reads: its
+            // own, else its part's and the parts' above it, else the use's (the member's material where the use
+            // names none), else the nearest movie group's above the use, else the movie's jaunt and no material. It
+            // is what the scene resolves for the same thing (`Scene.resolveJaunts`, `resolveMaterials`).
+            func thingChain(_ thing: String) -> (chain: [[String: Any]], own: Bool) {
+                var chain: [[String: Any]] = []
+                var part: String?
+                var own = true
+                if let t = partTables.first(where: { $0.part.name == thing }) {
+                    chain.append(t.values)
+                    part = t.part.parent
+                } else if let s = kept.first(where: { $0.values["id"] as? String == thing }) {
+                    chain.append(s.values)
+                    part = shapeParts[thing]
+                } else if let f = face, CastMembers.faceNames.contains(thing) {
+                    part = f.part
+                    own = false
+                } else {
+                    part = shapeParts[thing]
+                    own = false
+                }
+                var seen: Set<String> = []
+                while let name = part, seen.insert(name).inserted {
+                    if let t = partTables.first(where: { $0.part.name == name }) { chain.append(t.values) }
+                    part = parts.first { $0.name == name }?.parent
+                }
+                chain.append(groupValues)
+                var up = use.values["in"] as? String
+                seen = []
+                while let name = up, let g = groups[name], seen.insert(name).inserted {
+                    chain.append(g)
+                    up = g["in"] as? String
+                }
+                return (chain, own)
+            }
+            func thingJaunt(_ thing: String) -> Double {
+                thingChain(thing).chain.lazy.compactMap { Table.double($0["jaunt"]) }.first ?? movieJaunt
+            }
+            func thingMaterial(_ thing: String) -> Material {
+                let (chain, own) = thingChain(thing)
+                var material = chain.lazy.compactMap { $0["material"] as? String }.first.flatMap { env.style.material($0) } ?? Material.neutral
+                // A number its own `physics` writes comes first, as `material('key')` reads it in a frame.
+                if own, let physics = chain.first?["physics"] as? [String: Any] {
+                    if let mass = Table.double(physics["mass"]), mass > 0 { material.weight = mass }
+                    if let b = Table.double(physics["bounce"]) { material.bounce = b }
+                    if let f = Table.double(physics["friction"]) { material.friction = f }
+                }
+                return material
+            }
             var played: [String: [[String: Any]]] = [:]
             if let play = use.values["play"] {
                 let list: [Any] = play as? [Any] ?? [play]
@@ -1394,8 +1446,23 @@ enum CastMembers {
                     let place = written.table.path
                     try BingoValues.literal(written.table.values, at: place)
                     var v = try filled(written.table.values, at: place) as? [String: Any] ?? [:]
-                    if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
-                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames + (face == nil ? [] : ["eyes"])).union(heldIds))
+                    // Each entry's arithmetic is worked out for the thing it is on: `jaunt()` its jaunt and
+                    // `material('key')` its material's number, as a named move's acts read their thing's. A copy of
+                    // the scope carries them, made only for an entry that writes arithmetic.
+                    var arithmetic: [String: Any] = [:]
+                    if let scope {
+                        for key in v.keys.sorted() {
+                            var own = scope
+                            if !CastMembers.gestureOwnKeys.contains(key), CastMembers.holdsArithmetic(v[key]!) {
+                                own.jaunt = thingJaunt(key)
+                                own.material = thingMaterial(key)
+                            }
+                            let (worked, w) = try BingoValues.evaluate(v[key]!, at: "\(place).\(key)", in: own)
+                            v[key] = worked
+                            if let w { arithmetic[key] = w }
+                        }
+                    }
+                    let (accents, span) = try CastMembers.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames + (face == nil ? [] : ["eyes"])).union(heldIds), arithmetic: arithmetic)
                     for k in 0..<Int(count) {
                         for thing in accents.keys.sorted() {
                             for a in accents[thing]! {

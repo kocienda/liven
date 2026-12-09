@@ -1,0 +1,200 @@
+# A camera in the neomod manner: a putty body cut on a tilt with its viewfinder hump, a black grip down its left and a
+# navy window in the hump, a big black lens bezel on its front round a steel ring and a navy glass, and a red shutter
+# cap on its top; the glint on the glass, two turquoise bands, is its one lit part.
+about = "a camera in the Neomod manner: a putty body cut on a tilt with its viewfinder hump, a black grip, a big black lens bezel round a navy glass with a lit turquoise glint, and a red shutter cap on its top"
+category = "tech"
+material = "plastic"
+label = "camera"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the body and its hump, in every form
+kind = "path"
+box = [228, 164]
+d = "M 4 36 L 74 34 L 82 4 L 148 2 L 156 32 L 226 30 L 228 160 L 0 164 Z"
+radius = 14
+color = "plate"
+
+[template.code]            # a band of the glint, lit on the glass, on the diagonal
+kind = "rect"
+radius = 4
+tilt = -45
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. `snap` presses the shutter and
+# the glass flashes once.
+
+[group.case]               # the body and its hump, about the body's middle
+joint = [0, 22]
+
+[group.shutter]            # the cap on the top, at its foot
+joint = [76, -42]
+
+[group.lens]               # the bezel, its ring and its glass, about the glass's middle
+material = "glass"
+joint = [10, 24]
+in = "case"
+
+[gesture.snap]             # the shutter sinks and comes back, and the glass flashes as it does
+span = 0.5
+shutter = { at = 0, dur = 0.3, by = [0, 6] }
+glass = { at = 0.12, dur = 0.3, color = "cream" }
+
+# ---- the shutter, behind the body's top edge
+
+[[shape]]
+id = "button"
+in = "shutter"
+kind = "rect"
+radius = 5
+color = "red"
+shadow = false
+at = [76, -48]
+size = [34, 20]
+
+# ---- the body, its grip and the window in its hump
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+at = [0, 8]
+size = [228, 164]
+
+[[shape]]                  # the grip down the body's left
+id = "grip"
+in = "case"
+kind = "path"
+box = [26, 116]
+d = "M 2 0 L 26 2 L 24 116 L 0 114 Z"
+radius = 6
+color = "black"
+shadow = false
+at = [-84, 28]
+size = [26, 116]
+
+[[shape]]                  # the viewfinder's window in the hump
+id = "finder"
+in = "case"
+kind = "rect"
+radius = 3
+color = "hood"
+shadow = false
+at = [2, -58]
+size = [36, 14]
+
+# ---- the lens: its black bezel, a steel ring and the navy glass with its lit glint
+
+[[shape]]
+id = "bezel"
+in = "lens"
+kind = "disc"
+color = "black"
+shadow = false
+at = [10, 24]
+size = 112
+
+[[shape]]
+id = "ring"
+in = "lens"
+kind = "disc"
+color = "steel"
+shadow = false
+at = [10, 24]
+size = 86
+
+[[shape]]
+id = "glass"
+in = "lens"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [10, 24]
+size = 70
+
+[[shape]]
+id = "glint-1"
+in = "lens"
+like = "code"
+at = [-4, 10]
+size = [28, 9]
+
+[[shape]]
+id = "glint-2"
+in = "lens"
+like = "code"
+at = [5, 19]
+size = [14, 9]
+
+[form.small]               # the body and its hump, the shutter, the bezel and its glass with a heavier glint
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "red"
+shadow = false
+at = [76, -52]
+size = [40, 28]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 8]
+size = [232, 176]
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [6, 26]
+size = 130
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [6, 26]
+size = 84
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-8, 12]
+size = [40, 16]
+
+[form.mark]                # the body and its hump, the shutter, the bezel and the lit glass, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 8
+color = "red"
+shadow = false
+at = [76, -60]
+size = [48, 36]
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 10]
+size = [236, 188]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [4, 28]
+size = 140
+
+[[form.mark.shape]]
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [4, 28]
+size = 70

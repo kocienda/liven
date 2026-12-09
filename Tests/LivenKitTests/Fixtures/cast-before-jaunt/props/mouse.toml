@@ -1,0 +1,195 @@
+# A mouse in the neomod manner, standing true: seen from above, an egg of putty narrower at its front, its shaded side
+# a tone darker on the lower right, cut as paper is, two cream buttons parted by a seam with a shine on the round of
+# the left one, an orange wheel in a black slot between them, a cap of color and not a lamp, and a black cord leaving
+# the front and curling away in one swoop.
+about = "a mouse in the Neomod manner: seen from above, a putty shell narrower at its front and shaded on its lower right, two cream buttons parted by a seam with a shine on the left one, an orange wheel in a black slot between them, and a black cord curling off its front"
+category = "tech"
+material = "plastic"
+label = "mouse"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part written as a path in the cast member's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.cord]            # the cord, a black line in the cast member's own space
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "black"
+cap = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.wheel]           # the wheel, a cap of color
+kind = "rect"
+shadow = false
+color = "orange"
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the shell and the cord, the back of the mouse under the hand
+joint = [0, 100]
+
+[group.button]             # the front: the two buttons and the wheel between them, about their middle
+joint = [0, -10]
+
+[gesture.click]            # the front pressed down and let back
+button = { at = 0, dur = 0.25, scale = 0.92 }
+
+# ---- the cord, leaving the front and curling away, and the shell
+
+[[shape]]
+id = "cord"
+in = "case"
+like = "cord"
+stroke_width = 9
+d = "M 120 76 C 120 50 96 48 96 30 C 96 12 128 8 150 8"
+
+[[shape]]
+id = "shell"
+in = "case"
+like = "piece"
+d = "M 120 68 C 160 68 182 100 184 148 V 180 C 184 212 158 234 120 234 C 82 234 56 212 56 180 V 148 C 58 100 80 68 120 68 Z"
+color = "plate"
+
+[[shape]]                  # the shell's shade, and the lit putty over it a step to the upper left
+in = "case"
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.22
+d = "M 120 68 C 160 68 182 100 184 148 V 180 C 184 212 158 234 120 234 C 82 234 56 212 56 180 V 148 C 58 100 80 68 120 68 Z"
+
+[[shape]]
+in = "case"
+like = "piece"
+shadow = false
+clip = "shell"
+at = [-10, -9]
+d = "M 120 68 C 160 68 182 100 184 148 V 180 C 184 212 158 234 120 234 C 82 234 56 212 56 180 V 148 C 58 100 80 68 120 68 Z"
+color = "plate"
+
+# ---- the front: two cream buttons, their lower edge cut on a tilt, and the wheel in its slot between them
+
+[[shape]]
+id = "left"
+in = "button"
+like = "piece"
+radius = 6
+d = "M 66 152 C 66 108 84 82 106 78 Q 113 77 113 85 V 148 Z"
+color = "cream"
+
+[[shape]]
+id = "right"
+in = "button"
+like = "piece"
+radius = 6
+d = "M 127 85 Q 127 77 134 78 C 156 82 174 108 174 145 L 127 148 Z"
+color = "cream"
+
+[[shape]]
+id = "slot"
+in = "button"
+kind = "rect"
+radius = 8
+shadow = false
+color = "black"
+at = [0, -10]
+size = [16, 44]
+
+[[shape]]
+id = "wheel"
+in = "button"
+like = "wheel"
+radius = 5
+at = [0, -10]
+size = [10, 32]
+
+[[shape]]                  # the shine on the left button
+in = "button"
+like = "cord"
+shadow = false
+stroke = "cream-shine"
+stroke_width = 7
+d = "M 77 136 C 78 116 86 100 98 91"
+
+[form.small]               # the cord, the shell in its two tones, one cream front and the wheel on it
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cord"
+shadow = false
+stroke_width = 16
+d = "M 120 70 C 120 44 96 40 96 24 C 96 10 124 6 150 6"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+d = "M 120 56 C 166 56 192 92 192 146 V 178 C 192 214 162 236 120 236 C 78 236 48 214 48 178 V 146 C 48 92 74 56 120 56 Z"
+color = "plate-shade"
+id = "small-shell"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+clip = "small-shell"
+at = [-13, -12]
+d = "M 120 56 C 166 56 192 92 192 146 V 178 C 192 214 162 236 120 236 C 78 236 48 214 48 178 V 146 C 48 92 74 56 120 56 Z"
+color = "plate"
+
+[[form.small.shape]]
+like = "piece"
+radius = 8
+shadow = false
+d = "M 62 148 C 62 98 86 70 120 70 C 154 70 178 98 178 142 Z"
+color = "cream"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 13
+shadow = false
+color = "black"
+at = [0, -14]
+size = [26, 56]
+
+[[form.small.shape]]
+like = "wheel"
+radius = 9
+at = [0, -14]
+size = [16, 44]
+
+[form.mark]                # the cord, the shell, the cream front and the wheel, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cord"
+shadow = false
+stroke_width = 24
+d = "M 120 64 C 120 36 104 26 104 14"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+d = "M 120 44 C 172 44 200 84 200 142 V 176 C 200 216 166 238 120 238 C 74 238 40 216 40 176 V 142 C 40 84 68 44 120 44 Z"
+color = "plate"
+
+[[form.mark.shape]]
+like = "piece"
+radius = 10
+shadow = false
+d = "M 54 146 C 54 90 82 58 120 58 C 158 58 186 90 186 140 Z"
+color = "cream"
+
+[[form.mark.shape]]
+like = "wheel"
+radius = 14
+at = [0, -16]
+size = [28, 62]

@@ -1,0 +1,130 @@
+# JAUNT GESTURES: `nod` before and after its rule, at Neomod's jaunt, 0.25. Left: each member as it was, from
+# this spike's `props/<name>-was.toml`. Right: the member as it is now. Each plays `nod` once at 0.5 s.
+
+size = [1920, 1080]
+fps = 30
+end = 2.70
+jaunt = 0.25
+
+[style]
+name = "neomod"
+
+[stills]
+s0 = 0.52
+s1 = 0.85
+s2 = 1.19
+s3 = 1.52
+s4 = 1.85
+s5 = 2.19
+s6 = 2.52
+
+[[shape]]
+kind = "text"
+id = "head-before"
+text = "before"
+at = [760, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "head-now"
+text = "now"
+at = [1360, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "label-dude"
+text = "dude"
+at = [240, 135]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "dude-was"
+id = "dude-was"
+at = [760, 135]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+cast-member = "dude"
+id = "dude-now"
+at = [1360, 135]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-dog"
+text = "dog"
+at = [240, 405]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "dog-was"
+id = "dog-was"
+at = [760, 405]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+cast-member = "dog"
+id = "dog-now"
+at = [1360, 405]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-rabbit"
+text = "rabbit"
+at = [240, 675]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "rabbit-was"
+id = "rabbit-was"
+at = [760, 675]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+cast-member = "rabbit"
+id = "rabbit-now"
+at = [1360, 675]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-robot"
+text = "robot"
+at = [240, 945]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "robot-was"
+id = "robot-was"
+at = [760, 945]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+
+[[shape]]
+cast-member = "robot"
+id = "robot-now"
+at = [1360, 945]
+size = 221
+play = { gesture = "nod", at = 0.5 }
+

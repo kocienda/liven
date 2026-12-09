@@ -56,6 +56,7 @@ public extension Style {
         lines += ["", "[shadow]", "dx = \(shadow.dx)", "dy = \(shadow.dy)", "blur = \(shadow.blur)", "alpha = \(shadow.alpha)"]
         lines += ["", "[motion]", "flight = \(motion.flight)", "tuck = \(motion.tuck)", "clear = \(motion.clear)",
                   "move = \(motion.move)", "spin = \(motion.spin)", "jaunt = \(motion.jaunt)"]
+        if !motion.carriage.isEmpty { lines.append("carriage = \(Move.written(carriage: motion.carriage))") }
         lines += ["", "[type]", "font = \(Self.quoted(font))"]
         lines += [""] + drawing.lines { "\($0)" }
         lines += [""] + label.lines { "\($0)" }

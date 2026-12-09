@@ -1,0 +1,205 @@
+# A chat in the neomod manner: a maroon bubble cut as a sign's board, and three bulbs, lit, each set in a
+# black bezel as a panel's lamps are.
+about = "a chat bubble in the Neomod manner: a maroon bubble cut as a sign's board, with three amber bulbs lit in black bezels"
+category = "tech"
+material = "air"
+label = "chat"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the three bulbs; a scene that fills `face` sets 0
+
+[template.bubble]
+kind = "path"
+box = [236, 196]
+d = "M 14 22 L 236 0 L 222 154 L 100 154 L 52 196 L 60 154 L 0 154 Z"
+radius = 16
+color = "maroon"
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the cast member's own space, the bubble's face centered at [0, -20]
+
+[group.board]              # the bubble
+joint = [0, -20]
+
+[group.content]            # the stand-in: the three bulbs in their bezels, hidden by `stand_in = 0`
+joint = [0, -20]
+
+[group.dot-1]              # each bulb in its bezel, about its own center, so `type` lifts it alone
+joint = [-58, -10]
+in = "content"
+
+[group.dot-2]
+joint = [0, -14]
+in = "content"
+
+[group.dot-3]
+joint = [58, -18]
+in = "content"
+
+[slot.face]                # what a scene says in the bubble: over the bubble, under the bulbs
+at = [0, -20]
+size = [196, 116]
+after = "bubble"
+
+[gesture.pulse]            # the bubble swells and comes back, about its face
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.type]             # someone typing: the three bulbs lift in turn, left to right, and settle
+span = 0.9
+dot-1 = { at = 0, dur = 0.4, by = [0, -12] }
+dot-2 = { at = 0.2, dur = 0.4, by = [0, -12] }
+dot-3 = { at = 0.4, dur = 0.4, by = [0, -12] }
+
+# ---- the shapes
+
+[[shape]]
+id = "bubble"
+in = "board"
+like = "bubble"
+at = [0, 2]
+size = [236, 196]
+
+[[shape]]
+in = "dot-1"
+like = "bezel"
+opacity = "$stand_in"
+at = [-58, -10]
+size = 40
+[[shape]]
+in = "dot-1"
+like = "halo"
+opacity = "$stand_in"
+at = [-58, -10]
+size = 56
+[[shape]]
+id = "lamp-1"
+in = "dot-1"
+like = "lamp"
+opacity = "$stand_in"
+at = [-58, -10]
+size = 24
+
+[[shape]]
+in = "dot-2"
+like = "bezel"
+opacity = "$stand_in"
+at = [0, -14]
+size = 40
+[[shape]]
+in = "dot-2"
+like = "halo"
+opacity = "$stand_in"
+at = [0, -14]
+size = 56
+[[shape]]
+id = "lamp-2"
+in = "dot-2"
+like = "lamp"
+opacity = "$stand_in"
+at = [0, -14]
+size = 24
+
+[[shape]]
+in = "dot-3"
+like = "bezel"
+opacity = "$stand_in"
+at = [58, -18]
+size = 40
+[[shape]]
+in = "dot-3"
+like = "halo"
+opacity = "$stand_in"
+at = [58, -18]
+size = 56
+[[shape]]
+id = "lamp-3"
+in = "dot-3"
+like = "lamp"
+opacity = "$stand_in"
+at = [58, -18]
+size = 24
+
+[form.small]               # the bubble and three larger bulbs in their bezels
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "bubble"
+shadow = false
+at = [0, 2]
+size = [236, 196]
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [-60, -10]
+size = 52
+[[form.small.shape]]
+id = "lamp-1"
+like = "lamp"
+at = [-60, -10]
+size = 36
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [0, -14]
+size = 52
+[[form.small.shape]]
+id = "lamp-2"
+like = "lamp"
+at = [0, -14]
+size = 36
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [60, -18]
+size = 52
+[[form.small.shape]]
+id = "lamp-3"
+like = "lamp"
+at = [60, -18]
+size = 36
+
+[form.mark]                # the bubble and three bulbs, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "bubble"
+shadow = false
+at = [0, 6]
+size = [240, 204]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-62, -10]
+size = 48
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -14]
+size = 48
+[[form.mark.shape]]
+like = "lamp"
+at = [62, -18]
+size = 48

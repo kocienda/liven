@@ -47,7 +47,11 @@ joint = [-62, -28]
 in = "mark"
 
 [gesture.pulse]            # the flag swells and comes back
-mark = { at = 0, dur = 0.5, scale = 1.08 }
+span = 0.5
+mark = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

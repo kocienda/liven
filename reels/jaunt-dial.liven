@@ -1,7 +1,7 @@
 # THE JAUNT DIAL REEL. The dial, the two curves that wind back first and the law of timing, as four passages: the
-# curves one above another, one crossing at four settings of the dial, three materials making one trip, and one thing
-# making a short trip and a long one. No built-in move follows the dial yet, so every act here is written by hand, or
-# by one of the two moves in `moves/` beside this file.
+# curves one above another, one crossing at settings of the dial, three materials making one trip, and one thing making
+# a short trip and a long one. Every act here is written by hand, or by one of the two moves in `moves/` beside this
+# file. The four passages run twice: first at Neomod's setting, then as first drawn, at full measure.
 #
 #     Scripts/make-reel.sh jaunt-dial        (or `just reel jaunt-dial`)
 #
@@ -12,11 +12,12 @@
 # from the left over `trip_time($dur, $distance)`: 0.8 s for 600 px, by the square root of the distance and the fourth
 # root of the thing's material's weight, held between half and twice 0.8 s, and 0.8 s itself at `jaunt` 0.
 #
-# THE DIAL. The movie's own `jaunt` is 1, the law as written; a thing that writes its own wins over it.
+# THE DIAL. The movie writes no `jaunt`, so the first half takes the style's, Neomod's 0.25: what a movie in the house
+# manner moves at. Its dial passage sets 0 beside it. The second half is the law at full measure: every thing there
+# writes `jaunt = 1` but those that compare settings, which write their own.
 
 size = [1280, 720]
 fps = 30
-jaunt = 1
 
 [style]
 name = "neomod"
@@ -27,12 +28,407 @@ about = "The Jaunt dial reel: the curves that wind back, the dial, weight and di
 # ---- 1. THE CURVES: one crossing of 880 px on `in-out-cubic`, `anticipate` and `anticipate-back`, one above another,
 # each leaving a trail. The two that wind back go left by 0.08 of the trip over the first quarter of the time before
 # they go; `anticipate` eases to rest on its mark and `anticipate-back` passes it a little and comes back.
+[shot.neomod-curves]
+kind = "graphic"
+note = "in-out-cubic, anticipate and anticipate-back, each leaving a trail, at Neomod's setting"
+length = 3.5
+
+  [[shot.neomod-curves.shape]]
+  kind = "disc"
+  id = "plain"
+  color = "blue"
+  at = [200, 250]
+  size = 64
+  echo = { count = 10, gap = 0.05, fade = true }
+  move = { at = 0.6, dur = 1.4, to = [1080, 250], ease = "in-out-cubic" }
+
+  [[shot.neomod-curves.shape]]
+  kind = "disc"
+  id = "anticipate"
+  color = "orange"
+  at = [200, 420]
+  size = 64
+  echo = { count = 10, gap = 0.05, fade = true }
+  move = { at = 0.6, dur = 1.4, to = [1080, 420], ease = "anticipate" }
+
+  [[shot.neomod-curves.shape]]
+  kind = "disc"
+  id = "anticipate-back"
+  color = "rose"
+  at = [200, 590]
+  size = 64
+  echo = { count = 10, gap = 0.05, fade = true }
+  move = { at = 0.6, dur = 1.4, to = [1080, 590], ease = "anticipate-back" }
+
+  [[shot.neomod-curves.shape]]
+  kind = "text"
+  id = "plain-label"
+  text = "in-out-cubic"
+  at = [640, 190]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-curves.shape]]
+  kind = "text"
+  id = "anticipate-label"
+  text = "anticipate: back 0.08 of the trip, then out to rest"
+  at = [640, 360]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-curves.shape]]
+  kind = "text"
+  id = "anticipate-back-label"
+  text = "anticipate-back: back 0.08, then past the mark and back"
+  at = [640, 530]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-curves.shape]]
+  kind = "text"
+  id = "title"
+  text = "The curves: a thing gathers itself before it goes"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-curves.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 2. THE DIAL at Neomod's setting: the same crossing at `jaunt` 0 and at the style's 0.25 side by side. The wind
+# is 0.08 × 0.25 of the trip, a fiftieth: felt as a start, not seen as a step back.
+[shot.neomod-dial]
+kind = "graphic"
+note = "One crossing at jaunt 0 and at Neomod's 0.25, its wind a fiftieth of the trip"
+length = 3
+
+  [[shot.neomod-dial.shape]]
+  kind = "disc"
+  id = "jaunt-0"
+  color = "blue"
+  at = [400, 260]
+  size = 70
+  jaunt = 0
+  echo = { count = 10, gap = 0.05, fade = true }
+  enter = { move = "wind-in", at = 0.6, distance = 320 }
+
+  [[shot.neomod-dial.shape]]
+  kind = "disc"
+  id = "neomod"
+  color = "orange"
+  at = [880, 260]
+  size = 70
+  echo = { count = 10, gap = 0.05, fade = true }
+  enter = { move = "wind-in", at = 0.6, distance = 320 }
+
+  [[shot.neomod-dial.shape]]
+  kind = "text"
+  id = "label-0"
+  text = "jaunt 0"
+  at = [400, 170]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-dial.shape]]
+  kind = "text"
+  id = "label-neomod"
+  text = "Neomod's 0.25"
+  at = [880, 170]
+  size = 24
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-dial.shape]]
+  kind = "text"
+  id = "title"
+  text = "The dial: at Neomod's setting the wind is barely there"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-dial.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 3. WEIGHT at Neomod's setting: the built-in cart (metal), phone (plastic) and leaf each make the same 1100 px trip
+# by `trip_time`, its stretch laid a quarter of the way from the move's 0.8 s: 0.98 s, 0.87 s and 0.78 s. Then the
+# same three with the dial at 0, each taking the move's own 0.8 s and arriving together.
+[shot.neomod-weight]
+kind = "graphic"
+note = "Metal, plastic and leaf making one trip by trip_time, the heavier taking longer, at Neomod's setting"
+length = 3
+
+  [[shot.neomod-weight.shape]]
+  cast-member = "cart"
+  id = "cart"
+  at = [1000, 230]
+  size = 120
+  enter = { move = "trip-in", at = 0.5 }
+
+  [[shot.neomod-weight.shape]]
+  cast-member = "phone"
+  id = "phone"
+  at = [1000, 410]
+  size = 120
+  enter = { move = "trip-in", at = 0.5 }
+
+  [[shot.neomod-weight.shape]]
+  cast-member = "leaf"
+  id = "leaf"
+  at = [1000, 590]
+  size = 120
+  enter = { move = "trip-in", at = 0.5 }
+
+  [[shot.neomod-weight.shape]]
+  kind = "text"
+  id = "cart-label"
+  text = "metal · 0.98 s"
+  at = [1000, 150]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight.shape]]
+  kind = "text"
+  id = "phone-label"
+  text = "plastic · 0.87 s"
+  at = [1000, 330]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight.shape]]
+  kind = "text"
+  id = "leaf-label"
+  text = "leaf · 0.78 s"
+  at = [1000, 510]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight.shape]]
+  kind = "text"
+  id = "title"
+  text = "Weight: one trip by trip_time, at Neomod's 0.25"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-weight-true]
+kind = "graphic"
+note = "The same three at jaunt 0, each taking the move's own time and arriving together, at Neomod's setting"
+length = 2.5
+
+  [[shot.neomod-weight-true.shape]]
+  cast-member = "cart"
+  id = "cart"
+  at = [1000, 230]
+  size = 120
+  jaunt = 0
+  enter = { move = "trip-in", at = 0.5 }
+
+  [[shot.neomod-weight-true.shape]]
+  cast-member = "phone"
+  id = "phone"
+  at = [1000, 410]
+  size = 120
+  jaunt = 0
+  enter = { move = "trip-in", at = 0.5 }
+
+  [[shot.neomod-weight-true.shape]]
+  cast-member = "leaf"
+  id = "leaf"
+  at = [1000, 590]
+  size = 120
+  jaunt = 0
+  enter = { move = "trip-in", at = 0.5 }
+
+  [[shot.neomod-weight-true.shape]]
+  kind = "text"
+  id = "cart-label"
+  text = "metal · 0.80 s"
+  at = [1000, 150]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight-true.shape]]
+  kind = "text"
+  id = "phone-label"
+  text = "plastic · 0.80 s"
+  at = [1000, 330]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight-true.shape]]
+  kind = "text"
+  id = "leaf-label"
+  text = "leaf · 0.80 s"
+  at = [1000, 510]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight-true.shape]]
+  kind = "text"
+  id = "title"
+  text = "Weight: the same trip at jaunt 0, arriving together"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-weight-true.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 4. DISTANCE at Neomod's setting: one disc of no material making a 300 px trip and an 1100 px one, by `trip_time`
+# (0.74 s and 0.87 s) and by a fixed 0.8 s: at a quarter of the law the two timed trips are nearly the fixed ones.
+[shot.neomod-distance]
+kind = "graphic"
+note = "A short trip and a long one, by trip_time and by a fixed 0.8 s, at Neomod's setting"
+length = 3
+
+  [[shot.neomod-distance.shape]]
+  kind = "disc"
+  id = "timed-short"
+  color = "orange"
+  at = [1000, 210]
+  size = 56
+  echo = { count = 8, gap = 0.05, fade = true }
+  enter = { move = "trip-in", at = 0.5, distance = 300 }
+
+  [[shot.neomod-distance.shape]]
+  kind = "disc"
+  id = "timed-long"
+  color = "orange"
+  at = [1000, 330]
+  size = 56
+  echo = { count = 8, gap = 0.05, fade = true }
+  enter = { move = "trip-in", at = 0.5, distance = 1100 }
+
+  [[shot.neomod-distance.shape]]
+  kind = "disc"
+  id = "fixed-short"
+  color = "blue"
+  at = [1000, 500]
+  size = 56
+  echo = { count = 8, gap = 0.05, fade = true }
+  fly = { land = 1.3, flight = 0.8, from = [-300, 0], ease = "out-cubic" }
+
+  [[shot.neomod-distance.shape]]
+  kind = "disc"
+  id = "fixed-long"
+  color = "blue"
+  at = [1000, 620]
+  size = 56
+  echo = { count = 8, gap = 0.05, fade = true }
+  fly = { land = 1.3, flight = 0.8, from = [-1100, 0], ease = "out-cubic" }
+
+  [[shot.neomod-distance.shape]]
+  kind = "text"
+  id = "timed-short-label"
+  text = "trip_time · 300 px · 0.74 s"
+  at = [1000, 160]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-distance.shape]]
+  kind = "text"
+  id = "timed-long-label"
+  text = "trip_time · 1100 px · 0.87 s"
+  at = [1000, 280]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-distance.shape]]
+  kind = "text"
+  id = "fixed-short-label"
+  text = "fixed · 300 px · 0.80 s"
+  at = [1000, 450]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-distance.shape]]
+  kind = "text"
+  id = "fixed-long-label"
+  text = "fixed · 1100 px · 0.80 s"
+  at = [1000, 570]
+  size = 22
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-distance.shape]]
+  kind = "text"
+  id = "title"
+  text = "Distance: a farther trip takes longer, by its square root"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-distance.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- AT FULL MEASURE: the four passages as first drawn, each thing at `jaunt` 1 unless it compares settings.
+#
+# ---- 1. THE CURVES: one crossing of 880 px on `in-out-cubic`, `anticipate` and `anticipate-back`, one above another,
+# each leaving a trail. The two that wind back go left by 0.08 of the trip over the first quarter of the time before
+# they go; `anticipate` eases to rest on its mark and `anticipate-back` passes it a little and comes back.
 [shot.curves]
 kind = "graphic"
-note = "in-out-cubic, anticipate and anticipate-back, each leaving a trail"
+note = "in-out-cubic, anticipate and anticipate-back, each leaving a trail, at full measure"
 length = 3.5
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "disc"
   id = "plain"
   color = "blue"
@@ -42,6 +438,7 @@ length = 3.5
   move = { at = 0.6, dur = 1.4, to = [1080, 250], ease = "in-out-cubic" }
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "disc"
   id = "anticipate"
   color = "orange"
@@ -51,6 +448,7 @@ length = 3.5
   move = { at = 0.6, dur = 1.4, to = [1080, 420], ease = "anticipate" }
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "disc"
   id = "anticipate-back"
   color = "rose"
@@ -60,6 +458,7 @@ length = 3.5
   move = { at = 0.6, dur = 1.4, to = [1080, 590], ease = "anticipate-back" }
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "text"
   id = "plain-label"
   text = "in-out-cubic"
@@ -69,6 +468,7 @@ length = 3.5
   shadow = false
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "text"
   id = "anticipate-label"
   text = "anticipate: back 0.08 of the trip, then out to rest"
@@ -78,6 +478,7 @@ length = 3.5
   shadow = false
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "text"
   id = "anticipate-back-label"
   text = "anticipate-back: back 0.08, then past the mark and back"
@@ -87,6 +488,7 @@ length = 3.5
   shadow = false
 
   [[shot.curves.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "The curves: a thing gathers itself before it goes"
@@ -95,11 +497,21 @@ length = 3.5
   color = "letter"
   shadow = false
 
+  [[shot.curves.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 2. THE DIAL: one crossing, the same move, at `jaunt` 0, 0.5, 1 and 2 side by side. The wind is 0.08 × jaunt
 # of the trip: none at 0, where the curve is out-cubic, and twice the law at 2.
 [shot.dial]
 kind = "graphic"
-note = "One crossing at jaunt 0, 0.5, 1 and 2, its wind following the dial"
+note = "One crossing at jaunt 0, 0.5, 1 and 2, its wind following the dial, at full measure"
 length = 3
 
   [[shot.dial.shape]]
@@ -143,6 +555,7 @@ length = 3
   enter = { move = "wind-in", at = 0.6, distance = 320 }
 
   [[shot.dial.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-0"
   text = "jaunt 0"
@@ -152,6 +565,7 @@ length = 3
   shadow = false
 
   [[shot.dial.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-half"
   text = "jaunt 0.5"
@@ -161,6 +575,7 @@ length = 3
   shadow = false
 
   [[shot.dial.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-1"
   text = "jaunt 1"
@@ -170,6 +585,7 @@ length = 3
   shadow = false
 
   [[shot.dial.shape]]
+  jaunt = 1
   kind = "text"
   id = "label-2"
   text = "jaunt 2"
@@ -179,6 +595,7 @@ length = 3
   shadow = false
 
   [[shot.dial.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "The dial: the wind is 0.08 of the trip times jaunt"
@@ -187,15 +604,26 @@ length = 3
   color = "letter"
   shadow = false
 
+  [[shot.dial.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 3. WEIGHT: the built-in cart (metal), phone (plastic) and leaf each make the same 1100 px trip by `trip_time`:
 # 1.53 s, 1.08 s and 0.72 s. Then the same three with the dial at 0, each taking the move's own 0.8 s and arriving
 # together.
 [shot.weight]
 kind = "graphic"
-note = "Metal, plastic and leaf making one trip by trip_time, the heavier taking longer"
+note = "Metal, plastic and leaf making one trip by trip_time, the heavier taking longer, at full measure"
 length = 3
 
   [[shot.weight.shape]]
+  jaunt = 1
   cast-member = "cart"
   id = "cart"
   at = [1000, 230]
@@ -203,6 +631,7 @@ length = 3
   enter = { move = "trip-in", at = 0.5 }
 
   [[shot.weight.shape]]
+  jaunt = 1
   cast-member = "phone"
   id = "phone"
   at = [1000, 410]
@@ -210,6 +639,7 @@ length = 3
   enter = { move = "trip-in", at = 0.5 }
 
   [[shot.weight.shape]]
+  jaunt = 1
   cast-member = "leaf"
   id = "leaf"
   at = [1000, 590]
@@ -217,6 +647,7 @@ length = 3
   enter = { move = "trip-in", at = 0.5 }
 
   [[shot.weight.shape]]
+  jaunt = 1
   kind = "text"
   id = "cart-label"
   text = "metal · 1.53 s"
@@ -226,6 +657,7 @@ length = 3
   shadow = false
 
   [[shot.weight.shape]]
+  jaunt = 1
   kind = "text"
   id = "phone-label"
   text = "plastic · 1.08 s"
@@ -235,6 +667,7 @@ length = 3
   shadow = false
 
   [[shot.weight.shape]]
+  jaunt = 1
   kind = "text"
   id = "leaf-label"
   text = "leaf · 0.72 s"
@@ -244,6 +677,7 @@ length = 3
   shadow = false
 
   [[shot.weight.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Weight: one trip by trip_time, at jaunt 1"
@@ -252,9 +686,19 @@ length = 3
   color = "letter"
   shadow = false
 
+  [[shot.weight.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 [shot.weight-true]
 kind = "graphic"
-note = "The same three at jaunt 0, each taking the move's own time and arriving together"
+note = "The same three at jaunt 0, each taking the move's own time and arriving together, at full measure"
 length = 2.5
 
   [[shot.weight-true.shape]]
@@ -282,6 +726,7 @@ length = 2.5
   enter = { move = "trip-in", at = 0.5 }
 
   [[shot.weight-true.shape]]
+  jaunt = 1
   kind = "text"
   id = "cart-label"
   text = "metal · 0.80 s"
@@ -291,6 +736,7 @@ length = 2.5
   shadow = false
 
   [[shot.weight-true.shape]]
+  jaunt = 1
   kind = "text"
   id = "phone-label"
   text = "plastic · 0.80 s"
@@ -300,6 +746,7 @@ length = 2.5
   shadow = false
 
   [[shot.weight-true.shape]]
+  jaunt = 1
   kind = "text"
   id = "leaf-label"
   text = "leaf · 0.80 s"
@@ -309,6 +756,7 @@ length = 2.5
   shadow = false
 
   [[shot.weight-true.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Weight: the same trip at jaunt 0, arriving together"
@@ -317,14 +765,25 @@ length = 2.5
   color = "letter"
   shadow = false
 
+  [[shot.weight-true.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 # ---- 4. DISTANCE: one disc of no material making a 300 px trip and an 1100 px one, by `trip_time` (0.57 s and
 # 1.08 s) and by a fixed 0.8 s, where the short trip crawls and the long one rushes.
 [shot.distance]
 kind = "graphic"
-note = "A short trip and a long one, by trip_time and by a fixed 0.8 s"
+note = "A short trip and a long one, by trip_time and by a fixed 0.8 s, at full measure"
 length = 3
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "disc"
   id = "timed-short"
   color = "orange"
@@ -334,6 +793,7 @@ length = 3
   enter = { move = "trip-in", at = 0.5, distance = 300 }
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "disc"
   id = "timed-long"
   color = "orange"
@@ -343,6 +803,7 @@ length = 3
   enter = { move = "trip-in", at = 0.5, distance = 1100 }
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "disc"
   id = "fixed-short"
   color = "blue"
@@ -352,6 +813,7 @@ length = 3
   fly = { land = 1.3, flight = 0.8, from = [-300, 0], ease = "out-cubic" }
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "disc"
   id = "fixed-long"
   color = "blue"
@@ -361,6 +823,7 @@ length = 3
   fly = { land = 1.3, flight = 0.8, from = [-1100, 0], ease = "out-cubic" }
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "text"
   id = "timed-short-label"
   text = "trip_time · 300 px · 0.57 s"
@@ -370,6 +833,7 @@ length = 3
   shadow = false
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "text"
   id = "timed-long-label"
   text = "trip_time · 1100 px · 1.08 s"
@@ -379,6 +843,7 @@ length = 3
   shadow = false
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "text"
   id = "fixed-short-label"
   text = "fixed · 300 px · 0.80 s"
@@ -388,6 +853,7 @@ length = 3
   shadow = false
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "text"
   id = "fixed-long-label"
   text = "fixed · 1100 px · 0.80 s"
@@ -397,10 +863,21 @@ length = 3
   shadow = false
 
   [[shot.distance.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "Distance: a farther trip takes longer, by its square root"
   at = [640, 70]
   size = 32
   color = "letter"
+  shadow = false
+
+  [[shot.distance.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
   shadow = false

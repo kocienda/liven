@@ -66,8 +66,15 @@ joint = [0, 0]
 joint = [18, -50]
 
 [gesture.pulse]            # the whole notebook swells and comes back, each piece about the box's center
-board = { at = 0, dur = 0.5, scale = 1.08 }
-mark = { at = 0, dur = 0.5, scale = 1.08, by = [1.44, -4] }
+span = 0.5
+board = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+mark = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [1.44, -4], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = ["= 18 * 0.4 * jaunt() * material('give')", "= -50 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

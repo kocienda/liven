@@ -288,7 +288,9 @@ final class MotionTests: XCTestCase {
             XCTAssertEqual(move.laws, move.laws.sorted { $0.number < $1.number }, move.name)
         }
         let by = Dictionary(uniqueKeysWithValues: MotionCatalog.builtIn.map { ($0.name, $0) })
-        XCTAssertEqual(by["hop"]?.laws.map(\.rawValue), ["squash-and-stretch", "follow-through", "anticipation", "overlapping-action", "arcs", "timing"])
+        // A hop no longer brings `trail`, which was all of it that served overlapping action: the built-in moves'
+        // carriage was trimmed to the least that makes each read, a decision reversed on purpose.
+        XCTAssertEqual(by["hop"]?.laws.map(\.rawValue), ["squash-and-stretch", "follow-through", "anticipation", "arcs", "timing"])
         XCTAssertEqual(by["glide"]?.laws.map(\.rawValue), ["anticipation", "slow-in-and-slow-out", "timing"])
         // A thing on a track has no arc of its own and nothing thrown winds.
         for move in MotionCatalog.builtIn where move.way == .thrownOrDropped { XCTAssertFalse(move.laws.contains(.anticipation), move.name) }

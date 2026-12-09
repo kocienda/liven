@@ -112,7 +112,11 @@ shin-far = { tilt = -96 }
 eyes = { at = 0, dur = 0.12, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.5, tilt = 8, wave = "swing", count = 2 }
+span = 0.5
+head = [
+  { at = 0, dur = 0.5, tilt = 8, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.sing]             # quick chips: the bill opens and shuts four times, fast, the head a little lifted
 span = 0.7

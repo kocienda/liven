@@ -1,0 +1,575 @@
+about = "a rooster in the Neomod manner: in profile, a brass body shaded below with an orange hackle and a bakelite wing, a sickle tail of navy and blue feathers in one swoop, a red comb and wattle, a yellow beak, a cream eye half under its lid; it walks, takes off, flies, lands and crows"
+category = "animals"
+material = "flesh"
+label = "rooster"
+height = 240
+lines = "scale"
+
+# The rooster in Neomod: a rooster cut in enamel on the Default rooster's lines, in profile facing right. A brass
+# body cut as a full breast that sweeps up into the neck, an orange hackle over the neck's foot and the shoulders, a
+# round brass head, a bakelite wing folded on the side, and the sickle tail: three long feathers arched up and back
+# over the rump, navy and blue. A red comb and wattle, a yellow beak and short yellow legs on wide toes, a bird's
+# length. The body's underside is under a veil of black, its shaded tone. Its eye is cream with a black pupil half
+# under a brass lid, the people's deadpan, and its head rests cocked 20° up at the neck.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the same joints as the Default rooster's,
+# and the same rig: `body` holds every other part; the beak is two halves, the lower the part `mouth`, hinged at the
+# gape, which `sing` opens in a crow; and a wing is one piece that turns at the shoulder, folded on the side at rest
+# and spread broad and short in `flight`, its outline morphing between the two. The far wing is black, drawn behind
+# the body and hidden by it at rest. The far wing, the tail, the legs, the comb and the beak are drawn behind the
+# body and the head; the eye and its brow are the eyes part, which `blink` closes. In the air each part keeps its
+# own hard shadow straight down. `flight`, `fly`, `take-off` and `land` are the Default rooster's: a heavy bird's
+# short flight, the body lifted and tipped forward, the legs trailed, one hard, fast beat a `fly`. `walk` steps the
+# way it faces, the far leg half a stride behind, 20.5 a stride.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.face]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.body]
+joint = [0, 16.9]
+
+[group.wing-far]
+joint = [27.3, 22.5]
+in = "body"
+
+[group.tail]
+joint = [-43.4, 23.1]
+in = "body"
+
+[group.leg-far]
+joint = [-11.2, 63.4]
+in = "body"
+
+[group.shin-far]           # the joint mid-leg, which bends the toes forward
+joint = [-11.2, 80.8]
+in = "leg-far"
+
+[group.leg-near]
+joint = [13.6, 62.2]
+in = "body"
+
+[group.shin-near]
+joint = [13.6, 80.8]
+in = "leg-near"
+
+[group.wing]
+joint = [31, 26.2]
+in = "body"
+
+[group.head]               # the neck, under the hackle
+joint = [43.4, -23.4]
+tilt = 0
+in = "body"
+
+[group.eyes]
+joint = [48.4, -49.4]
+in = "head"
+
+[group.mouth]              # the lower half of the beak, hinged at the gape
+joint = [60.8, -43.2]
+in = "head"
+
+# ---- poses
+
+[pose.alert]
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[pose.perch]               # the perch, standing, is the rooster as written
+body = { tilt = 0 }
+
+[pose.flight]              # the body lifted and tipped forward, the neck stretched, the wings fanned up and back, the
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # legs trailed
+body = { at = [0, 10.7], tilt = -8 }
+head = { tilt = 8 }
+tail = { tilt = -8 }
+wing = { at = [12.4, 10.1], tilt = 44 }      # the shoulders moved back onto the back, so a raised wing clears the neck
+wing-far = { at = [8.7, 6.4], tilt = 50 }
+leg-near = { tilt = 56 }
+shin-near = { tilt = 40 }
+leg-far = { tilt = 60 }
+shin-far = { tilt = 40 }
+wing-piece = { d = "M 44.4 133.8 C 76.6 115.2 142.3 127.6 152.2 149.9 C 137.4 177.2 85.3 180.9 44.4 133.8 Z" }
+wing-far-piece = { d = "M 40.6 130.1 C 72.9 111.5 138.6 123.9 148.5 146.2 C 133.6 173.5 81.6 177.2 40.6 130.1 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.sing]             # a crow: the head thrown back and up, the beak opened wide and held, then shut
+span = 1.6
+head = { at = 0, dur = 1.6, tilt = -22 }
+mouth = { at = 0.25, dur = 1.1, tilt = 26 }
+
+# One stride toward the right, two steps: each leg sweeps back planted at an even pace, the shank turned back
+# against it so the toes stay flat, and comes forward with its joint bent, the toes forward and up; the far leg runs
+# half a stride behind, and the body sinks as the legs spread. The near thigh is 18.6 and sweeps 16° each way, the
+# far 17.4 and 17.2°, so both feet go back 10.2 a step: 20.5 a stride.
+[gesture.walk]
+span = 0.8
+stride = 20.5
+body = { at = 0, dur = 0.8, by = [0, 0.7], count = 2 }
+leg-near = [{ at = 0, dur = 0.8, tilt = 14.4, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.6, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 0.8, tilt = -14.4, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.6, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = -34 }]
+leg-far = [{ at = 0.4, dur = 0.8, tilt = 15.48, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.72, wave = "swing", count = 3 }]
+shin-far = [{ at = 0.4, dur = 0.8, tilt = -15.48, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.72, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = -34 }]
+
+[gesture.fly]              # one hard, fast beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.36                # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.36, tilt = 52, wave = "swing" }
+wing-far = { at = 0.03, dur = 0.36, tilt = 48, wave = "swing" }
+body = { at = 0.1, dur = 0.18, by = [0, -5] }
+
+[gesture.take-off]         # a crouch and a jump, with two hard beats
+span = 0.7
+body = [{ at = 0, dur = 0.25, by = [0, 8.7] }, { at = 0.2, dur = 0.5, by = [0, -23.6] }]
+shin-near = { at = 0, dur = 0.3, tilt = -26 }
+shin-far = { at = 0, dur = 0.3, tilt = -26 }
+wing = { at = 0.12, dur = 0.3, tilt = 52, wave = "swing", count = 2 }
+wing-far = { at = 0.15, dur = 0.3, tilt = 48, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the feet reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -40 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -36 }
+body = { at = 0.4, dur = 0.2, by = [0, 6.2] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "part"
+d = "M 82.8 140 C 101.4 122.6 141.1 126.4 148.5 146.2 C 136.1 168.5 102.6 172.2 82.8 140 Z"
+color = "black"
+
+# ---- the sickle tail: three long feathers arched up and back over the rump
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "part"
+d = "M 70.4 146.2 C 33.2 127.6 20.8 78 51.8 40.8 C 45.6 78 58 109 89 130.7 Z"
+color = "navy"
+
+[[shape]]
+id = "tail-mid"
+in = "tail"
+like = "part"
+d = "M 67.3 149.3 C 20.8 146.2 2.2 102.8 20.8 65.6 C 23.9 102.8 39.4 127.6 82.8 136.9 Z"
+color = "blue"
+
+[[shape]]
+id = "tail-low"
+in = "tail"
+like = "part"
+d = "M 67.3 155.5 C 27 171 2.2 146.2 2.2 115.2 C 14.6 140 39.4 149.3 79.7 143.1 Z"
+color = "navy"
+
+# ---- the legs, behind the body: the leg down to its joint, and the shank below it with its toes, the two ending
+# in the same round at the joint
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "part"
+d = "M 105.8 200.8 A 3 3 0 0 1 111.8 200.8 V 218 H 105.8 Z"
+color = "yellow"
+
+[[shape]]
+id = "foot-far"
+in = "shin-far"
+like = "part"
+d = "M 108.8 215.6 L 127.4 228 H 94 Z"
+radius = 1
+color = "yellow"
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "part"
+d = "M 105.8 176 H 111.8 V 200.8 A 3 3 0 0 1 105.8 200.8 Z"
+color = "yellow"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "part"
+d = "M 130.6 200.8 A 3 3 0 0 1 136.6 200.8 V 218 H 130.6 Z"
+color = "yellow"
+
+[[shape]]
+id = "foot-near"
+in = "shin-near"
+like = "part"
+d = "M 133.6 215.6 L 152.2 228 H 118.8 Z"
+radius = 1
+color = "yellow"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "part"
+d = "M 130.6 176 H 136.6 V 200.8 A 3 3 0 0 1 130.6 200.8 Z"
+color = "yellow"
+
+# ---- the comb and the beak, tucked behind the head
+
+[[shape]]
+id = "comb"
+in = "head"
+like = "part"
+d = "M 148.5 63.1 C 144.8 47 158.4 44.5 159.7 55.7 C 160.9 40.8 175.8 40.8 173.3 55.7 C 179.5 45.8 189.4 53.2 182 65.6 Z"
+color = "red"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "part"
+d = "M 180.8 66.8 L 206.8 76.8 L 180.8 76.8 Z"
+radius = 1
+color = "yellow"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "part"
+d = "M 180.8 76.8 L 206.8 76.8 L 180.8 86.7 Z"
+radius = 1
+color = "yellow"
+
+# ---- the body, the hackle over its shoulders, the head over the neck, the wattle and the wing
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "part"
+d = "M 146 90.4 C 151 83 179.5 83 183.9 89.2 C 183.9 102.8 182 109 184.5 121.4 C 189.4 158.6 163.4 189.6 120 189.6 C 82.8 189.6 58 164.8 55.5 133.8 C 76.6 136.9 113.8 127.6 129.3 109 C 138.6 99.1 143.6 95.4 146 90.4 Z"
+color = "brass"
+
+[[shape]]
+id = "hackle"
+in = "body"
+like = "part"
+shadow = false
+d = "M 142.3 87.9 C 148.5 80.5 182 80.5 185.7 90.4 C 185.7 102.8 183.2 110.2 185.7 122.6 C 179.5 133.8 158.4 136.3 139.8 125.1 C 133.6 112.7 136.1 97.8 142.3 87.9 Z"
+color = "orange"
+clip = "body-piece"
+
+[[shape]]                  # the underside, the body's shaded tone
+id = "underside"
+in = "body"
+like = "part"
+shadow = false
+color = "black"
+opacity = 0.2
+clip = "body-piece"
+d = "M 0 166 L 240 150 V 240 H 0 Z"
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "part"
+d = "M 143.6 78 C 143.6 56.3 182 53.2 184.5 76.8 C 185.7 90.4 180.8 99.1 164.6 100.3 C 151 100.3 143.6 91.6 143.6 78 Z"
+color = "brass"
+
+[[shape]]
+id = "wattle"
+in = "head"
+like = "part"
+d = "M 182 84.2 C 191.9 89.2 190.7 107.8 183.2 107.8 C 175.8 107.8 175.8 90.4 182 84.2 Z"
+color = "red"
+
+[[shape]]
+id = "eye-ring"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [48.4, -49.4]
+size = 16
+
+[[shape]]
+id = "pupil"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [49.6, -48.4]
+size = 8
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "face"
+d = "M 159 60 H 178 V 69.6 H 159 Z"
+color = "brass"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "part"
+d = "M 86.5 143.7 C 105.1 126.4 144.8 130.1 152.2 149.9 C 139.8 172.2 106.4 176 86.5 143.7 Z"
+color = "bakelite"
+
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its turn. No shadow.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]                  # wing-far-piece
+id = "wing-far-piece"
+like = "part"
+d = "M 82.8 140 C 101.4 122.6 141.1 126.4 148.5 146.2 C 136.1 168.5 102.6 172.2 82.8 140 Z"
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "part"
+d = "M 70.4 146.2 C 33.2 127.6 20.8 78 51.8 40.8 C 45.6 78 58 109 89 130.7 Z"
+color = "navy"
+shadow = false
+
+[[form.small.shape]]                  # tail-mid
+id = "tail-mid"
+like = "part"
+d = "M 67.3 149.3 C 20.8 146.2 2.2 102.8 20.8 65.6 C 23.9 102.8 39.4 127.6 82.8 136.9 Z"
+color = "blue"
+shadow = false
+
+[[form.small.shape]]                  # tail-low
+id = "tail-low"
+like = "part"
+d = "M 67.3 155.5 C 27 171 2.2 146.2 2.2 115.2 C 14.6 140 39.4 149.3 79.7 143.1 Z"
+color = "navy"
+shadow = false
+
+[[form.small.shape]]                  # shin-far-piece
+id = "shin-far-piece"
+like = "part"
+d = "M 105.8 200.8 A 3 3 0 0 1 111.8 200.8 V 218 H 105.8 Z"
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # foot-far
+id = "foot-far"
+like = "part"
+d = "M 108.8 215.6 L 127.4 228 H 94 Z"
+radius = 1
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # leg-far-piece
+id = "leg-far-piece"
+like = "part"
+d = "M 105.8 176 H 111.8 V 200.8 A 3 3 0 0 1 105.8 200.8 Z"
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "part"
+d = "M 130.6 200.8 A 3 3 0 0 1 136.6 200.8 V 218 H 130.6 Z"
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # foot-near
+id = "foot-near"
+like = "part"
+d = "M 133.6 215.6 L 152.2 228 H 118.8 Z"
+radius = 1
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "part"
+d = "M 130.6 176 H 136.6 V 200.8 A 3 3 0 0 1 130.6 200.8 Z"
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # comb
+id = "comb"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 148.5 63.1 C 144.8 47 158.4 44.5 159.7 55.7 C 160.9 40.8 175.8 40.8 173.3 55.7 C 179.5 45.8 189.4 53.2 182 65.6 Z"
+color = "red"
+shadow = false
+
+[[form.small.shape]]                  # beak
+id = "beak"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 180.8 66.8 L 206.8 76.8 L 180.8 76.8 Z"
+radius = 1
+color = "yellow"
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "part"
+d = "M 146 90.4 C 151 83 179.5 83 183.9 89.2 C 183.9 102.8 182 109 184.5 121.4 C 189.4 158.6 163.4 189.6 120 189.6 C 82.8 189.6 58 164.8 55.5 133.8 C 76.6 136.9 113.8 127.6 129.3 109 C 138.6 99.1 143.6 95.4 146 90.4 Z"
+color = "brass"
+shadow = false
+
+[[form.small.shape]]                  # neck
+id = "neck"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 143.6 78 C 143.6 56.3 182 53.2 184.5 76.8 C 185.7 90.4 180.8 99.1 164.6 100.3 C 151 100.3 143.6 91.6 143.6 78 Z"
+color = "brass"
+shadow = false
+
+[[form.small.shape]]                  # wattle
+id = "wattle"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 182 84.2 C 191.9 89.2 190.7 107.8 183.2 107.8 C 175.8 107.8 175.8 90.4 182 84.2 Z"
+color = "red"
+shadow = false
+
+[[form.small.shape]]                  # eye-ring
+id = "eye-ring"
+kind = "disc"
+color = "black"
+at = [43.4, -23.4]
+pivot = [-5, 26]
+tilt = 0
+size = 11
+shadow = false
+
+[[form.small.shape]]                  # wing-piece
+id = "wing-piece"
+like = "part"
+d = "M 86.5 143.7 C 105.1 126.4 144.8 130.1 152.2 149.9 C 139.8 172.2 106.4 176 86.5 143.7 Z"
+color = "bakelite"
+shadow = false
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "part"
+d = "M 70.4 146.2 C 33.2 127.6 20.8 78 51.8 40.8 C 45.6 78 58 109 89 130.7 Z"
+color = "navy"
+shadow = false
+
+[[form.mark.shape]]                  # tail-mid
+id = "tail-mid"
+like = "part"
+d = "M 67.3 149.3 C 20.8 146.2 2.2 102.8 20.8 65.6 C 23.9 102.8 39.4 127.6 82.8 136.9 Z"
+color = "blue"
+shadow = false
+
+[[form.mark.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "part"
+d = "M 130.6 200.8 A 3 3 0 0 1 136.6 200.8 V 218 H 130.6 Z"
+color = "yellow"
+shadow = false
+
+[[form.mark.shape]]                  # foot-near
+id = "foot-near"
+like = "part"
+d = "M 133.6 215.6 L 152.2 228 H 118.8 Z"
+radius = 1
+color = "yellow"
+shadow = false
+
+[[form.mark.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "part"
+d = "M 130.6 176 H 136.6 V 200.8 A 3 3 0 0 1 130.6 200.8 Z"
+color = "yellow"
+shadow = false
+
+[[form.mark.shape]]                  # comb
+id = "comb"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 148.5 63.1 C 144.8 47 158.4 44.5 159.7 55.7 C 160.9 40.8 175.8 40.8 173.3 55.7 C 179.5 45.8 189.4 53.2 182 65.6 Z"
+color = "red"
+shadow = false
+
+[[form.mark.shape]]                  # beak
+id = "beak"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 180.8 66.8 L 206.8 76.8 L 180.8 76.8 Z"
+radius = 1
+color = "yellow"
+shadow = false
+
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "part"
+d = "M 146 90.4 C 151 83 179.5 83 183.9 89.2 C 183.9 102.8 182 109 184.5 121.4 C 189.4 158.6 163.4 189.6 120 189.6 C 82.8 189.6 58 164.8 55.5 133.8 C 76.6 136.9 113.8 127.6 129.3 109 C 138.6 99.1 143.6 95.4 146 90.4 Z"
+color = "brass"
+shadow = false
+
+[[form.mark.shape]]                  # neck
+id = "neck"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 143.6 78 C 143.6 56.3 182 53.2 184.5 76.8 C 185.7 90.4 180.8 99.1 164.6 100.3 C 151 100.3 143.6 91.6 143.6 78 Z"
+color = "brass"
+shadow = false
+
+[[form.mark.shape]]                  # wattle
+id = "wattle"
+like = "part"
+at = [43.4, -23.4]
+pivot = [43.4, -23.4]
+tilt = 0
+d = "M 182 84.2 C 191.9 89.2 190.7 107.8 183.2 107.8 C 175.8 107.8 175.8 90.4 182 84.2 Z"
+color = "red"
+shadow = false
+
+[[form.mark.shape]]                  # eye-ring
+id = "eye-ring"
+kind = "disc"
+color = "black"
+at = [43.4, -23.4]
+pivot = [-5, 26]
+tilt = 0
+size = 11
+shadow = false
+

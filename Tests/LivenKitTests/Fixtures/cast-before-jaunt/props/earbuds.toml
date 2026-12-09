@@ -1,0 +1,294 @@
+# A pair of earbuds in the neomod manner: the two buds alone, large, in profile and both turned the same way, one
+# upright and one leaning across it in a loose X, as they lie where they are put, each a cream head running into a
+# long stem in two tones, lit cream over a putty shade on its lower right, cut as paper is, with a shine on the round
+# of its head, a black grille slit and a steel cap on its stem's end, and no round on it. Their putty charging case is not seen at
+# rest; pose `closed` puts the buds away and shows the case shut, its lid down on it and a green lamp lit on a navy
+# plate at its front, its one lit part.
+about = "a pair of earbuds in the Neomod manner: two cream buds alone, in profile and turned the same way, one upright and one leaning across it, each a head running into a long stem in two tones with a shine on its head, a black grille slit and a steel cap on its stem; closed, the buds are away in their shut putty case, a green lamp lit on its front"
+category = "tech"
+material = "rubber"
+label = "earbuds"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.shell]           # the case, in the `closed` pose
+kind = "path"
+box = [168, 100]
+d = "M 4 6 L 168 0 L 164 100 L 0 96 Z"
+radius = 30
+color = "plate"
+
+[template.bud]             # a bud in profile, its head to the left: the head running into its stem
+kind = "path"
+box = [100, 180]
+d = "M 78 40 V 162 Q 78 174 67 174 Q 56 174 56 162 V 68 C 44 76 26 76 16 66 C 4 54 6 34 18 22 C 30 8 52 4 66 14 C 74 20 78 30 78 40 Z"
+color = "cream"
+
+[template.grille]          # the grille slit on the head, in the bud's own box
+kind = "path"
+box = [100, 180]
+d = "M 22 34 L 28 30 L 38 50 L 32 54 Z"
+radius = 3
+color = "black"
+shadow = false
+
+[template.cap]             # the steel cap on the stem's end, in the bud's own box
+kind = "path"
+box = [100, 180]
+d = "M 56 150 H 78 V 162 Q 78 174 67 174 Q 56 174 56 162 Z"
+color = "steel"
+shadow = false
+
+[template.shine]           # the shine on the round of the head, in the bud's own box
+kind = "path"
+box = [100, 180]
+d = "M 27 20 A 24 24 0 0 1 48 15"
+fill = false
+stroke = "cream-shine"
+stroke_width = 6
+cap = "round"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The whole stands in `case`, so
+# `pulse` swells it all; the lid and the buds are parts of it. The case's own shapes rest unseen.
+
+[group.case]               # the case and all it holds, about the middle
+material = "plastic"
+joint = [0, 0]
+
+[group.lid]                # the lid, shut on the case
+material = "plastic"
+joint = [0, -8]
+in = "case"
+
+[group.bud-left]           # the upright bud
+joint = [-34, 0]
+in = "case"
+
+[group.bud-right]          # the bud leaning across it
+joint = [38, 6]
+in = "case"
+
+[pose.closed]              # the buds away and the case shown, shut
+bud-left = { opacity = 0 }
+bud-right = { opacity = 0 }
+shell = { opacity = 1 }
+lid-shell = { opacity = 1 }
+seam = { opacity = 1 }
+lamp-plate = { opacity = 1 }
+halo = { opacity = 1 }
+lamp = { opacity = 1 }
+
+[gesture.pulse]            # the whole swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.06 }
+
+# ---- the case, unseen at rest: its body, its lid shut down on it, the seam between them and its lamp
+
+[[shape]]
+id = "shell"
+in = "case"
+like = "shell"
+opacity = 0
+at = [0, 10]
+size = [200, 150]
+
+[[shape]]
+id = "lid-shell"
+in = "lid"
+kind = "path"
+box = [168, 100]
+d = "M 4 6 L 168 0 L 167 36 L 3 38 Z"
+radius = 24
+color = "cream"
+shadow = false
+opacity = 0
+at = [0, 10]
+size = [200, 150]
+
+[[shape]]
+id = "seam"
+in = "lid"
+kind = "rect"
+radius = 2
+tilt = -0.8
+color = "steel"
+shadow = false
+opacity = 0
+at = [0, -8]
+size = [194, 5]
+
+[[shape]]
+id = "lamp-plate"
+in = "case"
+kind = "rect"
+radius = 8
+tilt = -1.5
+color = "hood"
+shadow = false
+opacity = 0
+at = [0, 36]
+size = [40, 28]
+
+[[shape]]
+id = "halo"
+in = "case"
+like = "halo"
+opacity = 0
+at = [0, 36]
+size = 40
+
+[[shape]]
+id = "lamp"
+in = "case"
+like = "lamp"
+opacity = 0
+at = [0, 36]
+size = 16
+
+# ---- the buds, both turned the same way: the upright one, then the one leaning across it
+
+[[shape]]
+id = "left-bud"
+in = "bud-left"
+like = "bud"
+color = "cream-shade"
+tilt = -14
+at = [-34, 0]
+size = [108, 194]
+
+[[shape]]                  # the lit cream, a step to the upper left, so the shade shows on the lower right
+in = "bud-left"
+like = "bud"
+shadow = false
+clip = "left-bud"
+tilt = -14
+at = [-40, -5]
+size = [108, 194]
+
+[[shape]]
+in = "bud-left"
+like = "shine"
+tilt = -14
+at = [-34, 0]
+size = [108, 194]
+
+[[shape]]
+in = "bud-left"
+like = "grille"
+tilt = -14
+at = [-34, 0]
+size = [108, 194]
+
+[[shape]]
+in = "bud-left"
+like = "cap"
+tilt = -14
+at = [-34, 0]
+size = [108, 194]
+
+[[shape]]
+id = "right-bud"
+in = "bud-right"
+like = "bud"
+color = "cream-shade"
+tilt = 26
+at = [38, 6]
+size = [104, 186]
+
+[[shape]]
+in = "bud-right"
+like = "bud"
+shadow = false
+clip = "right-bud"
+tilt = 26
+at = [32, 1]
+size = [104, 186]
+
+[[shape]]
+in = "bud-right"
+like = "shine"
+tilt = 26
+at = [38, 6]
+size = [104, 186]
+
+[[shape]]
+in = "bud-right"
+like = "grille"
+tilt = 26
+at = [38, 6]
+size = [104, 186]
+
+[[shape]]
+in = "bud-right"
+like = "cap"
+tilt = 26
+at = [38, 6]
+size = [104, 186]
+
+[form.small]               # the two buds, heavier, each in its two tones
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-left"
+like = "bud"
+shadow = false
+color = "cream-shade"
+tilt = -14
+at = [-36, 0]
+size = [116, 208]
+
+[[form.small.shape]]
+like = "bud"
+shadow = false
+clip = "small-left"
+tilt = -14
+at = [-45, -7]
+size = [116, 208]
+
+[[form.small.shape]]
+id = "small-right"
+like = "bud"
+shadow = false
+color = "cream-shade"
+tilt = 26
+at = [40, 6]
+size = [110, 198]
+
+[[form.small.shape]]
+like = "bud"
+shadow = false
+clip = "small-right"
+tilt = 26
+at = [31, -1]
+size = [110, 198]
+
+[form.mark]                # the two buds, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "bud"
+shadow = false
+tilt = -14
+at = [-38, 0]
+size = [120, 214]
+
+[[form.mark.shape]]
+like = "bud"
+shadow = false
+tilt = 26
+at = [42, 6]
+size = [114, 204]

@@ -1,31 +1,33 @@
 # THE JAUNT MOVES REEL. Every built-in move a movie is offered, 45 of them, a shot a move, in five passages, one a
 # way, and a sixth of the dial. A move's way is how its kind of thing moves, and so which parts it has: in place, on a
 # track, under its own power, thrown or dropped, built or drawn. Within a passage the moves run by role: the enters,
-# the accents, the trips and the leaves.
+# the accents, the trips and the leaves. Each passage is a scene, and runs twice: first at Neomod's setting, the
+# style's `jaunt` of 0.25, since the movie writes none, each move bringing its own carriage at its default amounts;
+# then, as the scene `<way>-at-full-measure`, as first drawn, every thing writing `jaunt = 1` and the carriage its move
+# brought before the moves were trimmed.
 #
 #     Scripts/make-reel.sh jaunt-moves        (or `just reel jaunt-moves`)
 #
-# renders this movie to `reels/out/jaunt-moves.mp4` and, by `reels/jaunt-moves.strips`, draws each shot as a strip of
-# nine frames: `reels/out/jaunt-moves.png` holds every strip, and `reels/out/jaunt-moves-<way>.png` a way's alone,
-# which is what a move is judged on.
+# renders this movie to `reels/out/jaunt-moves.mp4` and, by its scenes, draws each shot as a strip of nine frames:
+# `reels/out/jaunt-moves.png` holds every strip, and `reels/out/jaunt-moves-<scene>.png` a scene's alone, which is
+# what a move is judged on.
 #
 # TWICE AT ONCE. Each move is on a thing of `metal` and on a soft one at the same moment, each made of what the cast
 # makes it, so the one move reads as hardware and as a creature: metal's time is longer by its weight, it gives
 # nothing and stops true, and the soft thing gives and rings by its material. In a shot of two columns the metal thing
-# is at the left; in a shot of two rows, where a move comes or goes by an edge or makes a trip, it is above. The
-# movie's `jaunt` is 1.
+# is at the left; in a shot of two rows, where a move comes or goes by an edge or makes a trip, it is above.
 #
 # THE CAST, all built in. In place: the bell and the heart, of rubber. On a track: the cart and the sofa, of cloth.
 # Own power: the robot and the frog, of flesh. Thrown or dropped: the coin and the face, of rubber. Built or drawn:
 # the robot and the frog again for `build` and `take-apart`, and for the rest a line and a word written `metal` and
 # `jelly`.
 #
-# THE DIAL. `slide-in` on the sofa and `hop-in` on the frog, each at `jaunt` 0, 1 and 2, one above another. At 0 a
-# move is the plain move it was before the laws: no wind, no give, the written time.
+# THE DIAL. `slide-in` on the sofa and `hop-in` on the frog, at Neomod's setting at `jaunt` 0 and 0.25, and at full
+# measure at 0, 1 and 2, one above another. At 0 a move is the plain move it was before the laws: no wind, no give,
+# the written time.
 
 size = [1280, 720]
 fps = 30
-jaunt = 1
 
 [style]
 name = "neomod"
@@ -33,37 +35,18 @@ name = "neomod"
 [shots]
 about = "The Jaunt moves reel: every built-in move by its way, and two of them across the dial."
 
-[scene.in-place]
-from = "fade-in"
-note = "In place: the bell and the heart"
-
-[scene.on-a-track]
-from = "slide-in"
-note = "On a track: the cart and the sofa"
-
-[scene.own-power]
-from = "hop-in"
-note = "Own power: the robot and the frog"
-
-[scene.thrown-or-dropped]
-from = "drop"
-note = "Thrown or dropped: the coin and the face"
-
-[scene.built-or-drawn]
-from = "build"
-note = "Built or drawn: the robot and the frog, a line and a word"
-
-[scene.dial]
-from = "dial-slide-in"
-note = "The dial: slide-in and hop-in at jaunt 0, 1 and 2"
 # ---- 1. IN PLACE: the bell, of metal, and the heart, of rubber.
 
-[shot.fade-in]
+[scene.in-place]
+from = "neomod-fade-in"
+note = "In place: the bell and the heart, at Neomod's setting"
+
+[shot.neomod-fade-in]
 kind = "graphic"
-note = "enter, in place: fade-in on the bell and the heart"
+note = "enter, in place: fade-in on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -72,21 +55,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "fade-in", at = 0.3 }
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "fade-in", at = 0.3 }
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   kind = "text"
   id = "title"
   text = "fade-in"
@@ -95,7 +78,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, in place"
@@ -105,7 +88,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -115,7 +98,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.fade-in.shape]]
+  [[shot.neomod-fade-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -125,12 +108,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.pop]
+  [[shot.neomod-fade-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-pop]
 kind = "graphic"
-note = "enter, in place: pop on the bell and the heart"
+note = "enter, in place: pop on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -139,21 +132,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "pop", at = 0.3 }
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "pop", at = 0.3 }
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   kind = "text"
   id = "title"
   text = "pop"
@@ -162,7 +155,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   kind = "text"
   id = "about"
   text = "enter, in place"
@@ -172,7 +165,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -182,7 +175,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.pop.shape]]
+  [[shot.neomod-pop.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -192,12 +185,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.grow]
+  [[shot.neomod-pop.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-grow]
 kind = "graphic"
-note = "enter, in place: grow on the bell and the heart"
+note = "enter, in place: grow on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -206,21 +209,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "grow", at = 0.3 }
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "grow", at = 0.3 }
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   kind = "text"
   id = "title"
   text = "grow"
@@ -229,7 +232,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   kind = "text"
   id = "about"
   text = "enter, in place"
@@ -239,7 +242,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -249,7 +252,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.grow.shape]]
+  [[shot.neomod-grow.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -259,12 +262,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.pulse]
+  [[shot.neomod-grow.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-pulse]
 kind = "graphic"
-note = "accent, in place: pulse on the bell and the heart"
+note = "accent, in place: pulse on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -273,21 +286,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "pulse", at = 0.3 }
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "pulse", at = 0.3 }
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   kind = "text"
   id = "title"
   text = "pulse"
@@ -296,7 +309,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   kind = "text"
   id = "about"
   text = "accent, in place"
@@ -306,7 +319,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -316,7 +329,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.pulse.shape]]
+  [[shot.neomod-pulse.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -326,12 +339,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.flash]
+  [[shot.neomod-pulse.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-flash]
 kind = "graphic"
-note = "accent, in place: flash on the bell and the heart"
+note = "accent, in place: flash on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -340,21 +363,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "flash", at = 0.3 }
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "flash", at = 0.3 }
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   kind = "text"
   id = "title"
   text = "flash"
@@ -363,7 +386,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   kind = "text"
   id = "about"
   text = "accent, in place"
@@ -373,7 +396,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -383,7 +406,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.flash.shape]]
+  [[shot.neomod-flash.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -393,12 +416,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.press]
+  [[shot.neomod-flash.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-press]
 kind = "graphic"
-note = "accent, in place: press on the bell and the heart"
+note = "accent, in place: press on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -407,21 +440,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "press", at = 0.3 }
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "press", at = 0.3 }
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   kind = "text"
   id = "title"
   text = "press"
@@ -430,7 +463,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   kind = "text"
   id = "about"
   text = "accent, in place"
@@ -440,7 +473,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -450,7 +483,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.press.shape]]
+  [[shot.neomod-press.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -460,12 +493,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.jiggle]
+  [[shot.neomod-press.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-jiggle]
 kind = "graphic"
-note = "accent, in place: jiggle on the bell and the heart"
+note = "accent, in place: jiggle on the bell and the heart, at Neomod's setting"
 length = 2.4
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -474,21 +517,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "jiggle", at = 0.3 }
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "jiggle", at = 0.3 }
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   kind = "text"
   id = "title"
   text = "jiggle"
@@ -497,7 +540,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   kind = "text"
   id = "about"
   text = "accent, in place"
@@ -507,7 +550,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -517,7 +560,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.jiggle.shape]]
+  [[shot.neomod-jiggle.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -527,12 +570,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.fade-out]
+  [[shot.neomod-jiggle.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-fade-out]
 kind = "graphic"
-note = "leave, in place: fade-out on the bell and the heart"
+note = "leave, in place: fade-out on the bell and the heart, at Neomod's setting"
 length = 1.8
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -541,21 +594,21 @@ length = 1.8
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "fade-out", at = 0.3 }
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "fade-out", at = 0.3 }
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   kind = "text"
   id = "title"
   text = "fade-out"
@@ -564,7 +617,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, in place"
@@ -574,7 +627,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -584,7 +637,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.fade-out.shape]]
+  [[shot.neomod-fade-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -594,12 +647,22 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-[shot.shrink]
+  [[shot.neomod-fade-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-shrink]
 kind = "graphic"
-note = "leave, in place: shrink on the bell and the heart"
+note = "leave, in place: shrink on the bell and the heart, at Neomod's setting"
 length = 1.8
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -608,21 +671,21 @@ length = 1.8
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "shrink", at = 0.3 }
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "shrink", at = 0.3 }
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   kind = "text"
   id = "title"
   text = "shrink"
@@ -631,7 +694,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   kind = "text"
   id = "about"
   text = "leave, in place"
@@ -641,7 +704,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -651,7 +714,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.shrink.shape]]
+  [[shot.neomod-shrink.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -661,12 +724,22 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-[shot.burst]
+  [[shot.neomod-shrink.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-burst]
 kind = "graphic"
-note = "leave, in place: burst on the bell and the heart"
+note = "leave, in place: burst on the bell and the heart, at Neomod's setting"
 length = 1.8
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -675,21 +748,21 @@ length = 1.8
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   cast-member = "bell"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "burst", at = 0.3 }
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   cast-member = "heart"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "burst", at = 0.3 }
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   kind = "text"
   id = "title"
   text = "burst"
@@ -698,7 +771,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   kind = "text"
   id = "about"
   text = "leave, in place"
@@ -708,7 +781,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -718,7 +791,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.burst.shape]]
+  [[shot.neomod-burst.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -730,12 +803,872 @@ length = 1.8
 
 # ---- 2. ON A TRACK: the cart, of metal on rubber wheels, and the sofa, of cloth.
 
-[shot.slide-in]
+  [[shot.neomod-burst.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.in-place-at-full-measure]
+from = "fade-in"
+note = "In place: the bell and the heart, at full measure"
+
+[shot.fade-in]
 kind = "graphic"
-note = "enter, on a track: slide-in on the cart and the sofa"
+note = "enter, in place: fade-in on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "fade-in", at = 0.3 }
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "fade-in", at = 0.3 }
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "fade-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fade-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fade-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.pop]
+kind = "graphic"
+note = "enter, in place: pop on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "pop", at = 0.3 }
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "pop", at = 0.3 }
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "pop"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.pop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.pop.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.grow]
+kind = "graphic"
+note = "enter, in place: grow on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "grow", at = 0.3 }
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "grow", at = 0.3 }
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "grow"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.grow.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.grow.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.pulse]
+kind = "graphic"
+note = "accent, in place: pulse on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "pulse", at = 0.3 }
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "pulse", at = 0.3 }
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "pulse"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.pulse.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.pulse.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.flash]
+kind = "graphic"
+note = "accent, in place: flash on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "flash", at = 0.3 }
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "flash", at = 0.3 }
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "flash"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.flash.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.flash.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.press]
+kind = "graphic"
+note = "accent, in place: press on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.press.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.press.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "press", at = 0.3 }
+
+  [[shot.press.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "press", at = 0.3 }
+
+  [[shot.press.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "press"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.press.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.press.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.press.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.press.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.jiggle]
+kind = "graphic"
+note = "accent, in place: jiggle on the bell and the heart, at full measure"
+length = 2.4
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "jiggle", at = 0.3 }
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "jiggle", at = 0.3 }
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "jiggle"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.jiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.jiggle.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.fade-out]
+kind = "graphic"
+note = "leave, in place: fade-out on the bell and the heart, at full measure"
+length = 1.8
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "fade-out", at = 0.3 }
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "fade-out", at = 0.3 }
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "fade-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fade-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fade-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.shrink]
+kind = "graphic"
+note = "leave, in place: shrink on the bell and the heart, at full measure"
+length = 1.8
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "shrink", at = 0.3 }
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "shrink", at = 0.3 }
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "shrink"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.shrink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.shrink.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.burst]
+kind = "graphic"
+note = "leave, in place: burst on the bell and the heart, at full measure"
+length = 1.8
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  cast-member = "bell"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "burst", at = 0.3 }
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  cast-member = "heart"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "burst", at = 0.3 }
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "burst"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, in place"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.burst.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 2. ON A TRACK: the cart, of metal on rubber wheels, and the sofa, of cloth.
+
+  [[shot.burst.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.on-a-track]
+from = "neomod-slide-in"
+note = "On a track: the cart and the sofa, at Neomod's setting"
+
+[shot.neomod-slide-in]
+kind = "graphic"
+note = "enter, on a track: slide-in on the cart and the sofa, at Neomod's setting"
 length = 2.6
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -744,7 +1677,7 @@ length = 2.6
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -753,21 +1686,21 @@ length = 2.6
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   cast-member = "cart"
   id = "hard"
   at = [640, 230]
   size = 210
   enter = { move = "slide-in", at = 0.3 }
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [640, 520]
   size = 210
   enter = { move = "slide-in", at = 0.3 }
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   kind = "text"
   id = "title"
   text = "slide-in"
@@ -776,7 +1709,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, on a track"
@@ -786,7 +1719,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -796,7 +1729,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.slide-in.shape]]
+  [[shot.neomod-slide-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -806,12 +1739,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.swing-in]
+  [[shot.neomod-slide-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-swing-in]
 kind = "graphic"
-note = "enter, on a track: swing-in on the cart and the sofa"
+note = "enter, on a track: swing-in on the cart and the sofa, at Neomod's setting"
 length = 2.4
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -820,21 +1763,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   cast-member = "cart"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "swing-in", at = 0.3 }
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "swing-in", at = 0.3 }
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   kind = "text"
   id = "title"
   text = "swing-in"
@@ -843,7 +1786,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, on a track"
@@ -853,7 +1796,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -863,7 +1806,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.swing-in.shape]]
+  [[shot.neomod-swing-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -873,12 +1816,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.shake]
+  [[shot.neomod-swing-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-shake]
 kind = "graphic"
-note = "accent, on a track: shake on the cart and the sofa"
+note = "accent, on a track: shake on the cart and the sofa, at Neomod's setting"
 length = 2.4
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -887,21 +1840,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   cast-member = "cart"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "shake", at = 0.3 }
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "shake", at = 0.3 }
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   kind = "text"
   id = "title"
   text = "shake"
@@ -910,7 +1863,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   kind = "text"
   id = "about"
   text = "accent, on a track"
@@ -920,7 +1873,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -930,7 +1883,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.shake.shape]]
+  [[shot.neomod-shake.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -940,12 +1893,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.nudge]
+  [[shot.neomod-shake.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-nudge]
 kind = "graphic"
-note = "accent, on a track: nudge on the cart and the sofa"
+note = "accent, on a track: nudge on the cart and the sofa, at Neomod's setting"
 length = 2.4
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -954,21 +1917,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   cast-member = "cart"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "nudge", at = 0.3 }
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "nudge", at = 0.3 }
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   kind = "text"
   id = "title"
   text = "nudge"
@@ -977,7 +1940,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   kind = "text"
   id = "about"
   text = "accent, on a track"
@@ -987,7 +1950,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -997,7 +1960,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.nudge.shape]]
+  [[shot.neomod-nudge.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -1007,12 +1970,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.glide]
+  [[shot.neomod-nudge.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-glide]
 kind = "graphic"
-note = "travel, on a track: glide on the cart and the sofa"
+note = "travel, on a track: glide on the cart and the sofa, at Neomod's setting"
 length = 2.6
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1021,7 +1994,7 @@ length = 2.6
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1030,21 +2003,21 @@ length = 2.6
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   cast-member = "cart"
   id = "hard"
   at = [340, 230]
   size = 210
   travel = { move = "glide", at = 0.3, to = [940, 230] }
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [340, 520]
   size = 210
   travel = { move = "glide", at = 0.3, to = [940, 520] }
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   kind = "text"
   id = "title"
   text = "glide"
@@ -1053,7 +2026,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   kind = "text"
   id = "about"
   text = "travel, on a track"
@@ -1063,7 +2036,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1073,7 +2046,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.glide.shape]]
+  [[shot.neomod-glide.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -1083,12 +2056,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.slide-out]
+  [[shot.neomod-glide.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-slide-out]
 kind = "graphic"
-note = "leave, on a track: slide-out on the cart and the sofa"
+note = "leave, on a track: slide-out on the cart and the sofa, at Neomod's setting"
 length = 2.0
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1097,7 +2080,7 @@ length = 2.0
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1106,21 +2089,21 @@ length = 2.0
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   cast-member = "cart"
   id = "hard"
   at = [640, 230]
   size = 210
   leave = { move = "slide-out", at = 0.3 }
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [640, 520]
   size = 210
   leave = { move = "slide-out", at = 0.3 }
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   kind = "text"
   id = "title"
   text = "slide-out"
@@ -1129,7 +2112,7 @@ length = 2.0
   color = "letter"
   shadow = false
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, on a track"
@@ -1139,7 +2122,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1149,7 +2132,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.slide-out.shape]]
+  [[shot.neomod-slide-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -1159,12 +2142,22 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-[shot.swing-out]
+  [[shot.neomod-slide-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-swing-out]
 kind = "graphic"
-note = "leave, on a track: swing-out on the cart and the sofa"
+note = "leave, on a track: swing-out on the cart and the sofa, at Neomod's setting"
 length = 1.8
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1173,21 +2166,21 @@ length = 1.8
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   cast-member = "cart"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "swing-out", at = 0.3 }
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   cast-member = "sofa"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "swing-out", at = 0.3 }
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   kind = "text"
   id = "title"
   text = "swing-out"
@@ -1196,7 +2189,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, on a track"
@@ -1206,7 +2199,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1216,7 +2209,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.swing-out.shape]]
+  [[shot.neomod-swing-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "cloth"
@@ -1228,12 +2221,27 @@ length = 1.8
 
 # ---- 3. OWN POWER: the robot, of metal, and the frog, of flesh.
 
-[shot.hop-in]
+  [[shot.neomod-swing-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.on-a-track-at-full-measure]
+from = "slide-in"
+note = "On a track: the cart and the sofa, at full measure"
+
+[shot.slide-in]
 kind = "graphic"
-note = "enter, own power: hop-in on the robot and the frog"
+note = "enter, on a track: slide-in on the cart and the sofa, at full measure"
 length = 2.6
 
-  [[shot.hop-in.shape]]
+  [[shot.slide-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1242,7 +2250,8 @@ length = 2.6
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.hop-in.shape]]
+  [[shot.slide-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1251,21 +2260,643 @@ length = 2.6
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.hop-in.shape]]
+  [[shot.slide-in.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  enter = { move = "slide-in", at = 0.3 }
+
+  [[shot.slide-in.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  enter = { move = "slide-in", at = 0.3 }
+
+  [[shot.slide-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "slide-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.slide-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.slide-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.slide-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.slide-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.swing-in]
+kind = "graphic"
+note = "enter, on a track: swing-in on the cart and the sofa, at full measure"
+length = 2.4
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "swing-in", at = 0.3 }
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "swing-in", at = 0.3 }
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "swing-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.swing-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.swing-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.shake]
+kind = "graphic"
+note = "accent, on a track: shake on the cart and the sofa, at full measure"
+length = 2.4
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "shake", at = 0.3 }
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "shake", at = 0.3 }
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "shake"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.shake.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.shake.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.nudge]
+kind = "graphic"
+note = "accent, on a track: nudge on the cart and the sofa, at full measure"
+length = 2.4
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "nudge", at = 0.3 }
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "nudge", at = 0.3 }
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "nudge"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.nudge.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.nudge.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.glide]
+kind = "graphic"
+note = "travel, on a track: glide on the cart and the sofa, at full measure"
+length = 2.6
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [340, 230]
+  size = 210
+  travel = { move = "glide", at = 0.3, to = [940, 230] }
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [340, 520]
+  size = 210
+  travel = { move = "glide", at = 0.3, to = [940, 520] }
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "glide"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "travel, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.glide.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.glide.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.slide-out]
+kind = "graphic"
+note = "leave, on a track: slide-out on the cart and the sofa, at full measure"
+length = 2.0
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  leave = { move = "slide-out", at = 0.3 }
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  leave = { move = "slide-out", at = 0.3 }
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "slide-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.slide-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.slide-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.swing-out]
+kind = "graphic"
+note = "leave, on a track: swing-out on the cart and the sofa, at full measure"
+length = 1.8
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  cast-member = "cart"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "swing-out", at = 0.3 }
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  cast-member = "sofa"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "swing-out", at = 0.3 }
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "swing-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, on a track"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.swing-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "cloth"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 3. OWN POWER: the robot, of metal, and the frog, of flesh.
+
+  [[shot.swing-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.own-power]
+from = "neomod-hop-in"
+note = "Own power: the robot and the frog, at Neomod's setting"
+
+[shot.neomod-hop-in]
+kind = "graphic"
+note = "enter, own power: hop-in on the robot and the frog, at Neomod's setting"
+length = 2.6
+
+  [[shot.neomod-hop-in.shape]]
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.neomod-hop-in.shape]]
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.neomod-hop-in.shape]]
   cast-member = "robot"
   id = "hard"
   at = [640, 230]
   size = 210
   enter = { move = "hop-in", at = 0.3 }
 
-  [[shot.hop-in.shape]]
+  [[shot.neomod-hop-in.shape]]
   cast-member = "frog"
   id = "soft"
   at = [640, 520]
   size = 210
   enter = { move = "hop-in", at = 0.3 }
 
-  [[shot.hop-in.shape]]
+  [[shot.neomod-hop-in.shape]]
   kind = "text"
   id = "title"
   text = "hop-in"
@@ -1274,7 +2905,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.hop-in.shape]]
+  [[shot.neomod-hop-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, own power"
@@ -1284,7 +2915,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.hop-in.shape]]
+  [[shot.neomod-hop-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1294,7 +2925,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.hop-in.shape]]
+  [[shot.neomod-hop-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1304,12 +2935,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.dart-in]
+  [[shot.neomod-hop-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-dart-in]
 kind = "graphic"
-note = "enter, own power: dart-in on the robot and the frog"
+note = "enter, own power: dart-in on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1318,7 +2959,7 @@ length = 2.6
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1327,21 +2968,21 @@ length = 2.6
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   cast-member = "robot"
   id = "hard"
   at = [640, 230]
   size = 210
   enter = { move = "dart-in", at = 0.3 }
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   cast-member = "frog"
   id = "soft"
   at = [640, 520]
   size = 210
   enter = { move = "dart-in", at = 0.3 }
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   kind = "text"
   id = "title"
   text = "dart-in"
@@ -1350,7 +2991,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, own power"
@@ -1360,7 +3001,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1370,7 +3011,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.dart-in.shape]]
+  [[shot.neomod-dart-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1380,12 +3021,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.rise]
+  [[shot.neomod-dart-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-rise]
 kind = "graphic"
-note = "enter, own power: rise on the robot and the frog"
+note = "enter, own power: rise on the robot and the frog, at Neomod's setting"
 length = 2.4
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1394,21 +3045,21 @@ length = 2.4
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "rise", at = 0.3 }
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "rise", at = 0.3 }
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   kind = "text"
   id = "title"
   text = "rise"
@@ -1417,7 +3068,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   kind = "text"
   id = "about"
   text = "enter, own power"
@@ -1427,7 +3078,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1437,7 +3088,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.rise.shape]]
+  [[shot.neomod-rise.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1447,12 +3098,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.wiggle]
+  [[shot.neomod-rise.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-wiggle]
 kind = "graphic"
-note = "accent, own power: wiggle on the robot and the frog"
+note = "accent, own power: wiggle on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1461,21 +3122,21 @@ length = 2.6
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "wiggle", at = 0.3 }
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "wiggle", at = 0.3 }
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   kind = "text"
   id = "title"
   text = "wiggle"
@@ -1484,7 +3145,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   kind = "text"
   id = "about"
   text = "accent, own power"
@@ -1494,7 +3155,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1504,7 +3165,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.wiggle.shape]]
+  [[shot.neomod-wiggle.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1514,12 +3175,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.jump]
+  [[shot.neomod-wiggle.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-jump]
 kind = "graphic"
-note = "accent, own power: jump on the robot and the frog"
+note = "accent, own power: jump on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1528,21 +3199,21 @@ length = 2.6
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "jump", at = 0.3 }
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "jump", at = 0.3 }
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   kind = "text"
   id = "title"
   text = "jump"
@@ -1551,7 +3222,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   kind = "text"
   id = "about"
   text = "accent, own power"
@@ -1561,7 +3232,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1571,7 +3242,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.jump.shape]]
+  [[shot.neomod-jump.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1581,12 +3252,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.nod]
+  [[shot.neomod-jump.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-nod]
 kind = "graphic"
-note = "accent, own power: nod on the robot and the frog"
+note = "accent, own power: nod on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1595,21 +3276,21 @@ length = 2.6
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "nod", at = 0.3 }
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "nod", at = 0.3 }
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   kind = "text"
   id = "title"
   text = "nod"
@@ -1618,7 +3299,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   kind = "text"
   id = "about"
   text = "accent, own power"
@@ -1628,7 +3309,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1638,7 +3319,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.nod.shape]]
+  [[shot.neomod-nod.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1648,12 +3329,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.lean]
+  [[shot.neomod-nod.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-lean]
 kind = "graphic"
-note = "accent, own power: lean on the robot and the frog"
+note = "accent, own power: lean on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1662,21 +3353,21 @@ length = 2.6
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "lean", at = 0.3 }
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "lean", at = 0.3 }
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   kind = "text"
   id = "title"
   text = "lean"
@@ -1685,7 +3376,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   kind = "text"
   id = "about"
   text = "accent, own power"
@@ -1695,7 +3386,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1705,7 +3396,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.lean.shape]]
+  [[shot.neomod-lean.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1715,12 +3406,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.take]
+  [[shot.neomod-lean.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-take]
 kind = "graphic"
-note = "accent, own power: take on the robot and the frog"
+note = "accent, own power: take on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -1729,21 +3430,21 @@ length = 2.6
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   accent = { move = "take", at = 0.3 }
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   accent = { move = "take", at = 0.3 }
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   kind = "text"
   id = "title"
   text = "take"
@@ -1752,7 +3453,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   kind = "text"
   id = "about"
   text = "accent, own power"
@@ -1762,7 +3463,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1772,7 +3473,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.take.shape]]
+  [[shot.neomod-take.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1782,12 +3483,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.hop]
+  [[shot.neomod-take.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-hop]
 kind = "graphic"
-note = "travel, own power: hop on the robot and the frog"
+note = "travel, own power: hop on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1796,7 +3507,7 @@ length = 2.6
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1805,21 +3516,21 @@ length = 2.6
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   cast-member = "robot"
   id = "hard"
   at = [340, 230]
   size = 210
   travel = { move = "hop", at = 0.3, to = [940, 230] }
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   cast-member = "frog"
   id = "soft"
   at = [340, 520]
   size = 210
   travel = { move = "hop", at = 0.3, to = [940, 520] }
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   kind = "text"
   id = "title"
   text = "hop"
@@ -1828,7 +3539,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   kind = "text"
   id = "about"
   text = "travel, own power"
@@ -1838,7 +3549,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1848,7 +3559,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.hop.shape]]
+  [[shot.neomod-hop.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1858,12 +3569,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.dart]
+  [[shot.neomod-hop.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-dart]
 kind = "graphic"
-note = "travel, own power: dart on the robot and the frog"
+note = "travel, own power: dart on the robot and the frog, at Neomod's setting"
 length = 2.6
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1872,7 +3593,7 @@ length = 2.6
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1881,21 +3602,21 @@ length = 2.6
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   cast-member = "robot"
   id = "hard"
   at = [340, 230]
   size = 210
   travel = { move = "dart", at = 0.3, to = [940, 230] }
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   cast-member = "frog"
   id = "soft"
   at = [340, 520]
   size = 210
   travel = { move = "dart", at = 0.3, to = [940, 520] }
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   kind = "text"
   id = "title"
   text = "dart"
@@ -1904,7 +3625,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   kind = "text"
   id = "about"
   text = "travel, own power"
@@ -1914,7 +3635,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -1924,7 +3645,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.dart.shape]]
+  [[shot.neomod-dart.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -1934,12 +3655,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.step-aside]
+  [[shot.neomod-dart.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-step-aside]
 kind = "graphic"
-note = "travel, own power: step-aside on the robot and the frog"
+note = "travel, own power: step-aside on the robot and the frog, at Neomod's setting"
 length = 2.4
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -1948,7 +3679,7 @@ length = 2.4
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -1957,21 +3688,21 @@ length = 2.4
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   cast-member = "robot"
   id = "hard"
   at = [540, 230]
   size = 210
   travel = { move = "step-aside", at = 0.3, to = [740, 230] }
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   cast-member = "frog"
   id = "soft"
   at = [540, 520]
   size = 210
   travel = { move = "step-aside", at = 0.3, to = [740, 520] }
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   kind = "text"
   id = "title"
   text = "step-aside"
@@ -1980,7 +3711,7 @@ length = 2.4
   color = "letter"
   shadow = false
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   kind = "text"
   id = "about"
   text = "travel, own power"
@@ -1990,7 +3721,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2000,7 +3731,7 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-  [[shot.step-aside.shape]]
+  [[shot.neomod-step-aside.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -2010,12 +3741,22 @@ length = 2.4
   opacity = 0.7
   shadow = false
 
-[shot.hop-out]
+  [[shot.neomod-step-aside.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-hop-out]
 kind = "graphic"
-note = "leave, own power: hop-out on the robot and the frog"
+note = "leave, own power: hop-out on the robot and the frog, at Neomod's setting"
 length = 2.0
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2024,7 +3765,7 @@ length = 2.0
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2033,21 +3774,21 @@ length = 2.0
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   cast-member = "robot"
   id = "hard"
   at = [640, 230]
   size = 210
   leave = { move = "hop-out", at = 0.3 }
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   cast-member = "frog"
   id = "soft"
   at = [640, 520]
   size = 210
   leave = { move = "hop-out", at = 0.3 }
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   kind = "text"
   id = "title"
   text = "hop-out"
@@ -2056,7 +3797,7 @@ length = 2.0
   color = "letter"
   shadow = false
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, own power"
@@ -2066,7 +3807,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2076,7 +3817,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.hop-out.shape]]
+  [[shot.neomod-hop-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -2086,12 +3827,22 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-[shot.dart-out]
+  [[shot.neomod-hop-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-dart-out]
 kind = "graphic"
-note = "leave, own power: dart-out on the robot and the frog"
+note = "leave, own power: dart-out on the robot and the frog, at Neomod's setting"
 length = 2.0
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2100,7 +3851,7 @@ length = 2.0
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2109,21 +3860,21 @@ length = 2.0
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   cast-member = "robot"
   id = "hard"
   at = [640, 230]
   size = 210
   leave = { move = "dart-out", at = 0.3 }
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   cast-member = "frog"
   id = "soft"
   at = [640, 520]
   size = 210
   leave = { move = "dart-out", at = 0.3 }
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   kind = "text"
   id = "title"
   text = "dart-out"
@@ -2132,7 +3883,7 @@ length = 2.0
   color = "letter"
   shadow = false
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, own power"
@@ -2142,7 +3893,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2152,7 +3903,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.dart-out.shape]]
+  [[shot.neomod-dart-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -2162,12 +3913,22 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-[shot.sink]
+  [[shot.neomod-dart-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-sink]
 kind = "graphic"
-note = "leave, own power: sink on the robot and the frog"
+note = "leave, own power: sink on the robot and the frog, at Neomod's setting"
 length = 1.8
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -2176,21 +3937,21 @@ length = 1.8
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "sink", at = 0.3 }
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "sink", at = 0.3 }
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   kind = "text"
   id = "title"
   text = "sink"
@@ -2199,7 +3960,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   kind = "text"
   id = "about"
   text = "leave, own power"
@@ -2209,7 +3970,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2219,7 +3980,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.sink.shape]]
+  [[shot.neomod-sink.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -2231,12 +3992,219 @@ length = 1.8
 
 # ---- 4. THROWN OR DROPPED: the coin, of metal, and the face, of rubber.
 
-[shot.drop]
-kind = "graphic"
-note = "enter, thrown or dropped: drop on the coin and the face"
-length = 2.8
+  [[shot.neomod-sink.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
 
-  [[shot.drop.shape]]
+[scene.own-power-at-full-measure]
+from = "hop-in"
+note = "Own power: the robot and the frog, at full measure"
+
+[shot.hop-in]
+kind = "graphic"
+note = "enter, own power: hop-in on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  enter = { move = "hop-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  enter = { move = "hop-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "hop-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.dart-in]
+kind = "graphic"
+note = "enter, own power: dart-in on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  enter = { move = "dart-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  enter = { move = "dart-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "dart-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.rise]
+kind = "graphic"
+note = "enter, own power: rise on the robot and the frog, at full measure"
+length = 2.4
+
+  [[shot.rise.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -2245,21 +4213,1094 @@ length = 2.8
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.drop.shape]]
+  [[shot.rise.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "rise", at = 0.3 }
+
+  [[shot.rise.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "rise", at = 0.3 }
+
+  [[shot.rise.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "rise"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.rise.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.rise.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.rise.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.rise.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.wiggle]
+kind = "graphic"
+note = "accent, own power: wiggle on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "wiggle", at = 0.3 }
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "wiggle", at = 0.3 }
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "wiggle"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.wiggle.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.wiggle.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.jump]
+kind = "graphic"
+note = "accent, own power: jump on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "jump", at = 0.3 }
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "jump", at = 0.3 }
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "jump"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.jump.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.jump.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.nod]
+kind = "graphic"
+note = "accent, own power: nod on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "nod", at = 0.3 }
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "nod", at = 0.3 }
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "nod"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.nod.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.nod.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.lean]
+kind = "graphic"
+note = "accent, own power: lean on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "lean", at = 0.3 }
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "lean", at = 0.3 }
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "lean"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.lean.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.lean.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.take]
+kind = "graphic"
+note = "accent, own power: take on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.take.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.take.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  accent = { move = "take", at = 0.3 }
+
+  [[shot.take.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  accent = { move = "take", at = 0.3 }
+
+  [[shot.take.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "take"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.take.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "accent, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.take.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.take.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.take.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.hop]
+kind = "graphic"
+note = "travel, own power: hop on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [340, 230]
+  size = 210
+  travel = { move = "hop", at = 0.3, to = [940, 230] }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [340, 520]
+  size = 210
+  travel = { move = "hop", at = 0.3, to = [940, 520] }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "hop"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "travel, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.dart]
+kind = "graphic"
+note = "travel, own power: dart on the robot and the frog, at full measure"
+length = 2.6
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [340, 230]
+  size = 210
+  travel = { move = "dart", at = 0.3, to = [940, 230] }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [340, 520]
+  size = 210
+  travel = { move = "dart", at = 0.3, to = [940, 520] }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "dart"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "travel, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.step-aside]
+kind = "graphic"
+note = "travel, own power: step-aside on the robot and the frog, at full measure"
+length = 2.4
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [540, 230]
+  size = 210
+  travel = { move = "step-aside", at = 0.3, to = [740, 230] }
+  carriage = [{ use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [540, 520]
+  size = 210
+  travel = { move = "step-aside", at = 0.3, to = [740, 520] }
+  carriage = [{ use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "step-aside"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "travel, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.step-aside.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.step-aside.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.hop-out]
+kind = "graphic"
+note = "leave, own power: hop-out on the robot and the frog, at full measure"
+length = 2.0
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  leave = { move = "hop-out", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "trail", amount = 1 }]
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  leave = { move = "hop-out", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "trail", amount = 1 }]
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "hop-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.hop-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.dart-out]
+kind = "graphic"
+note = "leave, own power: dart-out on the robot and the frog, at full measure"
+length = 2.0
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  leave = { move = "dart-out", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  leave = { move = "dart-out", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "dart-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.dart-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.sink]
+kind = "graphic"
+note = "leave, own power: sink on the robot and the frog, at full measure"
+length = 1.8
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "sink", at = 0.3 }
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "sink", at = 0.3 }
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "sink"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, own power"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.sink.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 4. THROWN OR DROPPED: the coin, of metal, and the face, of rubber.
+
+  [[shot.sink.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.thrown-or-dropped]
+from = "neomod-drop"
+note = "Thrown or dropped: the coin and the face, at Neomod's setting"
+
+[shot.neomod-drop]
+kind = "graphic"
+note = "enter, thrown or dropped: drop on the coin and the face, at Neomod's setting"
+length = 2.8
+
+  [[shot.neomod-drop.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.neomod-drop.shape]]
   cast-member = "coin"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "drop", at = 0.3 }
 
-  [[shot.drop.shape]]
+  [[shot.neomod-drop.shape]]
   cast-member = "face"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "drop", at = 0.3 }
 
-  [[shot.drop.shape]]
+  [[shot.neomod-drop.shape]]
   kind = "text"
   id = "title"
   text = "drop"
@@ -2268,7 +5309,7 @@ length = 2.8
   color = "letter"
   shadow = false
 
-  [[shot.drop.shape]]
+  [[shot.neomod-drop.shape]]
   kind = "text"
   id = "about"
   text = "enter, thrown or dropped"
@@ -2278,7 +5319,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.drop.shape]]
+  [[shot.neomod-drop.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2288,7 +5329,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.drop.shape]]
+  [[shot.neomod-drop.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2298,12 +5339,22 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-[shot.toss-in]
+  [[shot.neomod-drop.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-toss-in]
 kind = "graphic"
-note = "enter, thrown or dropped: toss-in on the coin and the face"
+note = "enter, thrown or dropped: toss-in on the coin and the face, at Neomod's setting"
 length = 2.8
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2312,7 +5363,7 @@ length = 2.8
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2321,21 +5372,21 @@ length = 2.8
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   cast-member = "coin"
   id = "hard"
   at = [640, 230]
   size = 210
   enter = { move = "toss-in", at = 0.3 }
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   cast-member = "face"
   id = "soft"
   at = [640, 520]
   size = 210
   enter = { move = "toss-in", at = 0.3 }
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   kind = "text"
   id = "title"
   text = "toss-in"
@@ -2344,7 +5395,7 @@ length = 2.8
   color = "letter"
   shadow = false
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, thrown or dropped"
@@ -2354,7 +5405,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2364,7 +5415,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.toss-in.shape]]
+  [[shot.neomod-toss-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2374,12 +5425,22 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-[shot.roll-in]
+  [[shot.neomod-toss-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-roll-in]
 kind = "graphic"
-note = "enter, thrown or dropped: roll-in on the coin and the face"
+note = "enter, thrown or dropped: roll-in on the coin and the face, at Neomod's setting"
 length = 2.8
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2388,7 +5449,7 @@ length = 2.8
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2397,21 +5458,21 @@ length = 2.8
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   cast-member = "coin"
   id = "hard"
   at = [640, 230]
   size = 210
   enter = { move = "roll-in", at = 0.3 }
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   cast-member = "face"
   id = "soft"
   at = [640, 520]
   size = 210
   enter = { move = "roll-in", at = 0.3 }
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   kind = "text"
   id = "title"
   text = "roll-in"
@@ -2420,7 +5481,7 @@ length = 2.8
   color = "letter"
   shadow = false
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   kind = "text"
   id = "about"
   text = "enter, thrown or dropped"
@@ -2430,7 +5491,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2440,7 +5501,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.roll-in.shape]]
+  [[shot.neomod-roll-in.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2450,12 +5511,22 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-[shot.toss]
+  [[shot.neomod-roll-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-toss]
 kind = "graphic"
-note = "travel, thrown or dropped: toss on the coin and the face"
+note = "travel, thrown or dropped: toss on the coin and the face, at Neomod's setting"
 length = 2.8
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2464,7 +5535,7 @@ length = 2.8
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2473,21 +5544,21 @@ length = 2.8
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   cast-member = "coin"
   id = "hard"
   at = [340, 230]
   size = 210
   travel = { move = "toss", at = 0.3, to = [940, 230] }
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   cast-member = "face"
   id = "soft"
   at = [340, 520]
   size = 210
   travel = { move = "toss", at = 0.3, to = [940, 520] }
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   kind = "text"
   id = "title"
   text = "toss"
@@ -2496,7 +5567,7 @@ length = 2.8
   color = "letter"
   shadow = false
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   kind = "text"
   id = "about"
   text = "travel, thrown or dropped"
@@ -2506,7 +5577,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2516,7 +5587,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.toss.shape]]
+  [[shot.neomod-toss.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2526,12 +5597,22 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-[shot.roll]
+  [[shot.neomod-toss.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-roll]
 kind = "graphic"
-note = "travel, thrown or dropped: roll on the coin and the face"
+note = "travel, thrown or dropped: roll on the coin and the face, at Neomod's setting"
 length = 2.8
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2540,7 +5621,7 @@ length = 2.8
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2549,21 +5630,21 @@ length = 2.8
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   cast-member = "coin"
   id = "hard"
   at = [340, 230]
   size = 210
   travel = { move = "roll", at = 0.3, to = [940, 230] }
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   cast-member = "face"
   id = "soft"
   at = [340, 520]
   size = 210
   travel = { move = "roll", at = 0.3, to = [940, 520] }
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   kind = "text"
   id = "title"
   text = "roll"
@@ -2572,7 +5653,7 @@ length = 2.8
   color = "letter"
   shadow = false
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   kind = "text"
   id = "about"
   text = "travel, thrown or dropped"
@@ -2582,7 +5663,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2592,7 +5673,7 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-  [[shot.roll.shape]]
+  [[shot.neomod-roll.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2602,26 +5683,36 @@ length = 2.8
   opacity = 0.7
   shadow = false
 
-[shot.fall]
+  [[shot.neomod-roll.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-fall]
 kind = "graphic"
-note = "leave, thrown or dropped: fall on the coin and the face"
+note = "leave, thrown or dropped: fall on the coin and the face, at Neomod's setting"
 length = 1.8
 
-  [[shot.fall.shape]]
+  [[shot.neomod-fall.shape]]
   cast-member = "coin"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "fall", at = 0.3 }
 
-  [[shot.fall.shape]]
+  [[shot.neomod-fall.shape]]
   cast-member = "face"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "fall", at = 0.3 }
 
-  [[shot.fall.shape]]
+  [[shot.neomod-fall.shape]]
   kind = "text"
   id = "title"
   text = "fall"
@@ -2630,7 +5721,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.fall.shape]]
+  [[shot.neomod-fall.shape]]
   kind = "text"
   id = "about"
   text = "leave, thrown or dropped"
@@ -2640,7 +5731,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.fall.shape]]
+  [[shot.neomod-fall.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2650,7 +5741,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.fall.shape]]
+  [[shot.neomod-fall.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2660,12 +5751,22 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-[shot.toss-out]
+  [[shot.neomod-fall.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-toss-out]
 kind = "graphic"
-note = "leave, thrown or dropped: toss-out on the coin and the face"
+note = "leave, thrown or dropped: toss-out on the coin and the face, at Neomod's setting"
 length = 2.0
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2674,7 +5775,7 @@ length = 2.0
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2683,21 +5784,21 @@ length = 2.0
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   cast-member = "coin"
   id = "hard"
   at = [640, 230]
   size = 210
   leave = { move = "toss-out", at = 0.3 }
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   cast-member = "face"
   id = "soft"
   at = [640, 520]
   size = 210
   leave = { move = "toss-out", at = 0.3 }
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   kind = "text"
   id = "title"
   text = "toss-out"
@@ -2706,7 +5807,7 @@ length = 2.0
   color = "letter"
   shadow = false
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, thrown or dropped"
@@ -2716,7 +5817,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2726,7 +5827,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.toss-out.shape]]
+  [[shot.neomod-toss-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2736,12 +5837,22 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-[shot.roll-out]
+  [[shot.neomod-toss-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-roll-out]
 kind = "graphic"
-note = "leave, thrown or dropped: roll-out on the coin and the face"
+note = "leave, thrown or dropped: roll-out on the coin and the face, at Neomod's setting"
 length = 2.0
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   kind = "rect"
   id = "floor-hard"
   color = "letter"
@@ -2750,7 +5861,7 @@ length = 2.0
   at = [640, 338]
   size = [1160, 3]
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   kind = "rect"
   id = "floor-soft"
   color = "letter"
@@ -2759,21 +5870,21 @@ length = 2.0
   at = [640, 628]
   size = [1160, 3]
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   cast-member = "coin"
   id = "hard"
   at = [640, 230]
   size = 210
   leave = { move = "roll-out", at = 0.3 }
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   cast-member = "face"
   id = "soft"
   at = [640, 520]
   size = 210
   leave = { move = "roll-out", at = 0.3 }
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   kind = "text"
   id = "title"
   text = "roll-out"
@@ -2782,7 +5893,7 @@ length = 2.0
   color = "letter"
   shadow = false
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   kind = "text"
   id = "about"
   text = "leave, thrown or dropped"
@@ -2792,7 +5903,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2802,7 +5913,7 @@ length = 2.0
   opacity = 0.7
   shadow = false
 
-  [[shot.roll-out.shape]]
+  [[shot.neomod-roll-out.shape]]
   kind = "text"
   id = "soft-word"
   text = "rubber"
@@ -2814,12 +5925,27 @@ length = 2.0
 
 # ---- 5. BUILT OR DRAWN: the robot and the frog part by part, then a line and a word of metal and of jelly.
 
-[shot.build]
-kind = "graphic"
-note = "enter, built or drawn: build on the robot and the frog"
-length = 3.0
+  [[shot.neomod-roll-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
 
-  [[shot.build.shape]]
+[scene.thrown-or-dropped-at-full-measure]
+from = "drop"
+note = "Thrown or dropped: the coin and the face, at full measure"
+
+[shot.drop]
+kind = "graphic"
+note = "enter, thrown or dropped: drop on the coin and the face, at full measure"
+length = 2.8
+
+  [[shot.drop.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -2828,21 +5954,764 @@ length = 3.0
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.build.shape]]
+  [[shot.drop.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "drop", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }]
+
+  [[shot.drop.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "drop", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }]
+
+  [[shot.drop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "drop"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.drop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.drop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.drop.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.drop.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.toss-in]
+kind = "graphic"
+note = "enter, thrown or dropped: toss-in on the coin and the face, at full measure"
+length = 2.8
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  enter = { move = "toss-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }]
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  enter = { move = "toss-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }]
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "toss-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.roll-in]
+kind = "graphic"
+note = "enter, thrown or dropped: roll-in on the coin and the face, at full measure"
+length = 2.8
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  enter = { move = "roll-in", at = 0.3 }
+  carriage = [{ use = "roll", amount = 1 }, { use = "settle", amount = 1 }]
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  enter = { move = "roll-in", at = 0.3 }
+  carriage = [{ use = "roll", amount = 1 }, { use = "settle", amount = 1 }]
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "roll-in"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll-in.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.toss]
+kind = "graphic"
+note = "travel, thrown or dropped: toss on the coin and the face, at full measure"
+length = 2.8
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [340, 230]
+  size = 210
+  travel = { move = "toss", at = 0.3, to = [940, 230] }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }]
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [340, 520]
+  size = 210
+  travel = { move = "toss", at = 0.3, to = [940, 520] }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }]
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "toss"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "travel, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.roll]
+kind = "graphic"
+note = "travel, thrown or dropped: roll on the coin and the face, at full measure"
+length = 2.8
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [340, 230]
+  size = 210
+  travel = { move = "roll", at = 0.3, to = [940, 230] }
+  carriage = [{ use = "roll", amount = 1 }, { use = "settle", amount = 1 }]
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [340, 520]
+  size = 210
+  travel = { move = "roll", at = 0.3, to = [940, 520] }
+  carriage = [{ use = "roll", amount = 1 }, { use = "settle", amount = 1 }]
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "roll"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "travel, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.fall]
+kind = "graphic"
+note = "leave, thrown or dropped: fall on the coin and the face, at full measure"
+length = 1.8
+
+  [[shot.fall.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "fall", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.fall.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "fall", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 1 }, { use = "trail", amount = 1 }]
+
+  [[shot.fall.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "fall"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.fall.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fall.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fall.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.fall.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.toss-out]
+kind = "graphic"
+note = "leave, thrown or dropped: toss-out on the coin and the face, at full measure"
+length = 2.0
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  leave = { move = "toss-out", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }]
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  leave = { move = "toss-out", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }]
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "toss-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.toss-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.roll-out]
+kind = "graphic"
+note = "leave, thrown or dropped: roll-out on the coin and the face, at full measure"
+length = 2.0
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-hard"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 338]
+  size = [1160, 3]
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor-soft"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 628]
+  size = [1160, 3]
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  cast-member = "coin"
+  id = "hard"
+  at = [640, 230]
+  size = 210
+  leave = { move = "roll-out", at = 0.3 }
+  carriage = [{ use = "roll", amount = 1 }]
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  cast-member = "face"
+  id = "soft"
+  at = [640, 520]
+  size = 210
+  leave = { move = "roll-out", at = 0.3 }
+  carriage = [{ use = "roll", amount = 1 }]
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "roll-out"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, thrown or dropped"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [110, 361]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.roll-out.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "rubber"
+  at = [110, 651]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 5. BUILT OR DRAWN: the robot and the frog part by part, then a line and a word of metal and of jelly.
+
+  [[shot.roll-out.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.built-or-drawn]
+from = "neomod-build"
+note = "Built or drawn: the robot and the frog, a line and a word, at Neomod's setting"
+
+[shot.neomod-build]
+kind = "graphic"
+note = "enter, built or drawn: build on the robot and the frog, at Neomod's setting"
+length = 3.0
+
+  [[shot.neomod-build.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.neomod-build.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   enter = { move = "build", at = 0.3 }
 
-  [[shot.build.shape]]
+  [[shot.neomod-build.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   enter = { move = "build", at = 0.3 }
 
-  [[shot.build.shape]]
+  [[shot.neomod-build.shape]]
   kind = "text"
   id = "title"
   text = "build"
@@ -2851,7 +6720,7 @@ length = 3.0
   color = "letter"
   shadow = false
 
-  [[shot.build.shape]]
+  [[shot.neomod-build.shape]]
   kind = "text"
   id = "about"
   text = "enter, built or drawn"
@@ -2861,7 +6730,7 @@ length = 3.0
   opacity = 0.7
   shadow = false
 
-  [[shot.build.shape]]
+  [[shot.neomod-build.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2871,7 +6740,7 @@ length = 3.0
   opacity = 0.7
   shadow = false
 
-  [[shot.build.shape]]
+  [[shot.neomod-build.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -2881,12 +6750,22 @@ length = 3.0
   opacity = 0.7
   shadow = false
 
-[shot.take-apart]
+  [[shot.neomod-build.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-take-apart]
 kind = "graphic"
-note = "leave, built or drawn: take-apart on the robot and the frog"
+note = "leave, built or drawn: take-apart on the robot and the frog, at Neomod's setting"
 length = 2.2
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   kind = "rect"
   id = "floor"
   color = "letter"
@@ -2895,21 +6774,21 @@ length = 2.2
   at = [640, 503]
   size = [1000, 3]
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   cast-member = "robot"
   id = "hard"
   at = [400, 360]
   size = 280
   leave = { move = "take-apart", at = 0.3 }
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   cast-member = "frog"
   id = "soft"
   at = [880, 360]
   size = 280
   leave = { move = "take-apart", at = 0.3 }
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   kind = "text"
   id = "title"
   text = "take-apart"
@@ -2918,7 +6797,7 @@ length = 2.2
   color = "letter"
   shadow = false
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   kind = "text"
   id = "about"
   text = "leave, built or drawn"
@@ -2928,7 +6807,7 @@ length = 2.2
   opacity = 0.7
   shadow = false
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -2938,7 +6817,7 @@ length = 2.2
   opacity = 0.7
   shadow = false
 
-  [[shot.take-apart.shape]]
+  [[shot.neomod-take-apart.shape]]
   kind = "text"
   id = "soft-word"
   text = "flesh"
@@ -2948,12 +6827,22 @@ length = 2.2
   opacity = 0.7
   shadow = false
 
-[shot.draw-on]
+  [[shot.neomod-take-apart.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-draw-on]
 kind = "graphic"
-note = "enter, built or drawn: draw-on on a line of metal and one of jelly"
+note = "enter, built or drawn: draw-on on a line of metal and one of jelly, at Neomod's setting"
 length = 2.6
 
-  [[shot.draw-on.shape]]
+  [[shot.neomod-draw-on.shape]]
   kind = "path"
   id = "hard"
   material = "metal"
@@ -2965,7 +6854,7 @@ length = 2.6
   size = [300, 230]
   enter = { move = "draw-on", at = 0.3 }
 
-  [[shot.draw-on.shape]]
+  [[shot.neomod-draw-on.shape]]
   kind = "path"
   id = "soft"
   material = "jelly"
@@ -2977,7 +6866,7 @@ length = 2.6
   size = [300, 230]
   enter = { move = "draw-on", at = 0.3 }
 
-  [[shot.draw-on.shape]]
+  [[shot.neomod-draw-on.shape]]
   kind = "text"
   id = "title"
   text = "draw-on"
@@ -2986,7 +6875,7 @@ length = 2.6
   color = "letter"
   shadow = false
 
-  [[shot.draw-on.shape]]
+  [[shot.neomod-draw-on.shape]]
   kind = "text"
   id = "about"
   text = "enter, built or drawn"
@@ -2996,7 +6885,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.draw-on.shape]]
+  [[shot.neomod-draw-on.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -3006,7 +6895,7 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-  [[shot.draw-on.shape]]
+  [[shot.neomod-draw-on.shape]]
   kind = "text"
   id = "soft-word"
   text = "jelly"
@@ -3016,12 +6905,22 @@ length = 2.6
   opacity = 0.7
   shadow = false
 
-[shot.write-on]
+  [[shot.neomod-draw-on.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-write-on]
 kind = "graphic"
-note = "enter, built or drawn: write-on on a word of metal and one of jelly"
+note = "enter, built or drawn: write-on on a word of metal and one of jelly, at Neomod's setting"
 length = 3.0
 
-  [[shot.write-on.shape]]
+  [[shot.neomod-write-on.shape]]
   kind = "text"
   id = "hard"
   material = "metal"
@@ -3032,7 +6931,7 @@ length = 3.0
   size = 96
   enter = { move = "write-on", at = 0.3 }
 
-  [[shot.write-on.shape]]
+  [[shot.neomod-write-on.shape]]
   kind = "text"
   id = "soft"
   material = "jelly"
@@ -3043,7 +6942,7 @@ length = 3.0
   size = 96
   enter = { move = "write-on", at = 0.3 }
 
-  [[shot.write-on.shape]]
+  [[shot.neomod-write-on.shape]]
   kind = "text"
   id = "title"
   text = "write-on"
@@ -3052,7 +6951,7 @@ length = 3.0
   color = "letter"
   shadow = false
 
-  [[shot.write-on.shape]]
+  [[shot.neomod-write-on.shape]]
   kind = "text"
   id = "about"
   text = "enter, built or drawn"
@@ -3062,7 +6961,7 @@ length = 3.0
   opacity = 0.7
   shadow = false
 
-  [[shot.write-on.shape]]
+  [[shot.neomod-write-on.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -3072,7 +6971,7 @@ length = 3.0
   opacity = 0.7
   shadow = false
 
-  [[shot.write-on.shape]]
+  [[shot.neomod-write-on.shape]]
   kind = "text"
   id = "soft-word"
   text = "jelly"
@@ -3082,12 +6981,22 @@ length = 3.0
   opacity = 0.7
   shadow = false
 
-[shot.handwrite]
+  [[shot.neomod-write-on.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-handwrite]
 kind = "graphic"
-note = "enter, built or drawn: handwrite on a word of metal and one of jelly"
+note = "enter, built or drawn: handwrite on a word of metal and one of jelly, at Neomod's setting"
 length = 3.4
 
-  [[shot.handwrite.shape]]
+  [[shot.neomod-handwrite.shape]]
   kind = "text"
   id = "hard"
   material = "metal"
@@ -3098,7 +7007,7 @@ length = 3.4
   size = 96
   enter = { move = "handwrite", at = 0.3 }
 
-  [[shot.handwrite.shape]]
+  [[shot.neomod-handwrite.shape]]
   kind = "text"
   id = "soft"
   material = "jelly"
@@ -3109,7 +7018,7 @@ length = 3.4
   size = 96
   enter = { move = "handwrite", at = 0.3 }
 
-  [[shot.handwrite.shape]]
+  [[shot.neomod-handwrite.shape]]
   kind = "text"
   id = "title"
   text = "handwrite"
@@ -3118,7 +7027,7 @@ length = 3.4
   color = "letter"
   shadow = false
 
-  [[shot.handwrite.shape]]
+  [[shot.neomod-handwrite.shape]]
   kind = "text"
   id = "about"
   text = "enter, built or drawn"
@@ -3128,7 +7037,7 @@ length = 3.4
   opacity = 0.7
   shadow = false
 
-  [[shot.handwrite.shape]]
+  [[shot.neomod-handwrite.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -3138,7 +7047,7 @@ length = 3.4
   opacity = 0.7
   shadow = false
 
-  [[shot.handwrite.shape]]
+  [[shot.neomod-handwrite.shape]]
   kind = "text"
   id = "soft-word"
   text = "jelly"
@@ -3148,12 +7057,22 @@ length = 3.4
   opacity = 0.7
   shadow = false
 
-[shot.draw-off]
+  [[shot.neomod-handwrite.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-draw-off]
 kind = "graphic"
-note = "leave, built or drawn: draw-off on a line of metal and one of jelly"
+note = "leave, built or drawn: draw-off on a line of metal and one of jelly, at Neomod's setting"
 length = 1.8
 
-  [[shot.draw-off.shape]]
+  [[shot.neomod-draw-off.shape]]
   kind = "path"
   id = "hard"
   material = "metal"
@@ -3165,7 +7084,7 @@ length = 1.8
   size = [300, 230]
   leave = { move = "draw-off", at = 0.3 }
 
-  [[shot.draw-off.shape]]
+  [[shot.neomod-draw-off.shape]]
   kind = "path"
   id = "soft"
   material = "jelly"
@@ -3177,7 +7096,7 @@ length = 1.8
   size = [300, 230]
   leave = { move = "draw-off", at = 0.3 }
 
-  [[shot.draw-off.shape]]
+  [[shot.neomod-draw-off.shape]]
   kind = "text"
   id = "title"
   text = "draw-off"
@@ -3186,7 +7105,7 @@ length = 1.8
   color = "letter"
   shadow = false
 
-  [[shot.draw-off.shape]]
+  [[shot.neomod-draw-off.shape]]
   kind = "text"
   id = "about"
   text = "leave, built or drawn"
@@ -3196,7 +7115,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.draw-off.shape]]
+  [[shot.neomod-draw-off.shape]]
   kind = "text"
   id = "hard-word"
   text = "metal"
@@ -3206,7 +7125,7 @@ length = 1.8
   opacity = 0.7
   shadow = false
 
-  [[shot.draw-off.shape]]
+  [[shot.neomod-draw-off.shape]]
   kind = "text"
   id = "soft-word"
   text = "jelly"
@@ -3218,12 +7137,691 @@ length = 1.8
 
 # ---- 6. THE DIAL: slide-in and hop-in alone, each at jaunt 0, 1 and 2, one above another.
 
+  [[shot.neomod-draw-off.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.built-or-drawn-at-full-measure]
+from = "build"
+note = "Built or drawn: the robot and the frog, a line and a word, at full measure"
+
+[shot.build]
+kind = "graphic"
+note = "enter, built or drawn: build on the robot and the frog, at full measure"
+length = 3.0
+
+  [[shot.build.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.build.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  enter = { move = "build", at = 0.3 }
+
+  [[shot.build.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  enter = { move = "build", at = 0.3 }
+
+  [[shot.build.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "build"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.build.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, built or drawn"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.build.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.build.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.build.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.take-apart]
+kind = "graphic"
+note = "leave, built or drawn: take-apart on the robot and the frog, at full measure"
+length = 2.2
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  kind = "rect"
+  id = "floor"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 503]
+  size = [1000, 3]
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  cast-member = "robot"
+  id = "hard"
+  at = [400, 360]
+  size = 280
+  leave = { move = "take-apart", at = 0.3 }
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  cast-member = "frog"
+  id = "soft"
+  at = [880, 360]
+  size = 280
+  leave = { move = "take-apart", at = 0.3 }
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "take-apart"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, built or drawn"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.take-apart.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "flesh"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.take-apart.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.draw-on]
+kind = "graphic"
+note = "enter, built or drawn: draw-on on a line of metal and one of jelly, at full measure"
+length = 2.6
+
+  [[shot.draw-on.shape]]
+  jaunt = 1
+  kind = "path"
+  id = "hard"
+  material = "metal"
+  d = "M -150 60 C -70 -160, 70 160, 150 -60"
+  stroke = "steel"
+  stroke_width = 14
+  shadow = false
+  at = [400, 380]
+  size = [300, 230]
+  enter = { move = "draw-on", at = 0.3 }
+
+  [[shot.draw-on.shape]]
+  jaunt = 1
+  kind = "path"
+  id = "soft"
+  material = "jelly"
+  d = "M -150 60 C -70 -160, 70 160, 150 -60"
+  stroke = "rose"
+  stroke_width = 14
+  shadow = false
+  at = [880, 380]
+  size = [300, 230]
+  enter = { move = "draw-on", at = 0.3 }
+
+  [[shot.draw-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "draw-on"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.draw-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, built or drawn"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.draw-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.draw-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "jelly"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.draw-on.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.write-on]
+kind = "graphic"
+note = "enter, built or drawn: write-on on a word of metal and one of jelly, at full measure"
+length = 3.0
+
+  [[shot.write-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard"
+  material = "metal"
+  text = "metal"
+  color = "steel"
+  shadow = false
+  at = [400, 380]
+  size = 96
+  enter = { move = "write-on", at = 0.3 }
+
+  [[shot.write-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft"
+  material = "jelly"
+  text = "jelly"
+  color = "rose"
+  shadow = false
+  at = [880, 380]
+  size = 96
+  enter = { move = "write-on", at = 0.3 }
+
+  [[shot.write-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "write-on"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.write-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, built or drawn"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.write-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.write-on.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "jelly"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.write-on.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.handwrite]
+kind = "graphic"
+note = "enter, built or drawn: handwrite on a word of metal and one of jelly, at full measure"
+length = 3.4
+
+  [[shot.handwrite.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard"
+  material = "metal"
+  text = "metal"
+  color = "steel"
+  shadow = false
+  at = [400, 380]
+  size = 96
+  enter = { move = "handwrite", at = 0.3 }
+
+  [[shot.handwrite.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft"
+  material = "jelly"
+  text = "jelly"
+  color = "rose"
+  shadow = false
+  at = [880, 380]
+  size = 96
+  enter = { move = "handwrite", at = 0.3 }
+
+  [[shot.handwrite.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "handwrite"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.handwrite.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "enter, built or drawn"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.handwrite.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.handwrite.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "jelly"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.handwrite.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.draw-off]
+kind = "graphic"
+note = "leave, built or drawn: draw-off on a line of metal and one of jelly, at full measure"
+length = 1.8
+
+  [[shot.draw-off.shape]]
+  jaunt = 1
+  kind = "path"
+  id = "hard"
+  material = "metal"
+  d = "M -150 60 C -70 -160, 70 160, 150 -60"
+  stroke = "steel"
+  stroke_width = 14
+  shadow = false
+  at = [400, 380]
+  size = [300, 230]
+  leave = { move = "draw-off", at = 0.3 }
+
+  [[shot.draw-off.shape]]
+  jaunt = 1
+  kind = "path"
+  id = "soft"
+  material = "jelly"
+  d = "M -150 60 C -70 -160, 70 160, 150 -60"
+  stroke = "rose"
+  stroke_width = 14
+  shadow = false
+  at = [880, 380]
+  size = [300, 230]
+  leave = { move = "draw-off", at = 0.3 }
+
+  [[shot.draw-off.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "title"
+  text = "draw-off"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.draw-off.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "about"
+  text = "leave, built or drawn"
+  at = [640, 84]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.draw-off.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "hard-word"
+  text = "metal"
+  at = [400, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.draw-off.shape]]
+  jaunt = 1
+  kind = "text"
+  id = "soft-word"
+  text = "jelly"
+  at = [880, 560]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+# ---- 6. THE DIAL: slide-in and hop-in alone, each at jaunt 0, 1 and 2, one above another.
+
+  [[shot.draw-off.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.dial]
+note = "The dial: slide-in and hop-in at jaunt 0 and at Neomod's 0.25"
+from = "neomod-dial-slide-in"
+
+[shot.neomod-dial-slide-in]
+kind = "graphic"
+note = "slide-in alone on the sofa at jaunt 0 and at Neomod's 0.25"
+length = 3.2
+
+  [[shot.neomod-dial-slide-in.shape]]
+  kind = "rect"
+  id = "floor-0"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 268]
+  size = [1160, 3]
+
+  [[shot.neomod-dial-slide-in.shape]]
+  cast-member = "sofa"
+  id = "at-0"
+  jaunt = 0
+  at = [640, 185]
+  size = 160
+  enter = { move = "slide-in", at = 0.3 }
+
+  [[shot.neomod-dial-slide-in.shape]]
+  kind = "text"
+  id = "word-0"
+  text = "jaunt 0"
+  at = [110, 289]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.neomod-dial-slide-in.shape]]
+  kind = "rect"
+  id = "floor-1"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 463]
+  size = [1160, 3]
+
+  [[shot.neomod-dial-slide-in.shape]]
+  cast-member = "sofa"
+  id = "at-1"
+  at = [640, 380]
+  size = 160
+  enter = { move = "slide-in", at = 0.3 }
+
+  [[shot.neomod-dial-slide-in.shape]]
+  kind = "text"
+  id = "word-1"
+  text = "Neomod's 0.25"
+  at = [110, 484]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.neomod-dial-slide-in.shape]]
+  kind = "text"
+  id = "title"
+  text = "slide-in at jaunt 0 and at Neomod's 0.25"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-dial-slide-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[shot.neomod-dial-hop-in]
+kind = "graphic"
+note = "hop-in alone on the frog at jaunt 0 and at Neomod's 0.25"
+length = 3.2
+
+  [[shot.neomod-dial-hop-in.shape]]
+  kind = "rect"
+  id = "floor-0"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 268]
+  size = [1160, 3]
+
+  [[shot.neomod-dial-hop-in.shape]]
+  cast-member = "frog"
+  id = "at-0"
+  jaunt = 0
+  at = [640, 185]
+  size = 160
+  enter = { move = "hop-in", at = 0.3 }
+
+  [[shot.neomod-dial-hop-in.shape]]
+  kind = "text"
+  id = "word-0"
+  text = "jaunt 0"
+  at = [110, 289]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.neomod-dial-hop-in.shape]]
+  kind = "rect"
+  id = "floor-1"
+  color = "letter"
+  opacity = 0.5
+  shadow = false
+  at = [640, 463]
+  size = [1160, 3]
+
+  [[shot.neomod-dial-hop-in.shape]]
+  cast-member = "frog"
+  id = "at-1"
+  at = [640, 380]
+  size = 160
+  enter = { move = "hop-in", at = 0.3 }
+
+  [[shot.neomod-dial-hop-in.shape]]
+  kind = "text"
+  id = "word-1"
+  text = "Neomod's 0.25"
+  at = [110, 484]
+  size = 18
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+  [[shot.neomod-dial-hop-in.shape]]
+  kind = "text"
+  id = "title"
+  text = "hop-in at jaunt 0 and at Neomod's 0.25"
+  at = [640, 44]
+  size = 34
+  color = "letter"
+  shadow = false
+
+  [[shot.neomod-dial-hop-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at Neomod's setting"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
+[scene.dial-at-full-measure]
+from = "dial-slide-in"
+note = "The dial: slide-in and hop-in at jaunt 0, 1 and 2, at full measure"
+
 [shot.dial-slide-in]
 kind = "graphic"
-note = "slide-in alone on the sofa at jaunt 0, 1 and 2"
+note = "slide-in alone on the sofa at jaunt 0, 1 and 2, at full measure"
 length = 3.2
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-0"
   color = "letter"
@@ -3241,6 +7839,7 @@ length = 3.2
   enter = { move = "slide-in", at = 0.3 }
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "word-0"
   text = "jaunt 0"
@@ -3251,6 +7850,7 @@ length = 3.2
   shadow = false
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-1"
   color = "letter"
@@ -3268,6 +7868,7 @@ length = 3.2
   enter = { move = "slide-in", at = 0.3 }
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "word-1"
   text = "jaunt 1"
@@ -3278,6 +7879,7 @@ length = 3.2
   shadow = false
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-2"
   color = "letter"
@@ -3295,6 +7897,7 @@ length = 3.2
   enter = { move = "slide-in", at = 0.3 }
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "word-2"
   text = "jaunt 2"
@@ -3305,6 +7908,7 @@ length = 3.2
   shadow = false
 
   [[shot.dial-slide-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "slide-in at jaunt 0, 1 and 2"
@@ -3313,12 +7917,23 @@ length = 3.2
   color = "letter"
   shadow = false
 
+  [[shot.dial-slide-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
+  shadow = false
+
 [shot.dial-hop-in]
 kind = "graphic"
-note = "hop-in alone on the frog at jaunt 0, 1 and 2"
+note = "hop-in alone on the frog at jaunt 0, 1 and 2, at full measure"
 length = 3.2
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-0"
   color = "letter"
@@ -3334,8 +7949,10 @@ length = 3.2
   at = [640, 185]
   size = 160
   enter = { move = "hop-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "word-0"
   text = "jaunt 0"
@@ -3346,6 +7963,7 @@ length = 3.2
   shadow = false
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-1"
   color = "letter"
@@ -3361,8 +7979,10 @@ length = 3.2
   at = [640, 380]
   size = 160
   enter = { move = "hop-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "word-1"
   text = "jaunt 1"
@@ -3373,6 +7993,7 @@ length = 3.2
   shadow = false
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "rect"
   id = "floor-2"
   color = "letter"
@@ -3388,8 +8009,10 @@ length = 3.2
   at = [640, 575]
   size = 160
   enter = { move = "hop-in", at = 0.3 }
+  carriage = [{ use = "stretch", amount = 0.5 }, { use = "settle", amount = 1 }, { use = "trail", amount = 1 }]
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "word-2"
   text = "jaunt 2"
@@ -3400,10 +8023,21 @@ length = 3.2
   shadow = false
 
   [[shot.dial-hop-in.shape]]
+  jaunt = 1
   kind = "text"
   id = "title"
   text = "hop-in at jaunt 0, 1 and 2"
   at = [640, 44]
   size = 34
   color = "letter"
+  shadow = false
+
+  [[shot.dial-hop-in.shape]]
+  kind = "text"
+  id = "measure"
+  text = "at full measure"
+  at = [1150, 700]
+  size = 20
+  color = "letter"
+  opacity = 0.7
   shadow = false

@@ -1,0 +1,209 @@
+# The bush in Neomod, drawn bold: a low mound of lobes filling the width of its box, a back mound and a front one, each
+# in the shaded green with the lit green cut up and back over it, and six red berries on it, each with a shine. It
+# stands true on the ground. The foot of the mound stands on y = 114 as every plant's does.
+#
+# The rig: the `crown` is the mound and the whole bush, at its base on the ground; the `fruit` is the berries.
+about = "a bush in the Neomod manner: a low mound of lobes in two greens, lit and shaded, with six red berries each with a shine, standing true; rigged to sway in the wind and grow"
+category = "plants"
+material = "leaf"
+label = "bush"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.back]
+like = "piece"
+d = "M 14 234 C 0 182 26 132 66 138 C 76 88 160 74 178 128 C 216 120 242 180 228 234 Z"
+
+[template.front]
+like = "piece"
+d = "M 34 234 C 22 196 50 162 86 170 C 98 138 150 136 162 170 C 196 162 222 198 210 234 Z"
+
+[template.berry]
+kind = "disc"
+shadow = true
+color = "red"
+size = 20
+
+[template.berry-shine]
+kind = "disc"
+shadow = false
+color = "red-shine"
+size = 6
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.crown]              # the mound, and the whole bush, at its base on the ground
+joint = [0, 114]
+
+[group.fruit]              # the berries, on the front of the mound
+joint = [0, 70]
+in = "crown"
+
+[gesture.sway]             # the wind: the mound leans from the ground, a little, and the berries with it a beat behind;
+span = 3                   # every swing joins its own start
+crown = { at = 0, dur = 3, tilt = 1.5, wave = "swing" }
+fruit = { at = 0.15, dur = 3, tilt = 1, wave = "swing" }
+
+[gesture.grow]             # the bush rises from the ground, flat and wide first, and the berries come after it
+span = 2.4
+crown = { at = 0, dur = 1.8, scale = [0.4, 0.02] }
+fruit = { at = 0.6, dur = 1.5, scale = 0.05 }
+
+# ---- the back mound and the front one, each in its shade's tone and then lit
+
+[[shape]]
+id = "back"
+in = "crown"
+like = "back"
+shadow = true
+color = "#24573a"
+
+[[shape]]
+in = "crown"
+like = "back"
+color = "green"
+clip = "back"
+at = [-12, -12]
+
+[[shape]]
+id = "front"
+in = "crown"
+like = "front"
+shadow = true
+color = "green-shade"
+
+[[shape]]
+in = "crown"
+like = "front"
+color = "#4ea06c"
+clip = "front"
+at = [-12, -12]
+
+# ---- the berries, each with its shine
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [-40, -8]
+
+[[shape]]
+in = "fruit"
+like = "berry-shine"
+at = [-43, -11]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [38, -12]
+
+[[shape]]
+in = "fruit"
+like = "berry-shine"
+at = [35, -15]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [-62, 70]
+
+[[shape]]
+in = "fruit"
+like = "berry-shine"
+at = [-65, 67]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [-18, 56]
+
+[[shape]]
+in = "fruit"
+like = "berry-shine"
+at = [-21, 53]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [28, 76]
+
+[[shape]]
+in = "fruit"
+like = "berry-shine"
+at = [25, 73]
+
+[[shape]]
+in = "fruit"
+like = "berry"
+at = [66, 58]
+
+[[shape]]
+in = "fruit"
+like = "berry-shine"
+at = [63, 55]
+
+# ---- the small form: the two mounds and four big berries; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "back"
+color = "green"
+
+[[form.small.shape]]
+like = "front"
+color = "#4ea06c"
+
+[[form.small.shape]]
+like = "berry"
+shadow = false
+size = 30
+at = [-40, -8]
+
+[[form.small.shape]]
+like = "berry"
+shadow = false
+size = 30
+at = [40, -12]
+
+[[form.small.shape]]
+like = "berry"
+shadow = false
+size = 30
+at = [-50, 70]
+
+[[form.small.shape]]
+like = "berry"
+shadow = false
+size = 30
+at = [40, 66]
+
+[form.mark]                # the mound in one green with two berries
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "back"
+color = "#4ea06c"
+
+[[form.mark.shape]]
+like = "berry"
+shadow = false
+size = 40
+at = [-36, 40]
+
+[[form.mark.shape]]
+like = "berry"
+shadow = false
+size = 40
+at = [36, 30]

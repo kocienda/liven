@@ -1,0 +1,161 @@
+# A thread in the neomod manner: a maroon bubble cut on a tilt, a blue reply cut on the other tilt under it, each
+# with lines of putty enamel, and one amber lamp lit in its bezel at the first bubble's corner.
+about = "a thread in the Neomod manner: a maroon bubble and a blue reply cut on opposite tilts, with putty lines, and an amber lamp lit at the first bubble's corner"
+category = "tech"
+material = "air"
+label = "thread"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.first]           # the first bubble, its tail down to the left
+kind = "path"
+box = [170, 124]
+d = "M 10 16 L 170 0 L 162 96 L 52 96 L 22 124 L 30 96 L 0 96 Z"
+radius = 14
+color = "maroon"
+at = [-33, -58]
+size = [170, 124]
+
+[template.second]          # the reply, its tail down to the right
+kind = "path"
+box = [160, 120]
+d = "M 0 0 L 156 12 L 160 96 L 138 96 L 150 120 L 110 96 L 8 96 Z"
+radius = 14
+color = "blue"
+at = [38, 58]
+size = [160, 120]
+
+[template.bar]             # a line of the message, in putty enamel
+kind = "rect"
+radius = 7
+color = "plate"
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the first bubble, its lines and its lamp, about its middle
+joint = [-33, -62]
+
+[group.reply]              # the reply and its lines, about the tip of its tail, so it grows out of the corner
+joint = [108, 118]
+
+[gesture.pulse]            # both bubbles swell and come back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+reply = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+reply = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.reply]            # the reply goes and pops in again from nothing, a little past its size, and settles
+span = 0.8
+reply = [{ at = 0, dur = 0.6, scale = 0.02, fade = 1 }, { at = 0.45, dur = 0.3, scale = 1.12 }]
+
+# ---- the reply first, behind; then the first bubble over it
+
+[[shape]]
+in = "reply"
+like = "second"
+
+[[shape]]
+in = "reply"
+like = "bar"
+at = [32, 44]
+size = [104, 14]
+tilt = 4
+
+[[shape]]
+in = "reply"
+like = "bar"
+at = [12, 70]
+size = [66, 14]
+tilt = 4
+
+[[shape]]
+in = "board"
+like = "first"
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-50, -82]
+size = [104, 14]
+tilt = -5
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-66, -56]
+size = [70, 14]
+tilt = -5
+
+[[shape]]
+in = "board"
+like = "bezel"
+at = [28, -88]
+size = 30
+[[shape]]
+in = "board"
+like = "halo"
+at = [28, -88]
+size = 44
+[[shape]]
+in = "board"
+like = "lamp"
+at = [28, -88]
+size = 18
+
+[form.small]               # the two bubbles and a larger lamp in its bezel
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "second"
+shadow = false
+
+[[form.small.shape]]
+like = "first"
+shadow = false
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [16, -80]
+size = 48
+[[form.small.shape]]
+like = "lamp"
+at = [16, -80]
+size = 32
+
+[form.mark]                # the two bubbles and the lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "second"
+shadow = false
+
+[[form.mark.shape]]
+like = "first"
+shadow = false
+
+[[form.mark.shape]]
+like = "lamp"
+at = [8, -72]
+size = 48

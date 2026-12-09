@@ -133,7 +133,11 @@ head = { tilt = -26, scale = [1.16, 1.16] }
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, tilt = -6, wave = "swing", count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, tilt = -6, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.slither]          # a low wave runs down the straight body: each length sways across and back, the next a
 span = 2.0                 # little later, so the sway travels to the tail as fast as the even carry moves the snake

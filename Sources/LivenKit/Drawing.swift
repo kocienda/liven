@@ -53,6 +53,12 @@ public protocol Drawing {
     /// The value of the param `name` that the sprite whose group is named `use` moves in time, at `t`: one number, or
     /// two for a point; nil for a param that does not move, a sprite there is none of, and any other drawing.
     func paramReading(_ name: String, of use: String, at t: Double) -> [Double]?
+    /// The movie's own top-level `jaunt` (nil where it writes none) and its style's (`Jaunt.swift`); for any other
+    /// drawing, none of its own and its style's.
+    var movieJaunt: (own: Double?, style: Double) { get }
+    /// The `jaunt` the thing at `address` writes and the one it takes (`Jaunt.swift`); nil for no such thing, and for
+    /// any drawing that is not a movie.
+    func jauntReading(at address: SceneFile.Address) -> (own: Double?, taken: Double)?
     /// The shot list of a scene written as a movie with shots; nil for any other drawing.
     var shots: Shots? { get }
     /// A movie with shots seen as boards, one a shot (`Storyboard.swift`); nil for any other drawing.
@@ -84,6 +90,8 @@ public extension Drawing {
     func run(of thing: RunThing, key: String) -> ValueRun? { nil }
     func paramReading(_ name: String, of use: String, at t: Double) -> [Double]? { nil }
     var shots: Shots? { nil }
+    var movieJaunt: (own: Double?, style: Double) { (nil, env.style.motion.jaunt) }
+    func jauntReading(at address: SceneFile.Address) -> (own: Double?, taken: Double)? { nil }
     var storyboard: Storyboard? { nil }
     var faces: [FaceListing] { [] }
     var frameKeys: [Int] { Array(0..<frames) }

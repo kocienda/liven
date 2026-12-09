@@ -1,0 +1,85 @@
+# A pointer in the neomod manner: the arrow cursor cut in cream enamel, its tip up at the left and its tail running
+# down to the right, standing on its one hard shadow, with a turquoise lamp lit in its head by the point that clicks.
+about = "a pointer in the Neomod manner: the arrow cursor in cream enamel on its hard shadow, its tip up at the left and its tail down to the right, a turquoise lamp lit in its head"
+category = "tech"
+material = "air"
+label = "cursor"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+box = [240, 240]
+radius = 6
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the pointer standing in it
+
+[group.mark]               # the whole pointer, about its tip, the point that clicks
+joint = [-60, -101]
+
+[gesture.pulse]            # the pointer swells and comes back, about its tip
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.click]            # a short dip toward the screen and back, about its tip
+span = 0.3
+mark = { at = 0, dur = 0.3, by = [0, 5], scale = 0.9 }
+
+# ---- the pointer: its tilt and its tail are in its outline, never a use's tilt
+
+[[shape]]
+id = "pointer"
+in = "mark"
+like = "piece"
+d = "M 60 19 V 195 L 100 158 L 126 221 L 155 209 L 128 147 H 181 Z"
+color = "cream"
+
+[[shape]]                  # the lamp, lit in the head by the point that clicks
+id = "lamp"
+in = "mark"
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [-38, -40]
+size = 26
+
+[form.small]               # the pointer, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+radius = 8
+shadow = false
+d = "M 52 10 V 206 L 98 165 L 125 230 L 160 216 L 133 154 H 194 Z"
+color = "cream"
+
+[[form.small.shape]]
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [-44, -42]
+size = 32
+
+[form.mark]                # the pointer, as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+radius = 8
+shadow = false
+d = "M 50 6 V 210 L 98 167 L 124 234 L 166 218 L 138 156 H 200 Z"
+color = "cream"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [-46, -44]
+size = 36

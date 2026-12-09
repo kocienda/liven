@@ -1,0 +1,313 @@
+about = "a turtle in the Neomod manner: in profile on four stout legs under a big domed shell in two tones of blue with a shine and a brass rim, its head out on its neck, half-lidded"
+category = "animals"
+material = "flesh"
+label = "turtle"
+height = 240
+lines = "scale"
+
+# The turtle in Neomod, built as the dog is: in profile facing right, a big dome of a shell over four stout plate
+# legs, the shell in two tones of blue, its shaded tone below and the lit dome cut up and back over it, two seams
+# painted on it in navy and the glass's shine at its upper left, its one light, and under it a brass rim. The head
+# comes out on its neck from under the front of the shell, cocked up, and wears the people's face: an eye under a
+# lid half down and a mouth turned up at one end. The far legs are black, behind the near ones.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# on the ground under the middle of the turtle. Each leg turns at its top, under the rim, its foot 32 below; the
+# head turns at the root of the neck, under the front of the shell, and the tail at the back of it. The legs, the
+# head and the tail are drawn behind the shell and the rim, so a leg drawn up into the shell goes in under it.
+#
+# `walk` is a slow crawl in diagonal pairs: the near hind and the far fore together, then the near fore and the far
+# hind half a stride after. Each foot is down three quarters of the stride, its leg tilting evenly back while it is
+# down and swinging forward quicker while it is up, drawn up a little into the shell, so each foot stands still on
+# the ground under an even carry; the head reaches forward as each pair steps. A stride carries the turtle 18
+# forward and takes two seconds.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.body]               # stands on the ground under the middle of the turtle
+joint = [0, 94]
+
+[group.leg-back-far]
+joint = [-20, 62]
+in = "body"
+
+[group.leg-front-far]
+joint = [22, 62]
+in = "body"
+
+[group.tail]
+joint = [-60, 60]
+in = "body"
+
+[group.head]               # the root of the neck, under the front of the shell
+joint = [50, 56]
+tilt = 0
+in = "body"
+
+[group.eyes]
+joint = [94, 40]
+in = "head"
+
+[group.leg-back-near]
+joint = [-38, 62]
+in = "body"
+
+[group.leg-front-near]
+joint = [38, 62]
+in = "body"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head raised on its neck, the tail lifted
+head = { tilt = -16 }
+tail = { tilt = 10 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.walk]             # a slow crawl in diagonal pairs: each foot down three quarters of the stride, its leg tilting
+span = 2                   # back evenly while it is down and swinging forward drawn up a little, the near hind with the
+stride = 18                # far fore and the near fore with the far hind; the head reaches forward as each pair steps
+head = [
+  { at = 0.75, dur = 0.5, by = [5, 0] },
+  { at = 1.75, dur = 0.5, by = [5, 0] },
+]
+tail = { at = 0, dur = 2, tilt = 4, wave = "swing", count = 2 }
+leg-back-near = [
+  { at = 0, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 0, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 0, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 0, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 0, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 0.75, dur = 0.5, by = [0, -5] },
+]
+leg-front-far = [
+  { at = 0, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 0, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 0, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 0, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 0, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 0.75, dur = 0.5, by = [0, -5] },
+]
+leg-front-near = [
+  { at = 1, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 1, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 1, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 1, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 1, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 1.75, dur = 0.5, by = [0, -5] },
+]
+leg-back-far = [
+  { at = 1, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 1, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 1, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 1, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 1, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 1.75, dur = 0.5, by = [0, -5] },
+]
+
+# ---- behind the shell: the far legs, then the tail, the head and the near legs
+
+[[shape]]
+id = "leg-back-far-piece"
+in = "leg-back-far"
+like = "part"
+radius = 3
+color = "black"
+d = "M 92 176 H 114 L 116 204 C 124 204 128 208 128 214 H 94 C 92 214 90 212 90 210 Z"
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "part"
+radius = 3
+color = "black"
+d = "M 134 176 H 156 L 158 204 C 166 204 170 208 170 214 H 136 C 134 214 132 212 132 210 Z"
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "part"
+color = "plate"
+d = "M 52 174 L 22 188 L 26 196 L 56 186 Z"
+
+[[shape]]
+id = "head-piece"
+in = "head"
+like = "part"
+radius = 6
+color = "plate"
+d = "M 160 168 L 176 150 L 206 140 C 226 136 238 148 236 162 C 234 176 222 182 206 182 L 166 186 Z"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [94, 40]
+size = 14
+
+[[shape]]                  # the lid, half down, and the mouth, turned up at one end
+id = "lid"
+in = "head"
+like = "part"
+shadow = false
+color = "plate"
+d = "M 205 151 H 223 V 160 H 205 Z"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "part"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 3
+cap = "round"
+d = "M 214 172 H 225 Q 231 172 234 166"
+
+[[shape]]
+id = "leg-back-near-piece"
+in = "leg-back-near"
+like = "part"
+radius = 3
+color = "plate"
+d = "M 70 176 H 94 L 96 204 C 104 204 108 208 108 214 H 72 C 70 214 68 212 68 210 Z"
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "part"
+radius = 3
+color = "plate"
+d = "M 146 176 H 170 L 172 204 C 180 204 184 208 184 214 H 148 C 146 214 144 212 144 210 Z"
+
+# ---- the shell: the dome in its shaded tone, then lit, its seams and its shine, and under it the brass rim
+
+[[shape]]
+id = "shell"
+in = "body"
+like = "part"
+color = "navy"
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
+
+[[shape]]
+id = "shell-lit"
+in = "body"
+like = "part"
+shadow = false
+color = "blue"
+clip = "shell"
+at = [-8, -8]
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
+
+[[shape]]
+id = "seam-back"
+in = "body"
+like = "part"
+shadow = false
+color = "navy"
+d = "M 70 178 C 66 140 76 112 90 90 L 98 92 C 84 114 76 142 80 178 Z"
+
+[[shape]]
+id = "seam-front"
+in = "body"
+like = "part"
+shadow = false
+color = "navy"
+d = "M 138 178 C 142 140 132 112 118 90 L 110 92 C 124 114 132 142 128 178 Z"
+
+[[shape]]                  # the shine, at the dome's upper left
+id = "shine"
+in = "body"
+like = "part"
+shadow = false
+fill = false
+stroke = "blue-shine"
+stroke_width = 7
+cap = "round"
+d = "M 48 140 C 52 122 62 108 76 100"
+
+[[shape]]
+id = "shine-dot"
+in = "body"
+kind = "disc"
+shadow = false
+color = "blue-shine"
+at = [-33, -26]
+size = 7
+
+[[shape]]
+id = "rim"
+in = "body"
+like = "part"
+color = "brass"
+d = "M 26 170 H 182 C 188 170 190 174 189 180 C 188 186 182 190 176 190 H 32 C 26 190 22 186 21 180 C 20 174 22 170 26 170 Z"
+
+# ---- the small form: the legs, the head, the shell in its two tones, the rim and the eye; no seams, shine or
+# shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+color = "plate"
+d = "M 68 176 H 96 V 214 H 68 Z M 144 176 H 172 V 214 H 144 Z M 52 172 L 20 188 L 26 198 L 56 188 Z"
+
+[[form.small.shape]]
+like = "part"
+radius = 6
+color = "plate"
+tilt = 0
+at = [50, 56]
+pivot = [50, 56]
+d = "M 160 168 L 176 150 L 206 140 C 226 136 238 148 236 162 C 234 176 222 182 206 182 L 166 186 Z"
+
+[[form.small.shape]]
+id = "small-shell"
+like = "part"
+color = "navy"
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
+
+[[form.small.shape]]
+like = "part"
+color = "blue"
+clip = "small-shell"
+at = [-8, -8]
+d = "M 28 174 C 30 118 66 82 104 82 C 144 82 176 118 178 174 Z"
+
+[[form.small.shape]]
+like = "part"
+color = "brass"
+d = "M 22 168 H 186 V 192 H 22 Z"
+
+# ---- the mark: the shell in blue over its rim, the legs and the head
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+color = "plate"
+d = "M 66 176 H 98 V 216 H 66 Z M 142 176 H 174 V 216 H 142 Z M 170 178 L 186 150 L 214 140 C 234 136 240 150 238 164 C 236 178 222 186 206 186 L 172 190 Z"
+
+[[form.mark.shape]]
+like = "part"
+color = "blue"
+d = "M 26 176 C 28 116 64 78 104 78 C 146 78 178 116 180 176 Z"
+
+[[form.mark.shape]]
+like = "part"
+color = "brass"
+d = "M 20 168 H 188 V 194 H 20 Z"

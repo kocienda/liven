@@ -402,6 +402,8 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.reading(formula: "call evaluate_formula with the formula, `at` and, to read as a thing's own, `thing`", trace: "call trace_values with the thing's name"))
 
+            \(ClaudeCode.moving)
+
             \(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase", check: "read the checker's summary each change answers with, its markers among it", trace: "call trace_values with the thing's name"))
 
             When the movie does what was asked, finish with one or two sentences saying what you changed.

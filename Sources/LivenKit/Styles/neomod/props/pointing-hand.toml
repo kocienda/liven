@@ -56,7 +56,11 @@ d = "M 60 186 L 186 178 L 188 204 L 62 212 Z"
 joint = [-32, -116]
 
 [gesture.pulse]            # the hand swells and comes back, about its fingertip
-mark = { at = 0, dur = 0.5, scale = 1.1 }
+span = 0.5
+mark = [
+  { at = 0, dur = 0.5, scale = 1.1, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

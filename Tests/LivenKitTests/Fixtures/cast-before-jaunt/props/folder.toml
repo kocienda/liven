@@ -1,0 +1,156 @@
+# A folder in the neomod manner: a navy back with its tab and a putty front, both cut on a bold tilt as a
+# sign's board is, the front wider at its top, opening on its hinge. A navy label
+# plate on the front carries the one lit part, a green button.
+about = "a folder in the Neomod manner: a navy back and a putty front cut on a bold tilt, opening on its hinge, a lit green button on its label plate"
+category = "things"
+material = "paper"
+label = "folder"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.back]
+kind = "path"
+box = [234, 170]
+d = "M 0 36 Q 0 24 12 23 L 78 16 L 98 34 L 222 22 Q 234 21 234 33 L 228 170 L 6 170 Z"
+color = "hood"
+
+[template.front]
+kind = "path"
+box = [240, 140]
+d = "M 0 24 L 240 0 L 224 140 L 14 140 Z"
+radius = 12
+color = "plate"
+pivot = "bottom"
+
+[template.label]
+kind = "rect"
+shadow = false
+radius = 5
+color = "hood"
+tilt = -5.7
+
+[template.button]          # the green button, lit
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.flap]               # the front with its label plate, at its hinge, the bottom edge
+joint = [0, 85]
+
+[slot.inside]              # what a scene puts in the folder: drawn on the back, under the front
+at = [0, -10]
+size = [200, 130]
+after = "back"
+
+[pose.open]                # the front folded down toward us, the back and the inside showing
+flap = { scale = [1, 0.4] }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+# ---- the shapes
+
+[[shape]]
+id = "back"
+like = "back"
+at = [0, -6]
+size = [234, 164]
+
+[[shape]]
+id = "front"
+in = "flap"
+like = "front"
+at = [0, 85]               # its hinge, the bottom edge
+size = [240, 140]
+
+[[shape]]                  # the label's plate
+in = "flap"
+like = "label"
+at = [-36, 6]
+size = [112, 34]
+
+[[shape]]
+in = "flap"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
+at = [-73, 10]
+size = 40
+
+[[shape]]
+in = "flap"
+like = "button"
+at = [-73, 10]
+size = 16
+
+[[shape]]
+in = "flap"
+like = "label"
+radius = 3
+color = "cream"
+at = [-22, 5]
+size = [56, 6]
+
+[form.small]               # the back, the front, a heavier label and button
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "back"
+shadow = false
+at = [0, -6]
+size = [234, 164]
+
+[[form.small.shape]]
+id = "front"
+like = "front"
+shadow = false
+at = [0, 85]
+size = [240, 136]
+
+[[form.small.shape]]
+like = "label"
+radius = 9
+at = [-28, 14]
+size = [130, 54]
+
+[[form.small.shape]]
+like = "button"
+at = [-64, 17]
+size = 32
+
+[form.mark]                # the back, the front, the button on a navy round
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "back"
+shadow = false
+at = [0, -6]
+size = [238, 170]
+
+[[form.mark.shape]]
+id = "front"
+like = "front"
+shadow = false
+at = [0, 88]
+size = [240, 128]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "hood"
+at = [-46, 24]
+size = 84
+
+[[form.mark.shape]]
+like = "button"
+at = [-46, 24]
+size = 50

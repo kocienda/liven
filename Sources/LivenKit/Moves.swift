@@ -311,7 +311,13 @@ extension MotionCatalog {
     /// `accent` whose move names any, each behavior's use with the move's params, the use's own over its defaults,
     /// put in for each `$name`, and the use's tag, which ties the behavior's window to that use's acts. A use
     /// that names no move, or one of another role, brings none: the act readers refuse it where it is written.
-    func carriage(of thing: [String: Any], at path: String, group: Bool) throws -> [(use: Any, tag: String)] {
+    ///
+    /// What a use carries is resolved from three places, the nearest winning. A thing that writes `carriage`, even
+    /// as `[]`, carries that list alone over each of its uses, nothing of its move's or of `standing`, its style's.
+    /// A thing that writes none carries its move's own and `standing` together, and where both name one behavior
+    /// the style's use stands where the move's stood.
+    func carriage(of thing: [String: Any], at path: String, group: Bool, standing: [Any] = []) throws -> [(use: Any, tag: String)] {
+        let own = thing["carriage"] as? [Any]
         var out: [(use: Any, tag: String)] = []
         for role in Move.Role.allCases {
             let key = role.rawValue
@@ -323,7 +329,13 @@ extension MotionCatalog {
             }
             for (use, index) in uses {
                 guard let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String),
-                      let move = try move(named: name), move.role == role, !move.carriage.isEmpty else { continue }
+                      let move = try move(named: name), move.role == role else { continue }
+                let tag = MoveUse.tag(key: key, index: index)
+                if let own {
+                    for c in own { out.append((c, tag)) }
+                    continue
+                }
+                guard !move.carriage.isEmpty || !standing.isEmpty else { continue }
                 var params = move.params
                 if let written = use as? [String: Any] { for k in move.params.keys where written[k] != nil { params[k] = written[k] } }
                 for (param, options) in move.choices {
@@ -336,10 +348,74 @@ extension MotionCatalog {
                     guard let s = any as? String, s.contains("$") else { return any }
                     return try CastMembers.substitute(s, params) { LivenError("`\(here)` asks for `$\($0)`, which is not a param of the move `\(name)`") }
                 }
-                for c in move.carriage { out.append((try filled(c), MoveUse.tag(key: key, index: index))) }
+                var carried = try move.carriage.map(filled)
+                for s in standing {
+                    if let k = carried.firstIndex(where: { Move.carriageName($0) == Move.carriageName(s) }) { carried[k] = s } else { carried.append(s) }
+                }
+                for c in carried { out.append((c, tag)) }
             }
         }
         return out
+    }
+}
+
+extension Move {
+    /// A written `carriage`, a style's or a thing's, checked as a list of behavior uses, each a name or a table with
+    /// `use`. Whether each names a carriage behavior is the behavior catalog's to say (`BehaviorCatalog.checkCarriage`).
+    static func carriageList(_ any: Any, at here: String) throws -> [Any] {
+        guard let list = any as? [Any], list.allSatisfy({ carriageName($0) != nil }) else {
+            throw LivenError("\(here) is a list of the carriage behaviors a thing takes while a named move moves it, each a name or a table with `use`, as `carriage = [\"settle\"]`")
+        }
+        return list
+    }
+
+    /// The behavior a carriage entry names.
+    static func carriageName(_ use: Any) -> String? { (use as? String) ?? ((use as? [String: Any])?["use"] as? String) }
+
+    /// A carriage list as TOML writes it, a table's `use` first and its other keys in order.
+    static func written(carriage: [Any]) -> String {
+        func value(_ any: Any) -> String {
+            if let s = any as? String { return "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
+            if let a = any as? [Any] { return "[" + a.map(value).joined(separator: ", ") + "]" }
+            if let d = any as? [String: Any] {
+                let keys = d.keys.sorted { ($0 == "use" ? 0 : 1, $0) < ($1 == "use" ? 0 : 1, $1) }
+                return "{ " + keys.map { "\($0) = \(value(d[$0]!))" }.joined(separator: ", ") + " }"
+            }
+            return CastMembers.written(any)
+        }
+        return value(carriage)
+    }
+}
+
+extension BehaviorCatalog {
+    /// Refuses a `carriage` entry that names no carriage behavior. `path` is the table the key is written on.
+    func checkCarriage(_ list: [Any], at path: String) throws {
+        for use in list {
+            guard let name = Move.carriageName(use) else { continue }
+            if let b = try behavior(named: name), b.family == "carriage" { continue }
+            let there = BehaviorCatalog.builtIn.filter { $0.family == "carriage" }.map(\.name).joined(separator: ", ")
+            throw LivenError("`\(path.isEmpty ? "" : path + ".")carriage` names `\(name)`, which is no carriage behavior (there are: \(there))")
+        }
+    }
+}
+
+extension Scene {
+    /// The carriage a movie's style gives every thing a named move moves: the style's `[motion] carriage`, checked,
+    /// or nothing where the movie's jaunt, its own top-level `jaunt` or else its style's, is 0 and the movie file
+    /// writes no `jaunt` on anything in it. A carriage multiplies by `jaunt`, so there it would show nothing and
+    /// only lengthen what stirs. Only the movie file is looked at, never a cast member's.
+    static func standingCarriage(_ file: [String: Any], _ env: Env) throws -> [Any] {
+        let list = env.style.motion.carriage
+        guard !list.isEmpty else { return [] }
+        try env.behaviorCatalog.checkCarriage(list, at: "[motion]")
+        func writes(_ any: Any) -> Bool {
+            if let d = any as? [String: Any] { return d["jaunt"] != nil || d.values.contains(where: writes) }
+            if let a = any as? [Any] { return a.contains(where: writes) }
+            return false
+        }
+        let movie = Table.double(file["jaunt"]) ?? env.style.motion.jaunt
+        if movie == 0, !file.contains(where: { $0.key != "style" && $0.key != "jaunt" && writes($0.value) }) { return [] }
+        return list
     }
 }
 

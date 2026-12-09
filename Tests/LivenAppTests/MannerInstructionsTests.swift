@@ -308,8 +308,17 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return ([try listing(), try movesListing()] + kinded + faced + turned + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return ([try listing(), try movesListing()] + kinded + faced + turned + carried + moved + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
+
+    /// How a thing moves, restraint first, said through both connections just before the pacing.
+    let moved: [(String, String)] = [(ClaudeCode.moving + "\n\n", "")]
+
+    /// What a moved thing carries, `carriage`, joined the keys every shape and every group takes after `jaunt`.
+    let carried: [(String, String)] = [
+        ("glow, material, jaunt, carriage", "glow, material, jaunt"),
+        ("ahead, material, jaunt, carriage;", "ahead, material, jaunt;"),
+    ]
 
     /// `liven behaviors`' listing, which both connections carry, as the built-ins give it now and as the goldens hold
     /// it: Liven's behaviors grew from the twelve the goldens list to the families of carriage, life, and relation and

@@ -1,0 +1,422 @@
+# THE JAUNT REEL. Where a movie lives on the dial: one small scene of the built-in cast played twice, plain and then at
+# Neomod's own setting, and then the hardware and the living things alone, each plain beside lively. A cart slides in,
+# the gal hops in and waves, a document is tossed onto the table, the lock's shackle lifts, the bulb comes on, and all
+# leave. The cart slides, as a thing on a track does, since `roll-in` turns a whole sprite, wheels and body together.
+# The two long shots should look close: the second reads as more alive with nothing in it reading as an effect.
+#
+#     Scripts/make-reel.sh jaunt        (or `just reel jaunt`)
+#
+# renders this movie to `reels/out/jaunt.mp4` and writes the middle frame of each shot as `reels/out/jaunt.png`.
+#
+# THE DIAL. The movie writes no `jaunt`, so it takes Neomod's from the look. Each plain half stands in a group that
+# writes `jaunt = 0`; nothing here is set above the look's own. The two long shots are the same text but for their
+# names and that group's key, so the halves differ in the dial alone.
+#
+# THE GOS. A `[[go]]` is written in the movie's time, at the foot of this file: `plain` runs from 0, `lively` from 20,
+# `hardware` from 40 and `living` from 48.
+
+size = [1280, 720]
+fps = 30
+
+[style]
+name = "neomod"
+
+[shots]
+about = "The Jaunt reel: one scene plain and at Neomod's setting, then the hardware and the living things side by side."
+
+# ---- 1. PLAIN: the scene at `jaunt` 0, every move the plain move.
+[shot.plain]
+kind = "graphic"
+note = "The scene at jaunt 0"
+length = 20
+
+  [shot.plain.group.scene]
+  at = [0, 0]
+  jaunt = 0
+
+  [[shot.plain.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "hood"
+  shadow = false
+  at = [640, 610]
+  size = [1280, 100]
+
+  [[shot.plain.shape]]
+  kind = "text"
+  id = "caption"
+  text = "0"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.plain.shape]]
+  cast-member = "table"
+  id = "table"
+  in = "scene"
+  at = [650, 490]
+  size = 150
+  leave = { move = "fade-out", at = 18.6 }
+
+  [[shot.plain.shape]]
+  cast-member = "lock"
+  id = "lock"
+  in = "scene"
+  at = [880, 488]
+  size = 140
+  leave = { move = "fade-out", at = 17.0 }
+
+  [[shot.plain.shape]]
+  cast-member = "bulb"
+  id = "bulb"
+  in = "scene"
+  at = [1100, 478]
+  size = 160
+  leave = { move = "fade-out", at = 17.8 }
+
+  [[shot.plain.shape]]
+  cast-member = "cart"
+  id = "cart"
+  in = "scene"
+  at = [170, 488]
+  size = 150
+  enter = { move = "slide-in", at = 1.0, side = "left" }
+  leave = { move = "slide-out", at = 14.0, side = "left" }
+
+  [[shot.plain.shape]]
+  cast-member = "gal"
+  id = "gal"
+  in = "scene"
+  at = [400, 465]
+  size = 200
+  enter = { move = "hop-in", at = 3.0, side = "left" }
+  play = { gesture = "wave", at = 5.0 }
+  leave = { move = "hop-out", at = 15.0, side = "left" }
+
+  [[shot.plain.shape]]
+  cast-member = "document"
+  id = "document"
+  in = "scene"
+  at = [650, 375]
+  size = 90
+  enter = { move = "toss-in", at = 7.0, side = "right" }
+  leave = { move = "toss-out", at = 16.0, side = "right" }
+
+# ---- 2. LIVELY: the same scene at Neomod's setting, 0.25. Nothing is written but the group's missing key.
+[shot.lively]
+kind = "graphic"
+note = "The same scene at Neomod's setting"
+length = 20
+
+  [shot.lively.group.scene]
+  at = [0, 0]
+
+  [[shot.lively.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "hood"
+  shadow = false
+  at = [640, 610]
+  size = [1280, 100]
+
+  [[shot.lively.shape]]
+  kind = "text"
+  id = "caption"
+  text = "Neomod"
+  at = [640, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.lively.shape]]
+  cast-member = "table"
+  id = "table"
+  in = "scene"
+  at = [650, 490]
+  size = 150
+  leave = { move = "fade-out", at = 18.6 }
+
+  [[shot.lively.shape]]
+  cast-member = "lock"
+  id = "lock"
+  in = "scene"
+  at = [880, 488]
+  size = 140
+  leave = { move = "fade-out", at = 17.0 }
+
+  [[shot.lively.shape]]
+  cast-member = "bulb"
+  id = "bulb"
+  in = "scene"
+  at = [1100, 478]
+  size = 160
+  leave = { move = "fade-out", at = 17.8 }
+
+  [[shot.lively.shape]]
+  cast-member = "cart"
+  id = "cart"
+  in = "scene"
+  at = [170, 488]
+  size = 150
+  enter = { move = "slide-in", at = 1.0, side = "left" }
+  leave = { move = "slide-out", at = 14.0, side = "left" }
+
+  [[shot.lively.shape]]
+  cast-member = "gal"
+  id = "gal"
+  in = "scene"
+  at = [400, 465]
+  size = 200
+  enter = { move = "hop-in", at = 3.0, side = "left" }
+  play = { gesture = "wave", at = 5.0 }
+  leave = { move = "hop-out", at = 15.0, side = "left" }
+
+  [[shot.lively.shape]]
+  cast-member = "document"
+  id = "document"
+  in = "scene"
+  at = [650, 375]
+  size = 90
+  enter = { move = "toss-in", at = 7.0, side = "right" }
+  leave = { move = "toss-out", at = 16.0, side = "right" }
+
+# ---- 3. HARDWARE: the cart slides in, the lock opens and the bulb comes on, plain on the left and at Neomod's on the
+# right. Metal and glass give nothing at any setting: what the dial gives hardware is its timing, its wind and its arc.
+[shot.hardware]
+kind = "graphic"
+note = "The hardware alone: jaunt 0 on the left, Neomod's on the right"
+length = 8
+
+  [shot.hardware.group.plain]
+  at = [0, 0]
+  jaunt = 0
+
+  [shot.hardware.group.lively]
+  at = [640, 0]
+
+  [[shot.hardware.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "hood"
+  shadow = false
+  at = [640, 610]
+  size = [1280, 100]
+
+  [[shot.hardware.shape]]
+  kind = "rect"
+  id = "divide"
+  color = "letter"
+  shadow = false
+  at = [640, 330]
+  size = [3, 460]
+
+  [[shot.hardware.shape]]
+  kind = "text"
+  id = "plain-caption"
+  text = "0"
+  at = [320, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.hardware.shape]]
+  kind = "text"
+  id = "lively-caption"
+  text = "Neomod"
+  at = [960, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.hardware.shape]]
+  cast-member = "lock"
+  id = "lock-plain"
+  in = "plain"
+  at = [330, 500]
+  size = 110
+
+  [[shot.hardware.shape]]
+  cast-member = "bulb"
+  id = "bulb-plain"
+  in = "plain"
+  at = [520, 492]
+  size = 130
+
+  [[shot.hardware.shape]]
+  cast-member = "cart"
+  id = "cart-plain"
+  in = "plain"
+  at = [130, 500]
+  size = 120
+  enter = { move = "slide-in", at = 0.8, side = "left" }
+
+  [[shot.hardware.shape]]
+  cast-member = "lock"
+  id = "lock-lively"
+  in = "lively"
+  at = [330, 500]
+  size = 110
+
+  [[shot.hardware.shape]]
+  cast-member = "bulb"
+  id = "bulb-lively"
+  in = "lively"
+  at = [520, 492]
+  size = 130
+
+  [[shot.hardware.shape]]
+  cast-member = "cart"
+  id = "cart-lively"
+  in = "lively"
+  at = [130, 500]
+  size = 120
+  enter = { move = "slide-in", at = 0.8, side = "left" }
+
+# ---- 4. LIVING: the gal hops in and waves, the dog hops in and the tree grows, plain on the left and at Neomod's on
+# the right. A living thing gives a little as it lands, and the rest is its timing and its arc.
+[shot.living]
+kind = "graphic"
+note = "The living things alone: jaunt 0 on the left, Neomod's on the right"
+length = 8
+
+  [shot.living.group.plain]
+  at = [0, 0]
+  jaunt = 0
+
+  [shot.living.group.lively]
+  at = [640, 0]
+
+  [[shot.living.shape]]
+  kind = "rect"
+  id = "floor"
+  color = "hood"
+  shadow = false
+  at = [640, 610]
+  size = [1280, 100]
+
+  [[shot.living.shape]]
+  kind = "rect"
+  id = "divide"
+  color = "letter"
+  shadow = false
+  at = [640, 330]
+  size = [3, 460]
+
+  [[shot.living.shape]]
+  kind = "text"
+  id = "plain-caption"
+  text = "0"
+  at = [320, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.living.shape]]
+  kind = "text"
+  id = "lively-caption"
+  text = "Neomod"
+  at = [960, 70]
+  size = 32
+  color = "letter"
+  shadow = false
+
+  [[shot.living.shape]]
+  cast-member = "tree"
+  id = "tree-plain"
+  in = "plain"
+  at = [520, 455]
+  size = 200
+  play = { gesture = "grow", at = 5.2 }
+
+  [[shot.living.shape]]
+  cast-member = "gal"
+  id = "gal-plain"
+  in = "plain"
+  at = [130, 475]
+  size = 170
+  enter = { move = "hop-in", at = 0.8, side = "left" }
+  play = { gesture = "wave", at = 2.4 }
+
+  [[shot.living.shape]]
+  cast-member = "dog"
+  id = "dog-plain"
+  in = "plain"
+  at = [320, 505]
+  size = 120
+  enter = { move = "hop-in", at = 3.8, side = "left" }
+
+  [[shot.living.shape]]
+  cast-member = "tree"
+  id = "tree-lively"
+  in = "lively"
+  at = [520, 455]
+  size = 200
+  play = { gesture = "grow", at = 5.2 }
+
+  [[shot.living.shape]]
+  cast-member = "gal"
+  id = "gal-lively"
+  in = "lively"
+  at = [130, 475]
+  size = 170
+  enter = { move = "hop-in", at = 0.8, side = "left" }
+  play = { gesture = "wave", at = 2.4 }
+
+  [[shot.living.shape]]
+  cast-member = "dog"
+  id = "dog-lively"
+  in = "lively"
+  at = [320, 505]
+  size = 120
+  enter = { move = "hop-in", at = 3.8, side = "left" }
+
+# ---- The gos, in the movie's time.
+
+[[go]]
+use = "plain/lock"
+to = "open"
+at = 9.5
+dur = 0.6
+
+[[go]]
+use = "plain/bulb"
+to = "lit"
+at = 11.5
+dur = 0.5
+
+[[go]]
+use = "lively/lock"
+to = "open"
+at = 29.5
+dur = 0.6
+
+[[go]]
+use = "lively/bulb"
+to = "lit"
+at = 31.5
+dur = 0.5
+
+[[go]]
+use = "hardware/lock-plain"
+to = "open"
+at = 43.0
+dur = 0.6
+
+[[go]]
+use = "hardware/lock-lively"
+to = "open"
+at = 43.0
+dur = 0.6
+
+[[go]]
+use = "hardware/bulb-plain"
+to = "lit"
+at = 45.0
+dur = 0.5
+
+[[go]]
+use = "hardware/bulb-lively"
+to = "lit"
+at = 45.0
+dur = 0.5

@@ -297,6 +297,7 @@ public enum ClaudeCode {
         if let checker {
             lines.append(reading(formula: "`\(checker.path) bingo --eval '<formula>' --scene \(scene.path) --at <seconds> [--thing <name>]\(lookup)\(fonts)`",
                                  trace: "`\(checker.path) trace \(scene.path) <name> [--key <key>] [--every <seconds>]\(lookup)\(fonts)`"))
+            lines.append(moving)
             lines.append(pacing(words: "run `\(checker.path) words \(scene.path)`", find: "run `\(checker.path) words \(scene.path) --find \"<phrase>\"`",
                                 check: "run `\(checker.path) check \(scene.path)\(lookup)\(fonts)`",
                                 trace: "run `\(checker.path) trace \(scene.path) <name>\(lookup)\(fonts)`"))
@@ -544,6 +545,23 @@ public enum ClaudeCode {
         Asked to pace a movie to its narration, work in one pass, then check. Read the lines; give each idea a marker cued to its key word; time the things already in the movie to those markers; then \(check), and read each landing back as a number, never by eye: where each marker's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which marker stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
         """
     }
+
+    /// How the AI is told to animate, the same words through either connection, given just before the pacing: restraint
+    /// first, then the three tests, how a move is chosen, that the material and the dial do the rest, when a behavior
+    /// is reached for, the laws that are the author's own, and that `docs/motion.md` is the whole of it.
+    public static let moving = """
+        How a thing moves. A little goes a long way. Leave the dial where the style sets it: the style's `[motion] jaunt` is chosen for its manner, and most things in a scene move plainly. Give a thing its own `jaunt` only to make the one thing the eye should follow a little livelier, and then by a little. Never raise a movie's `jaunt` to make it feel more alive, and put no behavior on a thing for life's sake alone. Keep `stretch`, `trail` and the life behaviors for a thing whose whole point is that motion. When in doubt, less.
+
+        A thing moves well when it passes three tests. Intent: you can see what the thing is about to do before it does it. Weight: it takes the time and force its size and material ask for. Settle: it comes to rest as what it is made of.
+
+        Choose a move by what the thing is doing, arriving, going somewhere, leaving or calling attention, and by how that kind of thing moves: in place, on a track, under its own power, thrown or dropped, or built or drawn. The listing of moves is grouped the same way. Then name the thing's `material` and stop: the move, the material and the dial give the wind, the arc, the landing and the settle. Never imitate a wind-up, an overshoot, a squash or a settle by hand with extra acts or accents.
+
+        Reach for a behavior only where a move cannot say it: a carriage behavior where a thing moved by hand-written acts should answer its own motion, and a relation or force behavior where a thing's motion follows another thing or a force.
+
+        Two laws are yours, not the engine's. Staging: one thing moves where the eye should be, and the rest hold still. Pose to pose against straight ahead: what must land on a word is written as poses, states and gos, and what follows from it as `physics` or `frame` formulas.
+
+        `docs/motion.md` is the whole of it: the laws, the dial, which move and which behavior serves each law, and which move to choose by what a thing is.
+        """
 
     /// How the AI is told what a treatment is, the same through either connection but for how it writes the two files
     /// beside the scene: `treatment` writes `<scene>.treatment.md`, `script` the scene's script. A treatment is a

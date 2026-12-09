@@ -52,7 +52,11 @@ clip = "glass"
 after = "glass"
 
 [gesture.pulse]            # the screen swells and comes back
-case = { at = 0, dur = 0.5, scale = 1.05 }
+span = 0.5
+case = [
+  { at = 0, dur = 0.5, scale = 1.05, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 # ---- the neck and the foot
 

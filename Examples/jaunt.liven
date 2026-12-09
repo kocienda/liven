@@ -1,0 +1,98 @@
+# Jaunt, the worked example: a delivery arrives, at Neomod's own setting, one thing at a time. The look writes no
+# `jaunt` of its own here, so every thing takes Neomod's, 0.25: a move is felt, not seen, a wind of a few pixels, a
+# small arc, a heavy thing a frame late (docs/motion.md, "The dial"). Restraint is the default: one thing, the
+# gal, the one the eye should follow, is given a little more, and the rest are plain.
+#
+# Each thing makes a move of a different way (docs/motion.md, "Which move to choose"): the title fades in
+# place, the card slides on a track, the gal hops under her own power, the document is tossed, the rule is drawn on.
+# Then the gal waves part by part along her rig, and the dog is moved by a hand-written act that a carriage behavior
+# settles. No three things land together: one arrives at a time (law 10), which `liven check` holds by printing no
+# staging note.
+
+size = [1920, 1080]
+fps = 30
+end = 10
+
+[style]
+name = "neomod"
+
+# The floor everything stands on, plain.
+[[shape]]
+kind = "rect"
+id = "floor"
+color = "hood"
+at = [960, 900]
+size = [1920, 120]
+shadow = false
+
+# Law 7, slow in and slow out: the title arrives the quietest way, fading where it stands.
+[[shape]]
+kind = "text"
+id = "title"
+text = "Mid-morning delivery"
+font = "IBMPlexSansCond-Bold"
+size = 72
+color = "letter"
+at = [960, 150]
+enter = { move = "fade-in", at = 0.3 }
+
+# The table stands from the first frame, a thing at rest: nothing at rest moves.
+[[shape]]
+cast-member = "table"
+id = "table"
+at = [1380, 720]
+size = 300
+
+# Law 2, anticipation, on a track: the card slides in from the left and stops true, as a card on a rail does.
+[[shape]]
+cast-member = "card"
+id = "card"
+at = [420, 470]
+size = 200
+enter = { move = "slide-in", at = 1.2, side = "left" }
+
+# Law 8, arcs, under her own power: the gal hops in on an arc and gives as she lands. She is the one the eye should
+# follow, so she alone writes a jaunt, a little above the look's.
+[[shape]]
+cast-member = "gal"
+id = "gal"
+at = [860, 685]
+size = 340
+jaunt = 0.35
+enter = { move = "hop-in", at = 2.6, side = "right" }
+
+# Law 9, timing, thrown: the document is tossed onto the table and lands as paper does, with little bounce.
+[[shape]]
+cast-member = "document"
+id = "document"
+at = [1380, 540]
+size = 150
+enter = { move = "toss-in", at = 4.2, side = "right" }
+
+# Law 7 again, built or drawn: a rule is drawn on under the title, as a pen would.
+[[shape]]
+kind = "line"
+id = "rule"
+from = [700, 215]
+to = [1220, 215]
+stroke = "orange"
+stroke_width = 8
+enter = { move = "draw-on", at = 5.6 }
+
+# Law 5, overlapping action: the gal waves along her rig, her upper arm first and her forearm and hand a beat after.
+[[go]]
+use = "gal"
+to = "wave"
+at = 6.8
+dur = 1.0
+order = "rig"
+
+# Law 6, follow-through, by a carriage behavior: the dog is moved by a hand-written act, not a named move, so it brings
+# no carriage of its own; `settle` puts it on, and the dog, being flesh, gives a little as it stops.
+[[shape]]
+cast-member = "dog"
+id = "dog"
+at = [-200, 744]
+size = 220
+move = { at = 8.0, dur = 1.4, to = [480, 744] }
+behave = "settle"

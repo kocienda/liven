@@ -9,7 +9,7 @@ import Foundation
 enum BingoValues {
     /// Whether `values` (a scene's or a cast member's top level) uses Bingo at all: a `bingo` block, an `each` on a shape or a
     /// group, or a string anywhere whose first characters past its spaces are `=` (the `==` escape among them).
-    static func uses(_ values: [String: Any], catalog: MotionCatalog? = nil) -> Bool {
+    static func uses(_ values: [String: Any], catalog: MotionCatalog? = nil, standing: [Any] = []) -> Bool {
         if values["bingo"] != nil { return true }
         // A scene's data is read by name, and its names are checked against the file's, in the pass.
         if values["data"] != nil { return true }
@@ -31,11 +31,13 @@ enum BingoValues {
         }
         if behaves(values["shape"]) { return true }
         if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["behave"] != nil }) { return true }
-        // A named move's carriage is behaviors too, so a thing that uses a move that brings any enters it.
+        // A named move's carriage is behaviors too, so a thing that uses a move that brings any enters it, and so
+        // does a thing that writes a `carriage` of its own, even an empty one: the pass reads the key and takes it off.
         if let catalog {
             func carries(_ any: Any?) -> Bool {
                 guard let d = any as? [String: Any] else { return false }
-                return ((try? catalog.carriage(of: d, at: "", group: false))?.isEmpty == false)
+                if d["carriage"] != nil { return true }
+                return ((try? catalog.carriage(of: d, at: "", group: false, standing: standing))?.isEmpty == false)
             }
             if let shapes = values["shape"] as? [Any], shapes.contains(where: carries) { return true }
             if carries(values["shape"]) { return true }
@@ -255,8 +257,13 @@ enum BingoValues {
                               env: Env, beats: [String: Double], group: Bool, handed: [Any] = [],
                               sharedProgram: (() throws -> Bingo.Program)? = nil, listSource: ((URL) -> Void)? = nil) throws {
         for k in [partsKey, fallbackKey] where values[k] != nil { throw LivenError("`\(path).\(k)` is not a key here") }
-        // The carriage its named moves bring, each tied to the use that brought it.
-        let carried = try env.catalog.carriage(of: values, at: path, group: group)
+        // The carriage its named moves bring, each tied to the use that brought it: the thing's own where it writes
+        // one, else its move's and its style's.
+        if let own = values["carriage"] {
+            try env.behaviorCatalog.checkCarriage(try Move.carriageList(own, at: "`\(path).carriage`"), at: path)
+        }
+        let carried = try env.catalog.carriage(of: values, at: path, group: group, standing: env.standing)
+        values["carriage"] = nil
         guard values["behave"] != nil || !handed.isEmpty || !carried.isEmpty else { return }
         let raw = values["behave"] ?? []
         values["behave"] = nil

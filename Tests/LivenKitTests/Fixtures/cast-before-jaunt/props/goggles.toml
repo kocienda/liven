@@ -1,0 +1,145 @@
+# A pair of goggles in the neomod manner: a headset seen from the front, one wide putty visor cut on a slight tilt and
+# notched for the nose, round a navy glass with a lit turquoise glint, its one lit part, on a black strap whose ends run
+# out from its sides and round behind. At lit the glass glows green from within.
+about = "a pair of goggles in the Neomod manner: a headset seen from the front, one wide putty visor round a navy glass with a lit turquoise glint, on a black strap running round behind; at lit the glass glows green"
+category = "tech"
+material = "glass"
+label = "goggles"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.visor]           # the visor, in every form, cut on a slight tilt
+kind = "path"
+box = [240, 240]
+d = "M 60 78 L 180 74 Q 210 74 210 104 V 140 Q 210 164 186 164 H 142 Q 130 164 126 152 Q 120 138 114 152 Q 110 164 98 164 H 54 Q 30 164 30 140 V 108 Q 30 78 60 78 Z"
+color = "plate"
+at = [0, 0]
+size = [240, 240]
+
+[template.glass]
+kind = "path"
+box = [240, 240]
+d = "M 64 88 H 176 Q 198 88 198 110 V 132 Q 198 150 180 150 H 146 Q 136 150 130 140 Q 120 126 110 140 Q 104 150 94 150 H 60 Q 42 150 42 132 V 110 Q 42 88 64 88 Z"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.code]            # a band of the glint, lit on the glass, on the diagonal
+kind = "rect"
+radius = 4
+tilt = -45
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. One visor across both eyes, never
+# two round lenses, so the goggles are never a pair that reads as a face.
+
+[group.case]               # the visor and its glass, about its middle
+joint = [0, 0]
+
+[group.strap]              # the strap's two ends, out from the visor's sides and round behind
+material = "rubber"
+joint = [0, 0]
+in = "case"
+
+[pose.lit]                 # on: the glass glows green from within
+glow = { opacity = 1 }
+
+[gesture.pulse]            # the headset swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.08 }
+
+# ---- the strap's ends, black, behind the visor, narrower as they turn back round the head
+
+[[shape]]
+id = "strap-ends"
+in = "strap"
+kind = "path"
+box = [240, 240]
+d = "M 40 102 L 10 106 Q 2 107 2 115 V 125 Q 2 133 10 134 L 40 138 Z M 200 102 L 230 106 Q 238 107 238 115 V 125 Q 238 133 230 134 L 200 138 Z"
+color = "black"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the visor, its navy glass, the glow it takes at lit, and the lit glint
+
+[[shape]]
+id = "visor"
+in = "case"
+like = "visor"
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+color = "hood"
+
+[[shape]]
+id = "glow"
+in = "case"
+like = "glass"
+color = { stops = [[0, "#8ee8a8"], [0.7, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+opacity = 0
+
+[[shape]]
+id = "glint-1"
+in = "case"
+like = "code"
+at = [-50, -12]
+size = [34, 9]
+
+[[shape]]
+id = "glint-2"
+in = "case"
+like = "code"
+at = [-38, 0]
+size = [16, 9]
+
+[form.small]               # the strap's ends, the visor, its glass and a heavier glint
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 40 96 L 6 100 V 140 L 40 144 Z M 200 96 L 234 100 V 140 L 200 144 Z"
+color = "black"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "visor"
+shadow = false
+size = [256, 256]
+
+[[form.small.shape]]
+like = "glass"
+color = "hood"
+size = [256, 256]
+
+[[form.small.shape]]
+like = "code"
+at = [-50, -10]
+size = [44, 14]
+
+[form.mark]                # the visor, its glass and the lit glint, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "visor"
+shadow = false
+size = [280, 280]
+
+[[form.mark.shape]]
+like = "glass"
+color = "hood"
+size = [280, 280]
+
+[[form.mark.shape]]
+like = "code"
+at = [-50, -8]
+size = [56, 20]

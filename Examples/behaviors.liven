@@ -143,7 +143,7 @@ at = [80, 110]
 size = 180
 jaunt = 1
 move = { at = 0.5, dur = 1.8, to = [560, 110] }
-behave = "trail"
+behave = { use = "trail", amount = 1 }
 
 [[shape]]
 kind = "rect"
@@ -154,7 +154,7 @@ at = [60, 690]
 size = [30, 80]
 jaunt = 1
 move = { at = 0.5, dur = 1.5, to = [540, 690] }
-behave = "lean"
+behave = { use = "lean", amount = 1 }
 
 [[shape]]
 kind = "rect"
@@ -166,7 +166,7 @@ at = [60, 770]
 size = [56, 56]
 jaunt = 1
 move = { at = 0.8, dur = 1.2, to = [540, 770] }
-behave = "settle"
+behave = { use = "settle", amount = 1 }
 
 [[shape]]
 kind = "rect"
@@ -176,7 +176,7 @@ at = [60, 830]
 size = [40, 40]
 jaunt = 1
 move = { at = 0.5, dur = 2, to = [540, 830] }
-behave = "roll"
+behave = { use = "roll", amount = 1 }
 
 [[shape]]
 kind = "disc"
@@ -187,7 +187,7 @@ at = [660, 560]
 size = 70
 jaunt = 1
 fly = { land = 1.4, flight = 0.6, from = [0, -260], ease = "in-cubic" }
-behave = "stretch"
+behave = { use = "stretch", amount = 1 }
 
 [[shape]]
 kind = "rect"
@@ -197,7 +197,7 @@ at = [600, 470]
 size = [54, 16]
 jaunt = 1
 move = { at = 0.5, dur = 1.6, to = [900, 470], arc = 120 }
-behave = "face"
+behave = { use = "face", amount = 1 }
 
 # ---- life, along the foot
 

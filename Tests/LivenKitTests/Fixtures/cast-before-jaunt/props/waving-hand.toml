@@ -1,0 +1,228 @@
+# A waving hand in the neomod manner, built as the people are: a palm and four fingers as bars with round ends, each
+# its own length, fanned, and a thumb swung out, in the people's skin, coming out of a maroon jacket sleeve cut wide as
+# the dude's is, with a cream shirt cuff and a brass link. The hand leans in its wave, a turn with a reason, and two
+# short turquoise arcs beside it say that it moves; they are its one light.
+about = "a waving hand in the Neomod manner: a mitt of bar fingers in the people's skin out of a maroon sleeve and cream cuff, leaning mid-wave with two lit arcs beside it"
+category = "people"
+material = "flesh"
+label = "waving-hand"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"              # the hand: `skin`, `skin-gray` or `skin-yellow`, as the people's hands take it
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.finger]
+kind = "rect"
+radius = 12
+color = "$skin"
+pivot = "bottom"
+
+[template.arcs]
+like = "piece"
+fill = false
+cap = "round"
+d = "M 206 40 A 150 150 0 0 1 236 86 M 18 74 A 150 150 0 0 1 36 36"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.mark]               # the whole hand and its sleeve, about the wrist, leaning in its wave
+joint = [0, 96]
+tilt = 8
+
+[gesture.pulse]            # the hand swells and comes back, about its wrist
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.wave]             # the wave: the hand swings side to side about its wrist, twice, and comes back
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 14, wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the sleeve
+in = "mark"
+like = "piece"
+shadow = true
+color = "maroon"
+radius = 8
+d = "M 78 180 L 162 176 L 166 238 L 74 238 Z"
+
+[[shape]]                  # the fingers, each its own length
+in = "mark"
+like = "finger"
+tilt = -16
+at = [-34, 2]
+size = [26, 94]
+
+[[shape]]
+in = "mark"
+like = "finger"
+tilt = -5
+at = [-12, -6]
+size = [26, 116]
+
+[[shape]]
+in = "mark"
+like = "finger"
+tilt = 5
+at = [12, -6]
+size = [26, 110]
+
+[[shape]]
+in = "mark"
+like = "finger"
+tilt = 16
+at = [34, 2]
+size = [26, 86]
+
+[[shape]]                  # the thumb
+in = "mark"
+like = "finger"
+radius = 13
+tilt = 66
+at = [30, 50]
+size = [30, 86]
+
+[[shape]]                  # the palm
+id = "palm"
+in = "mark"
+kind = "rect"
+radius = 28
+color = "$skin"
+at = [0, 22]
+size = [96, 92]
+
+[[shape]]                  # the shirt cuff and its link
+in = "mark"
+like = "piece"
+shadow = true
+color = "cream"
+radius = 5
+d = "M 68 166 L 170 158 L 172 184 L 66 190 Z"
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [34, 52]
+size = 12
+
+[[shape]]                  # the arcs of the wave, their glow and the tubes
+like = "arcs"
+stroke = "turquoise"
+stroke_width = 14
+opacity = 0.25
+
+[[shape]]
+like = "arcs"
+stroke = "turquoise"
+stroke_width = 5
+core = "#eafffb"
+
+[form.small]               # the mitt heavier and upright, its sleeve and cuff, and the arcs as heavy tubes
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "maroon"
+radius = 8
+d = "M 72 180 L 168 176 L 172 238 L 68 238 Z"
+
+[[form.small.shape]]
+like = "finger"
+tilt = -16
+at = [-36, 0]
+size = [32, 96]
+
+[[form.small.shape]]
+like = "finger"
+tilt = -5
+at = [-12, -8]
+size = [32, 118]
+
+[[form.small.shape]]
+like = "finger"
+tilt = 5
+at = [14, -8]
+size = [32, 110]
+
+[[form.small.shape]]
+like = "finger"
+tilt = 16
+at = [38, 0]
+size = [32, 86]
+
+[[form.small.shape]]
+like = "finger"
+radius = 16
+tilt = 66
+at = [32, 50]
+size = [34, 86]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 30
+color = "$skin"
+at = [0, 22]
+size = [106, 96]
+
+[[form.small.shape]]
+like = "piece"
+color = "cream"
+radius = 5
+d = "M 62 164 L 176 156 L 178 186 L 60 192 Z"
+
+[[form.small.shape]]
+like = "arcs"
+stroke = "turquoise"
+stroke_width = 10
+
+[form.mark]                # the sleeve, the palm and three heavy fingers fanned
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "maroon"
+radius = 8
+d = "M 68 176 L 172 172 L 176 238 L 64 238 Z"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 34
+color = "$skin"
+at = [0, 20]
+size = [120, 104]
+
+[[form.mark.shape]]
+like = "finger"
+radius = 20
+tilt = -14
+at = [-32, -4]
+size = [40, 104]
+
+[[form.mark.shape]]
+like = "finger"
+radius = 20
+at = [0, -10]
+size = [40, 120]
+
+[[form.mark.shape]]
+like = "finger"
+radius = 20
+tilt = 14
+at = [32, -4]
+size = [40, 104]

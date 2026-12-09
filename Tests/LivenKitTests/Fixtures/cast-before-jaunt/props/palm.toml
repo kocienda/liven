@@ -1,0 +1,236 @@
+# The palm in Neomod, drawn bold: a trunk with one swoop in it, bakelite in two tones ringed with dark seams, five
+# long fronds bursting from one point at its top and drooping, each split down its middle into a lit half and a shaded
+# half, and three brown coconuts under them in two tones. Nothing on it is lit by a lamp. The foot of its trunk stands
+# on y = 114 as every plant's does.
+#
+# The rig: the `stem` is the trunk and the whole tree, at its foot; the `crown` is the fronds and the `fruit` the
+# coconuts, both at the one point at the top; the `perch` is a socket on the trunk's bend where a bird stands.
+about = "a palm in the Neomod manner: a swooping bakelite trunk in two tones ringed with seams, five long drooping fronds each split into a lit and a shaded half from one point at its top, and three brown coconuts; rigged to sway in the wind and grow, with a perch on its trunk"
+category = "plants"
+material = "wood"
+label = "palm"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "green-shade"
+
+[template.trunk]
+like = "piece"
+d = "M 106 234 C 108 180 114 120 144 58 L 162 62 C 134 124 130 180 134 234 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the trunk, and the whole tree, at its foot
+joint = [0, 114]
+
+[group.perch]              # a socket: where a bird stands on the trunk's bend
+joint = [3, 20]
+in = "stem"
+
+[group.crown]              # the fronds, at the one point they leave
+material = "leaf"
+joint = [33, -62]
+in = "stem"
+
+[group.fruit]              # the coconuts, under the fronds at the same point
+joint = [33, -62]
+in = "stem"
+
+[gesture.sway]             # the wind: the trunk leans from its foot, the fronds a beat behind and further and the
+span = 3                   # coconuts with them; every swing joins its own start
+stem = { at = 0, dur = 3, tilt = 2, wave = "swing" }
+crown = { at = 0.2, dur = 3, tilt = 4, wave = "swing" }
+fruit = { at = 0.2, dur = 3, tilt = 3, wave = "swing" }
+
+[gesture.grow]             # the tree sinks into its foot and comes up again: the trunk first, then the fronds opening
+span = 2.4                 # at the top and the coconuts with them
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+crown = { at = 0.4, dur = 1.8, scale = 0.05 }
+fruit = { at = 0.5, dur = 1.8, scale = 0.05 }
+
+# ---- the trunk, in its shade's tone and then lit, and its rings
+
+[[shape]]
+id = "trunk"
+in = "stem"
+like = "trunk"
+shadow = true
+color = "bakelite-shade"
+
+[[shape]]
+in = "stem"
+like = "trunk"
+color = "bakelite"
+clip = "trunk"
+at = [-8, 0]
+
+[[shape]]
+in = "stem"
+like = "piece"
+fill = false
+stroke = "bakelite-shade"
+stroke_width = 4
+cap = "round"
+clip = "trunk"
+d = "M 96 214 Q 120 206 146 214 M 96 184 Q 120 176 146 184 M 98 154 Q 122 146 148 154 M 104 124 Q 128 116 154 124 M 112 94 Q 136 86 162 94"
+
+# ---- the fronds, each lit and then its shaded half
+
+[[shape]]
+in = "crown"
+like = "lit-leaf"
+shadow = true
+d = "M 153 56 C 130 22 92 10 58 20 C 96 30 128 44 153 62 Z"
+
+[[shape]]
+in = "crown"
+like = "shade-leaf"
+d = "M 153 59 C 128 32 94 18 58 20 C 96 30 128 44 153 62 Z"
+
+[[shape]]
+in = "crown"
+like = "lit-leaf"
+shadow = true
+d = "M 151 58 C 158 24 178 8 198 4 C 192 30 172 50 157 62 Z"
+
+[[shape]]
+in = "crown"
+like = "shade-leaf"
+d = "M 154 60 C 166 32 182 14 198 4 C 192 30 172 50 157 62 Z"
+
+[[shape]]
+in = "crown"
+like = "lit-leaf"
+shadow = true
+d = "M 153 56 C 182 28 214 24 236 40 C 208 44 180 54 155 64 Z"
+
+[[shape]]
+in = "crown"
+like = "shade-leaf"
+d = "M 154 60 C 182 42 212 34 236 40 C 208 44 180 54 155 64 Z"
+
+[[shape]]
+in = "crown"
+like = "lit-leaf"
+shadow = true
+d = "M 153 58 C 116 26 64 34 26 106 C 68 62 116 58 153 66 Z"
+
+[[shape]]
+in = "crown"
+like = "shade-leaf"
+d = "M 153 62 C 114 44 66 50 26 106 C 68 62 116 58 153 66 Z"
+
+[[shape]]
+in = "crown"
+like = "lit-leaf"
+shadow = true
+d = "M 153 56 C 198 46 228 78 230 126 C 206 92 182 74 153 66 Z"
+
+[[shape]]
+in = "crown"
+like = "shade-leaf"
+d = "M 153 61 C 196 60 222 88 230 126 C 206 92 182 74 153 66 Z"
+
+# ---- the coconuts, each in its shade's tone and then lit
+
+[[shape]]
+id = "coco-1"
+in = "fruit"
+kind = "disc"
+shadow = true
+color = "#4a2c18"
+at = [20, -46]
+size = 26
+
+[[shape]]
+in = "fruit"
+kind = "disc"
+shadow = false
+color = "bakelite"
+clip = "coco-1"
+at = [17, -49]
+size = 24
+
+[[shape]]
+id = "coco-2"
+in = "fruit"
+kind = "disc"
+shadow = true
+color = "#4a2c18"
+at = [44, -44]
+size = 26
+
+[[shape]]
+in = "fruit"
+kind = "disc"
+shadow = false
+color = "bakelite"
+clip = "coco-2"
+at = [41, -47]
+size = 24
+
+[[shape]]
+id = "coco-3"
+in = "fruit"
+kind = "disc"
+shadow = true
+color = "#4a2c18"
+at = [32, -28]
+size = 26
+
+[[shape]]
+in = "fruit"
+kind = "disc"
+shadow = false
+color = "bakelite"
+clip = "coco-3"
+at = [29, -31]
+size = 24
+
+# ---- the small form: the trunk, the fronds in one green, the coconuts; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "bakelite"
+d = "M 102 234 C 104 180 110 120 140 58 L 166 62 C 138 124 134 180 138 234 Z"
+
+[[form.small.shape]]
+like = "lit-leaf"
+d = "M 153 56 C 130 22 92 10 58 20 C 96 30 128 44 153 62 Z M 151 58 C 158 24 178 8 198 4 C 192 30 172 50 157 62 Z M 153 56 C 182 28 214 24 236 40 C 208 44 180 54 155 64 Z M 153 58 C 116 26 64 34 26 106 C 68 62 116 58 153 66 Z M 153 56 C 198 46 228 78 230 126 C 206 92 182 74 153 66 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "#4a2c18"
+d = "M 128 76 A 14 14 0 1 0 156 76 A 14 14 0 1 0 128 76 Z M 152 78 A 14 14 0 1 0 180 78 A 14 14 0 1 0 152 78 Z"
+
+[form.mark]                # the trunk and the fronds in one green
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "bakelite"
+d = "M 100 234 C 102 180 108 120 138 58 L 168 62 C 140 124 136 180 140 234 Z"
+
+[[form.mark.shape]]
+like = "lit-leaf"
+d = "M 153 52 C 130 14 86 4 50 18 C 96 32 128 46 153 66 Z M 153 52 C 186 22 218 20 240 40 C 208 46 180 56 155 68 Z M 153 54 C 112 22 58 32 20 110 C 66 64 116 60 153 70 Z M 153 52 C 200 42 232 78 234 130 C 206 92 182 74 153 70 Z"

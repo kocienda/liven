@@ -1,0 +1,88 @@
+# JAUNT IN NEOMOD, round 2: the phone at Neomod's chosen `jaunt`, 0.25, in three rows, one a candidate for what the
+# style carries by default. Top: each move's own carriage alone. Middle: the style adding `settle`. Bottom: the style
+# adding `settle` and `lean`. Each row writes the list it would resolve to as its own `carriage`, every name at its
+# default amount. Each row makes the same six moves in turn: it slides in, nods, hops 500 px to the right, is
+# pressed, is tossed back and hops out.
+
+size = [1920, 1080]
+fps = 30
+end = 10.6
+
+[style]
+name = "neomod"
+
+[stills]
+slide_mid = 0.75
+slide_land = 1.5
+nod_mid = 2.7
+nod_land = 3.1
+hop_mid = 4.1
+hop_land = 4.75
+press_mid = 5.75
+press_land = 6.05
+toss_mid = 7.1
+toss_land = 7.75
+out_wind = 8.75
+out_mid = 9.0
+
+[[shape]]
+kind = "text"
+id = "label-1"
+text = "moves' own"
+at = [180, 180]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "phone"
+id = "row-1"
+at = [620, 180]
+size = 200
+jaunt = 0.25
+enter = { move = "slide-in", at = 0.5 }
+accent = [{ move = "nod", at = 2.5 }, { move = "press", at = 5.6 }]
+travel = [{ move = "hop", at = 3.8, to = [1120, 180] }, { move = "toss", at = 6.8, to = [620, 180] }]
+leave = { move = "hop-out", at = 8.6 }
+
+[[shape]]
+kind = "text"
+id = "label-2"
+text = "+ settle"
+at = [180, 540]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "phone"
+id = "row-2"
+at = [620, 540]
+size = 200
+jaunt = 0.25
+carriage = ["settle"]
+enter = { move = "slide-in", at = 0.5 }
+accent = [{ move = "nod", at = 2.5 }, { move = "press", at = 5.6 }]
+travel = [{ move = "hop", at = 3.8, to = [1120, 540] }, { move = "toss", at = 6.8, to = [620, 540] }]
+leave = { move = "hop-out", at = 8.6 }
+
+[[shape]]
+kind = "text"
+id = "label-3"
+text = "+ settle, lean"
+at = [180, 900]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "phone"
+id = "row-3"
+at = [620, 900]
+size = 200
+jaunt = 0.25
+carriage = ["settle", "lean"]
+enter = { move = "slide-in", at = 0.5 }
+accent = [{ move = "nod", at = 2.5 }, { move = "press", at = 5.6 }]
+travel = [{ move = "hop", at = 3.8, to = [1120, 900] }, { move = "toss", at = 6.8, to = [620, 900] }]
+leave = { move = "hop-out", at = 8.6 }

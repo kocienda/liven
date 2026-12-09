@@ -1,0 +1,246 @@
+# The sunflower in Neomod, drawn bold: a big head filling the top of its box, a ring of orange petals behind a ring of
+# gold ones, each gold petal split down its middle into a lit half and a shaded one, round a broad brown center
+# in two tones with a shine, on a tall stem with one swoop in it and two big leaves each split down its rib. Nothing
+# on it is lit by a lamp. The foot of its stem stands on y = 114 as every plant's does.
+#
+# The rig: every part in the `stem`, jointed at the foot, each leaf where it leaves the stem and the `bloom` at its
+# neck. `bud` shows a shut bud in green sepals in place of the head; `wilt` hangs the head over from its neck.
+about = "a sunflower in the Neomod manner: a big head of gold petals in two tones over a ring of orange ones round a broad brown center with a shine, on a tall swooping stem with two big split leaves; rigged to sway in the wind and grow, with a closed bud and a wilt"
+category = "plants"
+material = "leaf"
+label = "sunflower"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "green-shade"
+
+[template.petal]           # a pointed petal, its tip at the top
+kind = "path"
+shadow = false
+box = [56, 130]
+d = "M 28 0 C 54 44 52 96 28 130 C 4 96 2 44 28 0 Z"
+size = [28, 46]
+
+[template.petal-half]
+like = "petal"
+d = "M 28 0 C 54 44 52 96 28 130 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the whole plant, at its foot
+joint = [0, 114]
+
+[group.leaf-1]             # the left leaf, where it leaves the stem
+joint = [0, 58.29]
+in = "stem"
+
+[group.leaf-2]             # the right leaf, lower
+joint = [0, 79.71]
+in = "stem"
+
+[group.bloom]              # the head, at its neck under the center
+joint = [0, -12.86]
+in = "stem"
+
+[pose.bud]                 # the open head gone and the shut bud in its place, the leaves held up
+bud = { opacity = 1 }
+bud-sepals = { opacity = 1 }
+petals-back = { opacity = 0 }
+petals-front = { opacity = 0 }
+petal-shades = { opacity = 0 }
+center = { opacity = 0 }
+center-lit = { opacity = 0 }
+shine = { opacity = 0 }
+leaf-1 = { tilt = 8 }
+leaf-2 = { tilt = -8 }
+
+[pose.wilt]                # the head hung face down from the neck, the stem bent over and the leaves drooped
+bloom = { tilt = 100, scale = [0.45, 0.95] }
+leaf-1 = { tilt = -26 }
+leaf-2 = { tilt = 26 }
+stem = { tilt = 7 }
+
+[gesture.sway]             # the wind: the stem leans from its foot, each leaf a beat behind it and further, the
+span = 2.4                 # head last; every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 2.5, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+bloom = { at = 0.6, dur = 2.4, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the plant sinks into its foot and comes up again: the stem first, then the leaves
+span = 2                   # opening off it, then the head
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
+bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
+
+# ---- the stem, one swoop, and the two leaves, each lit and then its shaded half
+
+[[shape]]
+in = "stem"
+like = "shade-leaf"
+shadow = true
+d = "M 113 100 C 110 150 130 190 113 234 L 127 234 C 144 190 126 150 127 100 Z"
+
+[[shape]]
+in = "leaf-1"
+like = "lit-leaf"
+shadow = true
+d = "M 120 180 C 92 196 44 186 22 146 C 66 130 106 148 120 180 Z"
+
+[[shape]]
+in = "leaf-1"
+like = "shade-leaf"
+d = "M 120 180 C 92 196 44 186 22 146 C 58 162 92 172 120 180 Z"
+
+[[shape]]
+in = "leaf-2"
+like = "lit-leaf"
+shadow = true
+d = "M 120 200 C 148 216 196 206 218 166 C 174 150 134 168 120 200 Z"
+
+[[shape]]
+in = "leaf-2"
+like = "shade-leaf"
+d = "M 120 200 C 148 216 196 206 218 166 C 182 182 148 192 120 200 Z"
+
+# ---- the bud, clear but at `bud`: a gold tip shut in green sepals
+
+[[shape]]
+id = "bud"
+in = "bloom"
+like = "piece"
+shadow = true
+color = "gold"
+opacity = 0
+d = "M 120 112 C 90 104 88 62 120 32 C 152 62 150 104 120 112 Z"
+
+[[shape]]
+id = "bud-sepals"
+in = "bloom"
+like = "lit-leaf"
+opacity = 0
+d = "M 120 114 C 86 110 80 80 92 58 C 100 76 110 88 120 90 C 130 88 140 76 148 58 C 160 80 154 110 120 114 Z"
+
+# ---- the head: the orange ring behind, the gold ring with its shaded halves, the brown center and its shine
+
+[[shape]]
+id = "petals-back"
+in = "bloom"
+like = "petal"
+shadow = true
+each = 14
+color = "orange"
+at = "= [0, -52] + polar(46, i * 360 / 14 + 360 / 28)"
+tilt = "= i * 360 / 14 + 360 / 28 + 90"
+
+[[shape]]
+id = "petals-front"
+in = "bloom"
+like = "petal"
+each = 14
+color = "gold"
+at = "= [0, -52] + polar(44, i * 360 / 14)"
+tilt = "= i * 360 / 14 + 90"
+
+[[shape]]
+id = "petal-shades"
+in = "bloom"
+like = "petal-half"
+each = 14
+color = "black"
+opacity = 0.16
+at = "= [0, -52] + polar(44, i * 360 / 14)"
+tilt = "= i * 360 / 14 + 90"
+
+[[shape]]
+id = "center"
+in = "bloom"
+kind = "disc"
+shadow = true
+color = "#4a2c18"
+at = [0, -52]
+size = 62
+
+[[shape]]
+id = "center-lit"
+in = "bloom"
+kind = "disc"
+shadow = false
+color = "bakelite"
+clip = "center"
+at = [-6, -58]
+size = 58
+
+[[shape]]
+id = "shine"
+in = "bloom"
+kind = "rect"
+shadow = false
+radius = 3
+tilt = -45
+color = "bakelite-shine"
+at = [-12, -66]
+size = [20, 6]
+
+# ---- the small form: the stem and leaves in one green, ten broad gold petals, the center; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "lit-leaf"
+d = "M 111 100 C 108 150 128 190 111 234 L 129 234 C 146 190 128 150 129 100 Z M 120 180 C 92 196 44 186 22 146 C 66 130 106 148 120 180 Z M 120 200 C 148 216 196 206 218 166 C 174 150 134 168 120 200 Z"
+
+[[form.small.shape]]
+like = "petal"
+each = 10
+color = "gold"
+size = [30, 50]
+at = "= [0, -52] + polar(44, i * 36)"
+tilt = "= i * 36 + 90"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "bakelite"
+at = [0, -52]
+size = 64
+
+[form.mark]                # the head alone, a gold ring round its center, on a stub of stem
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "lit-leaf"
+d = "M 108 100 H 132 V 234 H 108 Z"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "gold"
+at = [0, -50]
+size = 136
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "bakelite"
+at = [0, -50]
+size = 68

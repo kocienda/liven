@@ -1,0 +1,379 @@
+# The flamingo in Neomod, built of a few large blocks as the crow is: in profile facing right, all in pink, which a
+# flamingo is, in two tones: a broad fan of a wing in lit pink over the back, and under it a deep lens of a belly a
+# tone darker, with the far leg in the same shade. Its neck is one bold swoop, an S as thick as a limb, carried a
+# little back at the neck's foot as a flamingo carries it; a round head with a large cream beak bent down and
+# tipped in black; one stout leg standing and the other folded at the knee, each leg a thigh and a shin written
+# hanging straight, the same length, so `walk` plants the folded leg straight and folds it again. Its face wears the
+# people's attitude: a black eye half under a pink lid, under a short black brow. Nothing lit.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin, the same joints as the Default
+# flamingo's, and the same rig: `body` holds every other part; the beak is two halves, the lower with its black
+# tip the part `mouth`, hinged at the gape, which `sing` opens in a honk; and a wing is one piece that turns at the
+# shoulder, laid over the back in `rest` and spread long in `flight`, its outline morphing between the two. The far
+# wing is black, a flamingo's flight feathers, drawn behind the body and hidden by it at rest. The far wing, the
+# legs and the neck are drawn behind the body; the eye and its brow are the eyes part, which `blink` closes. A
+# flamingo flies stretched out, neck and legs in one line: `flight` draws the neck's S out straight and level from
+# the breast and carries the head to its end, and trails both legs straight behind. In the air each part keeps its
+# own hard shadow straight down. `fly`, `take-off` and `land` are the Default flamingo's.
+about = "a flamingo in the Neomod manner: in profile, pink in two tones, a broad fan of a wing over a deep darker belly, its neck one bold S, a large bent cream beak tipped in black, a black eye half under its lid, one stout leg standing and one folded; it walks, takes off, flies stretched out, lands and honks"
+category = "animals"
+material = "flesh"
+label = "flamingo"
+height = 240
+lines = "scale"
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.face]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.body]
+joint = [0, 4]
+
+[group.wing-far]
+joint = [36, -16]
+in = "body"
+
+[group.leg-near]
+joint = [0, 24]
+in = "body"
+
+[group.shin-near]          # the knee, mid-leg
+joint = [0, 66]
+in = "leg-near"
+
+[group.leg-far]
+joint = [8, 24]
+in = "body"
+tilt = -30
+
+[group.shin-far]           # written hanging straight; its rest `tilt` folds it up and forward
+joint = [8, 60]
+in = "leg-far"
+tilt = -118
+
+[group.head]
+joint = [30, -10]
+tilt = 0
+in = "body"
+
+[group.eyes]
+joint = [46, -101]
+in = "head"
+
+[group.mouth]              # the lower half of the beak with its tip, hinged at the gape
+joint = [56, -96]
+in = "head"
+
+[group.wing]
+joint = [40, -12]
+in = "body"
+
+# ---- poses
+
+[pose.alert]
+head = { tilt = -8 }
+wing = { tilt = -4 }
+
+[pose.perch]               # the perch, standing on one leg, is the flamingo as written
+body = { tilt = 0 }
+
+[pose.flight]              # stretched out: the neck drawn out level from the breast, both legs trailed straight
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # behind, the wings spread up; the
+body = { at = [-30, -12], tilt = 0 }   # neck's S drawn out straight, the head carried to its end
+eyes = { at = [110, -21] }
+mouth = { at = [120, -16] }
+neck = { d = "M 140 102 C 166 94 194 92 218 90 L 222 108 C 198 110 174 114 156 116 Z" }
+skull = { d = "M 212 102 C 212 92 220 85 230 85 C 241 85 248 92 248 101 C 248 111 241 118 230 118 C 220 118 212 111 212 102 Z" }
+beak = { d = "M 242 90 L 268 96 C 274 103 272 113 266 118 L 244 104 Z" }
+brows = { d = "M 222 89 L 238 87.5 L 238 91 L 222 92.5 Z" }
+wing = { tilt = 34 }
+wing-far = { tilt = 40 }
+leg-near = { tilt = 88 }
+shin-near = { tilt = 0 }
+leg-far = { tilt = 84 }
+shin-far = { tilt = 0 }
+wing-piece = { d = "M 4 104 C 30 86 90 84 128 88 C 152 90 168 100 168 111 C 150 120 92 124 36 118 Z" }
+wing-far-piece = { d = "M 0 100 C 26 82 86 80 124 84 C 148 86 164 96 164 107 C 146 116 88 120 32 114 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
+
+[gesture.sing]             # a honk: the head lifted and the beak opened twice, short
+span = 0.9
+head = { at = 0, dur = 0.9, tilt = -10 }
+mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
+
+# One stride the way it faces, each foot planted half of it. The standing leg sweeps back 12° each way at an even
+# pace while its foot is planted, the shank turned back against it so the foot stays flat, and comes forward with
+# its knee bent. Half a stride behind, the folded leg unfolds straight and holds there through its stance, four
+# bumps summed to a flat top, sweeps back as one straight leg, 86 long, by 5.8° each way, so its foot goes back
+# the same 17.5 as the standing one, and folds up again as it comes forward. The body sinks 0.9 when the legs are
+# spread. A stride carries the flamingo 35 forward, 4 × 42 × sin 12°.
+[gesture.walk]
+span = 1.2
+stride = 35
+body = { at = 0, dur = 1.2, by = [0, 0.9], count = 2 }
+leg-near = [{ at = 0, dur = 1.2, tilt = 10.8, wave = "swing" }, { at = 0, dur = 1.2, tilt = -1.2, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 1.2, tilt = -10.8, wave = "swing" }, { at = 0, dur = 1.2, tilt = 1.2, wave = "swing", count = 3 }, { at = 0.3, dur = 0.6, tilt = 40 }]
+leg-far = [
+  { at = 0, dur = 1.2, tilt = 35.46 },          # its rest tilt undone, held flat from a quarter to three quarters
+  { at = 0, dur = 0.4, tilt = 6.08 },
+  { at = 0.4, dur = 0.4, tilt = -6.08 },
+  { at = 0.8, dur = 0.4, tilt = 6.08 },
+  { at = 0, dur = 1.2, tilt = -5.25, wave = "swing" },   # the sweep, forward first
+  { at = 0, dur = 1.2, tilt = 0.58, wave = "swing", count = 3 },
+]
+shin-far = [
+  { at = 0, dur = 1.2, tilt = 139.48 },
+  { at = 0, dur = 0.4, tilt = 23.93 },
+  { at = 0.4, dur = 0.4, tilt = -23.93 },
+  { at = 0.8, dur = 0.4, tilt = 23.93 },
+]
+
+[gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.7                 # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.7, tilt = 56, wave = "swing" }
+wing-far = { at = 0.04, dur = 0.7, tilt = 52, wave = "swing" }
+body = { at = 0.2, dur = 0.35, by = [0, -4] }
+
+[gesture.take-off]         # a crouch and a spring, with two beats
+span = 0.9
+body = [{ at = 0, dur = 0.3, by = [0, 8] }, { at = 0.25, dur = 0.65, by = [0, -20] }]
+shin-near = { at = 0, dur = 0.35, tilt = 24 }
+wing = { at = 0.15, dur = 0.4, tilt = 56, wave = "swing", count = 2 }
+wing-far = { at = 0.18, dur = 0.4, tilt = 52, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the legs swung down to reach, a settle on touching down
+span = 0.7
+wing = { at = 0, dur = 0.55, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.55, tilt = 32 }
+leg-near = { at = 0, dur = 0.5, tilt = -50 }
+leg-far = { at = 0.03, dur = 0.5, tilt = -46 }
+body = { at = 0.5, dur = 0.2, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "part"
+d = "M 54 106 C 68 92 100 87 128 89 C 150 91 168 98 170 108 C 152 117 104 120 76 115 Z"
+color = "black"
+
+# ---- the legs, behind the body
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "part"
+d = "M 123.5 140 H 132.5 V 180 C 132.5 185 123.5 185 123.5 180 Z"
+radius = 2
+color = "#d94a72"
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "part"
+d = "M 123.5 180 C 123.5 175 132.5 175 132.5 180 V 222 H 148 V 230 H 114 V 222 H 123.5 Z"
+radius = 2
+color = "#d94a72"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "part"
+d = "M 115.5 140 H 124.5 V 186 C 124.5 191 115.5 191 115.5 186 Z"
+radius = 2
+color = "pink"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "part"
+d = "M 115.5 186 C 115.5 181 124.5 181 124.5 186 V 222 H 140 V 230 H 106 V 222 H 115.5 Z"
+radius = 2
+color = "pink"
+
+# ---- the neck and the head, with the beak
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "part"
+d = "M 138 108 C 156 90 156 74 142 62 C 126 48 130 22 150 14 L 162 28 C 150 34 150 44 160 52 C 180 68 180 92 160 112 Z"
+color = "pink"
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "part"
+d = "M 148 22 C 148 12 156 5 166 5 C 177 5 184 12 184 21 C 184 31 177 38 166 38 C 156 38 148 31 148 22 Z"
+color = "pink"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "part"
+d = "M 178 10 L 204 16 C 210 23 208 33 202 38 L 180 24 Z"
+radius = 1
+color = "cream"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "part"
+d = "M 180 24 L 202 38 L 193 42 L 180 32 Z"
+radius = 1
+color = "cream"
+
+[[shape]]
+id = "beak-tip"
+in = "mouth"
+like = "part"
+d = "M 202 38 C 207 33 210 28 210 22 L 214 25 C 215 36 210 45 200 50 L 193 42 Z"
+color = "black"
+
+[[shape]]
+id = "eye-ring"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [47, -101]
+size = 14
+
+[[shape]]                  # the lid, half down; it is the eyes' part, so it goes where a pose carries the eye
+id = "lid"
+in = "eyes"
+like = "face"
+color = "pink"
+d = "M 158 10 H 176 V 18.5 H 158 Z"
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "face"
+d = "M 158 9 L 174 7.5 L 174 11 L 158 12.5 Z"
+color = "black"
+
+# ---- the belly, and the wing over it, told apart by the wing's shadow
+
+[[shape]]
+id = "belly"
+in = "body"
+like = "part"
+d = "M 58 122 C 96 132 152 130 178 116 C 176 142 152 160 120 160 C 90 160 68 146 58 122 Z"
+color = "#d94a72"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "part"
+d = "M 38 106 C 54 84 96 78 130 80 C 158 82 178 94 178 110 C 158 122 104 127 68 120 Z"
+color = "pink"
+
+# ---- the small form: the standing leg, the neck and head with the beak, the belly and the wing over it, and a
+# larger eye. No folded leg, lid, brow or shadow.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "#d94a72"
+d = "M 114 140 H 126 V 220 H 142 V 230 H 104 V 220 H 114 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+at = [30, -10]
+pivot = [30, -10]
+tilt = 0
+color = "pink"
+d = "M 136 108 C 154 90 154 74 140 62 C 124 48 128 22 148 14 C 148 8 156 3 166 3 C 178 3 186 12 186 21 C 186 32 178 40 166 40 C 162 40 158 38 156 36 C 152 42 154 48 162 52 C 182 68 182 92 162 112 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+at = [30, -10]
+pivot = [30, -10]
+tilt = 0
+color = "cream"
+d = "M 178 10 L 204 16 C 210 23 208 33 202 38 L 193 42 L 180 32 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+at = [30, -10]
+pivot = [30, -10]
+tilt = 0
+color = "black"
+d = "M 202 38 C 207 33 210 28 210 22 L 215 25 C 216 37 210 46 200 51 L 193 42 Z M 166 13 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "#d94a72"
+d = "M 58 122 C 96 132 152 130 178 116 C 176 142 152 160 120 160 C 90 160 68 146 58 122 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "pink"
+d = "M 38 106 C 54 84 96 78 130 80 C 158 82 178 94 178 110 C 158 122 104 127 68 120 Z"
+
+# ---- the mark: the leg, the neck and head, the beak, and the body as one pink cut
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "#d94a72"
+d = "M 112 140 H 128 V 218 H 144 V 230 H 102 V 218 H 112 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+at = [30, -10]
+pivot = [30, -10]
+tilt = 0
+color = "pink"
+d = "M 134 108 C 152 90 152 74 138 62 C 122 48 126 22 146 14 C 146 8 156 2 166 2 C 178 2 187 12 187 21 C 187 32 178 41 166 41 C 162 41 159 39 157 37 C 154 42 156 48 164 52 C 184 68 184 92 164 112 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+at = [30, -10]
+pivot = [30, -10]
+tilt = 0
+color = "cream"
+d = "M 178 8 L 206 15 C 212 23 210 35 203 40 L 193 44 L 180 34 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "pink"
+d = "M 38 106 C 54 84 96 78 130 80 C 158 82 178 94 178 112 C 176 142 152 160 120 160 C 90 160 68 146 58 122 Z"
+

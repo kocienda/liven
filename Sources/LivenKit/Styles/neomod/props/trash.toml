@@ -54,8 +54,15 @@ flap = { tilt = 15 }
 inner = { opacity = 1 }
 
 [gesture.take]             # a bump as it takes something in
-back = { at = 0, dur = 0.4, by = [0, -10] }
-flap = { at = 0, dur = 0.4, by = [0, -10] }
+span = 0.4
+back = [
+  { at = 0, dur = 0.4, by = [0, -10], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.4, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+flap = [
+  { at = 0, dur = 0.4, by = [0, -10], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.4, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = ["= 80 * 0.4 * jaunt() * material('give')", "= -94 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short shake from side to side, the whole can together
 span = 0.6

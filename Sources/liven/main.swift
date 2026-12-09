@@ -16,11 +16,12 @@
 //                                             picture, each over its time; from and to are seconds or stills' names
 //     liven check  <scene>                    read it, say what is in it and what it needs
 //     liven check|still|render <member.toml>|<built-in cast member> [--size <px>] [--with <name>=<value>]…
-//                          [--expression <name>] [--view <name>]
+//                          [--expression <name>] [--view <name>] [--jaunt <n>]
 //                                             a cast member file drawn standing alone, one use of it on a frame fitted to
 //                                             it, in the built-in look or `--style`; `--size` is the use's height
 //                                             and `--with` gives a param, read as a number, true or false, or a word;
 //                                             `--expression` names one of its face set's expressions, drawn on its face;
+//                                             `--jaunt` is the use's `jaunt`, 0 to 2;
 //                                             a set is seen through its first view, or the one `--view` names;
 //                                             a built-in cast member's name with no file of that name draws the member
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
@@ -191,7 +192,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven still <movie> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <movie> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <movie> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
-       liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>] [--expression <name>] [--view <name>]
+       liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>] [--expression <name>] [--view <name>] [--jaunt <n>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>]
        liven export-shots <movie> --out <dir> [--no-movies] [--no-list] [--no-animatic] [--codec prores|h264|hevc] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
        liven storyboard <movie> [--out <png>] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
@@ -269,7 +270,7 @@ var positional: [String] = []
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--shoot-view", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
-    + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression", "--view"] : [])
+    + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
     + (command == "timing" ? ["--repeat", "--moved"] : [])
@@ -920,6 +921,14 @@ if isCastMember {
     if options["--still"] != nil { fail("a cast member has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
 } else if options["--size"] != nil || options["--with"] != nil || options["--expression"] != nil || options["--view"] != nil {
     fail("--size, --with, --expression and --view are for a cast member's file", code: 2)
+} else if options["--jaunt"] != nil {
+    fail("--jaunt is for a cast member's file: a movie writes its own `jaunt`, at its top level or on a thing", code: 2)
+}
+/// The use's `jaunt` that `--jaunt` gives.
+func castMemberJaunt() -> Double? {
+    guard let text = options["--jaunt"]?.last else { return nil }
+    guard let j = Double(text), j.isFinite, (0...Jaunt.most).contains(j) else { fail("--jaunt is how far past true the cast member moves, a number from 0 to 2, not `\(text)`", code: 2) }
+    return j
 }
 /// The use's height `--size` gives.
 func castMemberSize() -> Double? {
@@ -980,7 +989,7 @@ do {
         return try load(edit.text, "cold", edit.what)
     }
     let drawing: Drawing = isCastMember
-        ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, view: options["--view"]?.last, bake: command == "still" ? .later : .whole)
+        ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, view: options["--view"]?.last, jaunt: castMemberJaunt(), bake: command == "still" ? .later : .whole)
         : loadReading ? try timedLoads()
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
     switch command {

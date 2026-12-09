@@ -1,0 +1,280 @@
+about = "a butterfly in the Neomod manner: seen from above and standing true, filling its box, both pairs of wings spread either side of a stout black body, the forewings lit orange with black tips and cream spots, the hindwings a tone darker with one cream spot each, two feelers and cream eyes; it flies"
+category = "animals"
+material = "flesh"
+label = "butterfly"
+height = 240
+lines = "scale"
+
+# The butterfly in Neomod, seen from above, built of a few large blocks and filling its box: its head to the top,
+# standing true, both pairs of wings spread at rest either side of it. A stout black body down the middle, a round
+# black head and two black feelers reaching up and out, each ending in a knob. Either side the forewing, a broad
+# wedge, reaches up and out to a rounded tip, and the hindwing, a large round lobe, hangs below it: the wings' two
+# tones, the forewings lit orange and the hindwings a shade one step darker, with a hard edge where the forewing
+# lies over the hindwing. The forewing's outer edge is painted black with two cream spots and the hindwing carries
+# one. Its eyes are two cream dots on the black head. Nothing lit and nothing turned. Every part casts the one hard
+# shadow straight down.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
+# of wings turns at its hinge beside the body, `wing` the pair on the right and `wing-far` the pair on the left, and
+# the head carries the eyes and the feelers.
+#
+# `fly` is one beat, which a scene plays as many times as it likes: both pairs of wings rise over its back until
+# they stand nearly edge-on, narrowed toward the body, and open again, the left pair a moment behind the right, and
+# the body rises with each beat. A butterfly does not glide, so its flight is all beat. `closed` folds them over its
+# back, edge-on from above.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.body]
+joint = [0, 0]
+
+[group.wing-far]           # the left pair's hinge beside the body
+joint = [-4, -6]
+in = "body"
+
+[group.wing]               # the right pair's hinge beside the body
+joint = [4, -6]
+in = "body"
+
+[group.head]
+joint = [0, -32]
+in = "body"
+
+[group.eyes]
+joint = [0, -42]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.closed]              # the wings folded over its back, edge-on from above
+wing = { scale = [0.14, 1] }
+wing-far = { scale = [0.14, 1] }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.fly]              # one beat: both pairs of wings rise over its back to nearly edge-on and open again, the
+span = 0.4                 # left pair a moment behind, and the body rises with the beat
+wing = { at = 0, dur = 0.4, scale = [0.22, 1] }
+wing-far = { at = 0.03, dur = 0.4, scale = [0.22, 1] }
+body = { at = 0.04, dur = 0.36, by = [0, -10] }
+
+# ---- the left pair: the hindwing, the forewing, its black edge and its spots
+
+[[shape]]
+id = "hindwing-far"
+in = "wing-far"
+like = "part"
+d = "M 114 124 C 90 124 58 132 44 150 C 32 168 40 198 60 208 C 82 218 104 200 112 178 C 116 162 115 142 114 124 Z"
+color = "orange-shade"
+
+[[shape]]
+id = "forewing-far"
+in = "wing-far"
+like = "part"
+d = "M 114 98 C 88 66 42 36 14 34 C 5 34 3 44 8 54 C 18 84 40 114 68 122 C 86 126 102 122 114 118 Z"
+color = "orange"
+
+[[shape]]
+id = "tip-far"
+in = "wing-far"
+like = "part"
+shadow = false
+d = "M 80 20 H 0 V 150 H 44 C 40 114 48 78 74 42 Z"
+color = "black"
+clip = "forewing-far"
+
+[[shape]]
+id = "spot-far"
+in = "wing-far"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [-92, -66]
+size = 9
+
+[[shape]]
+id = "spot-low-far"
+in = "wing-far"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [-88, -42]
+size = 9
+
+[[shape]]
+id = "spot-back-far"
+in = "wing-far"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [-62, 56]
+size = 11
+
+# ---- the right pair, the same turned over
+
+[[shape]]
+id = "hindwing"
+in = "wing"
+like = "part"
+d = "M 126 124 C 150 124 182 132 196 150 C 208 168 200 198 180 208 C 158 218 136 200 128 178 C 124 162 125 142 126 124 Z"
+color = "orange-shade"
+
+[[shape]]
+id = "forewing"
+in = "wing"
+like = "part"
+d = "M 126 98 C 152 66 198 36 226 34 C 235 34 237 44 232 54 C 222 84 200 114 172 122 C 154 126 138 122 126 118 Z"
+color = "orange"
+
+[[shape]]
+id = "tip"
+in = "wing"
+like = "part"
+shadow = false
+d = "M 160 20 H 240 V 150 H 196 C 200 114 192 78 166 42 Z"
+color = "black"
+clip = "forewing"
+
+[[shape]]
+id = "spot"
+in = "wing"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [92, -66]
+size = 9
+
+[[shape]]
+id = "spot-low"
+in = "wing"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [88, -42]
+size = 9
+
+[[shape]]
+id = "spot-back"
+in = "wing"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [62, 56]
+size = 11
+
+# ---- the body over the wings, the head with its feelers and its eyes
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "part"
+d = "M 113 90 C 113 82 127 82 127 90 L 125 178 C 125 186 115 186 115 178 Z"
+color = "black"
+
+[[shape]]
+id = "feeler-far"
+in = "head"
+like = "part"
+d = "M 118 76 C 112 62 102 46 94 30 L 89 33 C 97 49 107 65 113 79 Z"
+color = "black"
+
+[[shape]]
+id = "knob-far"
+in = "head"
+kind = "disc"
+color = "black"
+at = [-29, -90]
+size = 9
+
+[[shape]]
+id = "feeler"
+in = "head"
+like = "part"
+d = "M 122 76 C 128 62 138 46 146 30 L 151 33 C 143 49 133 65 127 79 Z"
+color = "black"
+
+[[shape]]
+id = "knob"
+in = "head"
+kind = "disc"
+color = "black"
+at = [29, -90]
+size = 9
+
+[[shape]]
+id = "head-piece"
+in = "head"
+kind = "disc"
+color = "black"
+at = [0, -40]
+size = 22
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "cream"
+at = ["= -5 + i * 10", -44]
+size = 6
+
+# ---- the small form: the hindwings, the forewings with their black tips, and the body with its head. No spots,
+# feelers, eyes or shadow.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "orange-shade"
+d = "M 114 124 C 90 124 58 132 44 150 C 32 168 40 198 60 208 C 82 218 104 200 112 178 C 116 162 115 142 114 124 Z M 126 124 C 150 124 182 132 196 150 C 208 168 200 198 180 208 C 158 218 136 200 128 178 C 124 162 125 142 126 124 Z"
+
+[[form.small.shape]]
+id = "small-forewings"
+like = "part"
+shadow = false
+color = "orange"
+d = "M 114 98 C 88 66 42 36 14 34 C 5 34 3 44 8 54 C 18 84 40 114 68 122 C 86 126 102 122 114 118 Z M 126 98 C 152 66 198 36 226 34 C 235 34 237 44 232 54 C 222 84 200 114 172 122 C 154 126 138 122 126 118 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "black"
+clip = "small-forewings"
+d = "M 84 20 H 0 V 150 H 50 C 46 114 54 78 78 42 Z M 156 20 H 240 V 150 H 190 C 194 114 186 78 162 42 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "black"
+d = "M 106 80 C 106 60 134 60 134 80 C 134 90 130 94 128 96 L 126 180 C 126 190 114 190 114 180 L 112 96 C 110 94 106 90 106 80 Z"
+
+# ---- the mark: the four wings as one orange cut, and the body
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "orange"
+d = "M 114 98 C 88 66 42 36 14 34 C 5 34 3 44 8 54 C 16 78 32 102 52 116 C 34 132 34 196 60 208 C 82 218 104 200 112 178 L 114 124 Z M 126 98 C 152 66 198 36 226 34 C 235 34 237 44 232 54 C 224 78 208 102 188 116 C 206 132 206 196 180 208 C 158 218 136 200 128 178 L 126 124 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "black"
+d = "M 104 80 C 104 58 136 58 136 80 C 136 90 132 94 130 96 L 128 182 C 128 194 112 194 112 182 L 110 96 C 108 94 104 90 104 80 Z"
+

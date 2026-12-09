@@ -93,6 +93,7 @@ public enum Styling {
         StyleField(section: .motion, key: "clear", label: "Clear", control: seconds),
         StyleField(section: .motion, key: "move", label: "Move", control: seconds),
         StyleField(section: .motion, key: "spin", label: "Spin", control: .number(-20...20, step: 0.5, places: 1)),
+        StyleField(section: .motion, key: "jaunt", label: "Jaunt", control: .number(0...2, step: 0.05, places: 2)),
         StyleField(section: .type, key: "font", label: "Font", control: .font),
     ]
 
@@ -123,6 +124,7 @@ public enum Styling {
         case (.motion, "clear"): return style.motion.clear
         case (.motion, "move"): return style.motion.move
         case (.motion, "spin"): return style.motion.spin
+        case (.motion, "jaunt"): return style.motion.jaunt
         case (.type, "font"): return style.font
         default: return nil
         }

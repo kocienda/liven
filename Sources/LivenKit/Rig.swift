@@ -428,8 +428,10 @@ extension CastMembers {
     /// A gesture's accents as one use worked them out, by the cast member's own name of the thing each moves, with its span:
     /// its `span`, else the latest end among its accents. `values` is the gesture's table filled and worked out, and
     /// `parts` the cast member's parts, whose accents are a group's. Each accent is checked here, where the cast member file writes
-    /// it, as the scene would check it on the thing it is copied onto, so a refusal names the gesture.
-    static func gestureAccents(_ values: [String: Any], at path: String, move: Double, parts: Set<String> = []) throws -> (accents: [String: [[String: Any]]], span: Double) {
+    /// it, as the scene would check it on the thing it is copied onto, so a refusal names the gesture. `arithmetic` is
+    /// what each entry wrote as `=` arithmetic, by its key, as `BingoValues.evaluate` gives it: an accent that changes
+    /// nothing is left out where it wrote any and refused where it wrote plain numbers.
+    static func gestureAccents(_ values: [String: Any], at path: String, move: Double, parts: Set<String> = [], arithmetic: [String: Any] = [:]) throws -> (accents: [String: [[String: Any]]], span: Double) {
         let t = Table(values, path: path)
         var accents: [String: [[String: Any]]] = [:]
         var end = 0.0
@@ -456,8 +458,12 @@ extension CastMembers {
                 _ = try c.number("stagger")
                 _ = try c.bool("decay")
                 let tilt = try c.number("tilt", or: 0), fade = try c.number("fade", or: 0)
-                let scales = scale.one.map { $0 != 1 } ?? (scale.two != nil)
+                let scales = scale.one.map { $0 != 1 } ?? scale.two.map { $0 != [1, 1] } ?? false
                 guard scales || by != [0, 0] || tilt != 0 || fade != 0 || c.has("color") else {
+                    // Arithmetic that works out to no change, as a gain times a `jaunt` of 0 does, leaves the accent
+                    // out, and it counts for nothing toward the gesture's length.
+                    let wrote = values[key] is [Any] ? (arithmetic[key] as? [Any]).flatMap { i < $0.count ? $0[i] : nil } : arithmetic[key]
+                    if let wrote, (wrote as? [String: Any])?.isEmpty != true { continue }
                     throw LivenError("`\(c.path)`: an accent changes at least one of scale, by, tilt, fade, color")
                 }
                 end = max(end, at + dur)
@@ -471,6 +477,13 @@ extension CastMembers {
             return (accents, span)
         }
         return (accents, end)
+    }
+
+    /// Whether a value holds `=` arithmetic anywhere in it.
+    static func holdsArithmetic(_ any: Any) -> Bool {
+        if let d = any as? [String: Any] { return d.values.contains(where: holdsArithmetic) }
+        if let a = any as? [Any] { return a.contains(where: holdsArithmetic) }
+        return (any as? String)?.hasPrefix("=") ?? false
     }
 
     /// A thing's `accent` as written, one table, a list or a named move's name, with `more` after it, as a list.

@@ -29,6 +29,8 @@ fps = 30
 shutter = 0.5
 samples = 4
 
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
 [style]
 name = "neomod"
 

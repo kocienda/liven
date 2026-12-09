@@ -1,0 +1,92 @@
+# JAUNT IN NEOMOD, round 2: `settle` on the dog at Neomod's `jaunt`, 0.25, in four rows at `amount` 0.25, 0.5, 0.75
+# and 1, top to bottom. Each row crosses 1050 px to the right and back by two written moves, the behavior put on it
+# by `behave` and nothing carried by a named move, so the row shows the behavior alone at that amount.
+
+size = [1920, 1080]
+fps = 30
+end = 5
+
+[style]
+name = "neomod"
+
+[stills]
+start = 0.6
+going = 1.2
+stopping = 1.75
+stopped = 1.95
+after = 2.2
+back = 3.3
+home = 4.05
+still = 4.3
+
+[[shape]]
+kind = "text"
+id = "label-1"
+text = "0.25"
+at = [150, 150]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "dog"
+id = "row-1"
+at = [400, 150]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 150] }, { at = 2.6, dur = 1.4, to = [400, 150] }]
+behave = { use = "settle", amount = 0.25 }
+
+[[shape]]
+kind = "text"
+id = "label-2"
+text = "0.5"
+at = [150, 410]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "dog"
+id = "row-2"
+at = [400, 410]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 410] }, { at = 2.6, dur = 1.4, to = [400, 410] }]
+behave = { use = "settle", amount = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-3"
+text = "0.75"
+at = [150, 670]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "dog"
+id = "row-3"
+at = [400, 670]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 670] }, { at = 2.6, dur = 1.4, to = [400, 670] }]
+behave = { use = "settle", amount = 0.75 }
+
+[[shape]]
+kind = "text"
+id = "label-4"
+text = "1"
+at = [150, 930]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "dog"
+id = "row-4"
+at = [400, 930]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 930] }, { at = 2.6, dur = 1.4, to = [400, 930] }]
+behave = { use = "settle", amount = 1 }

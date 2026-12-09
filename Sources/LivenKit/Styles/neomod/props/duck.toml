@@ -107,7 +107,11 @@ wing-far-piece = { d = "M 129 101 C 108 102 84 104 62 109 C 36 116 14 126 2 134 
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, tilt = 10, wave = "swing", count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, tilt = 10, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.sing]             # a quack: the head lifts and the bill opens wide twice
 span = 0.8

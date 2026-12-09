@@ -1,0 +1,160 @@
+# A warning in the neomod manner: a roadside caution sign, a triangle on its base, cut a little out of true. Its
+# rim is a navy band, and round it runs a thin red tube of neon, the sign's one light, on the dark the light needs;
+# inside the band the yellow enamel face holds a black exclamation mark, its bar and its dot both black and unlit.
+about = "a warning in the Neomod manner: the sign for take care, a yellow enamel triangle cut a little out of true, holding a black exclamation mark, with a thin red neon border lit round it on its navy rim"
+category = "signs"
+material = "metal"
+label = "warning"
+height = 240
+lines = "scale"
+
+[template.board]           # the triangle, in every form: the rim, and scaled about its middle the tube and the face
+kind = "path"
+box = [240, 220]
+d = "M 116 6 L 236 214 L 6 210 Z"
+radius = 18
+color = "hood"
+at = [0, 0]
+size = [240, 220]
+
+[template.tube]            # the neon border: the same triangle as a line, in the rim's middle
+kind = "path"
+box = [240, 220]
+d = "M 116 6 L 236 214 L 6 210 Z"
+radius = 12
+fill = false
+stroke = "red"
+shadow = false
+at = [-0.2, 4.2]
+size = [211, 193.4]
+
+[template.face]            # the yellow face inside the rim
+kind = "path"
+box = [240, 220]
+d = "M 116 6 L 236 214 L 6 210 Z"
+radius = 8
+color = "yellow"
+shadow = false
+at = [-0.5, 8.4]
+size = [182, 166.8]
+
+[template.bar]             # the exclamation's bar, black enamel with round ends
+kind = "path"
+box = [240, 220]
+fill = false
+stroke = "black"
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 220]
+
+[template.dot]             # the exclamation's dot, black enamel
+kind = "disc"
+color = "black"
+shadow = false
+
+# ---- the rig, in the cast member's own space, the triangle's box centered on the origin
+
+[group.board]              # the triangle: its rim, its neon border and its face
+joint = [0, 0]
+
+[group.mark]               # the bar and the dot
+joint = [0, 0]
+
+[gesture.pulse]            # the whole sign swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "plate"
+in = "board"
+like = "board"
+
+[[shape]]                  # the border's light, then the tube
+in = "board"
+like = "tube"
+stroke_width = 11
+opacity = 0.3
+
+[[shape]]
+id = "tube"
+in = "board"
+like = "tube"
+stroke_width = 4.5
+core = "#ffe1d6"
+
+[[shape]]
+id = "face"
+in = "board"
+like = "face"
+
+[[shape]]                  # the bar
+in = "mark"
+like = "bar"
+stroke_width = 24
+d = "M 118 96 L 118 140"
+
+[[shape]]                  # the dot
+id = "dot"
+in = "mark"
+like = "dot"
+at = [-2, 66]
+size = 26
+
+[form.small]               # the rim, a heavier border with no light round it, the face and a heavier mark
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 8
+core = "#ffe1d6"
+
+[[form.small.shape]]
+like = "face"
+
+[[form.small.shape]]
+like = "bar"
+stroke_width = 28
+d = "M 118 98 L 118 138"
+
+[[form.small.shape]]
+like = "dot"
+at = [-2, 66]
+size = 30
+
+[form.mark]                # the rim, the border and the mark as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 13
+
+[[form.mark.shape]]
+like = "face"
+
+[[form.mark.shape]]
+like = "bar"
+stroke_width = 32
+d = "M 118 100 L 118 136"
+
+[[form.mark.shape]]
+like = "dot"
+at = [-2, 66]
+size = 34

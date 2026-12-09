@@ -1,0 +1,314 @@
+about = "a wallaby in the Neomod manner: upright in profile on its long hind feet and filling its box, a big pear of a putty body in two tones with a cream chest, a wedge of a head with two tall ears, a black eye half under its lid and a mouth turned up at one end, a round haunch and its tail in one swoop behind it; it hops"
+category = "animals"
+material = "flesh"
+label = "wallaby"
+height = 240
+lines = "scale"
+
+# The wallaby in Neomod, built of a few large blocks as the cat is: in profile facing right, upright on its hind legs
+# and filling its box, its long tail behind it on the ground in one swoop. A big pear of a body leaning forward,
+# heavy at the haunch, in two tones, the lit putty cut up and to the left over its shade, with a cream chest painted
+# on; a wedge of a head on top, standing true, with two tall ears, the near one split with a rose inside; a short
+# forearm held at the chest. The near hind leg is lit putty, its thigh a round haunch over the body and its shin
+# running down to the heel, the long foot flat forward along the ground; the far leg and the far ear are steel,
+# behind the body, the darker tone. Its face wears the people's attitude: a black eye half under a putty lid and a
+# mouth turned up at one end. Nothing lit and nothing turned. Every part casts the one hard shadow straight down.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# on the ground under the haunch, so a crouch squashes the wallaby onto its feet without lifting them, and a hop
+# lifts and leans the whole animal. Each leg turns at the hip and each shin at the knee, the foot on the shin; the
+# tail turns at its root under the haunch, the head at the neck, the ears on the head.
+#
+# `hop` is one hop, both hind legs together: the wallaby gathers, squashed onto its feet with the tail pressed down,
+# pushes off as the legs straighten back, flies leaning forward with the legs trailing and the tail swung up as a
+# counterweight, and lands with the feet reaching forward, squashing again. The body carries the hop itself: held
+# back while the feet are down and thrown forward through the flight, so that a scene carrying the wallaby `stride`
+# every `span` at an even pace sees its feet stand still on the ground. A hop carries it 60 forward.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.body]               # stands on the ground under the haunch
+joint = [0, 94]
+
+[group.leg-far]
+joint = [-22, 42]
+in = "body"
+
+[group.shin-far]
+joint = [-4, 70]
+in = "leg-far"
+
+[group.tail]
+joint = [-28, 56]
+in = "body"
+
+[group.head]
+joint = [32, -28]
+in = "body"
+
+[group.ears]
+joint = [40, -72]
+in = "head"
+
+[group.eyes]
+joint = [64, -56]
+in = "head"
+
+[group.leg-near]
+joint = [-12, 44]
+in = "body"
+
+[group.shin-near]
+joint = [6, 72]
+in = "leg-near"
+
+# ---- poses and gestures
+
+[pose.alert]               # upright and listening: the body straightened, the head and ears up
+body = { tilt = -6 }
+head = { tilt = -12 }
+ears = { tilt = -6 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.hop]              # one hop, both hind legs together: gather, push, fly leaning forward with the tail up, land
+span = 0.8                 # with the feet reaching forward; the body is held back while the feet are down and thrown
+stride = 60                # forward in the air, so the feet stand still under an even carry
+body = [
+  { at = 0.06, dur = 0.2, scale = [1, 0.93] },
+  { at = 0.22, dur = 0.34, by = [0, -42] },
+  { at = 0.22, dur = 0.34, tilt = 12 },
+  { at = 0.54, dur = 0.2, scale = [1, 0.93] },
+  { at = 0, dur = 0.8, by = [-17.86, 0], wave = "swing" },
+  { at = 0, dur = 0.8, by = [7.23, 0], wave = "swing", count = 2 },
+  { at = 0, dur = 0.8, by = [-3.22, 0], wave = "swing", count = 3 },
+  { at = 0, dur = 0.8, by = [1.12, 0], wave = "swing", count = 4 },
+]
+leg-near = [{ at = 0.2, dur = 0.34, tilt = 48 }, { at = 0.36, dur = 0.2, tilt = -14 }]
+shin-near = [{ at = 0.2, dur = 0.34, tilt = 16 }, { at = 0.36, dur = 0.2, tilt = 14 }]
+leg-far = [{ at = 0.2, dur = 0.34, tilt = 48 }, { at = 0.36, dur = 0.2, tilt = -14 }]
+shin-far = [{ at = 0.2, dur = 0.34, tilt = 16 }, { at = 0.36, dur = 0.2, tilt = 14 }]
+tail = [{ at = 0.06, dur = 0.2, tilt = -5 }, { at = 0.2, dur = 0.42, tilt = 24 }]
+ears = { at = 0.22, dur = 0.34, tilt = 12 }
+
+# ---- behind the body: the far leg, the tail in one swoop and the far ear
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "part"
+d = "M 112 184 C 122 184 130 192 126 198 L 112 202 H 166 C 174 202 178 207 178 212 H 94 C 86 212 84 204 90 200 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "part"
+d = "M 64 170 C 64 140 92 126 116 136 C 136 146 140 174 130 192 C 124 204 110 206 102 198 C 82 194 64 186 64 170 Z"
+color = "steel"
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "part"
+d = "M 76 166 C 60 188 36 202 10 204 C 2 205 2 214 10 214 H 40 C 68 212 92 200 106 184 Z"
+radius = 2
+color = "plate"
+
+[[shape]]
+id = "ear-far"
+in = "ears"
+like = "part"
+d = "M 166 50 C 160 32 162 10 172 4 C 180 2 182 22 178 48 Z"
+radius = 2
+color = "steel"
+
+# ---- the body in its shade tone, then lit, its cream chest, and the forearm
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "part"
+d = "M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
+color = "plate-shade"
+
+[[shape]]
+id = "body-lit"
+shadow = false
+in = "body"
+like = "part"
+d = "M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
+color = "plate"
+clip = "body-piece"
+at = [-9, -9]
+
+[[shape]]
+id = "chest"
+shadow = false
+in = "body"
+like = "part"
+d = "M 170 90 C 182 110 170 138 158 158 C 148 176 138 194 124 204 C 130 166 146 124 170 90 Z"
+color = "cream"
+clip = "body-piece"
+
+[[shape]]
+id = "forearm"
+in = "body"
+like = "part"
+d = "M 152 114 C 164 124 178 138 186 150 C 190 158 182 164 176 158 C 166 146 154 134 144 126 Z"
+radius = 2
+color = "plate"
+
+# ---- the head, a wedge standing true: its near ear with a rose inside, the skull, the eye and its lid, the nose
+# and the mouth
+
+[[shape]]
+id = "ear-near"
+in = "ears"
+like = "part"
+d = "M 152 52 C 140 34 136 12 144 4 C 152 0 164 18 168 46 Z"
+radius = 2
+color = "plate"
+
+[[shape]]
+id = "ear-inside"
+shadow = false
+in = "ears"
+like = "part"
+d = "M 154 46 C 146 32 143 18 147 11 C 153 12 160 26 163 43 Z"
+color = "rose"
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "part"
+d = "M 136 90 C 132 64 150 44 176 42 C 196 42 216 54 228 68 C 234 76 230 84 220 86 C 204 92 182 100 160 102 C 146 103 138 98 136 90 Z"
+color = "plate"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [64, -56]
+size = 17
+
+[[shape]]                  # the lid, half down
+id = "lid"
+in = "head"
+like = "part"
+shadow = false
+color = "plate"
+d = "M 173 53 H 195 V 63 H 173 Z"
+
+[[shape]]
+id = "nose"
+in = "head"
+kind = "disc"
+shadow = false
+color = "black"
+at = [106, -47]
+size = 12
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "part"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 3.5
+cap = "round"
+d = "M 196 86 H 208 Q 214 85 216 79"
+
+# ---- the near leg, over the body: the round haunch, then the shin with its long foot
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "part"
+d = "M 74 172 C 74 142 102 128 126 138 C 146 148 150 176 140 194 C 134 206 120 208 112 200 C 92 196 74 188 74 172 Z"
+color = "plate"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "part"
+d = "M 122 186 C 132 186 140 194 136 200 L 122 204 H 176 C 184 204 188 209 188 214 H 104 C 96 214 94 206 100 202 Z"
+radius = 2
+color = "plate"
+
+# ---- the small form: the tail, the far leg, the body with its chest, the head and ears, a larger eye and the near
+# leg. No lid, mouth or shadow.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "steel"
+d = "M 64 170 C 64 140 92 126 116 136 C 136 146 140 174 130 192 L 126 202 H 178 V 212 H 90 V 198 C 76 192 64 184 64 170 Z M 166 50 C 160 32 162 10 172 4 C 180 2 182 22 178 48 Z"
+
+[[form.small.shape]]
+id = "small-body"
+like = "part"
+shadow = false
+color = "plate"
+d = "M 76 166 C 60 188 36 200 10 202 V 214 H 40 C 68 212 92 200 106 184 Z M 60 180 C 54 140 86 104 126 86 C 146 78 170 82 176 100 C 182 118 170 138 158 158 C 148 176 138 194 122 206 C 98 216 66 210 60 180 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "cream"
+clip = "small-body"
+d = "M 170 90 C 182 110 170 138 158 158 C 148 176 138 194 124 204 C 130 166 146 124 170 90 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "plate"
+d = "M 152 52 C 138 34 134 12 144 2 C 154 -2 166 18 170 46 Z M 136 90 C 132 64 150 44 176 42 C 196 42 216 54 228 68 C 234 76 230 84 220 86 C 204 92 182 100 160 102 C 146 103 138 98 136 90 Z"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [64, -55]
+size = 22
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "plate-shade"
+d = "M 74 172 C 74 142 102 128 126 138 C 146 148 150 176 140 194 L 136 204 H 188 V 214 H 100 V 200 C 86 194 74 186 74 172 Z"
+
+# ---- the mark: the wallaby as one putty cut, and its eye
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "plate"
+d = "M 76 166 C 60 188 36 198 10 200 V 214 H 188 V 202 H 136 C 150 190 152 170 158 158 C 170 138 182 118 176 100 L 228 86 C 234 76 228 62 216 54 C 196 42 176 42 170 44 C 166 18 154 -2 144 2 C 134 12 138 34 150 50 C 136 60 132 76 134 88 C 90 104 54 140 60 180 Z"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [64, -55]
+size = 26

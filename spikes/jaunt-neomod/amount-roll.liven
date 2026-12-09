@@ -1,0 +1,112 @@
+# JAUNT IN NEOMOD, round 2: `roll` on the rolling cart's two wheels (`props/cart-roll.toml`) at Neomod's `jaunt`,
+# 0.25, in five rows at `amount` 0.25, 0.5, 0.75, 1 and 4, top to bottom, given to the wheels by the cart's `amount`
+# param. `roll` turns a wheel by its amount times the jaunt held to 1, so at 0.25 a wheel at amount 1 turns a quarter
+# of what it rolls; the fifth row, at 4, turns exactly as far as it rolls, true, for the rows above to be judged
+# against. Each row crosses 1050 px to the right and back by two written moves.
+
+size = [1920, 1080]
+fps = 30
+end = 5
+
+[style]
+name = "neomod"
+
+[stills]
+start = 0.6
+going = 1.2
+stopping = 1.75
+stopped = 1.95
+after = 2.2
+back = 3.3
+home = 4.05
+still = 4.3
+
+[[shape]]
+kind = "text"
+id = "label-1"
+text = "0.25"
+at = [150, 120]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cart-roll"
+id = "row-1"
+at = [400, 120]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 120] }, { at = 2.6, dur = 1.4, to = [400, 120] }]
+with = { amount = 0.25 }
+
+[[shape]]
+kind = "text"
+id = "label-2"
+text = "0.5"
+at = [150, 330]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cart-roll"
+id = "row-2"
+at = [400, 330]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 330] }, { at = 2.6, dur = 1.4, to = [400, 330] }]
+with = { amount = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-3"
+text = "0.75"
+at = [150, 540]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cart-roll"
+id = "row-3"
+at = [400, 540]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 540] }, { at = 2.6, dur = 1.4, to = [400, 540] }]
+with = { amount = 0.75 }
+
+[[shape]]
+kind = "text"
+id = "label-4"
+text = "1"
+at = [150, 750]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cart-roll"
+id = "row-4"
+at = [400, 750]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 750] }, { at = 2.6, dur = 1.4, to = [400, 750] }]
+with = { amount = 1 }
+
+[[shape]]
+kind = "text"
+id = "label-5"
+text = "4 (true)"
+at = [150, 960]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cart-roll"
+id = "row-5"
+at = [400, 960]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 960] }, { at = 2.6, dur = 1.4, to = [400, 960] }]
+with = { amount = 4 }

@@ -7,6 +7,7 @@ func assertSame(_ one: Scene, _ other: Scene, _ name: String, every: Int = 12, f
     XCTAssertEqual(one.env.sources, other.env.sources, "\(name): sources", file: file, line: line)
     XCTAssertEqual(one.rigNotes, other.rigNotes, "\(name): rig notes", file: file, line: line)
     XCTAssertEqual(one.namingNotes, other.namingNotes, "\(name): naming notes", file: file, line: line)
+    XCTAssertEqual(one.stagingNotes, other.stagingNotes, "\(name): staging notes", file: file, line: line)
     XCTAssertEqual(one.frames, other.frames, "\(name): frames", file: file, line: line)
     let fps = one.env.fps
     for f in stride(from: 0, to: one.frames, by: every) {

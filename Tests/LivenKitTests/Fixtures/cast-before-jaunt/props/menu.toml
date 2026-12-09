@@ -1,0 +1,297 @@
+# A menu in the neomod manner, dropped from its title: a steel menu bar with the title's tab in navy, and under it a
+# putty panel cut on a slight tilt, its rows of navy writing each with its shortcut at the right, a check before the
+# first, a separator under the third, a chevron after the fourth for its submenu, and the pick lit in turquoise on the
+# second. The whole panel's tilt is carried by every row and by the pick's step down.
+about = "a menu in the Neomod manner: a navy title tab in a steel menu bar, and dropped from it a putty panel on a slight tilt of navy rows with shortcuts at the right, a check, a separator and a submenu chevron, the pick lit turquoise on the second row"
+category = "tech"
+material = "air"
+label = "menu"
+height = 240
+lines = "scale"
+
+[template.bar]             # a line of writing: a pill on the panel's tilt
+kind = "rect"
+radius = 6
+tilt = -2
+color = "hood"
+shadow = false
+
+[template.key]             # a shortcut, short and set to the right
+kind = "rect"
+radius = 5
+tilt = -2
+color = "steel"
+shadow = false
+
+[template.mark]            # a check or a chevron: a short struck line
+kind = "path"
+fill = false
+stroke = "hood"
+cap = "round"
+join = "round"
+tilt = -2
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the panel standing in it
+
+[group.board]              # the menu bar, the panel, its rows and the pick
+joint = [0, 0]
+
+[group.pick]               # the pick, about its own middle, on the second row; it carries that row's writing
+joint = [-0.9, -26]
+in = "board"
+
+[gesture.pulse]            # the menu swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.choose]           # the pick steps down a row along the tilt and back, and flashes as it lands
+span = 1.0
+pick = { at = 0, dur = 1.0, by = [1.1, 32] }
+pick-bar = { at = 0.35, dur = 0.3, color = "cream" }
+
+# ---- the menu bar and the title's tab, and the panel dropped from it
+
+[[shape]]
+id = "menu-bar"
+in = "board"
+kind = "rect"
+radius = 10
+tilt = -2
+color = "steel"
+at = [-3.6, -101.9]
+size = [236, 32]
+
+[[shape]]
+id = "title"
+in = "board"
+kind = "rect"
+radius = 8
+tilt = -2
+color = "hood"
+shadow = false
+at = [-63.5, -99.8]
+size = [72, 32]
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "cream"
+at = [-63.5, -99.8]
+size = [40, 10]
+
+[[shape]]
+id = "panel"
+in = "board"
+kind = "rect"
+radius = 18
+tilt = -2
+color = "plate"
+at = [0.3, 10]
+size = [192, 188]
+
+# ---- the rows: a check, writing and a shortcut; the separator; a chevron for a submenu
+
+[[shape]]
+id = "check"
+in = "board"
+like = "mark"
+box = [20, 16]
+d = "M 2 8 L 8 14 L 18 2"
+stroke_width = 5
+at = [-78, -55.3]
+size = [18, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-29, -57]
+size = [70, 12]
+
+[[shape]]
+in = "board"
+like = "key"
+at = [65.9, -60.3]
+size = [24, 10]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-21.8, 6.8]
+size = [80, 12]
+
+[[shape]]
+in = "board"
+like = "key"
+at = [68.2, 3.6]
+size = [24, 10]
+
+[[shape]]
+id = "separator"
+in = "board"
+like = "bar"
+color = "steel"
+radius = 2
+at = [1, 28]
+size = [168, 4]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-30.2, 51.1]
+size = [60, 12]
+
+[[shape]]
+id = "chevron"
+in = "board"
+like = "mark"
+box = [12, 18]
+d = "M 2 2 L 10 9 L 2 16"
+stroke_width = 5
+at = [77.7, 47.3]
+size = [10, 16]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-16.1, 82.6]
+size = [86, 12]
+
+[[shape]]
+in = "board"
+like = "key"
+at = [70.8, 79.6]
+size = [24, 10]
+
+# ---- the pick, lit, its writing and its shortcut navy on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+kind = "rect"
+radius = 10
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-0.9, -26]
+size = [180, 30]
+
+[[shape]]
+id = "pick-text"
+in = "pick"
+like = "bar"
+at = [-22.9, -25.2]
+size = [80, 12]
+
+[[shape]]
+id = "pick-key"
+in = "pick"
+like = "key"
+color = "hood"
+at = [67.1, -28.4]
+size = [24, 10]
+
+[form.small]               # the menu bar and its tab, the panel, the pick and two rows parted by the separator, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 12
+tilt = -2
+color = "steel"
+shadow = false
+at = [-4, -100]
+size = [236, 40]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 10
+tilt = -2
+color = "hood"
+shadow = false
+at = [-62, -98]
+size = [84, 40]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 22
+tilt = -2
+color = "plate"
+shadow = false
+at = [0, 14]
+size = [200, 180]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 12
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-1, -30]
+size = [184, 44]
+
+[[form.small.shape]]
+like = "bar"
+radius = 9
+at = [-20, -29]
+size = [100, 18]
+
+[[form.small.shape]]
+like = "bar"
+radius = 9
+at = [-18, 16]
+size = [104, 18]
+
+[[form.small.shape]]
+like = "bar"
+color = "steel"
+radius = 3
+at = [1, 46]
+size = [170, 6]
+
+[[form.small.shape]]
+like = "bar"
+radius = 9
+at = [-26, 78]
+size = [88, 18]
+
+[form.mark]                # the tab, the panel and the pick on it, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 14
+tilt = -2
+color = "hood"
+shadow = false
+at = [-60, -96]
+size = [100, 48]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 26
+tilt = -2
+color = "plate"
+shadow = false
+at = [0, 16]
+size = [210, 184]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 14
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-1, -16]
+size = [190, 56]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 12
+at = [-14, 60]
+size = [120, 24]

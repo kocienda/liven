@@ -47,9 +47,19 @@ tilt = 2.5
 joint = [-28, 26]
 
 [gesture.pulse]            # the whole stack swells and comes back, each sheet about the box's center
-sheet-3 = { at = 0, dur = 0.5, scale = 1.08, by = [-4.56, 6.16] }
-sheet-2 = { at = 0, dur = 0.5, scale = 1.08, by = [-6.32, 7.76] }
-mark = { at = 0, dur = 0.5, scale = 1.08, by = [-2.24, 2.08] }
+span = 0.5
+sheet-3 = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [-4.56, 6.16], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = ["= -57 * 0.4 * jaunt() * material('give')", "= 77 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+sheet-2 = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [-6.32, 7.76], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = ["= -79 * 0.4 * jaunt() * material('give')", "= 97 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+mark = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [-2.24, 2.08], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = ["= -28 * 0.4 * jaunt() * material('give')", "= 26 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

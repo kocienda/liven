@@ -218,4 +218,16 @@ final class BuiltInBehaviorTests: XCTestCase {
             XCTAssertNotNil(s.run(of: .address("shape[1]", copy: nil), key: "at"), name)
         }
     }
+
+    /// Each carriage behavior's default `amount` as Neomod's jaunt spike settled it, below each law's full number, which
+    /// is `amount = 1`, but `roll`'s: a wheel that turns less than it rolls slips. `lean` is the lowest, since at 0.5 a
+    /// metal thing leaned a dozen degrees as it pulled away, which is seen rather than felt.
+    func testEachCarriageBehaviorsDefaultAmountIsTheSettledOne() throws {
+        let want: [String: Double] = ["lean": 0.25, "stretch": 0.5, "settle": 0.5, "trail": 0.5, "roll": 1, "face": 0.5]
+        var found: [String: Double] = [:]
+        for b in BehaviorCatalog.builtIn where b.family == "carriage" {
+            found[b.name] = try XCTUnwrap(Table.double(try XCTUnwrap(b.params["amount"], b.name).default), b.name)
+        }
+        XCTAssertEqual(found, want)
+    }
 }

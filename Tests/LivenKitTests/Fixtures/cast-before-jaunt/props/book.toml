@@ -1,0 +1,266 @@
+# A book in the neomod manner: a closed blue hardcover cut on a tilt over a navy back cover, the cream page block
+# showing at its fore edge and foot, a navy spine with an amber lamp lit at its head, the one lit part. Opened, it
+# lies to two cream pages on blue boards, the lamp lit on a navy clasp at the head of the gutter.
+about = "a book in the Neomod manner: a closed blue hardcover cut on a tilt, its cream page block showing, a navy spine with an amber lamp lit at its head; open, two cream pages on blue boards"
+category = "things"
+material = "paper"
+label = "book"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.cover]
+kind = "path"
+box = [150, 200]
+size = [150, 200]
+d = "M 0 6 L 150 0 L 147 200 L 3 197 Z"
+radius = 10
+
+[template.spread]          # a piece of the open book, drawn clear until `open`
+kind = "rect"
+shadow = false
+opacity = 0
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the book's body: the back cover and the page block, and the spread it opens to
+joint = [0, 0]
+
+[group.flap]               # the front cover and the spine, hinged at the spine
+joint = [-75, 0]
+
+[slot.inside]              # what a scene puts in the book: on the spread, over the gutter, under the front cover
+at = [0, 4]
+size = [140, 120]
+after = "gutter"
+
+[pose.open]                # the front cover folded back to the spine, and the book lying open to two pages
+flap = { scale = [0.05, 1], opacity = 0 }
+back-cover = { opacity = 0 }
+pages = { opacity = 0 }
+page-edge = { opacity = 0 }
+boards = { opacity = 1 }
+page-left = { opacity = 1 }
+page-right = { opacity = 1 }
+gutter = { opacity = 1 }
+clasp = { opacity = 1 }
+clasp-halo = { opacity = 1 }
+clasp-lamp = { opacity = 1 }
+
+[gesture.shake]            # a short shake from side to side, the whole book together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the back cover, showing at the fore edge and the foot
+id = "back-cover"
+in = "back"
+like = "cover"
+color = "navy"
+size = [164, 206]
+at = [13, 9]
+
+[[shape]]                  # the page block, showing between the covers
+id = "pages"
+in = "back"
+like = "cover"
+color = "cream"
+radius = 6
+shadow = false
+size = [150, 196]
+at = [14, 7]
+
+[[shape]]                  # the pages' edges, a steel line down the fore edge
+id = "page-edge"
+in = "back"
+kind = "rect"
+radius = 1.5
+color = "steel"
+shadow = false
+at = [82, 4]
+size = [3, 176]
+
+[[shape]]                  # the open book: its blue boards, two cream pages, the gutter and the lamp's clasp
+id = "boards"
+in = "back"
+kind = "path"
+box = [232, 176]
+d = "M 0 6 L 232 0 L 228 176 L 4 172 Z"
+radius = 12
+color = "blue"
+opacity = 0
+at = [0, 6]
+size = [232, 176]
+
+[[shape]]
+id = "page-left"
+in = "back"
+like = "spread"
+radius = 8
+color = "cream"
+at = [-57, 4]
+size = [110, 156]
+
+[[shape]]
+id = "page-right"
+in = "back"
+like = "spread"
+radius = 8
+color = "cream"
+at = [57, 4]
+size = [110, 156]
+
+[[shape]]
+id = "gutter"
+in = "back"
+like = "spread"
+radius = 3
+color = "hood"
+at = [0, 4]
+size = [6, 156]
+
+[[shape]]
+id = "clasp"
+in = "back"
+like = "spread"
+radius = 6
+color = "hood"
+at = [0, -76]
+size = [30, 22]
+
+[[shape]]
+id = "clasp-halo"
+in = "back"
+like = "halo"
+opacity = 0
+at = [0, -76]
+size = 30
+
+[[shape]]
+id = "clasp-lamp"
+in = "back"
+like = "lamp"
+opacity = 0
+at = [0, -76]
+size = 12
+
+[[shape]]                  # the front cover
+id = "cover"
+in = "flap"
+like = "cover"
+color = "blue"
+at = [0, 0]
+
+[[shape]]                  # the spine, navy, down the cover's left, and its lamp
+id = "spine"
+in = "flap"
+kind = "rect"
+radius = 6
+color = "hood"
+shadow = false
+at = [-65, 1]
+size = [18, 194]
+
+[[shape]]
+in = "flap"
+like = "halo"
+at = [-65, -76]
+size = 28
+
+[[shape]]
+in = "flap"
+like = "lamp"
+at = [-65, -76]
+size = 12
+
+[[shape]]                  # the title, cream
+in = "flap"
+kind = "rect"
+radius = 6
+color = "cream"
+shadow = false
+tilt = -2.3
+at = [12, -50]
+size = [72, 12]
+
+[form.small]               # the closed book: its back cover, the page block, the cover, the spine and a larger lamp
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cover"
+shadow = false
+color = "navy"
+size = [172, 214]
+at = [16, 10]
+
+[[form.small.shape]]
+like = "cover"
+shadow = false
+color = "cream"
+size = [154, 202]
+at = [16, 8]
+
+[[form.small.shape]]
+like = "cover"
+shadow = false
+color = "blue"
+size = [156, 204]
+at = [-4, -2]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 10
+color = "hood"
+shadow = false
+at = [-68, -1]
+size = [28, 196]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-68, -70]
+size = 22
+
+[form.mark]                # the cover, the spine with its lamp and the page block at its fore edge
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cover"
+shadow = false
+color = "cream"
+size = [170, 212]
+at = [20, 8]
+
+[[form.mark.shape]]
+like = "cover"
+shadow = false
+color = "blue"
+size = [164, 212]
+at = [-8, -2]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 14
+color = "hood"
+shadow = false
+at = [-76, -1]
+size = [36, 204]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-76, -66]
+size = 32

@@ -54,7 +54,11 @@ halo = { opacity = 1 }
 light = { size = [20, 20] }
 
 [gesture.pulse]            # the housing swells and comes back
-case = { at = 0, dur = 0.5, scale = 1.06 }
+span = 0.5
+case = [
+  { at = 0, dur = 0.5, scale = 1.06, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 # ---- the foot and the neck
 

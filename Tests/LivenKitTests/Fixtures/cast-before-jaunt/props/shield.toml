@@ -1,0 +1,125 @@
+# The shield in Neomod, as enamel: a flat top with square shoulders and sides curving in to a point, standing true,
+# rimmed in cream and halved down its middle into a lit blue half and a navy half, the heart's precedent for a sign
+# that is not a board, with a shine on its lit half, a long band and a short one on the diagonal in a tint of the blue. Nothing on it is lit.
+#
+# The rig: `mark` is the whole shield, about its middle.
+about = "a shield in the Neomod manner: a flat top with square shoulders and sides curving in to a point, standing true, rimmed in cream and halved into a lit blue and a navy half, with a shine"
+category = "signs"
+material = "metal"
+label = "shield"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.rim]             # the whole shield, its cream rim
+like = "piece"
+radius = 14
+d = "M 32 14 L 208 14 L 208 100 C 208 164 168 206 120 234 C 72 206 32 164 32 100 Z"
+
+[template.face]            # inside the rim
+like = "piece"
+radius = 8
+d = "M 50 32 L 190 32 L 190 102 C 190 152 158 186 120 210 C 82 186 50 152 50 102 Z"
+
+[template.half]            # its right half, in the shade
+like = "piece"
+d = "M 120 32 L 190 32 L 190 102 C 190 152 158 186 120 210 Z"
+
+[group.mark]               # the whole shield, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the shield swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.guard]            # the shield is raised and braced, as against a blow
+span = 0.6
+mark = [{ at = 0, dur = 0.6, by = [0, -14] }, { at = 0.25, dur = 0.3, scale = 1.06 }]
+
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal, in the blue's tint
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "blue-shine"
+
+# ---- the rim, the lit face, its shaded half and the shine
+
+[[shape]]
+id = "plate"
+in = "mark"
+like = "rim"
+shadow = true
+color = "cream"
+
+[[shape]]
+in = "mark"
+like = "face"
+color = "blue"
+
+[[shape]]
+in = "mark"
+like = "half"
+color = "navy"
+
+[[shape]]
+in = "mark"
+like = "band"
+at = [-42, -58]
+size = [44, 10]
+
+[[shape]]
+in = "mark"
+like = "band"
+at = [-36, -39]
+size = [24, 10]
+
+[form.small]               # the rim, the face and its halves and a heavier shine, with no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "rim"
+color = "cream"
+
+[[form.small.shape]]
+like = "face"
+color = "blue"
+
+[[form.small.shape]]
+like = "half"
+color = "navy"
+
+[[form.small.shape]]
+like = "band"
+radius = 7
+at = [-44, -60]
+size = [46, 14]
+
+[[form.small.shape]]
+like = "band"
+radius = 7
+at = [-35, -36]
+size = [26, 14]
+
+[form.mark]                # the shield in its two halves
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "rim"
+color = "blue"
+
+[[form.mark.shape]]
+like = "piece"
+color = "navy"
+d = "M 120 14 L 208 14 L 208 100 C 208 164 168 206 120 234 Z"

@@ -59,6 +59,7 @@ struct LoadContext: Equatable {
         }
         part("style", env.style.name)
         part("style.toml", env.style.toml)
+        part("carriage", Move.written(carriage: env.standing))
         part("frame", "\(env.width.bitPattern) \(env.height.bitPattern)")
         let lengths = env.shots?.lengths ?? [:]
         part("shots", lengths.keys.sorted().map { "\($0)=\(lengths[$0]!.bitPattern)" }.joined(separator: "\n"))

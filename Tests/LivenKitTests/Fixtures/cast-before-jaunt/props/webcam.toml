@@ -1,0 +1,233 @@
+# A webcam in the neomod manner: a small putty housing cut on a tilt, round at its ends, with one black lens bezel round
+# a navy glass and its cream glint, and a green lamp on a navy round beside it, clipped on a steel neck and a black
+# foot; the lamp is its one lit part, and at `lit` it comes up full with its halo.
+about = "a webcam in the Neomod manner: a small putty housing with one black lens bezel round a navy glass, a green lamp lit on a navy round beside it, on a steel neck and a black foot"
+category = "tech"
+material = "plastic"
+label = "webcam"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.housing]         # the housing, in every form
+kind = "path"
+box = [176, 88]
+d = "M 6 4 L 176 0 L 172 88 L 0 84 Z"
+radius = 40
+color = "plate"
+
+[template.glint]           # a band of the glint, flat cream enamel on the glass
+kind = "rect"
+radius = 3
+tilt = -45
+color = "cream"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The neck and foot stand at the
+# root; `pulse` swells the housing alone.
+
+[group.case]               # the housing, about its middle
+joint = [0, -24]
+
+[group.lens]               # the lens, about its glass's middle
+material = "glass"
+joint = [-16, -24]
+in = "case"
+
+[group.lamp]               # the lamp beside the lens, on its navy round
+joint = [52, -24]
+in = "case"
+
+[pose.lit]                 # on: the lamp at full, its light out round its round
+halo = { opacity = 1 }
+light = { size = [20, 20] }
+
+[gesture.pulse]            # the housing swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.06 }
+
+# ---- the foot and the neck
+
+[[shape]]
+id = "foot"
+kind = "path"
+box = [128, 20]
+d = "M 8 2 L 120 0 L 128 20 H 0 Z"
+radius = 7
+color = "black"
+at = [0, 66]
+size = [128, 20]
+
+[[shape]]
+id = "neck"
+kind = "path"
+box = [24, 44]
+d = "M 2 0 H 22 L 24 44 H 0 Z"
+radius = 4
+color = "steel"
+shadow = false
+at = [0, 36]
+size = [24, 44]
+
+# ---- the housing
+
+[[shape]]
+id = "housing"
+in = "case"
+like = "housing"
+at = [0, -24]
+size = [176, 88]
+
+# ---- the lens: its black bezel, the navy glass and its glint
+
+[[shape]]
+id = "bezel"
+in = "lens"
+kind = "disc"
+color = "black"
+shadow = false
+at = [-16, -24]
+size = 74
+
+[[shape]]
+id = "glass"
+in = "lens"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [-16, -24]
+size = 48
+
+[[shape]]
+id = "glint-1"
+in = "lens"
+like = "glint"
+at = [-26, -34]
+size = [18, 7]
+
+[[shape]]
+id = "glint-2"
+in = "lens"
+like = "glint"
+at = [-20, -28]
+size = [9, 7]
+
+# ---- the lamp on its navy round, lit
+
+[[shape]]
+id = "round"
+in = "lamp"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [52, -24]
+size = 28
+
+[[shape]]
+id = "halo"
+in = "lamp"
+like = "halo"
+opacity = 0
+at = [52, -24]
+size = 46
+
+[[shape]]
+id = "light"
+in = "lamp"
+like = "lamp"
+at = [52, -24]
+size = 15
+
+[form.small]               # the housing, its lens and the lit lamp, the neck and foot, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [140, 28]
+d = "M 8 2 L 132 0 L 140 28 H 0 Z"
+radius = 8
+color = "black"
+shadow = false
+at = [0, 70]
+size = [140, 28]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 4
+color = "steel"
+shadow = false
+at = [0, 38]
+size = [32, 44]
+
+[[form.small.shape]]
+like = "housing"
+shadow = false
+at = [0, -24]
+size = [204, 102]
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-20, -24]
+size = 86
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [-20, -24]
+size = 52
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [60, -24]
+size = 38
+
+[[form.small.shape]]
+like = "lamp"
+at = [60, -24]
+size = 24
+
+[form.mark]                # the housing and its bezel, the lit lamp, and the foot, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 10
+color = "black"
+shadow = false
+at = [0, 76]
+size = [150, 36]
+
+[[form.mark.shape]]
+like = "housing"
+shadow = false
+at = [0, -18]
+size = [230, 116]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-26, -18]
+size = 92
+
+[[form.mark.shape]]
+like = "lamp"
+at = [66, -18]
+size = 40

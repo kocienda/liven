@@ -1,0 +1,338 @@
+# A browser in the neomod manner: a putty case cut on a tilt whose top is a steel strip of tabs, three black buttons
+# at its left, the active tab putty and joined to the toolbar below it and another tab beside it; the toolbar's back
+# and forward arrows and a cream address field with a navy lock; and under them a navy pane whose page, a strip of
+# links, a picture and its text, is lit in turquoise. The page is the stand-in a scene's own pane replaces.
+about = "a browser in the Neomod manner: a putty case cut on a tilt with a steel strip of tabs, the active one joined to a toolbar of back and forward arrows and a cream address field with a lock, over a navy pane whose page is lit in turquoise"
+category = "tech"
+material = "air"
+label = "browser"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the page on the pane; a scene that fills `screen` sets 0
+
+[template.case]            # the case, in every form
+kind = "path"
+box = [240, 220]
+d = "M 6 14 L 234 0 L 228 220 L 12 212 Z"
+radius = 14
+color = "steel"
+
+[template.lower]           # the case under the strip of tabs, putty
+kind = "path"
+box = [240, 220]
+d = "M 5.2 44 L 233.2 30 L 228 220 L 12 212 Z"
+radius = 12
+color = "plate"
+shadow = false
+
+[template.glass]           # the pane
+kind = "path"
+box = [200, 150]
+d = "M 4 8 L 200 0 L 196 150 L 0 144 Z"
+radius = 10
+color = "hood"
+shadow = false
+
+[template.tab]             # a tab's title, or a bar on the toolbar
+kind = "rect"
+radius = 4
+tilt = -3.5
+color = "hood"
+shadow = false
+
+[template.arrow]           # back and forward
+kind = "path"
+box = [12, 18]
+fill = false
+stroke = "black"
+stroke_width = 4.5
+cap = "round"
+join = "round"
+shadow = false
+
+[template.field]           # the address field
+kind = "rect"
+radius = 9
+tilt = -3.5
+color = "cream"
+shadow = false
+
+[template.block]           # a block of the page, lit
+kind = "rect"
+radius = 5
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the cast member's own space, the case's center at the origin
+
+[group.case]               # the case, its tabs, its toolbar and its pane
+joint = [0, 0]
+
+[group.bar]                # the loading line under the address field, putty and unseen at rest
+joint = [-38, -37]
+in = "case"
+
+[group.content]            # the stand-in: the page on the pane, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past the glass
+at = [0, 32]
+size = [194, 120]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.load]             # the loading line lights across, left to right, and fades
+span = 0.9
+load-line = { at = 0, dur = 0.6, color = "turquoise", stagger = 0.04 }
+
+# ---- the case: the strip of tabs in steel, and the putty under it
+
+[[shape]]
+id = "body"
+in = "case"
+like = "case"
+at = [0, 0]
+size = [228, 210]
+
+[[shape]]
+id = "toolbar"
+in = "case"
+like = "lower"
+at = [0, 0]
+size = [228, 210]
+
+[[shape]]                  # the buttons, at the strip's left
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "black"
+shadow = false
+at = ["= -98 + i * 15", "= -77 - i * 0.9"]
+size = 10
+
+[[shape]]                  # the active tab, putty, joined to the toolbar under it
+id = "tab"
+in = "case"
+kind = "rect"
+radius = 6
+tilt = -3.5
+color = "plate"
+shadow = false
+at = [-22, -78]
+size = [64, 26]
+
+[[shape]]
+in = "case"
+like = "tab"
+at = [-22, -80]
+size = [34, 8]
+
+[[shape]]                  # another tab, behind, its title on the strip
+in = "case"
+like = "tab"
+at = [44, -86]
+size = [34, 8]
+
+[[shape]]                  # the divider before the next tab
+in = "case"
+like = "tab"
+radius = 1
+at = [80, -88]
+size = [3, 16]
+
+# ---- the toolbar: back, forward, and the address field with its lock
+
+[[shape]]
+id = "back"
+in = "case"
+like = "arrow"
+d = "M 10 2 L 2 9 L 10 16"
+at = [-96, -47]
+size = [10, 16]
+
+[[shape]]
+id = "forward"
+in = "case"
+like = "arrow"
+d = "M 2 2 L 10 9 L 2 16"
+stroke = "steel"
+at = [-78, -48]
+size = [10, 16]
+
+[[shape]]
+id = "field"
+in = "case"
+like = "field"
+at = [24, -51]
+size = [140, 22]
+
+[[shape]]                  # the lock: its shackle and its body
+id = "lock-shackle"
+in = "case"
+kind = "arc"
+angles = [-90, 90]
+fill = false
+stroke = "hood"
+stroke_width = 2.5
+shadow = false
+at = [-34, -53]
+size = [8, 10]
+
+[[shape]]
+id = "lock"
+in = "case"
+kind = "rect"
+radius = 1.5
+tilt = -3.5
+color = "hood"
+shadow = false
+at = [-34, -48]
+size = [11, 8]
+
+[[shape]]
+in = "case"
+like = "tab"
+color = "steel"
+at = [12, -51]
+size = [60, 6]
+
+[[shape]]                  # the loading line: eight cream pieces under the field, each lit in turn by `load`
+id = "load-line"
+in = "bar"
+kind = "rect"
+radius = 0
+each = 8
+tilt = -3.5
+color = "plate"
+shadow = false
+at = ["= -38 + i * 17", "= -36 - i * 1.04"]
+size = [17.5, 4]
+
+# ---- the pane and the page on it
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, 32]
+size = [194, 120]
+
+[[shape]]                  # a strip of links along the page's top
+id = "links"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+each = 4
+at = ["= -62 + i * 38", -16]
+size = [28, 7]
+
+[[shape]]                  # a picture
+id = "picture"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [0, 18]
+size = [164, 42]
+
+[[shape]]                  # and the text under it
+id = "text-1"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-20, 54]
+size = [124, 7]
+
+[[shape]]
+id = "text-2"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-40, 68]
+size = [84, 7]
+
+[form.small]               # the strip with the active tab, the address field, the pane and a larger picture
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [228, 210]
+
+[[form.small.shape]]
+like = "lower"
+at = [0, 0]
+size = [228, 210]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+tilt = -3.5
+color = "plate"
+shadow = false
+at = [-40, -78]
+size = [92, 30]
+
+[[form.small.shape]]
+like = "field"
+radius = 12
+at = [20, -50]
+size = [170, 26]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, 32]
+size = [194, 120]
+
+[[form.small.shape]]
+like = "block"
+radius = 9
+at = [0, 30]
+size = [150, 66]
+
+[form.mark]                # the strip with its tab, the field, the pane and the picture, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [236, 216]
+
+[[form.mark.shape]]
+like = "lower"
+at = [0, 0]
+size = [236, 216]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 10
+tilt = -3.5
+color = "plate"
+shadow = false
+at = [-40, -78]
+size = [100, 34]
+
+[[form.mark.shape]]
+like = "field"
+radius = 15
+at = [16, -46]
+size = [180, 30]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, 36]
+size = [196, 116]
+
+[[form.mark.shape]]
+like = "block"
+radius = 14
+at = [0, 38]
+size = [120, 64]

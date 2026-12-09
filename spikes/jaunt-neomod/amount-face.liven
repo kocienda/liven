@@ -1,0 +1,111 @@
+# JAUNT IN NEOMOD, round 2: `face` on the paper plane at Neomod's `jaunt`, 0.25, in five rows at `amount` 0.25,
+# 0.5, 0.75, 1 and 4, top to bottom. `face` tips by its amount times the jaunt held to 1, so the fifth row, at 4,
+# points fully along its way, true, for the rows above to be judged against. Each row flies 1050 px to the right on
+# an arc 80 px high and back on another, by two written moves, the behavior put on it by `behave`.
+
+size = [1920, 1080]
+fps = 30
+end = 5
+
+[style]
+name = "neomod"
+
+[stills]
+start = 0.6
+going = 1.2
+stopping = 1.75
+stopped = 1.95
+after = 2.2
+back = 3.3
+home = 4.05
+still = 4.3
+
+[[shape]]
+kind = "text"
+id = "label-1"
+text = "0.25"
+at = [150, 120]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "paper-plane"
+id = "row-1"
+at = [400, 120]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 120], arc = 80 }, { at = 2.6, dur = 1.4, to = [400, 120], arc = 80 }]
+behave = { use = "face", amount = 0.25 }
+
+[[shape]]
+kind = "text"
+id = "label-2"
+text = "0.5"
+at = [150, 330]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "paper-plane"
+id = "row-2"
+at = [400, 330]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 330], arc = 80 }, { at = 2.6, dur = 1.4, to = [400, 330], arc = 80 }]
+behave = { use = "face", amount = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-3"
+text = "0.75"
+at = [150, 540]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "paper-plane"
+id = "row-3"
+at = [400, 540]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 540], arc = 80 }, { at = 2.6, dur = 1.4, to = [400, 540], arc = 80 }]
+behave = { use = "face", amount = 0.75 }
+
+[[shape]]
+kind = "text"
+id = "label-4"
+text = "1"
+at = [150, 750]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "paper-plane"
+id = "row-4"
+at = [400, 750]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 750], arc = 80 }, { at = 2.6, dur = 1.4, to = [400, 750], arc = 80 }]
+behave = { use = "face", amount = 1 }
+
+[[shape]]
+kind = "text"
+id = "label-5"
+text = "4 (true)"
+at = [150, 960]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "paper-plane"
+id = "row-5"
+at = [400, 960]
+size = 150
+jaunt = 0.25
+move = [{ at = 0.5, dur = 1.4, to = [1450, 960], arc = 80 }, { at = 2.6, dur = 1.4, to = [400, 960], arc = 80 }]
+behave = { use = "face", amount = 4 }

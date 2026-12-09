@@ -1,0 +1,168 @@
+# A play button in the neomod manner, a lit legend as the check is: a navy board cut on a tilt, wider than it is
+# tall as a screen's is, and on it a turquoise tube bent into the play triangle, pointing right and a little right
+# of center as a play mark sits, the sign's one light. Paused, two upright tubes stand in the triangle's place.
+# `paint` paints the tube.
+about = "a play button in the Neomod manner: a lit turquoise tube bent into the play triangle on a navy board cut on a tilt, pointing right, a little right of center; paused, two upright tubes stand in its place; `paint` paints the tube"
+category = "signs"
+material = "air"
+label = "play"
+height = 240
+lines = "scale"
+
+[params]
+paint = "turquoise"        # the tube's paint, the sign's one light
+
+[template.board]
+kind = "path"
+box = [240, 200]
+d = "M 0 14 L 240 0 L 230 200 L 12 188 Z"
+radius = 16
+color = "hood"
+
+[template.mark]            # the triangle, as a closed stroke
+kind = "path"
+box = [100, 116]
+d = "M 0 0 L 100 56 L 4 116 Z"
+stroke = "$paint"
+join = "round"
+shadow = false
+
+[template.bar]             # one of the two bars of `paused`, as a stroke
+kind = "line"
+stroke = "$paint"
+cap = "round"
+shadow = false
+
+# ---- the rig, in the cast member's own space, the board's center at the origin
+
+[group.board]              # the board, and the triangle and the bars on it
+joint = [0, 0]
+
+[group.mark]               # the triangle, the play mark, with its light
+joint = [0, 0]
+in = "board"
+
+[group.bars]               # the two bars, drawn clear until `paused`
+joint = [0, 0]
+in = "board"
+opacity = 0
+
+[pose.paused]              # the two bars in the triangle's place
+mark = { opacity = 0 }
+bars = { opacity = 1 }
+
+[gesture.pulse]            # the whole sign swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.press]            # the board sinks a little, as a pressed key does, and comes back
+span = 0.4
+board = { at = 0, dur = 0.4, by = [0, 8] }
+
+# ---- the shapes
+
+[[shape]]
+id = "plate"
+in = "board"
+like = "board"
+at = [0, 0]
+size = [228, 190]
+
+[[shape]]                  # the tube's light, twice, then the tube
+in = "mark"
+like = "mark"
+stroke_width = 42
+opacity = 0.16
+at = [8, -2]
+size = [92, 106]
+
+[[shape]]
+in = "mark"
+like = "mark"
+stroke_width = 28
+opacity = 0.3
+at = [8, -2]
+size = [92, 106]
+
+[[shape]]
+id = "tube"
+in = "mark"
+like = "mark"
+stroke_width = 16
+core = "#eafffb"
+core_width = 5
+at = [8, -2]
+size = [92, 106]
+
+[[shape]]                  # the two bars of `paused`, each a tube with its light
+in = "bars"
+like = "bar"
+from = [-22, -46]
+to = [-22, 42]
+stroke_width = 28
+opacity = 0.3
+
+[[shape]]
+in = "bars"
+like = "bar"
+from = [22, -46]
+to = [22, 42]
+stroke_width = 28
+opacity = 0.3
+
+[[shape]]
+id = "bar-left"
+in = "bars"
+like = "bar"
+from = [-22, -46]
+to = [-22, 42]
+stroke_width = 16
+core = "#eafffb"
+core_width = 5
+
+[[shape]]
+id = "bar-right"
+in = "bars"
+like = "bar"
+from = [22, -46]
+to = [22, 42]
+stroke_width = 16
+core = "#eafffb"
+core_width = 5
+
+[form.small]               # the board and the tube, heavier, with no light around it
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+at = [0, 0]
+size = [228, 190]
+
+[[form.small.shape]]
+like = "mark"
+stroke_width = 28
+core = "#eafffb"
+core_width = 9
+at = [8, -2]
+size = [92, 106]
+
+[form.mark]                # the board and the tube, as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+at = [0, 0]
+size = [236, 196]
+
+[[form.mark.shape]]
+like = "mark"
+stroke_width = 40
+at = [8, -2]
+size = [96, 110]

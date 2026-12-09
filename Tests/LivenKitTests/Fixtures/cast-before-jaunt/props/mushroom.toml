@@ -1,0 +1,205 @@
+# The mushroom in Neomod, drawn bold: a broad red dome of a cap filling the top of its box, its shaded tone below
+# and the lit cap cut up and back over it, round cream spots, a shine at its upper left, a navy band of gills under
+# it, on a short thick cream stalk in two tones with a putty ring. Nothing on it is lit by a lamp. The foot of its
+# stalk stands on y = 114 as every plant's does.
+#
+# The rig: the `stem` is the stalk and the whole mushroom, at its foot; the `crown` is the cap, at the stalk's top.
+about = "a mushroom in the Neomod manner: a broad red dome of a cap in two tones with cream spots and a shine, a navy band of gills, on a short thick cream stalk with a putty ring; rigged to sway in the wind and grow"
+category = "plants"
+material = "leaf"
+label = "mushroom"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.cap]
+like = "piece"
+d = "M 8 150 C 8 74 56 22 120 22 C 184 22 232 74 232 150 C 196 160 44 160 8 150 Z"
+
+[template.stalk]
+like = "piece"
+radius = 10
+d = "M 88 150 H 152 L 158 234 H 82 Z"
+
+[template.spot]
+kind = "disc"
+shadow = false
+color = "cream"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the stalk and the whole mushroom, at its foot
+joint = [0, 114]
+
+[group.crown]              # the cap, at the stalk's top
+joint = [0, 34.29]
+in = "stem"
+
+[gesture.sway]             # the wind: the stalk leans a little from its foot and the cap nods a beat behind it; every
+span = 2.4                 # swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 2, wave = "swing" }
+crown = { at = 0.3, dur = 2.4, tilt = 4, wave = "swing" }
+
+[gesture.grow]             # the stalk rises from its foot, then the cap opens on it
+span = 2
+stem = { at = 0, dur = 1.4, scale = [0.3, 0.02] }
+crown = { at = 0.4, dur = 1.4, scale = 0.05 }
+
+# ---- the stalk, in its shade's tone and then lit, and its ring
+
+[[shape]]
+id = "stalk"
+in = "stem"
+like = "stalk"
+shadow = true
+color = "#d8ccb0"
+
+[[shape]]
+in = "stem"
+like = "stalk"
+color = "cream"
+clip = "stalk"
+at = [-12, 0]
+
+[[shape]]
+in = "stem"
+like = "piece"
+shadow = true
+color = "plate"
+radius = 6
+d = "M 80 170 H 160 V 184 H 80 Z"
+
+# ---- the cap: the gills, the shaded cap and the lit one over it, the spots and the shine
+
+[[shape]]
+in = "crown"
+like = "piece"
+color = "hood"
+d = "M 20 146 C 60 166 180 166 220 146 L 216 160 C 176 176 64 176 24 160 Z"
+
+[[shape]]
+id = "cap"
+in = "crown"
+like = "cap"
+shadow = true
+color = "red-shade"
+
+[[shape]]
+in = "crown"
+like = "cap"
+color = "red"
+clip = "cap"
+at = [-12, -12]
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-62, -30]
+size = 28
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-8, -70]
+size = 32
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [50, -44]
+size = 26
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [84, 2]
+size = 18
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [6, -14]
+size = 20
+
+[[shape]]
+in = "crown"
+like = "piece"
+fill = false
+stroke = "red-shine"
+stroke_width = 8
+cap = "round"
+d = "M 34 106 C 40 76 60 52 84 42"
+
+[[shape]]
+in = "crown"
+kind = "disc"
+shadow = false
+color = "red-shine"
+at = [-24, -86]
+size = 9
+
+# ---- the small form: the stalk, the cap in its two tones and three big spots; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "stalk"
+color = "cream"
+
+[[form.small.shape]]
+id = "small-cap"
+like = "cap"
+color = "red-shade"
+
+[[form.small.shape]]
+like = "cap"
+color = "red"
+clip = "small-cap"
+at = [-12, -12]
+
+[[form.small.shape]]
+like = "spot"
+at = [-56, -34]
+size = 34
+
+[[form.small.shape]]
+like = "spot"
+at = [6, -66]
+size = 36
+
+[[form.small.shape]]
+like = "spot"
+at = [58, -30]
+size = 30
+
+[form.mark]                # the cap in red with two spots, on its stalk
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "stalk"
+color = "cream"
+
+[[form.mark.shape]]
+like = "cap"
+color = "red"
+
+[[form.mark.shape]]
+like = "spot"
+at = [-44, -40]
+size = 40
+
+[[form.mark.shape]]
+like = "spot"
+at = [40, -44]
+size = 36

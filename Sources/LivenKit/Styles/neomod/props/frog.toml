@@ -83,7 +83,15 @@ leg-front-far = { tilt = 10 }
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-body = { at = 0, dur = 0.7, tilt = -4, wave = "swing", count = 2 }
+span = 0.7
+body = [
+  { at = 0, dur = 0.7, tilt = -4, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
+leg-front-far = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
+leg-near = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
+leg-front-near = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
+leg-far = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
 
 [gesture.leap]             # one leap: gather lower, push the hind legs out straight, fly stretched with the front legs
 span = 0.9                 # reaching, fold the hind legs back and land in the crouch; the body is held back while the

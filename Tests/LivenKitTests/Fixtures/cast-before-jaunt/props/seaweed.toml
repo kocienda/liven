@@ -1,0 +1,182 @@
+# The seaweed in Neomod, drawn bold: three long wavy ribbons filling the height of its box, rising from one dark
+# holdfast on the sea floor, the middle one tallest, each in its shaded tone with its lit tone cut over it so its
+# shaded side is on the right, and two brass bladders with a shine along the middle one. It stands true. The holdfast
+# sits on y = 114 as every plant's foot does.
+#
+# The rig: the `root` is the holdfast and the whole plant; each ribbon bends from its foot at the holdfast.
+about = "a seaweed in the Neomod manner: three long wavy ribbons in two tones rising from a dark holdfast, the middle one tallest with two brass bladders, standing true; rigged to sway in the water and grow"
+category = "plants"
+material = "leaf"
+label = "seaweed"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.middle]
+like = "piece"
+d = "M 112 232 C 96 190 132 160 112 120 C 94 84 128 50 114 8 C 126 10 132 16 130 24 C 116 54 146 86 128 120 C 146 160 112 192 128 232 Z"
+
+[template.left]
+like = "piece"
+d = "M 104 232 C 86 204 94 170 76 140 C 60 110 86 84 72 54 C 84 56 90 62 88 70 C 100 100 76 116 92 140 C 110 168 104 204 116 232 Z"
+
+[template.right]
+like = "piece"
+d = "M 124 232 C 140 204 140 170 156 140 C 172 110 144 80 160 44 C 172 48 176 54 174 62 C 160 92 188 116 172 140 C 156 168 150 204 136 232 Z"
+
+[template.bladder]
+kind = "disc"
+shadow = true
+color = "brass"
+size = 18
+
+[template.bladder-shine]
+kind = "disc"
+shadow = false
+color = "brass-shine"
+size = 5
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.root]               # the holdfast, and the whole plant, on the sea floor
+joint = [0, 114]
+
+[group.stem-1]             # the middle ribbon, the tallest, at the holdfast
+joint = [0, 108]
+in = "root"
+
+[group.stem-2]             # the left ribbon
+joint = [-11, 108]
+in = "root"
+
+[group.stem-3]             # the right ribbon
+joint = [11, 108]
+in = "root"
+
+[gesture.sway]             # the water: each ribbon bends slowly from its foot, far and in turn, the whole length going
+span = 5                   # with it; every swing joins its own start
+stem-1 = { at = 0, dur = 5, tilt = 4, wave = "swing" }
+stem-2 = { at = 0.4, dur = 5, tilt = 5, wave = "swing" }
+stem-3 = { at = 0.8, dur = 5, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the holdfast first, then the ribbons rise from it, the middle one first
+span = 3
+root = { at = 0, dur = 0.8, scale = 0.2 }
+stem-1 = { at = 0.2, dur = 2.4, scale = [0.3, 0.02] }
+stem-2 = { at = 0.5, dur = 2.4, scale = [0.3, 0.02] }
+stem-3 = { at = 0.6, dur = 2.4, scale = [0.3, 0.02] }
+
+# ---- the side ribbons, each in its shade's tone and then lit
+
+[[shape]]
+id = "left"
+in = "stem-2"
+like = "left"
+shadow = true
+color = "#24573a"
+
+[[shape]]
+in = "stem-2"
+like = "left"
+color = "green"
+clip = "left"
+at = [-7, 0]
+
+[[shape]]
+id = "right"
+in = "stem-3"
+like = "right"
+shadow = true
+color = "#24573a"
+
+[[shape]]
+in = "stem-3"
+like = "right"
+color = "green"
+clip = "right"
+at = [-7, 0]
+
+# ---- the middle ribbon, in its shade's tone and then lit, and its bladders
+
+[[shape]]
+id = "middle"
+in = "stem-1"
+like = "middle"
+shadow = true
+color = "green-shade"
+
+[[shape]]
+in = "stem-1"
+like = "middle"
+color = "#4ea06c"
+clip = "middle"
+at = [-8, 0]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [0, 0]
+
+[[shape]]
+in = "stem-1"
+like = "bladder-shine"
+at = [-3, -3]
+
+[[shape]]
+in = "stem-1"
+like = "bladder"
+at = [0, -66]
+
+[[shape]]
+in = "stem-1"
+like = "bladder-shine"
+at = [-3, -69]
+
+# ---- the holdfast, in front
+
+[[shape]]
+in = "root"
+like = "piece"
+shadow = true
+color = "#4a2c18"
+d = "M 88 236 C 88 212 152 212 152 236 Z"
+
+# ---- the small form: the three ribbons in their greens and the holdfast; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "left"
+color = "green"
+
+[[form.small.shape]]
+like = "right"
+color = "green"
+
+[[form.small.shape]]
+like = "middle"
+color = "#4ea06c"
+
+[[form.small.shape]]
+like = "piece"
+color = "#4a2c18"
+d = "M 88 236 C 88 212 152 212 152 236 Z"
+
+[form.mark]                # the three ribbons in one green
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "#4ea06c"
+d = "M 108 232 C 92 190 128 160 108 120 C 90 84 124 50 110 4 C 130 6 138 14 134 26 C 120 54 150 86 132 120 C 150 160 116 192 132 232 Z M 100 232 C 82 204 90 170 72 140 C 56 110 82 84 66 48 C 82 50 94 58 92 70 C 104 100 80 116 96 140 C 114 168 108 204 120 232 Z M 120 232 C 136 204 136 170 152 140 C 168 110 140 80 156 40 C 172 44 182 50 178 62 C 164 92 192 116 176 140 C 160 168 154 204 140 232 Z"

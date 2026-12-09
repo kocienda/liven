@@ -92,7 +92,11 @@ halo = { opacity = 1 }
 lamp = { opacity = 1 }
 
 [gesture.pulse]            # the whole swells and comes back
-case = { at = 0, dur = 0.5, scale = 1.06 }
+span = 0.5
+case = [
+  { at = 0, dur = 0.5, scale = 1.06, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 # ---- the case, unseen at rest: its body, its lid shut down on it, the seam between them and its lamp
 

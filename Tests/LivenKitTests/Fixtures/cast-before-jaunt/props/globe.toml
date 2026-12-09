@@ -1,0 +1,223 @@
+# A desk globe in the neomod manner: a navy enamel ball whose few calm landmasses are its one lit part, green light
+# on the dark sea, held on an axis tipped 23 degrees in a brass half ring on a brass stem and a black plinth cut on
+# a tilt. It reads apart from `coin`, `target`, `moon`, `sun` and `clock` by its landmasses and its stand.
+about = "a desk globe in the Neomod manner: a navy ball with a few landmasses lit green on it, its axis tipped 23 degrees in a brass half ring on a stem and a black plinth"
+category = "signs"
+material = "metal"
+label = "globe"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.land]            # a landmass, lit, in the ball's own box, so it slides with `spin`
+kind = "path"
+shadow = false
+box = [156, 156]
+color = { stops = [[0, "#bff0cf"], [0.6, "#5fc184"], [1, "#3a8a58"]], radial = true }
+at = [0, -18]
+size = [156, 156]
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The ball's center is
+# [0, -18], its axis tipped 23 degrees with its top to the right, and the half ring round its right side.
+
+[group.mark]               # the whole globe, about the box's center
+joint = [0, 0]
+
+[group.stand]              # the half ring, its stem and its plinth
+joint = [0, 0]
+in = "mark"
+
+[group.continents]         # the landmasses, drawn only inside the ball
+joint = [0, -18]
+in = "mark"
+clip = "ball"
+
+[gesture.pulse]            # the globe swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.spin]             # the landmasses slide a way round the ball along its tipped turn and come back
+span = 0.9
+continents = { at = 0, dur = 0.9, by = [46, 20] }
+
+# ---- the shapes, back to front: the plinth and stem, the half ring, the ball, its lit landmasses, its shade, the pins
+
+[[shape]]                  # the plinth, cut on a tilt
+id = "foot"
+in = "stand"
+kind = "path"
+color = "black"
+box = [240, 240]
+d = "M 60 232 L 72 214 L 168 216 L 180 232 Z"
+radius = 6
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the stem, from the ring's foot down to the plinth
+id = "stem"
+in = "stand"
+kind = "rect"
+color = "brass"
+at = [0, 86]
+size = [16, 24]
+
+[[shape]]                  # the half ring, round the ball's right side from pole to pole
+id = "ring"
+in = "stand"
+kind = "path"
+color = "brass"
+box = [240, 240]
+d = "M 157.12 14.55 A 95 95 0 1 1 82.88 189.45 L 86.79 180.24 A 85 85 0 1 0 153.21 23.76 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the ball, the sea, in navy enamel
+id = "ball"
+in = "mark"
+kind = "disc"
+color = "navy"
+at = [0, -18]
+size = 156
+
+[[shape]]                  # the land to the upper left
+id = "land-west"
+in = "continents"
+like = "land"
+d = "M 26 44 C 40 24 74 20 88 34 C 97 44 86 56 76 60 C 66 64 70 80 60 86 C 48 92 36 78 32 66 C 28 56 18 54 26 44 Z"
+
+[[shape]]                  # the land to the lower right
+id = "land-east"
+in = "continents"
+like = "land"
+d = "M 96 70 C 110 60 134 68 142 84 C 148 98 138 118 122 126 C 108 132 100 122 98 110 C 96 100 86 94 88 84 C 89 77 91 73 96 70 Z"
+
+[[shape]]                  # the island to the upper right
+id = "land-isle"
+in = "continents"
+like = "land"
+d = "M 112 30 C 120 25 131 29 131 38 C 131 46 121 49 114 45 C 107 41 105 34 112 30 Z"
+
+[[shape]]                  # the land coming round the ball's left edge
+id = "land-edge"
+in = "continents"
+like = "land"
+d = "M -40 92 C -10 84 18 92 22 106 C 26 120 12 130 -2 128 C -20 126 -40 118 -40 92 Z"
+
+[[shape]]                  # the ball's shade, a crescent on its lower right
+id = "shade"
+in = "mark"
+kind = "path"
+shadow = false
+box = [156, 156]
+d = "M 27.9 137.8 A 78 78 0 1 0 128.1 18.2 A 104 104 0 0 1 27.9 137.8 Z"
+color = "black"
+opacity = 0.3
+clip = "ball"
+at = [0, -18]
+size = [156, 156]
+
+[[shape]]                  # the pin at the top pole
+id = "pin-top"
+in = "stand"
+kind = "disc"
+color = "black"
+at = [32.8, -95.3]
+size = 14
+
+[[shape]]                  # the pin at the bottom pole
+id = "pin-bottom"
+in = "stand"
+kind = "disc"
+color = "black"
+at = [-32.8, 59.3]
+size = 14
+
+# ---- the small and mark forms, at rest and with no shadow: the small keeps the ball, three landmasses and the
+# stand; the mark the ball, its two great landmasses and the half ring
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+color = "black"
+box = [240, 240]
+d = "M 60 232 L 72 214 L 168 216 L 180 232 Z"
+radius = 6
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+color = "brass"
+at = [0, 86]
+size = [18, 24]
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+color = "brass"
+box = [240, 240]
+d = "M 157.12 14.55 A 95 95 0 1 1 82.88 189.45 L 86.79 180.24 A 85 85 0 1 0 153.21 23.76 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+id = "ball"
+kind = "disc"
+shadow = false
+color = "navy"
+at = [0, -18]
+size = 156
+
+[[form.small.shape]]
+like = "land"
+d = "M 26 44 C 40 24 74 20 88 34 C 97 44 86 56 76 60 C 66 64 70 80 60 86 C 48 92 36 78 32 66 C 28 56 18 54 26 44 Z"
+
+[[form.small.shape]]
+like = "land"
+d = "M 96 70 C 110 60 134 68 142 84 C 148 98 138 118 122 126 C 108 132 100 122 98 110 C 96 100 86 94 88 84 C 89 77 91 73 96 70 Z"
+
+[[form.small.shape]]
+like = "land"
+d = "M 112 30 C 120 25 131 29 131 38 C 131 46 121 49 114 45 C 107 41 105 34 112 30 Z"
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+color = "brass"
+box = [240, 240]
+d = "M 164.54 15.06 A 114 114 0 1 1 75.46 224.94 L 80.93 212.05 A 100 100 0 1 0 159.07 27.95 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+id = "ball"
+kind = "disc"
+shadow = false
+color = "navy"
+at = [0, 0]
+size = 184
+
+[[form.mark.shape]]
+like = "land"
+d = "M 26 44 C 40 24 74 20 88 34 C 97 44 86 56 76 60 C 66 64 70 80 60 86 C 48 92 36 78 32 66 C 28 56 18 54 26 44 Z"
+at = [0, 0]
+size = [184, 184]
+
+[[form.mark.shape]]
+like = "land"
+d = "M 96 70 C 110 60 134 68 142 84 C 148 98 138 118 122 126 C 108 132 100 122 98 110 C 96 100 86 94 88 84 C 89 77 91 73 96 70 Z"
+at = [0, 0]
+size = [184, 184]

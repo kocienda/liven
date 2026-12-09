@@ -48,10 +48,45 @@ final class JauntTests: XCTestCase {
     // MARK: - Where it is read from
 
     func testAThingWithNoneAnywhereHasNone() throws {
-        let s = try scene(movie(disc("a")))
+        let s = try scene(movie(style: "motion = { jaunt = 0 }", disc("a")))
         XCTAssertEqual(try jaunt(s, "a"), 0)
         XCTAssertNil(s.jaunt)
-        XCTAssertEqual(s.env.style.motion.jaunt, 0, "neomod writes no jaunt, so no look moves")
+        XCTAssertEqual(s.env.style.motion.jaunt, 0)
+    }
+
+    /// The decision changed in the jaunt-manner work: Neomod once wrote no jaunt, so no look moved; it now writes its
+    /// settled number, low, below the manner's full measure of 1, and carries no carriage of its own.
+    func testNeomodsJauntIsSettledLowAndItCarriesNothing() throws {
+        let s = try scene(movie(disc("a")))
+        XCTAssertEqual(s.env.style.motion.jaunt, 0.25, "Neomod's jaunt was settled at 0.25 on its spike")
+        XCTAssertLessThan(s.env.style.motion.jaunt, 1)
+        XCTAssertEqual(try jaunt(s, "a"), 0.25, "a thing with none of its own takes the style's")
+        let names = s.env.style.motion.carriage.compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["use"] as? String) }
+        XCTAssertFalse(names.contains("stretch"), "Neomod's carriage never holds stretch")
+        XCTAssertFalse(names.contains("trail"), "Neomod's carriage never holds trail")
+        XCTAssertTrue(s.env.style.motion.carriage.isEmpty, "Neomod carries nothing of its own")
+    }
+
+    /// Every other look, carried or in a preset, stands still: jaunt 0 and no carriage.
+    func testEveryOtherStyleReadsNoJauntAndNoCarriage() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var styles: [Style] = [try Style.load(name: "tug", dir: nil, overrides: [:]),
+                               try Style.load(name: "liven", dir: nil, overrides: [:])]
+        for file in ["Presets/tug/styles/tug.toml", "Presets/tug/styles/paper.toml", "Presets/tooled/styles/tooled/style.toml"] {
+            styles.append(try Style.load(name: package.appendingPathComponent(file).path, dir: nil, overrides: [:]))
+        }
+        let carried = package.appendingPathComponent("Sources/LivenKit/Styles")
+        for folder in try FileManager.default.contentsOfDirectory(atPath: carried.path) where folder != "neomod" && !folder.hasPrefix(".") {
+            let file = carried.appendingPathComponent(folder).appendingPathComponent("style.toml")
+            if FileManager.default.fileExists(atPath: file.path) {
+                styles.append(try Style.load(name: file.path, dir: nil, overrides: [:]))
+            }
+        }
+        XCTAssertGreaterThanOrEqual(styles.count, 6)
+        for style in styles {
+            XCTAssertEqual(style.motion.jaunt, 0, "`\(style.name)` writes no jaunt")
+            XCTAssertTrue(style.motion.carriage.isEmpty, "`\(style.name)` carries nothing")
+        }
     }
 
     func testTheNearestWins() throws {
@@ -71,7 +106,9 @@ final class JauntTests: XCTestCase {
     func testTheStylesWhereTheMovieSetsNone() throws {
         let s = try scene(movie(style: "motion = { jaunt = 1.5 }", disc("a")))
         XCTAssertEqual(try jaunt(s, "a"), 1.5, "a movie's `[style]` reaches the style's `[motion]`")
-        XCTAssertEqual(s.movieJaunt, 1.5)
+        XCTAssertEqual(s.movieJauntTaken, 1.5)
+        XCTAssertNil(s.movieJaunt.own, "the movie writes none of its own")
+        XCTAssertEqual(s.movieJaunt.style, 1.5)
     }
 
     func testAUsesJauntReachesEveryShapeOfItsMember() throws {
@@ -186,11 +223,13 @@ final class JauntTests: XCTestCase {
     // MARK: - The check line
 
     func testTheCheckLineSaysTheMoviesAndHowManySetTheirOwn() throws {
-        XCTAssertFalse(try scene(movie(disc("a"))).summary.contains { $0.hasPrefix("jaunt:") }, "no line where every thing's is 0")
+        let still = "motion = { jaunt = 0 }"
+        XCTAssertFalse(try scene(movie(style: still, disc("a"))).summary.contains { $0.hasPrefix("jaunt:") }, "no line where every thing's is 0")
         XCTAssertFalse(try scene(movie(top: "jaunt = 0", disc("a", "jaunt = 0"))).summary.contains { $0.hasPrefix("jaunt:") })
         XCTAssertTrue(try scene(movie(top: "jaunt = 1", disc("a"))).summary.contains("jaunt: 1 (the movie's)"))
         XCTAssertTrue(try scene(movie(style: "motion = { jaunt = 0.5 }", disc("a"))).summary.contains("jaunt: 0.5 (the style's)"))
-        XCTAssertTrue(try scene(movie(disc("a", "jaunt = 1.25") + disc("b", "jaunt = 0"))).summary.contains("jaunt: 0 (none set), 2 things set their own"))
+        XCTAssertTrue(try scene(movie(style: still, disc("a", "jaunt = 1.25") + disc("b", "jaunt = 0"))).summary.contains("jaunt: 0 (none set), 2 things set their own"))
+        XCTAssertTrue(try scene(movie(disc("a", "jaunt = 1"))).summary.contains("jaunt: 0.25 (the style's), 1 thing sets its own"), "Neomod's own")
         XCTAssertTrue(try scene(movie(top: "jaunt = 0.5", disc("a", "jaunt = 1"))).summary.contains("jaunt: 0.5 (the movie's), 1 thing sets its own"))
     }
 }

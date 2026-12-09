@@ -1,0 +1,200 @@
+# A data cable in the neomod manner: a black cord in one swoop between two cream plugs in two tones, the near one
+# lying level with its steel tongue to the left, the far one standing with its tongue straight up, so the one cable
+# runs from a port in a thing's side to a port in another's foot. Its swoop is its jaunt. It carries no light.
+about = "a data cable in the Neomod manner: a black cord in one swoop between two cream plugs in two tones, the near one lying level with its steel tongue to the left, the far one standing with its tongue straight up"
+category = "tech"
+material = "rubber"
+label = "data-cable"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.lit]             # a plug's lit face, cut over its shade
+shadow = false
+
+[template.cord]            # the cord, in the cast member's own space: one swoop from the near collar round into the far one
+kind = "path"
+box = [240, 200]
+d = "M 48 66 C 130 66, 212 200, 212 103"
+fill = false
+stroke = "black"
+cap = "round"
+at = [0, 0]
+size = [240, 200]
+
+# ---- the rig, in the cast member's own space. The cord stands; each plug is a part about its body's middle, so a scene
+# reaches it as `<use>/near` and `<use>/far`, and `seat` pushes each home along its tongue.
+
+[group.cord]               # the cord, about the middle of its swoop
+joint = [10, 8]
+
+[group.near]               # the near plug, lying level, about its body's middle
+material = "plastic"
+joint = [-94, -34]
+
+[group.far]                # the far plug, standing, about its body's middle
+material = "plastic"
+joint = [92, -19]
+
+[gesture.seat]             # each plug pushes home into its port and settles
+span = 0.4
+near = { at = 0, dur = 0.4, by = [-3, 0] }
+far = { at = 0, dur = 0.4, by = [0, -3] }
+
+# ---- the cord, under both plugs
+
+[[shape]]
+id = "lead"
+in = "cord"
+like = "cord"
+stroke_width = 7
+
+# ---- the near plug, lying level: its tongue, its collar and its body over an under plate
+
+[[shape]]
+id = "near-tongue"
+in = "near"
+kind = "rect"
+color = "steel"
+radius = 1.5
+at = [-114, -34]
+size = [12, 9]
+
+[[shape]]
+id = "near-collar"
+in = "near"
+kind = "rect"
+color = "black"
+radius = 2
+at = [-74.5, -34]
+size = [9, 11]
+
+[[shape]]
+id = "near-body"
+in = "near"
+kind = "rect"
+color = "cream-shade"
+radius = 4
+at = [-94, -34]
+size = [30, 20]
+
+[[shape]]
+id = "near-face"
+in = "near"
+like = "lit"
+kind = "path"
+d = "M 0 14 V 4 A 4 4 0 0 1 4 0 H 26 A 4 4 0 0 1 30 4 V 14 Z"
+box = [30, 14]
+color = "cream"
+at = [-94, -37]
+size = [30, 14]
+
+# ---- the far plug, standing: its tongue straight up, its collar under it, its shaded side on the right
+
+[[shape]]
+id = "far-tongue"
+in = "far"
+kind = "rect"
+color = "steel"
+radius = 1.5
+at = [92, -39]
+size = [9, 12]
+
+[[shape]]
+id = "far-collar"
+in = "far"
+kind = "rect"
+color = "black"
+radius = 2
+at = [92, 0.5]
+size = [11, 9]
+
+[[shape]]
+id = "far-body"
+in = "far"
+kind = "rect"
+color = "cream-shade"
+radius = 4
+at = [92, -19]
+size = [20, 30]
+
+[[shape]]
+id = "far-face"
+in = "far"
+like = "lit"
+kind = "path"
+d = "M 14 0 H 4 A 4 4 0 0 0 0 4 V 26 A 4 4 0 0 0 4 30 H 14 Z"
+box = [14, 30]
+color = "cream"
+at = [89, -19]
+size = [14, 30]
+
+[form.small]               # the cord and the two plugs, heavier, each plug one tone
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cord"
+stroke_width = 16
+shadow = false
+
+[[form.small.shape]]
+kind = "rect"
+color = "steel"
+radius = 3
+shadow = false
+at = [-117, -34]
+size = [14, 16]
+
+[[form.small.shape]]
+kind = "rect"
+color = "cream"
+radius = 7
+shadow = false
+at = [-90, -34]
+size = [44, 32]
+
+[[form.small.shape]]
+kind = "rect"
+color = "steel"
+radius = 3
+shadow = false
+at = [92, -46]
+size = [16, 14]
+
+[[form.small.shape]]
+kind = "rect"
+color = "cream"
+radius = 7
+shadow = false
+at = [92, -18]
+size = [32, 44]
+
+[form.mark]                # the near plug and a stub of its cord, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "black"
+radius = 15
+shadow = false
+at = [80, 0]
+size = [64, 30]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "steel"
+radius = 6
+shadow = false
+at = [-88, 0]
+size = [40, 44]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cream"
+radius = 20
+shadow = false
+at = [-10, 0]
+size = [120, 84]

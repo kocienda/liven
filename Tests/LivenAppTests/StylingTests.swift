@@ -428,6 +428,7 @@ final class StylingTests: XCTestCase {
         clear = 0.4
         move = 0.3
         spin = 3
+        jaunt = 0
 
         [type]
         font = "IBMPlexSans-Bold"

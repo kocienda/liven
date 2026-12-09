@@ -1,0 +1,209 @@
+# A table in the neomod manner, set on a slight tilt: a putty grid of three columns and four rows parted by steel
+# rules, its header row navy with cream writing, its cells navy writing, and the pick lit in turquoise on the second
+# row. The tilt is the board's own, so the pick's run down the rows follows it.
+about = "a table in the Neomod manner: a putty grid on a slight tilt, a navy header row with cream writing over four rows of navy writing parted by steel rules, the pick lit turquoise on the second row"
+category = "tech"
+material = "air"
+label = "table"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.bar]             # a cell's writing: a pill
+kind = "rect"
+radius = 5
+color = "hood"
+shadow = false
+size = [40, 10]
+
+[template.rule]
+kind = "rect"
+radius = 1.5
+color = "steel"
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin, the grid standing in it on a tilt
+
+[group.board]              # the grid, its header, its rows and the pick
+joint = [0, 0]
+tilt = -2
+
+[group.pick]               # the pick, about its own middle, on the second body row; it carries that row's writing
+joint = [0, 2]
+in = "board"
+
+[gesture.pulse]            # the table swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.scan]             # the pick runs down the rows to the last and back up to its own
+span = 1.4
+pick = { at = 0, dur = 1.4, by = [0, 64] }
+
+# ---- the grid and its header row, navy, its writing cream
+
+[[shape]]
+id = "grid"
+in = "board"
+kind = "rect"
+radius = 18
+color = "plate"
+at = [0, 4]
+size = [212, 176]
+
+[[shape]]
+id = "header"
+in = "board"
+kind = "rect"
+radius = 14
+color = "hood"
+shadow = false
+at = [0, -66]
+size = [212, 36]
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "cream"
+each = 3
+at = "= [-68 + i * 68, -66]"
+
+# ---- the rules between the columns and between the rows, and the cells' writing
+
+[[shape]]
+in = "board"
+like = "rule"
+each = 2
+at = "= [-34 + i * 68, 18]"
+size = [3, 124]
+
+[[shape]]
+in = "board"
+like = "rule"
+each = 3
+at = "= [0, -14 + i * 32]"
+size = [196, 3]
+
+[[shape]]
+in = "board"
+like = "bar"
+each = 3
+at = "= [-68 + i * 68, -30]"
+
+[[shape]]
+in = "board"
+like = "bar"
+each = 3
+at = "= [-68 + i * 68, 2]"
+
+[[shape]]
+in = "board"
+like = "bar"
+each = 3
+at = "= [-68 + i * 68, 34]"
+
+[[shape]]
+in = "board"
+like = "bar"
+each = 3
+at = "= [-68 + i * 68, 66]"
+
+# ---- the pick, lit, its writing navy on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+kind = "rect"
+radius = 10
+color = "turquoise"
+shadow = false
+at = [0, 2]
+size = [202, 28]
+
+[[shape]]
+in = "pick"
+like = "bar"
+each = 3
+at = "= [-68 + i * 68, 2]"
+
+[form.small]               # the grid, the header, the pick and two rows, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 22
+tilt = -2
+color = "plate"
+shadow = false
+at = [0, 6]
+size = [224, 196]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 16
+tilt = -2
+color = "hood"
+shadow = false
+at = [0, -70]
+size = [224, 48]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 12
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [0, -14]
+size = [206, 40]
+
+[[form.small.shape]]
+like = "bar"
+radius = 8
+tilt = -2
+each = 2
+at = "= [-40 + i * 80, 34 - i * 2.8]"
+size = [64, 16]
+
+[[form.small.shape]]
+like = "bar"
+radius = 8
+tilt = -2
+each = 2
+at = "= [-40 + i * 80, 74 - i * 2.8]"
+size = [64, 16]
+
+[form.mark]                # the grid, the header and the pick, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 26
+tilt = -2
+color = "plate"
+shadow = false
+at = [0, 6]
+size = [228, 204]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 22
+tilt = -2
+color = "hood"
+shadow = false
+at = [0, -70]
+size = [228, 64]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 16
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [0, 20]
+size = [204, 52]

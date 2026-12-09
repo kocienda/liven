@@ -13,7 +13,7 @@ enum BuiltInBehaviors {
         family = "carriage"
 
         [params]
-        amount = 1
+        amount = 0.25
 
         [frame]
         tilt = "= pose + clamp($amount * jaunt() * 3 * x(accel()) / 1000 * pow(material('weight'), 0.25), -15, 15)"
@@ -35,7 +35,7 @@ enum BuiltInBehaviors {
         '''
 
         [params]
-        amount = 1
+        amount = 0.5
 
         # The matrix is drawn as a skew after a scale, which it is exactly: its diagonal the scale, its off-diagonal
         # over the diagonal the skews' tangents.
@@ -50,7 +50,7 @@ enum BuiltInBehaviors {
         family = "carriage"
 
         [params]
-        amount = 1
+        amount = 0.5
 
         # A point one height above its pivot carries on by `carry` of its height.
         [frame]
@@ -69,7 +69,7 @@ enum BuiltInBehaviors {
         '''
 
         [params]
-        amount = 1
+        amount = 0.5
 
         # The turn is the cross of the part's lever, from its joint to its middle, and its carry: a part hung below
         # its joint swings its end back, and one standing above it, a head, tips its top back.
@@ -97,7 +97,7 @@ enum BuiltInBehaviors {
         bingo = "let v = vel()"
 
         [params]
-        amount = 1
+        amount = 0.5
 
         [frame]
         tilt = "= pose + $amount * min(jaunt(), 1) * smooth(0, 60, len(v)) * sign(x(v)) * angle([abs(x(v)), y(v)])"

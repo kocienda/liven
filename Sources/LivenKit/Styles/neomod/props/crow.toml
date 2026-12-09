@@ -117,7 +117,11 @@ wing-far-piece = { d = "M 137 92 C 98 97 48 122 17 149 L 2 167 L 15 169 L 13 181
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.sing]             # three calls with the head lifted: the beak wide, short, wide
 span = 1.0

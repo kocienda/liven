@@ -1,0 +1,772 @@
+about = "a snake in the Neomod manner: a thick maroon body in two tones banded in cream, lying straight along the ground the width of its box, its neck rising at the right into a big wedge of a head facing right, a yellow eye with a black slit half under its lid, a mouth turned up at one end and a red forked tongue; it slithers"
+category = "animals"
+material = "flesh"
+label = "snake"
+height = 240
+lines = "scale"
+
+# The snake in Neomod, built of a few large blocks: a thick maroon body lying straight along the ground the width of
+# its box, the tail at the left, a thick neck rising at the right into a big wedge of a head lifted off the ground
+# and facing right. A snake's back does not arch, so the body is drawn straight, as the user asked: it was first
+# drawn in a broad S, which read as a back humped up. The body is twenty lengths laid along that line, the widest
+# behind the head and narrower to the tip of the tail, overlapping so they read as one tube in two tones, the lit
+# maroon over a darker underside with a hard edge between; every fifth carries a cream band. The head is a maroon
+# wedge, rounder at the back, with a red forked tongue, and its face wears the people's attitude: a yellow enamel
+# eye with a black slit, half under a maroon lid, and a mouth turned up at one end. Nothing is lit. The head is
+# lifted because a snake lifts it to look, carried 12° back at the base of the neck. The whole tube casts the one
+# hard shadow straight down.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
+# is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail, each standing at its own
+# place on the line, so a wave can run down them one after another; the head turns at the base of the neck, so `alert`
+# raises it, nearer the eye and so larger.
+#
+# `slither` runs a low wave down the straight body: each length sways across the body and back once a `span`, the
+# next a little later than the one in front, so the sway travels from the head to the tail, the body's length
+# every `span`. That is as fast as a scene carrying the snake `stride` every `span` moves it forward, so the sway
+# stands still on the ground and the body slides through it. A slither carries the snake 164 forward, its length.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.body]               # the middle of the body
+joint = [0, 12]
+
+[group.segment-20]
+joint = [-106, 12]
+in = "body"
+
+[group.segment-19]
+joint = [-97.4, 12]
+in = "body"
+
+[group.segment-18]
+joint = [-88.7, 12]
+in = "body"
+
+[group.segment-17]
+joint = [-80.1, 12]
+in = "body"
+
+[group.segment-16]
+joint = [-71.5, 12]
+in = "body"
+
+[group.segment-15]
+joint = [-62.8, 12]
+in = "body"
+
+[group.segment-14]
+joint = [-54.2, 12]
+in = "body"
+
+[group.segment-13]
+joint = [-45.6, 12]
+in = "body"
+
+[group.segment-12]
+joint = [-36.9, 12]
+in = "body"
+
+[group.segment-11]
+joint = [-28.3, 12]
+in = "body"
+
+[group.segment-10]
+joint = [-19.7, 12]
+in = "body"
+
+[group.segment-9]
+joint = [-11.1, 12]
+in = "body"
+
+[group.segment-8]
+joint = [-2.4, 12]
+in = "body"
+
+[group.segment-7]
+joint = [6.2, 12]
+in = "body"
+
+[group.segment-6]
+joint = [14.8, 12]
+in = "body"
+
+[group.segment-5]
+joint = [23.5, 12]
+in = "body"
+
+[group.segment-4]
+joint = [32.1, 12]
+in = "body"
+
+[group.segment-3]
+joint = [40.7, 12]
+in = "body"
+
+[group.segment-2]
+joint = [49.4, 12]
+in = "body"
+
+[group.segment-1]
+joint = [58, 12]
+in = "body"
+
+[group.head]               # the base of the neck
+joint = [58, 12]
+tilt = 0
+in = "body"
+
+[group.eyes]
+joint = [74, -58]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head raised off the ground, nearer the eye
+head = { tilt = -26, scale = [1.16, 1.16] }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = -6, wave = "swing", count = 2 }
+
+[gesture.slither]          # a low wave runs down the straight body: each length sways across and back, the next a
+span = 2.0                 # little later, so the sway travels to the tail as fast as the even carry moves the snake
+stride = 164               # forward, and stands still on the ground
+segment-1 = { at = 0, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-2 = { at = 0.08, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-3 = { at = 0.16, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-4 = { at = 0.25, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-5 = { at = 0.37, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-6 = { at = 0.55, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-7 = { at = 0.69, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-8 = { at = 0.80, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-9 = { at = 0.88, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-10 = { at = 0.96, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-11 = { at = 1.04, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-12 = { at = 1.12, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-13 = { at = 1.20, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-14 = { at = 1.31, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-15 = { at = 1.45, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-16 = { at = 1.63, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-17 = { at = 1.75, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-18 = { at = 1.84, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-19 = { at = 1.92, dur = 2.00, by = [0, -7], wave = "swing" }
+segment-20 = { at = 0.00, dur = 2.00, by = [0, -7], wave = "swing" }
+
+# ---- the body: its lengths from the tail forward, each a darker underside that casts the shadow, then each painted
+# again in the lit maroon over them all, a little higher and narrower, so the tube is in two tones, casts one shadow
+# and no length shades the one behind it, then the bands
+
+[[shape]]
+id = "segment-20-shade"
+in = "segment-20"
+kind = "rect"
+radius = 11.0
+color = "maroon-shade"
+at = [-106, 12]
+size = [27, 22.0]
+tilt = 0
+
+[[shape]]
+id = "segment-19-shade"
+in = "segment-19"
+kind = "rect"
+radius = 11.7
+color = "maroon-shade"
+at = [-97.4, 12]
+size = [27.9, 23.3]
+tilt = 0
+
+[[shape]]
+id = "segment-18-shade"
+in = "segment-18"
+kind = "rect"
+radius = 12.4
+color = "maroon-shade"
+at = [-88.7, 12]
+size = [28.7, 24.7]
+tilt = 0
+
+[[shape]]
+id = "segment-17-shade"
+in = "segment-17"
+kind = "rect"
+radius = 13.0
+color = "maroon-shade"
+at = [-80.1, 12]
+size = [29.6, 26.0]
+tilt = 0
+
+[[shape]]
+id = "segment-16-shade"
+in = "segment-16"
+kind = "rect"
+radius = 13.7
+color = "maroon-shade"
+at = [-71.5, 12]
+size = [30.4, 27.5]
+tilt = 0
+
+[[shape]]
+id = "segment-15-shade"
+in = "segment-15"
+kind = "rect"
+radius = 14.4
+color = "maroon-shade"
+at = [-62.8, 12]
+size = [31.3, 28.8]
+tilt = 0
+
+[[shape]]
+id = "segment-14-shade"
+in = "segment-14"
+kind = "rect"
+radius = 15.1
+color = "maroon-shade"
+at = [-54.2, 12]
+size = [32.1, 30.2]
+tilt = 0
+
+[[shape]]
+id = "segment-13-shade"
+in = "segment-13"
+kind = "rect"
+radius = 15.8
+color = "maroon-shade"
+at = [-45.6, 12]
+size = [33, 31.5]
+tilt = 0
+
+[[shape]]
+id = "segment-12-shade"
+in = "segment-12"
+kind = "rect"
+radius = 16.5
+color = "maroon-shade"
+at = [-36.9, 12]
+size = [33.8, 33.0]
+tilt = 0
+
+[[shape]]
+id = "segment-11-shade"
+in = "segment-11"
+kind = "rect"
+radius = 17.1
+color = "maroon-shade"
+at = [-28.3, 12]
+size = [34.7, 34.3]
+tilt = 0
+
+[[shape]]
+id = "segment-10-shade"
+in = "segment-10"
+kind = "rect"
+radius = 17.9
+color = "maroon-shade"
+at = [-19.7, 12]
+size = [35.5, 35.7]
+tilt = 0
+
+[[shape]]
+id = "segment-9-shade"
+in = "segment-9"
+kind = "rect"
+radius = 18.5
+color = "maroon-shade"
+at = [-11.1, 12]
+size = [36.4, 37.0]
+tilt = 0
+
+[[shape]]
+id = "segment-8-shade"
+in = "segment-8"
+kind = "rect"
+radius = 19.2
+color = "maroon-shade"
+at = [-2.4, 12]
+size = [37.2, 38.5]
+tilt = 0
+
+[[shape]]
+id = "segment-7-shade"
+in = "segment-7"
+kind = "rect"
+radius = 19.9
+color = "maroon-shade"
+at = [6.2, 12]
+size = [38.1, 39.8]
+tilt = 0
+
+[[shape]]
+id = "segment-6-shade"
+in = "segment-6"
+kind = "rect"
+radius = 20.6
+color = "maroon-shade"
+at = [14.8, 12]
+size = [38.9, 41.2]
+tilt = 0
+
+[[shape]]
+id = "segment-5-shade"
+in = "segment-5"
+kind = "rect"
+radius = 21.3
+color = "maroon-shade"
+at = [23.5, 12]
+size = [39.8, 42.5]
+tilt = 0
+
+[[shape]]
+id = "segment-4-shade"
+in = "segment-4"
+kind = "rect"
+radius = 22.0
+color = "maroon-shade"
+at = [32.1, 12]
+size = [40.6, 44.0]
+tilt = 0
+
+[[shape]]
+id = "segment-3-shade"
+in = "segment-3"
+kind = "rect"
+radius = 22.6
+color = "maroon-shade"
+at = [40.7, 12]
+size = [41.5, 45.3]
+tilt = 0
+
+[[shape]]
+id = "segment-2-shade"
+in = "segment-2"
+kind = "rect"
+radius = 23.4
+color = "maroon-shade"
+at = [49.4, 12]
+size = [42.3, 46.7]
+tilt = 0
+
+[[shape]]
+id = "segment-1-shade"
+in = "segment-1"
+kind = "rect"
+radius = 24.0
+color = "maroon-shade"
+at = [58, 12]
+size = [43.2, 48.0]
+tilt = 0
+
+[[shape]]
+id = "segment-20-piece"
+in = "segment-20"
+kind = "rect"
+shadow = false
+radius = 7.5
+color = "maroon"
+at = [-106, 8.5]
+size = [27, 15.0]
+tilt = 0
+
+[[shape]]
+id = "segment-19-piece"
+in = "segment-19"
+kind = "rect"
+shadow = false
+radius = 8.2
+color = "maroon"
+at = [-97.4, 8.5]
+size = [27.9, 16.3]
+tilt = 0
+
+[[shape]]
+id = "segment-18-piece"
+in = "segment-18"
+kind = "rect"
+shadow = false
+radius = 8.9
+color = "maroon"
+at = [-88.7, 8.5]
+size = [28.7, 17.7]
+tilt = 0
+
+[[shape]]
+id = "segment-17-piece"
+in = "segment-17"
+kind = "rect"
+shadow = false
+radius = 9.5
+color = "maroon"
+at = [-80.1, 8.5]
+size = [29.6, 19.0]
+tilt = 0
+
+[[shape]]
+id = "segment-16-piece"
+in = "segment-16"
+kind = "rect"
+shadow = false
+radius = 10.2
+color = "maroon"
+at = [-71.5, 8.5]
+size = [30.4, 20.5]
+tilt = 0
+
+[[shape]]
+id = "segment-15-piece"
+in = "segment-15"
+kind = "rect"
+shadow = false
+radius = 10.9
+color = "maroon"
+at = [-62.8, 8.5]
+size = [31.3, 21.8]
+tilt = 0
+
+[[shape]]
+id = "segment-14-piece"
+in = "segment-14"
+kind = "rect"
+shadow = false
+radius = 11.6
+color = "maroon"
+at = [-54.2, 8.5]
+size = [32.1, 23.2]
+tilt = 0
+
+[[shape]]
+id = "segment-13-piece"
+in = "segment-13"
+kind = "rect"
+shadow = false
+radius = 12.3
+color = "maroon"
+at = [-45.6, 8.5]
+size = [33, 24.5]
+tilt = 0
+
+[[shape]]
+id = "segment-12-piece"
+in = "segment-12"
+kind = "rect"
+shadow = false
+radius = 13.0
+color = "maroon"
+at = [-36.9, 8.5]
+size = [33.8, 26.0]
+tilt = 0
+
+[[shape]]
+id = "segment-11-piece"
+in = "segment-11"
+kind = "rect"
+shadow = false
+radius = 13.6
+color = "maroon"
+at = [-28.3, 8.5]
+size = [34.7, 27.3]
+tilt = 0
+
+[[shape]]
+id = "segment-10-piece"
+in = "segment-10"
+kind = "rect"
+shadow = false
+radius = 14.4
+color = "maroon"
+at = [-19.7, 8.5]
+size = [35.5, 28.7]
+tilt = 0
+
+[[shape]]
+id = "segment-9-piece"
+in = "segment-9"
+kind = "rect"
+shadow = false
+radius = 15.0
+color = "maroon"
+at = [-11.1, 8.5]
+size = [36.4, 30.0]
+tilt = 0
+
+[[shape]]
+id = "segment-8-piece"
+in = "segment-8"
+kind = "rect"
+shadow = false
+radius = 15.7
+color = "maroon"
+at = [-2.4, 8.5]
+size = [37.2, 31.5]
+tilt = 0
+
+[[shape]]
+id = "segment-7-piece"
+in = "segment-7"
+kind = "rect"
+shadow = false
+radius = 16.4
+color = "maroon"
+at = [6.2, 8.5]
+size = [38.1, 32.8]
+tilt = 0
+
+[[shape]]
+id = "segment-6-piece"
+in = "segment-6"
+kind = "rect"
+shadow = false
+radius = 17.1
+color = "maroon"
+at = [14.8, 8.5]
+size = [38.9, 34.2]
+tilt = 0
+
+[[shape]]
+id = "segment-5-piece"
+in = "segment-5"
+kind = "rect"
+shadow = false
+radius = 17.8
+color = "maroon"
+at = [23.5, 8.5]
+size = [39.8, 35.5]
+tilt = 0
+
+[[shape]]
+id = "segment-4-piece"
+in = "segment-4"
+kind = "rect"
+shadow = false
+radius = 18.5
+color = "maroon"
+at = [32.1, 8.5]
+size = [40.6, 37.0]
+tilt = 0
+
+[[shape]]
+id = "segment-3-piece"
+in = "segment-3"
+kind = "rect"
+shadow = false
+radius = 19.1
+color = "maroon"
+at = [40.7, 8.5]
+size = [41.5, 38.3]
+tilt = 0
+
+[[shape]]
+id = "segment-2-piece"
+in = "segment-2"
+kind = "rect"
+shadow = false
+radius = 19.9
+color = "maroon"
+at = [49.4, 8.5]
+size = [42.3, 39.7]
+tilt = 0
+
+[[shape]]
+id = "segment-1-piece"
+in = "segment-1"
+kind = "rect"
+shadow = false
+radius = 20.5
+color = "maroon"
+at = [58, 8.5]
+size = [43.2, 41.0]
+tilt = 0
+
+[[shape]]
+id = "segment-20-band"
+in = "segment-20"
+kind = "rect"
+shadow = false
+radius = 3.2
+color = "cream"
+at = [-106, 8.5]
+size = [8.0, 15.0]
+tilt = 0
+
+[[shape]]
+id = "segment-15-band"
+in = "segment-15"
+kind = "rect"
+shadow = false
+radius = 4.2
+color = "cream"
+at = [-62.8, 8.5]
+size = [10.5, 21.8]
+tilt = 0
+
+[[shape]]
+id = "segment-10-band"
+in = "segment-10"
+kind = "rect"
+shadow = false
+radius = 5.2
+color = "cream"
+at = [-19.7, 8.5]
+size = [13.0, 28.7]
+tilt = 0
+
+[[shape]]
+id = "segment-5-band"
+in = "segment-5"
+kind = "rect"
+shadow = false
+radius = 6.2
+color = "cream"
+at = [23.5, 8.5]
+size = [15.5, 35.5]
+tilt = 0
+
+# ---- the head: the tongue, the thick neck rising from the body, the big wedge facing right, the mouth, and the eye
+# under its lid
+
+[[shape]]
+id = "tongue"
+in = "head"
+like = "part"
+d = "M 220 70 H 230 L 240 62 L 235 71 L 240 80 L 230 74 H 220 Z"
+color = "red"
+
+[[shape]]
+id = "neck"
+in = "head"
+kind = "rect"
+radius = 17
+color = "maroon"
+at = [66, -4]
+size = [62, 34]
+tilt = -61
+
+[[shape]]
+id = "head-piece"
+in = "head"
+like = "part"
+d = "M 158 92 C 150 70 162 46 188 42 C 208 40 224 52 226 66 C 227 78 216 86 200 90 C 186 93 170 104 158 92 Z"
+color = "maroon"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "part"
+shadow = false
+fill = false
+stroke = "black"
+stroke_width = 3.5
+cap = "round"
+d = "M 200 80 H 212 Q 219 79 221 73"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "yellow"
+at = [74, -58]
+size = 17
+
+[[shape]]
+id = "slit"
+in = "eyes"
+kind = "rect"
+shadow = false
+radius = 2
+color = "black"
+at = [74, -56]
+size = [5, 12]
+
+[[shape]]                  # the lid, half down
+id = "lid"
+in = "head"
+like = "part"
+shadow = false
+color = "maroon"
+d = "M 183 51 H 205 V 61 H 183 Z"
+
+# ---- the small form: the tube as one tapering piece in its two tones, three bands, the neck, the head and a larger
+# eye. No tongue, lid, mouth or shadow.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-tube"
+like = "part"
+shadow = false
+color = "maroon-shade"
+d = "M 2 132 C 2 124 8 121 14 121 L 178 108 C 196 108 202 120 202 132 C 202 144 196 156 178 156 L 14 143 C 8 143 2 140 2 132 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "maroon"
+clip = "small-tube"
+at = [0, -8]
+d = "M 2 132 C 2 124 8 121 14 121 L 178 108 C 196 108 202 120 202 132 C 202 144 196 156 178 156 L 14 143 C 8 143 2 140 2 132 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "cream"
+clip = "small-tube"
+d = "M 50 100 H 64 V 160 H 50 Z M 94 100 H 110 V 160 H 94 Z M 138 100 H 156 V 160 H 138 Z"
+
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+at = [58, 12]
+pivot = [58, 12]
+tilt = -12
+color = "maroon"
+d = "M 162 140 L 190 88 C 176 96 162 100 156 92 C 148 70 160 44 188 40 C 210 38 226 52 228 66 C 229 80 218 88 204 92 L 196 150 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+at = [58, 12]
+pivot = [58, 12]
+tilt = -12
+color = "yellow"
+d = "M 194 62 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0 Z"
+
+# ---- the mark: the tube and the head as two maroon cuts, and the eye
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "maroon"
+d = "M 2 132 C 2 122 8 118 14 118 L 178 106 C 196 106 204 120 204 132 C 204 146 196 158 178 158 L 14 146 C 8 146 2 142 2 132 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+at = [58, 12]
+pivot = [58, 12]
+tilt = -12
+color = "maroon"
+d = "M 160 142 L 188 88 C 174 96 160 100 154 92 C 146 68 158 42 188 38 C 212 36 228 52 230 66 C 231 80 220 90 206 94 L 198 152 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+at = [58, 12]
+pivot = [58, 12]
+tilt = -12
+color = "yellow"
+d = "M 194 62 m -13 0 a 13 13 0 1 0 26 0 a 13 13 0 1 0 -26 0 Z"
+

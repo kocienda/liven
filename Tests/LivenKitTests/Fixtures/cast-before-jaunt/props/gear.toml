@@ -1,0 +1,116 @@
+# A gear in the neomod manner: a putty wheel on a navy hub, and at its center a green lamp, lit, that says
+# the machine is running.
+about = "a gear in the Neomod manner: a putty wheel on a navy hub with a lit green lamp at its center"
+category = "tech"
+material = "metal"
+label = "gear"
+height = 240
+lines = "scale"
+
+[template.wheel]
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 150 110 A 40 40 0 1 0 70 110 A 40 40 0 1 0 150 110 Z"
+color = "plate"
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.lamp]            # the green lamp at the center, lit
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+# ---- the rig, in the cast member's own space, the wheel turning about its center
+
+[group.mark]               # the whole gear
+joint = [0, 0]
+
+[group.wheel]              # the toothed wheel; the hub and its lamp stand still
+in = "mark"
+joint = [0, 0]
+
+[gesture.pulse]            # the gear swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # the wheel turns on by one tooth and settles back
+wheel = { at = 0, dur = 1, tilt = 45 }
+
+# ---- the shapes
+
+[[shape]]
+id = "teeth"
+in = "wheel"
+like = "wheel"
+at = [0, 0]
+size = [228, 228]
+
+[[shape]]
+in = "mark"
+kind = "disc"
+color = "hood"
+at = [0, 0]
+size = 100
+
+[[shape]]                  # its light, within the hub
+in = "mark"
+like = "dot"
+color = { stops = [[0, "#5fd08a88"], [1, "#5fd08a00"]], radial = true }
+at = [0, 0]
+size = 84
+
+[[shape]]
+in = "mark"
+like = "lamp"
+at = [0, 0]
+size = 40
+
+[form.small]               # the wheel, a larger hub and lamp
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "teeth"
+like = "wheel"
+shadow = false
+at = [0, 0]
+size = [232, 232]
+
+[[form.small.shape]]
+like = "dot"
+color = "hood"
+at = [0, 0]
+size = 112
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, 0]
+size = 56
+
+[form.mark]                # the wheel, the hub, the lamp as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+id = "teeth"
+like = "wheel"
+shadow = false
+at = [0, 0]
+size = [236, 236]
+
+[[form.mark.shape]]
+like = "dot"
+color = "hood"
+at = [0, 0]
+size = 124
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 0]
+size = 60

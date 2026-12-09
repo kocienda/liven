@@ -1,0 +1,195 @@
+# A target in the neomod manner, with company: a round target of red and cream rings standing true on splayed hairpin
+# legs, the legs carrying the angle a round thing cannot, a hard shade on the lower right of its face and a shine on
+# the upper left, and a dart landed in the bull. Nothing lit.
+#
+# The board is the rings, jointed at their center, and the arrow is the dart, its point in the bull, so `strike` draws
+# the dart back along its own line and lands it again; the legs stand still under both.
+about = "a target in the Neomod manner: true and round on splayed hairpin legs, red and cream rings with a cut-paper shade and a shine, a dart in the bull"
+category = "tech"
+material = "wood"
+label = "target"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.ring]
+kind = "disc"
+shadow = false
+at = [0, -22]
+
+[template.shade]           # a crescent of black on the lower right, clipped to the face
+kind = "path"
+shadow = false
+box = [156, 156]
+d = "M 27.9 137.8 A 78 78 0 1 0 128.1 18.2 A 104 104 0 0 1 27.9 137.8 Z"
+color = "black"
+opacity = 0.2
+at = [0, -22]
+size = [188, 188]
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.board]              # the rings, jointed at their center
+joint = [0, -22]
+
+[group.arrow]              # the dart, its point in the center
+joint = [0, -22]
+
+[gesture.pulse]            # the target swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+arrow = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+arrow = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # the dart drawn back along its own line and landed again, the board giving a little
+span = 0.7
+arrow = { at = 0, dur = 0.5, by = [22, -22] }
+board = { at = 0.35, dur = 0.3, scale = 0.96 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the legs, tapered and splayed, the back one short
+like = "piece"
+shadow = true
+color = "black"
+d = "M 90 150 L 108 150 L 64 234 L 52 234 Z M 132 150 L 150 150 L 188 234 L 176 234 Z M 114 150 L 126 150 L 124 218 L 116 218 Z"
+
+[[shape]]
+id = "face"
+in = "board"
+like = "ring"
+shadow = true
+color = "red"
+size = 188
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "cream"
+size = 136
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "red"
+size = 84
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "cream"
+size = 34
+
+[[shape]]
+in = "board"
+like = "shade"
+clip = "face"
+
+[[shape]]                  # the shine
+in = "board"
+like = "piece"
+fill = false
+stroke = "red-shine"
+stroke_width = 9
+cap = "round"
+d = "M 46 80 A 78 78 0 0 1 80 32"
+
+[[shape]]                  # the dart: its shaft, its flights
+in = "arrow"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 6
+cap = "round"
+d = "M 120 98 L 176 42"
+
+[[shape]]
+in = "arrow"
+like = "piece"
+color = "orange"
+radius = 3
+d = "M 166 52 L 170 26 L 192 26 L 192 50 Z"
+
+[[shape]]
+in = "arrow"
+like = "piece"
+color = "amber"
+radius = 3
+d = "M 166 52 L 192 50 L 214 30 L 192 26 Z"
+
+[form.small]               # the legs heavier, three rings, the shade, and the dart's flights larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+d = "M 86 150 L 110 150 L 66 234 L 48 234 Z M 130 150 L 154 150 L 192 234 L 174 234 Z"
+
+[[form.small.shape]]
+id = "small-face"
+like = "ring"
+color = "red"
+size = 196
+
+[[form.small.shape]]
+like = "ring"
+color = "cream"
+size = 128
+
+[[form.small.shape]]
+like = "ring"
+color = "red"
+size = 60
+
+[[form.small.shape]]
+like = "shade"
+clip = "small-face"
+size = [196, 196]
+
+[[form.small.shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 10
+cap = "round"
+d = "M 120 98 L 172 46"
+
+[[form.small.shape]]
+like = "piece"
+color = "orange"
+radius = 4
+d = "M 160 58 L 166 22 L 196 22 L 196 54 Z"
+
+[form.mark]                # the legs and three rings, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "black"
+d = "M 84 150 L 112 150 L 68 236 L 46 236 Z M 128 150 L 156 150 L 194 236 L 172 236 Z"
+
+[[form.mark.shape]]
+like = "ring"
+color = "red"
+size = 204
+
+[[form.mark.shape]]
+like = "ring"
+color = "cream"
+size = 120
+
+[[form.mark.shape]]
+like = "ring"
+color = "red"
+size = 52

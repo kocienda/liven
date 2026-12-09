@@ -63,6 +63,18 @@ import LivenKit
                                 gap: 12, height: Pane.control + 16)
         let shutterNote = paneNote(DocumentFields.shutterNote)
 
+        // How far past true every thing that sets none moves: the movie's own `jaunt`, or grayed its style's. The
+        // slider's first half covers 0 to 0.5 (`JauntDial`), and a drag is one edit, made when it ends.
+        let jauntNow = { () -> CGFloat in
+            guard let j = drawing()?.movieJaunt else { return 0 }
+            return CGFloat(j.own ?? j.style)
+        }
+        let jauntEdit = Settled { edit(DocumentFields.jaunt(Double($0))) }
+        let jauntField = ValueField(in: 0...2, step: 0.05, fraction: 2, get: jauntNow, set: { edit(DocumentFields.jaunt(Double($0))) })
+        jauntField.isDefault = { drawing()?.movieJaunt.own == nil }
+        jauntField.cleared = { edit(DocumentFields.jaunt(nil)) }
+        let jaunt = SliderRow("Jaunt", field: jauntField, in: 0...1, get: jauntNow, set: { jauntEdit.put($0) },
+                              toValue: { CGFloat(JauntDial.jaunt(at: Double($0))) }, toTravel: { CGFloat(JauntDial.travel(of: Double($0))) })
         let style = StylePopUp(current: { [weak doc] in
             doc?.scene?.file.map { Styling.current(in: $0, drawing: drawing()) } ?? drawing()?.env.style.name ?? "tug"
         }, set: { [weak doc] in
@@ -86,7 +98,7 @@ import LivenKit
             return [caption]
         }
         var rows: [NSView] = [canvasLabel, canvas, dimensions] + from("size") + [LabelRow("Tempo", rate)] + from("fps")
-            + (isPile ? [] : [endRow]) + [length] + (isPile ? [] : [shutterRow, shutterNote]) + [styleLabel, style] + from("style.name")
+            + (isPile ? [] : [endRow]) + [length] + (isPile ? [] : [shutterRow, shutterNote, jaunt]) + [styleLabel, style] + from("style.name")
         if let why {
             rows.forEach(dim)
             rows.insert(paneNote(why), at: 0)

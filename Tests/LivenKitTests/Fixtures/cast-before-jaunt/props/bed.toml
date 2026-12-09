@@ -1,0 +1,251 @@
+# A bed in the neomod manner, a double bed seen from its foot: a bakelite headboard behind, its top cut on a tilt,
+# the bed's one way, two cream pillows against it, a cream mattress under a blanket in its paint with the sheet
+# turned down over its top edge and its hem a tone darker, on a bakelite rail and two short tapered legs. Cloth and
+# wood are matte, so nothing shines and nothing is lit. `paint` paints the blanket.
+about = "a bed in the Neomod manner: a double bed seen from its foot, a bakelite headboard cut on a tilt behind two cream pillows, a mattress under a blanket with the sheet turned down over it, on a rail and two short tapered legs; `paint` paints the blanket"
+category = "things"
+material = "cloth"
+label = "bed"
+height = 240
+lines = "scale"
+
+[params]
+paint = "blue"             # the blanket's enamel
+
+[template.part]            # a solid part
+kind = "rect"
+radius = 4
+
+[template.piece]           # a part cut as a path, in the cast member's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.headboard-cut]   # the headboard, its top falling to the left
+like = "piece"
+color = "bakelite"
+radius = 14
+d = "M 20 58 L 220 34 L 220 180 L 20 180 Z"
+
+[template.blanket-cut]     # the blanket, a little wider than the mattress, hanging over the rail
+like = "piece"
+color = "$paint"
+radius = 10
+d = "M 16 138 H 224 V 202 H 16 Z"
+
+[template.leg-cut]         # a short leg, tapered to its foot
+like = "piece"
+color = "bakelite-shade"
+radius = 2
+d = "M 40 200 H 66 L 60 230 H 46 Z"
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole bed, about the box's center
+joint = [0, 0]
+
+[gesture.pulse]            # the bed swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front: the legs, the headboard, the pillows, the mattress, the rail, the blanket and
+# its hem, then the sheet turned down over it
+
+[[shape]]                  # the left leg
+in = "mark"
+like = "leg-cut"
+
+[[shape]]                  # the right leg
+in = "mark"
+like = "leg-cut"
+d = "M 174 200 H 200 L 194 230 H 180 Z"
+
+[[shape]]                  # the headboard
+id = "headboard"
+in = "mark"
+like = "headboard-cut"
+
+[[shape]]                  # the left pillow
+id = "pillow-left"
+in = "mark"
+like = "part"
+color = "cream"
+radius = 16
+at = [-48, -12]
+size = [84, 50]
+
+[[shape]]                  # the right pillow
+id = "pillow-right"
+in = "mark"
+like = "part"
+color = "cream"
+radius = 16
+at = [48, -12]
+size = [84, 50]
+
+[[shape]]                  # the mattress, which shows under the blanket's hem
+id = "mattress"
+in = "mark"
+like = "part"
+color = "cream-shade"
+radius = 8
+at = [0, 52]
+size = [196, 72]
+
+[[shape]]                  # the rail the mattress lies on
+id = "rail"
+in = "mark"
+like = "part"
+color = "bakelite"
+at = [0, 88]
+size = [204, 16]
+
+[[shape]]                  # the blanket
+id = "blanket"
+in = "mark"
+like = "blanket-cut"
+
+[[shape]]                  # its hem, a tone darker
+in = "mark"
+like = "part"
+shadow = false
+radius = 0
+color = "black"
+opacity = 0.22
+clip = "blanket"
+at = [0, 70]
+size = [220, 28]
+
+[[shape]]                  # the sheet, turned down over the blanket's top edge, putty against the cream pillows
+id = "sheet"
+in = "mark"
+like = "part"
+color = "plate"
+radius = 9
+at = [0, 22]
+size = [216, 22]
+
+# ---- the small form, at rest and with no shadow: the headboard, two larger pillows, the blanket under a deeper
+# sheet, and two heavier legs
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "leg-cut"
+shadow = false
+d = "M 36 200 H 72 L 64 234 H 44 Z"
+
+[[form.small.shape]]
+like = "leg-cut"
+shadow = false
+d = "M 168 200 H 204 L 196 234 H 176 Z"
+
+[[form.small.shape]]
+like = "headboard-cut"
+shadow = false
+d = "M 16 52 L 224 26 L 224 180 L 16 180 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "cream"
+radius = 18
+at = [-50, -16]
+size = [90, 62]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "cream"
+radius = 18
+at = [50, -16]
+size = [90, 62]
+
+[[form.small.shape]]
+id = "small-blanket"
+like = "blanket-cut"
+shadow = false
+d = "M 12 136 H 228 V 208 H 12 Z"
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+radius = 0
+color = "black"
+opacity = 0.22
+clip = "small-blanket"
+at = [0, 74]
+size = [220, 30]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "plate"
+radius = 12
+at = [0, 24]
+size = [224, 30]
+
+[form.mark]               # for a use under 32 px: the small form again
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "leg-cut"
+shadow = false
+d = "M 36 200 H 72 L 64 234 H 44 Z"
+
+[[form.mark.shape]]
+like = "leg-cut"
+shadow = false
+d = "M 168 200 H 204 L 196 234 H 176 Z"
+
+[[form.mark.shape]]
+like = "headboard-cut"
+shadow = false
+d = "M 16 52 L 224 26 L 224 180 L 16 180 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "cream"
+radius = 18
+at = [-50, -16]
+size = [90, 62]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "cream"
+radius = 18
+at = [50, -16]
+size = [90, 62]
+
+[[form.mark.shape]]
+id = "small-blanket"
+like = "blanket-cut"
+shadow = false
+d = "M 12 136 H 228 V 208 H 12 Z"
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+radius = 0
+color = "black"
+opacity = 0.22
+clip = "small-blanket"
+at = [0, 74]
+size = [220, 30]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "plate"
+radius = 12
+at = [0, 24]
+size = [224, 30]

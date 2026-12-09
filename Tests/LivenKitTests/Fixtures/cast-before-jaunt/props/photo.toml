@@ -1,0 +1,173 @@
+# A photo in the neomod manner: a cream print standing level, its top cut on a slight tilt, with a wide border at its foot and
+# a navy window, a night sky its picture fills. The picture is a sun, the one lit part, an amber lamp with its glow on
+# the navy, over a steel hill and a putty one.
+about = "a photo in the Neomod manner: a cream print standing level with its top cut on a slight tilt, its window a navy sky with a lit amber sun over a steel hill and a putty one"
+category = "things"
+material = "paper"
+label = "photo"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the sun and the hills in the window; a scene that fills `face` sets 0
+
+[template.print]
+kind = "path"
+box = [196, 216]
+size = [196, 216]
+d = "M 0 12 L 196 0 L 196 216 L 0 216 Z"
+radius = 10
+color = "cream"
+
+[template.window]
+kind = "path"
+box = [164, 146]
+size = [164, 146]
+d = "M 0 10 L 164 0 L 164 146 L 0 146 Z"
+radius = 6
+color = "hood"
+shadow = false
+
+[template.hill]
+kind = "path"
+shadow = false
+clip = "window"
+opacity = "$stand_in"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The print stands level on its
+# foot, and its picture with it.
+
+[group.board]              # the print and the window its picture fills
+joint = [0, 0]
+tilt = 0
+
+[group.content]            # the stand-in: the sun and the hills, hidden by `stand_in = 0`
+joint = [0, 0]
+tilt = 0
+
+[slot.face]                # what a scene puts in the print: in the window, clipped to it, under the stand-in
+in = "board"
+at = [0, -20]
+size = [164, 146]
+clip = "window"
+after = "window"
+
+[gesture.pulse]            # the whole photo swells and comes back about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]
+id = "print"
+in = "board"
+like = "print"
+at = [0, 0]
+
+[[shape]]
+id = "window"
+in = "board"
+like = "window"
+at = [0, -20]
+
+[[shape]]                  # the sun's glow and the sun, lit on the navy
+in = "content"
+like = "halo"
+opacity = "$stand_in"
+at = [-38, -58]
+size = 64
+
+[[shape]]
+in = "content"
+like = "lamp"
+opacity = "$stand_in"
+at = [-38, -58]
+size = 32
+
+[[shape]]                  # the far hill, rising to the right
+in = "content"
+like = "hill"
+box = [164, 76]
+d = "M 0 76 V 54 C 40 40 70 10 110 6 C 140 4 156 16 164 22 V 76 Z"
+color = "steel"
+at = [0, 16]
+size = [164, 76]
+
+[[shape]]                  # the near hill, rising to the left
+in = "content"
+like = "hill"
+box = [164, 50]
+d = "M 0 50 V 8 C 30 0 60 4 90 22 C 115 36 140 40 164 42 V 50 Z"
+color = "plate"
+at = [0, 29]
+size = [164, 50]
+
+[form.small]               # the print, its window, a larger sun and one hill
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "print"
+shadow = false
+tilt = 0
+size = [204, 224]
+at = [0, 0]
+
+[[form.small.shape]]
+id = "window"
+like = "window"
+tilt = 0
+size = [172, 150]
+at = [0, -22]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-38, -48]
+size = 52
+
+[[form.small.shape]]
+like = "hill"
+opacity = 1
+box = [172, 60]
+d = "M 0 60 V 14 C 40 0 90 6 120 26 C 140 38 156 40 172 40 V 60 Z"
+color = "plate"
+tilt = 0
+at = [0, 21]
+size = [172, 60]
+
+[form.mark]                # the print, its window and the sun as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "print"
+shadow = false
+tilt = 0
+size = [208, 228]
+at = [0, 0]
+
+[[form.mark.shape]]
+like = "window"
+tilt = 0
+size = [176, 156]
+at = [0, -24]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-6, -22]
+size = 84

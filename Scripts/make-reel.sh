@@ -4,8 +4,9 @@
 # A reel is one Liven movie an arc, `reels/<arc>.liven`, one shot a passage, each passage Before beside After. This
 # script builds this checkout's `liven` as ./check-looks builds it, then:
 #
-#   1. draws each of the reel's small movies, `reels/<arc>-*.liven`, as the still `reels/stills/<name>.png`, which the
-#      reel places as a picture where one movie cannot hold both halves of a passage (a style's key, say);
+#   1. draws each of the reel's small movies, `reels/<arc>-*.liven` with no `[shots]`, as the still
+#      `reels/stills/<name>.png`, which the reel places as a picture where one movie cannot hold both halves of a
+#      passage (a style's key, say);
 #   2. renders the reel to `<main>/reels/out/<arc>.mp4` in H.264;
 #   3. writes `<main>/reels/out/<arc>.png`, one sheet with the middle frame of each passage, two to a row: each frame
 #      is drawn as a still into `<main>/reels/out/<arc>-sheet/`, and a small sheet movie written there lays them out.
@@ -41,10 +42,12 @@ fi
 tail -1 "$log"
 rm -f "$log"
 
-# 1. The small movies, each drawn as a still at its last frame's moment.
+# 1. The small movies, each drawn as a still at its last frame's moment. A movie of shots is a reel of its own, as
+#    `jaunt-dial` is beside `jaunt`, and is never one of another reel's stills.
 mkdir -p reels/stills
 for movie in reels/"$arc"-*.liven; do
     [ -f "$movie" ] || continue
+    grep -q '^\[shots\]' "$movie" && continue
     name=$(basename "$movie" .liven)
     "$liven" still "$movie" --at 0.9 --out "reels/stills/$name.png" >/dev/null
     echo "make-reel: drew reels/stills/$name.png"

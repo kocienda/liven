@@ -1,0 +1,153 @@
+# The headphones in the neomod manner, standing true with nothing beside them: a black band with a shine following
+# its curve, and each cup putty over a navy cushion with its shaded side, the lit putty a step in from the shade.
+# Nothing lit and nothing turned; they read plainly alone.
+about = "a pair of headphones in the Neomod manner: true and alone, a black band with a shine and two putty cups over navy cushions, each with its shaded side"
+category = "tech"
+material = "plastic"
+label = "headphones"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.cushion]
+kind = "rect"
+shadow = false
+radius = 10
+color = "hood"
+size = [24, 90]
+
+[template.shade]           # a cup's shaded side
+kind = "rect"
+radius = 18
+color = "plate-shade"
+size = [44, 116]
+
+[template.cup]             # the cup's lit putty
+kind = "rect"
+shadow = false
+radius = 15
+color = "plate"
+size = [38, 112]
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.band]               # the band over the top
+joint = [0, -40]
+
+[group.cup-left]
+joint = [-82, 44]
+
+[group.cup-right]
+joint = [82, 44]
+
+[gesture.beat]             # the cups swell twice in time, as the music beats
+span = 1.0
+cup-left = { at = 0, dur = 1.0, scale = 1.06, count = 2 }
+cup-right = { at = 0, dur = 1.0, scale = 1.06, count = 2 }
+
+# ---- the band and its shine
+
+[[shape]]
+in = "band"
+like = "piece"
+shadow = true
+fill = false
+stroke = "black"
+stroke_width = 20
+cap = "round"
+d = "M 40 130 A 80 86 0 0 1 200 130"
+
+[[shape]]
+in = "band"
+like = "piece"
+fill = false
+stroke = "black-shine"
+stroke_width = 6
+cap = "round"
+d = "M 54 96 A 72 78 0 0 1 86 56"
+
+# ---- the cups: a navy cushion, the shaded side, the lit putty over it
+
+[[shape]]
+in = "cup-left"
+like = "cushion"
+at = [-58, 44]
+
+[[shape]]
+in = "cup-left"
+like = "shade"
+at = [-82, 44]
+
+[[shape]]
+in = "cup-left"
+like = "cup"
+at = [-85, 42]
+
+[[shape]]
+in = "cup-right"
+like = "cushion"
+at = [58, 44]
+
+[[shape]]
+in = "cup-right"
+like = "shade"
+at = [82, 44]
+
+[[shape]]
+in = "cup-right"
+like = "cup"
+at = [79, 42]
+
+[form.small]               # the band heavier and the cups larger, each with its shaded side, with no cast shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 30
+cap = "round"
+d = "M 40 130 A 80 86 0 0 1 200 130"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 20
+each = 2
+color = "plate-shade"
+at = ["= -80 + i * 160", 46]
+size = [56, 124]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 17
+each = 2
+color = "plate"
+at = ["= -84 + i * 160", 44]
+size = [48, 120]
+
+[form.mark]                # the band and two cups, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 38
+cap = "round"
+d = "M 40 130 A 80 86 0 0 1 200 130"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 20
+each = 2
+color = "plate"
+at = ["= -82 + i * 164", 46]
+size = [60, 128]

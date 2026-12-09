@@ -1,0 +1,303 @@
+# The tree in Neomod, drawn bold: a round crown, true, in two tones as cut paper is, its lit half on the left and its
+# shaded half cut on a lean on the right, the glass's shine on its lit half; the trunk a tapered wedge with its shaded
+# side that runs up into the crown and forks into angular branches drawn over it, as the period's trees are; and three
+# red apples, lit, its one light. The foot of its trunk stands on y = 114 as every plant's does.
+#
+# The rig: the trunk is the `stem`, jointed at its foot; the left and right branches are `branch-1` and `branch-2`,
+# jointed at the fork, and the right one ends in a short level twig, the `perch` a bird stands on. The `crown` hangs at
+# the fork and holds three masses, each a part: `crown-3` the round's lit body, `crown-2` its shaded half, and
+# `crown-1` the shine and an apple. `bare` takes the crown away and leaves the branches; `autumn` and `blossom` recolor
+# the masses and the leaves `shed` drops, which rest hidden behind the crown till then.
+about = "a tree in the Neomod manner: a round crown in two tones with a shine, an angular forked trunk drawn over it, three red apples lit"
+category = "plants"
+material = "wood"
+label = "tree"
+height = 240
+lines = "scale"
+
+[template.piece]           # a piece, written in the 240 box: the cast member's own space plus 120
+kind = "path"
+shadow = false
+box = [240, 240]
+size = [240, 240]
+at = [0, 0]
+
+[template.apple]           # a lamp lit red
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd0c4"], [0.5, "#e2262c"], [1, "#b8141b"]], radial = true }
+size = 22
+
+[template.drop]            # a leaf that `shed` drops, at rest behind the crown
+kind = "path"
+box = [12, 16]
+size = [12, 16]
+d = "M 6 0 C 13 4 13 12 6 16 C -1 12 -1 4 6 0 Z"
+color = "green"
+shadow = false
+
+[template.round]           # the crown's round
+like = "piece"
+d = "M 22 92 A 98 84 0 1 1 218 92 A 98 84 0 1 1 22 92 Z"
+
+[template.shine]
+kind = "rect"
+shadow = false
+radius = 5
+tilt = -45
+color = "green-shine"
+clip = "mass-3"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the trunk, and the whole tree, at its foot
+joint = [0, 114]
+
+[group.branch-1]           # the left limbs, at the fork
+joint = [0, 14]
+in = "stem"
+
+[group.branch-2]           # the right limb, at the fork
+joint = [5, 12]
+in = "stem"
+
+[group.perch]              # a socket: where a bird stands, on the right limb's twig
+joint = [68, -53]
+in = "branch-2"
+
+[group.crown]              # the crown, at the fork
+material = "leaf"
+joint = [0, 0]
+in = "stem"
+
+[group.leaf]               # the leaves `shed` drops
+joint = [0, 0]
+in = "crown"
+
+[group.crown-1]            # the shine and an apple, on the lit half
+joint = [-50, -40]
+in = "crown"
+
+[group.crown-2]            # the shaded half
+joint = [40, -20]
+in = "crown"
+
+[group.crown-3]            # the round's lit body, behind the other two
+joint = [0, -28]
+in = "crown"
+
+[pose.bare]                # winter: the crown and its apples gone, the branches bare
+crown = { opacity = 0 }
+
+[pose.autumn]              # the crown turned, its lit half orange and its shaded half bakelite, the leaves with it
+mass-3 = { color = "orange" }
+mass-2 = { color = "bakelite" }
+shine-1 = { color = "orange-shine" }
+shine-2 = { color = "orange-shine" }
+drop-1 = { color = "orange" }
+drop-2 = { color = "yellow" }
+drop-3 = { color = "orange" }
+
+[pose.blossom]             # spring: the crown in flower, rose over maroon, the three lamps lit pink as blossoms
+mass-3 = { color = "rose" }
+mass-2 = { color = "maroon" }
+shine-1 = { color = "rose-shine" }
+shine-2 = { color = "rose-shine" }
+drop-1 = { color = "rose" }
+drop-2 = { color = "cream" }
+drop-3 = { color = "rose" }
+apple-1 = { color = { stops = [[0, "#fff0f4"], [0.5, "#ff5d86"], [1, "#a3184a"]], radial = true } }
+apple-2 = { color = { stops = [[0, "#fff0f4"], [0.5, "#ff5d86"], [1, "#a3184a"]], radial = true } }
+apple-3 = { color = { stops = [[0, "#fff0f4"], [0.5, "#ff5d86"], [1, "#a3184a"]], radial = true } }
+
+[gesture.sway]             # the wind: the trunk leans from its foot, the limbs and the crown a beat behind, each
+span = 3                   # mass later and further, the top last; every swing joins its own start
+stem = { at = 0, dur = 3, tilt = 1.2, wave = "swing" }
+branch-1 = { at = 0.2, dur = 3, tilt = 2, wave = "swing" }
+branch-2 = { at = 0.2, dur = 3, tilt = 2, wave = "swing" }
+crown = { at = 0.2, dur = 3, tilt = 1.5, wave = "swing" }
+crown-1 = { at = 0.4, dur = 3, tilt = 2.5, wave = "swing" }
+crown-2 = { at = 0.5, dur = 3, tilt = 2.5, wave = "swing" }
+crown-3 = { at = 0.6, dur = 3, tilt = 3, wave = "swing" }
+
+[gesture.grow]             # the tree sinks into its foot and comes up again: the trunk first, then the limbs, then
+span = 2.4                 # the crown opening over them
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+branch-1 = { at = 0.2, dur = 1.8, scale = 0.1 }
+branch-2 = { at = 0.2, dur = 1.8, scale = 0.1 }
+crown = { at = 0.4, dur = 1.8, scale = 0.05 }
+
+[gesture.shed]             # three leaves come out from under the crown one after another, flutter down and are gone;
+span = 3.8                 # each fades out near the ground and comes home unseen behind the crown
+drop-1 = [
+  { at = 0, dur = 3, by = [-16, 100] },
+  { at = 0, dur = 3, tilt = 40, wave = "swing", count = 2 },
+  { at = 0.9, dur = 1.4, fade = 1 },
+  { at = 1.6, dur = 1.4, fade = 1 },
+  { at = 2.4, dur = 1.2, fade = 1 },
+]
+drop-2 = [
+  { at = 0.4, dur = 3, by = [10, 106] },
+  { at = 0.4, dur = 3, tilt = -40, wave = "swing", count = 2 },
+  { at = 1.3, dur = 1.4, fade = 1 },
+  { at = 2.0, dur = 1.4, fade = 1 },
+  { at = 2.8, dur = 1.2, fade = 1 },
+]
+drop-3 = [
+  { at = 0.8, dur = 3, by = [18, 100] },
+  { at = 0.8, dur = 3, tilt = 40, wave = "swing", count = 2 },
+  { at = 1.7, dur = 1.4, fade = 1 },
+  { at = 2.4, dur = 1.4, fade = 1 },
+  { at = 3.2, dur = 1.2, fade = 1 },
+]
+
+# ---- the leaves `shed` drops, at rest behind the crown
+
+[[shape]]
+id = "drop-1"
+in = "leaf"
+like = "drop"
+at = [-58, 20]
+
+[[shape]]
+id = "drop-2"
+in = "leaf"
+like = "drop"
+at = [30, 30]
+
+[[shape]]
+id = "drop-3"
+in = "leaf"
+like = "drop"
+at = [70, 20]
+
+# ---- the crown: its lit body, its shaded half cut on a lean, the shine and the apples
+
+[[shape]]
+id = "mass-3"
+in = "crown-3"
+like = "round"
+shadow = true
+color = "#4ea06c"
+
+[[shape]]
+id = "mass-2"
+in = "crown-2"
+like = "piece"
+color = "green-shade"
+clip = "mass-3"
+d = "M 134 0 H 240 V 240 H 108 Z"
+
+[[shape]]
+id = "shine-1"
+in = "crown-1"
+like = "shine"
+at = [-54, -76]
+size = [44, 9]
+
+[[shape]]
+id = "shine-2"
+in = "crown-1"
+like = "shine"
+at = [-58, -54]
+size = [22, 9]
+
+# ---- the trunk and its shaded side, and the branches, each a tapered wedge drawn over the crown
+
+[[shape]]
+in = "stem"
+like = "piece"
+shadow = true
+color = "bakelite"
+d = "M 105 234 L 115 120 L 118 44 L 124 44 L 126 120 L 136 234 Z"
+
+[[shape]]
+in = "stem"
+like = "piece"
+color = "bakelite-shade"
+d = "M 121 234 L 121 120 L 126 120 L 136 234 Z"
+
+[[shape]]
+in = "branch-1"
+like = "piece"
+shadow = true
+color = "bakelite"
+d = "M 114 150 L 62 92 L 68 86 L 122 132 Z M 118 96 L 92 52 L 98 48 L 122 84 Z"
+
+[[shape]]                  # the right limb and the level twig at its tip, the perch
+in = "branch-2"
+like = "piece"
+shadow = true
+color = "bakelite"
+d = "M 124 128 L 172 70 L 196 64 L 198 70 L 178 76 L 128 146 Z"
+
+[[shape]]
+id = "apple-1"
+in = "crown-1"
+like = "apple"
+at = [-72, -26]
+
+[[shape]]
+id = "apple-2"
+in = "crown-2"
+like = "apple"
+at = [40, -84]
+
+[[shape]]
+id = "apple-3"
+in = "crown-2"
+like = "apple"
+at = [66, -8]
+
+[form.small]               # the round in its two tones, the trunk and its fork, and the apples larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-round"
+like = "round"
+color = "#4ea06c"
+
+[[form.small.shape]]
+like = "piece"
+color = "green-shade"
+clip = "small-round"
+d = "M 134 0 H 240 V 240 H 108 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "bakelite"
+d = "M 101 234 L 113 120 L 116 70 L 126 70 L 128 120 L 140 234 Z M 112 150 L 62 96 L 72 86 L 124 132 Z M 122 128 L 168 74 L 178 82 L 130 148 Z"
+
+[[form.small.shape]]
+like = "apple"
+at = [-66, -26]
+size = 32
+
+[[form.small.shape]]
+like = "apple"
+at = [36, -80]
+size = 32
+
+[[form.small.shape]]
+like = "apple"
+at = [62, -6]
+size = 32
+
+[form.mark]                # the trunk, the round in green and one apple, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "bakelite"
+d = "M 96 234 L 110 120 L 130 120 L 144 234 Z"
+
+[[form.mark.shape]]
+like = "round"
+color = "#4ea06c"
+
+[[form.mark.shape]]
+like = "apple"
+at = [40, -40]
+size = 44

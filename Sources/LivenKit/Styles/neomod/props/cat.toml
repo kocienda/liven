@@ -104,7 +104,11 @@ paws = { opacity = 1 }
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, by = [0, 6], count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.wag]
 tail = { at = 0, dur = 1.4, tilt = 14, wave = "swing", count = 3 }

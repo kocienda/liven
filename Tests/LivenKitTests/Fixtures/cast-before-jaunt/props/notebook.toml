@@ -1,0 +1,217 @@
+# A notebook in the neomod manner: a closed maroon cover cut on a tilt with five steel rings down its left side, and
+# on it a navy nameplate for a label, its title a lit turquoise tube, the one lit part, over an engraved line. It
+# reads apart from `clipboard` by its rings and its having no clip.
+about = "a notebook in the Neomod manner: a closed maroon cover cut on a tilt with steel rings down its left side and a navy label, its title a lit turquoise tube"
+category = "things"
+material = "paper"
+label = "notebook"
+height = 240
+lines = "scale"
+
+[template.cover]
+kind = "path"
+box = [180, 222]
+size = [180, 222]
+d = "M 0 10 L 180 0 L 174 222 L 6 216 Z"
+radius = 12
+color = "maroon"
+
+[template.ring]
+kind = "rect"
+radius = 7
+color = "steel"
+size = [40, 14]
+tilt = -4.6
+
+[template.plate]           # the label, a navy plate for the tube's light to read on
+kind = "rect"
+radius = 8
+color = "hood"
+shadow = false
+tilt = -4.6
+
+[template.tube]            # the title, a tube of light
+kind = "path"
+box = [64, 4]
+d = "M 0 2 H 64"
+fill = false
+cap = "round"
+shadow = false
+stroke = "turquoise"
+stroke_width = 8
+core = "#e6fffb"
+core_width = 3
+tilt = -4.6
+size = [64, 4]
+
+[template.glow]            # the tube's light round it, nearly clear
+kind = "path"
+box = [64, 4]
+d = "M 0 2 H 64"
+fill = false
+cap = "round"
+shadow = false
+stroke = "turquoise"
+stroke_width = 18
+opacity = 0.3
+tilt = -4.6
+size = [64, 4]
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the cover and its rings
+joint = [0, 0]
+
+[group.mark]               # the label, at its center
+joint = [18, -50]
+
+[gesture.pulse]            # the whole notebook swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [1.44, -4] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]
+id = "cover"
+in = "board"
+like = "cover"
+at = [10, 4]
+
+[[shape]]                  # the rings, five, across the cover's left edge as it slants
+in = "board"
+like = "ring"
+at = [-79, -80]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-78, -40]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-77, 0]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-76, 40]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-75, 80]
+
+[[shape]]                  # the label, its lit title and an engraved line
+id = "label"
+in = "mark"
+like = "plate"
+at = [18, -50]
+size = [108, 58]
+
+[[shape]]
+in = "mark"
+like = "glow"
+at = [18, -58]
+
+[[shape]]
+in = "mark"
+like = "tube"
+at = [18, -58]
+
+[[shape]]
+in = "mark"
+kind = "rect"
+radius = 4
+color = "steel"
+shadow = false
+tilt = -4.6
+at = [8, -36]
+size = [48, 8]
+
+[form.small]               # the cover, three rings and the label with its lit title, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cover"
+shadow = false
+size = [188, 228]
+at = [12, 2]
+
+[[form.small.shape]]
+like = "ring"
+shadow = false
+size = [54, 22]
+at = [-82, -64]
+
+[[form.small.shape]]
+like = "ring"
+shadow = false
+size = [54, 22]
+at = [-80, 0]
+
+[[form.small.shape]]
+like = "ring"
+shadow = false
+size = [54, 22]
+at = [-78, 64]
+
+[[form.small.shape]]
+like = "plate"
+size = [124, 72]
+radius = 12
+at = [22, -46]
+
+[[form.small.shape]]
+like = "tube"
+size = [80, 4]
+stroke_width = 14
+core_width = 5
+at = [22, -46]
+
+[form.mark]                # the cover, three rings and the lit title as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cover"
+shadow = false
+size = [192, 232]
+at = [14, 0]
+
+[[form.mark.shape]]
+like = "ring"
+shadow = false
+size = [64, 28]
+at = [-82, -66]
+
+[[form.mark.shape]]
+like = "ring"
+shadow = false
+size = [64, 28]
+at = [-80, 0]
+
+[[form.mark.shape]]
+like = "ring"
+shadow = false
+size = [64, 28]
+at = [-78, 66]
+
+[[form.mark.shape]]
+like = "plate"
+size = [130, 84]
+radius = 16
+at = [26, -40]
+
+[[form.mark.shape]]
+like = "tube"
+size = [80, 4]
+stroke_width = 22
+core_width = 8
+at = [26, -40]

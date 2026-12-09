@@ -1,0 +1,130 @@
+# JAUNT GESTURES: `pulse` before and after its rule, at Neomod's jaunt, 0.25. Left: each member as it was, from
+# this spike's `props/<name>-was.toml`. Right: the member as it is now. Each plays `pulse` once at 0.5 s.
+
+size = [1920, 1080]
+fps = 30
+end = 2.30
+jaunt = 0.25
+
+[style]
+name = "neomod"
+
+[stills]
+s0 = 0.52
+s1 = 0.79
+s2 = 1.05
+s3 = 1.32
+s4 = 1.59
+s5 = 1.85
+s6 = 2.12
+
+[[shape]]
+kind = "text"
+id = "head-before"
+text = "before"
+at = [760, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "head-now"
+text = "now"
+at = [1360, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "label-button"
+text = "button"
+at = [240, 135]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "button-was"
+id = "button-was"
+at = [760, 135]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+cast-member = "button"
+id = "button-now"
+at = [1360, 135]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-heart"
+text = "heart"
+at = [240, 405]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "heart-was"
+id = "heart-was"
+at = [760, 405]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+cast-member = "heart"
+id = "heart-now"
+at = [1360, 405]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-bell"
+text = "bell"
+at = [240, 675]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "bell-was"
+id = "bell-was"
+at = [760, 675]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+cast-member = "bell"
+id = "bell-now"
+at = [1360, 675]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-clock"
+text = "clock"
+at = [240, 945]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "clock-was"
+id = "clock-was"
+at = [760, 945]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+
+[[shape]]
+cast-member = "clock"
+id = "clock-now"
+at = [1360, 945]
+size = 221
+play = { gesture = "pulse", at = 0.5 }
+

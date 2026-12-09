@@ -33,9 +33,19 @@ joint = [0, 14]
 joint = [0, -77]
 
 [gesture.pulse]            # the whole stopwatch swells and comes back, each part about the box's center
-board = { at = 0, dur = 0.5, scale = 1.08 }
-hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.12] }
-crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -6.16] }
+span = 0.5
+board = [
+  { at = 0, dur = 0.5, scale = 1.08, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+hand = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.12], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = [0, "= 14 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+crown = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [0, -6.16], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = [0, "= -77 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

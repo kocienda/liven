@@ -6,6 +6,8 @@ size = [880, 520]
 fps = 30
 end = 2
 
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
 [style]
 name = "neomod"
 

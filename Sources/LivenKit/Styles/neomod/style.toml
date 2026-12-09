@@ -134,6 +134,13 @@ outside = "navy"           # the second dark navy: what lies outside is a board 
 accent = "orange"          # a cap's color, the one part that stands out (rule 4)
 series = ["orange", "turquoise", "gold", "rose", "green", "blue", "red", "brass"]
 
+# How a thing moves (`docs/motion.md`): Neomod's `jaunt` is 0.25, low, so a move is felt and not seen: a wind of a few
+# pixels, a small arc, a heavy thing a frame late. Set on 2026-12-08 from below, the least setting at which the spike
+# `spikes/jaunt-neomod/` read hardware as lively and living things as alive; 0 and 0.15 read as the plain move, and 0.4
+# and 0.6 were seen. It carries no `carriage`: each built-in move brings only its own.
+[motion]
+jaunt = 0.25
+
 # What a thing is made of, a material a thing names by `material = "<name>"` (`docs/liven.md`, "Materials"): how it
 # bounces and grips as one side of a contact, how far it gives as a share of its size, how a deformation ends (0
 # eases back once, 1 wobbles), and how heavy it is beside things of its size. A key left out is neutral: bounce 0.5,

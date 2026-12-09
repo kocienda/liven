@@ -1,0 +1,195 @@
+# A display in the neomod manner: a wide putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, on a
+# steel neck and a black foot. The glint is the stand-in a scene's own screen replaces.
+about = "a display in the Neomod manner: a wide putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, on a steel neck and a black foot"
+category = "tech"
+material = "plastic"
+label = "display"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the glint on the glass; a scene that fills `screen` sets 0
+
+[template.body]            # the case, in every form
+kind = "path"
+box = [228, 142]
+d = "M 4 12 L 228 0 L 224 142 L 0 140 Z"
+radius = 14
+color = "plate"
+
+[template.glass]
+kind = "path"
+box = [200, 116]
+d = "M 2 10 L 200 0 L 198 116 L 0 114 Z"
+radius = 8
+color = "hood"
+shadow = false
+
+[template.code]            # a band of the glint, lit on the glass, on the diagonal
+kind = "rect"
+radius = 4
+tilt = -45
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.base]               # the neck and the foot, standing on the ground
+joint = [0, 90]
+
+[group.case]               # the screen's case, about its middle
+joint = [0, -26]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, -26]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -26]
+size = [200, 116]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the screen swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.05 }
+
+# ---- the neck and the foot
+
+[[shape]]
+id = "neck"
+in = "base"
+kind = "path"
+box = [32, 40]
+d = "M 2 0 H 30 L 32 40 H 0 Z"
+radius = 4
+color = "steel"
+at = [0, 64]
+size = [32, 40]
+
+[[shape]]
+id = "foot"
+in = "base"
+kind = "path"
+box = [132, 18]
+d = "M 8 2 L 124 0 L 132 18 H 0 Z"
+radius = 7
+color = "black"
+at = [0, 92]
+size = [132, 18]
+
+# ---- the case, its glass and the lines on it
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+at = [0, -24]
+size = [228, 142]
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, -26]
+size = [200, 116]
+
+[[shape]]
+id = "glint-1"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-64, -50]
+size = [50, 10]
+
+[[shape]]
+id = "glint-2"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-56, -30]
+size = [28, 10]
+
+[form.small]               # the case, the glass with a heavier glint, the neck and foot
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [36, 40]
+d = "M 2 0 H 34 L 36 40 H 0 Z"
+radius = 4
+color = "steel"
+shadow = false
+at = [0, 66]
+size = [36, 40]
+
+[[form.small.shape]]
+kind = "path"
+box = [140, 22]
+d = "M 8 2 L 132 0 L 140 22 H 0 Z"
+radius = 9
+color = "black"
+shadow = false
+at = [0, 94]
+size = [140, 22]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, -24]
+size = [232, 148]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, -26]
+size = [202, 120]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-58, -44]
+size = [66, 18]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-44, -12]
+size = [38, 18]
+
+[form.mark]                # the case, the glass with its glint, and the foot, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [150, 30]
+d = "M 50 0 H 100 V 8 L 142 6 L 150 30 H 0 L 8 8 H 50 Z"
+radius = 10
+color = "black"
+shadow = false
+at = [0, 96]
+size = [150, 30]
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, -24]
+size = [236, 160]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, -26]
+size = [204, 128]
+
+[[form.mark.shape]]
+like = "code"
+radius = 13
+at = [-50, -40]
+size = [78, 26]
+
+[[form.mark.shape]]
+like = "code"
+radius = 13
+at = [-30, 2]
+size = [42, 26]

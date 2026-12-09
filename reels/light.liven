@@ -13,6 +13,8 @@
 size = [1920, 1080]
 fps = 30
 
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
 [style]
 name = "neomod"
 

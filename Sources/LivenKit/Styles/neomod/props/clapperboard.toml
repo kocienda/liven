@@ -39,8 +39,15 @@ tilt = -27
 stick = { tilt = -6 }
 
 [gesture.pulse]            # the clapperboard swells and comes back, each piece about the box's center
-board = { at = 0, dur = 0.5, scale = 1.06, by = [0, 2.28] }
-stick = { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -0.66] }
+span = 0.5
+board = [
+  { at = 0, dur = 0.5, scale = 1.06, by = [0, 2.28], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = [0, "= 38 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+stick = [
+  { at = 0, dur = 0.5, scale = 1.06, by = [-5.4, -0.66], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = ["= -90 * 0.4 * jaunt() * material('give')", "= -11 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6

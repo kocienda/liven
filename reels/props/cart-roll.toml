@@ -40,13 +40,13 @@ joint = [0, 78]
 in = "wheels"
 joint = [-34, 78]
 material = "rubber"
-behave = "roll"
+behave = { use = "roll", amount = 1 }
 
 [group.roll-front]         # the front wheel, rolling about its center
 in = "wheels"
 joint = [66, 78]
 material = "rubber"
-behave = "roll"
+behave = { use = "roll", amount = 1 }
 
 [slot.inside]              # what a scene puts in the cart: in the tub, behind its front, showing over the rim
 at = [18, -72]

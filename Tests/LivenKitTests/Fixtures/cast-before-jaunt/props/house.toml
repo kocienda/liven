@@ -1,0 +1,233 @@
+# A house in the neomod manner: a cream front cut on a tilt under a red pitched roof with a plate chimney on its
+# right slope, a bakelite door hinged at its left over a black doorway, and its one lit part the window, lit amber
+# behind a black cross in a hood frame. `paint` paints the front.
+about = "a house in the Neomod manner: a cream front cut on a tilt under a red pitched roof with a chimney, a bakelite door hinged at its left, and the window lit amber behind its cross; `paint` paints the front"
+category = "things"
+material = "stone"
+label = "house"
+height = 240
+lines = "scale"
+
+[params]
+paint = "cream"            # the front's enamel
+
+[template.part]            # a solid part
+kind = "rect"
+radius = 4
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The door is jointed at its
+# hinge, its left side, so `open` swings it there and shows the dark of the doorway behind.
+
+[group.mark]               # the whole house, about the box's center
+joint = [0, 0]
+
+[group.door]               # the door, at its hinge
+material = "wood"
+joint = [-46, 75]
+in = "mark"
+
+[pose.open]                # the door swung in on its hinge, the doorway dark beside it
+door = { scale = [0.22, 1] }
+
+[gesture.pulse]            # the house swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front: the chimney behind the roof, the front cut on a tilt, the roof, the doorway,
+# the window's frame, its light and its cross, then the door
+
+[[shape]]                  # the chimney, its foot behind the roof
+id = "chimney"
+in = "mark"
+like = "part"
+color = "plate"
+radius = 3
+at = [52, -82]
+size = [26, 48]
+
+[[shape]]                  # the chimney's cap
+id = "chimney-cap"
+in = "mark"
+like = "part"
+color = "plate"
+radius = 3
+at = [52, -104]
+size = [34, 10]
+
+[[shape]]                  # the front, its top falling a little to the right and its sides leaning
+id = "front"
+in = "mark"
+kind = "path"
+box = [240, 240]
+d = "M 50 90 L 190 86 L 193 230 L 47 230 Z"
+color = "$paint"
+radius = 12
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the roof, its eaves past the walls
+id = "roof"
+in = "mark"
+kind = "path"
+box = [200, 100]
+d = "M 4 92 L 100 4 L 196 88 Z"
+color = "red"
+radius = 8
+at = [0, -60]
+size = [200, 100]
+
+[[shape]]                  # the doorway, dark behind the door
+id = "doorway"
+in = "mark"
+like = "part"
+shadow = false
+color = "black"
+at = [-26, 75]
+size = [40, 70]
+
+[[shape]]                  # the window's frame, the dark the light sits on
+id = "window"
+in = "mark"
+like = "part"
+color = "hood"
+radius = 6
+at = [34, 26]
+size = [48, 48]
+
+[[shape]]                  # the window's light
+id = "light"
+in = "mark"
+like = "part"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.6, "#f2b332"], [1, "#e58a1c"]], radial = true }
+radius = 3
+at = [34, 26]
+size = [38, 38]
+
+[[shape]]                  # the window's cross, upright
+in = "mark"
+like = "part"
+shadow = false
+color = "hood"
+radius = 0
+at = [34, 26]
+size = [6, 38]
+
+[[shape]]                  # the window's cross, across
+in = "mark"
+like = "part"
+shadow = false
+color = "hood"
+radius = 0
+at = [34, 26]
+size = [38, 6]
+
+[[shape]]                  # the door
+id = "door-leaf"
+in = "door"
+like = "part"
+color = "bakelite"
+at = [-26, 75]
+size = [40, 70]
+
+[[shape]]                  # the door's knob
+id = "knob"
+in = "door"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [-14, 80]
+size = 9
+
+# ---- the small and mark forms, at rest and with no shadow: the small keeps the roof, chimney, door and lit
+# window; the mark the roof, the front and the door
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "plate"
+radius = 3
+at = [52, -84]
+size = [30, 50]
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 50 90 L 190 86 L 193 230 L 47 230 Z"
+color = "$paint"
+radius = 12
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+box = [200, 100]
+d = "M 4 92 L 100 4 L 196 88 Z"
+color = "red"
+radius = 8
+at = [0, -60]
+size = [208, 104]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "bakelite"
+at = [-28, 75]
+size = [46, 70]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "hood"
+radius = 6
+at = [36, 24]
+size = [54, 54]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.6, "#f2b332"], [1, "#e58a1c"]], radial = true }
+radius = 3
+at = [36, 24]
+size = [42, 42]
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 40 100 L 200 96 L 202 232 L 38 232 Z"
+color = "$paint"
+radius = 14
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+box = [200, 100]
+d = "M 4 92 L 100 4 L 196 88 Z"
+color = "red"
+radius = 10
+at = [0, -60]
+size = [232, 112]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "bakelite"
+radius = 6
+at = [0, 78]
+size = [56, 68]

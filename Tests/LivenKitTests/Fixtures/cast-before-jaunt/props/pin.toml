@@ -1,0 +1,179 @@
+# A pin in the neomod manner, with company: a map pin in its paint standing straight up and down, a round head drawn
+# down to a point, its shaded side a tone darker on the lower right, a shine on its head and a cream hole in a dark
+# ring, its point on a map tile lying at an angle under it with the pin's shadow on the tile. The pin stays true and
+# round, and the tile, a straight-edged thing, carries the angle. `paint` paints the enamel, and the shade is the same
+# enamel under a veil of black, so it follows the paint.
+#
+# The part `mark` is the pin alone, jointed at its point, so `plant` drives it down onto a tile that stays still.
+about = "a pin in the Neomod manner: a true pin in its paint, shaded and shined, its point on a map tile lying at an angle; `paint` paints the enamel"
+category = "signs"
+material = "metal"
+label = "pin"
+height = 240
+lines = "scale"
+
+[params]
+paint = "red"              # the pin's enamel
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.pin]
+like = "piece"
+d = "M 120 192 C 102 150 62 126 62 78 A 58 58 0 1 1 178 78 C 178 126 138 150 120 192 Z"
+
+[template.tile]
+like = "piece"
+color = "cream"
+radius = 8
+d = "M 24 184 L 150 158 L 222 196 L 92 230 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.mark]               # the pin, standing on its point
+joint = [0, 72]
+
+[gesture.pulse]            # the pin swells from its point and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.plant]            # the pin lifts and drives down onto its point, squashing as it lands
+span = 0.7
+mark = [{ at = 0, dur = 0.4, by = [0, -14] }, { at = 0.35, dur = 0.3, scale = [1.1, 0.88] }]
+
+# ---- the tile, its roads and its water, and the pin's shadow on it
+
+[[shape]]
+id = "map"
+like = "tile"
+shadow = true
+
+[[shape]]
+like = "piece"
+fill = false
+stroke = "plate"
+stroke_width = 9
+clip = "map"
+d = "M 60 170 L 190 212 M 160 156 L 110 232"
+
+[[shape]]
+like = "piece"
+color = "turquoise"
+opacity = 0.55
+clip = "map"
+d = "M 20 186 L 70 174 L 100 232 L 80 236 Z"
+
+[[shape]]
+like = "piece"
+color = "black"
+opacity = 0.3
+d = "M 100 192 A 22 7 0 1 1 144 192 A 22 7 0 1 1 100 192 Z"
+
+# ---- the pin: the enamel, its shade, the lit enamel a step to the upper left, the hole and the shine
+
+[[shape]]
+id = "pin"
+in = "mark"
+like = "pin"
+color = "$paint"
+
+[[shape]]
+in = "mark"
+like = "pin"
+color = "black"
+opacity = 0.3
+
+[[shape]]
+in = "mark"
+like = "pin"
+color = "$paint"
+clip = "pin"
+at = [-7, -6]
+
+[[shape]]                  # the hole, a cream round in a dark ring
+in = "mark"
+kind = "disc"
+shadow = false
+color = "black"
+opacity = 0.4
+at = [0, -42]
+size = 46
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "cream"
+at = [2, -40]
+size = 40
+
+[[shape]]                  # the shine
+in = "mark"
+like = "piece"
+fill = false
+stroke = "cream"
+stroke_width = 8
+cap = "round"
+opacity = 0.55
+d = "M 76 66 A 46 46 0 0 1 101 36"
+
+[form.small]               # the tile plain, the pin with its shade and a larger hole
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+opacity = 0.3
+d = "M 100 192 A 22 7 0 1 1 144 192 A 22 7 0 1 1 100 192 Z"
+
+[[form.small.shape]]
+id = "small-pin"
+like = "pin"
+color = "$paint"
+
+[[form.small.shape]]
+like = "pin"
+color = "black"
+opacity = 0.3
+
+[[form.small.shape]]
+like = "pin"
+color = "$paint"
+clip = "small-pin"
+at = [-10, -8]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, -42]
+size = 50
+
+[form.mark]                # the tile and the pin with its hole, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+
+[[form.mark.shape]]
+like = "pin"
+color = "$paint"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [0, -42]
+size = 56

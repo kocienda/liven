@@ -1,0 +1,112 @@
+# A moon in the neomod manner, standing true: a full crescent alone, its horns up and to the right, in gold enamel,
+# its shaded side a tone darker along its lower right, cut as paper is, and a shine following the round of its back at
+# the upper left, a band with a dot past its end. Nothing lit: a moon is a round glossy thing, and its two tones and
+# its shine are its way. The shade is the same enamel under a veil of black.
+about = "a moon in the Neomod manner: a full crescent alone, its horns up and to the right, gold enamel with a shaded side on its lower right and a shine along its back, throwing the hard shadow"
+category = "signs"
+material = "air"
+label = "moon"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # the crescent, in the cast member's own space
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+d = "M 105.22 29.14 A 96 96 0 1 0 214.86 138.78 A 78 78 0 1 1 105.22 29.14 Z"
+
+[template.shine]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+stroke = "gold-shine"
+cap = "round"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.mark]               # the crescent, jointed at the box's center so `rock` tips it there
+joint = [0, 0]
+
+[gesture.pulse]            # the moon swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.rock]             # the crescent tips a few degrees each way about its center and comes back
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 8, wave = "swing", count = 2 }
+
+# ---- the shapes: the enamel, its shade, the lit enamel over it shifted up and left so the shade shows only along
+# the lower right, and the shine
+
+[[shape]]
+id = "crescent"
+in = "mark"
+like = "piece"
+shadow = true
+color = "gold"
+
+[[shape]]
+in = "mark"
+like = "piece"
+color = "black"
+opacity = 0.28
+
+[[shape]]
+in = "mark"
+like = "piece"
+color = "gold"
+clip = "crescent"
+at = [-9, -9]
+
+[[shape]]                  # the shine
+in = "mark"
+like = "shine"
+stroke_width = 9
+d = "M 40.8 102.8 A 82 82 0 0 1 69.5 59.4"
+
+[[shape]]
+in = "mark"
+kind = "disc"
+shadow = false
+color = "gold-shine"
+at = [-39.4, -70.2]
+size = 9
+
+[form.small]               # the crescent in its two tones with a heavier shine, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-crescent"
+like = "piece"
+color = "gold-shade"
+
+[[form.small.shape]]
+like = "piece"
+color = "gold"
+clip = "small-crescent"
+at = [-12, -12]
+
+[[form.small.shape]]
+like = "shine"
+stroke_width = 13
+d = "M 40.8 102.8 A 82 82 0 0 1 69.5 59.4"
+
+[form.mark]                # the crescent as full as it goes and still a crescent
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "gold"
+d = "M 115.7 28.1 A 96 96 0 1 0 215.9 128.3 A 72 72 0 1 1 115.7 28.1 Z"

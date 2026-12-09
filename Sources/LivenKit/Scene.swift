@@ -326,7 +326,7 @@ public final class Scene: Drawing {
     /// The `shutter` and its `samples`: how each written frame is averaged across its open time; nil for one instant.
     public let shutter: Shutter?
     /// The movie's own top-level `jaunt`, how far past true every thing that sets none moves; nil where it writes
-    /// none, and its style's `[motion] jaunt` is read in its place (`Scene.movieJaunt`).
+    /// none, and its style's `[motion] jaunt` is read in its place (`Scene.movieJauntTaken`).
     public let jaunt: Double?
     /// The `[[go]]`s, earliest first, each worked into made moves of the things its state changes.
     let goes: [SceneSchedule.Go]
@@ -561,6 +561,8 @@ public final class Scene: Drawing {
     private(set) var standings = Standings()
     /// What `liven check` notes of things that stand in depth (`makePlaneNotes`).
     private(set) var planeNotes: [String] = []
+    /// What `liven check` notes of things that land together (`makeStagingNotes`, `Staging.swift`).
+    private(set) var stagingNotes: [String] = []
     /// The movie's camera in time, where it states one and has no shots, and each drawn shot's, by shot.
     private(set) var cameraTrack: CameraTrack?
     private(set) var shotCameraTracks: [Int: CameraTrack] = [:]
@@ -595,9 +597,9 @@ public final class Scene: Drawing {
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt", "carriage"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt", "carriage"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -744,7 +746,8 @@ public final class Scene: Drawing {
         try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material", "jaunt"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
-        let read = BingoValues.uses(file.values, catalog: env.catalog) ? try BingoValues.scene(file, env) : nil
+        env.standing = try Scene.standingCarriage(file.values, env)
+        let read = BingoValues.uses(file.values, catalog: env.catalog, standing: env.standing) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
         // A scene that uses no Bingo still has the shared names, for `liven bingo --eval` against it; a shared file
         // that does not read fails only the scenes that use Bingo.
@@ -1227,7 +1230,7 @@ public final class Scene: Drawing {
             goParams["\(member)#1", default: []].append(CastMembers.GoParams(path: "go", params: [], to: picture))
         }
         var expanded = try CastMembers.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats, diagrams: try t.tables("diagram").enumerated().map { env.shots?.trued(diagram: $1, at: $0) ?? $1 },
-                                              goParams: goParams)
+                                              goParams: goParams, jaunt: writtenJaunt)
         // What a `hide` formula left out goes with everything in it: a movie's thing in a part or a slot of a use
         // that is left out, and every group and shape whose `in` reaches one.
         var out = (read?.leftOut ?? [:]).merging(expanded.leftOut) { first, _ in first }
@@ -2714,6 +2717,7 @@ public final class Scene: Drawing {
         }
         worldBox = makeWorldBox()
         planeNotes = makePlaneNotes()
+        stagingNotes = makeStagingNotes(ids: Dictionary(ids.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a }))
         changeSpans = makeChangeSpans()
         frameKeys = changeSpans.frameKeys(fps: env.fps, count: frames)
         // Last, once everything a pose reads is in place: what has stopped is posed once, across the cores.
@@ -4246,6 +4250,10 @@ public final class Scene: Drawing {
         if !namingNotes.isEmpty {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the movie draws as it is):")
             out += namingNotes.map { "  " + $0 }
+        }
+        if !stagingNotes.isEmpty {
+            out.append("note: crowded staging, which fails nothing (one thing should arrive at a time):")
+            out += stagingNotes.map { "  " + $0 }
         }
         if !planeNotes.isEmpty {
             out.append("note: things that stand in depth (the movie draws as it is):")

@@ -1,0 +1,234 @@
+# A clock in the neomod manner: a gauge on a navy plate cut as a sign's board, and the attention badge on its
+# corner, a red star-pointed round with an amber lamp lit in it, having no count to show. The hands are needles that turn about the hub.
+about = "a clock in the Neomod manner: a gauge on a navy plate cut as a sign's board, its needles turning about the hub and the red attention badge on the plate's corner with an amber lamp lit in it"
+category = "things"
+material = "metal"
+label = "clock"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.plate]           # the board, in every form
+kind = "path"
+box = [300, 290]
+d = "M 10 34 L 290 0 L 270 290 L 30 266 Z"
+radius = 13
+color = "hood"
+
+[template.star]            # the attention badge: a red round with twelve short star points
+kind = "star"
+points = 12
+inner = 0.82
+radius = 3
+color = "red"
+
+# ---- the rig, in the cast member's own space, the dial's center at [0, 14]
+
+[group.board]              # the plate, the badge and the dial with its hours
+joint = [0, 14]
+
+[group.hour]               # each needle turns at the hub
+joint = [0, 14]
+
+[group.minute]
+joint = [0, 14]
+
+[gesture.pulse]            # the whole clock swells and comes back, about the hub
+board = { at = 0, dur = 0.5, scale = 1.08 }
+hour = { at = 0, dur = 0.5, scale = 1.08 }
+minute = { at = 0, dur = 0.5, scale = 1.08 }
+hub = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+hour = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+minute = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+hub = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+in = "board"
+like = "plate"
+at = [0, 6]
+size = [232, 224]
+
+[[shape]]
+id = "star"
+in = "board"
+like = "star"
+at = [100, -94]
+size = [64, 64]
+
+[[shape]]                  # the badge's lamp, where it has no number to show
+in = "board"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [100, -94]
+size = 24
+
+[[shape]]                  # the bezel
+in = "board"
+kind = "disc"
+color = "black"
+at = [0, 14]
+size = 170
+
+[[shape]]                  # the face
+in = "board"
+like = "dot"
+color = "cream"
+at = [0, 14]
+size = 146
+
+[[shape]]                  # the hours
+in = "board"
+like = "cut"
+box = [200, 200]
+d = "M 100 22 L 100 6 M 139 32.45 L 147 18.59 M 167.55 61 L 181.41 53 M 178 100 L 194 100 M 167.55 139 L 181.41 147 M 139 167.55 L 147 181.41 M 100 178 L 100 194 M 61 167.55 L 53 181.41 M 32.45 139 L 18.59 147 M 22 100 L 6 100 M 32.45 61 L 18.59 53 M 61 32.45 L 53 18.59"
+stroke = "black"
+stroke_width = 3.5
+cap = "butt"
+at = [0, 14]
+size = [132, 132]
+
+[[shape]]
+id = "hour-hand"
+in = "hour"
+kind = "path"
+box = [12, 56]
+d = "M 6 0 L 12 56 H 0 Z"
+color = "black"
+pivot = "bottom"
+tilt = -60
+at = [0, 14]
+size = [10, 46]
+
+[[shape]]
+id = "minute-hand"
+in = "minute"
+kind = "path"
+box = [10, 78]
+d = "M 5 0 L 10 78 H 0 Z"
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 14]
+size = [8, 64]
+
+[[shape]]
+id = "hub"
+kind = "disc"
+color = "brass"
+at = [0, 14]
+size = 20
+
+[form.small]               # the plate, the badge and its lamp, the dial and two heavier hands; no hours
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "plate"
+shadow = false
+at = [0, 6]
+size = [232, 224]
+
+[[form.small.shape]]
+like = "star"
+at = [96, -90]
+size = [76, 76]
+
+[[form.small.shape]]       # the badge's lamp, larger
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [96, -90]
+size = 32
+
+[[form.small.shape]]
+like = "dot"
+color = "black"
+at = [0, 14]
+size = 176
+
+[[form.small.shape]]
+like = "dot"
+color = "cream"
+at = [0, 14]
+size = 140
+
+[[form.small.shape]]
+id = "hour-hand"
+like = "flat"
+radius = 7
+color = "black"
+pivot = "bottom"
+tilt = -60
+at = [0, 14]
+size = [14, 46]
+
+[[form.small.shape]]
+id = "minute-hand"
+like = "flat"
+radius = 6
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 14]
+size = [12, 60]
+
+[[form.small.shape]]
+like = "dot"
+color = "black"
+at = [0, 14]
+size = 22
+
+[form.mark]                # the plate, the face, two hands as one stroke, the badge and its lamp
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "plate"
+shadow = false
+at = [0, 6]
+size = [232, 224]
+
+[[form.mark.shape]]
+like = "star"
+at = [88, -82]
+size = [96, 96]
+
+[[form.mark.shape]]        # the badge's lamp, as large as it goes
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [88, -82]
+size = 42
+
+[[form.mark.shape]]
+like = "dot"
+color = "cream"
+at = [0, 16]
+size = 150
+
+[[form.mark.shape]]
+like = "cut"
+box = [100, 100]
+d = "M 50 14 L 50 52 L 82 52"
+stroke = "black"
+stroke_width = 22
+at = [0, 16]
+size = [100, 100]

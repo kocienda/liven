@@ -1,0 +1,174 @@
+# The cactus in Neomod, drawn bold: a tall green column with a rounded top filling the height of its box, two arms
+# that leave it and turn straight up, the left one lower, each in the shaded green with the lit green cut over it so
+# its shaded side is on the right, two rib seams down the column, and a pink flower on its crown, its petals split down
+# the middle. Nothing on it is lit by a lamp. The foot of its column stands on y = 114 as every plant's does.
+#
+# The rig: the `stem` is the column and the whole cactus, at its foot; each arm turns where it leaves the column; the
+# `bloom` sits on the crown.
+about = "a cactus in the Neomod manner: a tall column with two arms turned up, in two greens lit and shaded, two rib seams, and a pink flower on its crown; rigged to sway in the wind and grow"
+category = "plants"
+material = "wood"
+label = "cactus"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.column]
+like = "piece"
+d = "M 92 234 V 66 C 92 30 148 30 148 66 V 234 Z"
+
+[template.arm-left]
+like = "piece"
+d = "M 96 166 H 62 C 48 166 38 158 38 144 V 98 C 38 80 66 80 66 98 V 140 H 96 Z"
+
+[template.arm-right]
+like = "piece"
+d = "M 144 126 H 180 C 194 126 202 118 202 104 V 62 C 202 44 174 44 174 62 V 100 H 144 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the column, and the whole cactus, at its foot
+joint = [0, 114]
+
+[group.branch-1]           # the left arm, where it leaves the column
+joint = [-24, 30]
+in = "stem"
+
+[group.branch-2]           # the right arm, where it leaves the column
+joint = [24, -10]
+in = "stem"
+
+[group.bloom]              # the flower, on the crown
+material = "leaf"
+joint = [0, -83]
+in = "stem"
+
+[gesture.sway]             # the wind: the stiff column leans a little from its foot, the arms and the bloom with it a
+span = 3                   # beat behind; every swing joins its own start
+stem = { at = 0, dur = 3, tilt = 0.8, wave = "swing" }
+branch-1 = { at = 0.15, dur = 3, tilt = 1.5, wave = "swing" }
+branch-2 = { at = 0.15, dur = 3, tilt = 1.5, wave = "swing" }
+bloom = { at = 0.25, dur = 3, tilt = 2, wave = "swing" }
+
+[gesture.grow]             # the cactus rises from its foot, the arms come out of the column after it and the bloom
+span = 2.6                 # comes on last
+stem = { at = 0, dur = 1.8, scale = [0.3, 0.02] }
+branch-1 = { at = 0.5, dur = 1.6, scale = 0.05 }
+branch-2 = { at = 0.7, dur = 1.6, scale = 0.05 }
+bloom = { at = 1.4, dur = 1.2, scale = 0.05 }
+
+# ---- the arms, behind the column, each in its shade's tone and then lit
+
+[[shape]]
+id = "arm-left"
+in = "branch-1"
+like = "arm-left"
+shadow = true
+color = "green-shade"
+
+[[shape]]
+in = "branch-1"
+like = "arm-left"
+color = "#4ea06c"
+clip = "arm-left"
+at = [-10, 0]
+
+[[shape]]
+id = "arm-right"
+in = "branch-2"
+like = "arm-right"
+shadow = true
+color = "green-shade"
+
+[[shape]]
+in = "branch-2"
+like = "arm-right"
+color = "#4ea06c"
+clip = "arm-right"
+at = [-10, 0]
+
+# ---- the column, in its shade's tone and then lit, and its two rib seams
+
+[[shape]]
+id = "column"
+in = "stem"
+like = "column"
+shadow = true
+color = "green-shade"
+
+[[shape]]
+in = "stem"
+like = "column"
+color = "#4ea06c"
+clip = "column"
+at = [-18, 0]
+
+[[shape]]
+in = "stem"
+like = "piece"
+fill = false
+stroke = "#24573a"
+stroke_width = 4
+cap = "round"
+d = "M 110 60 V 226 M 132 60 V 226"
+
+# ---- the flower on the crown: its petals and their shaded half
+
+[[shape]]
+in = "bloom"
+like = "piece"
+shadow = true
+color = "pink"
+radius = 3
+d = "M 120 46 C 100 46 92 32 94 14 L 108 26 L 120 6 L 132 26 L 146 14 C 148 32 140 46 120 46 Z"
+
+[[shape]]
+in = "bloom"
+like = "piece"
+color = "black"
+opacity = 0.22
+radius = 3
+d = "M 120 46 C 140 46 148 32 146 14 L 132 26 L 120 6 Z"
+
+# ---- the small form: the column and arms in their two tones and the flower; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "#4ea06c"
+d = "M 92 234 V 66 C 92 30 148 30 148 66 V 234 Z M 96 166 H 62 C 48 166 38 158 38 144 V 98 C 38 80 66 80 66 98 V 140 H 96 Z M 144 126 H 180 C 194 126 202 118 202 104 V 62 C 202 44 174 44 174 62 V 100 H 144 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "green-shade"
+d = "M 128 36 C 140 42 148 52 148 66 V 234 H 128 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "pink"
+d = "M 120 46 C 100 46 92 32 94 14 L 108 26 L 120 6 L 132 26 L 146 14 C 148 32 140 46 120 46 Z"
+
+[form.mark]                # the column and arms in one green, and the flower
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "#4ea06c"
+d = "M 88 234 V 66 C 88 26 152 26 152 66 V 234 Z M 96 170 H 60 C 44 170 34 160 34 144 V 96 C 34 76 70 76 70 96 V 138 H 96 Z M 144 130 H 182 C 198 130 206 120 206 104 V 60 C 206 40 170 40 170 60 V 98 H 144 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "pink"
+d = "M 120 50 C 96 50 86 32 90 8 L 106 22 L 120 0 L 134 22 L 150 8 C 154 32 144 50 120 50 Z"

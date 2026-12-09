@@ -1,0 +1,112 @@
+# A cloud in the neomod manner, shade and shine: a cloud of three lobes standing true in three tones as cut paper is
+# layered, the lit cream on its upper left, a putty shade on the lower right of each lobe, and a darker underside
+# whose edge is cut on a slight rise; a shine on its tallest lobe. Nothing lit: a round thing's shade and shine are
+# its way.
+about = "a cloud in the Neomod manner: three lobes standing true in three tones of cut paper, a slanted underside and a shine"
+category = "tech"
+material = "air"
+label = "cloud"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 44 176 A 33 33 0 0 1 58 113 A 47 47 0 0 1 146 90 A 37 37 0 0 1 206 130 A 24 24 0 0 1 198 176 Z"
+
+[template.under]           # the underside, cut on a rise
+like = "piece"
+color = "#9a9482"
+d = "M 0 158 L 240 146 V 200 H 0 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.mark]               # the whole cloud
+joint = [0, 13]
+
+[gesture.pulse]            # the cloud swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.drift]            # the cloud drifts a little aside and back
+span = 1.6
+mark = { at = 0, dur = 1.6, by = [18, 0] }
+
+# ---- the shapes: the shade's tone, the lit cream a step to the upper left, the underside and the shine
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "body"
+shadow = true
+color = "cream-shade"
+
+[[shape]]
+in = "mark"
+like = "body"
+color = "cream"
+clip = "body"
+at = [-9, -8]
+
+[[shape]]
+in = "mark"
+like = "under"
+clip = "body"
+
+[[shape]]                  # the shine
+in = "mark"
+like = "piece"
+fill = false
+stroke = "cream-shine"
+stroke_width = 8
+cap = "round"
+d = "M 72 104 A 36 36 0 0 1 98 76"
+
+[form.small]               # the three tones, the shade cut deeper, and a heavier shine, with no cast shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-body"
+like = "body"
+color = "cream-shade"
+
+[[form.small.shape]]
+like = "body"
+color = "cream"
+clip = "small-body"
+at = [-12, -11]
+
+[[form.small.shape]]
+like = "under"
+clip = "small-body"
+
+[[form.small.shape]]
+like = "piece"
+fill = false
+stroke = "cream-shine"
+stroke_width = 14
+cap = "round"
+d = "M 72 106 A 36 36 0 0 1 98 78"
+
+[form.mark]                # the cloud and its underside
+height = 240
+under = 32
+
+[[form.mark.shape]]
+id = "mark-body"
+like = "body"
+color = "cream"
+
+[[form.mark.shape]]
+like = "under"
+clip = "mark-body"

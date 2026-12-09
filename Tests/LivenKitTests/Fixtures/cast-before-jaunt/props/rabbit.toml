@@ -1,0 +1,344 @@
+# The rabbit in Neomod: a clear side view drawn large, facing right, a crouched cream body in two tones, its shaded
+# tone below and the lit body cut up and back over it, a haunch drawn the same way, long flat feet, a white tail, a
+# round head with its muzzle, and two long ears, the far one standing in `plate` and the near one bent over at its
+# tip with a rose inside. It wears the people's face: an eye under a lid half down and a mouth turned up at one end,
+# under a rose nose. Its one way is the bent ear.
+#
+# Every number is in the cast member's own 240 × 240 box centered on the origin. `body` stands on the ground under the
+# middle of the rabbit and holds every other part. Each hind leg turns at its haunch and its long foot at the heel;
+# each front leg is its forefoot, turned where it meets the chest. The head turns at its neck, the ears at their
+# roots, and the eye is a part of its own, which `blink` closes.
+#
+# `alert` sits it up and listening, the front raised and the head and ears up. `hop` is one short hop: gather, push
+# with the hind legs, rise nose up with the front feet reaching, land on the front feet first and the hind feet
+# after them; the body is held back while the feet are down and thrown forward in the air, so the feet stand still
+# under an even carry of 44 a hop.
+about = "a rabbit in the Neomod manner: a large side view, a crouched cream body in two tones, one long ear bent over at its tip, a half-lidded eye; it hops"
+category = "animals"
+material = "flesh"
+label = "rabbit"
+height = 240
+lines = "scale"
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+d = "M 36 228 C 20 162 66 112 122 116 C 160 120 176 160 172 228 Z"
+
+[template.haunch]
+like = "piece"
+d = "M 40 214 C 32 182 56 158 86 162 C 112 166 122 192 112 214 Z"
+
+# ---- the parts
+
+[group.body]               # stands on the ground under the middle of the rabbit
+joint = [0, 116]
+
+[group.leg-far]            # the far hind leg, at the haunch
+joint = [-48, 62]
+in = "body"
+
+[group.shin-far]           # its heel, the long foot on it
+joint = [-72, 100]
+in = "leg-far"
+
+[group.leg-front-far]
+joint = [44, 80]
+in = "body"
+
+[group.tail]
+joint = [-80, 70]
+in = "body"
+
+[group.head]               # at the neck
+joint = [8, -2]
+in = "body"
+
+[group.ears]               # at their roots on the head
+joint = [20, -54]
+in = "head"
+
+[group.eyes]
+joint = [50, -30]
+in = "head"
+
+[group.leg-front-near]
+joint = [30, 80]
+in = "body"
+
+[group.leg-near]           # the near hind leg, at the haunch
+joint = [-40, 66]
+in = "body"
+
+[group.shin-near]
+joint = [-64, 102]
+in = "leg-near"
+
+# ---- poses and gestures
+
+[pose.alert]               # sat up and listening: the body raised at the front, the head and ears up
+body = { tilt = -8 }
+head = { tilt = -10 }
+ears = { tilt = -8 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.hop]              # one short hop: gather, push with the hind legs, rise nose up with the front legs reaching,
+span = 0.6                 # land on the front feet first and the hind feet after them; the body is held back while
+stride = 44                # the feet are down and thrown forward in the air, so the feet stand still under an even carry
+body = [
+  { at = 0.02, dur = 0.16, scale = [1, 0.93] },
+  { at = 0.16, dur = 0.28, by = [0, -26] },
+  { at = 0.16, dur = 0.28, tilt = -9, wave = "swing" },
+  { at = 0.42, dur = 0.16, scale = [1, 0.93] },
+  { at = 0, dur = 0.6, by = [-13.09, 0], wave = "swing" },
+  { at = 0, dur = 0.6, by = [5.30, 0], wave = "swing", count = 2 },
+  { at = 0, dur = 0.6, by = [-2.36, 0], wave = "swing", count = 3 },
+  { at = 0, dur = 0.6, by = [0.82, 0], wave = "swing", count = 4 },
+]
+leg-near = { at = 0.14, dur = 0.32, tilt = 44 }
+shin-near = { at = 0.14, dur = 0.32, tilt = 24 }
+leg-far = { at = 0.14, dur = 0.32, tilt = 44 }
+shin-far = { at = 0.14, dur = 0.32, tilt = 24 }
+leg-front-near = { at = 0.16, dur = 0.24, tilt = -34 }
+leg-front-far = { at = 0.16, dur = 0.24, tilt = -34 }
+tail = { at = 0.14, dur = 0.3, tilt = 16 }
+ears = { at = 0.18, dur = 0.3, tilt = 14 }
+
+# ---- behind the body: the tail, the far ear standing and the far feet in the shaded tone
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+kind = "disc"
+color = "cream-shine"
+at = [-86, 74]
+size = 34
+
+[[shape]]
+id = "ear-far"
+in = "ears"
+like = "piece"
+shadow = true
+color = "plate"
+radius = 9
+d = "M 126 74 L 104 4 L 126 0 L 150 66 Z"
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "piece"
+shadow = true
+color = "cream-shade"
+radius = 8
+d = "M 34 214 H 104 V 232 H 34 Z"
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "piece"
+shadow = true
+color = "cream-shade"
+radius = 8
+d = "M 164 212 H 208 V 230 H 164 Z"
+
+# ---- the body, in its shade's tone, then lit, and the near haunch the same way
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "body"
+shadow = true
+color = "cream-shade"
+
+[[shape]]
+id = "body-lit"
+in = "body"
+like = "body"
+color = "cream"
+clip = "body-piece"
+at = [-10, -6]
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "haunch"
+color = "cream-shade"
+
+[[shape]]
+id = "haunch-lit"
+in = "leg-near"
+like = "haunch"
+color = "cream"
+clip = "leg-near-piece"
+at = [-6, -4]
+
+# ---- the near feet: the long hind foot and the forefoot
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "piece"
+shadow = true
+color = "cream"
+radius = 9
+d = "M 50 216 H 124 V 236 H 50 Z"
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "piece"
+shadow = true
+color = "cream"
+radius = 9
+d = "M 146 216 H 196 V 236 H 146 Z"
+
+# ---- the head, round with its muzzle, the near ear bent over at its tip, and the face
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "piece"
+shadow = true
+color = "cream"
+d = "M 112 98 C 112 66 142 52 170 58 C 198 64 214 84 210 106 C 206 128 180 140 152 136 C 128 132 112 120 112 98 Z"
+
+[[shape]]
+id = "ear-near"
+in = "ears"
+like = "piece"
+shadow = true
+color = "cream"
+radius = 9
+d = "M 146 70 L 138 22 L 150 4 L 198 14 L 196 32 L 162 30 L 170 64 Z"
+
+[[shape]]
+id = "ear-inside"
+in = "ears"
+like = "piece"
+color = "rose"
+radius = 3
+d = "M 152 62 L 148 30 L 157 30 L 162 60 Z"
+
+[[shape]]                  # the eye under its lid
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [50, -30]
+size = 17
+
+[[shape]]
+id = "lid"
+in = "head"
+like = "piece"
+color = "cream"
+d = "M 158 78 H 184 V 89 H 158 Z"
+
+[[shape]]                  # the nose and the mouth, turned up at one end
+id = "nose"
+in = "head"
+like = "piece"
+color = "rose"
+d = "M 200 94 L 213 96 L 205 106 Z"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 4
+cap = "round"
+d = "M 172 120 H 190 Q 198 120 202 112"
+
+# ---- the small form: the tail, the far ear, the body in its two tones, the feet, the head, the near ear and the
+# eye; no lid, nose or mouth, and no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "cream-shine"
+at = [-86, 74]
+size = 38
+
+[[form.small.shape]]
+like = "piece"
+color = "plate"
+radius = 9
+d = "M 126 76 L 102 4 L 128 0 L 152 66 Z"
+
+[[form.small.shape]]
+id = "small-body"
+like = "body"
+color = "cream-shade"
+
+[[form.small.shape]]
+like = "body"
+color = "cream"
+clip = "small-body"
+at = [-10, -6]
+
+[[form.small.shape]]
+like = "piece"
+color = "cream"
+radius = 9
+d = "M 48 214 H 124 V 236 H 48 Z M 144 214 H 198 V 236 H 144 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "cream"
+d = "M 112 98 C 112 66 142 52 170 58 C 198 64 214 84 210 106 C 206 128 180 140 152 136 C 128 132 112 120 112 98 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "cream"
+radius = 9
+d = "M 144 72 L 136 22 L 150 2 L 200 12 L 198 34 L 164 32 L 172 64 Z"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [50, -30]
+size = 22
+
+# ---- the mark: the far ear, the rabbit as one cream cut with its bent ear, and the eye
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "plate"
+radius = 9
+d = "M 124 78 L 100 2 L 130 -2 L 154 66 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "cream"
+radius = 9
+d = "M 36 228 C 20 162 66 112 122 116 C 160 120 176 160 172 228 Z M 112 98 C 112 66 142 52 170 58 C 198 64 214 84 210 106 C 206 128 180 140 152 136 C 128 132 112 120 112 98 Z M 142 74 L 134 22 L 150 0 L 202 10 L 200 36 L 166 34 L 174 64 Z M 46 212 H 198 V 236 H 46 Z"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [50, -30]
+size = 26

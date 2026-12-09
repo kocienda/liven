@@ -38,7 +38,11 @@ joint = [0, 96]
 tilt = 8
 
 [gesture.pulse]            # the hand swells and comes back, about its wrist
-mark = { at = 0, dur = 0.5, scale = 1.1 }
+span = 0.5
+mark = [
+  { at = 0, dur = 0.5, scale = 1.1, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
@@ -46,7 +50,7 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 [gesture.wave]             # the wave: the hand swings side to side about its wrist, twice, and comes back
 span = 1.2
-mark = { at = 0, dur = 1.2, tilt = 14, wave = "swing", count = 2 }
+mark = { at = 0, dur = 1.2, tilt = 14, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } }
 
 # ---- the shapes
 

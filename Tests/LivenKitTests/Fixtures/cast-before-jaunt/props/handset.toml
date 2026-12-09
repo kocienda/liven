@@ -1,0 +1,150 @@
+# A telephone handset in the neomod manner: a cream enamel receiver laid on a slant, its handle and its two flared cups
+# one piece, each cup's face a plain navy oval, a black cord leaving the end of the handle below the mouth cup in one easy loop, and on
+# the handle an amber lamp lit in a black bezel, its one lit part, that says it is ringing.
+about = "a telephone handset in the Neomod manner: a cream receiver laid on a slant with two flared cups, their faces plain navy, a black cord leaving the end of the handle below the mouth cup in one easy loop, and an amber lamp lit in a black bezel on its handle"
+category = "tech"
+material = "plastic"
+label = "handset"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.receiver]        # the receiver, upright in its box, laid on its slant by `tilt`
+kind = "path"
+box = [240, 240]
+d = "M 34 96 Q 120 66 206 96 L 224 140 Q 230 160 212 162 H 166 Q 152 162 154 148 L 160 124 Q 120 110 80 124 L 86 148 Q 88 162 74 162 H 28 Q 10 160 16 140 Z"
+color = "cream"
+at = [4, -24]
+size = [240, 240]
+tilt = -30
+
+[template.faces]           # the two cups' faces, in the receiver's box
+kind = "path"
+box = [240, 240]
+d = "M 22 161 A 30 7 0 1 0 82 161 A 30 7 0 1 0 22 161 Z M 158 161 A 30 7 0 1 0 218 161 A 30 7 0 1 0 158 161 Z"
+color = "hood"
+shadow = false
+at = [4, -24]
+size = [240, 240]
+tilt = -30
+
+
+[template.cord]            # the cord, in the cast member's own space
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "black"
+cap = "round"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole handset, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the handset swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.ring]             # it rattles about its middle as it rings, jumping a little off its rest
+span = 0.9
+mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
+
+# ---- the cord, the receiver, the cups' faces and the lamp
+
+[[shape]]
+id = "cord"
+in = "mark"
+like = "cord"
+stroke_width = 5
+d = "M 58 162 C 36 174 28 200 50 206 C 68 210 72 190 57 189 C 43 189 46 212 82 217 C 122 222 162 216 198 204"
+
+[[shape]]
+id = "receiver"
+in = "mark"
+like = "receiver"
+
+[[shape]]
+id = "faces"
+in = "mark"
+like = "faces"
+
+[[shape]]
+in = "mark"
+like = "bezel"
+at = [-6, -42]
+size = 30
+[[shape]]
+in = "mark"
+like = "halo"
+at = [-6, -42]
+size = 46
+[[shape]]
+in = "mark"
+like = "lamp"
+at = [-6, -42]
+size = 18
+
+[form.small]               # the receiver, its faces, a heavier cord and a larger lamp in its bezel
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cord"
+shadow = false
+stroke_width = 8
+d = "M 58 162 C 34 174 26 202 50 208 C 70 212 74 190 57 189 C 42 189 46 214 84 219 C 124 224 164 218 200 206"
+
+[[form.small.shape]]
+like = "receiver"
+shadow = false
+size = [256, 256]
+
+[[form.small.shape]]
+like = "faces"
+size = [256, 256]
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [-6, -44]
+size = 46
+[[form.small.shape]]
+like = "lamp"
+at = [-6, -44]
+size = 30
+
+[form.mark]                # the receiver and the lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "receiver"
+shadow = false
+at = [6, -6]
+size = [280, 280]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-8, -22]
+size = 44

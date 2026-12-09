@@ -1,0 +1,150 @@
+# A phone in the neomod manner: upright and seen from the front, a putty case cut on a tilt round a navy glass with
+# a glint lit in turquoise at its upper left, and a black slit for its speaker. The glint is the stand-in a scene's own screen replaces.
+about = "a phone in the Neomod manner: upright, a putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, and a black slit for its speaker"
+category = "tech"
+material = "plastic"
+label = "phone"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the glint on the glass; a scene that fills `screen` sets 0
+
+[template.body]            # the case, in every form
+kind = "path"
+box = [124, 224]
+d = "M 4 8 L 122 0 L 120 224 L 2 221 Z"
+radius = 16
+color = "plate"
+
+[template.glass]
+kind = "path"
+box = [100, 180]
+d = "M 2 6 L 100 0 L 99 180 L 1 178 Z"
+radius = 10
+color = "hood"
+shadow = false
+
+[template.code]            # a band of the glint, lit on the glass, on the diagonal
+kind = "rect"
+radius = 4
+tilt = -45
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the whole phone, about its middle
+joint = [0, 0]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, 6]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, 6]
+size = [100, 180]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.ring]             # it rattles about its middle as it rings, jumping a little off its rest
+span = 0.9
+case = [{ at = 0, dur = 0.9, tilt = 6, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
+
+# ---- the case, its glass and the glint on it, and the speaker
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+at = [0, 0]
+size = [124, 224]
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, 6]
+size = [100, 180]
+
+[[shape]]                  # the speaker, a slit in the case over the glass, on the case's tilt
+id = "speaker"
+in = "case"
+kind = "rect"
+radius = 3
+color = "black"
+shadow = false
+tilt = -3.5
+at = [0, -97]
+size = [28, 6]
+
+[[shape]]
+id = "glint-1"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-20, -50]
+size = [46, 9]
+
+[[shape]]
+id = "glint-2"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-14, -30]
+size = [26, 9]
+
+[form.small]               # the case, the glass and a heavier glint
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [128, 228]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, 6]
+size = [102, 184]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-16, -44]
+size = [60, 16]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-6, -12]
+size = [34, 16]
+
+[form.mark]                # the case, the glass with its glint, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [140, 232]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, 6]
+size = [110, 186]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+at = [-12, -36]
+size = [70, 24]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+at = [2, 6]
+size = [38, 24]

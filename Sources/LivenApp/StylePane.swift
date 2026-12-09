@@ -65,7 +65,7 @@ import UniformTypeIdentifiers
             case .number(let range, let step, let places):
                 let k = pow(10, Double(places))
                 return ValueField(in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), step: CGFloat(step), fraction: places,
-                                  width: Pane.wideField, suffix: field.section == .motion && field.key != "spin" ? "s" : "",
+                                  width: Pane.wideField, suffix: field.section == .motion && !["spin", "jaunt"].contains(field.key) ? "s" : "",
                                   get: { CGFloat(style().flatMap { Styling.value(field, in: $0) as? Double } ?? 0) },
                                   set: { edit(Styling.set(field, to: (Double($0) * k).rounded() / k)) })
             case .choice(let words):

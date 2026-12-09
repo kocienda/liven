@@ -201,12 +201,19 @@ final class SliderRow: NSView, Refreshing, Enabling {
     private let field: ValueField
     private let get: () -> CGFloat
     private let set: (CGFloat) -> Void
+    /// A weighted slider's travel to its value and back (`JauntDial`); none where the slider moves by the value.
+    private let toValue: ((CGFloat) -> CGFloat)?
+    private let toTravel: ((CGFloat) -> CGFloat)?
 
-    init(_ label: String, field: ValueField, in range: ClosedRange<CGFloat>, get: @escaping () -> CGFloat, set: @escaping (CGFloat) -> Void) {
+    /// `range` is the slider's travel: the value's own, or with `toValue` and `toTravel` the travel they map from.
+    init(_ label: String, field: ValueField, in range: ClosedRange<CGFloat>, get: @escaping () -> CGFloat, set: @escaping (CGFloat) -> Void,
+         toValue: ((CGFloat) -> CGFloat)? = nil, toTravel: ((CGFloat) -> CGFloat)? = nil) {
         name = paneLabel(label)
         self.field = field
         self.get = get
         self.set = set
+        self.toValue = toValue
+        self.toTravel = toTravel
         super.init(frame: .zero)
         slider.minValue = Double(range.lowerBound)
         slider.maxValue = Double(range.upperBound)
@@ -229,17 +236,19 @@ final class SliderRow: NSView, Refreshing, Enabling {
             field.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
         sized(self, Pane.content, 16 + Pane.control)
+        refresh()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     @objc private func slid(_ sender: Any?) {
-        let v = CGFloat(slider.doubleValue)
+        let travel = CGFloat(slider.doubleValue)
+        let v = toValue?(travel) ?? travel
         field.show(v)
         set(v)
     }
 
-    func refresh() { slider.doubleValue = Double(get()) }
+    func refresh() { slider.doubleValue = Double(toTravel?(get()) ?? get()) }
 
     var isEnabled = true {
         didSet {
@@ -247,6 +256,27 @@ final class SliderRow: NSView, Refreshing, Enabling {
             slider.isEnabled = isEnabled
             field.isEnabled = isEnabled
         }
+    }
+}
+
+/// A slider's values while it is dragged, made one edit when the drag ends: the edit is asked for after the run loop
+/// leaves its tracking mode, and only the last value put is written.
+final class Settled: NSObject {
+    private let write: (CGFloat) -> Void
+    private var pending: CGFloat?
+
+    init(_ write: @escaping (CGFloat) -> Void) { self.write = write }
+
+    func put(_ value: CGFloat) {
+        pending = value
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settle), object: nil)
+        perform(#selector(settle), with: nil, afterDelay: 0)
+    }
+
+    @objc private func settle() {
+        guard let value = pending else { return }
+        pending = nil
+        write(value)
     }
 }
 

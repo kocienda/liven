@@ -56,7 +56,13 @@ fin = { tilt = -26 }
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-body = { at = 0, dur = 0.7, tilt = 4, wave = "swing", count = 2 }
+span = 0.7
+body = [
+  { at = 0, dur = 0.7, tilt = 4, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
+tail = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
+fin = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
 
 [gesture.swim]             # one cycle holding its course: the body tips, the tail sweeps a quarter cycle behind it, the
 span = 0.6                 # fin rows twice and the body bobs with each stroke

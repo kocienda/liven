@@ -68,9 +68,19 @@ joint = [0, 12]
 joint = [0, 68]
 
 [gesture.pulse]            # the cylinder swells and comes back, about its middle
-disc-1 = { at = 0, dur = 0.5, scale = 1.08, by = [0, -3.5] }
-disc-2 = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1] }
-disc-3 = { at = 0, dur = 0.5, scale = 1.08, by = [0, 5.4] }
+span = 0.5
+disc-1 = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [0, -3.5], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = [0, "= -43.75 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+disc-2 = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [0, 1], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = [0, "= 12.5 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
+disc-3 = [
+  { at = 0, dur = 0.5, scale = 1.08, by = [0, 5.4], ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.5, dur = "= 0.3 + 0.5 * material('ring')", scale = ["= 1 + 0.4 * jaunt() * material('give')", "= 1 / (1 + 0.4 * jaunt() * material('give'))"], by = [0, "= 67.5 * (1 / (1 + 0.4 * jaunt() * material('give')) - 1)"], wave = "swing", count = "= max(1, round(2 * material('ring')))", decay = true },
+]
 
 [gesture.shake]            # a short swing side to side, the whole cylinder together
 span = 0.6

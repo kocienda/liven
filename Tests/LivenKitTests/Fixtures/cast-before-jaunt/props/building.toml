@@ -1,0 +1,204 @@
+# A building in the neomod manner: a tall block in putty enamel whose top is cut on a bold tilt, rising to the right
+# under a hood parapet cut the same, with a grid of hood windows three across and five up and a bakelite door at its
+# foot. The angle in its top is its one way; the lamp over the door did not read at 64 px and is gone. `lit` lights
+# seven of its windows amber.
+about = "a building in the Neomod manner: a tall putty block whose top is cut on a bold tilt under a parapet cut the same, a grid of dark windows three across and five up, a door at its foot; `lit` lights seven of its windows amber"
+category = "things"
+material = "stone"
+label = "building"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.part]            # a solid part
+kind = "rect"
+radius = 4
+
+[template.pane]            # a lit window's light, inside its dark frame
+kind = "rect"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.6, "#f2b332"], [1, "#e58a1c"]], radial = true }
+radius = 2
+size = [17, 15]
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin. The windows stand in a grid
+# three across, 34 apart from x = -34, and five up, 32 apart from y = -66; the lights are seven of their panes,
+# the same seven in every manner.
+
+[group.mark]               # the whole building, about the box's center
+joint = [0, 0]
+
+[group.lights]             # the lit panes, out until `lit`
+joint = [0, 0]
+in = "mark"
+opacity = 0
+
+[pose.lit]                 # seven of the windows lit
+lights = { opacity = 1 }
+
+[gesture.pulse]            # the building swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front: the block cut on a tilt, its parapet, the windows and the door, then the lit panes
+
+[[shape]]                  # the block, its top rising to the right and its sides leaning a little
+id = "block"
+in = "mark"
+kind = "path"
+box = [240, 240]
+d = "M 56 38 L 184 14 L 186 232 L 54 232 Z"
+color = "plate"
+radius = 10
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the parapet along the roof, cut on the same tilt
+id = "parapet"
+in = "mark"
+kind = "path"
+box = [240, 240]
+d = "M 46 29 L 194 1 L 194 16 L 46 44 Z"
+color = "hood"
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the windows, three across and five up
+id = "window"
+in = "mark"
+like = "part"
+shadow = false
+color = "hood"
+radius = 3
+each = 15
+at = "= [-34 + 34 * (i - 3 * floor(i / 3)), -66 + 32 * floor(i / 3)]"
+size = [23, 21]
+
+[[shape]]                  # the door at the foot
+id = "door"
+in = "mark"
+like = "part"
+color = "bakelite"
+at = [0, 93]
+size = [30, 38]
+
+[[shape]]                  # the door's knob
+in = "mark"
+kind = "disc"
+shadow = false
+color = "brass"
+at = [8, 96]
+size = 7
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [-34, -66]
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [0, -34]
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [34, -34]
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [-34, -2]
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [34, 30]
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [-34, 62]
+
+[[shape]]
+in = "lights"
+like = "pane"
+at = [0, 62]
+
+# ---- the small and mark forms, at rest and with no shadow: the small keeps the block, a grid two across and
+# three up and the door; the mark the block, two across and two up and the door
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 52 40 L 188 14 L 190 232 L 50 232 Z"
+color = "plate"
+radius = 10
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 42 31 L 198 1 L 198 18 L 42 48 Z"
+color = "hood"
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "hood"
+radius = 3
+each = 6
+at = "= [-24 + 48 * (i - 2 * floor(i / 2)), -58 + 42 * floor(i / 2)]"
+size = [32, 28]
+
+[[form.small.shape]]
+like = "part"
+shadow = false
+color = "bakelite"
+at = [0, 86]
+size = [38, 52]
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 46 44 L 194 12 L 196 234 L 44 234 Z"
+color = "plate"
+radius = 12
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "hood"
+radius = 4
+each = 4
+at = "= [-28 + 56 * (i - 2 * floor(i / 2)), -52 + 54 * floor(i / 2)]"
+size = [38, 36]
+
+[[form.mark.shape]]
+like = "part"
+shadow = false
+color = "bakelite"
+at = [0, 80]
+size = [44, 60]

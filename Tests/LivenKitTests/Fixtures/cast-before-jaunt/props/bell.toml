@@ -1,0 +1,171 @@
+# A bell in the neomod manner: a brass bell hung true from a black crown, in two tones with a shine, a navy band at
+# its lip, and its clapper a dark brass ball in a black ring that swings under the lip. Nothing on it is lit.
+about = "a bell in the Neomod manner: a brass bell standing true in two tones with a shine and a navy lip, hung from a black crown, its clapper a dark brass ball"
+category = "tech"
+material = "metal"
+label = "bell"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the bell
+kind = "path"
+box = [200, 145]
+d = "M 100 0 C 142 0 156 32 158 70 C 160 104 166 122 190 134 Q 200 140 196 145 H 4 Q 0 140 10 134 C 34 122 40 104 42 70 C 44 32 58 0 100 0 Z"
+color = "brass"
+at = [0, -11.5]
+size = [200, 145]
+
+[template.lip]             # the navy band at its lip
+kind = "rect"
+radius = 10
+color = "hood"
+at = [0, 66]
+size = [214, 20]
+
+[template.crown]
+kind = "rect"
+radius = 8
+color = "black"
+at = [0, -96]
+size = [40, 28]
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = "#8a6a26"
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the bell, hung from the top of its crown
+joint = [0, -110]
+
+[group.clapper]            # the clapper, hung inside the dome, swinging with the bell and against it
+joint = [0, -40]
+in = "mark"
+
+[gesture.pulse]            # the bell swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.ring]             # the bell swings on its crown, the clapper lagging behind and striking the lip
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 12, wave = "swing", count = 3 }
+clapper = { at = 0.1, dur = 1.2, tilt = -14, wave = "swing", count = 3 }
+
+[template.band]            # the shine's bands, each a bar with round ends on the diagonal, in the brass's tint
+kind = "rect"
+shadow = false
+radius = 4.5
+tilt = -45
+color = "brass-shine"
+
+# ---- the clapper, behind the bell; then the crown, the bell and its lip
+
+[[shape]]
+id = "ball"
+in = "clapper"
+like = "bezel"
+at = [0, 96]
+size = 34
+[[shape]]
+in = "clapper"
+like = "lamp"
+at = [0, 96]
+size = 22
+
+[[shape]]
+in = "mark"
+like = "crown"
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "body"
+color = "brass-shade"
+
+[[shape]]                  # the bell lit, cut up and back over its shade, and its shine
+in = "mark"
+like = "body"
+shadow = false
+clip = "body"
+at = [-10, -21.5]
+
+[[shape]]
+in = "mark"
+like = "band"
+at = [-32, -48]
+size = [36, 9]
+
+[[shape]]
+in = "mark"
+like = "band"
+at = [-26, -31]
+size = [19, 9]
+
+[[shape]]
+in = "mark"
+like = "lip"
+
+[form.small]               # the crown, the bell, its lip and a larger lamp under it
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [0, 94]
+size = 44
+[[form.small.shape]]
+like = "lamp"
+at = [0, 94]
+size = 30
+
+[[form.small.shape]]
+like = "crown"
+shadow = false
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+
+[[form.small.shape]]       # the shine, heavier
+like = "band"
+radius = 6.5
+at = [-34, -50]
+size = [40, 13]
+
+[[form.small.shape]]
+like = "band"
+radius = 6.5
+at = [-25, -28]
+size = [21, 13]
+
+[[form.small.shape]]
+like = "lip"
+shadow = false
+
+[form.mark]                # the bell, its lip and the lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 92]
+size = 44
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+
+[[form.mark.shape]]
+like = "lip"
+shadow = false

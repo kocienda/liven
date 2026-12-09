@@ -122,7 +122,11 @@ wing-far-piece = { d = "M 116 98 C 100 120 86 138 78 151 L 52 215 L 64 218 L 73 
 eyes = { at = 0, dur = 0.2, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+span = 0.8
+head = [
+  { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.8, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
 
 [gesture.sing]             # a hoot: the head dips and the beak drops slowly, once long and twice short
 span = 1.6

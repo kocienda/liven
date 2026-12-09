@@ -1,0 +1,89 @@
+# The star in Neomod, as enamel: a star of five rounded points standing true and filling its box, in its paint, each
+# point split down its middle into a lit half and a half under a veil of black, with a shine down the upper left of
+# its top point. Nothing on it is lit; the heart's precedent for a sign that is not a board.
+#
+# The rig: `mark` is the whole star, about its middle.
+about = "a star in the Neomod manner: five rounded points standing true, each split into a lit and a shaded half of its paint, with a shine; `paint` paints the star"
+category = "signs"
+material = "air"
+label = "star"
+height = 240
+lines = "scale"
+
+[params]
+paint = "gold"             # the star's enamel
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.plate]           # the star, in every form
+like = "piece"
+radius = 12
+d = "M 120 12 L 147 90.8 L 230.3 92.2 L 163.7 142.2 L 188.2 221.8 L 120 174 L 51.8 221.8 L 76.3 142.2 L 9.7 92.2 L 93 90.8 Z"
+
+[template.halves]          # the shaded half of each point
+like = "piece"
+d = "M 120 128 L 120 4 L 147 90.8 Z M 120 128 L 240 92 L 163.7 142.2 Z M 120 128 L 194 232 L 120 174 Z M 120 128 L 46 232 L 76.3 142.2 Z M 120 128 L 0 92 L 93 90.8 Z"
+
+[group.mark]               # the whole star, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the star swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the star, its shaded halves and its shine
+
+[[shape]]
+id = "plate"
+in = "mark"
+like = "plate"
+shadow = true
+color = "$paint"
+
+[[shape]]
+in = "mark"
+like = "halves"
+color = "black"
+opacity = 0.2
+clip = "plate"
+
+[[shape]]
+in = "mark"
+like = "piece"
+fill = false
+stroke = "cream"
+stroke_width = 7
+cap = "round"
+opacity = 0.55
+d = "M 110 50 L 98 86"
+
+[form.small]               # the star and its shaded halves, with no shadow or shine
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-plate"
+like = "plate"
+color = "$paint"
+
+[[form.small.shape]]
+like = "halves"
+color = "black"
+opacity = 0.2
+clip = "small-plate"
+
+[form.mark]                # the star in its paint
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "plate"
+color = "$paint"

@@ -60,7 +60,7 @@ extension Scene {
     }
 
     /// The jaunt the movie gives a thing that sets none: its own top-level `jaunt`, else its style's.
-    var movieJaunt: Double { jaunt ?? env.style.motion.jaunt }
+    var movieJauntTaken: Double { jaunt ?? env.style.motion.jaunt }
 
     /// The `jaunt:` line of `liven check`, where any thing's jaunt is above 0: the movie's, where it comes from, and
     /// how many things set their own. Nil where every thing's is 0, as every movie written before the dial is.
@@ -70,7 +70,18 @@ extension Scene {
         let from = jaunt != nil ? "the movie's" : env.style.motion.jaunt > 0 ? "the style's" : "none set"
         let own = all.filter { $0.jaunt != nil }.count
         let things = own == 0 ? "" : own == 1 ? ", 1 thing sets its own" : ", \(own) things set their own"
-        return "jaunt: \(Jaunt.written(movieJaunt)) (\(from))\(things)"
+        return "jaunt: \(Jaunt.written(movieJauntTaken)) (\(from))\(things)"
+    }
+
+    /// The movie's jaunt as the Document pane shows it: its own top-level `jaunt`, nil where it writes none, and its
+    /// style's `[motion] jaunt`, which it takes then.
+    public var movieJaunt: (own: Double?, style: Double) { (jaunt, env.style.motion.jaunt) }
+
+    /// A thing's jaunt as the Arrange pane shows it: the `jaunt` it writes, nil where it writes none, and the jaunt it
+    /// takes, its own or the nearest group's above it or the movie's. Nil for an address that is no shape or group.
+    public func jauntReading(at address: SceneFile.Address) -> (own: Double?, taken: Double)? {
+        guard let a = groups.first(where: { $0.address == address }) ?? actors.first(where: { $0.address == address }) else { return nil }
+        return (a.jaunt, a.jauntOf)
     }
 
     /// The jaunt of `x`, fixed for the movie.

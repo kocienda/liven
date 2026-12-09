@@ -335,6 +335,13 @@ name = "words"
 movie = "../Examples/words.liven"
 at = 1.3
 
+# The delivery done at Neomod's own jaunt: the title ruled, the card, the gal waving, the document on the table and
+# the dog settled after its trot.
+[[look]]
+name = "jaunt"
+movie = "../Examples/jaunt.liven"
+at = 9.8
+
 # The series' one frame.
 [[look]]
 name = "series-show"
@@ -473,30 +480,37 @@ name = "reel-motion"
 movie = "../reels/motion.liven"
 at = 22.5
 
-# The Jaunt dial reel's dial, 1.1 s into its passage: one crossing from below at jaunt 0, 0.5, 1 and 2 side by side,
+# The Jaunt dial reel's dial at full measure, 1.1 s into its passage: one crossing from below at jaunt 0, 0.5, 1 and 2 side by side,
 # each trailing an echo, the one at 0 well up its trip on out-cubic and the one at 2 farthest behind, its trail reaching below its start.
 [[look]]
 name = "reel-jaunt-dial"
 movie = "../reels/jaunt-dial.liven"
-at = 4.6
+at = 19.6
 
-# The Jaunt strike reel's overlap, 0.55 s into its gos: a tree leaning and a person raising an arm, every part together
+# The Jaunt strike reel's overlap at full measure, 0.55 s into its gos: a tree leaning and a person raising an arm, every part together
 # on the left, and on the right along the rig and settling, the trunk ahead of its crown and the upper arm ahead of its forearm.
 [[look]]
 name = "reel-jaunt-strike"
 movie = "../reels/jaunt-strike.liven"
-at = 12.25
+at = 27.25
 
-# The Jaunt behaviors reel's carriage, 1.6 s into the crossing, just short of its middle: the cart leaning into its
+# The Jaunt behaviors reel's carriage at full measure, 1.6 s into the crossing, just short of its middle: the cart leaning into its
 # speed with its wheels rolled, and the gal leaning, stretched along her way, her arm and ponytail trailing behind.
 [[look]]
 name = "reel-jaunt-behaviors"
 movie = "../reels/jaunt-behaviors.liven"
-at = 6.2
+at = 35.2
 
-# The Jaunt moves reel's dial, 1.1 s into hop-in: three frogs hopping in from the left, one above another at jaunt 0,
+# The Jaunt moves reel's dial at full measure, 1.1 s into hop-in: three frogs hopping in from the left, one above another at jaunt 0,
 # 1 and 2, the one at 0 nearest its mark on a plain arc and those at 1 and 2 still in the air behind it.
 [[look]]
 name = "reel-jaunt-moves"
 movie = "../reels/jaunt-moves.liven"
-at = 112.5
+at = 227.1
+
+# The Jaunt reel's lively scene, mid-scene at Neomod's setting: the cart, the gal, the document on the table, the
+# lock open and the bulb just lit, everything standing at once.
+[[look]]
+name = "reel-jaunt"
+movie = "../reels/jaunt.liven"
+at = 32.4

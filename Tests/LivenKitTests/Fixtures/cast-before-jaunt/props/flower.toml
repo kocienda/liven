@@ -1,0 +1,238 @@
+# The daisy in Neomod, drawn bold: a large head of eight rounded petals in the paint, each split down its middle into
+# a lit half and a half under a veil of black, round an amber enamel center in two tones with a shine, on a stem with
+# one swoop in it and two leaves each split down its rib. Nothing on it is lit by a lamp: its size, its two tones and
+# its swoop are its way. The foot of its stem stands on y = 114 as every plant's does.
+#
+# The rig: every part in the `stem`, jointed at the foot, each leaf where it leaves the stem and the `bloom` at its
+# neck. `bud` shows a shut bud in green sepals in place of the head; `wilt` hangs the head face down from its neck.
+about = "a flower in the Neomod manner: a daisy, a large head of eight rounded petals in two tones of its paint round an amber center with a shine, on a swooping stem with two split leaves; `paint` paints the petals; rigged to sway in the wind and grow, with a closed bud and a wilt"
+category = "plants"
+material = "leaf"
+label = "flower"
+height = 240
+lines = "scale"
+
+[params]
+paint = "white"            # the petals' paint: a daisy's white, any color a scene gives
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "green-shade"
+
+[template.petal]           # a rounded petal, its tip at the top
+kind = "path"
+shadow = false
+box = [40, 80]
+d = "M 20 0 C 36 0 40 18 40 38 C 40 62 30 80 20 80 C 10 80 0 62 0 38 C 0 18 4 0 20 0 Z"
+size = [32, 54]
+
+[template.petal-half]      # its half on one side of the middle
+like = "petal"
+d = "M 20 0 C 36 0 40 18 40 38 C 40 62 30 80 20 80 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the whole plant, at its foot
+joint = [0, 114]
+
+[group.leaf-1]             # the left leaf, where it leaves the stem
+joint = [0, 60]
+in = "stem"
+
+[group.leaf-2]             # the right leaf, lower
+joint = [0, 81.43]
+in = "stem"
+
+[group.bloom]              # the head, at its neck under the center
+joint = [0, -12.86]
+in = "stem"
+
+[pose.bud]                 # the open head gone and the shut bud in its place, the leaves held up
+bud = { opacity = 1 }
+bud-sepals = { opacity = 1 }
+petals = { opacity = 0 }
+petal-shades = { opacity = 0 }
+center = { opacity = 0 }
+center-lit = { opacity = 0 }
+shine = { opacity = 0 }
+leaf-1 = { tilt = 8 }
+leaf-2 = { tilt = -8 }
+
+[pose.wilt]                # the head hung face down from the neck, the stem bent over and the leaves drooped
+bloom = { tilt = 135, scale = [0.5, 0.95] }
+leaf-1 = { tilt = -26 }
+leaf-2 = { tilt = 26 }
+stem = { tilt = 7 }
+
+[gesture.sway]             # the wind: the stem leans from its foot, each leaf a beat behind it and further, the
+span = 2.4                 # head last; every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 7, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 7, wave = "swing" }
+bloom = { at = 0.6, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the plant sinks into its foot and comes up again: the stem first, then the leaves
+span = 2                   # opening off it, then the head
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
+bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
+
+# ---- the stem, one swoop, and the leaves, each lit and then its shaded half
+
+[[shape]]
+in = "stem"
+like = "shade-leaf"
+shadow = true
+d = "M 114 104 C 112 150 128 190 114 234 L 126 234 C 140 190 124 150 126 104 Z"
+
+[[shape]]
+in = "leaf-1"
+like = "lit-leaf"
+shadow = true
+d = "M 120 182 C 94 192 56 180 38 146 C 74 134 108 150 120 182 Z"
+
+[[shape]]
+in = "leaf-1"
+like = "shade-leaf"
+d = "M 120 182 C 94 192 56 180 38 146 C 68 160 98 170 120 182 Z"
+
+[[shape]]
+in = "leaf-2"
+like = "lit-leaf"
+shadow = true
+d = "M 120 202 C 146 212 184 200 202 166 C 166 154 132 170 120 202 Z"
+
+[[shape]]
+in = "leaf-2"
+like = "shade-leaf"
+d = "M 120 202 C 146 212 184 200 202 166 C 172 180 142 190 120 202 Z"
+
+# ---- the bud, clear but at `bud`: a painted tip shut in green sepals
+
+[[shape]]
+id = "bud"
+in = "bloom"
+like = "piece"
+shadow = true
+color = "$paint"
+opacity = 0
+d = "M 120 112 C 94 104 94 66 120 38 C 146 66 146 104 120 112 Z"
+
+[[shape]]
+id = "bud-sepals"
+in = "bloom"
+like = "lit-leaf"
+opacity = 0
+d = "M 120 114 C 90 110 86 82 96 64 C 104 80 112 90 120 92 C 128 90 136 80 144 64 C 154 82 150 110 120 114 Z"
+
+# ---- the head: the petals, each with its shaded half, round the center in two tones and its shine
+
+[[shape]]
+id = "petals"
+in = "bloom"
+like = "petal"
+shadow = true
+each = 8
+color = "$paint"
+at = "= [0, -56] + polar(38, i * 45 - 90)"
+tilt = "= i * 45"
+
+[[shape]]
+id = "petal-shades"
+in = "bloom"
+like = "petal-half"
+each = 8
+color = "black"
+opacity = 0.16
+at = "= [0, -56] + polar(38, i * 45 - 90)"
+tilt = "= i * 45"
+
+[[shape]]
+id = "center"
+in = "bloom"
+kind = "disc"
+shadow = true
+color = "#d98a1c"
+at = [0, -56]
+size = 46
+
+[[shape]]
+id = "center-lit"
+in = "bloom"
+kind = "disc"
+shadow = false
+color = "amber"
+clip = "center"
+at = [-4, -60]
+size = 44
+
+[[shape]]
+id = "shine"
+in = "bloom"
+kind = "rect"
+shadow = false
+radius = 3
+tilt = -45
+color = "orange-shine"
+at = [-8, -66]
+size = [16, 6]
+
+# ---- the small form: the stem and leaves in one green, six broad petals in the paint, the center; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "lit-leaf"
+d = "M 112 104 C 110 150 126 190 112 234 L 128 234 C 142 190 126 150 128 104 Z M 120 182 C 94 192 56 180 38 146 C 74 134 108 150 120 182 Z M 120 202 C 146 212 184 200 202 166 C 166 154 132 170 120 202 Z"
+
+[[form.small.shape]]
+like = "petal"
+each = 6
+color = "$paint"
+size = [36, 56]
+at = "= [0, -56] + polar(36, i * 60 - 90)"
+tilt = "= i * 60"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "amber"
+at = [0, -56]
+size = 50
+
+[form.mark]                # the head alone of five blunt petals round its center, on a stub of stem
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "lit-leaf"
+d = "M 108 100 H 132 V 234 H 108 Z"
+
+[[form.mark.shape]]
+like = "petal"
+each = 5
+color = "$paint"
+size = [48, 60]
+at = "= [0, -50] + polar(36, i * 72 - 90)"
+tilt = "= i * 72"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "amber"
+at = [0, -50]
+size = 54

@@ -1,0 +1,164 @@
+# The potted plant in Neomod, drawn bold: a tapered orange pot in two tones under a navy rim band, standing true on
+# the ground, and three big leaves on stalks rising from it and spreading wider than the pot, each leaf split down its
+# rib into a lit half and a shaded half. The pot stands on y = 114, the ground line every plant stands on.
+#
+# The rig: the `stem` is the plant above the soil, at the pot's mouth; each leaf turns where it meets its stalk.
+about = "a potted plant in the Neomod manner: a tapered orange pot in two tones under a navy rim, three big split leaves on stalks spreading wider than the pot, standing true; rigged to sway in the wind and grow from the pot"
+category = "plants"
+material = "stone"
+label = "potted-plant"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lit-leaf]
+like = "piece"
+color = "#4ea06c"
+
+[template.shade-leaf]
+like = "piece"
+color = "green-shade"
+
+[template.pot]
+like = "piece"
+radius = 6
+d = "M 72 160 H 168 L 156 234 H 84 Z"
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.stem]               # the plant above the soil, at the pot's mouth
+material = "leaf"
+joint = [0, 32.57]
+
+[group.leaf-1]             # the left leaf, where it meets its stalk
+joint = [-28.29, -7.71]
+in = "stem"
+
+[group.leaf-2]             # the middle leaf, the highest
+joint = [2.57, -21.43]
+in = "stem"
+
+[group.leaf-3]             # the right leaf
+joint = [30, -1.71]
+in = "stem"
+
+[gesture.sway]             # the wind: the plant leans from the pot's mouth, each leaf a beat behind it and further;
+span = 2.4                 # every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.4, dur = 2.4, tilt = 5, wave = "swing" }
+leaf-3 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the stalks rise out of the pot, the pot standing, then the leaves open off them
+span = 2
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-3 = { at = 0.3, dur = 1.6, scale = 0.05 }
+
+# ---- the stalks, out of the pot's mouth
+
+[[shape]]
+in = "stem"
+like = "piece"
+fill = false
+stroke = "green-shade"
+stroke_width = 7
+cap = "round"
+d = "M 116 156 C 108 140 100 124 92 112 M 120 156 C 120 130 122 112 123 99 M 124 156 C 134 140 142 128 150 118"
+
+# ---- the leaves, each lit and then its shaded half
+
+[[shape]]
+in = "leaf-1"
+like = "lit-leaf"
+shadow = true
+d = "M 92 112 C 48 122 10 92 6 38 C 54 38 92 70 92 112 Z"
+
+[[shape]]
+in = "leaf-1"
+like = "shade-leaf"
+d = "M 92 112 C 48 122 10 92 6 38 C 42 74 68 96 92 112 Z"
+
+[[shape]]
+in = "leaf-3"
+like = "lit-leaf"
+shadow = true
+d = "M 150 118 C 196 126 230 96 234 46 C 186 44 150 76 150 118 Z"
+
+[[shape]]
+in = "leaf-3"
+like = "shade-leaf"
+d = "M 150 118 C 196 126 230 96 234 46 C 202 78 178 102 150 118 Z"
+
+[[shape]]
+in = "leaf-2"
+like = "lit-leaf"
+shadow = true
+d = "M 123 99 C 88 80 88 30 126 0 C 162 30 158 80 123 99 Z"
+
+[[shape]]
+in = "leaf-2"
+like = "shade-leaf"
+d = "M 123 99 C 158 80 162 30 126 0 C 136 40 134 74 123 99 Z"
+
+# ---- the pot, in its shade's tone and then lit, under its rim band
+
+[[shape]]
+id = "pot"
+like = "pot"
+shadow = true
+color = "#c9661a"
+
+[[shape]]
+like = "pot"
+color = "orange"
+clip = "pot"
+at = [-18, 0]
+
+[[shape]]
+like = "piece"
+shadow = true
+color = "hood"
+radius = 5
+d = "M 64 146 H 176 V 166 H 64 Z"
+
+# ---- the small form: the pot and rim, the stalks and leaves in one green; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "lit-leaf"
+d = "M 92 112 C 48 122 10 92 6 38 C 54 38 92 70 92 112 Z M 150 118 C 196 126 230 96 234 46 C 186 44 150 76 150 118 Z M 123 99 C 88 80 88 30 126 0 C 162 30 158 80 123 99 Z M 112 100 H 132 V 150 H 112 Z"
+
+[[form.small.shape]]
+like = "pot"
+color = "orange"
+
+[[form.small.shape]]
+like = "piece"
+color = "hood"
+d = "M 64 146 H 176 V 166 H 64 Z"
+
+[form.mark]                # the pot and the leaves as one green
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "lit-leaf"
+d = "M 92 116 C 44 126 4 92 0 34 C 54 34 96 70 96 116 Z M 146 122 C 196 130 236 96 240 42 C 186 40 146 76 146 122 Z M 120 104 C 82 84 82 28 124 -4 C 164 28 160 84 120 104 Z M 108 100 H 132 V 150 H 108 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "orange"
+d = "M 62 146 H 178 L 160 234 H 80 Z"

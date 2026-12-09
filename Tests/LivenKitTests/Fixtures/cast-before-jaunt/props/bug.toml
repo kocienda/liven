@@ -1,0 +1,199 @@
+# A bug in the neomod manner, standing true: a beetle seen from above and drawn large, a dome of red enamel shell in
+# two halves parted down its back over a black underbody, the shell's shaded side a tone darker on the lower right,
+# cut as paper is, a shine following the round of its left half with a dot past its end, one black spot on each half,
+# six stout black legs, two feelers and a black head. Nothing lit: a beetle's shell is a round glossy thing, and its
+# two tones and its shine are its way.
+about = "a bug in the Neomod manner: a beetle seen from above, a dome of red enamel shell in two halves parted down its back over a black body, shaded on its lower right with a shine on its left half, a black spot on each half, six stout black legs, two feelers and a black head"
+category = "tech"
+material = "flesh"
+label = "bug"
+height = 240
+lines = "scale"
+
+[template.piece]           # a piece of enamel, which casts the shadow
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.leg]             # a leg or a feeler, a stout black line
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "black"
+stroke_width = 12
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.round]
+kind = "disc"
+
+[template.shade]           # the shell's shaded side, a veil of black over the enamel
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.26
+d = "M 164 110 C 170 121 173 133 173 146 C 173 184 153 207 125 209 V 197 C 146 195 161 176 161 146 C 161 133 162 121 164 110 Z M 115 209 C 99 208 86 200 77 187 C 88 195 101 198 115 197 Z"
+
+# ---- the rig, in the cast member's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole bug
+joint = [0, 0]
+
+[group.feelers]            # the two feelers, about where they leave the head
+in = "mark"
+joint = [0, -74]
+
+[gesture.pulse]            # the bug swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.twitch]           # the feelers flick side to side and settle
+span = 0.5
+feelers = { at = 0, dur = 0.5, tilt = 10, wave = "swing", count = 2 }
+
+# ---- the feelers and the legs, then the body and the two halves of the shell with their shade, spots and shine,
+# then the head
+
+[[shape]]
+id = "feeler-lines"
+in = "feelers"
+like = "leg"
+stroke_width = 8
+d = "M 110 48 L 90 18 M 130 48 L 150 18"
+
+[[shape]]
+id = "legs"
+in = "mark"
+like = "leg"
+d = "M 78 112 L 38 86 M 68 146 L 26 146 M 78 180 L 38 208 M 162 112 L 202 86 M 172 146 L 214 146 M 162 180 L 202 208"
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "piece"
+color = "black"
+d = "M 120 76 C 84 76 60 106 60 146 C 60 190 86 216 120 216 C 154 216 180 190 180 146 C 180 106 156 76 120 76 Z"
+
+[[shape]]
+id = "shell-left"
+in = "mark"
+like = "piece"
+shadow = false
+color = "red"
+d = "M 115 84 C 87 86 67 110 67 146 C 67 184 87 207 115 209 Z"
+
+[[shape]]
+id = "shell-right"
+in = "mark"
+like = "piece"
+shadow = false
+color = "red"
+d = "M 125 84 C 153 86 173 110 173 146 C 173 184 153 207 125 209 Z"
+
+[[shape]]
+id = "shade"
+in = "mark"
+like = "shade"
+
+[[shape]]
+id = "spots"
+in = "mark"
+like = "piece"
+shadow = false
+color = "black"
+d = "M 92 132 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0 Z M 146 166 m -11 0 a 11 11 0 1 0 22 0 a 11 11 0 1 0 -22 0 Z"
+
+[[shape]]                  # the shine on the left half
+id = "shine"
+in = "mark"
+like = "leg"
+shadow = false
+stroke = "red-shine"
+stroke_width = 8
+d = "M 77 150 C 77 128 84 112 96 102"
+
+[[shape]]
+in = "mark"
+like = "round"
+shadow = false
+color = "red-shine"
+at = [-12, -25]
+size = 8
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "round"
+color = "black"
+at = [0, -56]
+size = 54
+
+[form.small]               # the bug, its legs heavier, the split wider, the shell in its two tones, no shine or shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "leg"
+shadow = false
+stroke_width = 16
+d = "M 110 48 L 92 22 M 130 48 L 148 22 M 78 112 L 40 88 M 68 146 L 28 146 M 78 180 L 40 206 M 162 112 L 200 88 M 172 146 L 212 146 M 162 180 L 200 206"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "black"
+d = "M 120 76 C 84 76 60 106 60 146 C 60 190 86 216 120 216 C 154 216 180 190 180 146 C 180 106 156 76 120 76 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "red"
+d = "M 113 86 C 87 88 69 112 69 146 C 69 182 87 205 113 207 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "red-shade"
+d = "M 127 86 C 153 88 171 112 171 146 C 171 182 153 205 127 207 Z"
+
+[[form.small.shape]]
+like = "round"
+shadow = false
+color = "black"
+at = [0, -56]
+size = 58
+
+[form.mark]                # the bug as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "leg"
+shadow = false
+stroke_width = 20
+d = "M 80 112 L 44 90 M 70 146 L 32 146 M 80 180 L 44 204 M 160 112 L 196 90 M 170 146 L 208 146 M 160 180 L 196 204"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "black"
+d = "M 120 76 C 84 76 60 106 60 146 C 60 190 86 216 120 216 C 154 216 180 190 180 146 C 180 106 156 76 120 76 Z"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "red"
+d = "M 111 88 C 87 90 71 114 71 146 C 71 180 87 203 111 205 Z M 129 88 C 153 90 169 114 169 146 C 169 180 153 203 129 205 Z"
+
+[[form.mark.shape]]
+like = "round"
+shadow = false
+color = "black"
+at = [0, -56]
+size = 62

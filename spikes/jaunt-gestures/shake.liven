@@ -1,0 +1,130 @@
+# JAUNT GESTURES: `shake` before and after its rule, at Neomod's jaunt, 0.25. Left: each member as it was, from
+# this spike's `props/<name>-was.toml`. Right: the member as it is now. Each plays `shake` once at 0.5 s.
+
+size = [1920, 1080]
+fps = 30
+end = 1.90
+jaunt = 0.25
+
+[style]
+name = "neomod"
+
+[stills]
+s0 = 0.52
+s1 = 0.72
+s2 = 0.92
+s3 = 1.12
+s4 = 1.32
+s5 = 1.52
+s6 = 1.72
+
+[[shape]]
+kind = "text"
+id = "head-before"
+text = "before"
+at = [760, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "head-now"
+text = "now"
+at = [1360, 40]
+size = 28
+color = "letter"
+shadow = false
+
+[[shape]]
+kind = "text"
+id = "label-lock"
+text = "lock"
+at = [240, 135]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "lock-was"
+id = "lock-was"
+at = [760, 135]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+cast-member = "lock"
+id = "lock-now"
+at = [1360, 135]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-card"
+text = "card"
+at = [240, 405]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "card-was"
+id = "card-was"
+at = [760, 405]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+cast-member = "card"
+id = "card-now"
+at = [1360, 405]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-bell"
+text = "bell"
+at = [240, 675]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "bell-was"
+id = "bell-was"
+at = [760, 675]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+cast-member = "bell"
+id = "bell-now"
+at = [1360, 675]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+kind = "text"
+id = "label-cart"
+text = "cart"
+at = [240, 945]
+size = 32
+color = "letter"
+shadow = false
+
+[[shape]]
+cast-member = "cart-was"
+id = "cart-was"
+at = [760, 945]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+
+[[shape]]
+cast-member = "cart"
+id = "cart-now"
+at = [1360, 945]
+size = 221
+play = { gesture = "shake", at = 0.5 }
+

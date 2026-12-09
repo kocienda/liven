@@ -99,6 +99,9 @@ public final class Env {
     /// The look. `Scene.init` swaps it for a far thing's pulled style while it reads that thing (`reading(in:_:)`).
     public internal(set) var style: Style
     public var bindings: Bindings
+    /// The carriage the movie's style gives a thing a named move moves (`Scene.standingCarriage`), set as the movie
+    /// is read and before anything of it is expanded.
+    var standing: [Any] = []
     /// `body` worked out with `style` as the look, which is put back after. For `Scene.init`'s serial reading of a
     /// far thing's shapes and acts alone: frames drawn on several threads read the style and never swap it.
     func reading<T>(in style: Style, _ body: () throws -> T) rethrows -> T {

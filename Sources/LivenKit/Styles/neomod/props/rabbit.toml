@@ -91,7 +91,12 @@ ears = { tilt = -8 }
 eyes = { at = 0, dur = 0.16, fade = 1 }
 
 [gesture.nod]
-head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+span = 0.7
+head = [
+  { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2, ease = { anticipate = "= 0.08 * jaunt()", then = "linear" } },
+  { at = 0.7, dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true },
+]
+ears = { at = "= 0.7 + 0.04 * jaunt()", dur = "= 0.3 + 0.5 * material('ring')", tilt = "= 4 * jaunt() * material('give')", wave = "swing", decay = true }
 
 [gesture.hop]              # one short hop: gather, push with the hind legs, rise nose up with the front legs reaching,
 span = 0.6                 # land on the front feet first and the hind feet after them; the body is held back while

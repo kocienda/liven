@@ -82,10 +82,10 @@ enum BuiltInMoves {
         role = "enter"
         summary = "Tossed in from beyond an edge, turning on an arc, and lands hard and bounces by what it is made of: a ball, a coin, a document onto a table."
         way = "thrown-or-dropped"
-        laws = ["squash-and-stretch", "follow-through", "arcs", "timing"]
+        laws = ["follow-through", "arcs", "timing"]
         dur = 0.6
         ease = \(thrown)
-        carriage = [{ use = "stretch", amount = 0.5 }, "settle"]
+        carriage = ["settle"]
 
         [params]
         side = "left"
@@ -123,10 +123,10 @@ enum BuiltInMoves {
         role = "enter"
         summary = "Hops in from beyond an edge on an arc and lands on its feet, giving as it lands: a creature, a character, a thing with a will of its own."
         way = "own-power"
-        laws = ["squash-and-stretch", "follow-through", "overlapping-action", "arcs", "timing"]
+        laws = ["follow-through", "arcs", "timing"]
         dur = 0.6
         ease = \(landing)
-        carriage = [{ use = "stretch", amount = 0.5 }, "settle", "trail"]
+        carriage = ["settle"]
 
         [params]
         side = "left"
@@ -142,10 +142,10 @@ enum BuiltInMoves {
         role = "enter"
         summary = "Darts in from beyond an edge, passes its mark and comes back to it: a quick thing, a bird, a fish, a pointer with somewhere to be."
         way = "own-power"
-        laws = ["squash-and-stretch", "follow-through", "overlapping-action", "arcs", "timing"]
+        laws = ["follow-through", "arcs", "timing"]
         dur = 0.35
         ease = "back"
-        carriage = ["stretch", "settle", "trail"]
+        carriage = ["settle", "face"]
 
         [params]
         side = "left"
@@ -232,7 +232,6 @@ enum BuiltInMoves {
         laws = ["squash-and-stretch", "follow-through", "timing"]
         dur = 0.7
         ease = "bounce"
-        carriage = [{ use = "stretch", amount = 0.5 }]
 
         [params]
         height = 400
@@ -379,10 +378,9 @@ enum BuiltInMoves {
         role = "leave"
         summary = "Gathers itself, hops off on an arc and is gone past an edge: a creature leaving under its own power."
         way = "own-power"
-        laws = ["squash-and-stretch", "follow-through", "anticipation", "overlapping-action", "arcs", "timing"]
+        laws = ["squash-and-stretch", "anticipation", "arcs", "timing"]
         dur = 0.5
         ease = { anticipate = "= 0.04 * jaunt()", then = [0.3, 0, 0.75, 0.75] }
-        carriage = [{ use = "stretch", amount = 0.5 }, "trail"]
 
         [params]
         side = "right"
@@ -399,10 +397,10 @@ enum BuiltInMoves {
         role = "leave"
         summary = "Winds back far and is gone past an edge in a moment: a quick thing leaving, a bird off a wire, a pointer called away."
         way = "own-power"
-        laws = ["squash-and-stretch", "follow-through", "anticipation", "overlapping-action", "arcs", "timing"]
+        laws = ["anticipation", "arcs", "timing"]
         dur = 0.35
         ease = { anticipate = "= 0.12 * jaunt()", then = "in-cubic" }
-        carriage = ["stretch", "trail"]
+        carriage = ["face"]
 
         [params]
         side = "right"
@@ -432,10 +430,9 @@ enum BuiltInMoves {
         role = "leave"
         summary = "Thrown off past an edge, turning on an arc, at speed from its first frame: a thing discarded, flicked away, passed to someone out of sight."
         way = "thrown-or-dropped"
-        laws = ["squash-and-stretch", "arcs", "timing"]
+        laws = ["arcs", "timing"]
         dur = 0.5
         ease = \(thrownOff)
-        carriage = [{ use = "stretch", amount = 0.5 }]
 
         [params]
         side = "right"
@@ -469,10 +466,10 @@ enum BuiltInMoves {
         role = "travel"
         summary = "Tossed to another place, turning once on an arc, and lands hard and bounces by what it is made of: a ball to a hand, a card onto a pile, a coin."
         way = "thrown-or-dropped"
-        laws = ["squash-and-stretch", "follow-through", "arcs", "timing"]
+        laws = ["follow-through", "arcs", "timing"]
         dur = 0.5
         ease = \(thrown)
-        carriage = [{ use = "stretch", amount = 0.5 }, "settle"]
+        carriage = ["settle"]
 
         [params]
         turns = 1
@@ -500,10 +497,10 @@ enum BuiltInMoves {
         role = "travel"
         summary = "Gathers itself, hops to another place on an arc and lands on its feet, giving as it lands: a creature, a character, a piece moved by its own will."
         way = "own-power"
-        laws = ["squash-and-stretch", "follow-through", "anticipation", "overlapping-action", "arcs", "timing"]
+        laws = ["squash-and-stretch", "follow-through", "anticipation", "arcs", "timing"]
         dur = 0.5
         ease = { anticipate = "= 0.04 * jaunt()", then = \(landing) }
-        carriage = [{ use = "stretch", amount = 0.5 }, "settle", "trail"]
+        carriage = ["settle"]
 
         # Longer for a farther place and a heavier thing, and higher for a farther place.
         [acts]
@@ -515,10 +512,10 @@ enum BuiltInMoves {
         role = "travel"
         summary = "Winds back far, goes fast on a low arc, passes its mark and comes back to it: a quick thing with somewhere to be, a bird, a fish, a pointer."
         way = "own-power"
-        laws = ["squash-and-stretch", "follow-through", "anticipation", "overlapping-action", "arcs", "timing"]
+        laws = ["follow-through", "anticipation", "arcs", "timing"]
         dur = 0.35
         ease = { anticipate-back = "= 0.12 * jaunt()" }
-        carriage = ["stretch", "settle", "trail"]
+        carriage = ["settle", "face"]
 
         [acts]
         move = { at = "$at", dur = "= trip_time($dur, $distance)", to = "$to", arc = "\(arc("$distance", share: 0.05))", ease = "$ease" }
@@ -528,10 +525,10 @@ enum BuiltInMoves {
         role = "travel"
         summary = "A short step to a place nearby, lifted a little, that eases to a stop: making room for another, getting out of the way."
         way = "own-power"
-        laws = ["follow-through", "anticipation", "overlapping-action", "slow-in-and-slow-out", "arcs", "timing"]
+        laws = ["follow-through", "anticipation", "slow-in-and-slow-out", "arcs", "timing"]
         dur = 0.4
         ease = { anticipate = "= 0.06 * jaunt()", then = "in-out-cubic" }
-        carriage = ["settle", "trail"]
+        carriage = ["settle"]
 
         [acts]
         move = { at = "$at", dur = "= trip_time($dur, $distance)", to = "$to", arc = "\(arc("$distance", share: 0.08))", ease = "$ease" }
@@ -584,10 +581,9 @@ enum BuiltInMoves {
         role = "leave"
         summary = "Drops off the bottom with a slight turn, gathering speed as it falls: something let go of, a card, a leaf, a thing dismissed."
         way = "thrown-or-dropped"
-        laws = ["squash-and-stretch", "follow-through", "overlapping-action", "timing"]
+        laws = ["timing"]
         dur = 0.7
         ease = "in-quad"
-        carriage = ["stretch", "trail"]
 
         [params]
         turn = 25

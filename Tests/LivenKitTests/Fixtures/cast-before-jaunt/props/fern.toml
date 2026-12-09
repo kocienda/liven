@@ -1,0 +1,190 @@
+# The fern in Neomod, drawn bold: five fronds fanned from one foot on the ground, the middle one tallest and the outer
+# two lowest, each a rib with paired leaflets that shorten to its tip, the leaflets on one side lit and on the other in
+# the shaded tone, so each frond is split down its middle. It stands true: every frond is the one drawing, stood
+# upright and fanned by its part's tilt, so the fan sways as it was drawn. The foot stands on y = 114 as every
+# plant's does.
+#
+# The rig: five fronds, each a part jointed at the one foot, `leaf-3` the middle and `leaf-1` and `leaf-5` the outer.
+about = "a fern in the Neomod manner: five fronds fanned from one foot, each a rib with paired leaflets shortening to its tip, lit on one side and shaded on the other, standing true; rigged to sway in the wind and grow"
+category = "plants"
+material = "leaf"
+label = "fern"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.leaflet]         # a lens of a leaflet, lying along its length
+kind = "path"
+shadow = false
+box = [40, 20]
+d = "M 0 10 C 10 0 30 0 40 10 C 30 20 10 20 0 10 Z"
+
+[template.rib]
+like = "piece"
+fill = false
+stroke = "green-shade"
+stroke_width = 7
+cap = "round"
+d = "M 120 234 C 118 180 122 110 120 30"
+
+[template.lit-side]        # the leaflets up the left of the rib, lit
+like = "leaflet"
+color = "#4ea06c"
+at = "= [0, 64 - i * 22] + polar((42 - i * 4) / 2, -160)"
+size = "= [42 - i * 4, (42 - i * 4) * 0.46]"
+tilt = 20
+
+[template.shade-side]      # and down the right, in the shaded tone
+like = "leaflet"
+color = "green-shade"
+at = "= [0, 64 - i * 22] + polar((42 - i * 4) / 2, -20)"
+size = "= [42 - i * 4, (42 - i * 4) * 0.46]"
+tilt = -20
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.leaf-1]             # the left outer frond, the lowest, at the one foot
+joint = [0, 114]
+tilt = -60
+scale = [0.7, 0.7]
+
+[group.leaf-2]             # the left inner frond
+joint = [0, 114]
+tilt = -30
+scale = [0.86, 0.86]
+
+[group.leaf-3]             # the middle frond, the tallest
+joint = [0, 114]
+
+[group.leaf-4]             # the right inner frond
+joint = [0, 114]
+tilt = 30
+scale = [0.86, 0.86]
+
+[group.leaf-5]             # the right outer frond, the lowest
+joint = [0, 114]
+tilt = 60
+scale = [0.7, 0.7]
+
+[gesture.sway]             # the wind: the middle frond leans first and least, each pair outward a beat behind and
+span = 2.4                 # further; every swing joins its own start, so a scene repeats it with `count`
+leaf-3 = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf-2 = { at = 0.2, dur = 2.4, tilt = 4, wave = "swing" }
+leaf-4 = { at = 0.2, dur = 2.4, tilt = 4, wave = "swing" }
+leaf-1 = { at = 0.4, dur = 2.4, tilt = 5, wave = "swing" }
+leaf-5 = { at = 0.4, dur = 2.4, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the fronds open from the foot, the middle one first and the outer two last
+span = 2
+leaf-3 = { at = 0, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.15, dur = 1.6, scale = 0.05 }
+leaf-4 = { at = 0.15, dur = 1.6, scale = 0.05 }
+leaf-1 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-5 = { at = 0.3, dur = 1.6, scale = 0.05 }
+
+# ---- the fronds, the outer pair first and the middle last: each its rib, then its two sides of leaflets
+
+[[shape]]
+in = "leaf-1"
+like = "rib"
+shadow = true
+
+[[shape]]
+in = "leaf-1"
+like = "lit-side"
+each = 7
+
+[[shape]]
+in = "leaf-1"
+like = "shade-side"
+each = 7
+
+[[shape]]
+in = "leaf-5"
+like = "rib"
+shadow = true
+
+[[shape]]
+in = "leaf-5"
+like = "lit-side"
+each = 7
+
+[[shape]]
+in = "leaf-5"
+like = "shade-side"
+each = 7
+
+[[shape]]
+in = "leaf-2"
+like = "rib"
+shadow = true
+
+[[shape]]
+in = "leaf-2"
+like = "lit-side"
+each = 7
+
+[[shape]]
+in = "leaf-2"
+like = "shade-side"
+each = 7
+
+[[shape]]
+in = "leaf-4"
+like = "rib"
+shadow = true
+
+[[shape]]
+in = "leaf-4"
+like = "lit-side"
+each = 7
+
+[[shape]]
+in = "leaf-4"
+like = "shade-side"
+each = 7
+
+[[shape]]
+in = "leaf-3"
+like = "rib"
+shadow = true
+
+[[shape]]
+in = "leaf-3"
+like = "lit-side"
+each = 7
+
+[[shape]]
+in = "leaf-3"
+like = "shade-side"
+each = 7
+
+# ---- the small form: five broad fronds fanned in one green; no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "#4ea06c"
+radius = 6
+d = "M 100 234 L 120 24 L 140 234 Z M 96 234 L 214 80 L 134 234 Z M 144 234 L 26 80 L 106 234 Z M 108 234 L 236 150 L 132 234 Z M 132 234 L 4 150 L 108 234 Z"
+
+[form.mark]                # three broad fronds in one green
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "#4ea06c"
+radius = 6
+d = "M 94 234 L 120 14 L 146 234 Z M 92 234 L 216 76 L 146 234 Z M 148 234 L 24 76 L 94 234 Z"

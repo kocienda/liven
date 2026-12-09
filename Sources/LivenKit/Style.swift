@@ -38,6 +38,9 @@ public struct Style {
         public var move = 0.3       // a move between two poses
         public var spin = 3.0       // a shape takes off at this many times its resting tilt
         public var jaunt = 0.0      // how far past true a thing moves, 0 to 2, where neither it nor its movie sets one
+        /// The carriage every thing in the style takes while a named move moves it and it writes none of its own:
+        /// behavior uses, each a name or a table with `use`.
+        public var carriage: [Any] = []
     }
     /// The hand a look draws in: the line an outline is drawn with, the detail inside it, the fine line a small thing's
     /// outline takes where the line would fill its parts in, the light edge behind it
@@ -543,13 +546,14 @@ public struct Style {
             shadow.alpha = try s.number("alpha", or: shadow.alpha)
         }
         if let m = try t.table("motion") {
-            try m.only(["flight", "tuck", "clear", "move", "spin", "jaunt"])
+            try m.only(["flight", "tuck", "clear", "move", "spin", "jaunt", "carriage"])
             motion.flight = try m.number("flight", or: motion.flight)
             motion.tuck = try m.number("tuck", or: motion.tuck)
             motion.clear = try m.number("clear", or: motion.clear)
             motion.move = try m.number("move", or: motion.move)
             motion.spin = try m.number("spin", or: motion.spin)
             motion.jaunt = try Jaunt.read(m) ?? motion.jaunt
+            if let c = m.values["carriage"] { motion.carriage = try Move.carriageList(c, at: m.here("carriage")) }
         }
         if let ty = try t.table("type") {
             try ty.only(["font"])

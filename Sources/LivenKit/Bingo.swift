@@ -2090,7 +2090,7 @@ public enum Bingo {
             guard let now = scope.now else {
                 // A move's arithmetic is worked out before any frame, for the thing the move is used on.
                 if scope.jaunt != nil, quoted.count == 1, let value = (scope.material ?? Material.neutral)[key] { return .number(value) }
-                throw Failure(offset: offset, expected: "`\(signature)` reads the material of a thing in the scene, so it is read in a `frame` or `step` formula, or with a key alone in a move's arithmetic")
+                throw Failure(offset: offset, expected: "`\(signature)` reads the material of a thing in the scene, so it is read in a `frame` or `step` formula, or with a key alone in a move's or a gesture's arithmetic")
             }
             return try now.read(Read(what: "material", name: quoted.count == 2 ? quoted[0] : "", copy: nil, offset: offset, key: key))
         }
@@ -2112,7 +2112,7 @@ public enum Bingo {
                 return try now.read(Read(what: "jaunt", name: quoted.first ?? "", copy: nil, offset: offset))
             }
             if quoted.isEmpty, let own = scope.jaunt { return .number(own) }
-            throw Failure(offset: offset, expected: "`\(signature)` reads the jaunt of a thing in the scene, so it is read in a `frame` or `step` formula, or as `jaunt()` in a move's arithmetic")
+            throw Failure(offset: offset, expected: "`\(signature)` reads the jaunt of a thing in the scene, so it is read in a `frame` or `step` formula, or as `jaunt()` in a move's or a gesture's arithmetic")
         }
 
         /// `hang('name')`: which way the thing `name` hangs from its pivot at rest, fixed for the movie; `hang()` reads

@@ -1,0 +1,149 @@
+# An arrow in the neomod manner, a swoop: a roadside sign's arrow that comes down in one bold curve and points right,
+# its tail cut on a slant, its shaded side a tone darker along its under edge, a shine along its lit edge, and one
+# amber lamp in a black bezel in its head, the sign's one light. The curve is its way. `paint` paints the enamel, and
+# the shade is the same enamel under a veil of black, so it follows the paint.
+about = "a roadside arrow in the Neomod manner: one swooping curve pointing right, shaded and shined, with an amber lamp lit in a black bezel in its head; `paint` paints the arrow"
+category = "signs"
+material = "metal"
+label = "arrow"
+height = 240
+lines = "scale"
+
+[params]
+paint = "red"              # the arrow's enamel; the lamp stays amber
+
+[template.piece]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.body]
+like = "piece"
+radius = 8
+d = "M 10 44 C 10 138 60 190 152 190 L 152 222 L 232 162 L 152 102 L 152 134 C 100 134 66 106 62 30 Z"
+
+[template.shine]
+like = "piece"
+fill = false
+stroke = "cream"
+cap = "round"
+opacity = 0.55
+
+[template.bezel]           # the black bezel the lamp stands in
+kind = "disc"
+color = "black"
+shadow = false
+
+[template.lamp]            # the lamp, lit amber
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the cast member's own space, the box's center at the origin
+
+[group.mark]               # the whole arrow, its body and the lamp in its head
+joint = [0, 0]
+
+[gesture.pulse]            # the arrow swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side, along the way it points
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes: the enamel, its shade, the lit enamel a step to the upper left so the shade shows along the under
+# edge, the shine, and the lamp
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "body"
+shadow = true
+color = "$paint"
+
+[[shape]]
+in = "mark"
+like = "body"
+color = "black"
+opacity = 0.3
+
+[[shape]]
+in = "mark"
+like = "body"
+color = "$paint"
+clip = "body"
+at = [-6, -7]
+
+[[shape]]                  # the shine
+in = "mark"
+like = "shine"
+stroke_width = 8
+d = "M 24 62 C 26 96 38 124 60 144"
+
+[[shape]]                  # the lamp in the head: its bezel, its light, then the lamp
+in = "mark"
+like = "bezel"
+at = [58, 42]
+size = 44
+
+[[shape]]
+in = "mark"
+like = "halo"
+at = [58, 42]
+size = 58
+
+[[shape]]
+in = "mark"
+like = "lamp"
+at = [58, 42]
+size = 30
+
+[form.small]               # the swoop, its shade cut deeper, and a larger lamp, with no light round it
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-body"
+like = "body"
+color = "$paint"
+
+[[form.small.shape]]
+like = "body"
+color = "black"
+opacity = 0.3
+
+[[form.small.shape]]
+like = "body"
+color = "$paint"
+clip = "small-body"
+at = [-9, -10]
+
+[[form.small.shape]]
+like = "bezel"
+at = [58, 42]
+size = 54
+
+[[form.small.shape]]
+like = "lamp"
+at = [58, 42]
+size = 40
+
+[form.mark]                # the swoop in its paint and its lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+color = "$paint"
+
+[[form.mark.shape]]
+like = "lamp"
+at = [58, 42]
+size = 52
