@@ -1,0 +1,135 @@
+size = [2600, 1560]
+fps = 30
+end = 1
+
+[style]
+name = "head"
+
+[light]
+sky = "#2f4f5a"
+from = [-0.55, 0.4, 0.73]
+
+[camera]
+kind = "orthographic"
+
+[stills]
+busts = 0.5
+
+# THE SIX, each as its flat template and then the head's side. `jobs` and `lincoln` are the approved castings of
+# spikes/target-frames/individual.liven, copied and not changed; the four after them are proposed.
+
+[template.jobs]
+cast-member = "individual"
+with = { head = 46, head_w = 33, forehead = 0,cheek = 0.86, jaw_w = 0.66, jaw_y = 0.15, chin = 21, chin_l = 1, chin_point = -0.1, full = -0.3, age = 0.5, eye = 7.6, eye_y = 0.44, eye_gap = 0.25, eye_shape = "almond", eye_deep = 0.5, ridge = 0.8, eyes = "bakelite", brow_shape = "heavy", brow = 1.25, brows = "#2e2a26", nose_shape = "long", nose = 1.05, nose_l = 1.15, bridge = 0.6, mouth_y = 0.2, mouth_w = 9.6, lips = "thin", lip = "#8c4a3e", ears = "large", ear_out = 0.2, glasses = "round", frames = "#3a3835", beard = "stubble", beard_color = "#a2a39e", beard_density = 0.15, beard_cover = 0.85, hairdo = "receding", hair = "#7b7c77", skin = "#e2aa88",neck = 10, neck_w = 12.5, ribs = 41, waist = 14, pelvis = 19, thigh = 47, shin = 45, arm = 37, fore = 31, shoulder = 22, chest = 20.5, waist_w = 17, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.4, knee_w = 12.5, calf = 1.6, ankle_w = 8.4, top = "black", collar = "mock", trousers = "#45638f", shoe = "sneaker", shoes = "#c4c5c0", sole = "#f4f1ea", cut = "jeans", belt = 0, mood = "knowing" }
+
+[template.lincoln]
+cast-member = "individual"
+with = { head = 47, head_w = 33, forehead = 3.5, temple = 0.98, cheek = 0.96, cheek_y = 0.38, jaw_w = 0.66, jaw_y = 0.12, chin = 24, chin_l = 2.5, chin_point = -0.5, full = -0.7, age = 0.65, eye = 8, eye_shape = "narrow", eye_y = 0.44, eye_gap = 0.25, eye_slant = -3, eyes = "#6f7a80", eye_deep = 1, ridge = 1, brow_shape = "heavy", brow = 1.4, brow_y = -0.3, brows = "#2a221e", nose_shape = "long", nose = 1.25, nose_l = 1.5, nose_w = 1.3, bridge = 0.8, mouth_w = 12.5, lips = "thin", lip_up = -0.3, lip_low = 0.9, ears = "large", ear = 1.3, ear_out = 0.6, mole = 1, mole_side = -0.42, mole_h = 0.27, hairdo = "tousled", hair = "#2a221e", beard = "curtain", beard_cover = 0.55, skin = "#d9a47e", neck = 11, neck_w = 12.5, ribs = 44, waist = 15, pelvis = 20, thigh = 51, shin = 49, arm = 40, fore = 34, hand = 24.5, foot_l = 37, shoulder = 21.5, chest = 20, waist_w = 16.5, hip = 10, thigh_w = 19.5, arm_w = 10.5, elbow_w = 8.8, wrist_w = 6.6, knee_w = 13, calf = 1.5, ankle_w = 8.6, top = "#262422", coat = "frock", collar = "shirt", tie = "bow", trousers = "#2e2c2a", belt = 0, shoes = "#1d1b18", mood = "easy", mouth_amount = 0.6, brows_state = "sad", brows_amount = 0.25 }
+
+# PROPOSED, in the flat rig's own params: a man of thirty-four, c. 1963
+[template.king]
+cast-member = "individual"
+with = { head = 44, head_w = 36, forehead = 2.5, temple = 1, cheek = 0.95, cheek_y = 0.31, jaw_w = 0.8, jaw_y = 0.15, chin = 27, chin_point = -0.2, full = 0.3, age = 0.25, eye = 7.6, eye_shape = "almond", eye_gap = 0.26, eye_slant = 4, eyes = "#3a2618", eye_deep = 0.2, ridge = 0.3, brow_shape = "soft", brow = 1.2, brow_y = 0.5, brows = "#1d1714", nose_shape = "broad", nose = 1.05, nose_w = 1.3, mouth_w = 11.5, lips = "full", lip = "#7a463c", lip_up = 0.3, lip_low = 0.7, ears = "small", ear = 0.95, beard = "mustache", beard_color = "#1d1714", beard_density = 0.9, beard_cover = 0.5, hairdo = "crop", hair = "#1d1b18", skin = "#7a4c30", neck = 7, neck_w = 17, shoulder = 24, chest = 22.5, top = "#2a2c33", collar = "shirt", mood = "none", eyes_state = "sleepy", eyes_amount = 0.55, brows_state = "raised", brows_amount = 0.15, mouth_state = "flat", mouth_amount = 0.3 }
+
+# PROPOSED: a woman of twenty-seven, c. 1953
+[template.monroe]
+cast-member = "individual"
+with = { head = 43, head_w = 35, forehead = 0.5, temple = 1.02, cheek = 0.96, cheek_y = 0.34, jaw_w = 0.58, jaw_y = 0.16, chin = 16, chin_point = 0.5, full = 0.15, age = 0.05, eye = 8.4, eye_shape = "almond", eye_slant = 3, eyes = "#6f8fa3", lash = 1, eyes_state = "sleepy", eyes_amount = 0.75, brow_shape = "arched", brow = 1.7, brows = "#5a3d2c", brow_y = 1, nose_shape = "button", nose = 0.85, mouth_w = 10.5, lips = "full", lip = "#c8202c", lip_w = 2, lip_up = 0.6, lip_low = 1, mole = 0.8, mole_side = 0.5, mole_h = 0.24, blush = 0.5, ears = "small", hairdo = "curly", hair = "#f0e2b0", skin = "#f3d3bd", neck = 10.5, neck_w = 11.5, shoulder = 21, chest = 19.5, top = "#f4f1ea", collar = "crew", mood = "none", mouth_state = "grin", mouth_amount = 0.7 }
+
+# PROPOSED: a woman of thirty-three, c. 1940
+[template.kahlo]
+cast-member = "individual"
+with = { head = 44, head_w = 34.5, forehead = 0, cheek = 0.93, cheek_y = 0.36, jaw_w = 0.68, jaw_y = 0.15, chin = 21, chin_point = 0.1, chin_l = 0.5, full = -0.1, age = 0.2, eye = 8.8, eye_shape = "almond", eyes = "#2a1d17", eye_deep = 0.3, lash = 0.5, brow_shape = "heavy", brow = 1.5, brows = "#1d1714", brow_y = -0.2, nose_shape = "long", nose = 1.05, nose_l = 1.1, nose_w = 1.05, bridge = 0.4, mouth_w = 10, lips = "full", lip = "#b3262e", lip_w = 1.8, lip_up = 0.3, lip_low = 0.7, beard = "mustache", beard_color = "#1d1714", beard_density = 0.1, ears = "small", hairdo = "bun", hair = "#16110e", skin = "#c68e63", neck = 10, neck_w = 11.5, shoulder = 21, chest = 19.5, top = "#a3262c", collar = "crew", mood = "none", brows_state = "low", brows_amount = 0.3 }
+
+# PROPOSED: a woman of about twenty-four, as painted c. 1503
+[template.mona]
+cast-member = "individual"
+with = { head = 47, head_w = 33, forehead = 5.5, temple = 1, cheek = 0.94, cheek_y = 0.3, jaw_w = 0.72, jaw_y = 0.15, chin = 22, chin_point = 0, full = 0.4, age = 0.1, eye = 7.2, eye_gap = 0.24, eye_y = 0.4, look_x = 0.5, eye_shape = "narrow", eyes = "#5a3f28", eyes_state = "sleepy", eyes_amount = 0.6, eye_deep = 0.2, brows = "#e3c08f", brow = 0.8, nose_shape = "long", nose = 1, nose_l = 1.35, nose_w = 0.8, bridge = 0.5, mouth_w = 7.6, mouth_y = 0.19, lips = "line", lip_up = 0.2, lip_low = 0.3, ears = "small", hairdo = "long", hair = "#3a2616", skin = "#e3c08f", neck = 10, neck_w = 12, shoulder = 21, chest = 20, top = "#3b4030", collar = "crew", mood = "none", mouth_state = "smile", mouth_amount = 0.55 }
+
+# THE HEAD'S SIDE for each, on the head in depth: the profile's landmarks, the hairline, the neck and the yoke,
+# under rung C of round 1's light.
+[template.jobs-d]
+like = "jobs"
+cast-member = "head"
+with = { tones = 3, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade", fore_z = 0.43, brow_z = 0.46, root_z = 0.42, nose_out = 0.13, nose_bulb = 0.02, nose_tip = -0.35, nose_arch = 0.2, lip_z = 0.44, lip_set = 0.4, lip_up_z = -0.005, lip_low_z = 0, chin_z = 0.44, chin_ball = 0.03, throat_z = 0.15, jaw_z = 0.03, occ_z = 0.42, hl_c = 0.5, hl_r = 0.72, hl_t = 0.3, burn = 0.3, hair_rise = 0.6, adam = 0.6, yoke_slope = 0.35 }
+
+[template.lincoln-d]
+like = "lincoln"
+cast-member = "head"
+with = { tones = 3, lit = 0.55, skin = "lincoln-skin", skin_shade = "lincoln-skin-shade", fore_z = 0.4, brow_z = 0.485, root_z = 0.4, nose_out = 0.185, nose_bulb = 0.025, nose_tip = -0.5, nose_arch = 0.5, lip_z = 0.44, lip_set = -0.6, lip_up_z = -0.01, lip_low_z = 0.03, chin_z = 0.47, chin_ball = 0.04, throat_z = 0.13, jaw_z = 0, occ_z = 0.43, occ_y = 0.56, cheek_z = 0.045, hl_c = 0.5, hl_r = 0.5, hl_t = 0.28, burn = 1, hair_rise = 1.4, hair_top = 2.2, hair_back = 1, beard_neck = 150, adam = 0.9, yoke_slope = 0.5 }
+
+[template.king-d]
+like = "king"
+cast-member = "head"
+with = { tones = 3, lit = 0.55, skin = "king-skin", skin_shade = "king-skin-shade", fore_z = 0.445, fore_round = 0.02, brow_z = 0.45, root_z = 0.425, nose_out = 0.105, nose_bulb = 0.035, nose_tip = 0.15, nose_arch = -0.25, lip_z = 0.5, lip_set = 0.1, lip_up_z = 0.025, lip_low_z = 0.04, chin_z = 0.41, chin_ball = 0.03, throat_z = 0.24, jaw_z = 0.05, occ_z = 0.44, occ_y = 0.46, nape_z = 0.33, cheek_z = 0.035, hl_c = 0.5, hl_r = 0.62, hl_t = 0.34, burn = 0.3, hair_rise = 0.3, stache_h = 0.5, stache_w = 0.85, adam = 0.3, yoke_slope = 0.3 }
+
+[template.monroe-d]
+like = "monroe"
+cast-member = "head"
+with = { tones = 3, lit = 0.55, skin = "monroe-skin", skin_shade = "monroe-skin-shade", fore_z = 0.46, fore_round = 0.02, brow_z = 0.44, root_z = 0.425, nose_out = 0.11, nose_bulb = 0.025, nose_tip = 0.8, nose_arch = -0.6, lip_z = 0.465, lip_set = 0.2, lip_up_z = 0.025, lip_low_z = 0.03, chin_z = 0.405, chin_ball = 0.028, throat_z = 0.14, jaw_z = 0.045, occ_z = 0.4, cheek_z = 0.035, hl_c = 0.3, hl_r = 0.28, hl_t = 0.1, burn = 0.2, hair_rise = 1.6, hair_top = 1.5, hair_side = 2.5, hair_back = 2, lip_fill = 1, extras = "curls", adam = 0, yoke_slope = 0.75, yoke = "bare", neckline = 6 }
+
+[template.kahlo-d]
+like = "kahlo"
+cast-member = "head"
+with = { tones = 3, lit = 0.55, skin = "kahlo-skin", skin_shade = "kahlo-skin-shade", fore_z = 0.44, brow_z = 0.46, root_z = 0.43, nose_out = 0.125, nose_bulb = 0.02, nose_tip = -0.2, nose_arch = 0.2, lip_z = 0.47, lip_set = 0.4, lip_up_z = 0.012, lip_low_z = 0.018, chin_z = 0.425, chin_ball = 0.03, throat_z = 0.16, jaw_z = 0.035, occ_z = 0.41, cheek_z = 0.04, hl_c = 0.34, hl_r = 0.33, hl_t = 0.2, burn = 0.5, hair_rise = 0.8, lip_fill = 1, brow_join = 1, extras = "crown", adam = 0, yoke_slope = 0.65 }
+
+[template.mona-d]
+like = "mona"
+cast-member = "head"
+with = { tones = 3, lit = 0.55, skin = "mona-skin", skin_shade = "mona-skin-shade", fore_z = 0.475, fore_round = 0.03, brow_z = 0.44, root_z = 0.43, nose_out = 0.13, nose_bulb = 0.022, nose_tip = -0.25, nose_arch = 0, lip_z = 0.44, lip_set = 0.5, lip_up_z = 0, lip_low_z = 0.006, chin_z = 0.385, chin_ball = 0.03, throat_z = 0.22, jaw_z = 0.04, occ_z = 0.41, cheek_z = 0.03, hl_c = 0.62, hl_r = 0.6, hl_t = 0.3, burn = 0, hair_rise = 0.9, extras = "veil", adam = 0, yoke_slope = 0.75, yoke = "bare", neckline = 4.5, dress = "#2f3326" }
+[[shape]]
+like = "jobs-d"
+id = "j0"
+at = [340, 660]
+size = 2000
+turn = [0, 0, 0]
+
+[[shape]]
+like = "monroe-d"
+id = "m0"
+at = [340, 1440]
+size = 2000
+turn = [0, 0, 0]
+
+[[shape]]
+like = "jobs-d"
+id = "j45"
+at = [980, 660]
+size = 2000
+turn = [0, 45, 0]
+
+[[shape]]
+like = "monroe-d"
+id = "m45"
+at = [980, 1440]
+size = 2000
+turn = [0, 45, 0]
+
+[[shape]]
+like = "jobs-d"
+id = "j90"
+at = [1620, 660]
+size = 2000
+turn = [0, 90, 0]
+
+[[shape]]
+like = "monroe-d"
+id = "m90"
+at = [1620, 1440]
+size = 2000
+turn = [0, 90, 0]
+
+[[shape]]
+like = "jobs-d"
+id = "j180"
+at = [2260, 660]
+size = 2000
+turn = [0, 180, 0]
+
+[[shape]]
+like = "monroe-d"
+id = "m180"
+at = [2260, 1440]
+size = 2000
+turn = [0, 180, 0]
+

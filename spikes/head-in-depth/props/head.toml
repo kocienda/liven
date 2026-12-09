@@ -477,27 +477,60 @@ fn oS(s) = if s < 1 then oD(s) else if s < 2 then oC(s - 1) else if s < 3 then o
 fn gs(d, s) = exp(0 - d * d / (2 * s * s))
 fn wat(h) = sum(k, 80, x(oS(k * 0.05)) * gs(y(oS(k * 0.05)) - h, 0.6)) / max(0.000001, sum(k, 80, gs(y(oS(k * 0.05)) - h, 0.6)))
 
-# THE SIDE VIEW. dD is the cranium's depth, brow to the back of the head; the axis stands at the ear, dF behind the
-# brow and dB before the back. The heights of the eye line, the mouth, the nose's middle, the brows and the
-# widest point of the back of the head.
-let dD = ($skull_d) * head_x
-let dF = 0.52 * dD
-let dB = 0.48 * dD
+# THE SIDE VIEW, FROM LANDMARKS (#head-side, a draft). Each landmark is a share of `head`: a depth before the ear's
+# axis (behind it for the occiput and the nape) and, where the front does not already give it, a height above the
+# chin's line. The heights the front gives: the eye line, the mouth, the nose's middle and base, the brows, the
+# jaw's corner and the chin's foot.
+let dH = head_x
 let dhe = 1 + head_x * eye_y_x
 let dhm = 1 + head_x * mouth_y_x
 let dhn = hnose(head_x, eye_y_x, mouth_y_x)
 let dhb = dhe + eye_x * 0.5 + 2.8 - brnear(brow_shape_x) - 1.2 * ridge_x + brow_y_x
-let dho = dhe - 1
-# The chin's foot stands dzc before the axis; the jaw's underside runs back and up from it to the corner at
-# `jaw_angle` to the level, so a steep jaw is a short one.
-let dzc = dF - 4.5
-let dzJ = dzc - (y(dJ) - dfoot) * cos($jaw_angle) / sin($jaw_angle)
-# The front of the head on the middle line, before any relief: a quarter of a round up the chin's ball, a wall to
-# the brow, and a dome from the brow to the crown that `brow_slope` leans back.
-fn zfr(h) = if h >= dhb then dF * pow(max(0, 1 - pow((h - dhb) / (dtop - dhb), 2.7)), 1 / 2.7) - ($brow_slope) * 3 * sin(180 * (h - dhb) / (dtop - dhb)) else dzc + (dF - dzc) * sqrt(max(0, 1 - pow(1 - clamp((h - dfoot) / 5, 0, 1), 2)))
-# The back: the dome down to its widest point, the nape in to the jaw's corner, the jaw's underside to the chin.
-fn znp(u) = mix(mix(0 - dB, 0 - 0.66 * dB, smooth(0.12, 0.54, u)), dzJ, smooth(0.54, 0.68, u))
-fn zbk(h) = if h >= dho then 0 - dB * pow(max(0, 1 - pow((h - dho) / (dtop - dho), 2.2)), 1 / 2.2) else if h >= y(dJ) then znp((dho - h) / (dho - y(dJ))) else mix(dzc, dzJ, (h - dfoot) / (y(dJ) - dfoot))
+let dhsn = dhn - 1.5 * nose_x
+let dhF = dhb + 0.5 * (dtop - dhb)
+let dhR = dhe + 1.2
+let dhUL = dhm + 0.8 + 0.5 * lip_up_x
+let dhLL = dhm - 1 - 0.5 * lip_low_x
+let dhD = dhm - 3.2
+let dhC = dfoot + 3.4
+let dho = dH * ($occ_y)
+let dhE = dhe - 2.6 - ($ear_y) - 3.8 * ear_x * max(0.5, earsz('$ears'))
+let dhN = max(dH * ($nape_y), dhE + 1.5)
+# the depths
+let dzB = dH * ($brow_z)
+let dzF = dH * ($fore_z)
+let dzR = dH * ($root_z)
+let dzL = dH * ($lip_z)
+let dzLl = dzL - dH * (0.004 + 0.012 * ($lip_set))
+let dzC = dH * ($chin_z)
+let dzT = dH * ($throat_z)
+let dzJ = dH * ($jaw_z)
+let dzE = 0 - 0.02 * dH
+let dzN = 0 - dH * ($nape_z)
+let dzO = 0 - dH * ($occ_z)
+# what stands off the face's plane: the brow ridge (the flat `ridge` weighs it) and the chin's ball
+let drr = dH * (0.011 + 0.03 * ridge_x)
+let dcr = ($chin_ball) * dH
+let dzB0 = dzB - drr
+let dzC0 = dzC - dcr
+# the chin's foot, and the names round 1's shapes read
+let dzM = dzC - 0.06 * dH
+let dzc = dzM
+let dD = dzB - dzO
+let dF = dzB
+let dB = 0 - dzO
+# THE THROAT: where the underside of the jaw meets the neck. The line under the chin rises to it at `dsub` (a
+# quarter, about 14 degrees), less for a full face and an old one, whose flesh hangs.
+let dsub = max(0.06, 0.25 - 0.22 * max(full_x, 0) - 0.1 * jowl(age_x))
+let dhT = min(dfoot + (dzM - dzT) * dsub, y(dJ) - 1)
+# The front on the middle line before any relief: the chin's round, the face's plane from the chin to the brow, the
+# forehead from the brow to its own landmark, and a dome from there to the crown.
+fn zpl(h) = mix(dzC0, dzB0, clamp((h - dhC) / (dhb - dhC), 0, 1))
+fn zf0(h) = if h >= dhF then dzF * pow(max(0, 1 - pow((h - dhF) / (dtop - dhF), 2.4)), 1 / 2.4) else if h >= dhb then mix(dzB0, dzF, smooth(dhb, dhF, h)) else if h >= dhC then zpl(h) else dzM + (dzC0 - dzM) * sqrt(max(0, 1 - pow(1 - clamp((h - dfoot) / (dhC - dfoot), 0, 1), 2)))
+fn zfr(h) = zf0(h)
+# The back: the dome down to the occiput, in to the nape, forward under the skull to the ear's foot, down the
+# ramus to the jaw's corner, and along the underside of the jaw through the throat to the chin's foot.
+fn zbk(h) = if h >= dho then dzO * pow(max(0, 1 - pow((h - dho) / (dtop - dho), 2.2)), 1 / 2.2) else if h >= dhN then mix(dzN, dzO, pow(smooth(dhN, dho, h), 0.75)) else if h >= dhE then mix(dzE, dzN, smooth(dhE, dhN, h)) else if h >= y(dJ) then mix(dzJ, dzE, (h - y(dJ)) / max(0.5, dhE - y(dJ))) else if h >= dhT then mix(dzT, dzJ, (h - dhT) / max(0.5, y(dJ) - dhT)) else mix(dzM, dzT, clamp((h - dfoot) / max(0.2, dhT - dfoot), 0, 1))
 # A ring's middle: between front and back along the jaw, on the axis from the cheekbones up, a little behind it at
 # the temples, where a cranium is widest.
 fn zsh(h) = 0.5 * (zfr(h) + zbk(h)) * (1 - smooth(y(dJ), y(dZ), h)) - 0.04 * dD * smooth(y(dZ), y(dK), h) * (1 - smooth(y(dK) + 4, dtop, h))
@@ -514,7 +547,18 @@ let dae0 = fpb(dex, dhe, dwe, fpb(dex, dhe, dwe, fpb(dex, dhe, dwe, fpb(dex, dhe
 # THE RELIEF, added to a ring's radius at an angle `al` from the front, -180 to 180: the two sockets, the brow
 # ridge, the cheekbones, the muzzle, the chin's ball, the dip under the lower lip, a lean cheek's hollow and the
 # temples.
-fn rel(al, h) = 0 - (0.7 + 0.8 * eye_deep_x) * gs(abs(al) - dae0, 12) * gs(h - dhe - 0.3, 2.8) + ($ridge_out) * (0.5 + 1.3 * ridge_x) * gs(h - dhb + 0.3, 1.8) * (1 - smooth(48, 70, abs(al))) + ($cheek_out) * gs(abs(al) - 50, 15) * gs(h - y(dZ) - 1.5, 3.2) + ($midface) * gs(al, 24) * gs(h - 0.5 * (dhm + dhn), 4.2) + ($chin_out) * gs(al, 24) * gs(h - dfoot - 3.4, 2.6) - 0.6 * gs(al, 18) * gs(h - dhm + 3.2, 1.3) - 1.1 * max(0 - full_x, 0) * gs(abs(al) - 46, 13) * gs(h - dhm - 1.5, 3.5) - 0.5 * gs(abs(al) - 66, 10) * gs(h - y(dK) + 1, 3.5)
+# THE RELIEF, added to a ring's radius at an angle `al` from the front. Each amount is A LANDMARK LESS THE PLANE
+# UNDER IT, so the surface on the middle line stands where the landmark says: the muzzle and the two lips, the
+# nose's root, the brow ridge, the chin's ball; and beside the middle line the sockets, the cheekbones, a lean
+# cheek's hollow and the temples.
+let dhmz = 0.5 * (dhm + dhsn)
+let dmzA = dzL - 0.02 * dH - zpl(dhmz)
+fn zmz(h) = zpl(h) + dmzA * gs(h - dhmz, 4.2)
+let dulA = dzL + dH * ($lip_up_z) - zmz(dhUL)
+let dllA = dzLl + dH * ($lip_low_z) - zmz(dhLL)
+let dnrA = dzR - zf0(dhR)
+let dck = dH * ($cheek_z)
+fn rel(al, h) = dH * ($fore_round) * gs(al, 42) * gs(h - dhF, 5.5) - (0.7 + 0.8 * eye_deep_x) * gs(abs(al) - dae0, 12) * gs(h - dhe - 0.3, 2.8) + drr * gs(h - dhb + 0.3, 1.8) * (1 - smooth(48, 70, abs(al))) + dnrA * gs(al, 13) * gs(h - dhR, 2.2) + dck * gs(abs(al) - 50, 15) * gs(h - y(dZ) - 1.5, 3.2) + dmzA * gs(al, 26) * gs(h - dhmz, 4.2) + dulA * gs(al, 16) * gs(h - dhUL, 1.3) + dllA * gs(al, 14) * gs(h - dhLL, 1.5) + dcr * gs(al, 24) * gs(h - dhC, 2.6) - (0.6 + 0.6 * ($chin_mark)) * gs(al, 18) * gs(h - dhD, 1.3) - 1.1 * max(0 - full_x, 0) * gs(abs(al) - 46, 13) * gs(h - dhm - 1.5, 3.5) - 0.5 * gs(abs(al) - 66, 10) * gs(h - y(dK) + 1, 3.5)
 fn Rs(a, h, w) = max(0.03, Rb(a, h, w) + rel(if a > 180 then a - 360 else a, h))
 fn fps(xq, h, w, a) = asn(clamp(xq / Rs(a, h, w), 0, 1))
 fn aofw(xq, h, w) = fps(xq, h, w, fps(xq, h, w, fps(xq, h, w, fps(xq, h, w, fps(xq, h, w, 25)))))
@@ -529,29 +573,45 @@ fn ring(q) = [rq(0, q), rq(7.5, q), rq(15, q), rq(22.5, q), rq(30, q), rq(37.5, 
 fn alo(h) = (h - dfoot) / (dtop - dfoot)
 fn sA(q) = alo(y(q))
 fn sS(q) = [0, zsh(y(q))]
-# The stations: the outline's points the rings stand at, from the chin's foot to the crown.
+# The stations. Below the jaw's corner the rings stand at points of the flat outline, as round 1's did, so the
+# chin's foot is the flat one; above it they stand at even heights, closer through the mouth and the nose so a lip
+# has rings of its own, each as wide as the flat outline is at its height.
+fn qh(f) = [wat(y(dJ) + (dtop - y(dJ)) * f), y(dJ) + (dtop - y(dJ)) * f]
 let q01 = oD(0.1)
-let q02 = oD(0.25)
-let q03 = oD(0.42)
-let q04 = oD(0.6)
-let q05 = oD(0.8)
-let q06 = oD(1)
-let q07 = oC(0.25)
-let q08 = oC(0.5)
-let q09 = oC(0.75)
-let q10 = oC(1)
-let q11 = oB(0.2)
-let q12 = oB(0.4)
-let q13 = oB(0.6)
-let q14 = oB(0.8)
-let q15 = oB(1)
-let q16 = oA(0.15)
-let q17 = oA(0.3)
-let q18 = oA(0.45)
-let q19 = oA(0.6)
-let q20 = oA(0.75)
-let q21 = oA(0.87)
-let q22 = oA(0.95)
+let q02 = oD(0.22)
+let q03 = oD(0.34)
+let q04 = oD(0.46)
+let q05 = oD(0.58)
+let q06 = oD(0.7)
+let q07 = oD(0.82)
+let q08 = oD(0.92)
+let q09 = oD(1)
+let q10 = qh(0.03)
+let q11 = qh(0.06)
+let q12 = qh(0.09)
+let q13 = qh(0.12)
+let q14 = qh(0.15)
+let q15 = qh(0.18)
+let q16 = qh(0.21)
+let q17 = qh(0.24)
+let q18 = qh(0.27)
+let q19 = qh(0.3)
+let q20 = qh(0.335)
+let q21 = qh(0.37)
+let q22 = qh(0.41)
+let q23 = qh(0.45)
+let q24 = qh(0.49)
+let q25 = qh(0.53)
+let q26 = qh(0.57)
+let q27 = qh(0.62)
+let q28 = qh(0.67)
+let q29 = qh(0.72)
+let q30 = qh(0.77)
+let q31 = qh(0.82)
+let q32 = qh(0.87)
+let q33 = qh(0.915)
+let q34 = qh(0.95)
+let q35 = qh(0.975)
 
 # THE FACE ON THE SURFACE. Each feature is the flat rig's own outline, laid on the skull as art at the address of
 # its flat place: `alo` of its height, and the angle round the ring at which the surface stands its flat distance
@@ -598,24 +658,66 @@ let dxc = dex + 0.6 * eye_x + 1.2
 let daC = aof(dxc, dhe)
 let dkC = kxa(daC, dhe, dwe)
 fn crow1(s) = join('M ', r2(30 - s * dkC * 0.8), ' ', r2(30 + 0.4), ' L ', r2(30 + s * dkC * 0.8), ' ', r2(30 + 1.1), ' M ', r2(30 - s * dkC * 0.7), ' ', r2(30 - 0.5), ' L ', r2(30 + s * dkC * 0.9), ' ', r2(30 - 0.8))
-# THE NOSE: the skull's front on the middle line, the nose's top and foot from the flat mark's ends, half the
-# width of its wings (where the flat fold starts) and how far its tip stands out.
+# THE NOSE, from its landmarks: the root (between the eyes), the tip, and the base where it meets the lip. The
+# tip stands `nose_out` of the head before the base, times the flat `nose`; `nose_tip` lifts or drops it; the
+# ridge from root to tip is straight, hooked or scooped by `nose_arch` and the flat `hook` and `bridge`. Its
+# wings' width is the flat mark's.
 fn zc0(h) = Rs(0, h, wat(h)) + zsh(h)
-let dnT = dhn + nup(nose_shape_x) * nose_x * nose_l_x + 3.4 * bridge_x
-let dnB = dhn - 1.5 * nose_x
+let dnT = dhR
+let dnB = dhsn
 let dnW = 1.2 + 1.1 * nose_x * nose_w_x
-let dnO = 3.3 * nose_x + 0.9 * bridge_x
+let dnO = dH * ($nose_out) * nose_x + 0.9 * bridge_x
+let dnh0 = dnB - 0.6
+let dnhT = dnB + (0.8 + 1.7 * ($nose_tip)) * nose_x
+let dzS = zc0(dnB)
+let dzNt = dzS + dnO
+let dnar = 0.9 * nbump(nose_shape_x) + 0.4 * bridge_x + 1.2 * ($nose_arch)
+let dza0 = zc0(dnh0) - 1
+let dza1 = zc0(dhR) - 1
+fn nax(h) = mix(dza0, dza1, (h - dnh0) / (dhR - dnh0))
+let dnbr = dH * ($nose_bulb)
+fn nrd(h) = if h >= dnhT then mix(dzNt, dzR + 0.15, pow((h - dnhT) / (dhR - dnhT), 0.9)) + dnar * sin(180 * (h - dnhT) / (dhR - dnhT)) - dnbr * (1 - smooth(0, 0.3, (h - dnhT) / (dhR - dnhT))) else dzS + 0.3 + (dzNt - dnbr - dzS - 0.3) * sqrt(max(0, 1 - pow(1 - (h - dnh0) / (dnhT - dnh0), 2)))
+fn nrg(h, w) = [w, max(0.1, nrd(h) - nax(h))]
+fn nsh(h) = [0, 0.5 * max(0.1, nrd(h) - nax(h))]
+fn nat(h) = (h - dnh0) / (dhR - dnh0)
+fn nhl(u) = mix(dnh0, dnhT, u)
+fn nhu(u) = mix(dnhT, dhR, u)
 # THE EARS: the flat ear's place and size.
 let dearx = earx(dK, dZ) + 0.5 * ear_out_x
 let dearh = dhe - 2.6 - ($ear_y)
 let dearw = (4.4 + ear_out_x) * ear_x * max(0.5, earsz('$ears'))
 let dearl = 7.6 * ear_x * max(0.5, earsz('$ears'))
-# THE NECK: its foot in the head's part, its length to where it ends inside the skull, and its width.
-let dnkb = 0 - neck_x - 2.4
-let dnkl = 12 - dnkb
-# The neck's mesh starts inside the collar's rim: two lofts one inside the other paint through each other in stripes.
-let dnk0 = dnkb + neck_x * 0.5 - 2.2
+# THE NECK AND THE YOKE (#head-side, a draft). Heights are still above the chin's line; the member's origin, the
+# pit of the neck, is `dcl` below it. The neck's front runs from the pit up to the throat, its back from the
+# seventh vertebra up to the nape, and above those two it goes on inside the skull, a little inside its back, so
+# the two lofts never share a surface. It is as wide as the flat neck and deeper than it is wide.
+let dcl = neck_x - 1
 let dnkw = neck_w_x * (1 + 0.14 * full_x)
+let dzPit = 0.08 * dH
+let dzC7 = 0 - 0.31 * dH
+let dhPit = 0 - dcl
+let dhC7 = 3 - dcl
+fn nkf(h) = if h <= dhT then mix(dzPit, dzT, clamp((h - dhPit) / (dhT - dhPit), 0, 1)) + ($adam) * 0.9 * gs(h - mix(dhPit, dhT, 0.62), 1.3) else zbk(h) + 1.2
+fn nkb(h) = if h <= dhN then mix(dzC7, dzN + 0.6, clamp((h - dhC7) / (dhN - dhC7), -0.5, 1)) + 0.03 * dH * sin(180 * clamp((h - dhC7) / (dhN - dhC7), 0, 1)) else zbk(h) + 1
+fn nkwd(h) = dnkw * (1.12 - 0.14 * smooth(dhPit - 1, mix(dhPit, dhT, 0.5), h) + 0.22 * smooth(dhT, dhN, h))
+fn nks(h) = [nkwd(h), max(0.5, nkf(h) - nkb(h))]
+fn nkc(h) = [0, 0.5 * (nkf(h) + nkb(h))]
+let dnk0 = dhPit - 3
+let dnk1 = dhN + 2.5
+fn nka(h) = (h - dnk0) / (dnk1 - dnk0)
+fn nkm(u) = mix(dhPit, dhT, u)
+# The yoke: the shoulders the neck stands in, from the trapezius down to a level cut below the shoulder's point.
+# `dyd` is how far the shoulder's point stands below the pit, `yoke_slope` 0 square to 1 sloping.
+let dysh = shoulder_x
+let dyD = 1.1 * chest_x
+let dyd = 2.5 + 4 * ($yoke_slope)
+let dnd = dzPit - dzC7
+let dync = 0.5 * (dzPit + dzC7)
+let dyz = dzPit + 1.5 - 0.5 * dyD
+let dy0 = 0 - dyd - 8.4
+let dy1 = 4.6
+fn yka(yy) = (yy - dy0) / (dy1 - dy0)
+let dykc = if '$yoke' == 'bare' then skin_x else top_x
 # ART THAT WRAPS THE SKULL. A beard and a head of hair are regions of the surface, written as one piece of art
 # each about one address. Art's x is laid round the ring by the surface's length per degree at its address and its
 # y down the axis by the surface's length per share there, so a flat point [across, height] is written at its
@@ -667,6 +769,82 @@ let dgoff = if gon(glasses_x) * glround(glasses_x) == 1 then 0 else 1
 let dsh = if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'
 let dsh2 = shade(dsh)
 let dshine = mix(skin_x, '#ffffff', 0.38)
+# ---- HAIR AND BEARD WRITTEN ON THE SURFACE (#head-side, a draft). A line is a run of points, each [degrees round
+# the skull from the middle line, height above the chin's line], joined smoothly. `o` is 200 for art in its box
+# and 0 for a shell's region.
+fn sHo(a, h, o) = join(r2(o + a * dpdH), ' ', r2(o - (alo(min(h, dtop - 0.05)) - alo(dhH)) * dLH))
+fn sHp(a, h) = [a * dpdH, 0 - (alo(min(h, dtop - 0.05)) - alo(dhH)) * dLH]
+fn sPo(p, o) = sHo(x(p), y(p), o)
+fn crs(p0, p1, p2, p3, o) = join(' C ', sPo(p1 + (p2 - p0) * (1 / 6), o), ' ', sPo(p2 - (p3 - p1) * (1 / 6), o), ' ', sPo(p2, o))
+fn mir(p) = [0 - x(p), y(p)]
+# THE HAIRLINE's landmarks: the middle of the forehead, the temple's recession, the temple's point, the front of
+# the sideburn, the sideburn's foot (two points), the ear's front, over the ear, behind it, and the nape.
+let dear_t = dearh + 0.5 * dearl
+let hl0 = [0, dhb + ($hl_c) * (dtop - dhb)]
+let hl1 = [34, dhb + ($hl_r) * (dtop - dhb)]
+let hl2 = [60, dhb + ($hl_t) * (dtop - dhb)]
+let hl3 = [70, dhe + 1.5]
+let hl4 = [74, mix(dear_t, dhE, ($burn))]
+let hl5 = [82, mix(dear_t, dhE, ($burn))]
+let hl6 = [86, dear_t + 0.6]
+let hl7 = [98, dear_t + 1.2]
+let hl8 = [108, dhN - 0.4]
+let hl9 = [132, dhN - 0.9]
+let hlA = [181, dhN - 0.9]
+fn hfront(o) = join(crs(mir(hlA), mir(hl9), mir(hl8), mir(hl7), o), crs(mir(hl9), mir(hl8), mir(hl7), mir(hl6), o), crs(mir(hl8), mir(hl7), mir(hl6), mir(hl5), o), crs(mir(hl7), mir(hl6), mir(hl5), mir(hl4), o), crs(mir(hl6), mir(hl5), mir(hl4), mir(hl3), o), crs(mir(hl5), mir(hl4), mir(hl3), mir(hl2), o), crs(mir(hl4), mir(hl3), mir(hl2), mir(hl1), o), crs(mir(hl3), mir(hl2), mir(hl1), hl0, o), crs(mir(hl2), mir(hl1), hl0, hl1, o), crs(mir(hl1), hl0, hl1, hl2, o), crs(hl0, hl1, hl2, hl3, o), crs(hl1, hl2, hl3, hl4, o), crs(hl2, hl3, hl4, hl5, o), crs(hl3, hl4, hl5, hl6, o), crs(hl4, hl5, hl6, hl7, o), crs(hl5, hl6, hl7, hl8, o), crs(hl6, hl7, hl8, hl9, o), crs(hl7, hl8, hl9, hlA, o))
+let dhtop = 0 - (1 - alo(dhH)) * dLH - 40
+let dhairS = join('M ', sPo(mir(hlA), 0), ' L ', sPo(mir(hl9), 0), hfront(0), ' L ', sPo(hlA, 0), ' L ', r2(181 * dpdH), ' ', r2(dhtop), ' L ', r2(0 - 181 * dpdH), ' ', r2(dhtop), ' Z')
+let dhairL = join('M ', sPo(mir(hl9), 200), hfront(200))
+# the veil's line: the hairline brought a little down the forehead, and round the head lower than the ears
+let vl0 = [0, y(hl0) - 1.8]
+let vl1 = [38, y(hl0) - 2.6]
+let vl2 = [68, dhe + 4]
+let vl3 = [100, dhe - 1]
+let vl4 = [181, dhe - 4]
+let dveilS = join('M ', sPo(mir(vl4), 0), ' L ', sPo(mir(vl3), 0), crs(mir(vl4), mir(vl3), mir(vl2), mir(vl1), 0), crs(mir(vl3), mir(vl2), mir(vl1), vl0, 0), crs(mir(vl2), mir(vl1), vl0, vl1, 0), crs(mir(vl1), vl0, vl1, vl2, 0), crs(vl0, vl1, vl2, vl3, 0), crs(vl1, vl2, vl3, vl4, 0), ' L ', r2(181 * dpdH), ' ', r2(dhtop), ' L ', r2(0 - 181 * dpdH), ' ', r2(dhtop), ' Z')
+# THE BEARD's lines. `dba` is the sideburn's meridian, the degrees round the skull at which the beard's line leaves
+# the hair; a point of the flat line is laid at its flat place near the middle of the face and at its share of
+# that meridian toward the side, so the front view is the flat beard and the side view is written, not left to
+# fall where the face's edge puts it. `beard_neck` is the neckline: how far round the underside of the jaw the
+# beard runs, 90 the jaw's edge and 180 the throat.
+let dba = 74
+let dxS = x(dZ) + 0.5
+fn abd(xq, h) = mix(aof(xq, h), dba * xq / dxS, smooth(0.6, 1, xq / dxS))
+fn vS(p, s) = wSa(s * abd(x(p), y(p)), y(p))
+let dhs = bdhs(dJ, dhe, dbc)
+let dbH2 = max(dhs, dhn - 0.9 * nose_x - 0.4)
+fn bareN(s) = join(wSa(s * dba, dhs), ' C ', vS(bd1(dZ, dJ, dhe, dbc), s), ' ', vS(bd2(dJ, dbpm, dbhp, dbc), s), ' ', vS([dbpm, dbhp], s), ' C ', vS([dbpm - 0.4, dbhp + 0.5 * (dbhmu - dbhp)], s), ' ', vS([dbnw + 1.4, dbhmu - 0.7], s), ' ', vS([dbnw, dbhmu], s))
+fn bareM(s) = join(vS([dbnw, dbhmu], s), ' C ', vS([dbnw + 1.4, dbhmu - 0.7], s), ' ', vS([dbpm - 0.4, dbhp + 0.5 * (dbhmu - dbhp)], s), ' ', vS([dbpm, dbhp], s), ' C ', vS(bd2(dJ, dbpm, dbhp, dbc), s), ' ', vS(bd1(dZ, dJ, dhe, dbc), s), ' ', wSa(s * dba, dhs))
+let dbareN = join('M ', wSa(96, dtop - 2), ' L ', wSa(96, dhs), ' L ', bareN(1), ' L ', bareM(-1), ' L ', wSa(-96, dhs), ' L ', wSa(-96, dtop - 2), ' Z')
+# the chin curtain's bare face: the cheeks, the lip and the mouth, down to a dip under the lower lip
+let dhl = dhm - 3 - 1.2 * lip_low_x
+let dbs = dba - 10
+let dbareC = join('M ', wSa(96, dtop - 2), ' L ', wSa(96, dhs), ' L ', wSa(dbs, dhs), ' C ', vS([x(dZ) - 3, y(dJ) + 5], 1), ' ', vS([dbpm + 3.2, dhm + 3.4], 1), ' ', vS([dbpm + 0.3, dhm - 0.8], 1), ' C ', vS([dbpm - 1.2, dhl], 1), ' ', vS([dbpm - 1.2, dhl], -1), ' ', vS([dbpm + 0.3, dhm - 0.8], -1), ' C ', vS([dbpm + 3.2, dhm + 3.4], -1), ' ', vS([x(dZ) - 3, y(dJ) + 5], -1), ' ', wSa(0 - dbs, dhs), ' L ', wSa(-96, dhs), ' L ', wSa(-96, dtop - 2), ' Z')
+let dbAn = ($beard_neck)
+let dbandN = join('M ', wSa(-84, dbH2), ' L ', wSa(84, dbH2), ' L ', wSa(84, y(dJ)), ' L ', wSa(dbAn, y(dJ) - 1), ' L ', wSa(dbAn, dfoot + 0.05), ' L ', wSa(0 - dbAn, dfoot + 0.05), ' L ', wSa(0 - dbAn, y(dJ) - 1), ' L ', wSa(-84, y(dJ)), ' Z')
+# the lines alone, to be shown: the cheek line and the lip line, and the neckline under the jaw
+let dblineC = join('M ', wSa(84, dhs), ' L ', wSa(dbs, dhs), ' C ', vS([x(dZ) - 3, y(dJ) + 5], 1), ' ', vS([dbpm + 3.2, dhm + 3.4], 1), ' ', vS([dbpm + 0.3, dhm - 0.8], 1), ' C ', vS([dbpm - 1.2, dhl], 1), ' ', vS([dbpm - 1.2, dhl], -1), ' ', vS([dbpm + 0.3, dhm - 0.8], -1), ' C ', vS([dbpm + 3.2, dhm + 3.4], -1), ' ', vS([x(dZ) - 3, y(dJ) + 5], -1), ' ', wSa(0 - dbs, dhs), ' L ', wSa(-84, dhs))
+let dblineN = join('M ', wSa(84, dhs), ' L ', bareN(1), ' L ', bareM(-1), ' L ', wSa(-84, dhs))
+let dbneck = join('M ', wSa(84, dhs), ' L ', wSa(84, y(dJ)), ' L ', wSa(dbAn, y(dJ) - 1), ' L ', wSa(dbAn, dfoot + 0.3), ' M ', wSa(-84, dhs), ' L ', wSa(-84, y(dJ)), ' L ', wSa(0 - dbAn, y(dJ) - 1), ' L ', wSa(0 - dbAn, dfoot + 0.3))
+let dbthick = if bgrow(beard_x) > 0 then 1 else 0
+let dbcolor = bcol(skin_x, if '$beard_color' == 'hair' then hair_x else '$beard_color', '#74808a', bden(beard_x, beard_density_x))
+# A MUSTACHE: from under the nose's wings down to the lip's line and out past the mouth's corners, a shell's region
+fn cSa(a, h) = join(r2(a * dpdS), ' ', r2(0 - (alo(h) - alo(dhm)) * dLS))
+fn cS(p, s) = cSa(s * aof(x(p), y(p)), y(p))
+let dmt = dhsn - 0.4
+let dmb = dhUL + 0.15
+let dmh = dmw * 0.5
+let dmtS = dmb + (dmt - dmb) * ($stache_h)
+let dstache = join('M ', cS([dnW + 0.4, dmtS], -1), ' L ', cS([dnW + 0.4, dmtS], 1), ' C ', cS([dmh * ($stache_w) + 0.4, dmtS - 0.2], 1), ' ', cS([dmh * ($stache_w) + 1.5, dmb + 0.8], 1), ' ', cS([dmh * ($stache_w) + 1.3, dmb - 0.4], 1), ' L ', cS([0.5, dmb + 0.5], 1), ' L ', cS([0.5, dmb + 0.5], -1), ' L ', cS([dmh * ($stache_w) + 1.3, dmb - 0.4], -1), ' C ', cS([dmh * ($stache_w) + 1.5, dmb + 0.8], -1), ' ', cS([dmh * ($stache_w) + 0.4, dmtS - 0.2], -1), ' ', cS([dnW + 0.4, dmtS], -1), ' Z')
+# PAINTED LIPS (`lip_fill`, which the flat rig lacks): the upper lip with its bow and the lower lip, in a box of 60
+# about the mouth's middle
+let dlu = (0.9 + 0.8 * lip_up_x) * ($lip_fill)
+let dll = (1.3 + 0.9 * lip_low_x) * ($lip_fill)
+fn lp(px, py) = join(r2(30 + px * dmwid), ' ', r2(30 + py))
+let dlips = join('M ', lp(-0.5, 0), ' C ', lp(-0.3, 0 - 1.1 * dlu), ' ', lp(-0.22, 0 - 1.15 * dlu), ' ', lp(-0.12, 0 - dlu), ' C ', lp(-0.06, 0 - 0.95 * dlu), ' ', lp(-0.03, 0 - 0.72 * dlu), ' ', lp(0, 0 - 0.72 * dlu), ' C ', lp(0.03, 0 - 0.72 * dlu), ' ', lp(0.06, 0 - 0.95 * dlu), ' ', lp(0.12, 0 - dlu), ' C ', lp(0.22, 0 - 1.15 * dlu), ' ', lp(0.3, 0 - 1.1 * dlu), ' ', lp(0.5, 0), ' C ', lp(0.3, 1.3 * dll), ' ', lp(-0.3, 1.3 * dll), ' ', lp(-0.5, 0), ' Z')
+# A LANDMARK'S MARK: a small ball at [across, height, depth]
+fn mk(px, h, pz) = [[px, h - 6.45, pz], [px, h - 5.55, pz]]
+let dextra = '$extras'
 """
 
 [params]
@@ -869,21 +1047,65 @@ type_amount = 1
 stand = 0
 
 
-# ---- THE HEAD IN DEPTH: the measures the flat rig lacks, each for the side view
-# the cranium's depth, brow to the back of the head, as a share of `head`
-skull_d = 0.86
-# how far the forehead leans back from the brow, 0 upright to 1
-brow_slope = 0.3
-# how far the brow ridge stands out at `ridge` 0, in the head's units (`ridge` adds to it)
-ridge_out = 1
-# how far the muzzle, the upper jaw under the nose, stands out
-midface = 1.2
-# how far the chin's ball stands out
-chin_out = 1
+# ---- THE HEAD'S SIDE (#head-side, a draft): the profile's landmarks, each a share of `head`. A depth is measured
+# from the ear's axis, forward for the face and back for the occiput and the nape.
+# the forehead, halfway from the brow to the crown; the brow ridge; the nose's root
+fore_z = 0.435
+brow_z = 0.455
+root_z = 0.425
+# the nose: how far its tip stands before its base; the tip lifted (1) or dropped (-1); the ridge hooked (1) or scooped (-1)
+nose_out = 0.075
+nose_tip = 0
+nose_arch = 0
+# the lips: how far the upper lip stands, and how far the lower lip sits behind it (below 0, before it)
+lip_z = 0.455
+lip_set = 0.5
+# the chin's point, the throat (where the jaw's underside meets the neck) and the jaw's corner
+chin_z = 0.42
+throat_z = 0.17
+jaw_z = 0.03
+# the occiput, behind the axis, and its height; the nape, behind the axis, and its height
+occ_z = 0.41
+occ_y = 0.5
+nape_z = 0.3
+nape_y = 0.36
 # how far the cheekbones stand out
-cheek_out = 1
-# the jaw's angle: its underside's rise from the chin to the corner, in degrees from the level
-jaw_angle = 29
+cheek_z = 0.023
+# the neck's Adam's apple, 0 to 1; the yoke's slope, 0 square to 1 sloping; what the yoke wears (`top` or `bare`)
+adam = 0.5
+yoke_slope = 0.4
+yoke = "top"
+# a neckline: 0 for none, else how far below the pit of the neck a dress starts, and its color
+neckline = 0
+dress = "#f4f1ea"
+# the hairline on the surface: its height at the middle, at the temple's recession and at the temple's point, each
+# a share of the way from the brow to the crown; the sideburn's foot, 0 at the ear's top to 1 at its lobe; the
+# hair's thickness
+hl_c = 0.42
+hl_r = 0.46
+hl_t = 0.25
+burn = 0.3
+hair_rise = 1.2
+# the beard's neckline, in degrees round the underside of the jaw: 90 the jaw's edge, 180 the throat
+beard_neck = 125
+# what the flat rig lacks: brows joined over the nose, 0 to 1; lips painted whole, 0 to 1; and the pieces of a
+# hairdo that leave the skull (`none`, `curls`, `crown`, `veil`)
+brow_join = 0
+lip_fill = 0
+extras = "none"
+lip_up_z = 0
+lip_low_z = 0
+chin_ball = 0.023
+fore_round = 0
+hair_top = 0
+hair_side = 0
+hair_back = 0
+nose_bulb = 0.02
+stache_h = 1
+stache_w = 1
+# the sketch's marks: the landmarks as balls, and the hair's and the beard's lines
+side_marks = 0
+line_marks = 0
 # how the light falls on the skin: how many tones, where the first edge falls, whether the tones blend, the cap of
 # shine, and the skin's shade (`own`: the engine's, one step deeper)
 tones = 2
@@ -896,23 +1118,100 @@ skin_shade = "own"
 cast = 0
 cast_far = 1
 
+[group.bust]
+joint = [0, 0, 0]
+
 [group.head]
 joint = "= [0, neck_x + 5, 0]"
 
-# ---- the neck, under the head and turning with it this round
+# ---- THE NECK: a part of its own under the head, from inside the yoke up into the skull
 
 [[shape]]
-in = "head"
+in = "bust"
 id = "neck"
 kind = "mesh"
-axis = "= [[0, dnk0, -7.5], [0, 10, -4.5]]"
-rings = [{ at = 0, size = "= [dnkw, 1.75 * dnkw]" }, { at = 0.5, size = "= [dnkw - 0.5, 1.5 * dnkw]" }, { at = 1, size = "= [dnkw - 1, 1.15 * dnkw]" }]
+axis = "= [[0, dnk0 + dcl, 0], [0, dnk1 + dcl, 0]]"
+around = 48
+steps = 4
+rings = [
+  { at = 0, size = "= nks(dnk0)", shift = "= nkc(dnk0)" },
+  { at = "= nka(dhPit)", size = "= nks(dhPit)", shift = "= nkc(dhPit)" },
+  { at = "= nka(nkm(0.35))", size = "= nks(nkm(0.35))", shift = "= nkc(nkm(0.35))" },
+  { at = "= nka(nkm(0.62))", size = "= nks(nkm(0.62))", shift = "= nkc(nkm(0.62))" },
+  { at = "= nka(nkm(0.85))", size = "= nks(nkm(0.85))", shift = "= nkc(nkm(0.85))" },
+  { at = "= nka(dhT)", size = "= nks(dhT)", shift = "= nkc(dhT)" },
+  { at = "= nka(0.5 * (dhT + y(dJ)))", size = "= nks(0.5 * (dhT + y(dJ)))", shift = "= nkc(0.5 * (dhT + y(dJ)))" },
+  { at = "= nka(y(dJ))", size = "= nks(y(dJ))", shift = "= nkc(y(dJ))" },
+  { at = "= nka(dhE)", size = "= nks(dhE)", shift = "= nkc(dhE)" },
+  { at = "= nka(0.5 * (dhE + dhN))", size = "= nks(0.5 * (dhE + dhN))", shift = "= nkc(0.5 * (dhE + dhN))" },
+  { at = "= nka(dhN)", size = "= nks(dhN)", shift = "= nkc(dhN)" },
+  { at = "= nka(dhN + 1.5)", size = "= nks(dhN + 1.5)", shift = "= nkc(dhN + 1.5)" },
+  { at = 1, size = [0, 0], shift = "= nkc(dhN + 2.5)" },
+]
 color = "= skin_x"
 shade = "= if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 shine = "$gloss"
+
+# ---- THE YOKE: the shoulders, cut level below the shoulder's point
+
+[[shape]]
+in = "bust"
+id = "yoke"
+kind = "mesh"
+axis = "= [[0, dy0, 0], [0, dy1, 0]]"
+around = 64
+steps = 6
+rings = [
+  { at = 0, size = "= [2 * dysh + 3.2, dyD]", shift = "= [0, dyz]" },
+  { at = "= yka(0 - dyd - 5)", size = "= [2 * dysh + 4, dyD]", shift = "= [0, dyz]" },
+  { at = "= yka(0 - dyd - 2)", size = "= [2 * dysh + 3.6, dyD]", shift = "= [0, dyz]" },
+  { at = "= yka(0 - dyd)", size = "= [2 * dysh + 1.6, 0.98 * dyD]", shift = "= [0, dyz]" },
+  { at = "= yka(0 - 0.5 * dyd)", size = "= [1.66 * dysh, 0.9 * dyD]", shift = "= [0, dyz - 0.3]" },
+  { at = "= yka(0)", size = "= [1.2 * dysh, 0.8 * dyD]", shift = "= [0, dzPit - 0.4 - 0.4 * dyD]" },
+  { at = "= yka(1)", size = "= [0.62 * dysh, 0.6 * dyD]", shift = "= [0, 0.5 * (dzPit + dzC7)]" },
+  { at = 1, size = [0, 0], shift = "= [0, 0.5 * (dzPit + dzC7)]" },
+]
+color = "= dykc"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The collar: a shell on the neck, all the way round, from inside the yoke up half the neck. `mock` is the top's
+# own color, a tone lighter; `shirt` is the shirt's front.
+
+[[shape]]
+in = "bust"
+id = "collar"
+kind = "mesh"
+hide = "= if collar_x == 'mock' then 0 else if collar_x == 'shirt' then 0 else 1"
+over = "neck"
+address = "= [nka(dhPit + 0.3 * neck_x), 0]"
+d = "= join('M -400 ', r2(0 - 0.25 * neck_x), ' L 400 ', r2(0 - 0.25 * neck_x), ' L 400 ', r2(0.3 * neck_x + 1), ' L -400 ', r2(0.3 * neck_x + 1), ' Z')"
+rise = 0.9
+edge = "round"
+lip = 0.7
+color = "= if collar_x == 'shirt' then '$front' else mix(if '$facing' == 'top' then top_x else '$facing', '#ffffff', 0.1)"
+lit = "$lit"
+
+# A neckline: a dress as a shell on the yoke, from `neckline` below the pit down, dipping at the front
+
+[[shape]]
+in = "bust"
+id = "dress"
+kind = "mesh"
+hide = "= if ($neckline) > 0 then 0 else 1"
+over = "yoke"
+address = "= [yka(0 - dyd - 3.5), 0]"
+d = "= join('M -400 ', r2(($neckline) - dyd - 3.5), ' L -17 ', r2(($neckline) - dyd - 3.5), ' C -9 ', r2(($neckline) - dyd - 3.5), ' -8 ', r2(($neckline) - dyd - 0.5), ' 0 ', r2(($neckline) - dyd - 0.5), ' C 8 ', r2(($neckline) - dyd - 0.5), ' 9 ', r2(($neckline) - dyd - 3.5), ' 17 ', r2(($neckline) - dyd - 3.5), ' L 400 ', r2(($neckline) - dyd - 3.5), ' L 400 60 L -400 60 Z')"
+rise = 0.7
+edge = "round"
+lip = 0.5
+color = "$dress"
+lit = "$lit"
+
 
 # ---- THE SKULL: one loft from the chin's foot to the crown
 
@@ -947,6 +1246,19 @@ rings = [
   { at = "= sA(q20)", radii = "= ring(q20)", shift = "= sS(q20)" },
   { at = "= sA(q21)", radii = "= ring(q21)", shift = "= sS(q21)" },
   { at = "= sA(q22)", radii = "= ring(q22)", shift = "= sS(q22)" },
+  { at = "= sA(q23)", radii = "= ring(q23)", shift = "= sS(q23)" },
+  { at = "= sA(q24)", radii = "= ring(q24)", shift = "= sS(q24)" },
+  { at = "= sA(q25)", radii = "= ring(q25)", shift = "= sS(q25)" },
+  { at = "= sA(q26)", radii = "= ring(q26)", shift = "= sS(q26)" },
+  { at = "= sA(q27)", radii = "= ring(q27)", shift = "= sS(q27)" },
+  { at = "= sA(q28)", radii = "= ring(q28)", shift = "= sS(q28)" },
+  { at = "= sA(q29)", radii = "= ring(q29)", shift = "= sS(q29)" },
+  { at = "= sA(q30)", radii = "= ring(q30)", shift = "= sS(q30)" },
+  { at = "= sA(q31)", radii = "= ring(q31)", shift = "= sS(q31)" },
+  { at = "= sA(q32)", radii = "= ring(q32)", shift = "= sS(q32)" },
+  { at = "= sA(q33)", radii = "= ring(q33)", shift = "= sS(q33)" },
+  { at = "= sA(q34)", radii = "= ring(q34)", shift = "= sS(q34)" },
+  { at = "= sA(q35)", radii = "= ring(q35)", shift = "= sS(q35)" },
   { at = 1, size = [0, 0] },
 ]
 color = "= skin_x"
@@ -956,7 +1268,8 @@ lit = "$lit"
 smooth = "$soft"
 shine = "$gloss"
 
-# ---- THE BEARD: the flat rig's band less its bare face, on the surface, in the beard's one tone under the light
+# ---- THE BEARD, from its lines on the surface: the band below the cheek line and inside the neckline, less the
+# bare face. Stubble and a short beard are a tone on the skin; a beard with growth is a shell.
 
 [[shape]]
 id = "beard-band"
@@ -968,7 +1281,7 @@ address = "= [alo(dhm), 0]"
 box = [400, 400]
 at = [0, 0]
 size = [400, 400]
-d = "= dband"
+d = "= dbandN"
 
 [[shape]]
 id = "beard-bare"
@@ -980,7 +1293,7 @@ address = "= [alo(dhm), 0]"
 box = [400, 400]
 at = [0, 0]
 size = [400, 400]
-d = "= dbare"
+d = "= if bcurt(beard_x) > 0 then dbareC else dbareN"
 
 [[shape]]
 id = "beard"
@@ -991,37 +1304,107 @@ address = "= [alo(dhm), 0]"
 op = "subtract"
 of = ["beard-band", "beard-bare"]
 toned = true
-color = "= bcol(skin_x, if '$beard_color' == 'hair' then hair_x else '$beard_color', '#74808a', bden(beard_x, beard_density_x))"
-opacity = "= max(bjaw(beard_x), bgoat(beard_x))"
+color = "= dbcolor"
+opacity = "= bjaw(beard_x) * (1 - dbthick)"
 
-# ---- THE HAIR: `receding`, the flat rig's hairline on the surface and the region behind it, and its light
+[[shape]]
+id = "beard-shell"
+in = "head"
+kind = "mesh"
+hide = "= 1 - bjaw(beard_x) * dbthick"
+over = "skull"
+address = "= [alo(dhm), 0]"
+op = "subtract"
+of = ["beard-band", "beard-bare"]
+rise = "= 0.5 + 0.6 * bgrow(beard_x)"
+edge = "round"
+lip = 0.8
+color = "= dbcolor"
+tones = 2
+lit = "$lit"
+
+[[shape]]
+id = "stache"
+in = "head"
+kind = "mesh"
+hide = "= 1 - bstache(beard_x)"
+over = "skull"
+address = "= [alo(dhm), 0]"
+d = "= dstache"
+rise = "= 0.25 + 0.5 * bden(beard_x, beard_density_x)"
+edge = "round"
+lip = 0.4
+color = "= dbcolor"
+lit = "$lit"
+
+# ---- THE HAIR: a shell above the hairline, which is written on the surface
 
 [[shape]]
 id = "hair"
 in = "head"
-kind = "path"
+kind = "mesh"
+hide = "= eq(hairdo_x, 'bald')"
 over = "skull"
 address = "= [alo(dhH), 0]"
-box = [400, 400]
-at = [0, 0]
-size = [400, 400]
-toned = true
+d = "= dhairS"
+rise = "$hair_rise"
+edge = "taper"
+lip = "= 1.6 * ($hair_rise)"
+swell = [{ at = "= sHp(0, dtop - 2)", rise = "$hair_top", reach = "= 0.5 * dH" }, { at = "= sHp(84, dhe + 7)", rise = "$hair_side", reach = "= 0.3 * dH" }, { at = "= sHp(-84, dhe + 7)", rise = "$hair_side", reach = "= 0.3 * dH" }, { at = "= sHp(165, dho)", rise = "$hair_back", reach = "= 0.35 * dH" }, { at = "= sHp(-165, dho)", rise = "$hair_back", reach = "= 0.35 * dH" }]
 color = "= hair_x"
-opacity = "= eq(hairdo_x, 'receding')"
-d = "= dhair"
+tones = 2
+lit = "$lit"
+
+[[shape]]
+id = "veil"
+in = "head"
+kind = "mesh"
+hide = "= 1 - eq(dextra, 'veil')"
+over = "skull"
+address = "= [alo(dhH), 0]"
+d = "= dveilS"
+rise = "= ($hair_rise) + 0.5"
+edge = "taper"
+lip = 1.2
+color = "#2c241c"
+opacity = 0.42
+lit = "$lit"
+
+# ---- PAINTED LIPS, under the mouth's line; brows joined over the nose; a mole
 
 [[shape]]
 in = "head"
 kind = "path"
 over = "skull"
-address = "= [alo(dhH), 0]"
-box = [400, 400]
-at = [0, 0]
-size = [400, 400]
+address = "= [alo(dhm), 0]"
+box = [60, 60]
+at = "= [dmw * mtS(5), 0 - 0.6 * dsag]"
+size = [60, 60]
 toned = true
-color = "= mix(hair_x, '#ffffff', $shine)"
-opacity = "= eq(hairdo_x, 'receding')"
-d = "= dhlight"
+color = "= lipc(skin_x, lip_x, '#832326')"
+opacity = "= min(1, 4 * ($lip_fill))"
+d = "= dlips"
+
+[[shape]]
+in = "head"
+kind = "rect"
+over = "skull"
+address = "= [alo(dhj), 0]"
+at = [0, 0.2]
+size = "= [2 * dex - eye_x + 1.6, 0.5 * brow_x * brwi(brow_shape_x) * max(0.1, ($brow_join))]"
+radius = 0.3
+color = "= if '$brows' == 'hair' then mix(hair_x, '#2a1d17', 0.3) else '$brows'"
+opacity = "= min(1, 4 * ($brow_join))"
+
+[[shape]]
+in = "head"
+kind = "disc"
+over = "skull"
+address = "= [alo(dH * ($mole_h)), (if ($mole_side) < 0 then -1 else 1) * aof(abs($mole_side) * head_w_x * 0.5, dH * ($mole_h))]"
+at = [0, 0]
+size = "= [max(0.2, 1.5 * ($mole)), max(0.2, 1.5 * ($mole))]"
+color = "= mix(skin_x, '$deep', 0.75)"
+opacity = "= min(1, 4 * ($mole))"
 
 # ---- THE EYES: the flat rig's own pieces, each at the eye's address. Our right eye.
 
@@ -1364,25 +1747,25 @@ opacity = "= clamp(0 - mtS(8), 0, 1)"
 at = "= [0 - dmw * 0.56, -2.4]"
 size = [3, 4.4]
 
-# ---- THE NOSE: a form of its own on the skull's front, from under its tip up to the bridge between the eyes.
-# Its length, its wings' width and its bridge are the flat mark's (`nose`, `nose_l`, `nose_w`, `bridge`).
+# ---- THE NOSE: a form of its own, lofted from under its tip up to its root, its ridge through the landmarks
 
 [[shape]]
 in = "head"
 id = "nose"
 kind = "mesh"
-axis = "= [[0, dnB - 6, zc0(dnB) - 0.6], [0, dnT - 6, zc0(dnT) - 0.5]]"
+axis = "= [[0, dnh0 - 6, dza0], [0, dhR - 6, dza1]]"
 around = 32
 steps = 4
 rings = [
-  { at = 0, size = [0, 0], shift = "= [0, 0.5 * dnO]" },
-  { at = 0.07, size = "= [1.7 * dnW, 1.5 * dnO]", shift = "= [0, 0.25 * dnO]" },
-  { at = 0.17, size = "= [2 * dnW, 2 * dnO]" },
-  { at = 0.3, size = "= [1.5 * dnW, 1.75 * dnO]" },
-  { at = 0.5, size = "= [1.05 * dnW, 1.3 * dnO]" },
-  { at = 0.75, size = "= [0.55 * dnW + 1 + 0.5 * bridge_x, 0.75 * dnO + 0.6 * bridge_x]" },
-  { at = 0.93, size = "= [0.5 * dnW + 0.9 + 0.5 * bridge_x, 0.3 * dnO + 0.6 * bridge_x]" },
-  { at = 1, size = [0, 0] },
+  { at = 0, size = [0, 0], shift = "= [0, dzS + 0.1 - dza0]" },
+  { at = "= nat(nhl(0.3))", size = "= nrg(nhl(0.3), 1.75 * dnW)", shift = "= nsh(nhl(0.3))" },
+  { at = "= nat(nhl(0.65))", size = "= nrg(nhl(0.65), 2 * dnW)", shift = "= nsh(nhl(0.65))" },
+  { at = "= nat(dnhT)", size = "= nrg(dnhT, 1.8 * dnW)", shift = "= nsh(dnhT)" },
+  { at = "= nat(nhu(0.15))", size = "= nrg(nhu(0.15), 1.45 * dnW)", shift = "= nsh(nhu(0.15))" },
+  { at = "= nat(nhu(0.4))", size = "= nrg(nhu(0.4), 1.05 * dnW)", shift = "= nsh(nhu(0.4))" },
+  { at = "= nat(nhu(0.7))", size = "= nrg(nhu(0.7), 0.6 * dnW + 0.9 + 0.4 * bridge_x)", shift = "= nsh(nhu(0.7))" },
+  { at = "= nat(nhu(0.93))", size = "= nrg(nhu(0.93), 0.5 * dnW + 0.9 + 0.4 * bridge_x)", shift = "= nsh(nhu(0.93))" },
+  { at = 1, size = [0, 0], shift = "= [0, dzR - dza1]" },
 ]
 color = "= skin_x"
 shade = "= if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'"
@@ -1492,39 +1875,6 @@ around = 8
 rings = [{ at = 0, size = "= [dgw, dgw]" }, { at = 1, size = "= [dgw, dgw]" }]
 color = "$frames"
 
-# ---- THE NECK'S SHADE under the chin, the flat rig's own band, and the mock collar standing up the neck
-
-[[shape]]
-in = "head"
-kind = "rect"
-radius = 0
-over = "neck"
-address = "= [(0 - 0.9 - dnk0) / (10 - dnk0), 0]"
-at = [0, 0]
-size = "= [3.6 * dnkw, 12]"
-color = "$shade"
-
-[[shape]]
-in = "head"
-id = "collar"
-kind = "mesh"
-# Left out this round: this loft draws as stripes with the ground between them (see notes.md, round 1), so the
-# collar is its rim alone.
-hide = true
-axis = "= [[0, dnkb - 1, -7.7], [0, dnkb + neck_x * 0.5 - 0.6, -7.5]]"
-rings = [{ at = 0, size = "= [dnkw + 1.8, 1.75 * dnkw + 1.8]" }, { at = 1, size = "= [dnkw + 1.4, 1.75 * dnkw + 1.4]" }]
-color = "= mix(if '$facing' == 'top' then top_x else '$facing', '#ffffff', 0.02)"
-lit = "$lit"
-
-[[shape]]
-in = "head"
-id = "collar-rim"
-kind = "mesh"
-hide = "= 1 - eq(collar_x, 'mock')"
-axis = "= [[0, dnkb + neck_x * 0.5 - 3.2, -7.6], [0, dnkb + neck_x * 0.5 - 0.5, -7.5]]"
-rings = [{ at = 0, size = "= [dnkw + 2.6, 1.75 * dnkw + 2.6]" }, { at = 1, size = "= [dnkw + 2.2, 1.75 * dnkw + 2.2]" }]
-color = "= mix(if '$facing' == 'top' then top_x else '$facing', '#ffffff', 0.13)"
-lit = "$lit"
 
 # ---- THE LIGHT'S MARKS (`cast` 1), each a fake for what a light would draw: see the spike's notes, Faked.
 
@@ -1706,3 +2056,228 @@ at = [0, 0]
 size = [2.4, 0.55]
 color = "= dshine"
 opacity = 0.6
+
+# ---- WHAT LEAVES THE SKULL (`extras`): first drafts of the pieces of a hairdo that are meshes of their own
+
+[template.puff]            # a round of hair
+in = "head"
+kind = "mesh"
+around = 20
+steps = 3
+tones = 2
+lit = 0.55
+
+# `curls`: set curls, a round at each side, two above them, a wave over the forehead, the crown and the back
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'curls')"
+axis = "= [[x(dK) + 0.5, dhe - 6 - 3, -1], [x(dK) - 0.5, dhe - 6 + 9, -1.5]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [5.6, 9.2] }, { at = 0.5, size = [8, 13] }, { at = 0.85, size = [5.6, 9.2] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'curls')"
+axis = "= [[0 - x(dK) - 0.5, dhe - 6 - 3, -1], [0.5 - x(dK), dhe - 6 + 9, -1.5]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [5.6, 9.2] }, { at = 0.5, size = [8, 13] }, { at = 0.85, size = [5.6, 9.2] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'curls')"
+axis = "= [[x(dK) - 4, dtop - 6 - 9, 3], [x(dK) - 7, dtop - 6 + 1.5, 1]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [6.3, 9] }, { at = 0.5, size = [9, 13] }, { at = 0.85, size = [6.3, 9] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'curls')"
+axis = "= [[4 - x(dK), dtop - 6 - 9, 3], [7 - x(dK), dtop - 6 + 1.5, 1]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [6.3, 9] }, { at = 0.5, size = [9, 13] }, { at = 0.85, size = [6.3, 9] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+[[shape]]                  # the wave over the forehead, swept to our right from a part at our left
+like = "puff"
+hide = "= 1 - eq(dextra, 'curls')"
+axis = "= [[-7, y(hl0) - 6 + 1.2, zc0(y(hl0)) - 2], [0, y(hl0) - 6 + 3.6, zc0(y(hl0)) - 0.5], [8, y(hl0) - 6 + 1.6, zc0(y(hl0)) - 3]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [5, 5] }, { at = 0.5, size = [7.5, 7] }, { at = 0.85, size = [5, 5] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'curls')"
+axis = "= [[0, dho - 6 - 5, dzO + 3], [0, dtop - 6 - 2, dzO + 9]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [17, 7] }, { at = 0.5, size = [25, 10] }, { at = 0.85, size = [17, 7] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+# `crown`: a braid wound over the head from ear to ear, and three flowers on it
+[[shape]]
+like = "puff"
+id = "braid"
+hide = "= 1 - eq(dextra, 'crown')"
+axis = "= [[0 - x(dK) - 1.5, dhe - 6 + 5, -2], [0 - 0.82 * x(dK), dtop - 6 - 4, -2.5], [0, dtop - 6 + 2.6, -3], [0.82 * x(dK), dtop - 6 - 4, -2.5], [x(dK) + 1.5, dhe - 6 + 5, -2]]"
+steps = 8
+rings = [{ at = 0, size = [0, 0] }, { at = 0.06, size = [4.4, 5] }, { at = 0.5, size = [5.4, 6] }, { at = 0.94, size = [4.4, 5] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+pattern = { kind = "bands", count = 11, color = "#3a2c22" }
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'crown')"
+axis = "= [[-6, dtop - 6 + 1, 2.5], [-6.5, dtop - 6 + 6, 3]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [4.2, 4.2] }, { at = 0.5, size = [6, 6] }, { at = 0.85, size = [4.2, 4.2] }, { at = 1, size = [0, 0] }]
+color = "#d6336c"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'crown')"
+axis = "= [[0, dtop - 6 + 2.5, 3.5], [0, dtop - 6 + 8.5, 4]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [4.9, 4.9] }, { at = 0.5, size = [7, 7] }, { at = 0.85, size = [4.9, 4.9] }, { at = 1, size = [0, 0] }]
+color = "#e2262c"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'crown')"
+axis = "= [[6.5, dtop - 6 + 1, 2.5], [7, dtop - 6 + 6, 3]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [4.2, 4.2] }, { at = 0.5, size = [6, 6] }, { at = 0.85, size = [4.2, 4.2] }, { at = 1, size = [0, 0] }]
+color = "#f2b332"
+
+# `veil`: the fall of hair at each side, from the temple down past the jaw to the shoulder
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'veil')"
+axis = "= [[1 * (x(dK) - 3), dhF - 6 + 2, -1], [1 * (x(dK) + 0.6), dhe - 6 + 1, -4.5], [1 * (x(dZ) + 1.6), dhm - 6 + 2, -6.5], [1 * (x(dJ) + 3.2), 0 - 9, -7], [1 * (x(dJ) + 5.5), 0 - neck_x - 3.5, -5.5], [1 * (x(dJ) + 9), 0 - neck_x - 7.5, -2]]"
+steps = 10
+rings = [{ at = 0, size = [0, 0] }, { at = 0.08, size = [2.6, 8] }, { at = 0.3, size = [3.6, 11] }, { at = 0.5, size = [4.8, 12] }, { at = 0.62, size = [4, 11] }, { at = 0.75, size = [5.6, 12] }, { at = 0.88, size = [4.6, 10] }, { at = 0.96, size = [3.4, 7] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+[[shape]]
+like = "puff"
+hide = "= 1 - eq(dextra, 'veil')"
+axis = "= [[-1 * (x(dK) - 3), dhF - 6 + 2, -1], [-1 * (x(dK) + 0.6), dhe - 6 + 1, -4.5], [-1 * (x(dZ) + 1.6), dhm - 6 + 2, -6.5], [-1 * (x(dJ) + 3.2), 0 - 9, -7], [-1 * (x(dJ) + 5.5), 0 - neck_x - 3.5, -5.5], [-1 * (x(dJ) + 9), 0 - neck_x - 7.5, -2]]"
+steps = 10
+rings = [{ at = 0, size = [0, 0] }, { at = 0.08, size = [2.6, 8] }, { at = 0.3, size = [3.6, 11] }, { at = 0.5, size = [4.8, 12] }, { at = 0.62, size = [4, 11] }, { at = 0.75, size = [5.6, 12] }, { at = 0.88, size = [4.6, 10] }, { at = 0.96, size = [3.4, 7] }, { at = 1, size = [0, 0] }]
+color = "= hair_x"
+
+# ---- THE SKETCH'S MARKS
+
+[template.mk]              # a landmark of the side, a ball on the surface
+in = "head"
+kind = "mesh"
+around = 12
+steps = 2
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [0.64, 0.64] }, { at = 0.5, size = [0.9, 0.9] }, { at = 0.85, size = [0.64, 0.64] }, { at = 1, size = [0, 0] }]
+color = "#ffd21f"
+hide = "= 1 - $side_marks"
+
+[template.mkf]             # a landmark the front already has
+like = "mk"
+color = "#3fd0c2"
+
+[[shape]]                  # the crown
+like = "mkf"
+axis = "= mk(0, dtop, 0)"
+[[shape]]                  # the forehead
+like = "mk"
+axis = "= mk(0, dhF, zc0(dhF))"
+[[shape]]                  # the brow ridge
+like = "mk"
+axis = "= mk(0, dhb - 0.3, zc0(dhb - 0.3))"
+[[shape]]                  # the nose's root
+like = "mk"
+axis = "= mk(0, dhR, zc0(dhR))"
+[[shape]]                  # the nose's tip
+like = "mk"
+axis = "= mk(0, dnhT, dzNt)"
+[[shape]]                  # the nose's base
+like = "mk"
+axis = "= mk(0, dnB - 0.3, zc0(dnB - 0.3))"
+[[shape]]                  # the upper lip
+like = "mk"
+axis = "= mk(0, dhUL, zc0(dhUL))"
+[[shape]]                  # the lower lip
+like = "mk"
+axis = "= mk(0, dhLL, zc0(dhLL))"
+[[shape]]                  # the chin's point
+like = "mk"
+axis = "= mk(0, dhC, zc0(dhC))"
+[[shape]]                  # the chin's foot
+like = "mkf"
+axis = "= mk(0, dfoot, dzM)"
+[[shape]]                  # the throat
+like = "mk"
+axis = "= mk(0, dhT, dzT)"
+[[shape]]                  # the jaw's corner, each side
+like = "mk"
+axis = "= mk(x(dJ) + 0.2, y(dJ), dzJ + 0.6)"
+[[shape]]
+like = "mk"
+axis = "= mk(0 - x(dJ) - 0.2, y(dJ), dzJ + 0.6)"
+[[shape]]                  # the ear's foot, the ramus's top
+like = "mk"
+axis = "= mk(wat(dhE) + 0.2, dhE, dzE + 0.6)"
+[[shape]]
+like = "mk"
+axis = "= mk(0 - wat(dhE) - 0.2, dhE, dzE + 0.6)"
+[[shape]]                  # the nape
+like = "mk"
+axis = "= mk(0, dhN, dzN)"
+[[shape]]                  # the occiput
+like = "mk"
+axis = "= mk(0, dho, dzO)"
+[[shape]]                  # the front's: the temples and the cheekbones
+like = "mkf"
+axis = "= mk(x(dK), y(dK), zsh(y(dK)))"
+[[shape]]
+like = "mkf"
+axis = "= mk(0 - x(dK), y(dK), zsh(y(dK)))"
+[[shape]]
+like = "mkf"
+axis = "= mk(x(dZ) * 0.72, y(dZ), zc0(y(dZ)) - 5)"
+[[shape]]
+like = "mkf"
+axis = "= mk(0 - x(dZ) * 0.72, y(dZ), zc0(y(dZ)) - 5)"
+
+# the hair's and the beard's lines, drawn on the surface
+
+[[shape]]
+in = "head"
+kind = "path"
+hide = "= 1 - $line_marks"
+over = "hair"
+address = "= [alo(dhH), 0]"
+box = [400, 400]
+at = [0, 0]
+size = [400, 400]
+color = "#00000000"
+stroke = "#ffd21f"
+stroke_width = 0.45
+d = "= dhairL"
+
+[[shape]]
+in = "head"
+kind = "path"
+hide = "= 1 - $line_marks"
+over = "skull"
+address = "= [alo(dhm), 0]"
+box = [400, 400]
+at = [0, 0]
+size = [400, 400]
+color = "#00000000"
+stroke = "#3fd0c2"
+stroke_width = 0.45
+d = "= if bcurt(beard_x) > 0 then dblineC else dblineN"
+
+[[shape]]
+in = "head"
+kind = "path"
+hide = "= 1 - $line_marks"
+over = "skull"
+address = "= [alo(dhm), 0]"
+box = [400, 400]
+at = [0, 0]
+size = [400, 400]
+color = "#00000000"
+stroke = "#ff5d86"
+stroke_width = 0.45
+d = "= dbneck"

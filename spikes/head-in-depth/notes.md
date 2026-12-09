@@ -121,7 +121,76 @@ the ladder's rows C to F lay `skin = "jobs-skin"` over the casting.
   `depth = -400` to lie over the head in depth.
 - Bingo has no `asin` or `atan`; `angle()` of a point stands in for both.
 
-## Faked
+## Round 2: six heads as busts, with a written side
+
+Drawn on 2026-12-09, after `#surfaces` landed and the `#head-side` sketch was corrected (both in
+`notes/liven-method.md`). The set is six: Jobs and Lincoln from their approved flat templates, unchanged, and King,
+Monroe, Kahlo and the Mona Lisa proposed in the flat rig's params. Likeness is from general knowledge; nothing was
+traced or copied.
+
+### What was built
+
+- **The side from landmarks.** Round 1's seven side params and `zfr`, `znp`, `zbk` are gone. Each landmark is a
+  depth as a share of `head` from the ear's axis: `fore_z`, `brow_z`, `root_z`, `lip_z`, `chin_z`, `throat_z`,
+  `jaw_z`, `nape_z`, `occ_z`, `cheek_z`, with `nape_y` and `occ_y` for the two heights the front does not give. A
+  ring takes its width from the front outline and its front and back from the side's two lines; below the jaw's
+  corner the back line is the jaw's underside to the throat.
+- **What the first draft lacked,** added after the user said the six read alike in profile: each lip's own
+  fullness (`lip_up_z`, `lip_low_z`), the chin's ball (`chin_ball`), the forehead's curve (`fore_round`), the
+  nose's reach, tip and bulb (`nose_out` to twice its first range, `nose_tip`, `nose_arch`, `nose_bulb`), and the
+  hair's volume at the top, sides and back (`hair_top`, `hair_side`, `hair_back`, swells on the hair's shell).
+- **A neck and a yoke,** two lofts under a group `bust`, the head still a part with its joint at the neck's top.
+  The neck's front runs pit to throat and its back seventh vertebra to nape, then on inside the skull. The yoke is
+  cut level below the shoulder's point. The whole bust turns as one.
+- **Hair and beard as lines on the surface.** The hairline is ten points (`hl_c`, `hl_r`, `hl_t`, `burn` and
+  fixed points round the ear and nape) and is the hair shell's region. The beard's lines are the sideburn's foot,
+  cheek line, lip line, chin and `beard_neck`; a short or full beard and the chin curtain are shells cut by `op`,
+  a mustache a shell of its own (`stache_h`, `stache_w`).
+- **Worn things.** A collar is a shell on the neck; a dress is a shell on the yoke below `neckline`; `yoke =
+  "bare"` paints the yoke in skin. `extras` adds `curls` (lofted puffs), `crown` (a banded loft and three flowers)
+  or `veil` (a second shell and two falls of hair).
+- **Not in the flat rig, admitted here only:** `brow_join`, `lip_fill`, the hairline's shares and the three
+  extras. `props/individual.toml` is untouched.
+
+### The movies
+
+- `six.liven`: the six at front, three-quarter and profile.
+- `profiles.liven`: the six profiles in a row, the sheet to judge distinctness on.
+- `bust.liven`: Jobs and Monroe at 0, 45, 90 and 180 degrees.
+- `lines.liven`: Lincoln and King with the hairline (gold), cheek and lip line (turquoise) and neckline (pink).
+- `landmarks.liven`: Lincoln and King in profile with the landmarks as balls.
+- `headings.liven`, `light.liven`, `turning.liven`: round 1's, redrawn on the new member with nothing changed in
+  them, as a check that Jobs's front survived.
+
+The index sheet is small; each new movie is also drawn at full size in `out/r2/full/`.
+
+### What the sheets show
+
+- **The profiles now differ.** Lincoln: sloped forehead, heavy ridge, long arched nose, jutting bearded chin.
+  King: round forehead, short broad nose, forward lips, soft chin and a full throat. Monroe: upright forehead,
+  small upturned nose, full lips, small chin, long neck. Kahlo: straight nose, level brow. Mona Lisa: the highest
+  and roundest forehead and a receding chin. Jobs: thin lips, pointed nose.
+- **Noses are cones.** Every tip is a point; `nose_bulb` rounds it only a little. The nose is one loft from base
+  to root and has no nostril wings, no tip ball and no columella, which is where a broad nose and a button nose
+  differ from a long one.
+- **Lips are a bump, not lips.** In profile the two lips merge into one mass (King's reads as a bill), because
+  they are relief on the skull's rings and the rings are 35 for the whole head. The mouth wants a form of its own
+  or far more rings where it sits.
+- **Jobs** holds from the front. His stubble is still not visible.
+- **Lincoln** has his boxes. The top swell gives his hair a peak, which is wrong; his cheeks are not hollow enough
+  and the beard climbs too high on them.
+- **King** is calmer and nearer than the draft (heavy lids, level brows, a thin mustache, cropped hair with a high
+  line) but is not yet him: the face's lower half wants more width against the forehead, and the eyes, the nose's
+  wings and the lips are the generic rig's.
+- **Monroe** is still any blonde. What is hers is not drawn: the side-parted wave over the brow, the lowered lids
+  with a drawn line, the parted smile, the halter. The curls are lumps.
+- **Kahlo** holds. The braid is a banded tube, the flowers are balls.
+- **The Mona Lisa** is nearer: a long oval, the high bare forehead, heavy lids, the small smile, the veil's edge,
+  hair that falls and waves to the shoulders. What is missing is everything soft, the modeling at the mouth's
+  corners and eyes, and her turn of body.
+- **The neck** joins under the jaw and at the nape from every heading. It stands too upright; from behind the
+  hair stops at the ears' level and the nape is bare.
+
 
 In the order they should be retired.
 
@@ -157,6 +226,28 @@ In the order they should be retired.
    for the jaw's cast shade and is retired with fake 4.
 8. **The glass in the glasses.** Two thin white slabs at 11 percent. From the side a lens is a dark disc against
    the ground. The engine has no glass.
+
+### Faked in round 2
+
+- **Missing brows** (the Mona Lisa): brows painted in the skin's color. The rig would take `brows = "none"`.
+- **Painted lips** (`lip_fill`): flat art in the lip's color over the mouth. Lips with volume are a form.
+- **Joined brows** (`brow_join`): a rectangle of art across the nose's root.
+- **The braid:** a banded loft on an axis of numbers. The engine would bend a lock round its host.
+- **Curls, flowers and falls of hair:** lofted lumps placed by numbers, not grown from the hairline.
+- **The veil:** a second shell with `opacity`. Its order against the hair under a camera is not proven.
+- **Hair at the nape and a collar across neck and yoke:** each shell stops where its host ends, since a shell
+  cannot cross from one loft to the next.
+- **A region by formula:** each line is a `d` string built with `join` and a Catmull-Rom helper.
+- **The neck's turn:** none. The bust turns as one piece.
+
+## Questions for round 3
+
+1. Are the six profiles now different enough in kind, so the next round is refinement, or is a control still
+   missing?
+2. The nose and the mouth: give each a proper form (wings, tip and columella; two lips) in the member, at the cost
+   of more rings and shapes a head?
+3. Which of the engine gaps become an arc before round 3, and which are worked round for one more round?
+4. Monroe and King: which two or three features should the next round spend itself on for each?
 
 ## Questions for round 2
 
