@@ -4,9 +4,62 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 
 ## Where the work stands
 
-Updated 2026-12-05, after the review of the depth mannequin spike's round 3, with everything of 2026-12-04 and 05 consolidated; the depth arcs of 2026-12-07 and Jauntiness of 2026-12-08 are their own sections below. This section is the place to pick the work up from. Read "The inventory", "Where the pieces do not join", "The next spike, proposed" and "How it joins back" first: they were written from the files, and where an older paragraph of this section disagrees with them, they are right.
 
-### Done
+Updated 2026-12-08, with the engine in depth, its seven depth arcs and Jauntiness all landed. **This section is the place to pick the work up from.** It opens with two short lists, what has been done and what comes next, and the plan in "What comes next" is the one that governs. Everything under them is the detail and the record: where an older paragraph disagrees with those two lists, the lists are right.
+
+### What has been done (2026-12-04 to 2026-12-08)
+
+Five days, in four runs of work. Each line names the section below that holds its detail.
+
+1. **Spikes, target frames and the flat individual (2026-12-04 and 05).** Spikes became the way a look is settled. `spikes/target-frames/` settled how Neomod carries a place, a room and a map, and built the individual: a figure from the bones out, with a face rig, a seed, caricature and real hands. Jobs is accepted, Lincoln holds, and Napoleon is nearly there. The hand in depth was approved at its round 4 and is in the rig. The depth mannequin showed that a figure on a skeleton in depth reads at every heading and is cheap, and its round 3 showed the cost of redrawing a person from scratch: "the motion is right and the character is lost". Detail: "The first two days, in detail", "What the rounds settled", "The depth mannequin spike" and "The inventory".
+2. **The engine in depth (2026-12-06 and 07).** The cycle "Engine in depth": a world with y up, the painter in depth, a camera and sets, one member holding another, a skeleton with reaches, looks and routes, the forms `limb`, `ball` and `block`, and the mesh kind, lofted or extruded, with art laid on its surface and locks grown from it. Detail: "The cut over to an engine in depth".
+3. **Seven depth arcs, each with a reel (2026-12-07 and 08).** Light, Lens, Ground, Shape, Grounding, Materials and Motion: tone steps, shine and patterns; a shutter, glow and focus; true shadows and a camera that follows; slabs and lofts that bend at their joints; contact patches and `press`; materials; and balls in depth. Detail: "Quick wins for the engine in depth".
+4. **Jauntiness (2026-12-08).** The laws of motion in `docs/motion.md`, the `jaunt` dial, 45 built-in moves and 27 behaviors, and Neomod set to `jaunt` 0.25 with no carriage of its own, under the rule that a little goes a long way. Detail: "Jauntiness of movement".
+
+**What it adds up to.** The engine now holds every piece a person in depth needs. A skeleton poses a body and walks it along a route. A bent loft is an arm or a leg. A lofted mesh is a skull, with eyes and a mouth laid on it as art and hair grown from it as locks. A camera follows, a shadow is cast, and a thing settles as what it is made of.
+
+**What it has not shown.** A character. The user, 2026-12-08: "I feel like we've spent 2 or 3 solid days on engine work, and I haven't really seen all that much, aside from the demo reels of what this new engine can really do." The reels show features one at a time, on an egg, a car, a serpent and a bare mannequin. The next run of work is the people.
+
+### What comes next (set 2026-12-08)
+
+Agreed with the user on 2026-12-08. It replaces the ordered list of 2026-12-05, which is kept below with what became of each item. It is one ordered list, as that one was: each step is finished, or dropped by the user's word, before the next opens.
+
+**The target is one real scene: the Jobs demo.** Jobs walks in, turns, presents and holds the phone (`spikes/target-frames/demo.liven`). Every step below is judged by how much nearer it brings that scene.
+
+**The rules for this run.**
+
+- **Drawing first, and no engine-first arcs.** Engine work opens only when a round finds the engine short, as an arc inside that round.
+- **Every round ends on a picture the user judges,** moving where the thing moves.
+- **Approved work is carried forward as its own files.** The flat individual's measures, menu, face and `[template.jobs]` are the source. Nothing approved is redrawn from scratch.
+- **Jauntiness is used sparingly,** at Neomod's own setting.
+
+**Three directions were weighed, and they are one line of work.**
+
+- *Things in depth* (the session `liven/dusky-tube`): a depth form for the physical members of the built-in cast. Its best payoff is a person holding a thing, which needs a person in depth first. It is steps 6 and 9.
+- *The individual in depth:* Jobs, Lincoln and Napoleon as full figures in depth. It is steps 1 to 5, and it goes first.
+- *The look of Neomod's people:* the built-in cast's people read as generic, "a little bit too sort of anime", in the face above all: eyes, nose, mouth, ears and hair. The individual is the look the user approved, and it becomes the cast's people at step 8. A restyle of the flat faces now would be drawn twice, so the face is designed on the mesh head, at steps 1 and 4.
+
+**The steps.** Each has a slug, written after its number, and a step is named by it: `#head` is step 1. A slug never changes, even if the steps are reordered or one is added.
+
+1. `#head` **Spike `individual-in-depth`, round 1: Jobs's head, alone and large, as a mesh.** The skull is a loft built from the flat individual's skull measures. The eyes, brows and mouth are art laid on its surface. The nose, the ears and the hair stand off it, as locks or as meshes of their own, and the glasses have arms. The sheet is eight headings beside the approved flat front, and a movie of the head turning. Its test is heading 0: it draws Jobs as the flat rig does. This is the largest risk in the list, which is why it is first. It may take more than one round, as faces did.
+2. `#walk` **A spike of its own: the walk.** The user, 2026-12-08: "the mannequin walking was very, very awkward and unnatural... we need to get to that sometime before we do the Jobs demo." The walk today is the depth mannequin's (`reels/props/figure.toml`, seen in the Ground reel and `Examples/follow-in-depth.liven`): the feet plant and hold the floor, and little else of a walk is there. The spike's first job is to say what is wrong by looking, and its rounds mend it on the bare mannequin, since a walk is judged best with nothing else to look at. What a walk owes, by the laws of `docs/motion.md`: the weight carried over the planted foot, the hips dropping and swaying, the shoulders turning against the hips, the arms swinging late, a heel that strikes and a toe that pushes off, the head held level, and a pace set by the figure's height. It shares no file with step 1 and may run beside it. It must be answered before step 3 shows a person walking.
+3. `#body` **`individual-in-depth`: the head on a body.** Jobs whole, on the engine's skeleton: his limbs as bent lofts, the turtleneck, jeans and sneakers worn over them, and the approved hand held at each wrist as it is today. He stands at every heading beside flat Jobs at the same size, then walks the box set by step 2's walk, under a camera that follows, at Neomod's `jaunt`. Each part with a front and a back shows which it is.
+4. `#everyone` **`individual-in-depth`: everyone.** Lincoln and Napoleon, a woman, and people from seeds, in profile and from the back. The hairdos as a cap, locks and marks; beards, glasses and hats; the moods; and the swoop, which has waited for the mesh head. This is the round where the face is settled for every person. The cost is measured against the target of 2026-12-06: six individuals, a box set and a moving camera at 1080 by 1920, a warm picture at or under 4 ms.
+5. `#poses` **`individual-in-depth`: the poses and the turn.** `sit` and `present` first, since the demo needs both, and the turn from the head down.
+6. `#held-things` **A spike: held things in depth.** About six things that span the techniques: a phone and a book as slabs, a cup and a bulb as lofts, a ball, and a chair or a lamp. The question is whether a depth form built from a member's flat file reads as the same member, turning in a hand and standing in the box set. The phone in Jobs's hand comes first. Settled with it: one name with two forms in one file, flat by default and in depth when asked or when held by a member in depth.
+7. `#jobs-demo` **The Jobs demo.** `demo.liven` with Jobs in depth: he walks in, turns, presents and holds the phone, on a set with a desaturated background. This is the showpiece the run is judged by.
+8. `#graduate` **Brief and arcs: the individual graduates into Neomod's cast.** Its chapter in `docs/neomod.md`, its looks and its tests, as "How it joins back" lists. The cast's people take the individual's look, which answers the generic faces. `individual-in-depth` closes.
+9. `#cast-in-depth` **Brief and arcs: the cast's things in depth, in batches.** The physical members, about 40 to 60 of the 166: the category `things` and the physical part of `tech`. Signs, glyphs and interface pieces stay flat. Animals and plants wait for a spike of their own.
+10. `#scenes` **`target-frames`: the other scenes again,** `pythia.liven` and `delphi.liven`, with the individual. Then that spike graduates: its rules into the world chapter of `docs/neomod.md`, and what is left of its Faked list into briefs.
+
+**Known gaps a round may meet.** None is worked on until a round needs it.
+
+- The hand does not ride the engine's joints (`briefs/liven-skeleton-and-forms-brief.md`, "The hand on the engine's joints"). It is held at the wrist and drawn as before.
+- A slab's edge is square, and a slab takes no pattern.
+- There are two ways to make a mesh, extruded and lofted, and no way to cut one from another, so a cup's hollow or a mug's handle is worked around.
+- A form takes no `clip`, and a part in depth takes no `scale`.
+
+### The first two days, in detail
 
 - **Sub-project -1, spikes, has landed** (`2601598b`, from `briefs/liven-spikes-brief.md`). A spike is a folder `spikes/<name>/` with a `spike.toml`, a `notes.md`, its movies, `props/`, an ignored `reference/` and untracked rounds in `out/r<n>/`. `liven spike <name>` draws a round's sheets and its `index.png`, `--round` starts the next round, and `--list` lists every spike. The rules are in `spikes/README.md` and the procedure is the `/spike` skill in `.claude/skills/spike/`.
 - **Sub-project 0, target frames, is open** as `spikes/target-frames/`, with rounds 1 and 2 drawn and reviewed. Round 1 is committed (`a690f1ee`). Round 2 is committed (`cc0e32d2`). Rounds 3 and 4, the individual alone and the map, are drawn, reviewed and committed (`468ed710`), with the `limb` shape kind added to the engine for round 4. Rounds 5 and 6 are drawn, reviewed and committed (`3be00b6e`), with `notes/liven-cartography.md`. The user has set the map aside as good enough for now; the work turns to the individual and its rig. Round 7, the individual alone, is drawn and reviewed ("across the board, this is really excellent progress, but we still have some work to do"): an engine change that keeps a `frame` formula that reads no time, the body's rig (hand, foot, trousers, weight) and the structure of a face.
@@ -55,7 +108,22 @@ Everything is in `spikes/target-frames/notes.md`: the question, each round's dir
 
 29. **The review of round 8, and round 9.** Jobs is accepted ("Steve Jobs is in good shape now. Let's go with this."). The randomizer, caricature as an amount and the eight types are accepted ("Yes!"), and a seed now also draws a head's shape and a height. Lincoln and Napoleon were added as `with`s to test the design: Lincoln holds, bare head included; Napoleon's bare head points at him without being unmistakable, and wants a nose's profile and a lid's weight as measures. The user's correction: a hat sits on the head, never above it, and France's coat is blue; a hat is now worn on a fit line worked out from the skull. The hand: "much improved", "pretty okay" at a figure's distance, but "if we zoom in on hands and look at, say, a fist, it doesn't look at all like a fist yet", and one more pass on hands comes before the brief. A prototype (`spikes/target-frames/hand-prototype/`) showed why and how: the hand's skeleton is flat, and a hand built from joints in three dimensions with one view, segments drawn in depth order, two tones, lines where one segment lies over another and nails draws a fist that reads from its back and its front. It costs 25 ms a hand and leans on tricks until the engine has four small tools: a member's block parsed once and a `let` kept for a use; a draw order by a formula; a word `if` that works out one branch; a shape hidden by a formula. The proposal is those tools, then the hand rebuilt on them with shaped segments, webs and a real thumb, then the rig's hand replaced, with its detail shed by size. It waits for the user's go-ahead. All of it is in the spike's notes, "Round 9".
 
-### Next
+### The ordered list of 2026-12-05, superseded
+
+**Superseded on 2026-12-08 by "What comes next", above.** The list is kept as the record of what was agreed then. What became of each item:
+
+| Item | What became of it |
+|---|---|
+| 1 to 3 | Done: the hand's brief, and the spike `hand-in-depth`, approved at round 4 |
+| 4 | Done as `target-frames` round 10. The hand later left the individual as a member of its own, held at each wrist |
+| 5 | Not done. The swoop waits for the mesh head, and is in step 4 of "What comes next" |
+| 6 | `depth-mannequin` is closed. The mount is now mostly the engine's own skeleton, so the spike opens on the head instead: steps 1 and 3 |
+| 7 | Step 1, first and not second |
+| 8 | Step 4 |
+| 9 | Done, as the cycle "Engine in depth" |
+| 10 | Step 5 |
+| 11 | Step 8 |
+| 12 | Steps 7 and 10 |
 
 Rewritten 2026-12-05, on the user's answers to the consolidation. **This is one ordered list, and it is the whole of what is planned.** Each item is finished, or dropped by the user's word, before the next opens; nothing branches off it. An item that turns up more work puts that work in the list, at a place, and never beside it.
 
@@ -161,11 +229,12 @@ With the seven depth arcs landed, the user turned from how a thing looks to how 
 | 2 | `liven-jaunt-strike` | a strike worked from an act's curve, so `impact` and `squash` answer for a thing never simulated; `vel` for any thing and `stretch` by speed; a go's `order = "rig"` and `settle` | `jaunt-strike` |
 | 3 | `liven-jaunt-behaviors` | the 27 behaviors | `jaunt-behaviors` |
 | 4 | `liven-jaunt-moves` | the 45 moves, `travel`, a move that winds, arcs, strikes and settles, the renames, and the app's Add Act and `!` by the grid | `jaunt-moves` |
-| 5 | `liven-jaunt-manner` | Neomod's `jaunt` set by the spike `spikes/jaunt-neomod/`, its default carriage (`lean` and `settle`), the cast's shared gestures rebuilt to the laws, both connections told how to animate, the inspector's Jaunt fields, the examples, and `Examples/jaunt.liven` | `jaunt` |
+| 5 | `liven-jaunt-manner` | Neomod's `jaunt` set by the spike `spikes/jaunt-neomod/`, a standing carriage a style or a thing may state, with Neomod's own left empty, the cast's shared gestures rebuilt to the laws, both connections told how to animate, the inspector's Jaunt fields, the examples, and `Examples/jaunt.liven` | `jaunt` |
 
 Behaviors run before moves because a move brings carriage with it. No look changes until arc 5, since Neomod writes no `jaunt` before then; arc 5's changed looks are shown as sheets before they are accepted.
 
-**Where this sits.** Jauntiness runs next, as the depth arcs did, beside the list in "Next" and not a branch of it.
+**How it ended.** All five arcs landed, the last as `d819a8b3`. After arcs 1 to 4 the user found the reels overdone: "The needs here are *subtle*. A little goes a long way... Dial the knob sparingly." So arc 5 turned Neomod's `jaunt` on low: 0.25, chosen from below on the spike `spikes/jaunt-neomod/`, with no carriage of its own. The built-in moves' own carriage was trimmed to the least that makes each read, never `stretch` or `trail`. The carriage behaviors' default `amount` was lowered. A thing's own `carriage`, even `[]`, overrides what a move or a style brings. The four earlier reels now run first at Neomod's setting and then "at full measure".
+
 
 ### The depth mannequin spike
 
@@ -324,6 +393,8 @@ So the mount exists in the engine today: **a part is posed whole by formula, and
 **What does not work, in one list.** A hand on the engine's joints, for the reasons under "The cut over" below. A slot placed by a formula. Hiding FLAT's body and keeping its head, as the file stands. `turn` past about 1. A hand's view, a hand's word, a mood's word or a hairdo changed in time. A head squeezed by a scale as a turn. Any head view but the front.
 
 ### The next spike, proposed
+
+**Superseded in part on 2026-12-08.** This section was written before the engine went into depth. Its camera and skeleton merged into the member, and its flesh of flat limbs, are now the engine's own skeleton, camera, routes and meshes, so its round 1, "the mount", is mostly done by the engine. The spike opens on the head instead, as "What comes next" has it. What still holds: the question, the rule that approved work is carried forward as its own files, Jobs first, the head's test at heading 0, and the user's answers at the section's end.
 
 Not started. Reviewed by the user on 2026-12-05; the answers are at this section's end, and its place in the order is items 6 to 8 of "Next", above.
 
