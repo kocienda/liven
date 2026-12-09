@@ -1,0 +1,10 @@
+{
+  "accessibility" : false,
+  "bundleId" : "com.kocienda.liven.stage-spike",
+  "mode" : "preflight",
+  "pid" : 37195,
+  "ppid" : 1,
+  "responsibleApp" : "com.kocienda.liven.stage-spike",
+  "responsiblePid" : 37195,
+  "screenCapture" : true
+}

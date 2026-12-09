@@ -1,0 +1,10 @@
+{
+  "accessibility" : true,
+  "bundleId" : "com.kocienda.liven.stage-spike",
+  "mode" : "preflight",
+  "pid" : 99409,
+  "ppid" : 99407,
+  "responsibleApp" : "dev.tugapp.app",
+  "responsiblePid" : 78515,
+  "screenCapture" : true
+}
