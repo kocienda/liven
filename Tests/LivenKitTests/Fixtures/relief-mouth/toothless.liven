@@ -1,0 +1,59 @@
+# `mouth.liven` with the teeth left out of every egg. Where the mouth is shut the two pictures are one, since the skin
+# stands in front of the teeth; where it is open they differ, since the pocket sinks behind them.
+# `ReliefMouthTests` reads it beside `mouth.liven`.
+
+size = [900, 540]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+# ---- shut
+[[shape]]
+cast-member = "relief-mouth"
+id = "shut"
+at = [150, 140]
+with = { teeth = 0 }
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "shut-side"
+at = [150, 400]
+turn = [0, 90, 0]
+with = { teeth = 0 }
+
+# ---- half open
+[[shape]]
+cast-member = "relief-mouth"
+id = "half"
+at = [450, 140]
+with = { open = 0.5, teeth = 0 }
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "half-side"
+at = [450, 400]
+turn = [0, 90, 0]
+with = { open = 0.5, teeth = 0 }
+
+# ---- open
+[[shape]]
+cast-member = "relief-mouth"
+id = "open"
+at = [750, 140]
+with = { open = 1, teeth = 0 }
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "open-side"
+at = [750, 400]
+turn = [0, 90, 0]
+with = { open = 1, teeth = 0 }

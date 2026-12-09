@@ -1,0 +1,46 @@
+# The mouth egg opening in time: its pocket is written at its open size, and `gape`, a param a go eases from 0.07 to 1,
+# sinks it from a crease to its full depth over a second by the pocket's `frame.rise`, and drops the jaw with it. The
+# egg's surface is stood again in each frame where the pocket reaches, and the dark and the tongue laid on it are lifted
+# for each frame, till the mouth stops; after that nothing is made again. Seen from the front and in profile.
+# `ReliefMouthTests` reads it, and `liven timing` reads what a frame of it costs.
+
+size = [600, 300]
+fps = 8
+end = 1.5
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "front"
+at = [150, 150]
+with = { open = 1, gape = 0.07 }
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "side"
+at = [450, 150]
+turn = [0, 90, 0]
+with = { open = 1, gape = 0.07 }
+
+[[go]]
+use = "front"
+at = 0.25
+dur = 1
+ease = "in-out-cubic"
+params = { gape = 1 }
+
+[[go]]
+use = "side"
+at = 0.25
+dur = 1
+ease = "in-out-cubic"
+params = { gape = 1 }

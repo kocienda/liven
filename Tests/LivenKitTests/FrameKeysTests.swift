@@ -29,7 +29,7 @@ final class FrameKeysTests: XCTestCase {
     func testTheOldKeysKeepTheirPlaceInTheOrder() {
         XCTAssertEqual(Array(Scene.frameKeys.prefix(4)), ["at", "size", "tilt", "opacity"])
         XCTAssertEqual(Array(Scene.frameKeys.prefix(13)), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z"])
-        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through", "depth", "turn", "travel", "glow", "press"])
+        XCTAssertEqual(Scene.frameKeys, ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z", "from", "to", "width", "swell", "through", "depth", "turn", "travel", "glow", "press", "rise"])
     }
 
     func testEachKindTakesTheKeysItHas() {

@@ -201,10 +201,16 @@ public enum ShapeFields {
             ShapeField("far", "Far", .number(0...100000, step: 1, places: 0)),
             ShapeField("over", "Over", .word),
             ShapeField("address", "Address", .pair(-100000...100000)),
+            // A mesh grown from another is shaded into it over `meld` px from its foot.
+            ShapeField("meld", "Meld", .number(0...100000, step: 1, places: 1), fallback: "0"),
             // A mesh with `over`, `address` and a region is a shell, raised off the mesh it lies on.
             ShapeField("rise", "Rise", .number(0...100000, step: 1, places: 2)),
             ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
             ShapeField("swell", "Swells", .swells),
+            // A shell's region written through points, as a path's is.
+            ShapeField("through", "Through", .points),
+            ShapeField("joins", "Joins", .joins, fallback: "corner"),
+            ShapeField("closed", "Closed", .flag, fallback: "true"),
             ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
             ShapeField("of", "Of", .names),
             ShapeField("tones", "Tones", .number(2...5, step: 1, places: 0), fallback: "2"),
@@ -216,6 +222,24 @@ public enum ShapeFields {
         ] + paint(color: "blue").map { $0.key == "edge" ? ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)) : $0 },
         // A route, drawn nowhere, through points in depth.
         "route": [ShapeField("through", "Through", .points3, required: true), ShapeField("radius", "Radius", radius, fallback: "0")],
+        // A relief, part of a lofted mesh's own surface, drawn nowhere and painted as that surface.
+        "relief": [
+            ShapeField("over", "Over", .word, required: true),
+            ShapeField("address", "Address", .pair(-100000...100000), required: true),
+            ShapeField("d", "Path Data", .word),
+            // Its region written through points, as a path's is, closed unless it is a line by `width`.
+            ShapeField("through", "Through", .points),
+            ShapeField("joins", "Joins", .joins, fallback: "corner"),
+            ShapeField("closed", "Closed", .flag),
+            ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
+            ShapeField("width", "Width", .number(0...100000, step: 1, places: 2)),
+            ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
+            ShapeField("of", "Of", .names),
+            ShapeField("rise", "Rise", .number(-100000...100000, step: 1, places: 2), required: true),
+            ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)),
+            ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
+            ShapeField("swell", "Swells", .swells),
+        ],
     ]
 
     /// A form's tones: lit and shade, and how far behind its use's root joint it takes its far tone.

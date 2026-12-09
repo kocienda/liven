@@ -1,0 +1,26 @@
+# The hairline egg twice, its hairline and brow set by each use's params: one as the member writes them and one with
+# the hairline 20 px lower and the brow 8 px higher. `ReliefThroughTests` reads it.
+
+size = [600, 300]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.4]
+
+[camera]
+
+[[shape]]
+cast-member = "hairline"
+id = "high"
+at = [150, 150]
+
+[[shape]]
+cast-member = "hairline"
+id = "low"
+at = [450, 150]
+with = { hairline = 50, brow = -4 }

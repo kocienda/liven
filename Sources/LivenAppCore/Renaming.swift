@@ -195,7 +195,8 @@ public enum Renaming {
         for owner in given ?? owners(in: file) {
             guard let table = file.value(at: owner) as? [String: Any] else { continue }
             func renaming(_ v: Any?) -> String? { (v as? String).flatMap(renamed) }
-            for key in ["in", "clip", "trace", "cast", "onto", "floor"] {
+            // A shell's or a relief's region whose `of` names one piece of art as a word is renamed as these are.
+            for key in ["in", "clip", "trace", "cast", "onto", "floor", "of"] {
                 if let new = renaming(table[key]) { try file.set(new, at: SceneFile.Address(owner.steps + [.key(key)])) }
             }
             // A boolean path built from the shape: each place in its `of` that names it.

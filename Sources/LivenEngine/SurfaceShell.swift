@@ -84,110 +84,27 @@ package struct Shell: @unchecked Sendable {
     /// The greatest height any place of the shell stands off its host.
     package let highest: Double
 
-    /// The region the host holds, as closed lines of flat points.
-    let outlines: [[SIMD2<Double>]]
-    /// The free edges, and a grid over them.
-    let free: SegmentGrid?
-    let perDegree: Double, perShare: Double
-    /// Half a turn in flat px, and whether the region is sewn to itself there.
-    let half: Double
-    let wraps: Bool
-    /// How wide the host is along its axis, as a share of its width at the address.
-    let across: Across
-
-    /// The host's width round its axis at each of `steps` + 1 shares along it, as a share of its width at the shell's
-    /// address: 1 there, less where the host narrows and 0 at an end that closes at a point. A flat px across is
-    /// that share of a px on the surface, which is how far a swell reaches round a narrowing host.
-    struct Across {
-        static let steps = 64
-        var shares: [Double]
-        var along: Double
-        var perShare: Double
-
-        init(_ loft: Loft, at address: SurfaceAddress, perDegree: Double, perShare: Double) {
-            shares = (0 ... Self.steps).map { k in
-                loft.tangents(at: SurfaceAddress(Double(k) / Double(Self.steps), address.around)).perDegree / perDegree
-            }
-            if loft.closedStart { shares[0] = 0 }
-            if loft.closedEnd { shares[Self.steps] = 0 }
-            along = address.along
-            self.perShare = perShare
-        }
-
-        /// The share at the flat height `y`.
-        func share(atFlat y: Double) -> Double {
-            let u = min(max(along - y / perShare, 0), 1) * Double(Self.steps)
-            let k = min(Int(u), Self.steps - 1)
-            return shares[k] + (shares[k + 1] - shares[k]) * (u - Double(k))
-        }
-    }
+    /// How far each place of the region stands off the host.
+    let surface: SurfaceHeight
 
     /// The bytes the shell holds beside its mesh.
     var heldBytes: Int {
-        outlines.reduce(0) { $0 + $1.count * MemoryLayout<SIMD2<Double>>.stride } + (free?.segments.count ?? 0) * 3 * MemoryLayout<SegmentGrid.Segment>.stride
-            + MemoryLayout<ShellSpec>.stride + spec.elements.count * MemoryLayout<ExtrusionSpec.Element>.stride + spec.swells.count * MemoryLayout<ShellSpec.Swell>.stride
-            + across.shares.count * MemoryLayout<Double>.stride
+        surface.heldBytes + MemoryLayout<ShellSpec>.stride + spec.elements.count * MemoryLayout<ExtrusionSpec.Element>.stride
     }
 
     /// The height at a flat point of the region: the quarter px art stands at, and over it the rise and the swells
-    /// there, brought down toward the nearest free edge by the edge's kind. A swell's reach is measured on the
-    /// surface: across by the host's width where the point stands, so a swell at an end that closes is one bump
-    /// round the point and not a wedge of it.
-    func height(flat q: SIMD2<Double>) -> Double { Self.height(flat: q, spec: spec, free: free, half: half, wraps: wraps, across: across) }
-
-    static func height(flat q: SIMD2<Double>, spec: ShellSpec, free: SegmentGrid?, half: Double, wraps: Bool, across: Across) -> Double {
-        let shifts: [Double] = wraps ? [0, 2 * half, -2 * half] : [0]
-        var factor = 1.0
-        if spec.edge != .wall, let free {
-            var e = Double.infinity
-            for shift in shifts {
-                let p = CGPoint(x: q.x + shift, y: q.y)
-                e = min(e, Double(SegmentGrid.foot(p, free.segments[free.nearest(p)]).1).squareRoot())
-            }
-            let s = spec.lip > 0 ? min(e / spec.lip, 1) : 1
-            factor = spec.edge == .round ? (1 - (1 - s) * (1 - s)).squareRoot() : s * s * (3 - 2 * s)
-        }
-        var rise = spec.rise
-        let wide = spec.swells.isEmpty ? 1 : across.share(atFlat: q.y)
-        for swell in spec.swells where swell.reach > 0 {
-            var u = Double.infinity
-            for shift in shifts { u = min(u, simd_length(SIMD2((q.x + shift - swell.at.x) * wide, q.y - swell.at.y)) / swell.reach) }
-            if u < 1 { rise += swell.rise * (1 - u * u) * (1 - u * u) }
-        }
-        return SurfaceArt.lift + factor * max(0, rise)
-    }
+    /// there, brought down toward the nearest free edge by the edge's kind.
+    func height(flat q: SIMD2<Double>) -> Double { surface.height(flat: q) }
 
     /// The flat point of the region that stands over a host address.
-    func flat(_ a: SurfaceAddress) -> SIMD2<Double> {
-        var turn = (a.around - spec.address.around).truncatingRemainder(dividingBy: 360)
-        if turn > 180 { turn -= 360 }
-        if turn < -180 { turn += 360 }
-        return SIMD2(turn * perDegree, (spec.address.along - min(max(a.along, 0), 1)) * perShare)
-    }
+    func flat(_ a: SurfaceAddress) -> SIMD2<Double> { surface.flat(a) }
 
     /// How far the shell stands off its host at a host address: its height inside its region, and 0 outside.
-    package func height(at a: SurfaceAddress) -> Double {
-        var q = flat(a)
-        // A place on a side or an end of what the host holds is read a hair inside it.
-        let inner = half * (1 - 1e-9)
-        q.x = min(max(q.x, -inner), inner)
-        let top = (spec.address.along - 1) * perShare, bottom = spec.address.along * perShare, hair = (bottom - top) * 1e-9
-        q.y = min(max(q.y, top + hair), bottom - hair)
-        var odd = false
-        for line in outlines {
-            var j = line.count - 1
-            for i in 0 ..< line.count {
-                let a = line[i], b = line[j]
-                if (a.y > q.y) != (b.y > q.y), q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x { odd.toggle() }
-                j = i
-            }
-        }
-        return odd ? height(flat: q) : 0
-    }
+    package func height(at a: SurfaceAddress) -> Double { surface.height(at: a) }
 
     package init(_ spec: ShellSpec, on loft: Loft) throws {
         guard spec.rise > 0, spec.rise.isFinite else { throw LivenError("a shell's rise must be more than 0, not \(spec.rise)") }
-        let ways = loft.tangents(at: spec.address)
+        let ways = loft.flatWays(at: spec.address)
         let perDegree = max(ways.perDegree, 1e-9), perShare = max(ways.perShare, 1e-9)
         let half = 180 * perDegree
         // What the host holds about the address: half a turn either way, and from its far end down to its near one.
@@ -248,29 +165,12 @@ package struct Shell: @unchecked Sendable {
         let cut = SurfaceArt.cut(triangles: triangles, maxEdge: longest, key: key) { corners.append($0) }
 
         // The free edges of the region, for the fall toward them.
-        var segments: [SegmentGrid.Segment] = []
-        var wraps = false
-        for line in outlines {
-            for i in line.indices {
-                let p = line[i], q = line[(i + 1) % line.count]
-                guard p != q else { continue }
-                if sewn(p, q) {
-                    if onSide(p) { wraps = true }
-                } else {
-                    segments.append((CGPoint(x: Double(p.x), y: Double(p.y)), CGPoint(x: Double(q.x), y: Double(q.y))))
-                }
-            }
-        }
-        let free = segments.isEmpty ? nil : SegmentGrid(segments)
+        let (free, wraps) = SurfaceHeight.freeEdges(outlines, half: halfF, top: topF, bottom: bottomF, poleTop: poleTop, poleBottom: poleBottom)
         self.spec = spec
-        self.outlines = outlines.map { $0.map { SIMD2<Double>($0) } }
-        self.free = free
-        self.perDegree = perDegree
-        self.perShare = perShare
-        self.half = half
-        self.wraps = wraps
-        let across = Across(loft, at: spec.address, perDegree: perDegree, perShare: perShare)
-        self.across = across
+        let across = SurfaceHeight.Across(loft, at: spec.address, perDegree: perDegree, perShare: perShare)
+        let surface = SurfaceHeight(shell: spec, outlines: outlines.map { $0.map { SIMD2<Double>($0) } }, free: free, wraps: wraps,
+                                    perDegree: perDegree, perShare: perShare, half: half, across: across)
+        self.surface = surface
 
         // The top: each place once, stood off the host by its height.
         var index: [UInt64: UInt32] = [:]
@@ -296,7 +196,7 @@ package struct Shell: @unchecked Sendable {
             heights.append(0)
         }
         for i in flats.indices {
-            heights[i] = Self.height(flat: flats[i], spec: spec, free: free, half: half, wraps: wraps, across: across)
+            heights[i] = surface.height(flat: flats[i])
             highest = max(highest, heights[i])
         }
         var positions = flats.indices.map { SIMD3<Float>(feet[$0] + outs[$0] * heights[$0]) }

@@ -433,6 +433,9 @@ extension Scene {
                 throw LivenError("\(t.here("over")) names `\(name)`, which is no form's `id` in the mark's own part: a mark lies on a limb, a ball, a block or a mesh of its part")
             }
             out[n]?.over = form
+            if actors[form].shape is ReliefShape {
+                throw LivenError("\(t.here("over")) names `\(name)`, a relief, which is part of the surface of the mesh it shapes: lay the mark over that mesh, and it follows the relief")
+            }
             // Over a mesh, a mark is flat art laid about an address on its surface or on a slab's face; over another
             // form, on a side.
             if let mesh = actors[form].shape as? MeshShape {
@@ -489,7 +492,7 @@ extension Scene {
             if let c = actors[n].clip, !shares(c) {
                 throw LivenError("\(t.here("clip")) names `\(try t.string("clip") ?? "")`, which is not art over the same mesh at the same `address`: art over a mesh is clipped only by art laid at its own address")
             }
-            let of = (t.values["of"] as? [Any])?.compactMap { $0 as? String } ?? []
+            let of = (t.values["of"] as? [Any])?.compactMap { $0 as? String } ?? (t.values["of"] as? String).map { [$0] } ?? []
             for (i, m) in actors[n].operands.enumerated() where !shares(m) {
                 throw LivenError("`\(t.path).of[\(i)]` names `\(i < of.count ? of[i] : "")`, which is not art over the same mesh at the same `address`: art over a mesh is combined only with art laid at its own address")
             }
@@ -653,7 +656,7 @@ extension Scene {
                 return shellDrawn(n, mesh: mesh, host: host, pose: pose, at: t, lens: lens, isFar: isFar)
             }
             let step = drawnStep(of: n, pose: pose, lens: lens)
-            return meshDrawn(mesh, rooted: sized(n, step: step), use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
+            return meshDrawn(mesh, rooted: risenSized(n, step: step, at: t), use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
                              step: step, isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
             }

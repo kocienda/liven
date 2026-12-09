@@ -311,7 +311,7 @@ final class PressTests: XCTestCase {
         XCTAssertTrue(refusal(movie(), member: dressed("press = 3", stud: "frame = { press = \"= 2\" }")).contains("is pressed with it, by its host's `press`"))
         XCTAssertTrue(Scene.frameKeys(group: false, kind: "mesh").contains("press"))
         XCTAssertFalse(Scene.frameKeys(group: false, kind: "disc").contains("press"))
-        XCTAssertEqual(Scene.frameKeys.last, "press", "appended, so a memo keeps each key's values where it did")
+        XCTAssertEqual(Array(Scene.frameKeys.prefix(23)).last, "press", "appended after every key before it, so a memo keeps each key's values where it did")
     }
 
     func testAFramePressSetsItInEachFrame() throws {

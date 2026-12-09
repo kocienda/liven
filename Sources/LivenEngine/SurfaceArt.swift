@@ -42,7 +42,7 @@ public enum SurfaceArt {
     /// so each such corner is worked out exactly, once a place.
     package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, maxEdge: Double,
                              over shell: Shell? = nil) -> SurfaceMesh {
-        let ways = loft.tangents(at: address)
+        let ways = loft.flatWays(at: address)
         let perDegree = max(ways.perDegree, 1e-9), perShare = max(ways.perShare, 1e-9)
         var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = []
         func addressAt(_ q: SIMD2<Double>) -> SurfaceAddress {

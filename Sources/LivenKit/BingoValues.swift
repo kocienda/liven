@@ -625,7 +625,7 @@ enum BingoValues {
         if let clip = values["clip"] { values["clip"] = rename(clip) }
         if let trace = values["trace"] { values["trace"] = rename(trace) }
         for key in ["cast", "onto", "floor"] { if let v = values[key] { values[key] = rename(v) } }
-        if let of = values["of"] as? [Any] { values["of"] = of.map(rename) }
+        if let of = values["of"] as? [Any] { values["of"] = of.map(rename) } else if let one = values["of"] as? String { values["of"] = rename(one) }
         func along(_ m: Any) -> Any {
             guard var t = m as? [String: Any], let a = t["along"] else { return m }
             t["along"] = rename(a)

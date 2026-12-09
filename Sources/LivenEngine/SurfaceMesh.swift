@@ -79,6 +79,10 @@ package final class SurfaceJoins {
 
     private let lock = NSLock()
     private var joins: [[UInt64]: SurfaceMesh] = [:]
+    /// The vertices the joins kept hold, and the most they may: a surface made anew in every frame, a rising
+    /// relief's or moving art's, is joined anew in every frame, and its joins are dropped long before `most` of them.
+    private var held = 0
+    static let mostVertices = 8_000_000
 
     /// `meshes` as one mesh, their vertices one after another and each one's indices moved past those before it.
     package func joined(_ meshes: [SurfaceMesh]) -> SurfaceMesh {
@@ -106,8 +110,12 @@ package final class SurfaceJoins {
         lock.lock()
         defer { lock.unlock() }
         if let kept = joins[key] { return kept }
-        if joins.count >= Self.most { joins = [:] }
+        if joins.count >= Self.most || held + made.positions.count > Self.mostVertices {
+            joins = [:]
+            held = 0
+        }
         joins[key] = made
+        held += made.positions.count
         return made
     }
 }
@@ -347,6 +355,7 @@ package final class SurfaceCache {
     static func bytes(of spec: LoftSpec) -> Int {
         var n = MemoryLayout<LoftSpec>.stride + spec.axis.count * MemoryLayout<Point3>.stride + spec.stations.count * MemoryLayout<LoftSpec.Station>.stride
         for station in spec.stations { if case .radii(let r) = station.ring { n += r.count * MemoryLayout<Double>.stride } }
+        for relief in spec.reliefs { n += relief.heldBytes }
         return n
     }
 

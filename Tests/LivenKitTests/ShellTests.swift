@@ -87,7 +87,7 @@ final class ShellTests: XCTestCase {
         assertRefused(with("press = 3\n"), says: "a shell is pressed with the mesh it lies on, by its host's `press`, and takes none of its own")
         assertRefused(with("frame = { press = \"= 3\" }\n"), says: "frame.press`: a shell is pressed with the mesh it lies on")
         // Its region.
-        assertRefused(with("of = [\"tube\"]\n"), says: "a shell's region is its path `d` or built from art by `of`, not both")
+        assertRefused(with("of = [\"tube\"]\n"), says: "a shell's region is its path `d`, its points `through` or built from art by `of`, one of the three")
         assertRefused(with("op = \"union\"\n"), says: "op` needs `of`: the `id`s of the art whose outlines it combines into the shell's region")
         assertRefused(with("rule = \"odd\"\n"), says: "is nonzero or evenodd, not `odd`")
         assertRefused(member(host + shell.replacingOccurrences(of: "M -10 -10 L 10 -10 L 10 10 L -10 10 Z", with: "M 0 0 L 10 0 Z")), says: "d`: a shell's region fills nothing on the mesh it lies on")
@@ -149,8 +149,9 @@ final class ShellTests: XCTestCase {
         // How it is written.
         assertRefused(member(host + one + two + built("of = [\"one\", \"two\"]\n")), says: "of` needs `op`: union, subtract, intersect, exclude")
         assertRefused(member(host + one + two + built("op = \"difference\"\nof = [\"one\", \"two\"]\n")), says: "op` is one of union, subtract, intersect, exclude, not `difference`")
-        assertRefused(member(host + one + two + built("op = \"union\"\nof = [\"one\"]\n")), says: "is a list of two or more `id`s of art laid on the mesh the shell lies on")
-        assertRefused(member(host + one + two + built() + "rule = \"evenodd\"\n"), says: "a region built by `op` is filled as its `op` leaves it")
+        // One piece of art is the region alone: `op` combines two or more.
+        assertRefused(member(host + one + two + built("op = \"union\"\nof = [\"one\"]\n")), says: "`of` names one piece of art, whose outline is the region; `op` combines two or more")
+        assertRefused(member(host + one + two + built() + "rule = \"evenodd\"\n"), says: "a region built from art is filled as its art is, and takes no `rule`")
         // What it names.
         assertRefused(member(host + one + built()), says: "of[1]` names `two`, which no shape's `id` is")
         assertRefused(member(host + one + two + built("op = \"union\"\nof = [\"one\", \"tube\"]\n")), says: "of[1]` names `it/tube`, a `mesh`, which has no outline")

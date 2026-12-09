@@ -2181,7 +2181,9 @@ slab", below). Writing both is refused. Either way it is painted by the
 same keys, shares the same cache and casts the same shadow, so all that is
 said of a mesh here holds of both but where a slab is named. A third mesh
 lies on a lofted one and is made from it: a lock grown from its surface, or
-a shell raised off a region of it ("A shell", below).
+a shell raised off a region of it ("A shell", below); and a relief is no
+mesh of its own but a region of a lofted mesh's own surface stood out or
+sunk in ("A relief", below).
 
 A lofted mesh runs along an `axis` of two or more points in its part's
 space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
@@ -2291,6 +2293,18 @@ or two, read as `frame.scale` is in each frame: `scale = [-1, 1]` mirrors
 the right half of a face from its left. No other shape takes a written
 `scale`; it is scaled by `frame.scale` or by its group.
 
+A lock meets its host at a crease, and each is toned by its own surface,
+so the join shades as a hard line. `meld`, px, shades a lock into its host:
+within that far of its foot, measured down its own surface from its first
+ring, each of its normals is blended toward its host's at the nearest place
+on the host, wholly at the foot and smoothly to nothing at the reach. The
+shape is unchanged and the crease remains; only the tone crosses it
+unbroken, so a nose's tip grown from the face reads as the face. About a
+quarter of the foot's width is enough: a tip whose foot is 22 px across
+takes 6. It is worked once, when the lock is lofted; 0, the default, leaves
+the join as it was, and a lock grown from a shell, a shell and a slab are
+refused it.
+
 ```toml
 [[shape]]
 in = "head"
@@ -2328,7 +2342,11 @@ a slab or another shell as host is refused. `address` is the place on the
 host its region is written about, and the region is `d`, path data in art's
 flat coordinates there, x in px around the host and y in px down its axis,
 both measured where the address stands, so a shell is addressed at a ring of
-real width and never at a pole, where a degree has no length. `rule`,
+real width and never at a pole, where a degree has no length. The region
+may be written instead `through` points, as a path is ("A path through
+points"), with `joins`, each point a pair of numbers or of formulas of the
+member's params, so a hairline is params and not a string; it is closed, and
+made once, so a shell takes no `frame.through`. `rule`,
 `nonzero` (the default) or `evenodd`, says what is solid, so a subpath may
 be a hole: a bald crown inside a ring of hair. `rise`, required and more
 than 0, is how far the shell stands off the host, in px.
@@ -2352,14 +2370,14 @@ it: a shell may reach a closed end, so a cap goes over a crown and a full
 beard runs whole under a chin. A region that fills nothing on the host is
 refused.
 
-In place of `d` the region may be built from art: `of` names two or more
-pieces of art laid on the host at the shell's own `address`, and `op`
-combines their outlines in order by a path's own words, `union`, `subtract`,
+In place of `d` the region may be built from art: `of` names a piece of art
+laid on the host at the shell's own `address`, whose outline is the region,
+or two or more, and `op` combines their outlines in order by a path's own words, `union`, `subtract`,
 `intersect` or `exclude`, so a beard is its band less the bare face. The art
 is drawn as a path's operands are, so it is usually written `hide = true`,
 and hidden art still counts. The region is made once when the movie is
 read, so art that moves is refused, as are art over another mesh or at
-another address, `of` beside `d`, either of `of` and `op` without the other,
+another address, `of` beside `d` or `through`, `op` without `of` or with one piece,
 and `rule` beside them.
 
 A shell is painted as a mesh is, in its own `color`, `shade`, `tones`,
@@ -2411,6 +2429,81 @@ at = [0, 0]
 size = [30, 8]
 color = "#e8c020"
 toned = true
+```
+
+**A relief.** A shape with `kind = "relief"` is part of a lofted mesh's own
+surface stood out or sunk in: a brow, a cheekbone, a socket, a nose's
+bridge, a lip, the furrow between two lips, the pocket of an open mouth. It
+draws nothing of its own and takes no paint; its host is drawn with it as
+its surface, so art laid on the host, shells lying on it and locks grown
+from it follow it, and the host's tones step across it where its slopes
+turn from the light. A face's architecture is a list of named reliefs, each
+with its own numbers, where once it was bumps added to the radii of rings,
+which a feature narrower than the rings are apart is smeared between.
+
+A relief is written as a shell is. `over` names its host, a mesh of its own
+part lofted from rings, bent or not, a lock or not; a slab, a shell and
+another relief are refused. `address` is where on the host its region is
+written about, and the region is `d`, `through` points, or the art `of`
+names, as a shell's is, flat about the address in px. With `width` the
+region is a line in place of an area: `d`, or `through` points with
+`closed = false`, and everything within half the width of it, a ridge or a
+furrow. `rise`, required and not 0, is how far it stands out, px, or in
+where it is less than 0. `edge` is `taper` unless written, an easy slope over
+`lip`, since skin meets skin so and no grid holds the upright foot of a
+`round` one; `round` and `wall` are there for what wants a lip or a cliff.
+`swell`s stand it higher or lower about a place, as a shell's do. A relief
+takes `id`, `in`, `like`, `each`, `hide` and `lock`, and is refused every
+other key of a shape. Its height is added to the host's surface along the
+surface's normal, and where reliefs overlap their heights add, so lips are
+two raised regions and a furrow sunk between them.
+
+A host with reliefs is sampled as finely as its reliefs need at the size it
+is drawn: its grid is laid closer across each relief, within a quarter px of
+the smooth surface, and kept as it always was everywhere else, up to 262,144
+vertices, past which every relief's grid is laid coarser until it fits. A
+host with no relief is lofted exactly as it was. Two hosts with the same
+rings and the same reliefs share one surface.
+
+An opening is a relief sunk below the surface: a mouth opens by the skin
+between its lips sinking back as a pocket, and its dark and its tongue are
+toned art laid on the host there, which sinks with it. Nothing is cut, so
+what stands behind the skin is hidden by it and shows where the pocket
+sinks behind it: teeth are ordinary meshes of the head and of the jaw,
+standing behind the shut skin.
+
+`frame.rise` sets a relief's rise in each frame, its `pose` the written
+`rise`, so a mouth opens in time. The host's surface is stood again for the
+frame only where a moving relief reaches, its normals with it, and the art
+laid there is carried on it; what grows from the host or lies on it as a
+shell stays where the written surface put it, and so does the edge's lip. A
+mouth costs about 10 ms a frame while it moves and nothing once it stops,
+and a relief whose `frame.rise` reads nothing that moves costs nothing.
+
+```toml
+[[shape]]
+in = "head"
+id = "bridge"
+kind = "relief"               # a ridge along a line, standing out more toward its foot
+over = "egg"
+address = [0.52, 0]
+through = [[0, -26], [0, 0], [0, 15]]
+joins = "smooth"
+closed = false
+width = 18
+rise = 6
+swell = [{ at = [0, 12], rise = 4, reach = 10 }]
+
+[[shape]]
+in = "head"
+id = "pocket"
+kind = "relief"               # the skin between the lips sunk back, opened in time by a param
+over = "egg"
+address = [0.355, 0]
+d = "M -22 6 C -11 -4 11 -4 22 6 C 11 16 -11 16 -22 6 Z"
+rise = -15
+lip = 3
+frame.rise = "= pose * $gape"
 ```
 
 **A slab.** A mesh with `d` is a path given thickness. `d` is path data
@@ -3726,6 +3819,7 @@ frame a move that reached the same value draws:
 | `turn` | a part or a use of a member in depth | three numbers of degrees `[x, y, z]`, or a turn | its turn as its acts have it, three numbers | `turn = "= [0, 30 * sin(t * 360), 0]"` |
 | `travel` | a use of a member in depth on a route | a number of px along its route | its travel as its acts have it | `travel = "= 120 * t"` |
 | `glow` | a shape with a `glow` | a number from 0 to 1, how much of its glow shows, in place of its `amount` | its `amount` as written | `glow = "= clamp(t - 1, 0, 1)"` |
+| `rise` | `relief` | a number of px, out from its host's surface or in where less than 0, in place of its `rise` | its `rise` as written | `rise = "= pose * $gape"` |
 
 A word for `color` or `stroke` that names no color is refused when the
 movie is read; so is a key the thing's kind does not have, naming the kind

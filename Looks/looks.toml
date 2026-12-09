@@ -437,6 +437,29 @@ name = "shell-egg"
 movie = "../Tests/LivenKitTests/Fixtures/shell/egg.liven"
 at = 0
 
+# The egg with relief at eight headings and once tipped: a ridge across its brow, a plateau on its cheek and a socket
+# sunk with an eye laid in it, each part of the egg's own surface, the fixture `ReliefFixtureTests` reads.
+[[look]]
+name = "relief-egg"
+movie = "../Tests/LivenKitTests/Fixtures/relief/egg.liven"
+at = 0
+
+# The face egg three ways, turned a little and in profile under a side light: a nose and two lips by relief alone,
+# then with a tip grown from the bridge's foot whose join is a hard line of tone, then the same tip shaded into the egg
+# by `meld`, the fixture `ReliefFaceTests` reads.
+[[look]]
+name = "relief-face"
+movie = "../Tests/LivenKitTests/Fixtures/relief-face/face.liven"
+at = 0
+
+# The mouth egg shut, half open and open, from the front and in profile: its skin between the lips sunk back as a
+# pocket that hides the teeth when shut and shows them when open, the profile's outline parting between the lips, the
+# fixture `ReliefMouthTests` reads.
+[[look]]
+name = "relief-mouth"
+movie = "../Tests/LivenKitTests/Fixtures/relief-mouth/mouth.liven"
+at = 0
+
 # The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
 # the fixture `ShellFixtureTests` reads.
 [[look]]
@@ -493,6 +516,14 @@ at = 30
 name = "reel-surfaces"
 movie = "../reels/surfaces.liven"
 at = 17
+
+# The Face reel's mouth, three seconds into its last passage: on the left a mouth painted flat on the lips, on the
+# right the skin between them sunk back by `frame.rise` as a pocket with two rows of teeth behind it, both a little
+# turned under the fixture's light from in front.
+[[look]]
+name = "reel-face"
+movie = "../reels/face.liven"
+at = 21
 
 # The Grounding reel's press, four seconds into its After shot: the car and the serpent under the lit room's own light,
 # each tire flat at the floor and spread with its contact patch under it, the serpent's belly settled on the floor.

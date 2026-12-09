@@ -1,0 +1,291 @@
+# THE FACE REEL. A face's surface, as four passages, each its Before beside its After: a nose and lips as bumps in an
+# egg's rings beside the same as reliefs of its own surface, a nose tip pushed into the face beside one grown from it
+# and shaded into it, two lips written as one bump beside two parted by a furrow, and a mouth painted on beside one
+# that opens on teeth.
+#
+#     Scripts/make-reel.sh face        (or `just reel face`)
+#
+# renders this movie to `reels/out/face.mp4` and writes the middle frame of each shot as `reels/out/face.png`, two to
+# a row.
+#
+# THE CAST. `props/` beside this file: `face.toml`, an egg with a nose and two lips whose params choose how each is
+# written, the same rings under every way; `mouth.toml`, a copy of the fixture `relief-mouth` with `painted`, which
+# lays its mouth flat on the lips with no pocket and no teeth behind it. Every egg turns from a three-quarter view to
+# its profile and back, since a surface's relief is read at its edge as much as in its tones.
+
+size = [1920, 1080]
+fps = 30
+
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
+[style]
+name = "neomod"
+
+# A raking light from the upper left, so a relief's slopes step its tones.
+[light]
+sky = "#d9cdb4"
+from = [-0.8, 0.4, 0.6]
+
+[camera]
+
+[shots]
+about = "The Face reel: a nose and lips in the rings and as relief, a nose pushed in and grown, one lip and two, a mouth painted and one that opens, each Before beside After."
+
+# ---- 1. RELIEF: the same nose and lips, Before as bumps added to the radii of 25 rings, After as reliefs. The rings
+# smear a feature narrower than they are apart, and the two lips come out one bump; the reliefs are sampled as finely
+# as each needs.
+[shot.relief]
+kind = "graphic"
+note = "A nose and lips as bumps in the rings, then as reliefs of the egg's own surface"
+length = 6
+
+  [[shot.relief.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Relief"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.relief.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "kind = \"relief\" over a mesh: d or through, width, rise, lip, edge and swell"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.relief.shape]]
+  cast-member = "face"
+  id = "before"
+  with = { bumps = 1 }
+  at = [480, 570]
+  size = 480
+  frame.turn = "= [0, 25 + 65 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.relief.shape]]
+  cast-member = "face"
+  id = "after"
+  at = [1440, 570]
+  size = 480
+  frame.turn = "= [0, 25 + 65 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.relief.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: bumps in 25 rings"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.relief.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: reliefs of its own surface"
+  at = [1440, 960]
+  size = [800, 44]
+
+# ---- 2. A NOSE: Before, a tip lofted on its own and pushed into the face, meeting it at a crease and shaded by its own
+# surface; After, the same tip grown from the bridge's foot and shaded into the egg over 6 px by `meld`.
+[shot.nose]
+kind = "graphic"
+note = "A nose tip pushed into the face, then grown from it and shaded into it"
+length = 6
+
+  [[shot.nose.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A nose"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.nose.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a mesh grown over a mesh takes meld, px from its foot"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.nose.shape]]
+  cast-member = "face"
+  id = "before"
+  with = { tip = 1 }
+  at = [480, 570]
+  size = 480
+  frame.turn = "= [0, 25 + 65 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.nose.shape]]
+  cast-member = "face"
+  id = "after"
+  with = { tip = 2 }
+  at = [1440, 570]
+  size = 480
+  frame.turn = "= [0, 25 + 65 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.nose.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: pushed in, a crease of tone"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.nose.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: grown from the face and melded"
+  at = [1440, 960]
+  size = [800, 44]
+
+# ---- 3. LIPS: Before, the upper and lower lip written as one region, one bump; After, two reliefs parted by a furrow
+# along an open line with a width.
+[shot.lips]
+kind = "graphic"
+note = "Two lips as one bump, then as two parted by a furrow"
+length = 6
+
+  [[shot.lips.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Lips"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.lips.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "reliefs add: two regions raised and a line with a width sunk"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.lips.shape]]
+  cast-member = "face"
+  id = "before"
+  with = { tip = 2, lips = 1 }
+  at = [480, 570]
+  size = 480
+  frame.turn = "= [0, 25 + 65 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.lips.shape]]
+  cast-member = "face"
+  id = "after"
+  with = { tip = 2 }
+  at = [1440, 570]
+  size = 480
+  frame.turn = "= [0, 25 + 65 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.lips.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: lips as one bump"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.lips.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: two, parted by a furrow"
+  at = [1440, 960]
+  size = [800, 44]
+
+# ---- 4. A MOUTH: Before, the mouth painted open on the lips, with nothing behind it; After, the skin between the lips
+# sinking back as a pocket by `frame.rise`, opening on two rows of teeth and shutting again, a go of the shot's
+# `gape` param each way; a go's `at` is the movie's time, so the shot's 18 s are written in.
+[shot.mouth]
+kind = "graphic"
+note = "A mouth painted on, then one that opens on teeth by frame.rise and shuts"
+length = 6
+
+  # The mouth fixture's own light, from in front: a mouth is read in its dark and its teeth, not in the light's split.
+  [shot.mouth.light]
+  from = [0.4, 0.5, 1]
+
+  [[shot.mouth.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A mouth"
+  at = [960, 100]
+  size = [1600, 72]
+
+  [[shot.mouth.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a relief sunk behind teeth, opened in time by frame.rise"
+  at = [960, 168]
+  size = [1600, 36]
+
+  [[shot.mouth.shape]]
+  cast-member = "mouth"
+  id = "before"
+  with = { open = 1, painted = 1 }
+  at = [480, 570]
+  size = 480
+  frame.turn = "= [0, 10 + 35 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.mouth.shape]]
+  cast-member = "mouth"
+  id = "after"
+  with = { open = 1, gape = 0.07 }
+  at = [1440, 570]
+  size = 480
+  frame.turn = "= [0, 10 + 35 * (1 - cos(60 * t)) / 2, 0]"
+
+  [[shot.mouth.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: painted on the lips"
+  at = [480, 960]
+  size = [800, 44]
+
+  [[shot.mouth.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: opens on teeth, and shuts"
+  at = [1440, 960]
+  size = [800, 44]
+
+[[go]]
+use = "mouth/after"
+at = 19
+dur = 1.2
+ease = "in-out-cubic"
+params = { gape = 1 }
+
+[[go]]
+use = "mouth/after"
+at = 22
+dur = 1.2
+ease = "in-out-cubic"
+params = { gape = 0.07 }

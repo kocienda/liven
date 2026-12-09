@@ -350,6 +350,9 @@ extension Scene {
                 let a = actors[n]
                 guard let rest = restPoses, let shape = a.shape, !shape.moves else { return .infinity }
                 var settle = rest.shapeFrame[n]
+                // A host a `frame.rise` moves, and art over it, is made anew in each frame till its reliefs stop.
+                settle = max(settle, riseSettle(of: n))
+                if let host = formPlaces[n]?.over { settle = max(settle, riseSettle(of: host)) }
                 if let c = a.clip { settle = max(settle, rest.shapeFrame[c]) }
                 if let l = a.trace { settle = max(settle, rest.shapeFrame[l.0]) }
                 var up = a.parent

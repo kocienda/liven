@@ -1,0 +1,59 @@
+# The mouth egg three ways, shut, half open and open, each from the front and then in profile. The sheet says whether a
+# mouth that opens by its skin sinking back behind the teeth reads as one: shut, the skin hides the teeth and the lips
+# meet in a crease; open, the teeth show in a dark pocket and the profile's outline parts between the lips. The camera
+# is orthographic, so each row's three eggs are one picture moved across.
+# `ReliefMouthTests` reads it beside `toothless.liven`, and the look `relief-mouth` draws it.
+
+size = [900, 540]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+# ---- shut
+[[shape]]
+cast-member = "relief-mouth"
+id = "shut"
+at = [150, 140]
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "shut-side"
+at = [150, 400]
+turn = [0, 90, 0]
+
+# ---- half open
+[[shape]]
+cast-member = "relief-mouth"
+id = "half"
+at = [450, 140]
+with = { open = 0.5 }
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "half-side"
+at = [450, 400]
+turn = [0, 90, 0]
+with = { open = 0.5 }
+
+# ---- open
+[[shape]]
+cast-member = "relief-mouth"
+id = "open"
+at = [750, 140]
+with = { open = 1 }
+
+[[shape]]
+cast-member = "relief-mouth"
+id = "open-side"
+at = [750, 400]
+turn = [0, 90, 0]
+with = { open = 1 }

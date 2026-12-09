@@ -26,8 +26,9 @@ extension PathShape {
             self.closed = closed
         }
 
-        /// Reads `through`, `joins` and `closed` from a path's table, refusing what List L01 refuses.
-        init(_ t: Table) throws {
+        /// Reads `through`, `joins` and `closed` from a path's table, refusing what List L01 refuses; `closed` is
+        /// `closedUnlessWritten` where the table writes none.
+        init(_ t: Table, closedUnlessWritten: Bool = true) throws {
             let wanted = "a list of 2 to 256 points `[x, y]` in the path's box"
             guard let list = t.values["through"] as? [Any] else { throw LivenError("\(t.here("through")) is \(wanted)") }
             var points: [CGPoint] = []
@@ -62,7 +63,7 @@ extension PathShape {
                 joins = try many.map(join)
             case let one?: joins = Array(repeating: try join(one), count: points.count)
             }
-            self.init(points: points, joins: joins, closed: try t.bool("closed", or: true))
+            self.init(points: points, joins: joins, closed: try t.bool("closed", or: closedUnlessWritten))
         }
 
         /// The joins as the outline takes them: an open path's first and last points take no round.

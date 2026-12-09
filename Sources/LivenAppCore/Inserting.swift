@@ -107,6 +107,7 @@ public enum Inserting {
         case "ball": return "circle.circle"
         case "block": return "cube"
         case "mesh": return "oval.portrait"
+        case "relief": return "mountain.2"
         case "route": return "point.topleft.down.curvedto.point.bottomright.up"
         default: return "square"
         }

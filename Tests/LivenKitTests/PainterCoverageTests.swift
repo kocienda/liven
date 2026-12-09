@@ -46,6 +46,7 @@ final class PainterCoverageTests: XCTestCase {
         case is BallShape: "ball"
         case is BlockShape: "block"
         case is MeshShape: "mesh"
+        case is ReliefShape: "relief"
         case is RouteShape: "route"
         case is ArcShape: "arc"
         case is PolygonShape: "polygon"

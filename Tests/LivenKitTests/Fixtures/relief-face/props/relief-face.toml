@@ -1,0 +1,121 @@
+about = "an egg in depth with a nose and two lips raised from its own surface, and a nose tip grown from it that may be shaded into it"
+category = "things"
+height = 240
+
+# THE FACE EGG. The fixture of `meld`: the relief egg's surface with a nose and two lips by relief alone, a bridge
+# down the middle of the face, two nostril wings and an upper and a lower lip parted by a furrow, each part of the
+# egg's own skin, and a nose tip grown from the bridge's foot as a lock, which overhangs, so it is a second mesh.
+# `tip` shows the tip and `meld` shades its foot into the egg over that many px. `ReliefFaceTests` reads it, and
+# the look `relief-face` draws it.
+#
+# SPACE. The member's own: x to the egg's left, y up, z out of its front, px at 240 tall; one part, `head`, at the
+# origin. A region is flat about its address as art is: x px around and y px down the axis.
+
+[params]
+# 1 grows the nose tip from the bridge's foot, 0 leaves the nose to relief alone.
+tip = 1
+# How far from its foot, px, the tip's shading is blended into the egg's: 0 leaves the join a hard line of tone.
+meld = 6
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the bridge: a ridge down the middle of the face, from between the eyes to above the lip, standing out more
+# toward its foot
+[[shape]]
+in = "head"
+id = "bridge"
+kind = "relief"
+over = "egg"
+address = [0.52, 0]
+through = [[0, -26], [0, 0], [0, 15]]
+joins = "smooth"
+closed = false
+width = 18
+rise = 6
+swell = [{ at = [0, 12], rise = 4, reach = 10 }]
+
+# ---- the nostril wings: one each side of the bridge's foot
+[[shape]]
+in = "head"
+id = "wing-left"
+kind = "relief"
+over = "egg"
+address = [0.452, 11]
+d = "M -6 0 C -6 -5 6 -5 6 0 C 6 5 -6 5 -6 0 Z"
+rise = 4
+
+[[shape]]
+in = "head"
+id = "wing-right"
+kind = "relief"
+over = "egg"
+address = [0.452, -11]
+d = "M -6 0 C -6 -5 6 -5 6 0 C 6 5 -6 5 -6 0 Z"
+rise = 4
+
+# ---- the lips: an upper and a lower, each raised, and parted by a furrow between them
+[[shape]]
+in = "head"
+id = "upper-lip"
+kind = "relief"
+over = "egg"
+address = [0.355, 0]
+d = "M -22 2 C -12 -4 -4 -5 0 -3 C 4 -5 12 -4 22 2 C 10 3 -10 3 -22 2 Z"
+rise = 3.5
+
+[[shape]]
+in = "head"
+id = "lower-lip"
+kind = "relief"
+over = "egg"
+address = [0.355, 0]
+d = "M -19 4 C -10 3 10 3 19 4 C 12 11 -12 11 -19 4 Z"
+rise = 4
+
+[[shape]]
+in = "head"
+id = "parting"
+kind = "relief"
+over = "egg"
+address = [0.355, 0]
+d = "M -21 3 C -10 2.5 10 2.5 21 3"
+width = 2
+rise = -1.5
+
+# ---- the nose tip: grown from the bridge's foot, out of the face and a little down, overhanging the lip
+[[shape]]
+in = "head"
+id = "nose-tip"
+kind = "mesh"
+over = "egg"
+address = [0.452, 0]
+meld = "= $meld"
+hide = "= 1 - $tip"
+axis = [[0, 0, 0], [0, -4, 10], [0, -8, 17]]
+rings = [
+  { at = 0, size = [22, 16] },
+  { at = 0.4, size = [25, 19] },
+  { at = 0.8, size = [19, 14] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55

@@ -423,6 +423,8 @@ public final class Scene: Drawing {
     let orderKept = OrderKeep()
     /// Each lofted mesh sampled for a step of the size it is drawn at (`sized`).
     let sizedKept = SizedKeep()
+    /// Each host whose reliefs stand at another rise in a frame, as its surface stood last at each step (`risen`).
+    let risenKept = RisenKeep()
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]
@@ -458,6 +460,9 @@ public final class Scene: Drawing {
     private(set) var formZUses: Set<Int> = []
     /// Each lock lofted where it grows from its host, by shape index.
     private(set) var rootedMeshes: [Int: Rooted] = [:]
+    /// Each host one of whose reliefs a `frame.rise` moves, by shape index, with its reliefs in the order its loft's
+    /// spec holds them (`risingReliefs`).
+    private(set) var risingHosts: [Int: [Int]] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
     /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
     public private(set) var leftOut: [String: String] = [:]
@@ -1871,7 +1876,7 @@ public final class Scene: Drawing {
             } else if shape is Form {
                 // A form stands where its use's joints put it, worked out on the picture in each frame
                 // (`Forms3.swift`): it takes nothing that places it in the frame.
-                if shape is MeshShape { try Scene.checkMesh(s) } else { try Scene.checkForm(s, kind: kind.name) }
+                if shape is MeshShape { try Scene.checkMesh(s) } else if shape is ReliefShape { try Scene.checkRelief(s) } else { try Scene.checkForm(s, kind: kind.name) }
                 w = 1; h = 1
             } else if shape is RouteShape {
                 // A route is drawn nowhere, its points in the world or its member's space: nothing places it.
@@ -2115,10 +2120,10 @@ public final class Scene: Drawing {
         }
 
         /// The shapes a boolean path's `of` names, in order: each a shape with an outline, and not the path itself.
-        /// A shell whose region is built by `op` names its art the same way.
+        /// A shell or a relief whose region is built from art names its art the same way.
         func operands(_ s: Table, _ shape: Shape, own: Int) throws -> [Int] {
             let path = shape as? PathShape
-            let of = path?.op != nil ? path!.of : (shape as? MeshShape)?.shell?.of ?? []
+            let of = path?.op != nil ? path!.of : (shape as? MeshShape)?.shell?.of ?? (shape as? ReliefShape)?.of ?? []
             return try of.enumerated().map { i, name in
                 // A cast shade's two operands are written as `cast` and `onto`, and named so.
                 let key = path?.reach == nil ? "of[\(i)]" : (i == 0 ? "cast" : "onto")
@@ -2521,6 +2526,7 @@ public final class Scene: Drawing {
         try Scene.checkMeshMasks(actors: actors, groups: groups, here: { "`\(shapeRest[$0].table.path)`" })
         let bentMeshes = try Scene.bentMeshes(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
         self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, table: { shapeRest[$0].table })
+        self.risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces)
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }
@@ -2614,6 +2620,7 @@ public final class Scene: Drawing {
         let regions = try shellRegions(table: { shapeRest[$0].table })
         if !regions.isEmpty {
             rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, table: { shapeRest[$0].table }, regions: regions)
+            risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces, regions: regions)
         }
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.
         if keepsFrames {
@@ -3339,6 +3346,9 @@ public final class Scene: Drawing {
             // How far a mesh gives on its floor, never below 0: one that is not finite keeps the written `press`.
             case ("press", .number(let d)):
                 if d.isFinite { p.framed[key] = .number(max(0, d)) }
+            // How far a relief stands out, or in: one that is not finite keeps the written `rise`.
+            case ("rise", .number(let d)):
+                if d.isFinite { p.framed[key] = value }
             // A two-ended shape's ends, which place it once both are known, after every key.
             case ("from", .point(let x, let y)):
                 ends.from = (x, y)

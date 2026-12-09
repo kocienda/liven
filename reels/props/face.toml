@@ -1,0 +1,196 @@
+about = "an egg in depth with a nose and two lips, written three ways: as bumps in its rings, as reliefs of its own surface, and with a nose tip pushed into it or grown from it"
+category = "things"
+height = 240
+
+# THE FACE EGG, for the Face reel's first three passages. One egg whose front carries a nose's bridge and wings and an
+# upper and a lower lip, written either of two ways, and a nose tip that overhangs the lip, written either of two
+# more. No test reads it.
+#
+#   bumps = 1   every feature a term added to the radii of the egg's rings, 25 rings each of 48 radii, the way a face
+#               was built before a mesh took relief: a feature narrower than the rings are apart is smeared between
+#               them, and the two lips, 8 px apart, come out one bump.
+#   bumps = 0   every feature a relief, part of the egg's own surface, sampled as finely as it needs.
+#   tip = 0     no tip; 1 a tip lofted on its own in the head and pushed into the face, meeting it at a crease and
+#               shaded by its own surface; 2 a tip grown from the bridge's foot and shaded into the egg by `meld`.
+#   lips = 2    an upper and a lower lip parted by a furrow; 1 the two written as one region, one bump.
+#
+# SPACE. The member's own: x to the egg's left, y up, z out of its front, px at 240 tall; one part, `head`, at the
+# origin. A relief's region is flat about its address as art is: x px around and y px down the axis. The egg's rings
+# are the same either way, so the Before and the After of a passage differ only by how the features are written.
+
+bingo = """
+fn gs(d, s) = exp(0 - d * d / (2 * s * s))
+# The egg's width and depth at a share of its axis: two half ellipses meeting at its widest, 0.45 of the way up.
+fn u(s) = if s < 0.45 then (0.45 - s) / 0.45 else (s - 0.45) / 0.55
+fn W(s) = 180 * sqrt(max(0, 1 - u(s) * u(s)))
+fn D(s) = 170 * sqrt(max(0, 1 - u(s) * u(s)))
+fn base(a, s) = 1 / sqrt(pow(sin(a) / (W(s) / 2), 2) + pow(cos(a) / (D(s) / 2), 2))
+# The features as bumps, at height h (px, y up) and a degrees from the front: the bridge and its foot, the wings,
+# the upper and the lower lip and the furrow between them. Each is the relief of the same name, as near as a sum of
+# bumps comes.
+fn rel(a, h) = 6 * gs(a, 4) * gs(h - 10, 13) + 4 * gs(a, 6) * gs(h + 7.6, 5) + 4 * (gs(a - 7, 3) + gs(a + 7, 3)) * gs(h + 10.6, 3) + 3.5 * gs(a, 8) * gs(h + 31, 2) + 4 * gs(a, 7) * gs(h + 39, 2.5) - 1.5 * gs(a, 9) * gs(h + 35, 1)
+fn rq(a, s) = base(a, s) + $bumps * rel(if a > 180 then a - 360 else a, 220 * s - 110)
+fn ring(s) = [rq(0, s), rq(7.5, s), rq(15, s), rq(22.5, s), rq(30, s), rq(37.5, s), rq(45, s), rq(52.5, s), rq(60, s), rq(67.5, s), rq(75, s), rq(82.5, s), rq(90, s), rq(97.5, s), rq(105, s), rq(112.5, s), rq(120, s), rq(127.5, s), rq(135, s), rq(142.5, s), rq(150, s), rq(157.5, s), rq(165, s), rq(172.5, s), rq(180, s), rq(187.5, s), rq(195, s), rq(202.5, s), rq(210, s), rq(217.5, s), rq(225, s), rq(232.5, s), rq(240, s), rq(247.5, s), rq(255, s), rq(262.5, s), rq(270, s), rq(277.5, s), rq(285, s), rq(292.5, s), rq(300, s), rq(307.5, s), rq(315, s), rq(322.5, s), rq(330, s), rq(337.5, s), rq(345, s), rq(352.5, s)]
+"""
+
+[params]
+bumps = 0
+tip = 0
+lips = 2
+# How far from its foot, px, a grown tip is shaded into the egg.
+meld = 6
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.005, radii = "= ring(0.005)" },
+  { at = 0.02, radii = "= ring(0.02)" },
+  { at = 0.06, radii = "= ring(0.06)" },
+  { at = 0.10, radii = "= ring(0.10)" },
+  { at = 0.14, radii = "= ring(0.14)" },
+  { at = 0.18, radii = "= ring(0.18)" },
+  { at = 0.22, radii = "= ring(0.22)" },
+  { at = 0.26, radii = "= ring(0.26)" },
+  { at = 0.30, radii = "= ring(0.30)" },
+  { at = 0.34, radii = "= ring(0.34)" },
+  { at = 0.38, radii = "= ring(0.38)" },
+  { at = 0.42, radii = "= ring(0.42)" },
+  { at = 0.46, radii = "= ring(0.46)" },
+  { at = 0.50, radii = "= ring(0.50)" },
+  { at = 0.54, radii = "= ring(0.54)" },
+  { at = 0.58, radii = "= ring(0.58)" },
+  { at = 0.62, radii = "= ring(0.62)" },
+  { at = 0.66, radii = "= ring(0.66)" },
+  { at = 0.70, radii = "= ring(0.70)" },
+  { at = 0.74, radii = "= ring(0.74)" },
+  { at = 0.78, radii = "= ring(0.78)" },
+  { at = 0.82, radii = "= ring(0.82)" },
+  { at = 0.86, radii = "= ring(0.86)" },
+  { at = 0.90, radii = "= ring(0.90)" },
+  { at = 0.94, radii = "= ring(0.94)" },
+  { at = 0.98, radii = "= ring(0.98)" },
+  { at = 0.995, radii = "= ring(0.995)" },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the bridge: a ridge down the middle of the face, standing out more toward its foot
+[[shape]]
+in = "head"
+id = "bridge"
+kind = "relief"
+over = "egg"
+hide = "= $bumps"
+address = [0.52, 0]
+through = [[0, -26], [0, 0], [0, 15]]
+joins = "smooth"
+closed = false
+width = 18
+rise = 6
+swell = [{ at = [0, 12], rise = 4, reach = 10 }]
+
+# ---- the nostril wings
+[[shape]]
+in = "head"
+id = "wing-left"
+kind = "relief"
+over = "egg"
+hide = "= $bumps"
+address = [0.452, 11]
+d = "M -6 0 C -6 -5 6 -5 6 0 C 6 5 -6 5 -6 0 Z"
+rise = 4
+
+[[shape]]
+in = "head"
+id = "wing-right"
+kind = "relief"
+over = "egg"
+hide = "= $bumps"
+address = [0.452, -11]
+d = "M -6 0 C -6 -5 6 -5 6 0 C 6 5 -6 5 -6 0 Z"
+rise = 4
+
+# ---- the lips: an upper and a lower parted by a furrow, or with `lips = 1` the two as one region
+[[shape]]
+in = "head"
+id = "upper-lip"
+kind = "relief"
+over = "egg"
+hide = "= $bumps + ($lips < 2)"
+address = [0.355, 0]
+d = "M -22 2 C -12 -4 -4 -5 0 -3 C 4 -5 12 -4 22 2 C 10 3 -10 3 -22 2 Z"
+rise = 3.5
+
+[[shape]]
+in = "head"
+id = "lower-lip"
+kind = "relief"
+over = "egg"
+hide = "= $bumps + ($lips < 2)"
+address = [0.355, 0]
+d = "M -19 4 C -10 3 10 3 19 4 C 12 11 -12 11 -19 4 Z"
+rise = 4
+
+[[shape]]
+in = "head"
+id = "parting"
+kind = "relief"
+over = "egg"
+hide = "= $bumps + ($lips < 2)"
+address = [0.355, 0]
+d = "M -21 3 C -10 2.5 10 2.5 21 3"
+width = 2
+rise = -1.5
+
+[[shape]]
+in = "head"
+id = "lips"
+kind = "relief"
+over = "egg"
+hide = "= $bumps + ($lips > 1)"
+address = [0.355, 0]
+d = "M -22 2 C -12 -4 -4 -5 0 -3 C 4 -5 12 -4 22 2 C 14 11 -14 11 -22 2 Z"
+rise = 3.75
+
+# ---- the nose tip pushed in: a loft of its own in the head, its foot sunk into the face
+[[shape]]
+in = "head"
+id = "tip-pushed"
+kind = "mesh"
+hide = "= $tip != 1"
+axis = [[0, -10.6, 88], [0, -14.6, 102], [0, -18.6, 110]]
+rings = [
+  { at = 0, size = [22, 16] },
+  { at = 0.4, size = [25, 19] },
+  { at = 0.8, size = [19, 14] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the nose tip grown: from the bridge's foot, out of the face and a little down, shaded into the egg by `meld`
+[[shape]]
+in = "head"
+id = "tip-grown"
+kind = "mesh"
+over = "egg"
+address = [0.452, 0]
+meld = "= $meld"
+hide = "= $tip != 2"
+axis = [[0, 0, 0], [0, -4, 10], [0, -8, 17]]
+rings = [
+  { at = 0, size = [22, 16] },
+  { at = 0.4, size = [25, 19] },
+  { at = 0.8, size = [19, 14] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55

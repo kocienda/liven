@@ -1,0 +1,87 @@
+about = "an egg in depth wearing a cap of hair down to a hairline set by a param, with a brow ridge whose height is a param and a mole raised from one piece of art"
+category = "things"
+height = 240
+
+# THE HAIRLINE EGG. The fixture of a region written `through` points: the relief egg's surface, a shell of hair over
+# its crown whose lower edge is a hairline, a relief along an open line for its brow, and a relief whose region is the
+# outline of the one piece of art `of` names. The hairline and the brow are points whose places are formulas of the
+# member's params, so a use's `with` moves them, and each load makes the regions they give. `ReliefThroughTests` reads
+# it.
+#
+# SPACE. The member's own: x to the egg's left, y up, z out of its front, px at 240 tall; one part, `head`, at the
+# origin. A region is flat about its address as art is: x px around and y px down the axis.
+
+[params]
+# How far below the cap's address its hairline comes down at the temples, px.
+hairline = 30
+# How far below its address the brow's line stands at its ends, px.
+brow = 4
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the hair: a cap from above the crown's front down to the hairline, its middle a widow's peak 10 px lower
+[[shape]]
+in = "head"
+id = "hair"
+kind = "mesh"
+over = "egg"
+address = [0.86, 0]
+through = [[-80, -40], [80, -40], [80, "= $hairline"], [0, "= $hairline + 10"], [-80, "= $hairline"]]
+joins = ["corner", "corner", 12, 6, 12]
+rise = 4
+edge = "taper"
+lip = 6
+color = "#4a3020"
+lit = 0.55
+
+# ---- the brow: a ridge 10 px wide along an open line through three points, its ends at the param's height
+[[shape]]
+in = "head"
+id = "brow"
+kind = "relief"
+over = "egg"
+address = [0.66, 0]
+through = [[-50, "= $brow"], [0, "= $brow - 6"], [50, "= $brow"]]
+joins = "smooth"
+width = 10
+rise = 4
+
+# ---- a mole: the outline of one piece of hidden art, raised 3 px
+[[shape]]
+in = "head"
+id = "mole-mark"
+kind = "disc"
+over = "egg"
+address = [0.45, 40]
+at = [0, 0]
+size = [14, 14]
+color = "#4a3020"
+hide = true
+
+[[shape]]
+in = "head"
+id = "mole"
+kind = "relief"
+over = "egg"
+address = [0.45, 40]
+of = "mole-mark"
+rise = 3

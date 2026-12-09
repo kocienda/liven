@@ -81,6 +81,8 @@ extension Scene {
         FrameKey(name: "glow", value: .number, group: false) { _, _ in true },
         // How far a mesh gives where it rests on its use's floor, px, in place of its written `press`.
         FrameKey(name: "press", value: .number, group: false) { kind, _ in kind == "mesh" },
+        // How far a relief stands out from its host, px, or in where it is less than 0, in place of its written `rise`.
+        FrameKey(name: "rise", value: .number, group: false) { kind, _ in kind == "relief" },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -95,6 +97,8 @@ extension Scene {
     public static func frameKeys(group: Bool, kind: String?, depth: Bool = false) -> [String] {
         let keys = kind.flatMap { k in ShapeKinds.all.first { $0.name == k }?.keys } ?? []
         let names = frameKeyTable.filter { (group ? $0.group : $0.takes(kind ?? "", keys)) && (($0.name != "turn" && $0.name != "travel") || depth) }.map(\.name)
+        // A relief is its host's surface: a formula stands it out or in, and no more.
+        if !group, kind == "relief" { return names.filter { $0 == "rise" } }
         // A mesh is lofted once when the movie is read: a formula paints it and orders it, and no more.
         return !group && kind == "mesh" ? names.filter { meshFrameKeys.contains($0) } : names
     }
@@ -133,6 +137,7 @@ extension Scene {
         case "travel": return .number(p.travel)
         case "glow": return .number(a.glow?.amount ?? 0)
         case "press": return .number((a.shape as? MeshShape)?.press ?? 0)
+        case "rise": return .number((a.shape as? ReliefShape)?.rise ?? 0)
         case "turn":
             let d = Scene.degrees(of: p.turn)
             return .point3(d[0], d[1], d[2])

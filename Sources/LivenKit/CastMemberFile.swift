@@ -364,7 +364,7 @@ enum CastMembers {
         if let id = shape["id"] as? String { shape["id"] = scoped(id, in: group) }
         if shape["clip"] != nil { shape["clip"] = scope(shape["clip"]) }
         if shape["trace"] != nil { shape["trace"] = scope(shape["trace"]) }
-        if let of = shape["of"] as? [Any] { shape["of"] = of.map { scope($0) ?? $0 } }
+        if let of = shape["of"] as? [Any] { shape["of"] = of.map { scope($0) ?? $0 } } else if shape["of"] is String { shape["of"] = scope(shape["of"]) }
         for key in ["cast", "onto", "floor", "route"] where shape[key] != nil { shape[key] = scope(shape[key]) }
         func along(_ m: Any) -> Any {
             guard var t = m as? [String: Any], t["along"] != nil else { return m }
@@ -1349,7 +1349,7 @@ enum CastMembers {
             }
             for m in kept {
                 var named: [String] = [m.values["clip"], m.values["trace"], m.values["cast"], m.values["onto"], m.values["floor"]].compactMap { $0 as? String }
-                named += (m.values["of"] as? [Any] ?? []).compactMap { $0 as? String }
+                named += (m.values["of"] as? [Any] ?? [m.values["of"] as Any]).compactMap { $0 as? String }
                 let moves = m.values["move"] as? [Any] ?? (m.values["move"].map { [$0] } ?? [])
                 named += moves.compactMap { ($0 as? [String: Any])?["along"] as? String }
                 if let id = named.first(where: { shed[$0] != nil }) {

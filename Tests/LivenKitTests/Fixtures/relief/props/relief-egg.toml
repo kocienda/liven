@@ -1,0 +1,79 @@
+about = "an egg in depth bearing three reliefs of its own surface: a ridge across its brow, a plateau on its left cheek and a socket sunk on its right"
+category = "things"
+height = 240
+
+# THE EGG WITH RELIEF. The fixture of the relief kind: the mesh egg's surface, lofted from the same rings, with three
+# reliefs gathered onto it before it is lofted, so each is the egg's own skin and the eye laid in the socket sinks
+# with it. `ReliefFixtureTests` reads it, and the look `relief-egg` draws it.
+#
+# SPACE. The member's own: x to the egg's left (the picture's right while it faces the viewer), y up, z out of its
+# front, px at 240 tall. The one part, `head`, stands at the origin, the egg's middle.
+#
+# ADDRESSES. `[along, around]`: along from 0 at the foot to 1 at the crown, around in degrees from 0 at the front
+# toward 90 at the egg's left. A relief's region is flat about its address as art is: x px around, y px down.
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- a ridge across the brow: everything within 6 px of a line, standing 5 px out, tapered as a relief is unless written
+[[shape]]
+in = "head"
+id = "brow"
+kind = "relief"
+over = "egg"
+address = [0.72, 0]
+d = "M -56 6 C -30 -4 30 -4 56 6"
+width = 12
+rise = 5
+
+# ---- a plateau on the left cheek: a rounded square, standing 7 px out, tapered over 6 px
+[[shape]]
+in = "head"
+id = "cheek"
+kind = "relief"
+over = "egg"
+address = [0.42, 42]
+d = "M -18 -12 C -18 -18 -12 -18 0 -18 C 12 -18 18 -18 18 -12 L 18 12 C 18 18 12 18 0 18 C -12 18 -18 18 -18 12 Z"
+rise = 7
+edge = "taper"
+lip = 6
+
+# ---- a socket on the right: an ellipse sunk 8 px, rounded over 5 px, with an eye laid in it that sinks with it
+[[shape]]
+in = "head"
+id = "socket"
+kind = "relief"
+over = "egg"
+address = [0.6, -24]
+d = "M -20 0 C -20 -12 20 -12 20 0 C 20 12 -20 12 -20 0 Z"
+rise = -8
+edge = "round"
+lip = 5
+
+[[shape]]
+in = "head"
+id = "eye"
+kind = "disc"
+over = "egg"
+address = [0.6, -24]
+at = [0, 0]
+size = [14, 14]
+color = "black"
