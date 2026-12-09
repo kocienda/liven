@@ -223,7 +223,7 @@ final class SystemActsTests: XCTestCase {
     }
 
     func testTheScreenIsHeldForPerformAndLetGoAfter() throws {
-        let (conductor, holding) = try conducted({ Holding($0) }, acts: [["at": 0.05, "kind": "key", "keys": "a"]],
+        let (conductor, holding) = try conducted({ Holding($0) }, acts: [["at": 0.05, "kind": "key", "key": "a"]],
                                                  end: 0.1)
         _ = try conductor.run()
         XCTAssertEqual(holding()?.calls, ["begins", "act", "ends", "quit"])
@@ -234,7 +234,7 @@ final class SystemActsTests: XCTestCase {
             let held = Holding($0)
             held.stopAfter = 0.05
             return held
-        }, acts: [["at": 5, "kind": "key", "keys": "a"]], end: 6)
+        }, acts: [["at": 5, "kind": "key", "key": "a"]], end: 6)
         XCTAssertThrowsError(try conductor.run()) { error in
             XCTAssertEqual(error as? ShootFailure,
                            ShootFailure(phase: "perform", reason: "stopped by the stop key (Escape)"))
@@ -247,7 +247,7 @@ final class SystemActsTests: XCTestCase {
             let held = Holding($0)
             held.refuse = true
             return held
-        }, acts: [["at": 0.05, "kind": "key", "keys": "a"]], end: 0.1)
+        }, acts: [["at": 0.05, "kind": "key", "key": "a"]], end: 0.1)
         XCTAssertThrowsError(try conductor.run()) { error in
             XCTAssertEqual((error as? ShootFailure)?.phase, "perform")
         }

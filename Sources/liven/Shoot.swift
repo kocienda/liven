@@ -47,6 +47,12 @@ func runShoot(_ args: [String]) -> Never {
         }
         guard let path else { fail(shootUsage, code: 2) }
         let (spec, beats) = checkShoot(path)
+        // A shoot writes its bundle only at its end, so an `--out` it could not write is refused before anything runs.
+        let bundle = shootBundle(path: path, out: out)
+        if FileManager.default.fileExists(atPath: bundle.path), !ShootRecord.isBundle(bundle) {
+            fail("shoot: \(bundle.path) is there and is not a shoot bundle (it holds no \(ShootRecord.fileName)): a "
+                + "shoot replaces only a bundle of its own")
+        }
         // A system subject is driven through Accessibility, which only the agent holds, so it always goes there.
         if spec.pictures == nil, spec.subject.adapter != .system { runShootFile(spec, path: path, out: out) }
         runShootThroughAgent(spec, beats: beats, path: path, out: out)
@@ -106,15 +112,15 @@ func shootActLine(_ act: ShootSpec.Act) -> String {
 
 /// Conducts a checked shoot that keeps no pictures (`pictures = false`) here, against its subject, and writes its
 /// bundle, `--out` or `<stem>-shoot/` beside the shoot file, printing its one line; never returns. A failure prints
-/// `liven: shoot: <phase>: <reason>` and exits 1, an interrupt exits 130, and neither leaves a bundle: the conductor
-/// quits the subject either way.
+/// `liven: shoot: <phase>: <reason>` and exits 1, an interrupt (`SIGINT`, `SIGTERM` or `SIGHUP`, as a closed terminal
+/// sends) exits 130, and neither leaves a bundle: the conductor quits the subject either way.
 func runShootFile(_ spec: ShootSpec, path: String, out: String?) -> Never {
     let bundle = shootBundle(path: path, out: out)
     let conductor = Conductor(spec: spec)
     // `run()` holds this thread to its end, so the signals are taken on a queue of their own; each asks the conductor
     // to stop, which ends its current wait and quits the subject before it throws.
     var sources: [DispatchSourceSignal] = []
-    for number in [SIGINT, SIGTERM] {
+    for number in [SIGINT, SIGTERM, SIGHUP] {
         signal(number, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
         source.setEventHandler { conductor.cancel() }
@@ -161,7 +167,7 @@ func printShootSummary(_ summary: [String: Any]) {
 /// command; never returns. A shoot the agent lacks a grant for stops here, before its subject is launched, and one that
 /// drives an app already running says so before it does. A failure prints
 /// `liven: shoot: <phase>: <reason>` and exits 1; an interrupt tells the agent to stop, which quits the subject, and
-/// exits 130.
+/// exits 130. The setup program and a `command` subject are started here, not in the agent, and asked for by it.
 func runShootThroughAgent(_ spec: ShootSpec, beats: [String: Double]?, path: String, out: String?) -> Never {
     let bundle = shootBundle(path: path, out: out)
     let client = reachedAgent("shoot")
@@ -177,7 +183,7 @@ func runShootThroughAgent(_ spec: ShootSpec, beats: [String: Double]?, path: Str
     }
     let interrupted = Flag()
     var sources: [DispatchSourceSignal] = []
-    for number in [SIGINT, SIGTERM] {
+    for number in [SIGINT, SIGTERM, SIGHUP] {
         signal(number, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
         source.setEventHandler { interrupted.set() }

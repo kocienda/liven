@@ -127,7 +127,7 @@ final class ShootRunTests: XCTestCase {
 
     func testInterruptQuitsTheSubject() throws {
         try writeShoot { text in
-            text.replacingOccurrences(of: #"end = "land""#, with: "end = 62") + "\n[[act]]\nat = 60\nkind = \"key\"\nkeys = \"a\"\n"
+            text.replacingOccurrences(of: #"end = "land""#, with: "end = 62") + "\n[[act]]\nat = 60\nkind = \"key\"\nkey = \"a\"\n"
         }
         let (p, out, err) = process(["shoot", "run", shootFile.path])
         try p.run()

@@ -60,42 +60,41 @@ public struct SubjectLaunch {
         return resolve(first)
     }
 
-    /// Launches a new instance of the subject, told its socket and the shoot's id through its environment.
-    public func launch(socket: String, id: String) throws -> LaunchedSubject {
-        var environment = ProcessInfo.processInfo.environment
-        environment.merge(self.environment(socket: socket, id: id)) { _, given in given }
+    /// Launches a new instance of the subject, told its socket and the shoot's id through its environment, which is
+    /// what an app needs of this process's (`ShootEnvironment.app`) with `env` over it. An app is opened through
+    /// LaunchServices, within `timeout` seconds; a `command` is started by `spawner`, which is always the command's,
+    /// never the agent's, so the subject borrows none of the agent's grants.
+    public func launch(socket: String, id: String, spawner: ShootSpawner,
+                       timeout: Double = ShootSpec.defaultLaunchTimeout) throws -> LaunchedSubject {
+        let given = self.environment(socket: socket, id: id)
         switch kind {
         case .app(let named):
-            return try launchApp(named, environment: environment)
+            var environment = ShootEnvironment.app(from: ProcessInfo.processInfo.environment)
+            environment.merge(given) { _, given in given }
+            return try launchApp(named, environment: environment, timeout: timeout)
         case .command(let words):
             guard let program, !words.isEmpty else { throw LaunchError("the subject's command is empty") }
-            guard FileManager.default.isExecutableFile(atPath: program.path) else {
-                throw LaunchError("the subject's command \(program.path) is not a program")
-            }
-            let process = Process()
-            process.executableURL = program
-            process.arguments = Array(words.dropFirst()) + args
-            process.environment = environment
-            process.currentDirectoryURL = baseFolder
-            // The command's own stdout is the shoot's record line; the subject's output goes to stderr.
-            process.standardOutput = FileHandle.standardError
-            process.standardError = FileHandle.standardError
-            do {
-                try process.run()
-            } catch {
-                throw LaunchError("cannot run \(program.path): \(error.localizedDescription)")
-            }
-            return LaunchedSubject(process: process)
+            let request = SpawnRequest(kind: .subject, program: program.path, arguments: Array(words.dropFirst()) + args,
+                                       folder: baseFolder.path, environment: given)
+            return LaunchedSubject(spawned: try spawner.spawn(request))
         }
     }
 
-    /// Launches a new instance of a system subject's app through LaunchServices, with its documents opened in it. It is
-    /// told nothing of Liven: `env` is laid over this process's environment with `{id}` and `{home}` filled in.
-    public func launchSystem(id: String) throws -> LaunchedSubject {
+    /// The arguments a system subject is launched with: `args`, and `-ApplePersistenceIgnoreState YES` unless `args`
+    /// says that default itself, so an app that restores its windows starts with only what the shoot opens.
+    public var systemArguments: [String] {
+        args.contains("-ApplePersistenceIgnoreState") ? args : args + ["-ApplePersistenceIgnoreState", "YES"]
+    }
+
+    /// Launches a new instance of a system subject's app through LaunchServices, within `timeout` seconds, with its
+    /// documents opened in it. It is told nothing of Liven: `env` is laid over what an app needs of this process's
+    /// environment, with `{id}` and `{home}` filled in.
+    public func launchSystem(id: String, timeout: Double = ShootSpec.defaultLaunchTimeout) throws -> LaunchedSubject {
         guard case .app(let named) = kind else { throw LaunchError("a system subject is an app, named by `app`") }
-        var environment = ProcessInfo.processInfo.environment
+        var environment = ShootEnvironment.app(from: ProcessInfo.processInfo.environment)
         environment.merge(self.environment(socket: "", id: id)) { _, given in given }
-        return try launchApp(named, environment: environment, documents: documents)
+        return try launchApp(named, environment: environment, arguments: systemArguments, documents: documents,
+                             timeout: timeout)
     }
 
     /// The app a bundle id or a path names, as LaunchServices finds it.
@@ -113,12 +112,13 @@ public struct SubjectLaunch {
         return url
     }
 
-    private func launchApp(_ named: String, environment: [String: String], documents: [URL] = []) throws -> LaunchedSubject {
+    private func launchApp(_ named: String, environment: [String: String], arguments: [String]? = nil,
+                           documents: [URL] = [], timeout: Double) throws -> LaunchedSubject {
         let url = try appURL(named)
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         configuration.activates = false
-        configuration.arguments = args
+        configuration.arguments = arguments ?? args
         configuration.environment = environment
         let done = DispatchSemaphore(value: 0)
         final class Outcome: @unchecked Sendable {
@@ -139,7 +139,9 @@ public struct SubjectLaunch {
                 done.signal()
             }
         }
-        done.wait()
+        guard done.wait(timeout: .now() + timeout) == .success else {
+            throw LaunchError("LaunchServices did not open \(url.path) within \(Int(timeout)) s")
+        }
         guard let launched = outcome.app else {
             throw LaunchError("cannot open \(url.path): \(outcome.error?.localizedDescription ?? "no app came up")")
         }
@@ -147,17 +149,17 @@ public struct SubjectLaunch {
     }
 }
 
-/// A subject Liven launched: an app or a process, which a shoot always ends.
+/// A subject Liven launched: an app, or a process a spawner started, which a shoot always ends.
 public final class LaunchedSubject {
     private let app: NSRunningApplication?
-    private let process: Process?
+    private let process: ShootProcess?
 
     public init(app: NSRunningApplication) {
         self.app = app
         self.process = nil
     }
 
-    init(process: Process) {
+    public init(spawned process: ShootProcess) {
         self.app = nil
         self.process = process
     }
@@ -175,7 +177,7 @@ public final class LaunchedSubject {
     }
 
     /// The process id, for a message.
-    public var pid: Int32 { app?.processIdentifier ?? process?.processIdentifier ?? 0 }
+    public var pid: Int32 { app?.processIdentifier ?? process?.pid ?? 0 }
 
     /// The app, for one LaunchServices opened.
     public var application: NSRunningApplication? { app }
@@ -188,11 +190,7 @@ public final class LaunchedSubject {
         if let app {
             app.forceTerminate()
         } else if let process {
-            process.terminate()
-            let hard = Posix.now() + 2
-            while process.isRunning, Posix.now() < hard { usleep(20_000) }
-            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-            process.waitUntilExit()
+            process.end(within: 0)
         }
     }
 }

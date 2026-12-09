@@ -150,8 +150,39 @@ public final class SystemSubject: Subject, HoldsTheScreen, @unchecked Sendable {
     /// The height of a window's title bar: the standard titled frame's over its content, for a standard window.
     static func titleBar(_ window: AXUIElement) -> Double {
         guard string(window, kAXSubroleAttribute) == kAXStandardWindowSubrole else { return 0 }
+        return standardTitleBar
+    }
+
+    /// The standard title bar's height, the height AppKit gives a titled window's frame over its content.
+    public static var standardTitleBar: Double {
         let content = NSRect(x: 0, y: 0, width: 100, height: 100)
         return NSWindow.frameRect(forContentRect: content, styleMask: [.titled]).height - content.height
+    }
+
+    /// The process whose window is frontmost at `point`, in screen points from the top-left of the main display: the
+    /// first window the window server lists front to back that holds the point and is drawn, whatever its layer, so
+    /// a menu, a panel or the Dock above the subject's window is what the point is on.
+    static func owner(at point: CGPoint) -> (pid: pid_t, name: String)? {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        for info in list {
+            guard let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds), rect.contains(point),
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let pid = info[kCGWindowOwnerPID as String] as? Int32 else { continue }
+            return (pid, info[kCGWindowOwnerName as String] as? String ?? "pid \(pid)")
+        }
+        return nil
+    }
+
+    /// The check before every event of the pointer: the point is on a window of the subject's own, or the shoot stops
+    /// rather than click whatever stands there.
+    func checkOwns(_ point: CGPoint) throws {
+        let owner = Self.owner(at: point)
+        guard owner?.pid == app.processIdentifier else {
+            throw SystemSubjectError("(\(Int(point.x)), \(Int(point.y))) is not on a window of \(name)"
+                + (owner.map { " (\($0.name)'s is there)" } ?? "")
+                + ": the shoot stops rather than click another app")
+        }
     }
 
     /// The window numbers of the app's on-screen windows at `frame`, matched through the window server's list.
@@ -230,7 +261,15 @@ public final class SystemSubject: Subject, HoldsTheScreen, @unchecked Sendable {
     /// shoot sends no event without a way out.
     public func performBegins(stop: @escaping (String) -> Void) throws {
         try bringToFront()
-        let poster = EventPoster(check: { [weak self] in try self?.checkFrontmost() })
+        // A subject gone before its poster checks nothing it could be frontmost as, so the check fails rather than pass.
+        let gone = SystemSubjectError("the subject is gone: the shoot sends no more keys or clicks")
+        let poster = EventPoster(check: { [weak self] in
+            guard let self else { throw gone }
+            try self.checkFrontmost()
+        }, checkPoint: { [weak self] point in
+            guard let self else { throw gone }
+            try self.checkOwns(point)
+        })
         let reason = "stopped by the stop key (\(StopKey.name))"
         let key: StopKey
         do {
@@ -279,7 +318,7 @@ public final class SystemSubject: Subject, HoldsTheScreen, @unchecked Sendable {
         let version = bundle?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let raw: [String: Any] = [
             "protocol": 1, "name": name, "bundleId": app.bundleIdentifier ?? "", "version": version,
-            "capabilities": ["window", "locate", "settled"], "verbs": [String](), "adapter": "system",
+            "capabilities": ["window", "locate", "settled"], "verbs": ["hello"] + ShootSpec.coreVerbs + ["quit"], "adapter": "system",
             "pid": Int(app.processIdentifier), "attached": attached,
         ]
         return try CoreAnswers.hello(raw)

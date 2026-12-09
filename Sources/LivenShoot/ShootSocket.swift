@@ -3,7 +3,8 @@
 // The subject socket takes one client, and that client is Liven; a setup program speaks to the subject through this one
 // instead, so the subject hears one serialized conversation. Every core verb but `quit` is forwarded (`hello` answered
 // from the conductor's own), every `<app>.<verb>` the subject offered is forwarded, and two verbs are Liven's own:
-// `anchor`, a rect the program measured, and `note`, any value it wants kept in the record.
+// `anchor`, a rect the program measured, and `note`, any value it wants kept in the record. A forwarded call waits as
+// long as its own `timeoutMs` asks, and never past the setup program's own deadline.
 
 import Foundation
 
@@ -13,15 +14,18 @@ public final class ShootSocket: @unchecked Sendable {
 
     private let subject: Subject
     private let hello: Hello
+    /// When the setup program's time runs out, on `Posix.now()`'s clock.
+    private let deadline: Double
     private let lock = NSLock()
     private var anchorTable: [String: Rect] = [:]
     private var noteTable: [String: Any] = [:]
     private var server: WireServer!
 
-    /// Serves `path` for a setup program, forwarding to `subject`, whose `hello` was `hello`.
-    public init(path: String, subject: Subject, hello: Hello) throws {
+    /// Serves `path` for a setup program, forwarding to `subject`, whose `hello` was `hello`, until `deadline`.
+    public init(path: String, subject: Subject, hello: Hello, deadline: Double = .infinity) throws {
         self.subject = subject
         self.hello = hello
+        self.deadline = deadline
         server = try WireServer(path: path) { [unowned self] method, fields in
             self.handle(method, fields)
         }
@@ -77,11 +81,11 @@ public final class ShootSocket: @unchecked Sendable {
             guard Self.forwarded.contains(method) || hello.verbs.contains(method) else {
                 return .failure(.failed(method, "the shoot socket has no verb \(method)"))
             }
-            var timeout = CooperativeSubject.callTimeout
-            if method == "wait" {
-                // The subject's own default when a wait names no deadline is 5 s.
-                timeout = (ShootSpec.number(fields["timeoutMs"]) ?? 5000) / 1000 + CooperativeSubject.waitGrace
+            let left = deadline - Posix.now()
+            guard left > 0 else {
+                return .failure(.failed(method, "the setup program's time has run out"))
             }
+            let timeout = min(CooperativeSubject.timeout(for: method, fields), left)
             do {
                 return .success(try subject.call(method, fields, timeout: timeout))
             } catch let error as WireError {

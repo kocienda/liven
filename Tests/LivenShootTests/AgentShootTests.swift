@@ -58,7 +58,7 @@ final class AgentShootTests: XCTestCase {
 
         init(staging: URL) { self.staging = staging }
 
-        func start(subject: Hello, window: WindowState) throws {
+        func start(subject: Hello, window: WindowState, pid: Int32?, stop: @escaping (String) -> Void) throws {
             if failStart { throw RecorderError("no window") }
             told.append("start \(subject.bundleID)")
             self.window = window
@@ -67,7 +67,7 @@ final class AgentShootTests: XCTestCase {
             try Data("png".utf8).write(to: frames.appendingPathComponent("frame-00000.png"))
         }
 
-        func performStarted() { told.append("perform") }
+        func performStarted(at time: Double) { told.append("perform") }
 
         func stop() throws -> ShootRecord.Pictures {
             told.append("stop")
@@ -179,10 +179,10 @@ final class AgentShootTests: XCTestCase {
 
     // MARK: The agent's verbs
 
-    func serve(grant: Bool = true) throws -> (WireServer, WireClient, AgentShoots) {
+    func serve(grant: Bool = true, end: Double = 0.3) throws -> (WireServer, WireClient, AgentShoots) {
         let shoots = AgentShoots(
             read: { file, beats in
-                let (spec, problems) = ShootSpec.read(self.values(), file: file, beats: beats)
+                let (spec, problems) = ShootSpec.read(self.values(end: end), file: file, beats: beats)
                 guard let spec else { throw RecorderError(problems.map(\.description).joined(separator: "; ")) }
                 return spec
             },
@@ -190,7 +190,7 @@ final class AgentShootTests: XCTestCase {
             film: { _, staging in FakeFilming(staging: staging) },
             make: { self.conductor($0) })
         let path = "/tmp/liven-test-\(UUID().uuidString.prefix(8)).sock"
-        let server = try WireServer(path: path) { method, fields in
+        let server = try WireServer(path: path, onClose: { shoots.clientClosed() }) { method, fields in
             shoots.answer(method, fields) ?? .failure(.failed(method, "no verb \(method)"))
         }
         return (server, try WireClient.connect(path: path, timeout: 5), shoots)
@@ -243,5 +243,26 @@ final class AgentShootTests: XCTestCase {
         XCTAssertThrowsError(try client.call("shoot", fields, timeout: 5))
         while ((try client.call("shoot.wait", ["timeoutMs": 250], timeout: 5)) as? [String: Any])?["done"] as? Bool != true {}
         XCTAssertThrowsError(try client.call("shoot.wait", ["timeoutMs": 10], timeout: 5), "an outcome is told once")
+    }
+
+    /// A command that goes away mid-shoot takes its shoot with it: the shoot is cancelled, its subject quit, and the
+    /// agent is idle again, with no outcome kept for anyone.
+    func testAClientThatDisconnectsMidShootCancelsIt() throws {
+        let (server, client, shoots) = try serve(end: 30)
+        defer { server.stop() }
+        let bundle = scratch.appendingPathComponent("t-shoot")
+        _ = try client.call("shoot", ["file": scratch.appendingPathComponent("t.shoot.toml").path, "out": bundle.path],
+                            timeout: 5)
+        XCTAssertTrue(shoots.isBusy)
+        client.close()
+        let deadline = Date().addingTimeInterval(15)
+        while shoots.isBusy, Date() < deadline { usleep(50_000) }
+        XCTAssertFalse(shoots.isBusy, "the shoot outlived the command that started it")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: bundle.path))
+        XCTAssertTrue(fakes.lock.withLock { fakes.made.allSatisfy { $0.log.contains { $0.method == "quit" } } })
+
+        // The next command finds the agent free and no stale outcome waiting.
+        let next = try WireClient.connect(path: server.path, timeout: 5)
+        XCTAssertThrowsError(try next.call("shoot.wait", ["timeoutMs": 10], timeout: 5))
     }
 }

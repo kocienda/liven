@@ -7,6 +7,14 @@ public final class CooperativeSubject: Subject {
     /// How much longer than its own timeout a `wait` is given to answer.
     public static let waitGrace: Double = 5
 
+    /// How long a call with `fields` waits for its answer: a verb that carries its own deadline as `timeoutMs` is given
+    /// that and `waitGrace` more, a `wait` that names none the subject's own 5 s and the grace, and any other verb
+    /// `callTimeout`.
+    public static func timeout(for verb: String, _ fields: [String: Any]) -> Double {
+        if let ms = ShootSpec.number(fields["timeoutMs"]), ms >= 0 { return ms / 1000 + waitGrace }
+        return verb == "wait" ? 5 + waitGrace : callTimeout
+    }
+
     public let client: WireClient
 
     public init(client: WireClient) {

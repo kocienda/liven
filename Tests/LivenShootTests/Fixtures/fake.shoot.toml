@@ -21,7 +21,8 @@ strip = "css:.strip"
 [[act]]
 at = "snap+0.25"
 kind = "key"
-keys = "cmd+k"
+key = "k"
+modifiers = ["cmd"]
 mark = "palette"
 
 [[act]]

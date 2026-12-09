@@ -12,16 +12,21 @@
 // and registered with LaunchServices there; `LivenAgent.install(from:)` puts it there whenever the bundled one differs.
 //
 // The socket follows the subject protocol's contract: an owner-only folder, `/tmp/liven-<uid>-agent/`, mode 0700,
-// with `agent.sock`, mode 0600, which answers only a client of the user who owns it. Its verbs:
+// with `agent.sock`, mode 0600, which answers only a client of the user who owns it, and of those only one signed by
+// the agent's own team, read from the client's audit token (`AgentPeer`); an agent signed ad hoc, with no team, takes
+// any client of its user. Its verbs:
 //
-//     hello     {agent, path, pid, responsible}   who answered: the agent's bundle id, where it runs from, its pid, and
-//                                                  the bundle id or path of the process macOS charges its requests to
+//     hello     {agent, path, pid, responsible, busy}
+//                                                  who answered: the agent's bundle id, where it runs from, its pid,
+//                                                  the bundle id or path of the process macOS charges its requests to,
+//                                                  and whether a shoot is running
 //     grants    {screenRecording, accessibility}  what the agent holds now
 //     request   {grant} -> grants                 asks macOS for one grant, "screen-recording" or "accessibility"
 //     quit      {}                                 the agent ends after answering
 
 import AppKit
 import Foundation
+import Security
 
 public enum LivenAgent {
     /// The agent's bundle id, the same for every build: a grant is keyed to it.
@@ -86,14 +91,21 @@ public enum LivenAgent {
     }
 
     /// Installs the agent at `bundled` as the one that runs, at `to`, and registers it with LaunchServices, unless the
-    /// two are already the same; an agent serving from the old copy is asked to quit first. Says whether it copied.
+    /// two are already the same; an agent serving from the old copy is asked to quit first, and one running a shoot, or
+    /// serving another command, is left alone and the install refused. Says whether it copied.
     @discardableResult
     public static func install(from bundled: URL, to target: URL = installed) throws -> Bool {
         guard FileManager.default.fileExists(atPath: bundled.appendingPathComponent("Contents/Info.plist").path) else {
             throw WireError.socket("there is no agent at \(bundled.path)")
         }
         if same(bundled, target) { return false }
-        if let running = try? AgentClient.connect(timeout: 0.5) { running.quit() }
+        if let running = try AgentClient.connectIfServing() {
+            guard !running.hello.busy else {
+                running.close()
+                throw WireError.socket(AgentClient.busy)
+            }
+            running.quit()
+        }
         let files = FileManager.default
         do {
             try files.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -168,22 +180,27 @@ public struct AgentHello: Equatable, Sendable {
     public var pid: Int
     /// The bundle id, or the path where it has none, of the process macOS charges the agent's requests to.
     public var responsible: String
+    /// Whether the agent is running a shoot.
+    public var busy: Bool
 
-    public init(agent: String, path: String, pid: Int, responsible: String) {
+    public init(agent: String, path: String, pid: Int, responsible: String, busy: Bool = false) {
         self.agent = agent
         self.path = path
         self.pid = pid
         self.responsible = responsible
+        self.busy = busy
     }
 
     public init?(_ raw: Any) {
         guard let object = raw as? [String: Any], let agent = object["agent"] as? String,
               let path = object["path"] as? String, let pid = CoreAnswers.numeric(object["pid"] as Any)?.intValue,
               let responsible = object["responsible"] as? String else { return nil }
-        self.init(agent: agent, path: path, pid: pid, responsible: responsible)
+        self.init(agent: agent, path: path, pid: pid, responsible: responsible, busy: object["busy"] as? Bool ?? false)
     }
 
-    public var raw: [String: Any] { ["agent": agent, "path": path, "pid": pid, "responsible": responsible] }
+    public var raw: [String: Any] {
+        ["agent": agent, "path": path, "pid": pid, "responsible": responsible, "busy": busy]
+    }
 
     /// Whether macOS charges the agent's requests to the agent itself, which is what makes a grant Liven's.
     public var ownsItsGrants: Bool { responsible == agent }
@@ -317,15 +334,38 @@ public final class AgentClient: @unchecked Sendable {
     }
 
     /// Connects to the agent installed at `bundle`, opening it through LaunchServices when no agent answers; an agent
-    /// running from anywhere else is asked to quit first, so the installed one is the one that answers.
+    /// running from anywhere else is asked to quit first, so the installed one is the one that answers, unless it is
+    /// running a shoot or serving another command, which is never interrupted: then this is refused.
     public static func reach(bundle: URL = LivenAgent.installed) throws -> AgentClient {
         let path = bundle.resolvingSymlinksInPath().path
-        if let running = try? connect(timeout: 0.5) {
+        if let running = try connectIfServing() {
             if URL(fileURLWithPath: running.hello.path).resolvingSymlinksInPath().path == path { return running }
+            guard !running.hello.busy else {
+                running.close()
+                throw WireError.socket(busy)
+            }
             running.quit()
         }
         try open(bundle)
         return try connect(timeout: openTimeout)
+    }
+
+    /// The words an agent busy with a shoot or another command is left alone with.
+    public static let busy = "Liven's agent is running a shoot or serving another command, and is not interrupted: "
+        + "try again when it ends"
+
+    /// The agent serving now, nil where none answers; an agent that answers that it is serving another client throws,
+    /// since it is there and busy rather than gone.
+    static func connectIfServing() throws -> AgentClient? {
+        do {
+            return try connect(timeout: 0.5)
+        } catch let error as WireError {
+            if case .failed(_, _, let name) = error, name == "OneClient" { throw WireError.socket(busy) }
+            if case .failed(_, let message, let name) = error, name == "NotAdmitted" { throw WireError.socket(message) }
+            return nil
+        } catch {
+            return nil
+        }
     }
 
     /// Asks the agent to quit and waits, within `openTimeout`, for its socket to go.
@@ -397,4 +437,50 @@ public final class AgentClient: @unchecked Sendable {
 
 private final class ErrorBox: @unchecked Sendable {
     var error: Error?
+}
+
+/// Who may speak to the agent: a client of the user who owns it, as every socket of a shoot's takes, and signed by the
+/// agent's own team. The agent lends its grants to whatever it serves, so a program of the same user but not of Liven's
+/// own signing, which could otherwise have the agent record the screen for it, is refused. The client's identity is
+/// read from its audit token on the socket, which names the process that connected, not one it claims to be.
+public enum AgentPeer {
+    /// The team the code running this process is signed by, nil for code signed ad hoc or not at all.
+    public static let ownTeam: String? = {
+        var me: SecCode?
+        guard SecCodeCopySelf([], &me) == errSecSuccess, let me else { return nil }
+        return team(of: me)
+    }()
+
+    static func team(of code: SecCode) -> String? {
+        var stat: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &stat) == errSecSuccess, let stat else { return nil }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(stat, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let dictionary = info as? [String: Any] else { return nil }
+        return dictionary[kSecCodeInfoTeamIdentifier as String] as? String
+    }
+
+    /// Why the client on `socket` is refused, or nil to admit it: one whose signature is not valid and of `team` when the
+    /// agent has a team. An agent with no team, a build signed ad hoc, admits every client its socket's uid check has.
+    public static func refusal(_ socket: Int32, team: String? = ownTeam) -> String? {
+        guard let team else { return nil }
+        var token = audit_token_t()
+        var size = socklen_t(MemoryLayout<audit_token_t>.size)
+        guard getsockopt(socket, SOL_LOCAL, LOCAL_PEERTOKEN, &token, &size) == 0 else {
+            return "Liven's agent could not tell who connected"
+        }
+        let audit = withUnsafeBytes(of: &token) { Data($0) }
+        var code: SecCode?
+        guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributeAudit: audit] as CFDictionary, [], &code)
+                == errSecSuccess, let code else {
+            return "Liven's agent could not read the signature of the program that connected"
+        }
+        var requirement: SecRequirement?
+        let text = "anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        guard SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess, let requirement,
+              SecCodeCheckValidity(code, [], requirement) == errSecSuccess else {
+            return "Liven's agent answers only programs signed by its own team (\(team)), as Liven's own `liven` is"
+        }
+        return nil
+    }
 }

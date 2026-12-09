@@ -76,22 +76,52 @@ enum WireFrame {
 
 /// Bytes read from a socket, cut into lines.
 struct LineBuffer {
+    /// The longest line either end of the wire takes, its newline left out: 16 MiB. A peer that sends more without a
+    /// newline is refused rather than buffered without bound.
+    static let longestLine = 16 * 1024 * 1024
+
     private var data = Data()
+    /// Where the next line starts in `data`: lines are read off the front by moving this, and the bytes before it are
+    /// dropped only once they are most of the buffer, so reading many lines from one read costs no copy per line.
+    private var start = 0
+    /// Where the search for a newline resumes: the bytes from `start` to here hold none.
+    private var searched = 0
 
     mutating func append(_ bytes: UnsafeRawBufferPointer) { data.append(contentsOf: bytes) }
 
+    /// Whether the bytes waiting hold no newline and are already longer than a line may be.
+    var overflowed: Bool { data.count - start > Self.longestLine && nextNewline() == nil }
+
+    private func nextNewline() -> Int? {
+        data[(data.startIndex + searched)...].firstIndex(of: 0x0A).map { $0 - data.startIndex }
+    }
+
     mutating func nextLine() -> Data? {
-        guard let end = data.firstIndex(of: 0x0A) else { return nil }
-        let line = data[data.startIndex..<end]
-        data = Data(data[data.index(after: end)...])
-        return Data(line)
+        guard let end = nextNewline() else {
+            searched = data.count
+            return nil
+        }
+        let line = Data(data[(data.startIndex + start)..<(data.startIndex + end)])
+        start = end + 1
+        searched = start
+        if start == data.count {
+            data.removeAll(keepingCapacity: true)
+            start = 0
+            searched = 0
+        } else if start > 65_536, start * 2 > data.count {
+            data = Data(data[(data.startIndex + start)...])
+            searched -= start
+            start = 0
+        }
+        return line
     }
 }
 
 /// The POSIX calls the wire is made of.
-enum Posix {
-    /// A monotonic clock in seconds, for timeouts.
-    static func now() -> Double { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }
+public enum Posix {
+    /// A monotonic clock in seconds, for timeouts and for every time a shoot records: the host clock, `mach_absolute_time`,
+    /// which ScreenCaptureKit stamps each frame by, so an act's time and a frame's are read off one clock.
+    public static func now() -> Double { Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1e9 }
 
     /// A stream socket on which writing to a closed peer is an error rather than a signal.
     static func socket() throws -> Int32 {
@@ -173,22 +203,34 @@ enum Posix {
 /// is served line by line on a thread of the server's own, each request handed to `handler` and its answer written
 /// back; a client that connects while another is being served is sent one error line and closed. The thread polls its
 /// sockets together with a wake pipe, since a blocked `accept` is not reliably woken on Darwin by closing its
-/// descriptor from another thread, and `stop()` writes the pipe. A server runs until it is stopped.
+/// descriptor from another thread, and `stop()` writes the pipe. A server runs until it is stopped. `onClose` is called
+/// on the server's thread whenever the client it was serving goes, by closing its end or by a line too long to take.
 public final class WireServer: @unchecked Sendable {
     /// Answers one request: its method and its fields, the request less `id` and `method`.
     public typealias Handler = (_ method: String, _ fields: [String: Any]) -> Result<Any, WireError>
+    /// How long `stop()` waits for a handler in the middle of a request before it returns without it.
+    public static let stopWait: Double = 2
 
     public let path: String
     private let listener: Int32
     private let wakeRead: Int32
     private let wakeWrite: Int32
     private let handler: Handler
+    private let onClose: (() -> Void)?
+    private let admit: ((Int32) -> String?)?
     private let ended = DispatchSemaphore(value: 0)
     private let lock = NSLock()
     private var stopping = false
     private var stopped = false
+    /// The thread has returned from serving.
+    private var threadEnded = false
+    /// `stop()` gave up waiting for the thread, which closes the descriptors itself when it ends.
+    private var closeOnEnd = false
 
-    public init(path: String, handler: @escaping Handler) throws {
+    /// `admit`, where given, is asked of each client the user's own once it connects, by its socket, and a client it
+    /// answers a reason for is sent that reason and closed: the agent's check that its caller is signed as it is.
+    public init(path: String, admit: ((Int32) -> String?)? = nil, onClose: (() -> Void)? = nil,
+                handler: @escaping Handler) throws {
         var address = try Posix.address(path)
         let fd = try Posix.socket()
         unlink(path)
@@ -214,8 +256,15 @@ public final class WireServer: @unchecked Sendable {
         self.wakeRead = pipeEnds[0]
         self.wakeWrite = pipeEnds[1]
         self.handler = handler
+        self.onClose = onClose
+        self.admit = admit
         let thread = Thread { [self] in
             serve()
+            let close = lock.withLock { () -> Bool in
+                threadEnded = true
+                return closeOnEnd
+            }
+            if close { closeDescriptors() }
             ended.signal()
         }
         thread.name = "liven.wire.server"
@@ -223,8 +272,10 @@ public final class WireServer: @unchecked Sendable {
     }
 
     /// Wakes the server, closes its client and its socket, removes the socket file, and returns once its thread has
-    /// ended. Safe to call more than once and from any thread but the server's own (a handler that wants the server
-    /// stopped calls this from another queue).
+    /// ended, or after `stopWait` seconds where a handler is still in the middle of a request: the socket file is gone
+    /// then, so nothing new connects, and the thread closes what is left when the handler returns. Safe to call more
+    /// than once and from any thread but the server's own (a handler that wants the server stopped calls this from
+    /// another queue).
     public func stop() {
         lock.lock()
         if stopped {
@@ -238,16 +289,23 @@ public final class WireServer: @unchecked Sendable {
             var byte: UInt8 = 1
             _ = Darwin.write(wakeWrite, &byte, 1)
         }
-        ended.wait()
-        ended.signal()
-        lock.lock()
-        defer { lock.unlock() }
-        guard !stopped else { return }
-        stopped = true
+        let finished = ended.wait(timeout: .now() + Self.stopWait) == .success
+        if finished { ended.signal() }
+        let close: Bool = lock.withLock {
+            guard !stopped else { return false }
+            stopped = true
+            unlink(path)
+            if threadEnded { return true }
+            closeOnEnd = true
+            return false
+        }
+        if close { closeDescriptors() }
+    }
+
+    private func closeDescriptors() {
         Darwin.close(listener)
         Darwin.close(wakeRead)
         Darwin.close(wakeWrite)
-        unlink(path)
     }
 
     private func serve() {
@@ -272,6 +330,9 @@ public final class WireServer: @unchecked Sendable {
                     if getpeereid(accepted, &uid, &gid) != 0 || uid != getuid() {
                         _ = Posix.writeAll(accepted, WireFrame.failure(id: 0, WireFrame.notOwner, name: "NotOwner"))
                         Darwin.close(accepted)
+                    } else if let refusal = admit?(accepted) {
+                        _ = Posix.writeAll(accepted, WireFrame.failure(id: 0, refusal, name: "NotAdmitted"))
+                        Darwin.close(accepted)
                     } else if client >= 0 {
                         _ = Posix.writeAll(accepted, WireFrame.failure(id: 0, WireFrame.oneClient, name: "OneClient"))
                         Darwin.close(accepted)
@@ -282,15 +343,21 @@ public final class WireServer: @unchecked Sendable {
                 }
             }
             guard client >= 0, fds.count > 2, fds[2].revents != 0 else { continue }
-            if Posix.read(client, into: &buffer) <= 0 {
+            if Posix.read(client, into: &buffer) <= 0 || buffer.overflowed {
+                if buffer.overflowed {
+                    let refusal = "a line is at most \(LineBuffer.longestLine) bytes"
+                    _ = Posix.writeAll(client, WireFrame.failure(id: NSNull(), refusal, name: "ProtocolError"))
+                }
                 Darwin.close(client)
                 client = -1
+                onClose?()
                 continue
             }
             while let line = buffer.nextLine() {
                 if !Posix.writeAll(client, answer(line)) {
                     Darwin.close(client)
                     client = -1
+                    onClose?()
                     break
                 }
             }
@@ -329,8 +396,9 @@ public final class WireClient: @unchecked Sendable {
     deinit { close() }
 
     /// Connects to the socket at `path`, retrying every 50 ms until it succeeds or `timeout` seconds pass, since the
-    /// peer may not have bound it yet.
-    public static func connect(path: String, timeout: Double) throws -> WireClient {
+    /// peer may not have bound it yet. `alive`, where given, is asked before each retry, and a peer it says has gone
+    /// ends the retries at once: a subject that exited before it listened will never listen.
+    public static func connect(path: String, timeout: Double, alive: (() -> Bool)? = nil) throws -> WireClient {
         let deadline = Posix.now() + timeout
         var reason = ""
         while true {
@@ -339,15 +407,22 @@ public final class WireClient: @unchecked Sendable {
             if Posix.connect(fd, &address) == 0 { return WireClient(fd: fd) }
             reason = Posix.lastError()
             Darwin.close(fd)
+            if let alive, !alive() {
+                throw WireError.socket("cannot connect to \(path): the process that was to listen there has exited")
+            }
             if Posix.now() >= deadline { break }
             usleep(50_000)
         }
         throw WireError.socket("cannot connect to \(path): \(reason)")
     }
 
-    /// Sends `method` with `fields` and waits up to `timeout` seconds for its answer's `value`.
+    /// Sends `method` with `fields` and waits up to `timeout` seconds for its answer's `value`. `id` and `method` are
+    /// the request's own, so fields named either are refused rather than written over.
     @discardableResult
     public func call(_ method: String, _ fields: [String: Any] = [:], timeout: Double) throws -> Any {
+        if let taken = ["id", "method"].first(where: { fields[$0] != nil }) {
+            throw WireError.invalid("\(method) has a field named `\(taken)`, which is the request's own")
+        }
         lock.lock()
         defer { lock.unlock() }
         guard !isClosed else { throw WireError.closed }
@@ -375,7 +450,12 @@ public final class WireClient: @unchecked Sendable {
                 throw WireError.closed
             }
             if polled == 0 { continue }
-            if Posix.read(fd, into: &buffer) <= 0 {
+            if Posix.read(fd, into: &buffer) <= 0 || buffer.overflowed {
+                if buffer.overflowed {
+                    isClosed = true
+                    Darwin.close(fd)
+                    throw WireError.invalid("\(method) was answered with a line longer than \(LineBuffer.longestLine) bytes")
+                }
                 if let answer = try answered(id: id, method: method) { return answer }
                 throw WireError.closed
             }

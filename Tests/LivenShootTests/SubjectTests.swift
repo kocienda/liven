@@ -80,7 +80,7 @@ final class SubjectTests: XCTestCase {
                                    baseFolder: URL(fileURLWithPath: NSTemporaryDirectory()))
         XCTAssertTrue(launch.namesSocket)
         XCTAssertEqual(launch.environment(socket: "/s", id: "i"), ["LIVEN_FAKE_SOCKET": "/s", "LIVEN_SHOOT_ID": "i"])
-        let launched = try launch.launch(socket: sockets.subject, id: "a1b2c3d4")
+        let launched = try launch.launch(socket: sockets.subject, id: "a1b2c3d4", spawner: LocalSpawner())
         let subject = CooperativeSubject(client: try WireClient.connect(path: sockets.subject, timeout: 10))
         XCTAssertEqual(try subject.hello().name, FakeSubject.name)
         try subject.quit()
@@ -91,7 +91,7 @@ final class SubjectTests: XCTestCase {
     func testRefusesACommandThatIsNotAProgram() {
         let launch = SubjectLaunch(kind: .command(["no-such-program"]), env: ["S": "{socket}"],
                                    baseFolder: URL(fileURLWithPath: NSTemporaryDirectory()))
-        XCTAssertThrowsError(try launch.launch(socket: sockets.subject, id: "x")) { error in
+        XCTAssertThrowsError(try launch.launch(socket: sockets.subject, id: "x", spawner: LocalSpawner())) { error in
             XCTAssertTrue("\(error)".contains("no-such-program"), "\(error)")
         }
     }

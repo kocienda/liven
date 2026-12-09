@@ -10,7 +10,9 @@
 //               after `end`, its answer the bundle's pictures)
 //
 // Whatever happens after launch, the subject is sent `quit`, its process is ended if it lingers, and the socket folder
-// is removed. Every wait is sliced, so `cancel()` from any thread is honored within a slice.
+// is removed. Every wait is sliced, and the cancel flag is read again before every call to the subject, so `cancel()`
+// from any thread is honored within a slice or at the end of the call in hand. The setup program and a `command`
+// subject are started by the conductor's `spawner`, which is the command's own (`Spawn.swift`).
 
 import Foundation
 
@@ -31,10 +33,12 @@ public struct ShootFailure: Error, Equatable, CustomStringConvertible {
 /// the moment perform begins, and stops it after perform, its answer the bundle's `pictures`; a shoot that fails after
 /// starting it abandons it instead.
 public protocol ShootFilming: AnyObject {
-    /// Starts filming the subject's window as measured.
-    func start(subject: Hello, window: WindowState) throws
-    /// Perform's t = 0 is now.
-    func performStarted()
+    /// Starts filming the subject's window as measured: the windows of the process `pid` where it is known, else of
+    /// the subject's bundle id. `stop` is called, with why, if the filming ends by itself in a way the shoot cannot
+    /// go on from, as when a person stops the recording from the menu bar.
+    func start(subject: Hello, window: WindowState, pid: Int32?, stop: @escaping (String) -> Void) throws
+    /// Perform's t = 0 is `at`, on the host clock `Posix.now()` reads.
+    func performStarted(at: Double)
     /// Ends filming and answers the bundle's `pictures` object, with the files it is to carry.
     func stop() throws -> ShootRecord.Pictures
     /// Ends filming after a failure, keeping nothing.
@@ -61,28 +65,34 @@ public final class Conductor: @unchecked Sendable {
 
     public let spec: ShootSpec
     public let id: String
-    private let makeSubject: Maker
+    private let makeSubject: Maker?
     private let lock = NSLock()
     private var cancelled: String?
     private var made: ShootSockets?
     /// What films perform, nil for a shoot that keeps no pictures.
     public var filming: ShootFilming?
+    /// What starts the setup program and a `command` subject: this process, unless the agent conducts the shoot, when it
+    /// is the command that asked.
+    public var spawner: ShootSpawner = LocalSpawner()
 
     /// A conductor for `spec`; `makeSubject` defaults to launching the spec's subject and connecting to it.
     public init(spec: ShootSpec, id: String = UUID().uuidString.lowercased(), makeSubject: Maker? = nil) {
         self.spec = spec
         self.id = id
-        self.makeSubject = makeSubject ?? Conductor.launching(spec)
+        self.makeSubject = makeSubject
     }
 
     /// The default maker: the subject launched as the spec says, and a cooperative subject over its socket, or for a
-    /// system subject the app opened through LaunchServices, or found running, and driven through Accessibility.
-    public static func launching(_ spec: ShootSpec) -> Maker {
+    /// system subject the app opened through LaunchServices, or found running, and driven through Accessibility. A
+    /// subject that exits before it listens ends the wait for its socket at once.
+    public static func launching(_ spec: ShootSpec, spawner: ShootSpawner = LocalSpawner()) -> Maker {
         if spec.subject.adapter == .system { return launchingSystem(spec) }
         return { sockets, id in
-            let process = try spec.subject.launch.launch(socket: sockets.subject, id: id)
+            let process = try spec.subject.launch.launch(socket: sockets.subject, id: id, spawner: spawner,
+                                                         timeout: spec.subject.launchTimeout)
             do {
-                let client = try WireClient.connect(path: sockets.subject, timeout: spec.subject.launchTimeout)
+                let client = try WireClient.connect(path: sockets.subject, timeout: spec.subject.launchTimeout,
+                                                    alive: { process.isRunning })
                 return (CooperativeSubject(client: client), process)
             } catch {
                 process.stop(within: 0)
@@ -103,7 +113,7 @@ public final class Conductor: @unchecked Sendable {
                 try subject.waitForWindow(timeout: spec.subject.launchTimeout)
                 return (subject, nil)
             }
-            let process = try spec.subject.launch.launchSystem(id: id)
+            let process = try spec.subject.launch.launchSystem(id: id, timeout: spec.subject.launchTimeout)
             guard let app = process.application else { throw SystemSubjectError("LaunchServices gave no app") }
             let subject = SystemSubject(app: app, attached: false)
             do {
@@ -137,10 +147,15 @@ public final class Conductor: @unchecked Sendable {
         return cancelled
     }
 
+    /// Throws the cancel's reason in `phase` once the run has been asked to stop.
+    func checkCancel(_ phase: String) throws {
+        if let reason = cancelReason { throw ShootFailure(phase: phase, reason: reason) }
+    }
+
     /// Sleeps until the monotonic time `deadline`, in slices, throwing `interrupted` in `phase` on a cancel.
     func sleep(until deadline: Double, phase: String) throws {
         while true {
-            if let reason = cancelReason { throw ShootFailure(phase: phase, reason: reason) }
+            try checkCancel(phase)
             let left = deadline - Posix.now()
             if left <= 0 { return }
             usleep(useconds_t(min(left, Self.slice) * 1e6))
@@ -174,8 +189,12 @@ public final class Conductor: @unchecked Sendable {
         // Launch.
         let hello: Hello
         do {
-            (subject, process) = try makeSubject(sockets, id)
+            let maker = makeSubject ?? Conductor.launching(spec, spawner: spawner)
+            (subject, process) = try maker(sockets, id)
+            try checkCancel("launch")
             hello = try subject!.hello()
+        } catch let failure as ShootFailure {
+            throw failure
         } catch {
             throw ShootFailure(phase: "launch", reason: "\(error)")
         }
@@ -193,7 +212,10 @@ public final class Conductor: @unchecked Sendable {
 
         // Stage.
         do {
+            try checkCancel("stage")
             _ = try subject.setContentSize(width: spec.subject.size[0], height: spec.subject.size[1])
+        } catch let failure as ShootFailure {
+            throw failure
         } catch {
             throw ShootFailure(phase: "stage", reason: "\(error)")
         }
@@ -201,6 +223,7 @@ public final class Conductor: @unchecked Sendable {
         var notes: [String: Any] = [:]
         try stage(sockets: sockets, subject: subject, hello: hello, anchors: &anchors, notes: &notes)
         do {
+            try checkCancel("stage")
             guard try subject.wait("settled", timeout: spec.subject.settleTimeout) else {
                 throw ShootFailure(phase: "stage",
                                    reason: "the window did not settle within \(spec.subject.settleTimeout) s")
@@ -218,15 +241,21 @@ public final class Conductor: @unchecked Sendable {
                                    reason: "anchor \(anchor.name) is named both by the setup program and in [anchors]")
             }
             do {
+                try checkCancel("measure")
                 anchors[anchor.name] = ShootRecord.Anchor(rect: try subject.locate(anchor.anchor), by: "locate",
                                                           anchor: anchor.anchor)
+            } catch let failure as ShootFailure {
+                throw failure
             } catch {
                 throw ShootFailure(phase: "measure", reason: "anchor \(anchor.name) (\(anchor.anchor)): \(error)")
             }
         }
         let window: WindowState
         do {
+            try checkCancel("measure")
             window = try subject.window()
+        } catch let failure as ShootFailure {
+            throw failure
         } catch {
             throw ShootFailure(phase: "measure", reason: "\(error)")
         }
@@ -244,14 +273,18 @@ public final class Conductor: @unchecked Sendable {
         var filmed = false
         if let filming {
             do {
-                try filming.start(subject: hello, window: window)
+                // The subject's own process: as it says of itself, else as it was launched.
+                let pid = (hello.raw["pid"]).flatMap { CoreAnswers.numeric($0)?.int32Value } ?? process.map(\.pid)
+                try filming.start(subject: hello, window: window, pid: pid.flatMap { $0 > 0 ? $0 : nil }) {
+                    [weak self] reason in self?.cancel(reason: reason)
+                }
             } catch {
                 throw ShootFailure(phase: "perform", reason: "the recorder: \(error)")
             }
         }
         defer { if !filmed { filming?.abandon() } }
         let t0 = Posix.now()
-        filming?.performStarted()
+        filming?.performStarted(at: t0)
         var marks: [String: Double] = [:]
         var sent: [ShootRecord.SentAct] = []
         for (index, act) in spec.acts.enumerated() {
@@ -264,7 +297,7 @@ public final class Conductor: @unchecked Sendable {
             let value: Any
             do {
                 value = verb == "act" ? try subject.act(act.fields)
-                    : try subject.call(verb, act.fields, timeout: CooperativeSubject.callTimeout)
+                    : try subject.call(verb, act.fields, timeout: CooperativeSubject.timeout(for: verb, act.fields))
             } catch {
                 // An act cut short by a stop says the stop, not what the act was doing when it came.
                 if let reason = cancelReason { throw ShootFailure(phase: "perform", reason: reason) }
@@ -273,7 +306,8 @@ public final class Conductor: @unchecked Sendable {
             let answered = Posix.now() - t0
             if let mark = act.mark { marks[mark] = at }
             sent.append(ShootRecord.SentAct(at: act.at, time: act.time, verb: verb, fields: act.fields, sent: at,
-                                            answered: answered, value: value))
+                                            answered: answered, value: value, mark: act.mark))
+            try checkCancel("perform")
         }
         try sleep(until: t0 + spec.end, phase: "perform")
         let length = Posix.now() - t0
@@ -298,24 +332,20 @@ public final class Conductor: @unchecked Sendable {
         guard let setup = spec.setup, let program = setup.command.first else { return }
         let socket: ShootSocket
         do {
-            socket = try ShootSocket(path: sockets.shoot, subject: subject, hello: hello)
+            socket = try ShootSocket(path: sockets.shoot, subject: subject, hello: hello,
+                                     deadline: Posix.now() + setup.timeout)
         } catch {
             throw ShootFailure(phase: "stage", reason: "the shoot socket: \(error)")
         }
         defer { socket.stop() }
 
         let folder = spec.file.deletingLastPathComponent()
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: program)
-        process.arguments = Array(setup.command.dropFirst())
-        process.currentDirectoryURL = folder
-        var environment = ProcessInfo.processInfo.environment
-        environment["LIVEN_SHOOT_SOCKET"] = sockets.shoot
-        process.environment = environment
-        process.standardOutput = FileHandle.standardError
-        process.standardError = FileHandle.standardError
+        let request = SpawnRequest(kind: .setup, program: program, arguments: Array(setup.command.dropFirst()),
+                                   folder: folder.path, environment: ["LIVEN_SHOOT_SOCKET": sockets.shoot],
+                                   pass: setup.pass)
+        let process: ShootProcess
         do {
-            try process.run()
+            process = try spawner.spawn(request)
         } catch {
             throw ShootFailure(phase: "stage", reason: "the setup program \(program) could not be run: \(error)")
         }
@@ -329,15 +359,11 @@ public final class Conductor: @unchecked Sendable {
                 try sleep(until: min(deadline, Posix.now() + Self.slice), phase: "stage")
             }
         } catch {
-            process.terminate()
-            process.waitUntilExit()
+            process.end(within: 0)
             throw error
         }
-        process.waitUntilExit()
-        guard process.terminationReason == .exit, process.terminationStatus == 0 else {
-            let how = process.terminationReason == .exit ? "exited \(process.terminationStatus)"
-                : "was ended by signal \(process.terminationStatus)"
-            throw ShootFailure(phase: "stage", reason: "the setup program \(how)")
+        if let exit = process.exit, !exit.succeeded {
+            throw ShootFailure(phase: "stage", reason: "the setup program \(exit.description)")
         }
         for (name, rect) in socket.anchors { anchors[name] = ShootRecord.Anchor(rect: rect, by: "setup") }
         notes = socket.notes

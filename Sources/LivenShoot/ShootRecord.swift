@@ -1,8 +1,9 @@
 // A shoot's record: what happened, written as a bundle's `shoot.json`.
 //
 // Every time in it is in perform seconds, from the moment perform began, the time the movie's `from` stands at. A bundle
-// is written whole or not at all: into `<folder>.partial/` first, then moved over `<folder>`, so a movie never binds to
-// half a record.
+// is written whole or not at all: into `<folder>.partial/` first, then moved into `<folder>`, so a movie never binds to
+// half a record. A folder already at `<folder>` is replaced only when it is itself a shoot bundle, and it is moved aside
+// before the new one goes in and deleted after, so a failure at any step leaves the old bundle or the new one.
 // Its pictures, where a shoot films them, are carried into the same folder before it moves.
 
 import Foundation
@@ -31,6 +32,8 @@ public struct ShootRecord {
         public var sent: Double
         public var answered: Double
         public var value: Any
+        /// The mark this act records, by name, so a reader finds an act by its mark rather than by its time.
+        public var mark: String? = nil
     }
 
     /// The pictures perform was filmed as: `shoot.json`'s `pictures` object, and the files it names, each moved into
@@ -91,8 +94,10 @@ public struct ShootRecord {
             "anchors": anchorTable,
             "marks": marks,
             "acts": acts.map { act -> [String: Any] in
-                ["at": act.at, "time": act.time, "verb": act.verb, "fields": act.fields, "sent": act.sent,
-                 "answered": act.answered, "value": act.value]
+                var entry: [String: Any] = ["at": act.at, "time": act.time, "verb": act.verb, "fields": act.fields,
+                                            "sent": act.sent, "answered": act.answered, "value": act.value]
+                if let mark = act.mark { entry["mark"] = mark }
+                return entry
             },
             "notes": notes,
             "length": length,
@@ -128,10 +133,19 @@ public struct ShootRecord {
         return try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
     }
 
-    /// Writes the bundle `folder` whole: `shoot.json` into `<folder>.partial/`, which then replaces `folder`.
+    /// Writes the bundle `folder` whole: `shoot.json` into `<folder>.partial/`, which then takes `folder`'s place. A
+    /// `folder` already there is refused unless it is a shoot bundle, a folder holding `shoot.json`: `--out` may name a
+    /// folder by mistake, and nothing but a bundle is Liven's to replace. The old bundle is renamed to
+    /// `<folder>.replaced` while the new one moves in, and deleted only once it has, or put back where the move fails.
     public func write(to folder: URL) throws {
         let files = FileManager.default
-        let partial = folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".partial")
+        let beside = folder.deletingLastPathComponent()
+        let partial = beside.appendingPathComponent(folder.lastPathComponent + ".partial")
+        let replaced = beside.appendingPathComponent(folder.lastPathComponent + ".replaced")
+        if files.fileExists(atPath: folder.path), !Self.isBundle(folder) {
+            throw WireError.invalid("\(folder.path) is there and is not a shoot bundle (it holds no \(Self.fileName)): "
+                + "a shoot replaces only a bundle of its own")
+        }
         try? files.removeItem(at: partial)
         try files.createDirectory(at: partial, withIntermediateDirectories: true)
         do {
@@ -139,11 +153,35 @@ public struct ShootRecord {
                 try files.moveItem(at: file.from, to: partial.appendingPathComponent(file.name))
             }
             try data().write(to: partial.appendingPathComponent(Self.fileName), options: .atomic)
-            if files.fileExists(atPath: folder.path) { try files.removeItem(at: folder) }
-            try files.moveItem(at: partial, to: folder)
         } catch {
             try? files.removeItem(at: partial)
             throw error
         }
+        var setAside = false
+        if files.fileExists(atPath: folder.path) {
+            try? files.removeItem(at: replaced)
+            do {
+                try files.moveItem(at: folder, to: replaced)
+            } catch {
+                try? files.removeItem(at: partial)
+                throw error
+            }
+            setAside = true
+        }
+        do {
+            try files.moveItem(at: partial, to: folder)
+        } catch {
+            if setAside { try? files.moveItem(at: replaced, to: folder) }
+            try? files.removeItem(at: partial)
+            throw error
+        }
+        if setAside { try? files.removeItem(at: replaced) }
+    }
+
+    /// Whether `url` is a shoot bundle: a folder holding `shoot.json`.
+    public static func isBundle(_ url: URL) -> Bool {
+        var folder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &folder), folder.boolValue else { return false }
+        return FileManager.default.fileExists(atPath: url.appendingPathComponent(fileName).path)
     }
 }

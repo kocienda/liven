@@ -29,7 +29,7 @@ final class SetupTests: XCTestCase {
             "subject": ["app": FakeSubject.bundleID, "env": ["LIVEN_FAKE_SOCKET": "{socket}"], "size": [640, 480]],
             "setup": ["command": [fakes.path, "setup", "--script", "s.jsonl"], "timeout": 60],
             "anchors": anchors,
-            "act": [["at": 0.05, "kind": "key", "keys": "a"]],
+            "act": [["at": 0.05, "kind": "key", "key": "a"]],
         ]
         let (read, problems) = ShootSpec.read(values, file: scratch.appendingPathComponent("t.shoot.toml"), beats: nil)
         XCTAssertEqual(problems, [])

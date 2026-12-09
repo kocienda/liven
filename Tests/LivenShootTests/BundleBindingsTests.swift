@@ -71,6 +71,41 @@ final class BundleBindingsTests: XCTestCase {
         }
     }
 
+    /// A bundle whose pictures the recorder's own writer made: the frames are read from its `folder` at their perform
+    /// times, and the crops are cut at the pictures' scale, not the window's.
+    func testRecorderPicturesAreRead() throws {
+        let staging = scratch.appendingPathComponent("staging")
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        for name in ["f0.png", "f1.png", "f2.png"] {
+            try Data([0]).write(to: staging.appendingPathComponent(name))
+        }
+        // Perform began 1 s into the recording; the window was filmed at 3 pixels a point though `window.get` said 2.
+        let recording = Recording(filter: .application, rate: 60, origin: 0, length: 3,
+                                  frames: [.init(file: "f0.png", time: 0.5), .init(file: "f2.png", time: 2.25), .init(file: "f1.png", time: 1.25)],
+                                  scale: 3, window: Rect(x: 4, y: 6, w: 2400, h: 1884))
+        let hello = try CoreAnswers.hello(["protocol": 1, "name": "Fake", "bundleId": "dev.liven.fake", "version": "1",
+                                           "capabilities": [String](), "verbs": [String]()])
+        let window = try CoreAnswers.window(["contentSize": ["width": 800, "height": 600],
+                                             "frame": ["x": 0, "y": 0, "width": 800, "height": 628],
+                                             "scale": 2, "windowNumbers": [1]])
+        let record = ShootRecord(
+            id: "0123456789abcdef", started: Date(timeIntervalSince1970: 0), subject: hello, window: window,
+            anchors: ["strip": ShootRecord.Anchor(rect: Rect(x: 10, y: 20, w: 100, h: 40), by: "locate")],
+            marks: [:], acts: [], notes: [:], length: 2, movie: nil, from: 0,
+            pictures: ShootRecord.Pictures(object: ShootPictures.object(recording, offset: 1, movie: nil),
+                                           files: [(staging, ShootPictures.folder)]))
+        let bundle = scratch.appendingPathComponent("take")
+        try record.write(to: bundle)
+
+        let bindings = try Bindings(shoot: bundle, view: nil)
+        XCTAssertEqual(bindings.point, 3)
+        XCTAssertEqual(bindings.crops["strip"], [34, 66, 300, 120])
+        XCTAssertEqual(bindings.frames.map(\.time), [-0.5, 0.25, 1.25])
+        let folder = bundle.appendingPathComponent(ShootPictures.folder)
+        XCTAssertEqual(bindings.frames.map(\.path), ["f0.png", "f1.png", "f2.png"].map { folder.appendingPathComponent($0).path })
+        for frame in bindings.frames { XCTAssertTrue(FileManager.default.fileExists(atPath: frame.path), frame.path) }
+    }
+
     // MARK: the command
 
     var liven: URL {

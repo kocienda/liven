@@ -5,6 +5,10 @@
 // command. It serves `LivenAgent.socket` until it is told to quit or has had nothing to do for `LivenAgent.idleSeconds`.
 // A second agent that finds one already answering ends at once. `LivenShoot`'s `Agent.swift` states the verbs.
 // A shoot is run by the three verbs of `LivenShoot`'s `AgentShoot.swift`: `shoot`, `shoot.wait` and `shoot.cancel`.
+// The agent never starts a process of a shoot's own: the command that asked starts each one, so nothing runs under the
+// agent's grants but the agent (`LivenShoot`'s `Spawn.swift`). Whichever way the agent ends, by `quit`, by its idle
+// timer or by a signal, a shoot it is running is stopped first, which quits its subject, releases any key or button held
+// and removes its staging folder.
 
 import AppKit
 import ApplicationServices
@@ -70,7 +74,8 @@ final class Agent: @unchecked Sendable {
 
     func start() throws {
         try LivenAgent.makeFolder()
-        server = try WireServer(path: LivenAgent.socket) { [unowned self] method, fields in
+        server = try WireServer(path: LivenAgent.socket, admit: { AgentPeer.refusal($0) },
+                                onClose: { [unowned self] in self.shoots.clientClosed() }) { [unowned self] method, fields in
             self.heard()
             return self.answer(method, fields)
         }
@@ -96,7 +101,7 @@ final class Agent: @unchecked Sendable {
         switch method {
         case "hello":
             let hello = AgentHello(agent: Bundle.main.bundleIdentifier ?? "none", path: Bundle.main.bundlePath,
-                                   pid: Int(getpid()), responsible: responsible())
+                                   pid: Int(getpid()), responsible: responsible(), busy: shoots.isBusy)
             return .success(hello.raw)
         case "grants":
             return .success(grantsNow().raw)
@@ -152,6 +157,7 @@ final class Agent: @unchecked Sendable {
         done.wait()
         do {
             let recording = try result.get()
+            if recording.stoppedByUser { throw RecorderError(Recording.stoppedByUserReason) }
             var raw = recording.raw
             if let name = asked.movie, let format = MovieFormat(rawValue: name) {
                 let movie = folder.appendingPathComponent("recording.\(format.fileExtension)")
@@ -168,9 +174,13 @@ final class Agent: @unchecked Sendable {
         }
     }
 
-    /// Stops serving, off the server's own thread, and ends.
+    /// How long a shoot running when the agent ends is given to stop: its subject's `quit` and exit, and its staging.
+    static let shutdownWait: Double = 20
+
+    /// Stops a running shoot, stops serving, off the server's own thread, and ends.
     func end() {
         DispatchQueue.global().async {
+            self.shoots.shutdown(within: Agent.shutdownWait)
             self.server?.stop()
             exit(0)
         }
@@ -179,8 +189,10 @@ final class Agent: @unchecked Sendable {
 
 /// The filming of a Mac too old to record, which refuses to start.
 final class Unfilmed: ShootFilming {
-    func start(subject: Hello, window: WindowState) throws { throw RecorderError("recording needs macOS 14") }
-    func performStarted() {}
+    func start(subject: Hello, window: WindowState, pid: Int32?, stop: @escaping (String) -> Void) throws {
+        throw RecorderError("recording needs macOS 14")
+    }
+    func performStarted(at: Double) {}
     func stop() throws -> ShootRecord.Pictures { throw RecorderError("recording needs macOS 14") }
     func abandon() {}
 }
@@ -197,5 +209,14 @@ do {
 } catch {
     FileHandle.standardError.write(Data("LivenAgent: \(error)\n".utf8))
     exit(1)
+}
+// A signal ends the agent the way `quit` does, stopping a shoot it is running first.
+var signalSources: [DispatchSourceSignal] = []
+for number in [SIGINT, SIGTERM, SIGHUP] {
+    signal(number, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
+    source.setEventHandler { agent.end() }
+    source.resume()
+    signalSources.append(source)
 }
 app.run()

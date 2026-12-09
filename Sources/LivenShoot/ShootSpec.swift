@@ -74,6 +74,8 @@ public struct ShootSpec {
         /// The program and its arguments, the program made whole against the shoot file's folder.
         public var command: [String]
         public var timeout: Double
+        /// The caller's `TUG…` variables the program is given all the same; every other `TUG…` variable is left out.
+        public var pass: [String] = []
     }
 
     public struct Anchor: Equatable {
@@ -290,7 +292,7 @@ private struct Reader {
         // As the file says it, so a subject refused for another key still has its anchors and acts read as its own.
         let system = ((values["subject"] as? [String: Any])?["adapter"] as? String) == ShootSpec.SubjectSpec.Adapter.system.rawValue
         let anchors = readAnchors(values["anchors"], system: system)
-        let acts = readActs(values["act"], from: from, system: system, anchors: anchors)
+        let acts = readActs(values["act"], from: from, system: system, anchors: anchors, size: subject?.size)
         let pictures = readPictures(values["pictures"])
         var background = false
         if let given = values["background"] {
@@ -309,6 +311,8 @@ private struct Reader {
         if let written = values["end"], let movieEnd = time(written, at: "end") {
             if movieEnd < from {
                 problem("end", "is before `from`")
+            } else if let last = acts.last, movieEnd - from < last.at {
+                problem("end", "is before the last act, at \(text(of: last.time)): perform would end before it is sent")
             } else {
                 end = movieEnd - from
             }
@@ -468,14 +472,18 @@ private struct Reader {
 
     mutating func readSetup(_ value: Any?) -> ShootSpec.Setup? {
         guard let value, let table = table(value, at: "setup") else { return nil }
-        only(table, ["command", "timeout"], at: "setup")
+        only(table, ["command", "timeout", "pass"], at: "setup")
         let timeout = positive(table["timeout"], at: "setup.timeout", default: ShootSpec.defaultSetupTimeout)
+        let pass = strings(table["pass"], at: "setup.pass") ?? []
+        for name in pass where !ShootEnvironment.isTug(name) {
+            problem("setup.pass", "names \(name), which the setup program is given anyway: `pass` names `TUG…` variables")
+        }
         guard table["command"] != nil else {
             problem("setup.command", "is missing: the program that stages the subject")
             return nil
         }
         guard let command = command(table["command"], at: "setup.command") else { return nil }
-        return ShootSpec.Setup(command: command, timeout: timeout)
+        return ShootSpec.Setup(command: command, timeout: timeout, pass: pass)
     }
 
     /// `[anchors]`: a cooperating subject's are strings it defines, a system subject's Accessibility queries.
@@ -499,7 +507,8 @@ private struct Reader {
         return anchors
     }
 
-    mutating func readActs(_ value: Any?, from: Double, system: Bool, anchors: [ShootSpec.Anchor]) -> [ShootSpec.Act] {
+    mutating func readActs(_ value: Any?, from: Double, system: Bool, anchors: [ShootSpec.Anchor],
+                           size: [Double]?) -> [ShootSpec.Act] {
         guard let value else { return [] }
         guard let list = value as? [[String: Any]] else {
             problem("act", "should be a list of [[act]] tables")
@@ -523,6 +532,10 @@ private struct Reader {
             fields["at"] = nil
             fields["mark"] = nil
             let writtenVerb = fields.removeValue(forKey: "verb")
+            for key in ["id", "method"] where fields[key] != nil {
+                problem("\(place).\(key)", "is the request's own, so an act may not have a field of that name")
+                fields[key] = nil
+            }
             var verb: String?
             if writtenVerb != nil || !fields.isEmpty || mark == nil {
                 verb = writtenVerb.flatMap { string($0, at: "\(place).verb") } ?? (writtenVerb == nil ? "act" : nil)
@@ -546,7 +559,11 @@ private struct Reader {
                         problem("\(place).kind", "is missing: one of \(kinds.joined(separator: ", "))")
                     }
                 }
-                if system { readSystemFields(named, &fields, at: place, anchors: anchors) }
+                if system {
+                    readSystemFields(named, &fields, at: place, anchors: anchors, size: size)
+                } else if named == "act" {
+                    readCoreActFields(fields, at: place)
+                }
             }
             guard let at else { continue }
             if at < from {
@@ -559,11 +576,86 @@ private struct Reader {
         return acts.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
     }
 
+    /// The fields of a core `act` sent to a cooperating subject, each as the subject protocol states it: `key` (`key`,
+    /// `modifiers`), `type` (`text`), `click` (`x`, `y`, `button`, `clickCount`), `drag` (`from`, `to`, `steps`,
+    /// `stepDelayMs`) and `menu` (`identifier`). A field the protocol does not name is refused, as a misspelt one would
+    /// otherwise reach the subject and be ignored there.
+    mutating func readCoreActFields(_ fields: [String: Any], at place: String) {
+        guard let kind = fields["kind"] as? String, ShootSpec.actKinds.contains(kind) else { return }
+        func keys(_ allowed: Set<String>) { only(fields, allowed.union(["kind"]), at: place) }
+        func text(_ key: String, _ what: String) {
+            if (fields[key] as? String).map({ !$0.isEmpty }) != true { problem("\(place).\(key)", what) }
+        }
+        func number(_ key: String, required: Bool, _ what: String) {
+            guard let given = fields[key] else {
+                if required { problem("\(place).\(key)", what) }
+                return
+            }
+            if ShootSpec.number(given) == nil { problem("\(place).\(key)", what) }
+        }
+        func point(_ key: String) {
+            guard let table = fields[key] as? [String: Any], table.count == 2, ShootSpec.number(table["x"]) != nil,
+                  ShootSpec.number(table["y"]) != nil else {
+                problem("\(place).\(key)", "should be a point { x, y } in window points")
+                return
+            }
+        }
+        func atLeast(_ key: String, _ least: Double) {
+            guard let given = fields[key] else { return }
+            if ShootSpec.number(given).map({ $0 >= least && $0 == $0.rounded() }) != true {
+                problem("\(place).\(key)", "should be a whole number, \(Int(least)) or more")
+            }
+        }
+        switch kind {
+        case "key":
+            keys(["key", "modifiers"])
+            text("key", "is missing: a character or a named key such as Escape")
+            if let given = fields["modifiers"], (given as? [String]).flatMap({ SystemKeys.flags($0) }) == nil {
+                problem("\(place).modifiers", "should be a list of cmd, shift, alt and ctrl")
+            }
+        case "type":
+            keys(["text"])
+            text("text", "is missing: the text typed")
+        case "click":
+            keys(["x", "y", "button", "clickCount"])
+            number("x", required: true, "should be a number of window points")
+            number("y", required: true, "should be a number of window points")
+            if let button = fields["button"], !["left", "right"].contains(button as? String ?? "") {
+                problem("\(place).button", "should be \"left\" or \"right\"")
+            }
+            atLeast("clickCount", 1)
+        case "drag":
+            keys(["from", "to", "steps", "stepDelayMs"])
+            point("from")
+            point("to")
+            atLeast("steps", 1)
+            if let given = fields["stepDelayMs"], ShootSpec.number(given).map({ $0 >= 0 }) != true {
+                problem("\(place).stepDelayMs", "should be 0 or more")
+            }
+        case "menu":
+            keys(["identifier"])
+            text("identifier", "is missing: the menu item's identifier")
+        default:
+            break
+        }
+    }
+
     /// The fields a system subject's verb takes, each checked as the adapter will read it, and an `anchor`, the name of
-    /// an entry of `[anchors]`, given its query as `query`. What a shoot types is the file's own `text` and `key`.
+    /// an entry of `[anchors]`, given its query as `query`. What a shoot types is the file's own `text` and `key`. A
+    /// point in window points, a click's `x` and `y` and a drag's ends, must fall inside the window the shoot sizes,
+    /// `size` with the standard title bar above it, since a synthesized click goes wherever it lands.
     mutating func readSystemFields(_ verb: String, _ fields: inout [String: Any], at place: String,
-                                   anchors: [ShootSpec.Anchor]) {
+                                   anchors: [ShootSpec.Anchor], size: [Double]?) {
         func keys(_ allowed: Set<String>) { only(fields, allowed, at: place) }
+        func inside(_ x: Double, _ y: Double, _ key: String) {
+            guard let size else { return }
+            let height = size[1] + SystemSubject.standardTitleBar
+            if x < 0 || y < 0 || x > size[0] || y > height {
+                problem("\(place).\(key)", "(\(x.formatted()), \(y.formatted())) is outside the window, "
+                    + "\(size[0].formatted()) × \(height.formatted()) points with its title bar: a click there would "
+                    + "land on whatever is beside it")
+            }
+        }
         func anchor(required: Bool) {
             guard let written = fields["anchor"] else {
                 if required { problem("\(place).anchor", "is missing: the name of an entry of [anchors]") }
@@ -581,6 +673,7 @@ private struct Reader {
                 problem("\(place).\(key)", "should be a point { x, y } in window points")
                 return
             }
+            inside(ShootSpec.number(table["x"])!, ShootSpec.number(table["y"])!, key)
         }
         func positive(_ key: String) {
             guard let given = fields[key] else { return }
@@ -637,6 +730,8 @@ private struct Reader {
                     }
                 } else if ShootSpec.number(fields["x"]) == nil || ShootSpec.number(fields["y"]) == nil {
                     problem(place, "clicks nowhere: give an `anchor`, or `x` and `y` in window points")
+                } else {
+                    inside(ShootSpec.number(fields["x"])!, ShootSpec.number(fields["y"])!, "x")
                 }
                 if let button = fields["button"], !["left", "right"].contains(button as? String ?? "") {
                     problem("\(place).button", "should be \"left\" or \"right\"")

@@ -6,8 +6,10 @@
 // sized from that frame so the window is never scaled; a window drawn smaller than its buffer, as one with its shadow
 // is, has its buffer grown to match once its first frame says so. It asks for 60 frames a second and keeps each
 // complete frame with its own time; choosing the frames of a movie is the reader's job (`RecordedMovie` in LivenKit). A
-// stream the system stops is started again on the window as it then stands, and each stop is kept in the recording.
-// The cursor is left out unless asked for.
+// stream the system stops is started again on the window as it then stands, and each stop is kept in the recording,
+// except a stop a person asked for from the menu bar's recording control, which ends the recording for good and fails
+// the shoot it was filming. The subject is found by its process where the shoot knows it, so another instance of the
+// same app, the one a person is using, is never what is filmed. The cursor is left out unless asked for.
 //
 // Frames are written as PNG by several encoders at once; a frame that arrives while every encoder is busy is dropped and
 // counted, never queued without bound.
@@ -31,6 +33,9 @@ public struct RecorderSettings {
 
     /// The subject's application.
     public var bundleID: String
+    /// The subject's process, where it is known: its windows are the ones filmed, whatever other instance of the app
+    /// is running. Nil films the windows of `bundleID`.
+    public var pid: Int32?
     /// The subject's window numbers, main first, as `window.get` gives them; empty takes its largest window.
     public var windows: [Int]
     public var filter: Filter
@@ -42,8 +47,9 @@ public struct RecorderSettings {
 
     public static let defaultRate = 60
 
-    public init(bundleID: String, windows: [Int] = [], filter: Filter = .application, rate: Int = defaultRate, cursor: Bool = false, shadow: Bool = false) {
+    public init(bundleID: String, pid: Int32? = nil, windows: [Int] = [], filter: Filter = .application, rate: Int = defaultRate, cursor: Bool = false, shadow: Bool = false) {
         self.bundleID = bundleID
+        self.pid = pid
         self.windows = windows
         self.filter = filter
         self.rate = rate
@@ -234,6 +240,15 @@ public struct Recording: Equatable {
     /// The times the system stopped the stream.
     public var stops: [Event] { events.filter { $0.kind == .stopped } }
 
+    /// `SCStreamError.userStopped`'s code: a person stopped the recording from the menu bar.
+    public static let userStoppedCode = -3817
+
+    /// Why a recording a person stopped ends, and the shoot it was filming with it.
+    public static let stoppedByUserReason = "the recording was stopped from the menu bar"
+
+    /// Whether a person stopped the recording, which ends it for good.
+    public var stoppedByUser: Bool { stops.contains { $0.code == Self.userStoppedCode } }
+
     /// The record as a JSON object, `recording.json`'s or the part of `shoot.json` that holds the pictures.
     public var raw: [String: Any] {
         var out: [String: Any] = [
@@ -350,8 +365,11 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
         self.recording = Recording(filter: settings.filter, rate: settings.rate, origin: 0, length: 0)
     }
 
-    /// The host clock's time now, in seconds, the clock a frame's presentation time is on.
-    public static var hostNow: Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
+    /// The host clock's time now, in seconds, the clock a frame's presentation time is on and the conductor's.
+    public static var hostNow: Double { Posix.now() }
+
+    /// Called once, from the recorder's own task, when a person stops the recording from the menu bar.
+    public var onUserStop: (@Sendable () -> Void)?
 
     /// Records for `seconds` and answers what it took; the frames are in `folder`.
     public static func record(_ settings: RecorderSettings, into folder: URL, seconds: Double) async throws -> Recording {
@@ -397,7 +415,11 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
     /// The subject's main window and the filter and buffer to film it by, as the screen stands now.
     private func target(contentScale: Double = 1) async throws -> (SCContentFilter, SCStreamConfiguration) {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-        let mine = content.windows.filter { $0.owningApplication?.bundleIdentifier == settings.bundleID }
+        let subject = settings.pid.map { "process \($0) (\(settings.bundleID))" } ?? settings.bundleID
+        let mine = content.windows.filter { window in
+            if let pid = settings.pid { return window.owningApplication?.processID == pid }
+            return window.owningApplication?.bundleIdentifier == settings.bundleID
+        }
         let main: SCWindow?
         if let first = settings.windows.first {
             main = mine.first { Int($0.windowID) == first }
@@ -406,7 +428,7 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
                 .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
         }
         guard let window = main else {
-            throw RecorderError("no window of \(settings.bundleID)" + (settings.windows.first.map { " numbered \($0)" } ?? ""))
+            throw RecorderError("no window of \(subject)" + (settings.windows.first.map { " numbered \($0)" } ?? ""))
         }
         let config = SCStreamConfiguration()
         let filter: SCContentFilter
@@ -417,14 +439,15 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
             points = filter.contentRect.size
             config.ignoreShadowsSingleWindow = !settings.shadow
         case .application:
-            guard let app = mine.first?.owningApplication ?? window.owningApplication else {
-                throw RecorderError("no application for \(settings.bundleID)")
+            // The subject window's own application: of several instances of one app, the one the subject is.
+            guard let app = window.owningApplication else {
+                throw RecorderError("no application for \(subject)")
             }
             let display = content.displays.max {
                 $0.frame.intersection(window.frame).width * $0.frame.intersection(window.frame).height
                     < $1.frame.intersection(window.frame).width * $1.frame.intersection(window.frame).height
             }
-            guard let display else { throw RecorderError("no display shows \(settings.bundleID)'s window") }
+            guard let display else { throw RecorderError("no display shows \(subject)'s window") }
             filter = SCContentFilter(display: display, including: [app], exceptingWindows: [])
             let local = window.frame.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
             config.sourceRect = local
@@ -476,6 +499,11 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
             } else if let stop {
                 note(.init(time: now(), kind: .stopped, code: stop.code, message: stop.message))
                 lock.withLock { streamStopped = nil; stream = nil; gate.swapped(to: nil) }
+                // A person stopped it: the recording ends here, and what it was filming is told so.
+                if stop.code == Recording.userStoppedCode {
+                    onUserStop?()
+                    return
+                }
                 // The window is found again before the stream is: a stop is often the window itself going.
                 while !lock.withLock({ ended }) {
                     try? await Task.sleep(nanoseconds: 250_000_000)
@@ -525,17 +553,27 @@ public final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchec
         if let measure, let found = RecorderSizing.window(in: pixels, window: measure) {
             lock.withLock { recording.window = found }
         }
-        guard let image = Recorder.copy(pixels) else { return }
-        let index: Int? = lock.withLock {
+        // An encoder is reserved before the pixels are copied out, so a frame that would be dropped costs no copy.
+        let reserved: Bool = lock.withLock {
             guard inFlight < Recorder.encoderCount else {
                 recording.dropped += 1
-                return nil
+                return false
             }
             inFlight += 1
+            return true
+        }
+        guard reserved else { return }
+        guard let image = Recorder.copy(pixels) else {
+            lock.withLock {
+                inFlight -= 1
+                recording.dropped += 1
+            }
+            return
+        }
+        let index: Int = lock.withLock {
             taken += 1
             return taken - 1
         }
-        guard let index else { return }
         let name = String(format: "frame-%05d.png", index)
         let url = folder.appendingPathComponent(name)
         encoded.enter()

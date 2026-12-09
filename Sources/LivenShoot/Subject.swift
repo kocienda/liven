@@ -130,6 +130,9 @@ public enum CoreAnswers {
     public static func hello(_ answer: Any) throws -> Hello {
         let object = try object("hello", answer)
         let version = try number("hello", object, "protocol")
+        guard version == version.rounded(), abs(version) < Double(Int32.max) else {
+            throw AnswerError(verb: "hello", field: "protocol", problem: "that is not a whole number")
+        }
         return Hello(protocol: Int(version), name: try string("hello", object, "name"),
                      bundleID: try string("hello", object, "bundleId"), version: try string("hello", object, "version"),
                      capabilities: try strings("hello", object, "capabilities"),

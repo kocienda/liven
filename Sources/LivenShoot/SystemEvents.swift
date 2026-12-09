@@ -3,7 +3,8 @@
 //
 // Every event the poster sends is marked with `EventPoster.marker` in its source's user data, so the stop key's tap
 // tells a person's key from the shoot's own. The poster asks its `check` before every event, which for a system subject
-// is that the subject is frontmost, and refuses everything once stopped; a key or button it holds is released when
+// is that the subject is frontmost, and its `checkPoint` before every event of the pointer, which is that the point is
+// on a window of the subject's own; it refuses everything once stopped, and a key or button it holds is released when
 // it is stopped, so a stop in the middle of a chord or a drag leaves nothing held.
 
 import AppKit
@@ -71,14 +72,16 @@ final class EventPoster: @unchecked Sendable {
     private let lock = NSLock()
     private let source: CGEventSource?
     private let check: () throws -> Void
+    private let checkPoint: (CGPoint) throws -> Void
     private var stopped: String?
     /// The keys held down, modifiers and the key between its down and its up, in the order pressed.
     private var heldKeys: [CGKeyCode] = []
     private var heldButton: (button: CGMouseButton, at: CGPoint)?
 
-    init(check: @escaping () throws -> Void) {
+    init(check: @escaping () throws -> Void, checkPoint: @escaping (CGPoint) throws -> Void = { _ in }) {
         source = CGEventSource(stateID: .privateState)
         self.check = check
+        self.checkPoint = checkPoint
     }
 
     /// Why the poster was stopped, nil while it sends.
@@ -115,11 +118,13 @@ final class EventPoster: @unchecked Sendable {
         event.post(tap: .cghidEventTap)
     }
 
-    /// Sends one event after the check, refused once stopped; `hold` and `free` say what it leaves held.
-    private func post(_ make: () -> CGEvent?) throws {
+    /// Sends one event after the check, refused once stopped; an event of the pointer at `point` is sent only after
+    /// `checkPoint` has passed it too.
+    private func post(at point: CGPoint? = nil, _ make: () -> CGEvent?) throws {
         try lock.withLock {
             if let stopped { throw SystemSubjectError(stopped) }
             try check()
+            if let point { try checkPoint(point) }
             guard let event = make() else { throw SystemSubjectError("macOS made no event") }
             send(event)
         }
@@ -200,12 +205,12 @@ final class EventPoster: @unchecked Sendable {
     func click(at point: CGPoint, button: CGMouseButton, count: Int) throws {
         let (down, up): (CGEventType, CGEventType) = button == .right ? (.rightMouseDown, .rightMouseUp)
             : (.leftMouseDown, .leftMouseUp)
-        try post {
+        try post(at: point) {
             CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: button)
         }
         for click in 1...max(1, count) {
             for (type, pressed) in [(down, true), (up, false)] {
-                try post {
+                try post(at: point) {
                     let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point,
                                         mouseButton: button)
                     event?.setIntegerValueField(.mouseEventClickState, value: Int64(click))
@@ -218,10 +223,10 @@ final class EventPoster: @unchecked Sendable {
 
     /// Drags from one screen point to another in `steps` moves, `delay` seconds apart, the button held between.
     func drag(from start: CGPoint, to end: CGPoint, steps: Int, delay: Double) throws {
-        try post {
+        try post(at: start) {
             CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: start, mouseButton: .left)
         }
-        try post {
+        try post(at: start) {
             CGEvent(mouseEventSource: source, mouseType: .leftMouseDown, mouseCursorPosition: start, mouseButton: .left)
         }
         lock.withLock { heldButton = (.left, start) }
@@ -230,13 +235,13 @@ final class EventPoster: @unchecked Sendable {
             try pause(delay)
             let share = Double(step) / Double(count)
             let point = CGPoint(x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share)
-            try post {
+            try post(at: point) {
                 CGEvent(mouseEventSource: source, mouseType: .leftMouseDragged, mouseCursorPosition: point,
                         mouseButton: .left)
             }
             lock.withLock { heldButton = (.left, point) }
         }
-        try post {
+        try post(at: end) {
             CGEvent(mouseEventSource: source, mouseType: .leftMouseUp, mouseCursorPosition: end, mouseButton: .left)
         }
         lock.withLock { heldButton = nil }
@@ -245,8 +250,10 @@ final class EventPoster: @unchecked Sendable {
 
 /// The stop key: a tap on the session's key events, read on a thread of its own for as long as it is open, that calls
 /// its handler once when a person presses Escape. The shoot's own events are passed over by their marker. The tap is an
-/// active one that hands every event on unchanged: macOS lets a process with Accessibility make an active tap, while a
-/// listen-only tap on the keyboard needs Input Monitoring, which the agent does not hold.
+/// active one that hands every event on unchanged: macOS lets a process with Accessibility make an active tap, so the
+/// stop key rests on the agent's Accessibility grant, while a listen-only tap on the keyboard needs Input Monitoring,
+/// which the agent does not hold. While Secure Event Input is on, as it is while a password field has the keyboard,
+/// macOS hands the tap no keys, so Escape does not stop a shoot then.
 public final class StopKey: @unchecked Sendable {
     /// The key that stops a system shoot.
     public static let name = "Escape"

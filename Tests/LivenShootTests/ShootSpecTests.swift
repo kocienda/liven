@@ -37,7 +37,7 @@ final class ShootSpecTests: XCTestCase {
             "setup": ["command": ["./stage"], "timeout": 300] as [String: Any],
             "anchors": ["strip": "css:.strip", "bars.0": "card:main css:.bar"],
             "act": [
-                ["at": "snap+0.25", "kind": "key", "keys": "cmd+k", "mark": "palette"],
+                ["at": "snap+0.25", "kind": "key", "key": "k", "modifiers": ["cmd"], "mark": "palette"],
                 ["at": 4.5, "verb": "tug.driveSession", "card": "main"],
                 ["at": "land", "mark": "land"],
             ] as [[String: Any]],
@@ -59,7 +59,7 @@ final class ShootSpecTests: XCTestCase {
         XCTAssertEqual(spec.acts.map(\.at), [1.5, 4.5, 6])
         XCTAssertEqual(spec.acts[0].time, "snap+0.25")
         XCTAssertEqual(spec.acts[0].verb, "act")
-        XCTAssertEqual(spec.acts[0].fields["keys"] as? String, "cmd+k")
+        XCTAssertEqual(spec.acts[0].fields["key"] as? String, "k")
         XCTAssertNil(spec.acts[0].fields["at"])
         XCTAssertEqual(spec.acts[0].mark, "palette")
         XCTAssertEqual(spec.acts[1].verb, "tug.driveSession")
@@ -81,11 +81,40 @@ final class ShootSpecTests: XCTestCase {
         XCTAssertEqual(spec.end, 5.75)
 
         var acts = values["act"] as! [[String: Any]]
-        acts.append(["at": 1.0, "kind": "click", "anchor": "strip"])
+        acts.append(["at": 1.0, "kind": "click", "x": 5, "y": 5])
         values["act"] = acts
         let (refused, refusals) = ShootSpec.read(values, file: file, beats: beats)
         XCTAssertNil(refused)
         XCTAssertEqual(refusals.map(\.where), ["act[3].at"])
+    }
+
+    func testAnEndBeforeTheLastActIsRefused() {
+        var values = example()
+        values["end"] = 5
+        let (read, problems) = ShootSpec.read(values, file: file, beats: beats)
+        XCTAssertNil(read)
+        XCTAssertEqual(problems.map(\.where), ["end"])
+    }
+
+    func testCoreActFieldsAreChecked() {
+        var values = example()
+        values["act"] = [
+            ["at": 1, "kind": "key", "keys": "cmd+k"],
+            ["at": 2, "kind": "click", "x": "left"],
+            ["at": 3, "kind": "drag", "from": ["x": 1, "y": 2], "to": [3, 4]],
+        ] as [[String: Any]]
+        let (read, problems) = ShootSpec.read(values, file: file, beats: beats)
+        XCTAssertNil(read)
+        let places = Set(problems.map(\.where))
+        XCTAssertTrue(places.isSuperset(of: ["act[0].key", "act[1].x", "act[1].y", "act[2].to"]), "\(problems)")
+    }
+
+    func testAHelloProtocolMustBeAWholeNumber() {
+        let base: [String: Any] = ["name": "Fake", "bundleId": "dev.liven.fake", "version": "1",
+                                   "capabilities": [String](), "verbs": [String]()]
+        XCTAssertNoThrow(try CoreAnswers.hello(base.merging(["protocol": 1]) { $1 }))
+        XCTAssertThrowsError(try CoreAnswers.hello(base.merging(["protocol": 1.5]) { $1 }))
+        XCTAssertThrowsError(try CoreAnswers.hello(base.merging(["protocol": "1"]) { $1 }))
     }
 
     func testCollectsEveryProblem() {
@@ -98,7 +127,7 @@ final class ShootSpecTests: XCTestCase {
         values["subject"] = subject
         values["act"] = [
             ["at": 1, "kind": "wiggle"],
-            ["at": "nope", "kind": "key", "keys": "a"],
+            ["at": "nope", "kind": "key", "key": "a"],
             ["at": 2, "mark": "here"],
             ["at": 3, "mark": "here"],
         ] as [[String: Any]]

@@ -10,6 +10,10 @@ public struct Bindings {
     public var crops: [String: [Double]] = [:]
     /// The capture's frames, a printf pattern with one integer, frame 0 at the capture's t = 0.
     public var source: String?
+    /// The capture's frames as a shoot films them, each file with its time in seconds, sorted by time: a frame is kept
+    /// only when the window changed, so the times are uneven and the frame at a time is the latest at or before it.
+    /// Read in place of `source` where the bindings have them.
+    public var frames: [(path: String, time: Double)] = []
     /// Captured pixels per point of the app's window.
     public var point = 1.0
 
@@ -39,12 +43,13 @@ public struct Bindings {
         return FileManager.default.fileExists(atPath: url.appendingPathComponent("shoot.json").path)
     }
 
-    /// The bindings a shoot bundle gives, read from its `shoot.json`. With `s` the window's scale, `(fw, fh)` its
-    /// frame's size and `o` the pictures' origin or `[0, 0]`, each anchor `[x, y, w, h]` (window points) is cut from
-    /// `[o.x + x·s, o.y + y·s, w·s, h·s]` and `point` is `s`. The bundle does not know where the window is drawn in a
-    /// movie's frame, so the caller gives that as `view`, `[vx, vy, vw, vh]` in frame pixels, and each anchor's cell
-    /// is `[vx + x·vw/fw, vy + y·vh/fh, w·vw/fw, h·vh/fh]`; with no view there are no cells. Read here with no
-    /// knowledge of the shoot module, which writes it.
+    /// The bindings a shoot bundle gives, read from its `shoot.json`. With `s` the pictures' own scale where the bundle
+    /// holds pictures and else the window's, `(fw, fh)` its frame's size and `o` the pictures' origin or `[0, 0]`, each
+    /// anchor `[x, y, w, h]` (window points) is cut from `[o.x + x·s, o.y + y·s, w·s, h·s]` and `point` is `s`. The
+    /// frames are the pictures' `frames` in their `folder`, each at its time in perform seconds. The bundle does not
+    /// know where the window is drawn in a movie's frame, so the caller gives that as `view`, `[vx, vy, vw, vh]` in
+    /// frame pixels, and each anchor's cell is `[vx + x·vw/fw, vy + y·vh/fh, w·vw/fw, h·vh/fh]`; with no view there
+    /// are no cells. Read here with no knowledge of the shoot module, which writes it.
     public init(shoot folder: URL, view: [Double]?) throws {
         let url = folder.appendingPathComponent("shoot.json")
         let where_ = "the shoot bundle \(folder.path)"
@@ -64,13 +69,29 @@ public struct Bindings {
         let frame = try numbers(window["frame"], count: 4, "window.frame")
         let (fw, fh) = (frame[2], frame[3])
         var origin = [0.0, 0.0]
+        var scale = s
         source = nil
+        frames = []
         if let pictures = d["pictures"], !(pictures is NSNull) {
             guard let p = pictures as? [String: Any] else { throw LivenError("\(where_): `pictures` is an object or null") }
             if let o = p["origin"] { origin = try numbers(o, count: 2, "pictures.origin") }
+            if let given = p["scale"] {
+                guard let ps = Table.double(given), ps > 0 else { throw LivenError("\(where_): `pictures.scale` is a positive number") }
+                scale = ps
+            }
             if let pattern = p["source"] {
                 guard let text = pattern as? String, !text.isEmpty else { throw LivenError("\(where_): `pictures.source` is a non-empty string") }
                 source = text.hasPrefix("/") ? text : folder.appendingPathComponent(text).path
+            }
+            if let list = p["frames"] {
+                guard let entries = list as? [[String: Any]] else { throw LivenError("\(where_): `pictures.frames` is a list of {file, time}") }
+                let base = folder.appendingPathComponent(p["folder"] as? String ?? "")
+                frames = try entries.map { entry in
+                    guard let file = entry["file"] as? String, !file.isEmpty, let time = Table.double(entry["time"]) else {
+                        throw LivenError("\(where_): each of `pictures.frames` is {file, time}")
+                    }
+                    return (base.appendingPathComponent(file).path, time)
+                }.sorted { $0.1 < $1.1 }
             }
         }
         let anchors = d["anchors"] as? [String: Any] ?? [:]
@@ -84,8 +105,8 @@ public struct Bindings {
             guard view.count == 4, view[2] > 0, view[3] > 0 else { throw LivenError("a shoot view is four numbers, x,y,w,h, with w and h positive") }
             guard fw > 0, fh > 0 else { throw LivenError("\(where_): `window.frame` has no size, so no view can be mapped from it") }
         }
-        point = s
-        crops = rects.mapValues { r in [origin[0] + r[0] * s, origin[1] + r[1] * s, r[2] * s, r[3] * s] }
+        point = scale
+        crops = rects.mapValues { r in [origin[0] + r[0] * scale, origin[1] + r[1] * scale, r[2] * scale, r[3] * scale] }
         cells = view.map { v in
             rects.mapValues { r in [v[0] + r[0] * v[2] / fw, v[1] + r[1] * v[3] / fh, r[2] * v[2] / fw, r[3] * v[3] / fh] }
         } ?? [:]
@@ -257,13 +278,27 @@ public final class Env {
 
     /// The frame of the capture at second `t`, decoded once per file.
     func capture(_ t: Double) throws -> CGImage {
-        guard let source = bindings.source else { throw LivenError("a `crop` shape needs the capture's frames: the bindings have no `source`") }
-        let index = max(0, Int((t * fps).rounded()))
+        let index: Int
+        let path: String
+        if !bindings.frames.isEmpty {
+            // The latest frame at or before `t`, the first before every frame's time.
+            let frames = bindings.frames
+            var low = 0, high = frames.count
+            while low < high {
+                let mid = (low + high) / 2
+                if frames[mid].time <= t { low = mid + 1 } else { high = mid }
+            }
+            index = max(0, low - 1)
+            path = frames[index].path
+        } else {
+            guard let source = bindings.source else { throw LivenError("a `crop` shape needs the capture's frames: the bindings have no `source` or `frames`") }
+            index = max(0, Int((t * fps).rounded()))
+            path = String(format: source, index)
+        }
         lock.lock()
         let hit = captures[index]
         lock.unlock()
         if let hit { return hit }
-        let path = String(format: source, index)
         guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
             throw LivenError("no capture frame for t = \(t) (\(path))")
         }

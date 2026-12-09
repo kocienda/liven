@@ -45,7 +45,7 @@ final class ConductorTests: XCTestCase {
     }
 
     let acts: [[String: Any]] = [
-        ["at": 0.05, "kind": "key", "keys": "cmd+k", "mark": "palette"],
+        ["at": 0.05, "kind": "key", "key": "k", "modifiers": ["cmd"], "mark": "palette"],
         ["at": 0.1, "verb": "fake.echo", "word": "hi"],
         ["at": 0.15, "mark": "land"],
     ]
@@ -113,7 +113,7 @@ final class ConductorTests: XCTestCase {
         let located = expectation(description: "the fake was asked to locate")
         located.assertForOverFulfill = false
         holder.onRequest = { if $0 == "locate" { located.fulfill() } }
-        let run = conductor(try spec(acts: [["at": 60, "kind": "key", "keys": "a"]], anchors: ["strip": "css:.strip"]),
+        let run = conductor(try spec(acts: [["at": 60, "kind": "key", "key": "a"]], anchors: ["strip": "css:.strip"]),
                             holder)
         let finished = expectation(description: "the run returned")
         let outcome = Outcome()
@@ -124,7 +124,11 @@ final class ConductorTests: XCTestCase {
         wait(for: [located], timeout: 30)
         run.cancel()
         wait(for: [finished], timeout: 30)
-        XCTAssertEqual(outcome.error as? ShootFailure, ShootFailure(phase: "perform", reason: "interrupted"))
+        // A cancel is honoured before the next call to the subject, so it ends the phase it lands in: here measure,
+        // or perform where measure finished first.
+        let failure = try XCTUnwrap(outcome.error as? ShootFailure)
+        XCTAssertEqual(failure.reason, "interrupted")
+        XCTAssertTrue(["measure", "perform"].contains(failure.phase), failure.phase)
         XCTAssertEqual(try XCTUnwrap(holder.fake).log.last?.method, "quit")
         XCTAssertFalse(FileManager.default.fileExists(atPath: try XCTUnwrap(run.sockets).folder))
     }
