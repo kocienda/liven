@@ -18,7 +18,7 @@ turn = [0, 40, 0]
 [[shape]]
 like = "horse"
 size = 900
-at = [2500, 420]
+at = [2420, 420]
 turn = [0, 90, 0]
 
 [[shape]]
@@ -35,7 +35,7 @@ turn = [0, 40, 0]
 [[shape]]
 like = "cow"
 size = 900
-at = [2500, 1200]
+at = [2420, 1200]
 turn = [0, 90, 0]
 
 [[shape]]
@@ -52,5 +52,5 @@ turn = [0, 40, 0]
 [[shape]]
 like = "mouse"
 size = 800
-at = [2500, 2000]
+at = [2420, 2000]
 turn = [0, 90, 0]

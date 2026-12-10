@@ -12,6 +12,9 @@ public final class SurfaceMesh {
     package let normals: [SIMD3<Float>]
     /// Each vertex's address on its loft, `along` a share and `around` in degrees; zeros where the surface has none.
     package let addresses: [SIMD2<Float>]
+    /// How far each vertex stands below the surface its loft's rings give, in the loft's `hollow`s, which a row that
+    /// tones hollows steps its tones by; nil where the surface has none, which is every vertex at 0.
+    package let sunk: [Float]?
     /// Three to a triangle, into `positions`.
     package let indices: [UInt32]
     /// What the vertices reach in the surface's own space.
@@ -29,9 +32,11 @@ public final class SurfaceMesh {
     private let lock = NSLock()
     private var uploaded: (device: ObjectIdentifier, vertices: MTLBuffer, indices: MTLBuffer)?
 
-    package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil) {
+    package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil) {
         precondition(positions.count == normals.count, "a surface has one normal a vertex")
         precondition(addresses.map { $0.count == positions.count } ?? true, "a surface has one address a vertex")
+        precondition(sunk.map { $0.count == positions.count } ?? true, "a surface has one depth a vertex")
+        self.sunk = sunk
         self.positions = positions
         self.normals = normals
         self.addresses = addresses ?? Array(repeating: .zero, count: positions.count)
@@ -44,8 +49,8 @@ public final class SurfaceMesh {
     }
 
     /// The bytes of a vertex as the shaders read it: its place and its normal, each three floats, then its address,
-    /// two.
-    package static let vertexStride = 32
+    /// two, and how far it is sunk, one.
+    package static let vertexStride = 36
 
     /// The surface's vertices, interleaved, and its indices, as buffers on `device`: made the first time a device
     /// asks and kept.
@@ -54,10 +59,10 @@ public final class SurfaceMesh {
         defer { lock.unlock() }
         if let uploaded, uploaded.device == ObjectIdentifier(device) { return (uploaded.vertices, uploaded.indices) }
         var interleaved: [Float] = []
-        interleaved.reserveCapacity(positions.count * 8)
+        interleaved.reserveCapacity(positions.count * 9)
         for k in positions.indices {
             let p = positions[k], n = normals[k], a = addresses[k]
-            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y]
+            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y, sunk?[k] ?? 0]
         }
         guard !interleaved.isEmpty, !indices.isEmpty,
               let vertices = interleaved.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
@@ -95,6 +100,8 @@ package final class SurfaceJoins {
         }
         lock.unlock()
         var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = [], indices: [UInt32] = []
+        var sunk: [Float] = []
+        let anySunk = meshes.contains { $0.sunk != nil }
         positions.reserveCapacity(meshes.reduce(0) { $0 + $1.positions.count })
         normals.reserveCapacity(positions.capacity)
         addresses.reserveCapacity(positions.capacity)
@@ -104,9 +111,10 @@ package final class SurfaceJoins {
             positions += mesh.positions
             normals += mesh.normals
             addresses += mesh.addresses
+            if anySunk { sunk += mesh.sunk ?? [Float](repeating: 0, count: mesh.positions.count) }
             indices += mesh.indices.map { $0 + base }
         }
-        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: anySunk ? sunk : nil)
         lock.lock()
         defer { lock.unlock() }
         if let kept = joins[key] { return kept }
@@ -198,6 +206,10 @@ public struct SurfacePaint {
     package var press: SurfacePress?
     /// The color its back faces are painted, seen through a hole in it; nil paints them as its front is.
     package var inside: CGColor?
+    /// How many of the last of `deeper` are for hollows alone: tones the light never steps the surface to, which a
+    /// vertex sunk below its loft's ringed surface is stepped on into, one for each of the loft's `hollow`s it is
+    /// sunk (`SurfaceMesh.sunk`). 0 tones no hollow, and paints the surface as it always was.
+    package var hollow = 0
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,

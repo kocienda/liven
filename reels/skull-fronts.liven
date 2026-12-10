@@ -1,0 +1,47 @@
+# THE FRONTS SHEET: the five castings from the front, through a perspective lens, so a long muzzle reads in depth:
+# what is near the camera is drawn larger than what is far. The other sheets are orthographic, since a profile is
+# a measured view. One camera sees the whole row, so each skull away from the middle is turned to face the camera,
+# by the angle its place is seen at, and every one is seen exactly from the front.
+
+refer = "skull-castings.liven"
+end = 1
+size = [3000, 1300]
+
+# The camera stands 2500 px before the middle of the frame: lens 30 lays 36 mm across the frame's 3000.
+[camera]
+kind = "perspective"
+lens = 30
+
+[[shape]]
+like = "human"
+id = "human-front"
+size = 420
+at = [400, 620]
+turn = [0, 23.75, 0]
+
+[[shape]]
+like = "adult"
+id = "adult-front"
+size = 420
+at = [950, 620]
+turn = [0, 12.41, 0]
+
+[[shape]]
+like = "horse"
+id = "horse-front"
+size = 760
+at = [1500, 620]
+
+[[shape]]
+like = "cow"
+id = "cow-front"
+size = 760
+at = [2050, 620]
+turn = [0, -12.41, 0]
+
+[[shape]]
+like = "mouse"
+id = "mouse-front"
+size = 600
+at = [2600, 620]
+turn = [0, -23.75, 0]

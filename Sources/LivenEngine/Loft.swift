@@ -45,6 +45,13 @@ public struct LoftSpec: Hashable, Sendable {
     public var around: Int
     /// Samples between two rings, 1 to 64.
     public var steps: Int
+    /// The samples between each two rings where they differ, one a stretch between two stations; empty for `steps`
+    /// between every two. A surface sampled for a size is given these (`Loft.sampling(within:)`), so a stretch that
+    /// bends is laid close and a straight one is not.
+    public var stepsEach: [Int] = []
+    /// For a surface with relief whose hollows are toned: the depth, px, a point stands below the surface the rings
+    /// give for each tone deeper it is painted (`SurfaceMesh.sunk`, `SurfacePaint.hollow`). 0 tones none.
+    public var hollow: Double = 0
     /// The way the first ring's front is made square to the axis's tangent from.
     public var front: Direction3
     /// Raised and sunk parts of the surface's own skin, their heights added along the ringed surface's normal. A spec
@@ -67,11 +74,17 @@ public struct LoftSpec: Hashable, Sendable {
         public var at: Point3
         public var facing: Direction3
         public var thick: Double
+        /// A second plane, through `alsoAt` and looking `alsoFacing`: with one, only what stands past both planes
+        /// is left out, a notch with a floor rather than an end cut off whole.
+        public var alsoAt: Point3?
+        public var alsoFacing: Direction3?
 
-        public init(at: Point3, facing: Direction3, thick: Double = 0) {
+        public init(at: Point3, facing: Direction3, thick: Double = 0, alsoAt: Point3? = nil, alsoFacing: Direction3? = nil) {
             self.at = at
             self.facing = facing
             self.thick = thick
+            self.alsoAt = alsoAt
+            self.alsoFacing = alsoFacing
         }
     }
 
@@ -175,12 +188,14 @@ public struct Loft: Sendable {
     /// The grid's rows, shares along, and its columns, degrees round from 0: even, or laid closer over each relief.
     private var alongs: [Double]
     private var columns: [Double]
+    /// The grid's size, columns round by rows along: a reading for `liven timing --surfaces`.
+    package var gridSize: (around: Int, along: Int) { (columns.count, alongs.count) }
     /// Whether the grid was laid closer over relief: an even grid's places are worked by division, as they always were.
     private var uneven = false
     /// For a grid laid closer over relief: where each relief's close columns and rows are wanted, a stretch of shares
     /// along and of degrees round from `lo`, and which columns the rest of the surface is drawn by. The grid's
     /// vertices are a row a place along and a column a place round throughout; `mesh()` joins only these.
-    private var fine: [(along: ClosedRange<Double>, lo: Double, width: Double)] = []
+    private var fine: [(along: ClosedRange<Double>, lo: Double, width: Double, alongStep: Double, roundStep: Double)] = []
     private var coarse: [Bool] = []
     private var coarseRows: [Bool] = []
     /// The height of each of the spec's reliefs, worked from the surface its rings give.
@@ -222,7 +237,10 @@ public struct Loft: Sendable {
         guard spec.within.isFinite, spec.within >= 0 else { throw LivenError("a loft's grid is laid within a tolerance of 0 or more, not \(spec.within)") }
         closedStart = Self.closes(spec.stations.first!.ring)
         closedEnd = Self.closes(spec.stations.last!.ring)
-        let evenRows = (spec.stations.count - 1) * spec.steps + 1
+        guard spec.stepsEach.isEmpty || spec.stepsEach.count == spec.stations.count - 1, spec.stepsEach.allSatisfy({ (1 ... Self.stepsMost).contains($0) }) else {
+            throw LivenError("a loft's steps for each stretch must be one a stretch, each from 1 to \(Self.stepsMost)")
+        }
+        let evenRows = (spec.stepsEach.isEmpty ? (spec.stations.count - 1) * spec.steps : spec.stepsEach.reduce(0, +)) + 1
         let vertices = evenRows * spec.around + (closedStart ? 0 : spec.around + 1) + (closedEnd ? 0 : spec.around + 1)
         guard vertices <= Self.vertexCap else {
             throw LivenError("a loft of \(vertices) vertices is more than \(Self.vertexCap): lower its around (\(spec.around)) or its steps (\(spec.steps))")
@@ -269,8 +287,9 @@ public struct Loft: Sendable {
 
         // The grid, sampled once for the bounds and the finest step.
         var alongs: [Double] = []
-        for (a, b) in zip(spec.stations, spec.stations.dropFirst()) {
-            for k in 0 ..< spec.steps { alongs.append(a.at + (b.at - a.at) * Double(k) / Double(spec.steps)) }
+        for (i, (a, b)) in zip(spec.stations, spec.stations.dropFirst()).enumerated() {
+            let steps = spec.stepsEach.isEmpty ? spec.steps : spec.stepsEach[i]
+            for k in 0 ..< steps { alongs.append(a.at + (b.at - a.at) * Double(k) / Double(steps)) }
         }
         alongs.append(1)
         self.alongs = alongs
@@ -471,12 +490,12 @@ public struct Loft: Sendable {
     /// flat box, a step past it either way, columns and rows as close as its edges and swells need
     /// (`SurfaceHeight.flatStep(within:)`), the closer winning where two meet, every station's row kept. A grid past
     /// `reliefVertexCap` is laid again with every relief's step grown until it is within.
-    private func laid(within tolerance: Double) throws -> (columns: [Double], alongs: [Double], fine: [(along: ClosedRange<Double>, lo: Double, width: Double)]) {
+    private func laid(within tolerance: Double) throws -> (columns: [Double], alongs: [Double], fine: [(along: ClosedRange<Double>, lo: Double, width: Double, alongStep: Double, roundStep: Double)]) {
         let evenColumns = columns, evenAlongs = alongs
         var coarser = 1.0
         for _ in 0 ..< 64 {
             var round: [Span] = [], along: [Span] = []
-            var fine: [(along: ClosedRange<Double>, lo: Double, width: Double)] = []
+            var fine: [(along: ClosedRange<Double>, lo: Double, width: Double, alongStep: Double, roundStep: Double)] = []
             for relief in reliefs {
                 guard let box = relief.box else { continue }
                 let step = relief.flatStep(within: tolerance) * coarser
@@ -486,7 +505,8 @@ public struct Loft: Sendable {
                                   hi: relief.address.along - (box.lo.y - step) / relief.perShare, step: step / relief.perShare))
                 var lo = round[round.count - 1].lo.truncatingRemainder(dividingBy: 360)
                 if lo < 0 { lo += 360 }
-                fine.append((along[along.count - 1].lo ... along[along.count - 1].hi, lo, round[round.count - 1].hi - round[round.count - 1].lo))
+                fine.append((along[along.count - 1].lo ... along[along.count - 1].hi, lo, round[round.count - 1].hi - round[round.count - 1].lo,
+                             along[along.count - 1].step, round[round.count - 1].step))
             }
             let laidColumns = Self.laid(evenColumns, over: round, period: 360, keeping: [0])
             let laidAlongs = Self.laid(evenAlongs, over: along, period: nil, keeping: spec.stations.map(\.at))
@@ -555,19 +575,23 @@ public struct Loft: Sendable {
     static let aroundMost = 256, stepsMost = 64
 
     /// The vertices a loft of this spec's rings sampled at `around` and `steps` has.
-    private func vertices(around: Int, steps: Int) -> Int {
-        let rows = (spec.stations.count - 1) * steps + 1
+    private func vertices(around: Int, steps: [Int]) -> Int {
+        let rows = steps.reduce(0, +) + 1
         return rows * around + (closedStart ? 0 : around + 1) + (closedEnd ? 0 : around + 1)
     }
 
     /// The sampling at which the grid stands within `tolerance` of the smooth surface, never below the spec's own:
-    /// `around` the least multiple of 4 at which a chord of the widest ring stands that near its arc, and `steps` the
-    /// spec's own grown by the square root of how far past the tolerance the middle of a chord between two rows
-    /// stands from the surface. Held to `aroundMost` and `stepsMost`, and then lowered, the steps first, until the
-    /// loft is within `vertexCap`. For a surface with relief this is the even grid its rings need, measured on the
-    /// ringed surface; what its reliefs need is laid over it by the spec's `within`.
-    package func sampling(within tolerance: Double) -> (around: Int, steps: Int) {
-        guard tolerance > 0 else { return (spec.around, spec.steps) }
+    /// `around` the least multiple of 4 at which a chord of the widest ring stands that near its arc, and for each
+    /// stretch between two stations (`each`) the spec's own steps grown by the square root of how far past the
+    /// tolerance the middle of a chord between two of its rows stands from the surface, and then until its chords
+    /// hold as laid, so a stretch that bends is laid close and a straight one is not; `steps` is the most of them.
+    /// Held to `aroundMost` and `stepsMost`, and
+    /// then lowered, the steps first, until the loft is within `vertexCap`. For a surface with relief this is the
+    /// grid its rings need, measured on the ringed surface; what its reliefs need is laid over it by the spec's
+    /// `within`.
+    package func sampling(within tolerance: Double) -> (around: Int, steps: Int, each: [Int]) {
+        let stretches = spec.stations.count - 1
+        guard tolerance > 0 else { return (spec.around, spec.steps, [Int](repeating: spec.steps, count: stretches)) }
         let rows = alongs.count, base = columns.count
         // The widest ring: the farthest a grid point stands from its row's middle.
         var widest = 0.0
@@ -583,22 +607,46 @@ public struct Loft: Sendable {
         // How far the middle of a chord between two rows stands from the surface, at eight places round: the ringed
         // surface's, since what a relief needs is laid by `within` and eight places would only alias it.
         let surface: (SurfaceAddress) -> SIMD3<Double> = !reliefs.isEmpty ? { self.ringedPosition(at: $0) } : { self.position(at: $0) }
-        var strays = 0.0
+        var strays = [Double](repeating: 0, count: stretches)
+        var stretch = 0
         for r in 0 ..< rows - 1 {
             let a = alongs[r], b = alongs[r + 1]
+            let middle = (a + b) / 2
+            while stretch + 1 < stretches, spec.stations[stretch + 1].at <= middle { stretch += 1 }
             for k in 0 ..< 8 {
                 let angle = Double(k) * 45
                 let chord = (surface(SurfaceAddress(a, angle)) + surface(SurfaceAddress(b, angle))) / 2
-                strays = max(strays, simd_distance(chord, surface(SurfaceAddress((a + b) / 2, angle))))
+                strays[stretch] = max(strays[stretch], simd_distance(chord, surface(SurfaceAddress(middle, angle))))
             }
         }
-        var steps = spec.steps
-        if strays > tolerance { steps = Int((Double(spec.steps) * (strays / tolerance).squareRoot()).rounded(.up)) }
-        steps = min(steps, max(Self.stepsMost, spec.steps))
-        while vertices(around: around, steps: steps) > Self.vertexCap {
-            if steps > spec.steps { steps -= 1 } else if around > spec.around { around -= 4 } else { break }
+        var each = strays.map { stray -> Int in
+            let steps = stray > tolerance ? Int((Double(spec.steps) * (stray / tolerance).squareRoot()).rounded(.up)) : spec.steps
+            return min(steps, max(Self.stepsMost, spec.steps))
         }
-        return (max(around, spec.around), steps)
+        // The square root is an estimate, true where a stretch bends evenly: each stretch grown past its written
+        // steps is measured again as it would be laid, and given more until its chords hold.
+        let most = max(Self.stepsMost, spec.steps)
+        for i in 0 ..< stretches where each[i] > spec.steps {
+            let from = spec.stations[i].at, to = spec.stations[i + 1].at
+            func holds(_ steps: Int) -> Bool {
+                for k in 0 ..< steps {
+                    let a = from + (to - from) * Double(k) / Double(steps), b = from + (to - from) * Double(k + 1) / Double(steps)
+                    for j in 0 ..< 8 {
+                        let angle = Double(j) * 45
+                        let chord = (surface(SurfaceAddress(a, angle)) + surface(SurfaceAddress(b, angle))) / 2
+                        if simd_distance(chord, surface(SurfaceAddress((a + b) / 2, angle))) > tolerance { return false }
+                    }
+                }
+                return true
+            }
+            while each[i] < most, !holds(each[i]) { each[i] = min(most, each[i] + max(1, each[i] / 12)) }
+        }
+        while vertices(around: around, steps: each) > Self.vertexCap {
+            if let most = each.max(), most > spec.steps {
+                each = each.map { $0 == most ? $0 - 1 : $0 }
+            } else if around > spec.around { around -= 4 } else { break }
+        }
+        return (max(around, spec.around), each.max() ?? spec.steps, each)
     }
 
     // MARK: Addresses
@@ -793,9 +841,9 @@ public struct Loft: Sendable {
             addresses.append(SIMD2<Float>(Float(alongs[r]), 360))
         }
         // On a grid laid closer over relief, the surface is drawn close only where a relief lies: the grid's coarse
-        // rows and columns cut it into cells, a cell a relief's stretch touches drawn by every row and column in
-        // it, and any other as one piece, a fan from its first corner through the vertices its close neighbors put
-        // on its sides, so no edge is left open between a close cell and a coarse one.
+        // rows and columns cut it into cells, a cell a relief's stretch touches drawn by the rows and columns in it
+        // that relief wants, and any other as one piece, each piece a fan from its first corner through the
+        // vertices its neighbors put on its sides, so no edge is left open between two cells drawn differently.
         var rings: [Int: [Int]]? = nil
         if uneven, !fine.isEmpty, coarse.count == around, coarseRows.count == rows {
             let cuts = (0 ..< around).filter { coarse[$0] } + [around]
@@ -803,55 +851,91 @@ public struct Loft: Sendable {
             func degrees(_ c: Int) -> Double { c == around ? 360 : columns[c] }
             func vertex(_ r: Int, _ c: Int) -> UInt32 { c == around ? seam + UInt32(r) : UInt32(r * around + c) }
             let across = cuts.count - 1, down = bands.count - 1
-            var close = [Bool](repeating: false, count: across * down)
+            // What each cell's reliefs want of it: the closest step along and round of those whose stretch touches it,
+            // and none where none does.
+            var wantAlong = [Double](repeating: .infinity, count: across * down), wantRound = wantAlong
             for b in 0 ..< down {
                 let lo = alongs[bands[b]], hi = alongs[bands[b + 1]]
                 for stretch in fine where lo <= stretch.along.upperBound + 1e-9 && hi >= stretch.along.lowerBound - 1e-9 {
                     for k in 0 ..< across {
                         let from = degrees(cuts[k]), to = degrees(cuts[k + 1])
-                        if stretch.width >= 360 {
-                            close[b * across + k] = true
-                            continue
-                        }
+                        var touches = stretch.width >= 360
                         for turn in [0.0, -360.0] where from <= stretch.lo + turn + stretch.width + 1e-9 && to >= stretch.lo + turn - 1e-9 {
-                            close[b * across + k] = true
+                            touches = true
                         }
+                        guard touches else { continue }
+                        wantAlong[b * across + k] = min(wantAlong[b * across + k], stretch.alongStep)
+                        wantRound[b * across + k] = min(wantRound[b * across + k], stretch.roundStep)
                     }
                 }
             }
-            func isClose(_ b: Int, _ k: Int) -> Bool { b >= 0 && b < down && close[b * across + ((k % across) + across) % across] }
+            // The grid's lines a cell is drawn by: of those strictly inside it, the fewest that leave no two it keeps
+            // farther apart than its reliefs want, so a line laid for a relief elsewhere along its row or column is
+            // not drawn here.
+            func thinned(_ lo: Int, _ hi: Int, want: Double, at: (Int) -> Double) -> [Int] {
+                guard want.isFinite, hi - lo > 1 else { return [] }
+                var kept: [Int] = [], last = at(lo)
+                for i in lo + 1 ..< hi where at(i + 1) - last > want * (1 + 1e-6) {
+                    kept.append(i)
+                    last = at(i)
+                }
+                return kept
+            }
+            var keptRows = [[Int]](repeating: [], count: across * down), keptColumns = keptRows
             for b in 0 ..< down {
-                let r0 = bands[b], r1 = bands[b + 1]
+                for k in 0 ..< across where wantAlong[b * across + k].isFinite {
+                    keptRows[b * across + k] = thinned(bands[b], bands[b + 1], want: wantAlong[b * across + k]) { alongs[$0] }
+                    keptColumns[b * across + k] = thinned(cuts[k], cuts[k + 1], want: wantRound[b * across + k], at: degrees)
+                }
+            }
+            func merged(_ a: [Int], _ b: [Int]) -> [Int] {
+                if a.isEmpty { return b }
+                if b.isEmpty { return a }
+                var out: [Int] = [], i = 0, j = 0
+                while i < a.count || j < b.count {
+                    let next = j >= b.count || (i < a.count && a[i] <= b[j]) ? a[i] : b[j]
+                    if i < a.count, a[i] == next { i += 1 }
+                    if j < b.count, b[j] == next { j += 1 }
+                    out.append(next)
+                }
+                return out
+            }
+            // The rows that put a vertex on the side cells `k - 1` and `k` of band `b` share, and the columns that put
+            // one on the side cell `k` of bands `b - 1` and `b` share: each side is drawn by both cells' lines, so
+            // no edge is left open between two cells drawn by different lines.
+            func rowsOn(_ b: Int, _ k: Int) -> [Int] {
+                merged(keptRows[b * across + (k - 1 + across) % across], keptRows[b * across + k % across])
+            }
+            func columnsOn(_ b: Int, _ k: Int) -> [Int] {
+                merged(b > 0 ? keptColumns[(b - 1) * across + k] : [], b < down ? keptColumns[b * across + k] : [])
+            }
+            for b in 0 ..< down {
                 for k in 0 ..< across {
-                    let c0 = cuts[k], c1 = cuts[k + 1]
-                    if close[b * across + k] {
-                        for r in r0 ..< r1 {
-                            for c in c0 ..< c1 {
-                                let a = vertex(r, c), e = vertex(r + 1, c + 1)
-                                indices += [a, vertex(r, c + 1), e, a, e, vertex(r + 1, c)]
-                            }
+                    let rowsIn = [bands[b]] + keptRows[b * across + k] + [bands[b + 1]]
+                    let columnsIn = [cuts[k]] + keptColumns[b * across + k] + [cuts[k + 1]]
+                    let top = columnsOn(b, k), bottom = columnsOn(b + 1, k), left = rowsOn(b, k), right = rowsOn(b, k + 1)
+                    for i in 0 ..< rowsIn.count - 1 {
+                        let ra = rowsIn[i], rb = rowsIn[i + 1]
+                        for j in 0 ..< columnsIn.count - 1 {
+                            let ca = columnsIn[j], cb = columnsIn[j + 1]
+                            var side: [UInt32] = [vertex(ra, ca)]
+                            if i == 0 { for c in top where c > ca && c < cb { side.append(vertex(ra, c)) } }
+                            side.append(vertex(ra, cb))
+                            if j == columnsIn.count - 2 { for r in right where r > ra && r < rb { side.append(vertex(r, cb)) } }
+                            side.append(vertex(rb, cb))
+                            if i == rowsIn.count - 2 { for c in bottom.reversed() where c > ca && c < cb { side.append(vertex(rb, c)) } }
+                            side.append(vertex(rb, ca))
+                            if j == 0 { for r in left.reversed() where r > ra && r < rb { side.append(vertex(r, ca)) } }
+                            for n in 1 ..< side.count - 1 { indices += [side[0], side[n], side[n + 1]] }
                         }
-                        continue
                     }
-                    var side: [UInt32] = [vertex(r0, c0)]
-                    if isClose(b - 1, k) { for c in c0 + 1 ..< c1 { side.append(vertex(r0, c)) } }
-                    side.append(vertex(r0, c1))
-                    if isClose(b, k + 1) { for r in r0 + 1 ..< r1 { side.append(vertex(r, c1)) } }
-                    side.append(vertex(r1, c1))
-                    if isClose(b + 1, k) { for c in (c0 + 1 ..< c1).reversed() { side.append(vertex(r1, c)) } }
-                    side.append(vertex(r1, c0))
-                    if isClose(b, k - 1) { for r in (r0 + 1 ..< r1).reversed() { side.append(vertex(r, c0)) } }
-                    for i in 1 ..< side.count - 1 { indices += [side[0], side[i], side[i + 1]] }
                 }
             }
             // An open end's cap meets its row's own vertices.
             var ends: [Int: [Int]] = [:]
-            for (end, b) in [(0, 0), (rows - 1, down - 1)] {
+            for (end, b) in [(0, 0), (rows - 1, down)] {
                 var ring: [Int] = []
-                for k in 0 ..< across {
-                    ring.append(cuts[k])
-                    if close[b * across + k] { ring += Array(cuts[k] + 1 ..< cuts[k + 1]) }
-                }
+                for k in 0 ..< across { ring += [cuts[k]] + columnsOn(b, k) }
                 ends[end] = ring
             }
             rings = ends
@@ -916,10 +1000,31 @@ public struct Loft: Sendable {
         for cut in spec.cuts {
             let at = SIMD3<Float>(cut.at.vector), facing = simd_normalize(SIMD3<Float>(cut.facing.vector))
             let thick = cut.thick
+            var past: (SIMD3<Float>, SIMD2<Float>) -> Double = { p, _ in Double(simd_dot(p - at, facing)) }
+            if let alsoAt = cut.alsoAt, let alsoFacing = cut.alsoFacing {
+                let at2 = SIMD3<Float>(alsoAt.vector), facing2 = simd_normalize(SIMD3<Float>(alsoFacing.vector))
+                past = { p, _ in Double(min(simd_dot(p - at, facing), simd_dot(p - at2, facing2))) }
+            }
             indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
-                                  past: { p, _ in Double(simd_dot(p - at, facing)) }, on: nil, thick: { _ in thick })
+                                  past: past, on: nil, thick: { _ in thick })
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses))
+    }
+
+    /// How far each vertex of a mesh of this surface stands below the surface the rings alone give, along that
+    /// surface's normal at the vertex's address, in the spec's `hollow`s: a sunk relief's floor and fall, and the wall
+    /// under a hole's rim. A vertex of an open end's cap is at 0. Nil where the spec tones no hollow.
+    private func sunk(_ positions: [SIMD3<Float>], _ addresses: [SIMD2<Float>]) -> [Float]? {
+        guard spec.hollow > 0, !reliefs.isEmpty else { return nil }
+        let first = Float(alongs.first ?? 0), last = Float(alongs.last ?? 1), hollow = spec.hollow, shaped = self
+        let openStart = !closedStart, openEnd = !closedEnd
+        return Loft.across(positions.count) { i in
+            let a = addresses[i]
+            if (openStart && a.x <= first) || (openEnd && a.x >= last) { return .zero }
+            let at = SurfaceAddress(Double(a.x), Double(a.y))
+            let below = simd_dot(shaped.ringedPosition(at: at) - SIMD3<Double>(positions[i]), shaped.ringedNormal(at: at))
+            return SIMD3(max(below, 0) / hollow, 0, 0)
+        }.map { Float($0.x) }
     }
 
     /// `indices`, the grid's triangles, less what open reliefs leave out: a triangle wholly past a hole's rim dropped,
@@ -1323,7 +1428,7 @@ extension Loft {
                 if c == 0 { positions[endRing + around] = p }
             }
         }
-        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses))
+        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses)))
     }
 
     /// The two ways `differences(at:)` measures this surface by at grid vertex `i`, kept.

@@ -274,11 +274,12 @@ package enum Shaders {
         return color;
     }
 
-    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 32 bytes.
+    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 36 bytes.
     struct SurfaceVertex {
         packed_float3 position;
         packed_float3 normal;
         packed_float2 address;  // along, a share, and around, in degrees; zeros off a loft
+        float sunk;             // how far under its loft's ringed surface it stands, in the loft's hollows; 0 off one
     };
 
     // How one surface is painted in one picture: 432 bytes.
@@ -309,7 +310,8 @@ package enum Shaders {
         float2 clipAt;     // where that rect's corner is in the clip texture, in texels
         uint inside;       // the color its back faces are painted, seen through a hole in it: premultiplied, sRGB-encoded,
                            // a byte a channel with red lowest; 0 paints them as its front is
-        uint pad4;
+        uint hollow;       // 0: no hollow is toned; else every tone the row holds, `tones` the light steps through and
+                           // the rest stepped on into by a sample's `sunk`
         float4 cut;        // a plane in the surface's own space, after its bones: a sample where xyz · position + w
                            // is above 0 is not drawn; zeros cut nothing
         float4 floor;      // the floor it is pressed on, in the surface's own space, after its bones: xyz · position
@@ -320,20 +322,21 @@ package enum Shaders {
         float4 position [[position, invariant]];
         float3 normal;     // in the world
         float2 address;
+        float sunk;        // how far under its ringed surface the sample stands, in hollows; 0 where the row tones none
         float past;        // how far past the row's cut the sample stands; above 0 it is not drawn
         float turned [[flat]]; // above 0 where the row's place keeps the surface's hand, below where it mirrors it
     };
 
     // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
     // surface's own space.
-    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, constant SurfaceRow &row, constant Frame &frame);
+    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, constant SurfaceRow &row, constant Frame &frame);
 
     vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
                                         const device SurfaceVertex *vertices [[buffer(0)]],
                                         constant SurfaceRow &row [[buffer(1)]],
                                         constant Frame &frame [[buffer(2)]]) {
         SurfaceVertex v = vertices[id];
-        return surface_raster(float3(v.position), float3(v.normal), float2(v.address), row, frame);
+        return surface_raster(float3(v.position), float3(v.normal), float2(v.address), v.sunk, row, frame);
     }
 
     // One joint of a bent surface (`SurfaceBones`): 96 bytes.
@@ -390,10 +393,10 @@ package enum Shaders {
             m = bone_turned(b.baseTurn, local) + b.baseMove.xyz;
         }
         float3 p = bone_turned(q, float3(v.position)) + m;
-        return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), row, frame);
+        return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, row, frame);
     }
 
-    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, constant SurfaceRow &row, constant Frame &frame) {
+    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, constant SurfaceRow &row, constant Frame &frame) {
         // Pressed on its floor (`SurfacePress.pressed`), the last thing done before its row places it: lowered by the
         // press, laid on the floor where that puts it below, and within the band over the floor moved out along the
         // level part of its normal, by a share of the press that falls to nothing at the band's top.
@@ -420,6 +423,7 @@ package enum Shaders {
         }
         out.normal = (row.normals * float4(normal, 0.0)).xyz;
         out.address = address;
+        out.sunk = row.hollow != 0u ? sunk : 0.0;
         out.past = dot(row.cut.xyz, position) + row.cut.w;
         out.turned = row.inside != 0u ? determinant(row.place) : 1.0;
         return out;
@@ -450,20 +454,30 @@ package enum Shaders {
         if (!(row.flags & 1u)) { return patterned ? row.pattern[0] : row.color; }
         float3 n = normalize(in.normal);
         float d = dot(n, row.light.xyz);
-        if (d > row.shineEdge) { return row.shine; }
+        // A sample sunk under its surface is toned a step deeper for each hollow it is sunk, into the tones the
+        // row holds past those the light steps through; a row that tones no hollow has no such tones and no sunk.
+        float sunk = max(in.sunk, 0.0);
+        if (d > row.shineEdge && sunk < 1.0) { return row.shine; }
         // The first edge at the threshold, the rest spread evenly from it to the side turned fully from the light.
         uint last = max(row.tones, 2u) - 1u;
+        uint most = row.hollow != 0u ? max(row.hollow - 1u, last) : last;
         float span = (row.threshold + 1.0) / float(last);
         if (row.flags & 8u) {
             // Smooth: each edge the middle of a blend a span wide between the tones on either side of it.
             float q = span > 0.0 ? clamp((row.threshold - d) / span + 0.5, 0.0, float(last)) : (d > row.threshold ? 0.0 : float(last));
+            q = min(q + sunk, float(most));
             uint i = uint(floor(q));
-            return mix(surface_tone(row, patterned, i), surface_tone(row, patterned, min(i + 1u, last)), q - floor(q));
+            return mix(surface_tone(row, patterned, i), surface_tone(row, patterned, min(i + 1u, most)), q - floor(q));
         }
-        if (d > row.threshold) { return surface_tone(row, patterned, 0u); }
-        if (last == 1u) { return surface_tone(row, patterned, 1u); }
-        uint i = span > 0.0 ? min(1u + uint(floor((row.threshold - d) / span)), last) : last;
-        return surface_tone(row, patterned, i);
+        uint i = 0u;
+        if (d > row.threshold) {
+            i = 0u;
+        } else if (last == 1u) {
+            i = 1u;
+        } else {
+            i = span > 0.0 ? min(1u + uint(floor((row.threshold - d) / span)), last) : last;
+        }
+        return surface_tone(row, patterned, min(i + uint(floor(sunk)), most));
     }
 
     // How much of the pixel a surface inside masks is inside them, read from its cell as a mark's is (`shade`); 1 for
@@ -780,7 +794,9 @@ package struct PaintSurfaceRow {
     /// The color the surface's back faces are painted, seen through a hole in it: premultiplied, sRGB-encoded, a byte
     /// a channel with red lowest. 0 paints them as its front is.
     package var inside: UInt32 = 0
-    package var pad4: UInt32 = 0
+    /// 0 where no hollow is toned; else every tone the row holds, `tones` of them stepped through by the light and
+    /// the rest stepped on into by how far a sample is sunk under its surface.
+    package var hollow: UInt32 = 0
     /// A plane in the surface's own space, after its bones: a sample where `xyz · position + w` is above 0 is not
     /// drawn. Zeros cut nothing.
     package var cut = SIMD4<Float>(0, 0, 0, 0)

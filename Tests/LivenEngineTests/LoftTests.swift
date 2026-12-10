@@ -64,6 +64,44 @@ final class LoftTests: XCTestCase {
         XCTAssertLessThan(sized.gridStep(at: SurfaceAddress(0.5, 0)), ball.gridStep(at: SurfaceAddress(0.5, 0)))
     }
 
+    func testSamplingLaysEachStretchByItsOwnBend() throws {
+        // A dome on a long straight tube: the dome's two stretches curve along and the tube's last does not.
+        let loft = try Loft(upright([ring(0, 0, 0), ring(0.1, 142, 142), ring(0.2, 200, 200), ring(0.5, 200, 200), ring(1, 200, 200)]))
+        let tolerance = 0.02
+        let sampling = loft.sampling(within: tolerance)
+        XCTAssertEqual(sampling.each.count, 4, "one a stretch between two stations")
+        XCTAssertGreaterThan(sampling.each[0], 8)
+        XCTAssertGreaterThan(sampling.each[1], 8)
+        XCTAssertEqual(sampling.each[3], 8, "the straight tube keeps the written steps")
+        XCTAssertEqual(sampling.steps, sampling.each.max())
+        var spec = loft.spec
+        spec.around = sampling.around
+        spec.stepsEach = sampling.each
+        let sized = try Loft(spec)
+        XCTAssertEqual(sized.gridSize.along, sampling.each.reduce(0, +) + 1)
+        // How far the worst chord between two rows stands from the surface.
+        func worst(_ loft: Loft) -> Double {
+            let addresses = loft.gridAddresses, around = loft.gridSize.around
+            var worst = 0.0
+            for i in 0 ..< addresses.count - around {
+                let a = addresses[i], b = addresses[i + around]
+                let chord = (loft.point(at: a).vector + loft.point(at: b).vector) / 2
+                worst = max(worst, simd_distance(chord, loft.point(at: SurfaceAddress((a.along + b.along) / 2, a.around)).vector))
+            }
+            return worst
+        }
+        // Laid evenly at the most any stretch needs, the same surface takes more rows and is held no nearer.
+        spec.stepsEach = []
+        spec.steps = sampling.steps
+        let even = try Loft(spec)
+        XCTAssertLessThan(Double(sized.gridSize.along), 0.8 * Double(even.gridSize.along))
+        XCTAssertLessThanOrEqual(worst(sized), tolerance, "every chord between two rows stands within the tolerance")
+        XCTAssertLessThanOrEqual(worst(even), tolerance)
+        // A spec that gives steps for the wrong count of stretches is refused.
+        spec.stepsEach = [8, 8]
+        XCTAssertThrowsError(try Loft(spec))
+    }
+
     func testSamplingKeepsItsCaps() throws {
         let stations = (0 ..< 24).map { k in ring(Double(k) / 23, 40 + 30 * sin(Double(k)), 40 + 30 * cos(Double(k))) }
         let loft = try Loft(upright(stations))

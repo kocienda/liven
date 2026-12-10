@@ -49,6 +49,9 @@ struct MeshShape: Form {
     let pressWritten: Bool
     /// The color its back faces are painted, seen through a hole an open relief leaves in it; nil for its front's.
     private(set) var inside: CGColor? = nil
+    /// The depth, px, a relief sunk in it stands under its ringed surface for each tone deeper it is painted
+    /// (`hollow`); 0 tones no hollow.
+    private(set) var hollow = 0.0
     /// The `id` of a mesh of its part this one crosses and is shaded into there, over `meld` px.
     private(set) var into: String? = nil
     /// How tall it stands on its floor at rest, in its own px, the measure its material's `give` is a share of: a
@@ -92,7 +95,7 @@ struct MeshShape: Form {
         }
         shell = nil
         if t.has("d") {
-            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend", "cut", "cut_at", "rim"] where t.has(key) {
+            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend", "cut", "cut_at", "cut_and", "cut_and_at", "rim", "hollow"] where t.has(key) {
                 throw LivenError(key == "rings" || key == "axis"
                     ? "\(t.here(key)): a `mesh` is lofted from `rings` along an `axis` or extruded from a path `d` by `thick`, not both"
                     : "\(t.here(key)): a `mesh` extruded from a path `d` takes no `\(key)`" + (key == "pattern" ? "; lay marks on its faces instead" : ""))
@@ -264,6 +267,17 @@ struct MeshShape: Form {
             front = Direction3(f[0], f[1], f[2])
         }
         var spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: front)
+        // Its hollows toned: a relief sunk in it painted a tone deeper for each `hollow` px it stands under the
+        // surface its rings give.
+        if t.has("hollow") {
+            let depth = try t.number("hollow") ?? 0
+            guard depth.isFinite, depth >= 0 else {
+                throw LivenError("\(t.here("hollow")) is the depth, px, a relief sunk in the mesh stands under its ringed surface for each tone deeper it is painted, 0 or more")
+            }
+            if over != nil { throw LivenError("\(t.here("hollow")): a mesh grown from another takes no relief, and so tones no hollow") }
+            hollow = depth
+            spec.hollow = depth
+        }
         // A plane the surface is cut by, what stands past it left out: an end left open on a slant.
         if t.has("cut") {
             guard let f = try? t.numbers("cut", count: [3]), f.allSatisfy(\.isFinite), f.contains(where: { $0 != 0 }) else {
@@ -275,9 +289,23 @@ struct MeshShape: Form {
             guard far.isFinite else { throw LivenError("\(t.here("cut_at")) is how far along `cut` from the part's origin the plane stands, px") }
             guard rim >= 0, rim.isFinite else { throw LivenError("\(t.here("rim")) is how thick the mesh reads at its cut's rim, px, 0 or more") }
             let way = simd_normalize(SIMD3(f[0], f[1], f[2]))
-            spec.cuts = [LoftSpec.Cut(at: Point3(way.x * far, way.y * far, way.z * far), facing: Direction3(way.x, way.y, way.z), thick: rim)]
+            var cut = LoftSpec.Cut(at: Point3(way.x * far, way.y * far, way.z * far), facing: Direction3(way.x, way.y, way.z), thick: rim)
+            // A second plane: only what stands past both is left out.
+            if t.has("cut_and") {
+                guard let g = try? t.numbers("cut_and", count: [3]), g.allSatisfy(\.isFinite), g.contains(where: { $0 != 0 }) else {
+                    throw LivenError("\(t.here("cut_and")) is the way a second plane looks, three numbers `[x, y, z]` not all 0, in the mesh's part's space: with it the mesh is left out only past both planes; `cut_and_at` is how far that way from the part's origin it stands")
+                }
+                let far2 = try t.number("cut_and_at") ?? 0
+                guard far2.isFinite else { throw LivenError("\(t.here("cut_and_at")) is how far along `cut_and` from the part's origin the second plane stands, px") }
+                let way2 = simd_normalize(SIMD3(g[0], g[1], g[2]))
+                cut.alsoAt = Point3(way2.x * far2, way2.y * far2, way2.z * far2)
+                cut.alsoFacing = Direction3(way2.x, way2.y, way2.z)
+            } else if t.has("cut_and_at") {
+                throw LivenError("\(t.here("cut_and_at")): `cut_and_at` goes with `cut_and`, a second plane a mesh is cut by, and this mesh gives none")
+            }
+            spec.cuts = [cut]
         } else {
-            for key in ["cut_at", "rim"] where t.has(key) {
+            for key in ["cut_at", "rim", "cut_and", "cut_and_at"] where t.has(key) {
                 throw LivenError("\(t.here(key)): `\(key)` goes with `cut`, the plane a mesh is cut by, and this mesh gives none")
             }
         }
@@ -419,7 +447,9 @@ extension MeshShape {
               style.gradients[color] == nil else { return t }
         let count = (t.values["tones"].flatMap(Table.double)).flatMap { $0 == $0.rounded() && (2...Double(SurfacePaint.mostTones)).contains($0) ? Int($0) : nil } ?? 2
         var values = t.values
-        values[rampKey] = try deeper(color, shade: t.values["shade"] as? String, tones: count, amount: amount, style: style)
+        // A mesh that tones its hollows has every tone a surface holds: those past its own are its hollows'.
+        let hollowed = (t.values["hollow"].flatMap(Table.double) ?? 0) > 0
+        values[rampKey] = try deeper(color, shade: t.values["shade"] as? String, tones: hollowed ? SurfacePaint.mostTones : count, amount: amount, style: style)
         if let pattern = try? Pattern.Written(t), style.gradients[pattern.color] == nil, let first = try? style.hex(pattern.color) {
             values[patternRampKey] = try [first] + (1 ..< count).map { try Shade.of(pattern.color, depth: Double($0) * amount, style: style) }
         }
@@ -882,10 +912,14 @@ extension Scene {
             let sampling = base.loft.sampling(within: tolerance)
             // A surface with relief has its grid laid closer over each relief, within the same quarter px.
             let within = base.loft.spec.reliefs.isEmpty ? 0 : tolerance
-            guard sampling.around != base.loft.spec.around || sampling.steps != base.loft.spec.steps || within != base.loft.spec.within else { return base }
+            // The steps a stretch are written only where they differ, so an even sampling is the spec it always was.
+            let each = sampling.each.allSatisfy({ $0 == sampling.steps }) ? [] : sampling.each
+            guard sampling.around != base.loft.spec.around || sampling.steps != base.loft.spec.steps || each != base.loft.spec.stepsEach
+                || within != base.loft.spec.within else { return base }
             var spec = base.loft.spec
             spec.around = sampling.around
             spec.steps = sampling.steps
+            spec.stepsEach = each
             spec.within = within
             guard let (loft, surface) = try? SurfaceCache.shared.mesh(for: spec) else { return base }
             var sized = Rooted(loft: loft, mesh: surface, bent: base.bent)
@@ -934,6 +968,7 @@ extension Scene {
         drawn.surface?.bones = bones
         drawn.surface?.press = pressed
         drawn.surface?.inside = mesh.inside
+        if mesh.hollow > 0 { drawn.surface?.hollow = mesh.toneCount }
         drawn.surface?.step = step
         if let pattern = far ? mesh.farPattern ?? mesh.pattern : mesh.pattern {
             let ramp = pattern.ramp.compactMap { fill -> CGColor? in if case .color(let c) = fill { c } else { nil } }
@@ -1021,7 +1056,8 @@ extension Scene {
                 drawn.shineFill = form.shineFill == nil ? nil : .color(tones.shine)
             } else {
                 drawn.shade = form.shade
-                drawn.deeper = form.deeper
+                // A mesh that tones its hollows holds tones past its own, which art on it is not stepped through.
+                drawn.deeper = Array(form.deeper.prefix(max(0, mesh.toneCount - 2)))
                 drawn.shineFill = form.shineFill
             }
         }
@@ -1094,9 +1130,15 @@ extension Scene {
         let deeper = (!surface.art ? f.tint?.deeper : nil) ?? drawn.deeper.compactMap(flat)
         let shine = ((!surface.art ? f.tint?.shine : nil) ?? flat(drawn.shineFill)).flatMap { surface.shine > 0 ? SurfacePaint.Shine(color: $0, width: surface.shine) : nil }
         func painted(_ mesh: SurfaceMesh, _ color: CGColor) -> PaintOp {
-            .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold,
-                                        deeper: deeper, smooth: surface.smooth, shine: shine, pattern: surface.art ? nil : surface.pattern,
-                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones, press: surface.press, inside: surface.art ? nil : surface.inside))
+            var paint = SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold,
+                                     deeper: deeper, smooth: surface.smooth, shine: shine, pattern: surface.art ? nil : surface.pattern,
+                                     art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones, press: surface.press, inside: surface.art ? nil : surface.inside)
+            // The tones past the mesh's own are its hollows': art on it is stepped through the mesh's own alone.
+            if let own = surface.hollow {
+                let spare = max(0, deeper.count - (own - 2))
+                if surface.art { paint.deeper = Array(deeper.dropLast(spare)) } else { paint.hollow = spare }
+            }
+            return .surface(mesh, paint)
         }
         var ops: [PaintOp] = []
         if surface.filled, case .color(let color)? = own.fill { ops.append(painted(surface.mesh, color)) }

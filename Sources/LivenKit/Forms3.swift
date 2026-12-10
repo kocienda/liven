@@ -336,6 +336,9 @@ extension Scene {
             var press: SurfacePress? = nil
             /// The color its back faces are painted, seen through a hole in it; nil for its front's.
             var inside: CGColor? = nil
+            /// For a mesh that tones its hollows, how many tones the light steps it through: the tones it holds past
+            /// them are its hollows'. Nil for one that tones none.
+            var hollow: Int? = nil
             /// The step of the size it is drawn at (`Scene.drawnStep`), which everything cut for it is cut by.
             var step = 1
         }

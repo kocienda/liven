@@ -34,7 +34,7 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.clipAt), 384)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.cut), 400)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.floor), 416)
-        XCTAssertEqual(SurfaceMesh.vertexStride, 32)
+        XCTAssertEqual(SurfaceMesh.vertexStride, 36)
     }
 
     /// A row made as it is paints two tones and nothing more: the tones the shader steps through are two, no normal
@@ -47,18 +47,21 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(row.flags & PaintSurfaceRow.smooth, 0)
     }
 
-    /// A surface's vertices go to the GPU with their addresses, eight floats a vertex; a surface made with none
-    /// carries zeros.
+    /// A surface's vertices go to the GPU with their addresses and how far each is sunk, nine floats a vertex; a
+    /// surface made with none carries zeros.
     func testAVertexCarriesItsAddress() throws {
         let device = try XCTUnwrap(MTLCreateSystemDefaultDevice(), "no Metal device")
         let mesh = SurfaceMesh(positions: [SIMD3(1, 2, 3), SIMD3(4, 5, 6), SIMD3(7, 8, 9)], normals: Array(repeating: SIMD3(0, 0, 1), count: 3),
                                indices: [0, 1, 2], addresses: [SIMD2(0, 0), SIMD2(0.5, 90), SIMD2(1, 360)])
         let vertices = try mesh.buffers(on: device).vertices
         XCTAssertEqual(vertices.length, 3 * SurfaceMesh.vertexStride)
-        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 24)
-        XCTAssertEqual((0 ..< 8).map { floats[8 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90])
-        XCTAssertEqual(floats[22], 1)
-        XCTAssertEqual(floats[23], 360)
+        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 27)
+        XCTAssertEqual((0 ..< 9).map { floats[9 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90, 0])
+        XCTAssertEqual(floats[24], 1)
+        XCTAssertEqual(floats[25], 360)
+        let deep = SurfaceMesh(positions: mesh.positions, normals: mesh.normals, indices: [0, 1, 2], addresses: mesh.addresses, sunk: [0, 1.5, 3])
+        let depths = try deep.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 27)
+        XCTAssertEqual([depths[8], depths[17], depths[26]], [0, 1.5, 3], "and how far it is sunk")
         let bare = SurfaceMesh(positions: [SIMD3(1, 2, 3)], normals: [SIMD3(0, 0, 1)], indices: [0, 0, 0])
         XCTAssertEqual(bare.addresses, [SIMD2(0, 0)])
         let joined = SurfaceJoins.shared.joined([mesh, bare])

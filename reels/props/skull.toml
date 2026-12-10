@@ -104,10 +104,29 @@ fn fw0(u) = if u >= mu then ax(fgu(u)) + al * (0.4 + 0.6 * fgu(u)) else mix(fwh,
 # The cheek: a block about the orbit's place, wider than the face there and squarer at its side.
 fn chk(u) = gs(u - uo, max(0.01 * U, ($cheek_l) * Lm))
 fn fw(u) = fw0(u) + U * ($cheek) * chk(u)
-# A ring of the face, `a` degrees round from its roof: widest near the palate, with the roof over it.
+# A RING OF THE FACE, `a` degrees round from its roof. It is set by half widths at four heights, each a curve of
+# its own along the face, and joined round between them:
+#   the ROOF      `rwr`, a share of the face's width, `roof_w` at the root running to `roof_w_tip` at the tip;
+#   the CHEEK     `fw`, the face's own width, at the height `widest` gives (the ring's middle);
+#   the TOOTH ROW `rwt`, the arch's own width from the palate's back forward, and `row_w` of the face's behind it;
+#   the PALATE    the middle of the underside, lifted between the rows by `vault` of the face's depth.
+# Between two of them the ring is a round arc at `flat` 0 and a straight wall at 1, squarer at the cheek by
+# `cheek_wall`.
 fn frt(u) = sqrt(smooth(u0, u0 + max(1.9 * qor, 0.6 * (uo - u0)), u))
 fn fee(u) = if ($widest) > 0 then 1 - ($widest) else mix(0.45, 0.22, smooth(0, mu, u))
-fn fR(u, a) = frt(u) * (if cos(a) >= 0 then sup(a, fw(u), (1 - fee(u)) * fdp(u), ($roof) + ($cheek_wall) * chk(u)) else sup(a, fw(u), fee(u) * fdp(u), ($under) + ($cheek_wall) * chk(u)))
+fn ryt(u) = (1 - fee(u)) * fdp(u)
+fn ryb(u) = fee(u) * fdp(u)
+fn rwr(u) = max(0.08, mix(($roof_w), ($roof_w_tip), clamp(u / Lm, 0, 1))) * fw(u)
+fn rwt(u) = fw0(u) * mix(($row_w), 1, smooth(0.5 * mu, mu, u))
+fn rvl(u) = min(($vault) * fdp(u), 0.7 * ryb(u)) * smooth(0.6 * mu, mu, u)
+fn rkf(u) = clamp(($flat) + 0.3 * ($cheek_wall) * chk(u), 0, 1)
+# Between two points of a ring, [x1, y1] and [x2, y2] with y toward the roof: the straight wall's radius at `a`,
+# the round arc's, and the two mixed by `k`.
+fn pcl(a, x1, y1, x2, y2) = (x1 * (y2 - y1) - y1 * (x2 - x1)) / (sin(a) * (y2 - y1) - cos(a) * (x2 - x1))
+fn pca(a, x1, y1, x2, y2) = mix(sqrt(x1 * x1 + y1 * y1), sqrt(x2 * x2 + y2 * y2), smooth(angle([y1, x1]), angle([y2, x2]), a))
+fn pc(a, x1, y1, x2, y2, k) = mix(pca(a, x1, y1, x2, y2), clamp(pcl(a, x1, y1, x2, y2), 0.5 * min(sqrt(x1 * x1 + y1 * y1), sqrt(x2 * x2 + y2 * y2)), 1.2 * max(sqrt(x1 * x1 + y1 * y1), sqrt(x2 * x2 + y2 * y2))), k)
+fn fRh(u, a) = if a < angle([0.9 * ryt(u), rwr(u)]) then pc(a, 0, ryt(u), rwr(u), 0.9 * ryt(u), rkf(u)) else if a < angle([0, fw(u)]) then pc(a, rwr(u), 0.9 * ryt(u), fw(u), 0, rkf(u)) else if a < angle([0 - 0.9 * ryb(u), rwt(u)]) then pc(a, fw(u), 0, rwt(u), 0 - 0.9 * ryb(u), rkf(u)) else pc(a, rwt(u), 0 - 0.9 * ryb(u), 0, rvl(u) - ryb(u), rkf(u))
+fn fR(u, a) = frt(u) * fRh(u, if a > 180 then 360 - a else a)
 fn fvw(u) = fvb(u) - fee(u) * fdp(u)
 fn frg(u) = [fR(u, 0), fR(u, 15), fR(u, 30), fR(u, 45), fR(u, 60), fR(u, 75), fR(u, 90), fR(u, 105), fR(u, 120), fR(u, 135), fR(u, 150), fR(u, 165), fR(u, 180), fR(u, 195), fR(u, 210), fR(u, 225), fR(u, 240), fR(u, 255), fR(u, 270), fR(u, 285), fR(u, 300), fR(u, 315), fR(u, 330), fR(u, 345)]
 fn fuk(k) = u0 + k * (u1 - u0)
@@ -139,16 +158,22 @@ let nwh = 0.5 * U * ($nose_open)
 # tip's depth below its roof there, the face left out in front of and over it. `scn` is the way that side lies.
 let sR = un * fu + fvt(un) * fv
 let sT = (Lm + 0.5 * td) * fu - td * (1 - ($snout_open)) * fv
-let sd = sT - sR
+# The notch: the face is left out ahead of a slant that runs from the end of the nose's bones down to the face's
+# line `snout_notch` of the way on to the tip, and above the snout's own floor, which runs on level to the tip
+# at the height `snout_open` leaves, so the snout ends blunt and carries the front teeth.
+let sF = (un + ($snout_notch) * (Lm - un)) * fu
+let sd = sF - sR
 let scn = nrm([0, x(sd), 0 - y(sd)])
 let sca = if ($snout_open) > 0 then dot3(scn, p3(sR, 0)) else 100000
+let scf = [0, 0 - y(fv), 0 - x(fv)]
+let scb = dot3(scf, p3(sT, 0))
 let nol = 0.62 * (Lm - un)
 # An ellipse and a pear as regions, about [ox, oy]; the pear's narrow end at +y.
 fn ell(rx, ry, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox - 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox + 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
 fn pear(w, H, ox, oy, g) = join('M ', r2(ox), ' ', r2(oy + g * 0.5 * H), ' C ', r2(ox + 0.45 * w), ' ', r2(oy + g * 0.5 * H), ' ', r2(ox + w), ' ', r2(oy - g * 0.1 * H), ' ', r2(ox + w), ' ', r2(oy - g * 0.3 * H), ' C ', r2(ox + w), ' ', r2(oy - g * 0.52 * H), ' ', r2(ox + 0.4 * w), ' ', r2(oy - g * 0.56 * H), ' ', r2(ox), ' ', r2(oy - g * 0.44 * H), ' C ', r2(ox - 0.4 * w), ' ', r2(oy - g * 0.56 * H), ' ', r2(ox - w), ' ', r2(oy - g * 0.52 * H), ' ', r2(ox - w), ' ', r2(oy - g * 0.3 * H), ' C ', r2(ox - w), ' ', r2(oy - g * 0.1 * H), ' ', r2(ox - 0.45 * w), ' ', r2(oy + g * 0.5 * H), ' ', r2(ox), ' ', r2(oy + g * 0.5 * H), ' Z')
 let khole = mix('$bone', '#1a1512', 0.78)
 # The share of the orbit's dark ball's stem a share `k` of the ball itself stands at.
-fn obk(k) = (1.1 * U * ($orbit_deep) + 2.3 * qor * k) / (1.1 * U * ($orbit_deep) + 2.3 * qor)
+fn obk(k) = (1.1 * U * ($orbit_deep) + 1.8 * qor * k) / (1.1 * U * ($orbit_deep) + 1.8 * qor)
 
 # ---- THE TEETH. The dentition's eight rows are the classes, 0 to 3 the upper incisors, canines, premolars and
 # molars and 4 to 7 the lower. `teeth_mix` mixes `dentition_to` in by size: a tooth one has and the other lacks
@@ -269,26 +294,27 @@ horn_at = 0.2
 horn_out = 60
 horn_curl = 0.4
 # ---- THE FACE: its length from the nose's root to the tip and the angle it leaves the braincase's axis at,
-# degrees below straight forward; its width at the root and how it narrows to the palate; how peaked its roof
-# (2 round, less a ridge, more a flat front); its depth at the tip; the nasal bones' length as a share of the
+# degrees below straight forward; its width at the root and how it narrows to the palate; its depth at the tip
+# (its ring is set further down, under THE FACE'S RING); the nasal bones' length as a share of the
 # face's, how far they stand off it, and the opening's width; and the ridge over the orbits
 muzzle = 0.27
 muzzle_drop = 88
 face_w = 0.74
 taper = 1.4
-roof = 2.5
 tip_d = 0.03
 nasal = 0.45
 nose_h = 0.035
 nose_open = 0.13
 brow = 0.012
 # ---- THE ORBIT: its radius; where along the face it stands; how far round from the roof it faces, forward to
-# sideways; its depth; and the bar behind it, from full (1) to none (0)
+# sideways; its depth; the bar behind it, from full (1) to none (0); and `orbit_open`, 1 for a socket in the
+# face's wall and 0 for none, the orbit then the open space between the face and the cheekbone's arch
 orbit = 0.125
 orbit_at = 0.4
 orbit_turn = 52
 orbit_deep = 0.07
 orbit_bar = 1
+orbit_open = 1
 # ---- THE CHEEK, the block of the face the orbit is set in: how far it stands out to each side past the face's own
 # width there; how far along the face it runs, a share of the face's length; how square it makes the face's side
 # there (0 as round as the rest, 3 a flat wall); and the crest that runs forward from under the orbit, its height
@@ -302,12 +328,25 @@ face_crest_l = 0.3
 # bones to the tip, the share of the tip's depth it opens (0 closes it, and the nose's opening is a hole in the
 # face); `orbit_rim`, how far the orbit's rim stands out; `waist`, how far the braincase is drawn in at its sides
 # behind the orbits, a share of its width; `under`, how square the face's underside is (2 round, 4 a flat palate);
+
+# `snout_notch`, how far toward the tip the opening's slanted back edge reaches the snout's floor, a share of the
+# way from the end of the nose's bones to the tip;
 # and `widest`, where between its roof (0) and its underside (1) the face is widest, 0 leaving it where it was.
 snout_open = 0
+snout_notch = 0.4
 orbit_rim = 0
 waist = 0
-under = 2.5
 widest = 0
+# ---- THE FACE'S RING, by widths at four heights: `roof_w` and `roof_w_tip`, the roof's width at the nose's root
+# and at the tip, shares of the face's width there (0 a ridge, 1 a roof as wide as the face); `row_w`, the
+# underside's width behind the palate, a share of the face's; `vault`, how far the palate is lifted between the
+# tooth rows, a share of the face's depth; and `flat`, how the ring runs between them, from round arcs (0) to
+# straight walls (1).
+roof_w = 0.78
+roof_w_tip = 0.78
+row_w = 0.85
+vault = 0
+flat = 0.25
 # ---- THE CHEEKBONE'S ARCH: how far it bows out, how far it sags, and its thickness
 arch_flare = 0.05
 arch_drop = 0
@@ -362,8 +401,11 @@ teeth_mix = 0
 # `marks`, 1 to draw each landmark as a labeled dot
 bone = "white"
 tooth = "white"
-tones = 5
+tones = 3
 lit = 0.5
+# How far below its own surface the bone stands a tone deeper, a share of the skull's length: the orbits' and
+# the nose's walls and a closed orbit's hollow are toned by it, a step for each `hollow` they are sunk. 0 for none.
+hollow = 0.006
 soft = false
 gape = 0
 marks = 0
@@ -399,6 +441,7 @@ turn = [0, -90, 0]
 
 [[shape]]
 id = "braincase"
+hollow = "= U * ($hollow)"
 inside = "= khole"
 in = "skull"
 kind = "mesh"
@@ -464,6 +507,7 @@ d = "= ell(0.07 * U, 0.09 * U, 0, 0)"
 rise = "= U * ($mastoid)"
 lip = "= 0.06 * U"
 
+
 # The crest along the top and the one across the back, and the horn cores: none on a person.
 
 [[shape]]
@@ -517,6 +561,7 @@ smooth = "$soft"
 
 [[shape]]
 id = "face"
+hollow = "= U * ($hollow)"
 meld = "= 0.09 * U"
 into = "braincase"
 inside = "= khole"
@@ -525,6 +570,8 @@ kind = "mesh"
 axis = "= [p3(u0 * fu, 0), p3(u1 * fu, 0)]"
 cut = "= scn"
 cut_at = "= sca"
+cut_and = "= scf"
+cut_and_at = "= scb"
 rim = "= 0.012 * U"
 around = 48
 steps = 5
@@ -557,6 +604,7 @@ id = "orbit"
 in = "skull"
 each = "$sides"
 kind = "relief"
+hide = "= if ($orbit_open) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
 d = "= ell(qor, 0.92 * qor, 0, 0)"
@@ -564,6 +612,20 @@ rise = "= 0 - min(U * ($orbit_deep), 0.12 * qor)"
 lip = "= 0.24 * qor"
 open = "$holes"
 rim = "= 0.014 * U"
+
+# With `orbit_open` 0 the orbit is no socket: a hollow sunk in the face's side under the brow, toned by `hollow`,
+# the open space inside the cheekbone's arch.
+[[shape]]
+id = "orbit-hollow"
+in = "skull"
+each = "$sides"
+kind = "relief"
+hide = "= if ($orbit_open) > 0 then 1 else 0"
+over = "face"
+address = "= [fal(uo - 0.6 * qor), $s * ot]"
+d = "= ell(1.25 * qor, 2 * qor, 0, 0)"
+rise = "= 0 - U * ($orbit_deep)"
+lip = "= 0.7 * qor"
 
 # The orbit's rim, stood out round it.
 [[shape]]
@@ -585,17 +647,18 @@ id = "orbit-back"
 in = "skull"
 each = "$sides"
 kind = "mesh"
+hide = "= if ($orbit_open) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
-axis = "= [[0, 0, 0], [0, 0, 0 - (1.1 * U * ($orbit_deep) + 2.3 * qor)]]"
+axis = "= [[0, 0, 0], [0, 0, 0 - (1.1 * U * ($orbit_deep) + 1.8 * qor)]]"
 around = 20
 steps = 4
 rings = [
   { at = 0, size = [0, 0] },
   { at = "= obk(0)", size = [0.01, 0.01] },
-  { at = "= obk(0.15)", size = "= [1.36 * qor, 1.36 * qor]" },
-  { at = "= obk(0.5)", size = "= [1.9 * qor, 1.9 * qor]" },
-  { at = "= obk(0.85)", size = "= [1.36 * qor, 1.36 * qor]" },
+  { at = "= obk(0.15)", size = "= [1.1 * qor, 1.1 * qor]" },
+  { at = "= obk(0.5)", size = "= [1.5 * qor, 1.5 * qor]" },
+  { at = "= obk(0.85)", size = "= [1.1 * qor, 1.1 * qor]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= khole"

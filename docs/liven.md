@@ -2508,10 +2508,31 @@ slant, as a snout's is between the nose's bones and the tip. `rim` on the
 mesh gives the cut a wall as it gives a hole one. A mesh grown from another
 and one that bends through parts take no `cut`.
 
+`cut_and = [x, y, z]` with `cut_and_at` is a second plane, written as the
+first is: with it the mesh is left out only where it stands past both, so
+the cut is a notch with a floor and not an end taken off whole, as a snout's
+opening is over the bone that carries its front teeth. Neither goes without
+`cut`.
+
+`hollow`, px, tones what is sunk in a mesh: each point of it is painted a
+tone deeper for every `hollow` px it stands below the surface its rings
+alone give, a sunk relief's floor and fall and the wall under a hole's or a
+cut's rim. The deeper tones are the mesh's own, carried on past those the
+light steps it through, by the one rule of shade, so they are found among
+the five a mesh may have: a mesh of `tones = 3` has two for its hollows, and
+one of five has none. Past the last tone there is no shine. 0, the default,
+tones nothing, and a mesh that writes no `hollow` is painted exactly as it
+was. A mesh grown from another and a slab take none.
+
 A mesh with relief is drawn close only where its reliefs lie. Its grid is
 laid closer across each relief, and away from them the surface is drawn by
 its even grid, so a hole or a ridge costs triangles where it is and not
-along the whole length and girth of its host.
+along the whole length and girth of its host. A cell that two reliefs' rows
+and columns pass through is drawn by the lines of the reliefs that touch it,
+at the step the closest of them needs, and not by another's. Between two
+rings a mesh is laid by the steps that stretch's own bend needs for the size
+it is drawn at, so a long straight run costs the written `steps` and a tight
+turn more.
 
 `frame.rise` sets a relief's rise in each frame, its `pose` the written
 `rise`, so a mouth opens in time. The host's surface is stood again for the
@@ -9344,7 +9365,11 @@ kind says how it is painted in `ops`, the marks the painter paints.
 `liven timing <movie>` says where a picture's time went, and how many meshes
 it asked of the tessellation cache, those cut because the cache held none and
 those found there apart: a warm picture of a camera move that brings nothing
-to another scale step cuts none. A picture asked of
+to another scale step cuts none. With `--surfaces` it lists the surfaces of
+the last picture, largest first: each one's triangles and vertices, the step
+it is drawn at, its grid and its kind (a loft with relief, a plain loft, a
+slab, a shell or art), and then the triangles by part, a part the last word
+of a surface's name. A picture asked of
 a Mac with no Metal device is refused with a plain error.
 
 `liven timing <movie> --load` says how long the movie takes to read, which is

@@ -223,7 +223,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven spike <name> [--round] [--spikes <dir>]
        liven spike --list [--spikes <dir>]
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
-       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--style …] [--bind …] [--data …] [--words …]
+       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
@@ -276,7 +276,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "timing" ? ["--repeat", "--moved"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
-    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep"] : [])
+    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -1052,6 +1052,21 @@ do {
                 }
                 if let ms = timing.compile { print(PaintTiming.line(compile: ms)) }
                 for picture in timing.pictures { print(PaintTiming.line(at: t, warm: pass > 0, picture)) }
+            }
+            // With --surfaces, what the moment's surfaces are made of: a line a surface, largest first, a total a
+            // kind, and a total for each name's last part, so a sheet of one member many times reads by part.
+            if options["--surfaces"] != nil, let scene = drawing as? Scene {
+                let listing = scene.surfaceListing(at: t)
+                print(listing.text(limit: 40))
+                print("by part:")
+                let parts = listing.totals(by: { name in
+                    var words = (name.split(separator: "/").last ?? Substring(name)).split(separator: "-")
+                    while words.count > 1, let last = words.last, Int(last) != nil { words.removeLast() }
+                    return words.joined(separator: "-")
+                })
+                for part in parts {
+                    print(String(format: "%9d  %4d  %@", part.triangles, part.surfaces, part.name as NSString))
+                }
             }
             if let shift, let scene = drawing as? Scene {
                 guard let address = scene.layout(at: t).items.first(where: { $0.parent == nil && $0.address != nil && $0.outline != nil })?.address else {
