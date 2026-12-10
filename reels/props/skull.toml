@@ -31,9 +31,10 @@ fn mx(p, s) = [s * x(p), y(p), z(p)]
 let qzb = ($brain_fwd) - ($brain_l)
 let qzf = max(($brain_fwd), ($muzzle) * cos($muzzle_drop))
 let U = ($skull) / (qzf - qzb)
-# The member's origin: the middle of the skull's length and of its height.
-let oz = 0.5 * U * (qzf + qzb)
-let oy = 0.5 * U * (($brain_up) + 0.58 * ($brain_h) + min(($brain_up) - 0.42 * ($brain_h), 0 - ($muzzle) * sin($muzzle_drop) - ($jaw_d)))
+# The member's origin: the middle of the skull's length and of its height, or with `root` the nose's root, where a
+# head that holds the skull stands it.
+let oz = if ($root) > 0 then 0 else 0.5 * U * (qzf + qzb)
+let oy = if ($root) > 0 then 0 else 0.5 * U * (($brain_up) + 0.58 * ($brain_h) + min(($brain_up) - 0.42 * ($brain_h), 0 - ($muzzle) * sin($muzzle_drop) - ($jaw_d)))
 # A point of the middle plane [z, y], `xx` to the side, as a point of the skull's part.
 fn p3(m, xx) = [xx, y(m) - oy, x(m) - oz]
 
@@ -419,6 +420,8 @@ gape = 0
 marks = 0
 # Whether the orbits and the nose's opening are true holes through the face, or darks laid in sunk reliefs.
 holes = true
+# Where the member's origin is: 0 the middle of the skull, 1 the nose's root.
+root = 0
 # the two sides, and the tooth slots: four a class a side. Not measures.
 sides = [{ s = 1 }, { s = -1 }]
 slots = [

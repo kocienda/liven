@@ -1,0 +1,266 @@
+# THE SIX PEOPLE'S SKULLS (#skull-in-head): each person's flat front, and under it the skull the head casts from
+# that person's own measures: seen through a faded skin, then alone from the front, three-quarter and side. No
+# skull here is written out: each is `reels/props/skull.toml`, held by `reels/props/head.toml` and given formulas
+# of the head's landmarks. Drawn to reels/out/skull-people.png.
+
+refer = "people-castings.liven"
+size = [2760, 2120]
+fps = 30
+end = 1
+
+[data]
+people = [
+  { who = "jobs", name = "Jobs", col = 0 },
+  { who = "lincoln", name = "Lincoln", col = 1 },
+  { who = "king", name = "King", col = 2 },
+  { who = "monroe", name = "Monroe", col = 3 },
+  { who = "kahlo", name = "Kahlo", col = 4 },
+  { who = "mona", name = "Mona Lisa", col = 5 },
+]
+rows = [
+  { at = 200, says = "the flat front" },
+  { at = 650, says = "the skull, through the skin" },
+  { at = 1110, says = "the skull" },
+  { at = 1440, says = "three-quarter" },
+  { at = 1770, says = "side" },
+]
+
+[[shape]]
+kind = "text"
+at = [1380, 70]
+text = "Six people, and the skull each one's head casts"
+font = "IBM Plex Sans Condensed"
+size = 54
+color = "cream"
+
+[[shape]]
+each = "people"
+kind = "text"
+at = "= [330 + 430 * $col, 150]"
+text = "$name"
+font = "IBM Plex Sans Condensed"
+size = 40
+color = "cream"
+
+[[shape]]
+each = "rows"
+kind = "text"
+at = "= [28, $at]"
+align = "left"
+text = "$says"
+font = "IBM Plex Sans Condensed"
+size = 28
+color = "plate"
+
+# the flat fronts are whole figures: this band is all of each that shows
+[[shape]]
+id = "flat-band"
+kind = "rect"
+hide = true
+at = [1380, 395]
+size = [2760, 430]
+
+
+# jobs
+[[shape]]
+like = "jobs"
+id = "jobs-flat"
+clip = "flat-band"
+at = [330, 530]
+size = 1340
+
+[[shape]]
+like = "jobs-through"
+id = "jobs-through"
+at = [330, 980]
+size = 1340
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-front"
+at = [330, 1400]
+size = 1340
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-quarter"
+at = [330, 1730]
+size = 1340
+turn = [0, 40, 0]
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-side"
+at = [330, 2060]
+size = 1340
+turn = [0, 90, 0]
+
+# lincoln
+[[shape]]
+like = "lincoln"
+id = "lincoln-flat"
+clip = "flat-band"
+at = [760, 530]
+size = 1340
+
+[[shape]]
+like = "lincoln-through"
+id = "lincoln-through"
+at = [760, 980]
+size = 1340
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-front"
+at = [760, 1400]
+size = 1340
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-quarter"
+at = [760, 1730]
+size = 1340
+turn = [0, 40, 0]
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-side"
+at = [760, 2060]
+size = 1340
+turn = [0, 90, 0]
+
+# king
+[[shape]]
+like = "king"
+id = "king-flat"
+clip = "flat-band"
+at = [1190, 530]
+size = 1340
+
+[[shape]]
+like = "king-through"
+id = "king-through"
+at = [1190, 980]
+size = 1340
+
+[[shape]]
+like = "king-bone"
+id = "king-front"
+at = [1190, 1400]
+size = 1340
+
+[[shape]]
+like = "king-bone"
+id = "king-quarter"
+at = [1190, 1730]
+size = 1340
+turn = [0, 40, 0]
+
+[[shape]]
+like = "king-bone"
+id = "king-side"
+at = [1190, 2060]
+size = 1340
+turn = [0, 90, 0]
+
+# monroe
+[[shape]]
+like = "monroe"
+id = "monroe-flat"
+clip = "flat-band"
+at = [1620, 530]
+size = 1340
+
+[[shape]]
+like = "monroe-through"
+id = "monroe-through"
+at = [1620, 980]
+size = 1340
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-front"
+at = [1620, 1400]
+size = 1340
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-quarter"
+at = [1620, 1730]
+size = 1340
+turn = [0, 40, 0]
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-side"
+at = [1620, 2060]
+size = 1340
+turn = [0, 90, 0]
+
+# kahlo
+[[shape]]
+like = "kahlo"
+id = "kahlo-flat"
+clip = "flat-band"
+at = [2050, 530]
+size = 1340
+
+[[shape]]
+like = "kahlo-through"
+id = "kahlo-through"
+at = [2050, 980]
+size = 1340
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-front"
+at = [2050, 1400]
+size = 1340
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-quarter"
+at = [2050, 1730]
+size = 1340
+turn = [0, 40, 0]
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-side"
+at = [2050, 2060]
+size = 1340
+turn = [0, 90, 0]
+
+# mona
+[[shape]]
+like = "mona"
+id = "mona-flat"
+clip = "flat-band"
+at = [2480, 530]
+size = 1340
+
+[[shape]]
+like = "mona-through"
+id = "mona-through"
+at = [2480, 980]
+size = 1340
+
+[[shape]]
+like = "mona-bone"
+id = "mona-front"
+at = [2480, 1400]
+size = 1340
+
+[[shape]]
+like = "mona-bone"
+id = "mona-quarter"
+at = [2480, 1730]
+size = 1340
+turn = [0, 40, 0]
+
+[[shape]]
+like = "mona-bone"
+id = "mona-side"
+at = [2480, 2060]
+size = 1340
+turn = [0, 90, 0]

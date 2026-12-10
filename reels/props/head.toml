@@ -871,9 +871,6 @@ let kC = [x(kC0) - 2 * (tS + mMe), y(kC0) - tS - mMe]
 let kfoot = 0 - y(kC)
 let ktop = dtop - tS - 0.004 * dH
 let ktn = 0.3
-# The bone's outline from its landmarks, the flat outline's own four cubics, and its half width at a height.
-fn kS(s) = if s < 1 then bz([0, kfoot], od2(kJ, kC, dpt), od1(kZ, kJ, kC, dpt, ktn), kJ, s) else if s < 2 then bz(kJ, oc2(kZ, kJ, kC, dpt, ktn), oc1(kK, kZ, kJ), kZ, s - 1) else if s < 3 then bz(kZ, ob2(kK, kZ, kJ), ob1(kK, kZ), kK, s - 2) else bz(kK, oa2(kK, ktop), oa1(kK, ktop), [0, ktop], s - 3)
-fn kwat(h) = sum(k, 80, x(kS(k * 0.05)) * gs(y(kS(k * 0.05)) - h, 0.6)) / max(0.000001, sum(k, 80, gs(y(kS(k * 0.05)) - h, 0.6)))
 # The bone's side view: each of the profile's landmarks less what lies on the bone there. The front from the chin's
 # foot up the face's plane to the brow, the forehead and the dome; the back from the dome down to the occiput, in
 # to the nape, forward under the skull to the mastoid behind the ear, down the back edge of the jaw's branch to its
@@ -886,166 +883,75 @@ let kzO = dzO + tS + 0.004 * dH
 let kzN = dzN + tS + 0.03 * dH
 let kzE = dzE + 0.012 * dH
 let kzJ = dzJ + tS + 0.008 * dH
-fn kzf(h) = if h >= dhF then kzF * pow(max(0, 1 - pow((h - dhF) / (ktop - dhF), 2.4)), 1 / 2.4) else if h >= dhb then mix(kzB0, kzF, smooth(dhb, dhF, h)) else if h >= dhC then mix(kzC0, kzB0, clamp((h - dhC) / (dhb - dhC), 0, 1)) else kzM + (kzC0 - kzM) * sqrt(max(0, 1 - pow(1 - clamp((h - kfoot) / (dhC - kfoot), 0, 1), 2)))
-fn kzb(h) = if h >= dho then kzO * pow(max(0, 1 - pow((h - dho) / (ktop - dho), 2.2)), 1 / 2.2) else if h >= dhN then mix(kzN, kzO, pow(smooth(dhN, dho, h), 0.75)) else if h >= dhE then mix(kzE, kzN, smooth(dhE, dhN, h)) else if h >= y(kJ) then mix(kzJ, kzE, (h - y(kJ)) / max(0.5, dhE - y(kJ))) else mix(kzM - 0.06 * dH, kzJ, clamp((h - kfoot) / max(0.5, y(kJ) - kfoot), 0, 1))
-fn kzs(h) = 0.5 * (kzf(h) + kzb(h)) * (1 - smooth(y(kJ), y(kZ), h)) - 0.04 * dD * smooth(y(kZ), y(kK), h) * (1 - smooth(y(kK) + 4, ktop, h))
-fn kRb(a, h, w) = if cos(a) >= 0 then sup(a, max(w, 0.05), max(kzf(h) - kzs(h), 0.05), nfr(h) + 0.3) else sup(a, max(w, 0.05), max(kzs(h) - kzb(h), 0.05), 2.2)
-# What stands off the bone's round or sinks into it, in its rings: the forehead's round, the ridge over the eyes,
-# the nose's root, the cheekbone's body, the hollow of the temple, the hollow beside the nose's opening and the
-# chin's point. The orbits and the nose's opening are reliefs of their own, below.
-let knh0 = dhsn + 0.3
-let knh1 = dhsn + 0.72 * (dhR - dhsn)
-let khF = max(dhE + 0.8, dhm - 0.005 * dH + 1.6 * dH / 44 + 2.6)
-let kck = dck + 0.016 * dH
-fn krel(al, h) = dH * ($fore_round) * gs(al, 42) * gs(h - dhF, 5.5) + 1.15 * drr * gs(h - dhb + 0.3, 1.6) * (1 - smooth(50, 72, abs(al))) + dnrA * gs(al, 13) * gs(h - dhR, 2.2) + 0.032 * dH * gs(al, 8) * clamp((dhR + 0.6 - h) / (dhR + 0.6 - knh1), 0, 1) * smooth(knh1 - 1.4, knh1 - 0.2, h) + kck * gs(abs(al) - 40, 11) * gs(h - y(kZ) - 0.8, 2.4) - 0.085 * dH * gs(abs(al) - 62, 16) * gs(h - y(kZ) - 4.5, 3.8) - 0.02 * dH * gs(abs(al) - 30, 10) * gs(h - dhsn - 0.6, 2) + 0.8 * dcr * gs(al, 20) * gs(h - dhC, 2.4) - 0.085 * dH * smooth(48, 76, abs(al)) * (1 - smooth(khF - 0.5, y(kZ) + 5.5, h)) * smooth(y(kJ) + 3, khF - 0.5, h)
-fn kRs(a, h, w) = max(0.03, kRb(a, h, w) + krel(if a > 180 then a - 360 else a, h))
-fn kq(a, q) = kRs(a, y(q), x(q))
-fn krg(q) = [kq(0, q), kq(7.5, q), kq(15, q), kq(22.5, q), kq(30, q), kq(37.5, q), kq(45, q), kq(52.5, q), kq(60, q), kq(67.5, q), kq(75, q), kq(82.5, q), kq(90, q), kq(97.5, q), kq(105, q), kq(112.5, q), kq(120, q), kq(127.5, q), kq(135, q), kq(142.5, q), kq(150, q), kq(157.5, q), kq(165, q), kq(172.5, q), kq(180, q), kq(187.5, q), kq(195, q), kq(202.5, q), kq(210, q), kq(217.5, q), kq(225, q), kq(232.5, q), kq(240, q), kq(247.5, q), kq(255, q), kq(262.5, q), kq(270, q), kq(277.5, q), kq(285, q), kq(292.5, q), kq(300, q), kq(307.5, q), kq(315, q), kq(322.5, q), kq(330, q), kq(337.5, q), kq(345, q), kq(352.5, q)]
-# A point of the bone's surface, in the head's part: `a` degrees round from the front at the height h.
-fn kP(a, h) = [kRs(a, h, kwat(h)) * sin(a), h - 6, kzs(h) + kRs(a, h, kwat(h)) * cos(a)]
-fn kPo(a, h, o) = [(kRs(a, h, kwat(h)) + o) * sin(a), h - 6, kzs(h) + (kRs(a, h, kwat(h)) + o) * cos(a)]
-fn kPb(a, h, o) = [(kRb(a, h, kwat(h)) + o) * sin(a), h - 6, kzs(h) + (kRb(a, h, kwat(h)) + o) * cos(a)]
-# Where the bone stands a distance xq from the middle line at a height: the angle round its ring.
-fn kfp(xq, h, w, a) = asn(clamp(xq / kRs(a, h, w), 0, 1))
-fn kaof(xq, h) = kfp(xq, h, kwat(h), kfp(xq, h, kwat(h), kfp(xq, h, kwat(h), kfp(xq, h, kwat(h), 25))))
 
-# THE TEETH stand in two arches, the upper in the skull and the lower in the jaw. An arch is half an ellipse seen
-# from above, `A` its half width and `D` its depth from the front teeth back to the last: the half width follows
-# the jawbone's and a little the mouth's, the depth the head's. The front of the upper arch stands behind the
-# upper lip's landmark by the lip's own thickness (`tLip`: the ring of muscle round the mouth and the skin), so
-# the lip lies on the teeth; the lower arch is a little smaller and stands behind the lower lip's.
-let tLip = 0.034 * dH
-let uZf = dzL - tLip
-let lZf = dzLl - tLip - 0.004 * dH
-let uA = 0.55 * x(kJ) + 0.14 * mouth_w_x
-let uD = 0.195 * dH
-let lA = uA - 0.008 * dH
-let lD = uD - 0.008 * dH
-let uZc = uZf - uD
-let lZc = lZf - lD
-# Seven teeth a side: two incisors, a canine, two premolars and two molars. Each has a width along the arch (`tw`,
-# with `tc` the widths before it), a height (`th`), and a half thickness through the arch (`tq`), in the units a
-# front tooth is 1.7 wide and 2.2 tall in: a twentieth of a head 44 long. `te` and `tf` are how far its biting end
-# narrows along the arch and through it: an incisor to an edge, a canine to a point, the rest to a blunt top.
-fn p7(k, v0, v1, v2, v3, v4, v5, v6) = if k == 0 then v0 else if k == 1 then v1 else if k == 2 then v2 else if k == 3 then v3 else if k == 4 then v4 else if k == 5 then v5 else v6
-fn twU(k) = p7(k, 1.7, 1.35, 1.5, 1.35, 1.35, 1.95, 1.8)
-fn tcU(k) = p7(k, 0, 1.7, 3.05, 4.55, 5.9, 7.25, 9.2)
-fn thU(k) = p7(k, 2.2, 1.9, 2.15, 1.6, 1.5, 1.4, 1.3) * dH / 44
-fn tqU(k) = p7(k, 0.52, 0.48, 0.68, 0.78, 0.82, 0.98, 0.92)
-fn twL(k) = p7(k, 1.1, 1.2, 1.4, 1.4, 1.4, 2, 1.9)
-fn tcL(k) = p7(k, 0, 1.1, 2.3, 3.7, 5.1, 6.5, 8.5)
-fn thL(k) = p7(k, 1.9, 1.9, 2.1, 1.6, 1.5, 1.4, 1.3) * dH / 44
-fn tqL(k) = p7(k, 0.42, 0.44, 0.64, 0.75, 0.8, 0.98, 0.92)
-fn te(k) = p7(k, 0.96, 0.94, 0.42, 0.72, 0.74, 0.82, 0.82)
-fn tf(k) = p7(k, 0.3, 0.3, 0.42, 0.7, 0.72, 0.8, 0.8)
-# An arch's speed and length at `f` degrees round from its front, and the degrees at a length `s` along it.
-fn asp(A, D, f) = sqrt(pow(A * cos(f), 2) + pow(D * sin(f), 2))
-fn arl(A, D, f) = sum(j, 12, asp(A, D, (j + 0.5) * f / 12)) * (f / 12) * pi / 180
-fn aph1(A, D, s, f) = clamp(f + (s - arl(A, D, f)) / asp(A, D, f) * 180 / pi, 0, 90)
-fn aph(A, D, s) = aph1(A, D, s, aph1(A, D, s, aph1(A, D, s, 90 * s / arl(A, D, 90))))
-let uSc = 0.96 * arl(uA, uD, 90) / 11
-let lSc = 0.96 * arl(lA, lD, 90) / 10.4
-fn uF(k) = aph(uA, uD, uSc * (tcU(k) + 0.5 * twU(k)))
-fn lF(k) = aph(lA, lD, lSc * (tcL(k) + 0.5 * twL(k)))
-# The way an arch faces at `f`, in degrees from the front, and a tooth's middle: on the arch and in by its half
-# thickness. `s` is 1 at our right and -1 at our left.
-fn anr(A, D, f) = angle([cos(f) / D, sin(f) / A])
-fn utx(s, k) = s * (uA * sin(uF(k)) - uSc * tqU(k) * sin(anr(uA, uD, uF(k))))
-fn utz(k) = uZc + uD * cos(uF(k)) - uSc * tqU(k) * cos(anr(uA, uD, uF(k)))
-fn ltx(s, k) = s * (lA * sin(lF(k)) - lSc * tqL(k) * sin(anr(lA, lD, lF(k))))
-fn ltz(k) = lZc + lD * cos(lF(k)) - lSc * tqL(k) * cos(anr(lA, lD, lF(k)))
-# A tooth's ring: an ellipse `p` along the arch and `q` through it, facing `th` degrees from the front.
-fn tr(p, q, th, a) = p * q / sqrt(pow(p * cos(a - th), 2) + pow(q * sin(a - th), 2))
-fn trg(p, q, th) = [tr(p, q, th, 0), tr(p, q, th, 22.5), tr(p, q, th, 45), tr(p, q, th, 67.5), tr(p, q, th, 90), tr(p, q, th, 112.5), tr(p, q, th, 135), tr(p, q, th, 157.5), tr(p, q, th, 180), tr(p, q, th, 202.5), tr(p, q, th, 225), tr(p, q, th, 247.5), tr(p, q, th, 270), tr(p, q, th, 292.5), tr(p, q, th, 315), tr(p, q, th, 337.5)]
-fn utr(s, k, gp, gq) = trg(0.5 * uSc * twU(k) * gp, uSc * tqU(k) * gq, s * anr(uA, uD, uF(k)))
-fn ltr(s, k, gp, gq) = trg(0.5 * lSc * twL(k) * gp, lSc * tqL(k) * gq, s * anr(lA, lD, lF(k)))
-# The heights: the upper teeth's biting edge a little under the mouth's line and the lower teeth's a little over
-# it, behind the upper's; each tooth's gum line its own height from its edge.
-let hUE = dhm - 0.005 * dH
-let hLE = dhm + 0.006 * dH
-let hUG = hUE + 1.6 * dH / 44
-let hLG = hLE - 1.6 * dH / 44
-
-# THE SKULL: one loft from the upper jaw's gum line to the crown. Its lowest rings are the upper jaw's arch, about
-# the arch's own middle; above them it widens to the cheekbones and the skull's base.
-let kh0 = hUG - 0.3
-fn kal(h) = (h - kh0) / (ktop - kh0)
-fn kqh(f) = [kwat(khF + (ktop - khF) * f), khF + (ktop - khF) * f]
-fn kmx(a, g) = if cos(a) >= 0 then sup(a, uA + g, uD + g, 2) else sup(a, uA + g, 0.035 * dH + g, 2.4)
-fn kmg(g) = [kmx(0, g), kmx(7.5, g), kmx(15, g), kmx(22.5, g), kmx(30, g), kmx(37.5, g), kmx(45, g), kmx(52.5, g), kmx(60, g), kmx(67.5, g), kmx(75, g), kmx(82.5, g), kmx(90, g), kmx(97.5, g), kmx(105, g), kmx(112.5, g), kmx(120, g), kmx(127.5, g), kmx(135, g), kmx(142.5, g), kmx(150, g), kmx(157.5, g), kmx(165, g), kmx(172.5, g), kmx(180, g), kmx(187.5, g), kmx(195, g), kmx(202.5, g), kmx(210, g), kmx(217.5, g), kmx(225, g), kmx(232.5, g), kmx(240, g), kmx(247.5, g), kmx(255, g), kmx(262.5, g), kmx(270, g), kmx(277.5, g), kmx(285, g), kmx(292.5, g), kmx(300, g), kmx(307.5, g), kmx(315, g), kmx(322.5, g), kmx(330, g), kmx(337.5, g), kmx(345, g), kmx(352.5, g)]
-fn kmr(a, w) = mix(kmx(a, 0.45), kq(a, kqh(0)), w)
-fn kmrg(w) = [kmr(0, w), kmr(7.5, w), kmr(15, w), kmr(22.5, w), kmr(30, w), kmr(37.5, w), kmr(45, w), kmr(52.5, w), kmr(60, w), kmr(67.5, w), kmr(75, w), kmr(82.5, w), kmr(90, w), kmr(97.5, w), kmr(105, w), kmr(112.5, w), kmr(120, w), kmr(127.5, w), kmr(135, w), kmr(142.5, w), kmr(150, w), kmr(157.5, w), kmr(165, w), kmr(172.5, w), kmr(180, w), kmr(187.5, w), kmr(195, w), kmr(202.5, w), kmr(210, w), kmr(217.5, w), kmr(225, w), kmr(232.5, w), kmr(240, w), kmr(247.5, w), kmr(255, w), kmr(262.5, w), kmr(270, w), kmr(277.5, w), kmr(285, w), kmr(292.5, w), kmr(300, w), kmr(307.5, w), kmr(315, w), kmr(322.5, w), kmr(330, w), kmr(337.5, w), kmr(345, w), kmr(352.5, w)]
-let k01 = kqh(0)
-let k02 = kqh(0.04)
-let k03 = kqh(0.08)
-let k04 = kqh(0.12)
-let k05 = kqh(0.16)
-let k06 = kqh(0.2)
-let k07 = kqh(0.24)
-let k08 = kqh(0.28)
-let k09 = kqh(0.32)
-let k10 = kqh(0.36)
-let k11 = kqh(0.4)
-let k12 = kqh(0.44)
-let k13 = kqh(0.48)
-let k14 = kqh(0.53)
-let k15 = kqh(0.58)
-let k16 = kqh(0.64)
-let k17 = kqh(0.7)
-let k18 = kqh(0.76)
-let k19 = kqh(0.82)
-let k20 = kqh(0.88)
-let k21 = kqh(0.93)
-let k22 = kqh(0.97)
-fn kA(q) = kal(y(q))
-fn kSh(q) = [0, kzs(y(q))]
-# An ellipse as a region, `rx` by `ry` about its address, and one moved by [ox, oy].
-fn ell(rx, ry) = join('M ', r2(0 - rx), ' 0 C ', r2(0 - rx), ' ', r2(0 - 0.5523 * ry), ' ', r2(0 - 0.5523 * rx), ' ', r2(0 - ry), ' 0 ', r2(0 - ry), ' C ', r2(0.5523 * rx), ' ', r2(0 - ry), ' ', r2(rx), ' ', r2(0 - 0.5523 * ry), ' ', r2(rx), ' 0 C ', r2(rx), ' ', r2(0.5523 * ry), ' ', r2(0.5523 * rx), ' ', r2(ry), ' 0 ', r2(ry), ' C ', r2(0 - 0.5523 * rx), ' ', r2(ry), ' ', r2(0 - rx), ' ', r2(0.5523 * ry), ' ', r2(0 - rx), ' 0 Z')
-# THE ORBITS: an eye's socket is as wide as the eye's ball and a rim, and as deep as the ball needs and the eye is
-# set (`eye_deep`); it stands where the eye does. THE NOSE'S OPENING: a pear under the nose's bones, as wide at its
-# foot as the nose's wings, from the nose's base two thirds of the way up to its root.
-let kaE = kaof(dex, dhe)
-let korx = 0.6 * eye_x
-let kory = 0.54 * eye_x
-let kord = 0.3 * eye_x + 0.02 * dH * eye_deep_x
-let knw = 0.95 * dnW
-fn knp(ox, oy, H) = join('M ', r2(ox), ' ', r2(oy - 0.5 * H), ' C ', r2(ox + 0.45 * knw), ' ', r2(oy - 0.5 * H), ' ', r2(ox + knw), ' ', r2(oy + 0.1 * H), ' ', r2(ox + knw), ' ', r2(oy + 0.3 * H), ' C ', r2(ox + knw), ' ', r2(oy + 0.52 * H), ' ', r2(ox + 0.4 * knw), ' ', r2(oy + 0.56 * H), ' ', r2(ox), ' ', r2(oy + 0.44 * H), ' C ', r2(ox - 0.4 * knw), ' ', r2(oy + 0.56 * H), ' ', r2(ox - knw), ' ', r2(oy + 0.52 * H), ' ', r2(ox - knw), ' ', r2(oy + 0.3 * H), ' C ', r2(ox - knw), ' ', r2(oy + 0.1 * H), ' ', r2(ox - 0.45 * knw), ' ', r2(oy - 0.5 * H), ' ', r2(ox), ' ', r2(oy - 0.5 * H), ' Z')
-fn ksq(rx, ry, k, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - k * ry), ' ', r2(ox - k * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + k * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - k * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + k * ry), ' ', r2(ox + k * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - k * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + k * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
-let knose = join('M 0 ', r2(0 - 0.5 * (knh1 - knh0)), ' C ', r2(0.45 * knw), ' ', r2(0 - 0.5 * (knh1 - knh0)), ' ', r2(knw), ' ', r2(0.1 * (knh1 - knh0)), ' ', r2(knw), ' ', r2(0.3 * (knh1 - knh0)), ' C ', r2(knw), ' ', r2(0.52 * (knh1 - knh0)), ' ', r2(0.4 * knw), ' ', r2(0.56 * (knh1 - knh0)), ' 0 ', r2(0.44 * (knh1 - knh0)), ' C ', r2(0 - 0.4 * knw), ' ', r2(0.56 * (knh1 - knh0)), ' ', r2(0 - knw), ' ', r2(0.52 * (knh1 - knh0)), ' ', r2(0 - knw), ' ', r2(0.3 * (knh1 - knh0)), ' C ', r2(0 - knw), ' ', r2(0.1 * (knh1 - knh0)), ' ', r2(0 - 0.45 * knw), ' ', r2(0 - 0.5 * (knh1 - knh0)), ' 0 ', r2(0 - 0.5 * (knh1 - knh0)), ' Z')
+# THE SKULL THE HEAD HOLDS (#skull-in-head). The bone is the member `skull` (reels/props/skull.toml), held in the
+# head's part and stood with its nose's root on the head's. Each of its measures is a formula of the bone's
+# landmarks above, so a casting of the flat rig casts its skull, and `full` and `age` move no bone. A skull
+# measure is a share of the skull's unit, `sk_U`: the braincase's length, from the occiput's bone to the brow's.
+#
+# The middle plane's landmarks, each [its depth before the ear's axis, its height above the chin's line]:
+#   N  the nose's root: the skin's less the skin and the thin muscle over it
+#   T  the upper front teeth's gum line: behind the upper lip by the lip's thickness, and never far before the
+#      chin's bone, since a full lip is flesh and not teeth; above the mouth's line by an incisor's height
+#   J  the jaw's joint: before the ear's axis, just under the cheekbone's height, where the arch runs back to it
+#   G  the jaw's angle: the bone's corner `kJ`, at the depth the profile's `jaw_z` gives
+#   C  the chin: the bone's foot `kfoot`, and its front at the chin's plane and most of its ball
+# The upper lip's thickness, the ring of muscle round the mouth and the skin: the lip lies on the teeth.
+let tLip = 0.05 * dH
+let sk_nz = dzR - tS - 0.025 * dH
+let sk_nh = dhR
+let sk_zf0 = 0.5 * (kzB0 + kzF) + 0.007 * dH
+let sk_zf = min(sk_zf0, sk_nz + 0.012 * dH)
+let sk_U = sk_zf - kzO
+let sk_tz = min(dzL - tLip, kzC0 + 0.035 * dH)
+let sk_th = dhm + 0.068 * sk_U
+let sk_jz = kzE + 0.03 * dH
+let sk_jh = y(kZ) - 0.03 * sk_U
+let sk_gz = kzJ
+let sk_gh = y(kJ)
+let sk_cz = kzC0 + 0.3 * dcr
+# THE BRAINCASE: its front at the brow, but never far before the nose's root, so that it stays out of the orbits
+# (what a brow stands before that is the ridge's, `sk_brow`); its top the crown's bone, its base at the nape's
+# height, its width the temples'; a forehead that stands before the brow tips its front up, and one that slopes
+# back tips it down.
+let sk_bh0 = dhN
+let sk_brain_w = 2 * (x(kK) - 0.015 * dH) / sk_U
+let sk_top = ktop - 0.012 * dH
+let sk_brain_h = (sk_top - sk_bh0) / sk_U
+let sk_brain_up = (sk_bh0 + 0.42 * (sk_top - sk_bh0) - sk_nh) / sk_U
+let sk_brain_fwd = (sk_zf - sk_nz) / sk_U
+let sk_brain_tilt = clamp(6 + 100 * (($fore_z) - ($brow_z) + 0.02), -4, 14)
+# THE FACE: from N to T; as wide at its root as the cheekbones less their arches; the ridge over the eyes the
+# flat `ridge`; the nose's bones by the flat nose's length, bridge and width.
+let sk_muzzle = dist([sk_tz, sk_th], [sk_nz, sk_nh]) / sk_U
+let sk_muzzle_drop = angle([sk_tz - sk_nz, sk_nh - sk_th])
+let sk_face_w = 2 * (x(kZ) - 0.03 * sk_U) / sk_U
+let sk_brow = (0.6 * drr + 0.2 * (sk_zf0 - sk_zf)) / sk_U
+let sk_nasal = clamp(0.45 * (0.7 + 0.3 * nose_l_x), 0.3, 0.7)
+let sk_nose_h = 0.035 * nose_x * (1 + 0.8 * bridge_x)
+let sk_nose_open = 0.13 * nose_x * nose_w_x
+# THE ORBITS: as large as the eye and a rim, standing at the eye's height, as deep as the eye is set, and turned
+# out as far as the eyes stand apart on the face's width.
+let sk_orbit = 0.52 * eye_x / sk_U
+let sk_orbit_at = clamp((sk_nh - dhe - 0.2) / (sk_muzzle * sk_U), 0.02, 0.6)
+let sk_orbit_turn = clamp(52 + 110 * (dex / max(1, x(kZ)) - 0.595), 38, 66)
+let sk_orbit_deep = 0.07 + 0.02 * eye_deep_x
+let sk_arch_flare = 0.05 + (dck - 0.023 * dH) / sk_U
+# THE PALATE: as wide as the jawbone and a little the mouth.
+let sk_palate_w = 2 * (0.62 * x(kJ) + 0.16 * mouth_w_x) / sk_U
+# THE JAW: its joint J, its angle G under it, and the chin's foot and front.
+let sk_joint_back = (sk_nz - sk_jz) / sk_U
+let sk_joint_drop = (sk_nh - sk_jh) / sk_U
+let sk_joint_w = 2 * (x(kZ) - 0.09 * sk_U) / sk_U
+let sk_ramus = dist([sk_jz, sk_jh], [sk_gz, sk_gh]) / sk_U
+let sk_jaw_lean = angle([sk_jh - sk_gh, sk_jz - sk_gz])
+let sk_jaw_w = 2 * x(kJ) / sk_U
+let sk_jaw_d = max(0.06, (sk_th - 0.09 * sk_U - kfoot) / sk_U)
+let sk_chin = (sk_cz - sk_tz + 0.012 * sk_U) / sk_U
+# The skull's whole length in px, as the member counts it: from the braincase's back to the foremost of the
+# brow and the teeth.
+let sk_skull = sk_U * (max(sk_brain_fwd, sk_muzzle * cos(sk_muzzle_drop)) - (sk_brain_fwd - 1))
 let kbone = if '$bone' == 'hood' then '$bone_color' else '$bone'
-let khole = mix(kbone, '#1a1512', 0.78)
-# THE CHEEKBONE'S ARCH: a bar from the cheekbone's body back to the skull before the ear, standing a little off it.
-let kzyh0 = y(kZ) + 0.5
-let kzyh1 = dhE + 2.2
-# THE LOWER JAW is a part of its own, `jaw`, hinged where its head sits under the arch before the ear: `khT` up,
-# `kzT` before the ear's axis. Its body is one loft from the chin's foot up to the lower gum line, each ring the
-# bone's own ring at its height; over the angle it narrows to the lower arch. Its two branches rise from the angle
-# to the hinge, each a plate, with the point the temple's muscle pulls on before it.
-let khT = dhE + 1.5
-let kzT = kzE + 0.03 * dH
-let khJ = min(y(kJ), hLG - 0.9)
-let kjq1 = [kwat(kfoot + 0.25 * (khJ - kfoot)), kfoot + 0.25 * (khJ - kfoot)]
-let kjq2 = [kwat(kfoot + 0.55 * (khJ - kfoot)), kfoot + 0.55 * (khJ - kfoot)]
-let kjq3 = [kwat(kfoot + 0.85 * (khJ - kfoot)), kfoot + 0.85 * (khJ - kfoot)]
-let kjq4 = [kwat(khJ), khJ]
-fn kjy(h) = h - khT
-fn kja(h) = (h - kfoot) / (hLG - kfoot)
-fn kjS(q) = [0, kzs(y(q)) - kzT]
-let krx0 = x(kJ) - 0.014 * dH
-let krx1 = kwat(khT) - 0.115 * dH
-let krz0 = kzJ + 0.07 * dH
-let krzt = 0.065 * dH
-let krn = 0 - 0.05 * dH
-fn kml(a, g) = if cos(a) >= 0 then sup(a, lA + g, lD + g, 2) else sup(a, lA + g, 0.035 * dH + g, 2.4)
-fn klg(g) = [kml(0, g), kml(15, g), kml(30, g), kml(45, g), kml(60, g), kml(75, g), kml(90, g), kml(105, g), kml(120, g), kml(135, g), kml(150, g), kml(165, g), kml(180, g), kml(195, g), kml(210, g), kml(225, g), kml(240, g), kml(255, g), kml(270, g), kml(285, g), kml(300, g), kml(315, g), kml(330, g), kml(345, g)]
-# The jaw's body is a bar bent into a horseshoe: its top edge the lower teeth's arch at the gum line, its lower
-# edge the jaw's own outline from the chin's foot to the angle. `u` runs from 0 at the chin to 1 at the angle.
-fn jtp(u) = [lA * sin(90 * u), hLG - 0.02 * dH, lZc + lD * cos(90 * u)]
-fn jbt(u) = [x(kS(u)), y(kS(u)), krz0 + (kzC0 - 0.012 * dH - krz0) * cos(90 * u)]
-fn jcx(s, u) = [s * 0.5 * (x(jtp(u)) + x(jbt(u))), 0.5 * (y(jtp(u)) + y(jbt(u))) - khT, 0.5 * (z(jtp(u)) + z(jbt(u))) - kzT]
-fn jdn(u) = (x(jbt(u)) - x(jtp(u))) * sin(90 * u) + (z(jbt(u)) - z(jtp(u))) * cos(90 * u)
-fn jdu(u) = y(jtp(u)) - y(jbt(u))
-fn jrg(u, q) = trg(0.5 * sqrt(pow(jdn(u), 2) + pow(jdu(u), 2)) + 0.004 * dH, q, angle([0 - jdn(u), jdu(u)]) - 90)
 """
 
 [params]
@@ -1330,8 +1236,6 @@ tooth = "#f7f2e4"
 # how far the lower jaw is turned down about its hinge, 0 shut to 1 wide
 gape = 0
 sides = [{ s = 1 }, { s = -1 }]
-# the teeth of one arch: `s` the side, 1 our right, and `k` the tooth, 0 the middle incisor to 6 the last molar
-teeth = [{ s = 1, k = 0 }, { s = 1, k = 1 }, { s = 1, k = 2 }, { s = 1, k = 3 }, { s = 1, k = 4 }, { s = 1, k = 5 }, { s = 1, k = 6 }, { s = -1, k = 0 }, { s = -1, k = 1 }, { s = -1, k = 2 }, { s = -1, k = 3 }, { s = -1, k = 4 }, { s = -1, k = 5 }, { s = -1, k = 6 }]
 
 [group.bust]
 joint = [0, 0, 0]
@@ -1345,10 +1249,9 @@ in = "head"
 joint = "= [0, neck_x + 5, 0]"
 hide = "= if ($flesh) > 0 then 0 else 1"
 
-[group.jaw]                # the lower jaw, hinged before the ear: `gape` turns it down
+[group.bone]               # the skull's place: the nose's root, where the held skull's own origin stands
 in = "head"
-joint = "= [0, neck_x - 1 + khT, kzT]"
-frame.turn = "= [22 * $gape, 0, 0]"
+joint = "= [0, neck_x - 1 + sk_nh, sk_nz]"
 
 # ---- THE NECK: a part of its own under the head, from inside the yoke up into the skull
 
@@ -1445,6 +1348,7 @@ lit = "$lit"
 in = "skin"
 id = "skull"
 kind = "mesh"
+opacity = "= min(1, $flesh)"
 axis = "= [[0, dfoot - 6, 0], [0, dtop - 6, 0]]"
 around = 96
 steps = 4
@@ -2509,264 +2413,13 @@ stroke_width = 0.45
 d = "= dbneck"
 
 # ==== 1. THE BONE ====================================================================================================
-# The skull, in the head's part: one loft, its lowest rings the upper jaw's arch.
+# The skull is a member of its own, held here: its nose's root stands on the head's, and every measure it is
+# given is one of the `sk_` formulas of the head's own landmarks (see THE SKULL THE HEAD HOLDS, above). The lower
+# jaw is the skull's part and `gape` turns it.
 
 [[shape]]
 id = "cranium"
-in = "head"
-kind = "mesh"
+in = "bone"
+cast-member = "skull"
 hide = "= if ($bones) > 0 then 0 else 1"
-axis = "= [[0, kh0 - 6, 0], [0, ktop - 6, 0]]"
-around = 96
-steps = 4
-rings = [
-  { at = 0, size = [0, 0], shift = "= [0, uZc + 0.4 * uD]" },
-  { at = "= kal(hUG - 0.05)", radii = "= kmg(0.12)", shift = "= [0, uZc]" },
-  { at = "= kal(hUG + 0.6)", radii = "= kmg(0.5)", shift = "= [0, uZc]" },
-  { at = "= kal(hUG + 1.3)", radii = "= kmrg(0.3)", shift = "= [0, mix(uZc, kzs(khF), 0.3)]" },
-  { at = "= kal(hUG + 2)", radii = "= kmrg(0.68)", shift = "= [0, mix(uZc, kzs(khF), 0.68)]" },
-  { at = "= kA(k01)", radii = "= krg(k01)", shift = "= kSh(k01)" },
-  { at = "= kA(k02)", radii = "= krg(k02)", shift = "= kSh(k02)" },
-  { at = "= kA(k03)", radii = "= krg(k03)", shift = "= kSh(k03)" },
-  { at = "= kA(k04)", radii = "= krg(k04)", shift = "= kSh(k04)" },
-  { at = "= kA(k05)", radii = "= krg(k05)", shift = "= kSh(k05)" },
-  { at = "= kA(k06)", radii = "= krg(k06)", shift = "= kSh(k06)" },
-  { at = "= kA(k07)", radii = "= krg(k07)", shift = "= kSh(k07)" },
-  { at = "= kA(k08)", radii = "= krg(k08)", shift = "= kSh(k08)" },
-  { at = "= kA(k09)", radii = "= krg(k09)", shift = "= kSh(k09)" },
-  { at = "= kA(k10)", radii = "= krg(k10)", shift = "= kSh(k10)" },
-  { at = "= kA(k11)", radii = "= krg(k11)", shift = "= kSh(k11)" },
-  { at = "= kA(k12)", radii = "= krg(k12)", shift = "= kSh(k12)" },
-  { at = "= kA(k13)", radii = "= krg(k13)", shift = "= kSh(k13)" },
-  { at = "= kA(k14)", radii = "= krg(k14)", shift = "= kSh(k14)" },
-  { at = "= kA(k15)", radii = "= krg(k15)", shift = "= kSh(k15)" },
-  { at = "= kA(k16)", radii = "= krg(k16)", shift = "= kSh(k16)" },
-  { at = "= kA(k17)", radii = "= krg(k17)", shift = "= kSh(k17)" },
-  { at = "= kA(k18)", radii = "= krg(k18)", shift = "= kSh(k18)" },
-  { at = "= kA(k19)", radii = "= krg(k19)", shift = "= kSh(k19)" },
-  { at = "= kA(k20)", radii = "= krg(k20)", shift = "= kSh(k20)" },
-  { at = "= kA(k21)", radii = "= krg(k21)", shift = "= kSh(k21)" },
-  { at = "= kA(k22)", radii = "= krg(k22)", shift = "= kSh(k22)" },
-  { at = 1, size = [0, 0] },
-]
-color = "= kbone"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-# The orbits and the nose's opening: reliefs sunk into the skull, each with its dark laid in it.
-
-[[shape]]
-id = "orbit-right"
-in = "head"
-kind = "relief"
-hide = "= if ($bones) > 0 then 0 else 1"
-over = "cranium"
-address = "= [kal(dhe + 0.2), kaE]"
-d = "= ell(korx, kory)"
-rise = "= 0 - kord"
-lip = "= 0.5 * kory"
-
-[[shape]]
-id = "orbit-left"
-in = "head"
-kind = "relief"
-hide = "= if ($bones) > 0 then 0 else 1"
-over = "cranium"
-address = "= [kal(dhe + 0.2), 0 - kaE]"
-d = "= ell(korx, kory)"
-rise = "= 0 - kord"
-lip = "= 0.5 * kory"
-
-[[shape]]
-id = "nose-opening"
-in = "head"
-kind = "relief"
-hide = "= if ($bones) > 0 then 0 else 1"
-over = "cranium"
-address = "= [kal(0.5 * (knh0 + knh1)), 0]"
-d = "= knp(0, 0, knh1 - knh0)"
-rise = "= 0 - 0.05 * dH"
-lip = "= 0.3 * knw"
-
-[[shape]]
-id = "orbit-dark"
-in = "head"
-each = "$sides"
-kind = "path"
-hide = "= if ($bones) > 0 then 0 else 1"
-over = "cranium"
-address = "= [kal(dhe + 0.2), $s * kaE]"
-box = [60, 60]
-at = [0, 0]
-size = [60, 60]
-d = "= ksq(0.82 * korx, 0.8 * kory, 0.74, 30, 30)"
-color = "= khole"
-
-[[shape]]
-id = "nose-dark"
-in = "head"
-kind = "path"
-hide = "= if ($bones) > 0 then 0 else 1"
-over = "cranium"
-address = "= [kal(0.5 * (knh0 + knh1)), 0]"
-box = [60, 60]
-at = [0, 0]
-size = [60, 60]
-d = "= knp(30, 30, 0.86 * (knh1 - knh0))"
-color = "= khole"
-
-# The cheekbones' arches: each a bar from the cheekbone's body back to the skull before the ear.
-
-[[shape]]
-id = "arch"
-in = "head"
-each = "$sides"
-kind = "mesh"
-hide = "= if ($bones) > 0 then 0 else 1"
-axis = "= [kPb($s * 34, kzyh0, 0 - 0.035 * dH), kPb($s * 58, 0.5 * (kzyh0 + kzyh1), 0 - 0.03 * dH), kPb($s * 86, kzyh1, 0 - 0.08 * dH)]"
-around = 16
-steps = 6
-rings = [
-  { at = 0, size = "= [0.045 * dH, 0.045 * dH]" },
-  { at = 0.5, size = "= [0.03 * dH, 0.03 * dH]" },
-  { at = 1, size = "= [0.04 * dH, 0.04 * dH]" },
-]
-color = "= kbone"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-# The upper teeth, in the skull: each a tooth of its own, from its biting end up into the bone.
-
-[[shape]]
-id = "tooth-upper"
-in = "head"
-each = "$teeth"
-kind = "mesh"
-axis = "= [[utx($s, $k), hUE - 6, utz($k)], [utx($s, $k), hUE + thU($k) + 0.02 * dH - 6, utz($k)]]"
-around = 16
-steps = 4
-rings = [
-  { at = 0, size = [0, 0] },
-  { at = 0.05, radii = "= utr($s, $k, te($k), tf($k))" },
-  { at = 0.4, radii = "= utr($s, $k, 1, 1)" },
-  { at = 0.72, radii = "= utr($s, $k, 0.86, 0.95)" },
-  { at = 1, radii = "= utr($s, $k, 0.6, 0.7)" },
-]
-color = "$tooth"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-# The lower jaw, in its own part: its body, its two branches, and on each the head that sits in the joint and the
-# point the temple's muscle pulls on.
-
-[[shape]]
-id = "jaw-body"
-in = "jaw"
-kind = "mesh"
-hide = "= if ($bones) > 0 then 0 else 1"
-axis = "= [jcx(1, 1) + [1.4, 0, 0], jcx(1, 1), jcx(1, 0.75), jcx(1, 0.5), jcx(1, 0.25), jcx(1, 0), jcx(-1, 0.25), jcx(-1, 0.5), jcx(-1, 0.75), jcx(-1, 1), jcx(-1, 1) - [1.4, 0, 0]]"
-around = 16
-steps = 5
-rings = [
-  { at = 0, size = [0, 0] },
-  { at = 0.05, radii = "= jrg(1, 0.03 * dH)" },
-  { at = 0.1625, radii = "= jrg(0.75, 0.031 * dH)" },
-  { at = 0.275, radii = "= jrg(0.5, 0.033 * dH)" },
-  { at = 0.3875, radii = "= jrg(0.25, 0.037 * dH)" },
-  { at = 0.5, radii = "= jrg(0, 0.042 * dH)" },
-  { at = 0.6125, radii = "= jrg(0.25, 0.037 * dH)" },
-  { at = 0.725, radii = "= jrg(0.5, 0.033 * dH)" },
-  { at = 0.8375, radii = "= jrg(0.75, 0.031 * dH)" },
-  { at = 0.95, radii = "= jrg(1, 0.03 * dH)" },
-  { at = 1, size = [0, 0] },
-]
-color = "= kbone"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-[[shape]]
-id = "ramus"
-in = "jaw"
-each = "$sides"
-kind = "mesh"
-hide = "= if ($bones) > 0 then 0 else 1"
-axis = "= [[$s * krx0, kjy(khJ - 0.6), krz0 - kzT], [$s * krx1, krn, krzt]]"
-around = 24
-steps = 4
-rings = [
-  { at = 0, size = [0, 0] },
-  { at = 0.06, size = "= [0.05 * dH, 0.1 * dH]" },
-  { at = 0.2, size = "= [0.056 * dH, 0.135 * dH]" },
-  { at = 0.6, size = "= [0.048 * dH, 0.13 * dH]" },
-  { at = 0.93, size = "= [0.046 * dH, 0.15 * dH]" },
-  { at = 1, size = "= [0.02 * dH, 0.11 * dH]" },
-]
-color = "= kbone"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-[[shape]]
-id = "condyle"
-in = "jaw"
-each = "$sides"
-kind = "mesh"
-hide = "= if ($bones) > 0 then 0 else 1"
-axis = "= [[$s * krx1, krn - 0.02 * dH, krzt - 0.045 * dH], [$s * (krx1 - 0.004 * dH), 0.2, 0]]"
-around = 16
-steps = 4
-rings = [
-  { at = 0, size = "= [0.032 * dH, 0.06 * dH]" },
-  { at = 0.55, size = "= [0.034 * dH, 0.042 * dH]" },
-  { at = 0.85, size = "= [0.085 * dH, 0.05 * dH]" },
-  { at = 1, size = [0, 0] },
-]
-color = "= kbone"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-[[shape]]
-id = "coronoid"
-in = "jaw"
-each = "$sides"
-kind = "mesh"
-hide = "= if ($bones) > 0 then 0 else 1"
-axis = "= [[$s * krx1, krn - 0.02 * dH, krzt + 0.04 * dH], [$s * (krx1 - 0.01 * dH), 0.045 * dH, krzt + 0.075 * dH]]"
-around = 16
-steps = 4
-rings = [
-  { at = 0, size = "= [0.032 * dH, 0.065 * dH]" },
-  { at = 0.6, size = "= [0.028 * dH, 0.04 * dH]" },
-  { at = 1, size = [0, 0] },
-]
-color = "= kbone"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-# The lower teeth, in the jaw: from the bone up to their biting ends.
-
-[[shape]]
-id = "tooth-lower"
-in = "jaw"
-each = "$teeth"
-kind = "mesh"
-axis = "= [[ltx($s, $k), kjy(hLE - thL($k) - 0.02 * dH), ltz($k) - kzT], [ltx($s, $k), kjy(hLE), ltz($k) - kzT]]"
-around = 16
-steps = 4
-rings = [
-  { at = 0, radii = "= ltr($s, $k, 0.6, 0.7)" },
-  { at = 0.28, radii = "= ltr($s, $k, 0.86, 0.95)" },
-  { at = 0.6, radii = "= ltr($s, $k, 1, 1)" },
-  { at = 0.95, radii = "= ltr($s, $k, te($k), tf($k))" },
-  { at = 1, size = [0, 0] },
-]
-color = "$tooth"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
+with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", gape = "$gape" }
