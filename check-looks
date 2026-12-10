@@ -24,12 +24,13 @@ set -e
 root=$(cd "$(dirname "$0")" && pwd -P)
 cd "$root"
 label=check-looks
-# liven is built unoptimized, the plain debug configuration in a scratch folder of its own, .build/looks. With -O the
-# job that emits LivenKit's module optimizes the whole module on one core, about 95 s after any change to it, before
-# the files a change touches are compiled; unoptimized, a one-file change builds in about 5 s. The looks then take
-# about 40 s to draw where an optimized liven took 8, which is still well under half of what the build cost.
-build_args="-c debug --scratch-path .build/looks --product liven"
-liven="$root/.build/looks/out/Products/Debug/liven"
+# liven is built optimized but file by file, the debug configuration with -O, in .build/incremental, the scratch
+# folder `./build` and `./check-tests` build in with the same flags, so the three share what they compile. A
+# one-file change to the engine builds in about 10 s and the looks draw several times faster than an unoptimized
+# liven draws them. (It was unoptimized while one 2,000-line function, Scene.init, cost the optimizer two minutes of
+# every build; a function that size must not come back.)
+build_args="-c debug --scratch-path .build/incremental -Xswiftc -O --product liven"
+liven="$root/.build/incremental/out/Products/Debug/liven"
 report() {
     command -v tugtool >/dev/null 2>&1 || return 0
     tugtool report unit "$@" >/dev/null 2>&1 || true

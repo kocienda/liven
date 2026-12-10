@@ -4,6 +4,13 @@
 match = "./check-looks"
 unit = "picture"
 
+# check-tests prints XCTest's own line for each test as it ends, so the hook wraps it in `tugtool test run --kind
+# swift`, which draws each test as it lands and records the run, as the `just test*` recipes do for themselves.
+[[tugtool.report.runner]]
+match = "./check-tests"
+kind = "swift"
+suite = "test"
+
 # The Justfile's runners. The `test*` recipes record their run through `tugtool test run` themselves, and `looks`
 # and `ci` report units, so each row only lets the hook hand the recipe the call's id.
 [[tugtool.report.runner]]

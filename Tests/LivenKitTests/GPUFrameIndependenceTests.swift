@@ -21,7 +21,7 @@ final class GPUFrameIndependenceTests: XCTestCase {
 
     func testAFrameIsTheSameBytesWhateverWasPaintedBefore() throws {
         try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal device")
-        for movie in try PainterCoverageTests().movies() {
+        try eachAtOnce(try PainterCoverageTests().movies()) { movie in
             let name = movie.lastPathComponent
             let warm = try loadDrawing(scene: movie), other = try loadDrawing(scene: movie)
             let times = moments(warm)

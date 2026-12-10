@@ -11,7 +11,7 @@
 # module, so a change recompiles the files it touches instead of every file of LivenKit. Swift Build (SwiftPM's build
 # system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
 # debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
-# invalidate .build/debug or the whole-module build in .build/release, which --full and Xcode share; check-looks builds liven here too.
+# invalidate .build/debug or the whole-module build in .build/release, which --full and Xcode share; check-looks and check-tests build here too.
 #
 # A build is one of two apps, by its profile: `--debug` is the debug profile and everything else the release one.
 # Scripts/build-identity.sh says what each is, its bundle id, its name and its icon, and nothing here spells one:

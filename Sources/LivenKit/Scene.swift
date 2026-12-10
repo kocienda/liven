@@ -756,6 +756,11 @@ public final class Scene: Drawing {
     /// With a `picture`, the scene is read and checked as written, and then drawn as it stands in that state with no
     /// timing: every act cleared, and one go to the state that has finished by 0, the one frame it is. `rest` is
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
+    // A stopgap, to be removed when this initializer is split into phases: at about 2,000 lines it alone cost the
+    // optimizer two minutes of every optimized build, once in the job that emits the module and again in its own
+    // compile, where the whole rest of the module costs seconds. Only this body goes unoptimized; all it calls
+    // is optimized as before.
+    @_optimize(none)
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
         try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material", "jaunt"])

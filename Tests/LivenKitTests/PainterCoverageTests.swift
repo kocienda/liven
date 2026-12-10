@@ -62,9 +62,13 @@ final class PainterCoverageTests: XCTestCase {
         let movies = try movies()
         XCTAssertGreaterThan(movies.count, 35)
         var seen: Set<String> = []
-        for movie in movies {
-            guard let scene = try loadDrawing(scene: movie) as? Scene else { continue }
-            for a in scene.actors { if let shape = a.shape { seen.insert(kind(of: shape)) } }
+        let lock = NSLock()
+        try eachAtOnce(movies) { movie in
+            guard let scene = try loadDrawing(scene: movie) as? Scene else { return }
+            let kinds = Set(scene.actors.compactMap { $0.shape.map(kind(of:)) })
+            lock.lock()
+            seen.formUnion(kinds)
+            lock.unlock()
             let times = scene.schedule.stills.map(\.time) + (0 ..< 8).map { scene.until * Double($0) / 7 }
             for t in times {
                 let plan = try scene.plan(at: t, scale: 1, ground: true)

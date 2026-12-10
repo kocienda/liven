@@ -26,8 +26,12 @@ final class RestPoseTests: XCTestCase {
 
     func testEveryFrameAndLayoutIsTheOneWorkedOutWithNothingKept() throws {
         var compared = 0
-        for name in ChangeSpanTests.sweep {
-            compared += try assertKeptIsWorked(try example(name), try example(name), name)
+        let lock = NSLock()
+        try eachAtOnce(ChangeSpanTests.sweep) { name in
+            let n = try assertKeptIsWorked(try example(name), try example(name), name)
+            lock.lock()
+            compared += n
+            lock.unlock()
         }
         XCTAssertGreaterThan(compared, 0)
     }
