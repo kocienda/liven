@@ -5,16 +5,19 @@ A punch list for making Liven carry story. It sits between a sketch and a brief:
 ## Where the work stands
 
 
-Updated 2026-12-08, with the engine in depth, its seven depth arcs and Jauntiness all landed. **This section is the place to pick the work up from.** It opens with two short lists, what has been done and what comes next, and the plan in "What comes next" is the one that governs. Everything under them is the detail and the record: where an older paragraph disagrees with those two lists, the lists are right.
+Updated 2026-12-10, with the engine in depth, its seven depth arcs, Jauntiness, the face's relief and the morphing skull all landed. **This section is the place to pick the work up from.** It opens with two short lists, what has been done and what comes next, and the plan in "What comes next" is the one that governs. Everything under them is the detail and the record: where an older paragraph disagrees with those two lists, the lists are right.
 
-### What has been done (2026-12-04 to 2026-12-08)
+### What has been done (2026-12-04 to 2026-12-10)
 
-Five days, in four runs of work. Each line names the section below that holds its detail.
+Seven days, in six runs of work. Each line names the section below that holds its detail.
 
 1. **Spikes, target frames and the flat individual (2026-12-04 and 05).** Spikes became the way a look is settled. `spikes/target-frames/` settled how Neomod carries a place, a room and a map, and built the individual: a figure from the bones out, with a face rig, a seed, caricature and real hands. Jobs is accepted, Lincoln holds, and Napoleon is nearly there. The hand in depth was approved at its round 4 and is in the rig. The depth mannequin showed that a figure on a skeleton in depth reads at every heading and is cheap, and its round 3 showed the cost of redrawing a person from scratch: "the motion is right and the character is lost". Detail: "The first two days, in detail", "What the rounds settled", "The depth mannequin spike" and "The inventory".
 2. **The engine in depth (2026-12-06 and 07).** The cycle "Engine in depth": a world with y up, the painter in depth, a camera and sets, one member holding another, a skeleton with reaches, looks and routes, the forms `limb`, `ball` and `block`, and the mesh kind, lofted or extruded, with art laid on its surface and locks grown from it. Detail: "The cut over to an engine in depth".
 3. **Seven depth arcs, each with a reel (2026-12-07 and 08).** Light, Lens, Ground, Shape, Grounding, Materials and Motion: tone steps, shine and patterns; a shutter, glow and focus; true shadows and a camera that follows; slabs and lofts that bend at their joints; contact patches and `press`; materials; and balls in depth. Detail: "Quick wins for the engine in depth".
 4. **Jauntiness (2026-12-08).** The laws of motion in `docs/motion.md`, the `jaunt` dial, 45 built-in moves and 27 behaviors, and Neomod set to `jaunt` 0.25 with no carriage of its own, under the rule that a little goes a long way. Detail: "Jauntiness of movement".
+
+5. **The head in depth, two rounds, and the face's surface (2026-12-08 and 09).** `spikes/head-in-depth/` drew six people as busts on a lofted skull; the user's review of round 2 found every face the same egg. The engine arc `#face-relief` answered it (`4f71126f`): a mesh takes `relief` of its own, standing out, sinking in and opening, with `meld`, `frame.rise` and teeth in the bone. Detail: "`#head-round-2`" and "`#face-forms`".
+6. **The morphing skull (2026-12-09 and 10).** Before round 3 the user turned the work to bone first: one skull whose measures make it a person's, a horse's, a cow's or a mouse's, built over five passes in one session on main (`6877a757`, `7f202b98`, `711e52dad1`). Detail: "`#bone-out`".
 
 **What it adds up to.** The engine now holds every piece a person in depth needs. A skeleton poses a body and walks it along a route. A bent loft is an arm or a leg. A lofted mesh is a skull, with eyes and a mouth laid on it as art and hair grown from it as locks. A camera follows, a shadow is cast, and a thing settles as what it is made of.
 
@@ -38,6 +41,8 @@ Agreed with the user on 2026-12-08. It replaces the ordered list of 2026-12-05, 
 - *Things in depth* (the session `liven/dusky-tube`): a depth form for the physical members of the built-in cast. Its best payoff is a person holding a thing, which needs a person in depth first. It is steps 6 and 9.
 - *The individual in depth:* Jobs, Lincoln and Napoleon as full figures in depth. It is steps 1 to 5, and it goes first.
 - *The look of Neomod's people:* the built-in cast's people read as generic, "a little bit too sort of anime", in the face above all: eyes, nose, mouth, ears and hair. The individual is the look the user approved, and it becomes the cast's people at step 8. A restyle of the flat faces now would be drawn twice, so the face is designed on the mesh head, at steps 1 and 4.
+
+**Amended 2026-12-10: `#head` is now built from the bone out.** Step 1 is carried out by the ordered steps under "`#bone-out`" below: the skull, then the skull in the head, muscle, skin, what is worn, and only then round 3 of the six people. Steps 2 to 10 stand as written and resume after it.
 
 **The steps.** Each has a slug, written after its number, and a step is named by it: `#head` is step 1. A slug never changes, even if the steps are reordered or one is added.
 
