@@ -300,11 +300,14 @@ let maw = max(max(0.07 * U, 0.42 * dist(kZf, kZb)), 0.7 * rw)
 fn teO(s) = mx(bP(0.66, 64), s)
 let tfr = bwh * bf(0.66)
 # The fan's fibers, three slim rays from its foot toward its edge, a tone deeper: point `k` of the ray to `[tx, ty]`
-# (in fan radii, up and back), its foot, one side, its tip and the other side.
+# (in fan radii, up and back), its foot, one side, its tip and the other side. A fiber is a dark laid thinly over
+# the fan, `kmd`, three parts in ten, so it deepens whatever the fan is flushed to and has no color of its own to
+# change: art whose color changes in time is lifted onto its surface again in every frame, which cost a frame
+# 340 ms where it now costs 5 (#muscle-fast, the skull brief's [F18]).
 let tff = [0 - 0.5, 0 - 0.06]
 fn trq(tx, ty, k) = if k == 0 then tff else if k == 2 then [tx, ty] else mix(tff, [tx, ty], 0.45) + (if k == 1 then 0.035 else 0 - 0.035) * [0 - y(unit([tx, ty] - tff)), x(unit([tx, ty] - tff))]
 fn trp(s, tx, ty, k) = [600 + s * tfr * x(trq(tx, ty, k)), 600 + tfr * y(trq(tx, ty, k))]
-fn kmd(a) = mix(kmc(a), '#4b1a38', 0.3)
+let kmd = '#4b1a384d'
 fn teI(s) = p3(kJ + [0.85 * rw, U * ($coronoid) - 0.03 * U], s * (jx - 0.02 * U))
 fn teH(s) = teO(s) + 0.6 * (teI(s) - teO(s))
 # THE DIGASTRIC, the opener: two bellies and a sling between them, from under the mastoid down and forward to
@@ -1768,8 +1771,7 @@ at = [0, 0]
 size = [1200, 1200]
 through = [["= x(trp($s, 0.42, 0 - 0.2, 0))", "= y(trp($s, 0.42, 0 - 0.2, 0))"], ["= x(trp($s, 0.42, 0 - 0.2, 1))", "= y(trp($s, 0.42, 0 - 0.2, 1))"], ["= x(trp($s, 0.42, 0 - 0.2, 2))", "= y(trp($s, 0.42, 0 - 0.2, 2))"], ["= x(trp($s, 0.42, 0 - 0.2, 3))", "= y(trp($s, 0.42, 0 - 0.2, 3))"]]
 toned = true
-color = "= kmd(0)"
-frame.color = "= kmd($temporalis)"
+color = "= kmd"
 
 [[shape]]
 in = "skull-bone"
@@ -1783,8 +1785,7 @@ at = [0, 0]
 size = [1200, 1200]
 through = [["= x(trp($s, 0.46, 0.32, 0))", "= y(trp($s, 0.46, 0.32, 0))"], ["= x(trp($s, 0.46, 0.32, 1))", "= y(trp($s, 0.46, 0.32, 1))"], ["= x(trp($s, 0.46, 0.32, 2))", "= y(trp($s, 0.46, 0.32, 2))"], ["= x(trp($s, 0.46, 0.32, 3))", "= y(trp($s, 0.46, 0.32, 3))"]]
 toned = true
-color = "= kmd(0)"
-frame.color = "= kmd($temporalis)"
+color = "= kmd"
 
 [[shape]]
 in = "skull-bone"
@@ -1798,8 +1799,7 @@ at = [0, 0]
 size = [1200, 1200]
 through = [["= x(trp($s, 0.02, 0.78, 0))", "= y(trp($s, 0.02, 0.78, 0))"], ["= x(trp($s, 0.02, 0.78, 1))", "= y(trp($s, 0.02, 0.78, 1))"], ["= x(trp($s, 0.02, 0.78, 2))", "= y(trp($s, 0.02, 0.78, 2))"], ["= x(trp($s, 0.02, 0.78, 3))", "= y(trp($s, 0.02, 0.78, 3))"]]
 toned = true
-color = "= kmd(0)"
-frame.color = "= kmd($temporalis)"
+color = "= kmd"
 
 [[shape]]
 id = "digastric-$n"
