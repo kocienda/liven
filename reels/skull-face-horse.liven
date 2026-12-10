@@ -1,0 +1,39 @@
+# THE FACE'S MUSCLES ON AN ANIMAL (#muscle, second pass): the horse's bare skull with the same muscles, cast by
+# the horse's own measures, and moved by the very pulls `skull-face.liven` moves a person's by. Nothing here is
+# written for the horse but its casting: the passages, the pulls and the caption are that movie's.
+
+refer = "skull-face.liven"
+size = [1920, 1080]
+fps = 30
+end = 29
+
+[template.horse-face]
+like = "horse"
+size = 640
+with = { muscles = 2, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)", orbicularis_oris = "= oo(t)", buccinator = "= bu(t)", zygomatic = "= zy(t)", levator = "= lv(t)", depressor_anguli = "= da(t)", depressor_labii = "= dl(t)", mentalis = "= me(t)", orbicularis_oculi = "= oc(t)", frontalis = "= fr(t)", corrugator = "= co(t)", tongue_out = "= to(t)", tongue_up = "= tu(t)" }
+
+[[shape]]
+like = "horse-face"
+at = [230, 500]
+
+[[shape]]
+like = "horse-face"
+at = [820, 500]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "horse-face"
+at = [1480, 500]
+turn = [0, 90, 0]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = [960, 990]
+text = "opens to speech size"
+frame = { text = "= say(t)" }

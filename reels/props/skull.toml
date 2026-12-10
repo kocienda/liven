@@ -318,6 +318,134 @@ let ptl = min(0.2 * U, 0.8 * dist(kM, kJ))
 fn ptO(s) = p3(kJ + U * [0.02, 0 - 0.04] + ptl * unit(kM + U * [0, 0.03] - kJ - U * [0.02, 0 - 0.04]), s * (pw + 0.02 * U))
 fn ptH(s) = ptO(s) + 0.6 * (ptI(s) - ptO(s))
 
+# ---- THE FACE'S OWN MUSCLES. Each rises from bone and ends in flesh, on a SOFT POINT: a part of the skull that
+# goes where the pulls on it, and the jaw where it hangs from the jaw, leave it. A soft point is moved, never
+# turned: it hangs from two parts that each turn a hair about a joint `tR` away, which is a slide at the point.
+let tR = 30 * U
+fn txy(v) = [0 - 57.2958 * y(v) / tR, 57.2958 * x(v) / tR, 0]
+fn tzz(v) = [57.2958 * z(v) / tR, 0, 0]
+# A way in the middle plane [z, y] as a way in depth, and the face's own three: up out of the palate, forward
+# along it, and back.
+fn v3(m, xx) = [xx, y(m), x(m)]
+let fUp = v3([0, 0] - pn, 0)
+let fFw = v3([0, 0] - pd, 0)
+# Where the jaw carries a point `P` of the skull's space, and how far, by the jaw's five pulls.
+let Jp = p3(kJ, 0)
+let Gp = p3(kJ - [0, glr], 0)
+fn jop(d, m, tp) = ($jaw_open) * jgo(d, m, tp)
+fn jwm(P, op, yw, gt) = Gp + turned(turning([gt, 0, 0]), Jp - Gp + turned(turning([op, yw, 0]), P - Jp))
+fn jd(P, d, m, tp, pr, pl) = jwm(P, jop(d, m, tp), jyw(pr, pl), jgt(d, m, tp, pr, pl)) - P
+# THE MOUTH. The lips meet on a line halfway between the two gum lines, and the corner stands `mouth` of the way
+# round the arch from its front. The lips' ring lies on the teeth's faces: `mst` is a point of it on the upper
+# arch (`jw` 0), the lower (1) or between (0.5), at `f` round the arch and `o` out of the palate.
+let mf = ($mouth)
+let lo = U * (($lip_t) + 0.006)
+let lh = U * ($lip_h)
+let hs = 0.5 * occ
+fn mta(jw) = mix(1, las, jw)
+fn mnr(f) = unit(apt(min(1, f + 0.02)) - apt(max(0, f - 0.02)))
+fn mla(jw, f) = mta(jw) * ax(gf(f)) + lo * y(mnr(f))
+fn mlb(jw, f) = mta(jw) * Lp * gf(f) - lo * x(mnr(f))
+fn mlm(jw, f, o) = kT + (jw * ojt + mlb(jw, f)) * pd + o * pn
+fn mst(jw, f, o, s) = p3(mlm(jw, f, o), s * mla(jw, f))
+# The ring's eight soft points at rest: the two corners, and on each lip its middle and a quarter point a side.
+fn mC(s) = mst(0.5, mf, hs, s)
+fn mUq(s) = mst(0, 0.5 * mf, hs - lh, s)
+let mU = p3(mlm(0, 0, hs - lh), 0)
+fn mLq(s) = mst(1, 0.5 * mf, hs + lh, s)
+let mL = p3(mlm(1, 0, hs + lh), 0)
+# Where the mouth's muscles rise. The SMILE muscle (`zygomatic`) from the cheekbone; the upper lip's LIFTER
+# (`levator`) from under the orbit; the CHEEK'S WALL (`buccinator`) from behind the last tooth, along the teeth.
+fn zyO(s) = zq(s, 0.2) + [0, 0 - 0.5 * U * ($arch_t), 0.01 * U]
+fn leO(s) = fS(min(uo + 1.12 * qor, 0.9 * Lm), 36, 0.006 * U, s)
+fn buO(s) = mst(0.5, 0.94, hs, s)
+fn buM(s) = mst(0.5, 0.5 * (mf + 0.94), hs, s) + [s * 0.006 * U, 0, 0]
+# Those that rise from the jaw and go with it: the CORNER'S DEPRESSOR (`depressor_anguli`) from the jaw's lower
+# edge, the LOWER LIP'S (`depressor_labii`) from the front of its body, and the CHIN'S (`mentalis`) from under
+# the lower front teeth down to the chin's pad, which it lifts.
+# A point `h` off the jaw's body, `f` round it from the chin and `k` of the way down from its top edge to its lower.
+fn jq(k, h) = h + 0.034 * U * sqrt(max(0, 1 - pow(2 * k - 1, 2)))
+fn jfr(f, k, s, h) = p3(mix(jtm(f), jbm(f), k) - jq(k, h) * cos(90 * f) * pd, s * (mix(jtx(f), jbx(f), k) + jq(k, h) * sin(90 * f)))
+# A point `h` off the face, `u` along it and `a` degrees round from its roof, on the side `s`.
+fn fS(u, a, h, s) = mx(fP(u, a) + h * unit(fP(u, a) - fC(u)), s)
+fn daO(s) = jfr(0.36, 0.85, s, 0.006 * U)
+fn dlO(s) = jfr(0.17, 0.75, s, 0.006 * U)
+fn meO(s) = jfr(0.05, 0.35, s, 0.004 * U)
+fn meP(s) = jfr(0.07, 0.8, s, 0.008 * U)
+# WHERE EACH SOFT POINT GOES, from its place at rest, by the jaw's five pulls `d, m, tp, pr, pl` and the mouth's
+# seven: `oo` the ring, `bu` the cheek's wall, `zy` the smile, `lv` the lifter, `da` and `dl` the two depressors
+# and `me` the chin's.
+#   `shut`: how far the ring brings the two lips together over a jaw that is a little open.
+fn shut(d, m, tp, pr, pl, oo) = oo * min(0.09 * U, max(0, 0 - dot(jd(mL, d, m, tp, pr, pl), fUp)))
+#   A corner goes half the way the jaw would carry it, comes in as the mouth opens and as the ring purses, and is
+#   drawn toward the cheekbone by the smile, back by the cheek's wall and down by its depressor.
+fn dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da) = 0.5 * jd(mC(s), d, m, tp, pr, pl) - [s * mla(0.5, mf) * (0.14 * clamp(jgo(d, m, tp), 0, 1) + 0.3 * oo), 0, 0] + 0.075 * U * zy * unit(zyO(s) - mC(s)) + bu * ([s * 0.014 * U, 0, 0] - 0.035 * U * fFw) + 0.05 * U * da * unit(daO(s) - mC(s)) + 0.022 * U * oo * fFw + 0.012 * U * lv * fUp
+#   The upper lip stays with the skull: lifted, pursed forward, and brought down to shut.
+fn dU(d, m, tp, pr, pl, oo, zy, lv) = (0.03 * U * lv + 0.008 * U * zy - 0.4 * shut(d, m, tp, pr, pl, oo)) * fUp + 0.04 * U * oo * fFw
+fn dUq(s, d, m, tp, pr, pl, oo, zy, lv) = 0.1 * jd(mUq(s), d, m, tp, pr, pl) + (0.05 * U * lv + 0.022 * U * zy - 0.36 * shut(d, m, tp, pr, pl, oo)) * fUp + 0.03 * U * oo * fFw - [s * 0.16 * mla(0, 0.5 * mf) * oo, 0, 0]
+#   The lower lip goes with the jaw: drawn down by its depressor, pushed up and out by the chin's, pursed.
+fn dL(d, m, tp, pr, pl, oo, dl, me) = jd(mL, d, m, tp, pr, pl) + (0.6 * shut(d, m, tp, pr, pl, oo) + 0.03 * U * me - 0.035 * U * dl) * fUp + (0.04 * U * oo + 0.02 * U * me) * fFw
+fn dLq(s, d, m, tp, pr, pl, oo, zy, da, dl, me) = 0.9 * jd(mLq(s), d, m, tp, pr, pl) + (0.54 * shut(d, m, tp, pr, pl, oo) + 0.018 * U * me + 0.01 * U * zy - 0.045 * U * dl - 0.018 * U * da) * fUp + 0.03 * U * oo * fFw + [s * (0.008 * U * dl - 0.16 * mla(1, 0.5 * mf) * oo), 0, 0]
+#   The chin's pad goes with the jaw and is lifted by its own muscle.
+fn dP(s, d, m, tp, pr, pl, me) = jd(meP(s), d, m, tp, pr, pl) + 0.022 * U * me * fUp
+# The mouth's soft points in the order they hang, each from the one before: where point `k` rests, how far it has
+# gone, and how far past the one before it, which is what its two sliding parts turn by.
+fn qr(k) = if k == 1 then mC(1) else if k == 2 then mUq(1) else if k == 3 then mLq(1) else if k == 4 then mU else if k == 5 then mL else if k == 6 then mUq(-1) else if k == 7 then mLq(-1) else if k == 8 then mC(-1) else if k == 9 then meP(1) else meP(-1)
+fn qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = if k == 0 then [0, 0, 0] else if k == 1 then dC(1, d, m, tp, pr, pl, oo, bu, zy, lv, da) else if k == 2 then dUq(1, d, m, tp, pr, pl, oo, zy, lv) else if k == 3 then dLq(1, d, m, tp, pr, pl, oo, zy, da, dl, me) else if k == 4 then dU(d, m, tp, pr, pl, oo, zy, lv) else if k == 5 then dL(d, m, tp, pr, pl, oo, dl, me) else if k == 6 then dUq(-1, d, m, tp, pr, pl, oo, zy, lv) else if k == 7 then dLq(-1, d, m, tp, pr, pl, oo, zy, da, dl, me) else if k == 8 then dC(-1, d, m, tp, pr, pl, oo, bu, zy, lv, da) else if k == 9 then dP(1, d, m, tp, pr, pl, me) else dP(-1, d, m, tp, pr, pl, me)
+fn qq(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) - qa(k - 1, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)
+# A face muscle is drawn where `muscles` is 2 or more.
+let nof = if ($muscles) > 1 then 0 else 1
+# THE EYE. The orbit's own level frame: `eL` to its outer side and `eU` up, both square to the way it faces. `orP`
+# is a point `r` orbit radii from its middle, `a` degrees round from its outer side through its top, and `h` out
+# of it, on the side `s`.
+let eU = unit([0, 1, 0] - y(on) * on)
+let eL0 = cross(eU, on)
+# The rim's own plane faces more to the front than the orbit does, and leans forward under the brow, so the frame the eye's muscles
+# are written in is turned that way from the way the orbit faces.
+let en = unit(on - ($eye_turn) * eL0 + 0.1 * eU)
+let eL = unit(cross(eU, en))
+let eV = unit(cross(en, eL))
+let eO = oc + qor * (0.02 * eV - 0.12 * eL)
+fn orP(a, r, h, s) = mx(eO + r * qor * (cos(a) * eL + sin(a) * eV) + h * en, s)
+# The lids hang inside the socket's opening, behind its rim, so the bone hides all of a lid but what crosses the
+# opening. The upper lid's edge rests `lid` of a radius above the orbit's middle; the ring round the eye
+# (`orbicularis_oculi`) draws it down past the middle and the lower lid up to meet it.
+let lhh = 0.006 * U
+fn luO(s) = orP(90, 0.92, lhh, s)
+fn luP(s) = orP(90, ($lid) + 0.25, lhh, s)
+fn llO(s) = orP(270, 0.92, lhh, s)
+fn llP(s) = orP(270, 0.86, lhh, s)
+# THE BROW, a soft point over the orbit. Its LIFTER (`frontalis`) comes down the forehead to it; the FROWNER
+# (`corrugator`) runs out to it from beside the nose's root, and draws it in and down.
+fn brP(s) = orP(105, 1.42, U * ($brow_out), s)
+fn frO(s) = mx(bP(0.88, 151) + 0.008 * U * unit(bP(0.88, 151) - p3([bz0 + 0.6 * bl, by0], 0)), s)
+fn frM(s) = mx(bP(0.965, 112) + 0.008 * U * unit(bP(0.965, 112) - p3([bz0 + 0.6 * bl, by0], 0)), s)
+fn coO(s) = orP(168, 1.3, 0.022 * U, s)
+# Where the eye's six soft points rest, how far each has gone by the three pulls `oc`, `fr` and `co`, and how far
+# past the one before: an upper and a lower lid and then a brow, our right's and then our left's.
+fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brP(1) else brP(-1)
+fn eds(k) = if k == 3 then -1 else if k == 4 then -1 else if k == 6 then -1 else 1
+fn ea(k, oc, fr, co) = if k == 0 then [0, 0, 0] else if k < 5 then (if k == 1 then 0 - (($lid) + 0.42) * qor * oc else if k == 3 then 0 - (($lid) + 0.42) * qor * oc else 0.3 * qor * oc) * mx(eU, eds(k)) else (0.055 * U * fr - 0.018 * U * co) * mx(eU, eds(k)) - 0.04 * U * co * mx(eL, eds(k))
+fn eq(k, oc, fr, co) = ea(k, oc, fr, co) - ea(k - 1, oc, fr, co)
+# ---- THE TONGUE, on the jaw's floor inside the lower teeth's arch: from its root under the palate's back to a tip
+# `tongue_l` of the arch's length forward. `tgm` is a point of its middle line `g` of the way back from the lower
+# front teeth and `o` below their gum line; `tgw` its width there.
+let tgl = las * Lp
+fn tgm(g, o) = kTl + g * tgl * pd + o * pn
+fn tgw(g) = max(0.03 * U, ($tongue_w) * 2 * las * ax(g) - 0.5 * lsc * dq(6))
+let tg0 = 1 - ($tongue_l)
+let tgR = tgm(0.98, 0.03 * U)
+let tgM = tgm(mix(tg0, 0.98, 0.5), 0 - 0.03 * U)
+let tgT = tgm(mix(tg0, 0.98, 0.18), 0 - 0.04 * U)
+let tgE = tgm(tg0, 0 - 0.04 * U)
+# It comes out (`tongue_out`) by two slides, one behind its middle and one behind its tip, each a turn about a
+# joint far under it, and curls up (`tongue_up`) at its middle and its tip.
+let tgS = 3 * U
+fn tgs(k, out) = [57.2958 * k * U * ($tongue_reach) * out / tgS, 0, 0]
+let kto = if '$tongue_color' == '' then mix('$muscle', '#f6b3a6', 0.55) else '$tongue_color'
+fn ktc(a) = mix(kto, kmf, 0.3 * clamp(a, 0, 1))
+let not = if ($muscles) > 1 then 0 else if ($tongue) > 0 then 0 else 1
+
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
 fn lmn(k) = if k == 0 then 'N' else if k == 1 then 'T' else if k == 2 then 'M' else if k == 3 then 'back' else if k == 4 then 'front' else if k == 5 then 'crown' else if k == 6 then 'spine' else if k == 7 then 'J' else if k == 8 then 'G' else if k == 9 then 'C' else 'Tl'
@@ -443,6 +571,7 @@ chin_point = 0
 # far one wing muscle swings the chin aside, degrees; `jaw_glide` how far the two put the jaw out, a share of the
 # skull's length. The three are a creature's own, set by its casting: a grazer opens little and swings far, a
 # gnawer glides far and swings little, and a wide gaper writes `jaw_open` as large as it needs (60 was drawn).
+# `muscles = 2` draws the face's own as well, and the tongue: THE FACE'S MUSCLES, below. 0 and 1 draw as they did.
 muscles = 0
 muscle = "red"
 digastric = 0
@@ -453,6 +582,48 @@ pterygoid_l = 0
 jaw_open = 24
 jaw_swing = 9
 jaw_glide = 0.03
+# ---- THE FACE'S OWN MUSCLES AND THE TONGUE, drawn where `muscles` is 2. Each rises from bone and ends in flesh, on
+# a soft point that goes where the pulls leave it. THE MOUTH'S MEASURES: `mouth`, how far round the teeth's arch
+# from its front the mouth's corner stands (0 to 1); `lip_h`, half the height of each lip's band, and `lip_t`, half
+# its thickness, shares of the skull's length. THE PULLS, each from 0 to 1: `orbicularis_oris`, the ring round
+# the mouth, purses the lips and shuts them over a jaw a little open; `buccinator`, the cheek's wall, draws the
+# corners back along the teeth; `zygomatic` draws them up toward the cheekbones, a smile; `levator` lifts the
+# upper lip; `depressor_anguli` draws the corners down and `depressor_labii` the lower lip; `mentalis`, the
+# chin's, pushes the lower lip up and out.
+mouth = 0.45
+lip_h = 0.028
+lip_t = 0.014
+orbicularis_oris = 0
+buccinator = 0
+zygomatic = 0
+levator = 0
+depressor_anguli = 0
+depressor_labii = 0
+mentalis = 0
+# THE EYE'S AND THE BROW'S: `lid`, how far above the orbit's middle the upper lid's edge rests, in orbit radii;
+# `orbicularis_oculi`, the ring round the eye, shuts the lids; `frontalis` lifts the brows; `corrugator` draws
+# them together and down.
+lid = 0.5
+# `eye_turn`, how far the rim's plane is turned toward the front from the way the orbit faces: a person's a
+# good deal, a grazer's hardly at all.
+eye_turn = 0.42
+# `brow_out`, how far the brow stands out of the rim's plane, a share of the skull's length.
+brow_out = 0.02
+orbicularis_oculi = 0
+frontalis = 0
+corrugator = 0
+# THE TONGUE, drawn with the face's muscles or alone by `tongue`: `tongue_l`, how much of the lower arch's length
+# it fills from its root; `tongue_w`, its width as a share of the arch's; `tongue_t`, its thickness, and
+# `tongue_reach`, how far it can be put out, shares of the skull's length; its color, the muscle's own made pale
+# while it is empty. Its two pulls: `tongue_out` puts it out past the teeth, `tongue_up` curls its tip up.
+tongue = 0
+tongue_l = 0.86
+tongue_w = 0.74
+tongue_t = 0.065
+tongue_reach = 0.14
+tongue_color = ""
+tongue_out = 0
+tongue_up = 0
 # ---- THE TEETH: a row a class, upper then lower, each incisors, canines, premolars, molars. `n` is its count
 # a side (0 to 4); `w`, `h` and `thick` its width along the arch, its height and its thickness in parts, and
 # `gap` the space after it, the parts scaled so a row fills its arch; `crown` 0 an edge, 1 a point, 2 a block.
@@ -606,6 +777,378 @@ joint = "= ptH(1)"
 [group.pterygoid-h-l]
 in = "jaw"
 joint = "= ptH(-1)"
+
+# ---- THE FACE'S MUSCLES' PARTS, a chain of their own under the skull. First where each rises from the skull.
+[group.zygomatic-o-r]
+in = "skull"
+joint = "= zyO(1)"
+
+[group.zygomatic-o-l]
+in = "zygomatic-o-r"
+joint = "= zyO(-1)"
+
+[group.levator-o-r]
+in = "zygomatic-o-l"
+joint = "= leO(1)"
+
+[group.levator-o-l]
+in = "levator-o-r"
+joint = "= leO(-1)"
+
+[group.buccinator-o-r]
+in = "levator-o-l"
+joint = "= buO(1)"
+
+[group.buccinator-m-r]
+in = "buccinator-o-r"
+joint = "= buM(1)"
+
+[group.buccinator-o-l]
+in = "buccinator-m-r"
+joint = "= buO(-1)"
+
+[group.buccinator-m-l]
+in = "buccinator-o-l"
+joint = "= buM(-1)"
+
+# Then the jaw's place again, for the muscles that rise from the jaw: they hang in `jaw-again`, which turns and
+# slides as `jaw` does, and `jaw-undone` and `glide-undone` under them put the rest of the chain back in the
+# skull's own space.
+[group.glide-again]
+in = "buccinator-m-l"
+joint = "= Gp"
+frame.turn = "= [jgt($digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l), 0, 0]"
+
+[group.jaw-again]
+in = "glide-again"
+joint = "= Jp"
+frame.turn = "= [($jaw_open) * jgo($digastric, $masseter, $temporalis), jyw($pterygoid_r, $pterygoid_l), 0]"
+
+[group.depressor-anguli-o-r]
+in = "jaw-again"
+joint = "= daO(1)"
+
+[group.depressor-anguli-o-l]
+in = "depressor-anguli-o-r"
+joint = "= daO(-1)"
+
+[group.depressor-labii-o-r]
+in = "depressor-anguli-o-l"
+joint = "= dlO(1)"
+
+[group.depressor-labii-o-l]
+in = "depressor-labii-o-r"
+joint = "= dlO(-1)"
+
+[group.mentalis-o-r]
+in = "depressor-labii-o-l"
+joint = "= meO(1)"
+
+[group.mentalis-o-l]
+in = "mentalis-o-r"
+joint = "= meO(-1)"
+
+[group.jaw-undone]
+in = "mentalis-o-l"
+joint = "= Jp"
+frame.turn = "= inverse(turning([($jaw_open) * jgo($digastric, $masseter, $temporalis), jyw($pterygoid_r, $pterygoid_l), 0]))"
+
+[group.glide-undone]
+in = "jaw-undone"
+joint = "= Gp"
+frame.turn = "= inverse(turning([jgt($digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l), 0, 0]))"
+
+# Then the mouth's soft points, each under two parts that slide it: `-x` across and up, `-z` forward.
+[group.corner-r-x]
+in = "glide-undone"
+joint = "= qr(1) - [0, 0, tR]"
+frame.turn = "= txy(qq(1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.corner-r-z]
+in = "corner-r-x"
+joint = "= qr(1) - [0, tR, 0]"
+frame.turn = "= tzz(qq(1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.corner-r]
+in = "corner-r-z"
+joint = "= qr(1)"
+
+[group.lip-uq-r-x]
+in = "corner-r"
+joint = "= qr(2) - [0, 0, tR]"
+frame.turn = "= txy(qq(2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-uq-r-z]
+in = "lip-uq-r-x"
+joint = "= qr(2) - [0, tR, 0]"
+frame.turn = "= tzz(qq(2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-uq-r]
+in = "lip-uq-r-z"
+joint = "= qr(2)"
+
+[group.lip-lq-r-x]
+in = "lip-uq-r"
+joint = "= qr(3) - [0, 0, tR]"
+frame.turn = "= txy(qq(3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-lq-r-z]
+in = "lip-lq-r-x"
+joint = "= qr(3) - [0, tR, 0]"
+frame.turn = "= tzz(qq(3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-lq-r]
+in = "lip-lq-r-z"
+joint = "= qr(3)"
+
+[group.lip-u-x]
+in = "lip-lq-r"
+joint = "= qr(4) - [0, 0, tR]"
+frame.turn = "= txy(qq(4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-u-z]
+in = "lip-u-x"
+joint = "= qr(4) - [0, tR, 0]"
+frame.turn = "= tzz(qq(4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-u]
+in = "lip-u-z"
+joint = "= qr(4)"
+
+[group.lip-l-x]
+in = "lip-u"
+joint = "= qr(5) - [0, 0, tR]"
+frame.turn = "= txy(qq(5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-l-z]
+in = "lip-l-x"
+joint = "= qr(5) - [0, tR, 0]"
+frame.turn = "= tzz(qq(5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-l]
+in = "lip-l-z"
+joint = "= qr(5)"
+
+[group.lip-uq-l-x]
+in = "lip-l"
+joint = "= qr(6) - [0, 0, tR]"
+frame.turn = "= txy(qq(6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-uq-l-z]
+in = "lip-uq-l-x"
+joint = "= qr(6) - [0, tR, 0]"
+frame.turn = "= tzz(qq(6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-uq-l]
+in = "lip-uq-l-z"
+joint = "= qr(6)"
+
+[group.lip-lq-l-x]
+in = "lip-uq-l"
+joint = "= qr(7) - [0, 0, tR]"
+frame.turn = "= txy(qq(7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-lq-l-z]
+in = "lip-lq-l-x"
+joint = "= qr(7) - [0, tR, 0]"
+frame.turn = "= tzz(qq(7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.lip-lq-l]
+in = "lip-lq-l-z"
+joint = "= qr(7)"
+
+[group.corner-l-x]
+in = "lip-lq-l"
+joint = "= qr(8) - [0, 0, tR]"
+frame.turn = "= txy(qq(8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.corner-l-z]
+in = "corner-l-x"
+joint = "= qr(8) - [0, tR, 0]"
+frame.turn = "= tzz(qq(8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.corner-l]
+in = "corner-l-z"
+joint = "= qr(8)"
+
+[group.chin-pad-r-x]
+in = "corner-l"
+joint = "= qr(9) - [0, 0, tR]"
+frame.turn = "= txy(qq(9, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.chin-pad-r-z]
+in = "chin-pad-r-x"
+joint = "= qr(9) - [0, tR, 0]"
+frame.turn = "= tzz(qq(9, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.chin-pad-r]
+in = "chin-pad-r-z"
+joint = "= qr(9)"
+
+[group.chin-pad-l-x]
+in = "chin-pad-r"
+joint = "= qr(10) - [0, 0, tR]"
+frame.turn = "= txy(qq(10, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.chin-pad-l-z]
+in = "chin-pad-l-x"
+joint = "= qr(10) - [0, tR, 0]"
+frame.turn = "= tzz(qq(10, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, $levator, $depressor_anguli, $depressor_labii, $mentalis))"
+
+[group.chin-pad-l]
+in = "chin-pad-l-z"
+joint = "= qr(10)"
+
+# ---- THE EYE'S AND THE BROW'S PARTS, a second chain under the skull: where each lid hangs from and each brow
+# muscle rises, and then the six soft points, each under its two sliding parts.
+[group.lid-u-o-r]
+in = "skull"
+joint = "= luO(1)"
+
+[group.lid-l-o-r]
+in = "lid-u-o-r"
+joint = "= llO(1)"
+
+[group.lid-u-o-l]
+in = "lid-l-o-r"
+joint = "= luO(-1)"
+
+[group.lid-l-o-l]
+in = "lid-u-o-l"
+joint = "= llO(-1)"
+
+[group.frontalis-o-r]
+in = "lid-l-o-l"
+joint = "= frO(1)"
+
+[group.frontalis-m-r]
+in = "frontalis-o-r"
+joint = "= frM(1)"
+
+[group.frontalis-o-l]
+in = "frontalis-m-r"
+joint = "= frO(-1)"
+
+[group.frontalis-m-l]
+in = "frontalis-o-l"
+joint = "= frM(-1)"
+
+[group.corrugator-o-r]
+in = "frontalis-m-l"
+joint = "= coO(1)"
+
+[group.corrugator-o-l]
+in = "corrugator-o-r"
+joint = "= coO(-1)"
+
+[group.lid-u-r-x]
+in = "corrugator-o-l"
+joint = "= er(1) - [0, 0, tR]"
+frame.turn = "= txy(eq(1, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-u-r-z]
+in = "lid-u-r-x"
+joint = "= er(1) - [0, tR, 0]"
+frame.turn = "= tzz(eq(1, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-u-r]
+in = "lid-u-r-z"
+joint = "= er(1)"
+
+[group.lid-l-r-x]
+in = "lid-u-r"
+joint = "= er(2) - [0, 0, tR]"
+frame.turn = "= txy(eq(2, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-l-r-z]
+in = "lid-l-r-x"
+joint = "= er(2) - [0, tR, 0]"
+frame.turn = "= tzz(eq(2, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-l-r]
+in = "lid-l-r-z"
+joint = "= er(2)"
+
+[group.lid-u-l-x]
+in = "lid-l-r"
+joint = "= er(3) - [0, 0, tR]"
+frame.turn = "= txy(eq(3, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-u-l-z]
+in = "lid-u-l-x"
+joint = "= er(3) - [0, tR, 0]"
+frame.turn = "= tzz(eq(3, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-u-l]
+in = "lid-u-l-z"
+joint = "= er(3)"
+
+[group.lid-l-l-x]
+in = "lid-u-l"
+joint = "= er(4) - [0, 0, tR]"
+frame.turn = "= txy(eq(4, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-l-l-z]
+in = "lid-l-l-x"
+joint = "= er(4) - [0, tR, 0]"
+frame.turn = "= tzz(eq(4, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.lid-l-l]
+in = "lid-l-l-z"
+joint = "= er(4)"
+
+[group.brow-r-x]
+in = "lid-l-l"
+joint = "= er(5) - [0, 0, tR]"
+frame.turn = "= txy(eq(5, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.brow-r-z]
+in = "brow-r-x"
+joint = "= er(5) - [0, tR, 0]"
+frame.turn = "= tzz(eq(5, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.brow-r]
+in = "brow-r-z"
+joint = "= er(5)"
+
+[group.brow-l-x]
+in = "brow-r"
+joint = "= er(6) - [0, 0, tR]"
+frame.turn = "= txy(eq(6, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.brow-l-z]
+in = "brow-l-x"
+joint = "= er(6) - [0, tR, 0]"
+frame.turn = "= tzz(eq(6, $orbicularis_oculi, $frontalis, $corrugator))"
+
+[group.brow-l]
+in = "brow-l-z"
+joint = "= er(6)"
+
+# ---- THE TONGUE'S PARTS, in the jaw: its root, a slide, its middle, a second slide and its tip.
+[group.tongue-root]
+in = "jaw"
+joint = "= p3(tgR, 0)"
+
+[group.tongue-slide]
+in = "tongue-root"
+joint = "= p3(tgM - [0, tgS], 0)"
+frame.turn = "= tgs(0.4, $tongue_out)"
+
+[group.tongue-mid]
+in = "tongue-slide"
+joint = "= p3(tgM, 0)"
+frame.turn = "= [0 - 16 * ($tongue_up), 0, 0]"
+
+[group.tongue-slide-tip]
+in = "tongue-mid"
+joint = "= p3(tgT - [0, tgS], 0)"
+frame.turn = "= tgs(0.6, $tongue_out)"
+
+[group.tongue-tip]
+in = "tongue-slide-tip"
+joint = "= p3(tgT, 0)"
+frame.turn = "= [0 - 48 * ($tongue_up), 0, 0]"
 
 # The overlay's sheet stands clear of the bone on the side a profile turned 90 shows, so no landmark is hidden
 # behind the near half of the skull. The lens is orthographic, so each dot still lies over its landmark.
@@ -1300,6 +1843,325 @@ rings = [
 ]
 color = "= kmr"
 frame.color = "= kmc(if $s > 0 then $pterygoid_r else $pterygoid_l)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# ==== THE FACE'S OWN MUSCLES, drawn where `muscles` is 2 ==============================================================
+# Each is one mesh from where it rises, through the soft point it ends on, to a tip just past it, so it is drawn
+# out and let back as its soft point goes. THE LIPS' RING is two such, an upper and a lower, that share the two
+# corners: it surrounds the mouth wherever the jaw and the pulls leave its eight points.
+
+[[shape]]
+id = "lip-upper"
+in = "skull"
+kind = "mesh"
+hide = "= nof"
+axis = ["corner-r", "lip-uq-r", "lip-u", "lip-uq-l", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
+around = 16
+steps = 6
+rings = [
+  { at = 0, size = "= [0.8 * lh, U * ($lip_t)]" },
+  { at = 0.1, size = "= [1.7 * lh, 1.8 * U * ($lip_t)]" },
+  { at = 0.48, size = "= [2 * lh, 2 * U * ($lip_t)]" },
+  { at = 0.86, size = "= [1.7 * lh, 1.8 * U * ($lip_t)]" },
+  { at = 0.96, size = "= [0.8 * lh, U * ($lip_t)]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oris)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "lip-lower"
+in = "skull"
+kind = "mesh"
+hide = "= nof"
+axis = ["corner-r", "lip-lq-r", "lip-l", "lip-lq-l", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
+around = 16
+steps = 6
+rings = [
+  { at = 0, size = "= [0.8 * lh, U * ($lip_t)]" },
+  { at = 0.1, size = "= [1.7 * lh, 1.8 * U * ($lip_t)]" },
+  { at = 0.48, size = "= [2 * lh, 2 * U * ($lip_t)]" },
+  { at = 0.86, size = "= [1.7 * lh, 1.8 * U * ($lip_t)]" },
+  { at = 0.96, size = "= [0.8 * lh, U * ($lip_t)]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oris)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "zygomatic-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["zygomatic-o-$n", "corner-$n", "= mC($s) + 0.02 * U * unit(mC($s) - zyO($s))"]
+front = "= [$s * 0.6, 0, 0.8]"
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.06, size = "= [0.05 * U, 0.014 * U]" },
+  { at = 0.5, size = "= [0.055 * U, 0.018 * U]" },
+  { at = 0.9, size = "= [0.045 * U, 0.014 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($zygomatic)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "levator-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["levator-o-$n", "lip-uq-$n", "= mUq($s) + 0.02 * U * unit(mUq($s) - leO($s))"]
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.07 * U, 0.012 * U]" },
+  { at = 0.5, size = "= [0.085 * U, 0.016 * U]" },
+  { at = 0.9, size = "= [0.08 * U, 0.012 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($levator)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "buccinator-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["buccinator-o-$n", "buccinator-m-$n", "corner-$n", "= mC($s) + [0, 0, 0.012 * U]"]
+front = [0, 1, 0]
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.012 * U, 0.075 * U]" },
+  { at = 0.5, size = "= [0.014 * U, 0.07 * U]" },
+  { at = 0.9, size = "= [0.012 * U, 0.045 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($buccinator)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "depressor-anguli-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["depressor-anguli-o-$n", "corner-$n", "= mC($s) + 0.015 * U * unit(mC($s) - daO($s))"]
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.12 * U, 0.012 * U]" },
+  { at = 0.5, size = "= [0.08 * U, 0.016 * U]" },
+  { at = 0.9, size = "= [0.04 * U, 0.014 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($depressor_anguli)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "depressor-labii-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["depressor-labii-o-$n", "lip-lq-$n", "= mLq($s) + 0.015 * U * unit(mLq($s) - dlO($s))"]
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.06 * U, 0.012 * U]" },
+  { at = 0.5, size = "= [0.06 * U, 0.016 * U]" },
+  { at = 0.9, size = "= [0.055 * U, 0.012 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($depressor_labii)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "mentalis-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["mentalis-o-$n", "chin-pad-$n", "= meP($s) + 0.02 * U * unit(meP($s) - meO($s))"]
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.1, size = "= [0.03 * U, 0.014 * U]" },
+  { at = 0.55, size = "= [0.042 * U, 0.022 * U]" },
+  { at = 0.9, size = "= [0.038 * U, 0.018 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($mentalis)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# THE RING ROUND THE EYE lies on the orbit's rim and does not move; the two lids hang inside the opening.
+[[shape]]
+id = "eye-ring-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = "= [orP(0, 1.02, 0.008 * U, $s), orP(30, 1.02, 0.014 * U, $s), orP(60, 1.02, 0.034 * U, $s), orP(90, 1.02, 0.04 * U, $s), orP(120, 1.02, 0.038 * U, $s), orP(150, 1.02, 0.028 * U, $s), orP(180, 1.02, 0.018 * U, $s), orP(210, 1.02, 0.014 * U, $s), orP(240, 1.02, 0.012 * U, $s), orP(270, 1.02, 0.01 * U, $s), orP(300, 1.02, 0.008 * U, $s), orP(330, 1.02, 0.006 * U, $s), orP(360, 1.02, 0.008 * U, $s), orP(390, 1.02, 0.014 * U, $s)]"
+front = "= mx(en, $s)"
+around = 12
+steps = 3
+rings = [
+  { at = 0, size = "= [0.24 * qor, 0.012 * U]" },
+  { at = 1, size = "= [0.24 * qor, 0.012 * U]" },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oculi)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "lid-upper-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["lid-u-o-$n", "lid-u-$n", "= orP(90, ($lid), lhh, $s)"]
+front = "= mx(en, $s)"
+around = 12
+steps = 6
+rings = [
+  { at = 0, size = "= [0.6 * qor, 0.008 * U]" },
+  { at = 0.3, size = "= [1.4 * qor, 0.012 * U]" },
+  { at = 0.65, size = "= [1.8 * qor, 0.014 * U]" },
+  { at = 0.92, size = "= [1.9 * qor, 0.014 * U]" },
+  { at = 1, size = "= [1.9 * qor, 0.004 * U]" },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oculi)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "lid-lower-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["lid-l-o-$n", "lid-l-$n", "= orP(270, 0.74, lhh, $s)"]
+front = "= mx(en, $s)"
+around = 12
+steps = 6
+rings = [
+  { at = 0, size = "= [0.6 * qor, 0.008 * U]" },
+  { at = 0.3, size = "= [1.4 * qor, 0.012 * U]" },
+  { at = 0.65, size = "= [1.8 * qor, 0.014 * U]" },
+  { at = 0.92, size = "= [1.9 * qor, 0.014 * U]" },
+  { at = 1, size = "= [1.9 * qor, 0.004 * U]" },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oculi)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "frontalis-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["frontalis-o-$n", "frontalis-m-$n", "brow-$n", "= brP($s) - [0, 0.02 * U, 0]"]
+around = 12
+steps = 6
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.16 * U, 0.012 * U]" },
+  { at = 0.5, size = "= [0.2 * U, 0.014 * U]" },
+  { at = 0.92, size = "= [0.2 * U, 0.012 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($frontalis)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "corrugator-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["corrugator-o-$n", "brow-$n", "= brP($s) + 0.02 * U * unit(brP($s) - coO($s))"]
+front = [0, 0.3, 1]
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.1, size = "= [0.03 * U, 0.016 * U]" },
+  { at = 0.5, size = "= [0.04 * U, 0.02 * U]" },
+  { at = 0.9, size = "= [0.03 * U, 0.016 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($corrugator)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# ==== THE TONGUE, drawn with the face's muscles or by `tongue` =======================================================
+[[shape]]
+id = "tongue"
+in = "jaw"
+kind = "mesh"
+hide = "= not"
+axis = ["tongue-root", "tongue-mid", "tongue-tip", "= pj(tgE, 0)"]
+front = [0, 1, 0]
+around = 20
+steps = 6
+rings = [
+  { at = 0, size = "= [0.6 * tgw(0.98), 0.5 * U * ($tongue_t)]" },
+  { at = 0.12, size = "= [tgw(0.9), U * ($tongue_t)]" },
+  { at = 0.5, size = "= [tgw(mix(tg0, 0.98, 0.5)), U * ($tongue_t)]" },
+  { at = 0.8, size = "= [tgw(mix(tg0, 0.98, 0.2)), 0.8 * U * ($tongue_t)]" },
+  { at = 0.95, size = "= [0.7 * tgw(tg0), 0.55 * U * ($tongue_t)]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kto"
+frame.color = "= ktc(max($tongue_out, $tongue_up))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"

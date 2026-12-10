@@ -1,0 +1,81 @@
+# THE FACE'S MUSCLES IN MOTION (#muscle, second pass): a person's bare skull with the jaw's four muscles a side,
+# the face's own and a tongue, moved by their pulls and by nothing else. A muscle is deep red at rest and flushes
+# as it pulls. Its passages, in turn: the mouth opens to speech size; a yawn; shut, with a bite; a smile; a
+# frown; a pout; the jaw swings; a blink; brows up; brows drawn together; the tongue out, and its tip up; then
+# it talks, a run of speech shapes; then a raspberry.
+
+refer = "skull-castings.liven"
+size = [1920, 1080]
+fps = 30
+end = 29
+bingo = """
+fn bump(c, w, tt) = gauss(tt - c, w)
+# a pull held from `a` to `b`, eased on and off
+fn hold(a, b, tt) = smooth(a, a + 0.3, tt) - smooth(b - 0.3, b, tt)
+# THE TALK, from 22 s: a speech shape every 0.3 s, each a short hold. In turn: m, ah, oo, ee, l, f, oh, m, ee, ah, oo, th
+fn sh(k, tt) = hold(22 + 0.3 * k - 0.1, 22 + 0.3 * k + 0.32, tt)
+fn sayAh(tt) = sh(1, tt) + sh(9, tt)
+fn sayOo(tt) = sh(2, tt) + sh(10, tt)
+fn sayEe(tt) = sh(3, tt) + sh(8, tt)
+fn sayL(tt) = sh(4, tt)
+fn sayF(tt) = sh(5, tt)
+fn sayOh(tt) = sh(6, tt)
+fn sayTh(tt) = sh(11, tt)
+# THE RASPBERRY, from 26 s: the tongue out between pursed lips, and both fluttering
+fn rb(tt) = hold(26.2, 28.4, tt)
+fn fl(tt) = rb(tt) * smooth(26.6, 26.8, tt) * sin(360 * 7 * tt)
+# THE JAW'S OPENER: speech size, the yawn, a little for the swing and the tongue, and the talk's vowels
+fn dig(tt) = 0.3 * hold(0.5, 2, tt) + hold(2.5, 4.4, tt) + 0.25 * hold(11.5, 13.7, tt) + 0.4 * hold(19.5, 21.7, tt) + 0.5 * sayAh(tt) + 0.2 * sayOo(tt) + 0.12 * sayEe(tt) + 0.28 * sayL(tt) + 0.1 * sayF(tt) + 0.35 * sayOh(tt) + 0.22 * sayTh(tt) + 0.22 * rb(tt)
+# THE CLOSERS: a bite as the teeth meet after the yawn
+fn mas(tt) = 0.9 * bump(4.5, 0.12, tt)
+# THE WING MUSCLES: one and then the other, to swing the jaw
+fn ptr(tt) = hold(11.8, 12.6, tt)
+fn ptl(tt) = hold(12.7, 13.5, tt)
+# THE MOUTH'S
+fn oo(tt) = hold(9.5, 11, tt) + 0.9 * sayOo(tt) + 0.5 * sayOh(tt) + 0.3 * sayF(tt) + rb(tt) * (0.75 + 0.2 * fl(tt))
+fn bu(tt) = 0.5 * hold(5.5, 7, tt) + 0.6 * sayEe(tt)
+fn zy(tt) = hold(5.5, 7, tt) + 0.6 * sayEe(tt)
+fn lv(tt) = 0.3 * hold(5.5, 7, tt) + 0.5 * sayF(tt) + 0.3 * sayTh(tt)
+fn da(tt) = hold(7.5, 9, tt)
+fn dl(tt) = 0.4 * hold(7.5, 9, tt) + 0.5 * sayAh(tt) + 0.4 * sayEe(tt) + 0.3 * sayTh(tt)
+fn me(tt) = 0.5 * hold(7.5, 9, tt) + hold(9.5, 11, tt) + 0.6 * sayF(tt)
+# THE EYE'S AND THE BROW'S: two blinks, brows up, brows together; the frown and the raspberry borrow them
+fn oc(tt) = bump(14.3, 0.07, tt) + bump(14.9, 0.07, tt) + 0.5 * rb(tt)
+fn fr(tt) = hold(15.5, 17, tt) + 0.5 * hold(2.7, 4.2, tt)
+fn co(tt) = hold(17.5, 19, tt) + 0.7 * hold(7.5, 9, tt)
+# THE TONGUE: out, then its tip up; up for an l, out a little for a th; out for the raspberry
+fn to(tt) = hold(19.7, 21.6, tt) + 0.45 * sayTh(tt) + rb(tt) * (0.8 + 0.08 * fl(tt))
+fn tu(tt) = hold(20.6, 21.5, tt) + 0.9 * sayL(tt) + 0.25 * fl(tt)
+fn say(tt) = if tt < 2.3 then 'opens to speech size' else if tt < 4.3 then 'a yawn' else if tt < 5.3 then 'shut' else if tt < 7.3 then 'smile' else if tt < 9.3 then 'frown' else if tt < 11.3 then 'pout' else if tt < 13.9 then 'the jaw swings' else if tt < 15.3 then 'blink' else if tt < 17.3 then 'brows up' else if tt < 19.3 then 'brows drawn together' else if tt < 20.6 then 'tongue out' else if tt < 21.9 then 'and up' else if tt < 26 then 'talks' else 'a raspberry'
+"""
+
+[template.person]
+like = "human"
+size = 520
+with = { muscles = 2, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)", orbicularis_oris = "= oo(t)", buccinator = "= bu(t)", zygomatic = "= zy(t)", levator = "= lv(t)", depressor_anguli = "= da(t)", depressor_labii = "= dl(t)", mentalis = "= me(t)", orbicularis_oculi = "= oc(t)", frontalis = "= fr(t)", corrugator = "= co(t)", tongue_out = "= to(t)", tongue_up = "= tu(t)" }
+
+[[shape]]
+like = "person"
+at = [300, 480]
+
+[[shape]]
+like = "person"
+at = [900, 480]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "person"
+at = [1480, 480]
+turn = [0, 90, 0]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = [960, 990]
+text = "opens to speech size"
+frame = { text = "= say(t)" }
