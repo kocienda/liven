@@ -103,7 +103,7 @@ _quit APP NAME:
     done
     exit 0
 
-# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests, LivenAppTests and LivenShootTests, on several cores at once: about a minute.
+# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests, LivenAppTests and LivenShootTests, on several cores at once, built optimized in .build/incremental: about 40 s warm.
 [group('test')]
 test:
     @just _check-tests test
