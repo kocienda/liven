@@ -1,0 +1,315 @@
+# THE EYES (#muscle-eye): the five castings, each three-quarter on and then from the front, with its eyes at rest,
+# shut by the ring round the eye, opened wide by the upper lid's lifter with the brows raised, and looking aside
+# under knit brows. Nothing seats an eye but the face it is in: its frame is read off the face's surface.
+#
+#   liven still reels/skull-eyes.liven --styles reels/styles --props reels/props --at 0 --out reels/out/skull-eyes.png
+
+refer = "skull-castings.liven"
+size = [2800, 2100]
+fps = 30
+end = 1
+
+[[shape]]
+like = "human"
+size = 300
+at = [240, 230]
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "human"
+size = 180
+at = [570, 230]
+with = { muscles = 2 }
+
+[[shape]]
+like = "human"
+size = 300
+at = [920, 230]
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "human"
+size = 180
+at = [1250, 230]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "human"
+size = 300
+at = [1600, 230]
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "human"
+size = 180
+at = [1930, 230]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "human"
+size = 300
+at = [2280, 230]
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "human"
+size = 180
+at = [2610, 230]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "adult"
+size = 300
+at = [240, 630]
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "adult"
+size = 180
+at = [570, 630]
+with = { muscles = 2 }
+
+[[shape]]
+like = "adult"
+size = 300
+at = [920, 630]
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "adult"
+size = 180
+at = [1250, 630]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "adult"
+size = 300
+at = [1600, 630]
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "adult"
+size = 180
+at = [1930, 630]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "adult"
+size = 300
+at = [2280, 630]
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "adult"
+size = 180
+at = [2610, 630]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "horse"
+size = 520
+at = [240, 1030]
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "horse"
+size = 300
+at = [570, 1030]
+with = { muscles = 2 }
+
+[[shape]]
+like = "horse"
+size = 520
+at = [920, 1030]
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "horse"
+size = 300
+at = [1250, 1030]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "horse"
+size = 520
+at = [1600, 1030]
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "horse"
+size = 300
+at = [1930, 1030]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "horse"
+size = 520
+at = [2280, 1030]
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "horse"
+size = 300
+at = [2610, 1030]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "cow"
+size = 440
+at = [240, 1430]
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "cow"
+size = 260
+at = [570, 1430]
+with = { muscles = 2 }
+
+[[shape]]
+like = "cow"
+size = 440
+at = [920, 1430]
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "cow"
+size = 260
+at = [1250, 1430]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "cow"
+size = 440
+at = [1600, 1430]
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "cow"
+size = 260
+at = [1930, 1430]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "cow"
+size = 440
+at = [2280, 1430]
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "cow"
+size = 260
+at = [2610, 1430]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "mouse"
+size = 520
+at = [240, 1830]
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "mouse"
+size = 300
+at = [570, 1830]
+with = { muscles = 2 }
+
+[[shape]]
+like = "mouse"
+size = 520
+at = [920, 1830]
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "mouse"
+size = 300
+at = [1250, 1830]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "mouse"
+size = 520
+at = [1600, 1830]
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "mouse"
+size = 300
+at = [1930, 1830]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "mouse"
+size = 520
+at = [2280, 1830]
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "mouse"
+size = 300
+at = [2610, 1830]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 200
+color = "cream"
+size = 30
+at = [400, 2050]
+text = "at rest"
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 200
+color = "cream"
+size = 30
+at = [1080, 2050]
+text = "shut"
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 200
+color = "cream"
+size = 30
+at = [1760, 2050]
+text = "wide, brows raised"
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 200
+color = "cream"
+size = 30
+at = [2440, 2050]
+text = "knit, looking aside"
+

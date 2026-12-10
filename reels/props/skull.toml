@@ -398,38 +398,81 @@ fn qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = if k == 0 then [0, 0, 0
 fn qq(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) - qa(k - 1, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)
 # A face muscle is drawn where `muscles` is 2 or more.
 let nof = if ($muscles) > 1 then 0 else 1
-# THE EYE. The orbit's own level frame: `eL` to its outer side and `eU` up, both square to the way it faces. `orP`
-# is a point `r` orbit radii from its middle, `a` degrees round from its outer side through its top, and `h` out
-# of it, on the side `s`.
-let eU = unit([0, 1, 0] - y(on) * on)
-let eL0 = cross(eU, on)
-# The rim's own plane faces more to the front than the orbit does, and leans forward under the brow, so the frame the eye's muscles
-# are written in is turned that way from the way the orbit faces.
-let en = unit(on - ($eye_turn) * eL0 + 0.1 * eU)
-let eL = unit(cross(eU, en))
-let eV = unit(cross(en, eL))
-let eO = oc + qor * (0.02 * eV - 0.12 * eL)
+# THE EYE. Its frame is the plane of the orbit's rim, read off the face's own surface (#muscle-eye): four points
+# of the surface an orbit radius from the orbit's middle, two along the face and two round it, give the rim's
+# middle `eO`, the way it faces `en`, and the two ways the surface runs there, `oTu` and `oTa`. `eV` is up in
+# that plane and `eL` level in it, to the orbit's outer side. So a casting gives nothing to seat its eye: a
+# person's rim faces front and a grazer's its side because their faces do.
+let oda = 57.2958 * qor / fR(uo, ot)
+let oTu = 0.5 * (fP(uo + qor, ot) - fP(uo - qor, ot))
+let oTa = 0.5 * (fP(uo, ot + oda) - fP(uo, ot - oda))
+let en0 = cross(oTa, oTu)
+let en = unit((if dot(en0, on) < 0 then -1 else 1) * en0)
+let eV = unit([0, 1, 0] - y(en) * en)
+let eU = eV
+let eL = unit(cross(eV, en))
+let eO = 0.25 * (fP(uo + qor, ot) + fP(uo - qor, ot) + fP(uo, ot + oda) + fP(uo, ot - oda))
+# `orP` is a point of the rim's plane, `r` orbit radii from its middle, `a` degrees round from its outer side
+# through its top, and `h` out of it, on the side `s`. `orS` is the point of the face's SURFACE that way from the
+# orbit's middle, stood `h` off it: what lies on the bone round the eye is written by it.
 fn orP(a, r, h, s) = mx(eO + r * qor * (cos(a) * eL + sin(a) * eV) + h * en, s)
+let og11 = dot(oTu, oTu)
+let og12 = dot(oTu, oTa)
+let og22 = dot(oTa, oTa)
+let ogd = og11 * og22 - og12 * og12
+fn ocu(dv) = (dot(oTu, dv) * og22 - dot(oTa, dv) * og12) / ogd
+fn oca(dv) = (dot(oTa, dv) * og11 - dot(oTu, dv) * og12) / ogd
+fn orD(a, r) = r * qor * (cos(a) * eL + sin(a) * eV)
+fn orS(a, r, h, s) = mx(fP(uo + qor * ocu(orD(a, r)), ot + oda * oca(orD(a, r))) + h * en, s)
+# The ring round the eye, on the rim: it stands off the bone by the rim's own height and, over the eye, the brow's.
+fn rgP(a, s) = orS(a, 1.04, 0.01 * U + U * ($orbit_rim) + U * ($brow) * max(0, sin(a)), s)
+# THE EYEBALL sits in the socket, its front a little proud of the rim's plane: its middle `eC`, its radius `eR`.
+let eR = 0.7 * qor
+let kew = if '$eye_white' == '' then '#fbfaf4' else '$eye_white'
+let kir = if '$iris_color' == '' then '#3f6f8f' else '$iris_color'
+# Where the eye looks at rest, `eG`: the way its socket faces, turned toward straight ahead by up to 40 degrees. So a
+# person's eyes look ahead together though their sockets face a little apart, and a grazer's look out to its sides.
+let ef = [0, 0, 1]
+let egc = dot(en, ef)
+let egs = max(0.001, dist(cross(en, ef), [0, 0, 0]))
+let eG = unit((if egc >= 0.766 then 0 else (egs * 0.766 - egc * 0.643) / egs) * en + (if egc >= 0.766 then 1 else 0.643 / egs) * ef)
+let eGv = unit([0, 1, 0] - y(eG) * eG)
+let eGl = unit(cross(eGv, eG))
+# The ball's middle stands back from the rim's along the way the eye looks, so the eye is seen whole from ahead.
+let eC = eO - 0.5 * qor * eG
+# THE LIDS. `lR` is the ball a lid is a cap of; `lidT` the turn of a lid's part by `a` degrees about the level
+# line across the eye, on the side `s`, which brings an upper lid's edge down and a lower lid's with it. The
+# upper lid rests `lid` of an orbit's radius above the eye's middle, is lifted by its lifter and shut by the ring;
+# the lower rests well below and rises to meet it.
+let lR = 1.07 * eR
+let lyw = angle([x(eGl), 0 - z(eGl)])
+fn lidT(a, s) = turning([0, s * lyw, 0]) * turning([a, 0, 0]) * turning([0, 0 - s * lyw, 0])
+let lur = 57.2958 * ($lid) * qor / lR
+fn luA(oc, lp) = (lur + 22) * clamp(oc, 0, 1) - lur - 20 * lp
+fn llA(oc) = 50 - 28 * clamp(oc, 0, 1)
 # The lids hang inside the socket's opening, behind its rim, so the bone hides all of a lid but what crosses the
 # opening. The upper lid's edge rests `lid` of a radius above the orbit's middle; the ring round the eye
 # (`orbicularis_oculi`) draws it down past the middle and the lower lid up to meet it.
-let lhh = 0.006 * U
+let lhh = 0 - 0.32 * qor
+let lth = 0.72 * qor
 fn luO(s) = orP(90, 0.92, lhh, s)
 fn luP(s) = orP(90, ($lid) + 0.25, lhh, s)
 fn llO(s) = orP(270, 0.92, lhh, s)
 fn llP(s) = orP(270, 0.86, lhh, s)
 # THE BROW, a soft point over the orbit. Its LIFTER (`frontalis`) comes down the forehead to it; the FROWNER
 # (`corrugator`) runs out to it from beside the nose's root, and draws it in and down.
-fn brP(s) = orP(105, 1.42, U * ($brow_out), s)
+fn brP(s) = orS(105, 1.42, 0.012 * U + U * ($brow), s)
 fn frO(s) = mx(bP(0.88, 151) + 0.008 * U * unit(bP(0.88, 151) - p3([bz0 + 0.6 * bl, by0], 0)), s)
 fn frM(s) = mx(bP(0.965, 112) + 0.008 * U * unit(bP(0.965, 112) - p3([bz0 + 0.6 * bl, by0], 0)), s)
-fn coO(s) = orP(168, 1.3, 0.022 * U, s)
+fn coO(s) = orS(168, 1.3, 0.016 * U, s)
+# THE UPPER LID'S LIFTER (`levator_palpebrae`) rises at the back of the orbit's roof and ends in the upper lid.
+fn lpO(s) = orP(90, 0.7, 0 - 1.1 * qor, s)
 # Where the eye's six soft points rest, how far each has gone by the three pulls `oc`, `fr` and `co`, and how far
 # past the one before: an upper and a lower lid and then a brow, our right's and then our left's.
 fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brP(1) else brP(-1)
 fn eds(k) = if k == 3 then -1 else if k == 4 then -1 else if k == 6 then -1 else 1
-fn ea(k, oc, fr, co) = if k == 0 then [0, 0, 0] else if k < 5 then (if k == 1 then 0 - (($lid) + 0.42) * qor * oc else if k == 3 then 0 - (($lid) + 0.42) * qor * oc else 0.3 * qor * oc) * mx(eU, eds(k)) else (0.055 * U * fr - 0.018 * U * co) * mx(eU, eds(k)) - 0.04 * U * co * mx(eL, eds(k))
-fn eq(k, oc, fr, co) = ea(k, oc, fr, co) - ea(k - 1, oc, fr, co)
+fn ea(k, oc, fr, co, lp) = if k == 0 then [0, 0, 0] else if k < 5 then (if k == 1 then 0.3 * qor * lp - (($lid) + 0.42) * qor * oc else if k == 3 then 0.3 * qor * lp - (($lid) + 0.42) * qor * oc else 0.3 * qor * oc) * mx(eU, eds(k)) else (0.055 * U * fr - 0.018 * U * co) * mx(eU, eds(k)) - 0.04 * U * co * mx(eL, eds(k))
+fn eq(k, oc, fr, co, lp) = ea(k, oc, fr, co, lp) - ea(k - 1, oc, fr, co, lp)
 # ---- THE TONGUE, on the jaw's floor inside the lower teeth's arch: from its root under the palate's back to a tip
 # `tongue_l` of the arch's length forward. `tgm` is a point of its middle line `g` of the way back from the lower
 # front teeth and `o` below their gum line; `tgw` its width there.
@@ -607,14 +650,17 @@ mentalis = 0
 # `orbicularis_oculi`, the ring round the eye, shuts the lids; `frontalis` lifts the brows; `corrugator` draws
 # them together and down.
 lid = 0.5
-# `eye_turn`, how far the rim's plane is turned toward the front from the way the orbit faces: a person's a
-# good deal, a grazer's hardly at all.
-eye_turn = 0.42
-# `brow_out`, how far the brow stands out of the rim's plane, a share of the skull's length.
-brow_out = 0.02
 orbicularis_oculi = 0
 frontalis = 0
 corrugator = 0
+# `levator_palpebrae`, the upper lid's lifter, opens the eye wider than it rests.
+levator_palpebrae = 0
+# THE EYEBALL, drawn with the face's muscles: its white and its iris, each a color (empty for the skull's own),
+# and where it looks, degrees to our right and up.
+eye_white = ""
+iris_color = ""
+look_side = 0
+look_up = 0
 # THE TONGUE, drawn with the face's muscles or alone by `tongue`: `tongue_l`, how much of the lower arch's length
 # it fills from its root; `tongue_w`, its width as a share of the arch's; `tongue_t`, its thickness, and
 # `tongue_reach`, how far it can be put out, shares of the skull's length; its color, the muscle's own made pale
@@ -1002,6 +1048,37 @@ frame.turn = "= tzz(qq(10, $digastric, $masseter, $temporalis, $pterygoid_r, $pt
 in = "chin-pad-l-z"
 joint = "= qr(10)"
 
+# ---- THE EYEBALLS, each a part of its own that turns about its middle to look.
+[group.eye-r]
+in = "skull"
+joint = "= mx(eC, 1)"
+frame.turn = "= [0 - ($look_up), ($look_side), 0]"
+
+[group.lidcap-u-r]
+in = "skull"
+joint = "= mx(eC, 1)"
+frame.turn = "= lidT(luA($orbicularis_oculi, $levator_palpebrae), 1)"
+
+[group.lidcap-l-r]
+in = "skull"
+joint = "= mx(eC, 1)"
+frame.turn = "= lidT(llA($orbicularis_oculi), 1)"
+
+[group.lidcap-u-l]
+in = "skull"
+joint = "= mx(eC, -1)"
+frame.turn = "= lidT(luA($orbicularis_oculi, $levator_palpebrae), -1)"
+
+[group.lidcap-l-l]
+in = "skull"
+joint = "= mx(eC, -1)"
+frame.turn = "= lidT(llA($orbicularis_oculi), -1)"
+
+[group.eye-l]
+in = "skull"
+joint = "= mx(eC, -1)"
+frame.turn = "= [0 - ($look_up), ($look_side), 0]"
+
 # ---- THE EYE'S AND THE BROW'S PARTS, a second chain under the skull: where each lid hangs from and each brow
 # muscle rises, and then the six soft points, each under its two sliding parts.
 [group.lid-u-o-r]
@@ -1044,15 +1121,23 @@ joint = "= coO(1)"
 in = "corrugator-o-r"
 joint = "= coO(-1)"
 
-[group.lid-u-r-x]
+[group.lifter-o-r]
 in = "corrugator-o-l"
+joint = "= lpO(1)"
+
+[group.lifter-o-l]
+in = "lifter-o-r"
+joint = "= lpO(-1)"
+
+[group.lid-u-r-x]
+in = "lifter-o-l"
 joint = "= er(1) - [0, 0, tR]"
-frame.turn = "= txy(eq(1, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= txy(eq(1, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-u-r-z]
 in = "lid-u-r-x"
 joint = "= er(1) - [0, tR, 0]"
-frame.turn = "= tzz(eq(1, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= tzz(eq(1, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-u-r]
 in = "lid-u-r-z"
@@ -1061,12 +1146,12 @@ joint = "= er(1)"
 [group.lid-l-r-x]
 in = "lid-u-r"
 joint = "= er(2) - [0, 0, tR]"
-frame.turn = "= txy(eq(2, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= txy(eq(2, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-l-r-z]
 in = "lid-l-r-x"
 joint = "= er(2) - [0, tR, 0]"
-frame.turn = "= tzz(eq(2, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= tzz(eq(2, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-l-r]
 in = "lid-l-r-z"
@@ -1075,12 +1160,12 @@ joint = "= er(2)"
 [group.lid-u-l-x]
 in = "lid-l-r"
 joint = "= er(3) - [0, 0, tR]"
-frame.turn = "= txy(eq(3, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= txy(eq(3, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-u-l-z]
 in = "lid-u-l-x"
 joint = "= er(3) - [0, tR, 0]"
-frame.turn = "= tzz(eq(3, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= tzz(eq(3, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-u-l]
 in = "lid-u-l-z"
@@ -1089,12 +1174,12 @@ joint = "= er(3)"
 [group.lid-l-l-x]
 in = "lid-u-l"
 joint = "= er(4) - [0, 0, tR]"
-frame.turn = "= txy(eq(4, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= txy(eq(4, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-l-l-z]
 in = "lid-l-l-x"
 joint = "= er(4) - [0, tR, 0]"
-frame.turn = "= tzz(eq(4, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= tzz(eq(4, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.lid-l-l]
 in = "lid-l-l-z"
@@ -1103,12 +1188,12 @@ joint = "= er(4)"
 [group.brow-r-x]
 in = "lid-l-l"
 joint = "= er(5) - [0, 0, tR]"
-frame.turn = "= txy(eq(5, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= txy(eq(5, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.brow-r-z]
 in = "brow-r-x"
 joint = "= er(5) - [0, tR, 0]"
-frame.turn = "= tzz(eq(5, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= tzz(eq(5, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.brow-r]
 in = "brow-r-z"
@@ -1117,12 +1202,12 @@ joint = "= er(5)"
 [group.brow-l-x]
 in = "brow-r"
 joint = "= er(6) - [0, 0, tR]"
-frame.turn = "= txy(eq(6, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= txy(eq(6, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.brow-l-z]
 in = "brow-l-x"
 joint = "= er(6) - [0, tR, 0]"
-frame.turn = "= tzz(eq(6, $orbicularis_oculi, $frontalis, $corrugator))"
+frame.turn = "= tzz(eq(6, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae))"
 
 [group.brow-l]
 in = "brow-l-z"
@@ -2037,7 +2122,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = "= [orP(0, 1.02, 0.008 * U, $s), orP(30, 1.02, 0.014 * U, $s), orP(60, 1.02, 0.034 * U, $s), orP(90, 1.02, 0.04 * U, $s), orP(120, 1.02, 0.038 * U, $s), orP(150, 1.02, 0.028 * U, $s), orP(180, 1.02, 0.018 * U, $s), orP(210, 1.02, 0.014 * U, $s), orP(240, 1.02, 0.012 * U, $s), orP(270, 1.02, 0.01 * U, $s), orP(300, 1.02, 0.008 * U, $s), orP(330, 1.02, 0.006 * U, $s), orP(360, 1.02, 0.008 * U, $s), orP(390, 1.02, 0.014 * U, $s)]"
+axis = "= [rgP(0, $s), rgP(30, $s), rgP(60, $s), rgP(90, $s), rgP(120, $s), rgP(150, $s), rgP(180, $s), rgP(210, $s), rgP(240, $s), rgP(270, $s), rgP(300, $s), rgP(330, $s), rgP(360, $s), rgP(390, $s)]"
 front = "= mx(en, $s)"
 around = 12
 steps = 3
@@ -2051,22 +2136,24 @@ tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 
+# A LID is a cap of a ball a little larger than the eye's, in a part that turns about the eye's middle on the
+# level line across it: the upper lid's pole stands up and the lower's down, and each turns to bring its edge
+# over the eye. So a lid's edge is an arc, the two meet at the eye's corners, and a shut eye is a ball.
 [[shape]]
-id = "lid-upper-$n"
-in = "skull"
-each = "$sides"
+id = "lid-upper-r"
+in = "lidcap-u-r"
 kind = "mesh"
 hide = "= nof"
-axis = ["lid-u-o-$n", "lid-u-$n", "= orP(90, ($lid), lhh, $s)"]
-front = "= mx(en, $s)"
-around = 12
-steps = 6
+axis = "= [mx(lR * eGv, 1), [0, 0, 0]]"
+front = "= mx(eG, 1)"
+around = 24
+steps = 2
 rings = [
-  { at = 0, size = "= [0.6 * qor, 0.008 * U]" },
-  { at = 0.3, size = "= [1.4 * qor, 0.012 * U]" },
-  { at = 0.65, size = "= [1.8 * qor, 0.014 * U]" },
-  { at = 0.92, size = "= [1.9 * qor, 0.014 * U]" },
-  { at = 1, size = "= [1.9 * qor, 0.004 * U]" },
+  { at = 0, size = [0, 0] },
+  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
+  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
+  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
+  { at = 1, size = "= [2 * lR, 2 * lR]" },
 ]
 color = "= kmr"
 frame.color = "= kmc($orbicularis_oculi)"
@@ -2075,24 +2162,191 @@ lit = "$lit"
 smooth = "$soft"
 
 [[shape]]
-id = "lid-lower-$n"
+id = "lid-lower-r"
+in = "lidcap-l-r"
+kind = "mesh"
+hide = "= nof"
+axis = "= [mx(-1 * lR * eGv, 1), [0, 0, 0]]"
+front = "= mx(eG, 1)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
+  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
+  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
+  { at = 1, size = "= [2 * lR, 2 * lR]" },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oculi)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# A LID is a cap of a ball a little larger than the eye's, in a part that turns about the eye's middle on the
+# level line across it: the upper lid's pole stands up and the lower's down, and each turns to bring its edge
+# over the eye. So a lid's edge is an arc, the two meet at the eye's corners, and a shut eye is a ball.
+[[shape]]
+id = "lid-upper-l"
+in = "lidcap-u-l"
+kind = "mesh"
+hide = "= nof"
+axis = "= [mx(lR * eGv, -1), [0, 0, 0]]"
+front = "= mx(eG, -1)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
+  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
+  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
+  { at = 1, size = "= [2 * lR, 2 * lR]" },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oculi)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "lid-lower-l"
+in = "lidcap-l-l"
+kind = "mesh"
+hide = "= nof"
+axis = "= [mx(-1 * lR * eGv, -1), [0, 0, 0]]"
+front = "= mx(eG, -1)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
+  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
+  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
+  { at = 1, size = "= [2 * lR, 2 * lR]" },
+]
+color = "= kmr"
+frame.color = "= kmc($orbicularis_oculi)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "eyeball-r"
+in = "eye-r"
+kind = "mesh"
+hide = "= nof"
+axis = "= [mx(-1 * eR * eGv, 1), mx(eR * eGv, 1)]"
+front = "= mx(eG, 1)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.038, size = "= [0.766 * eR, 0.766 * eR]" },
+  { at = 0.146, size = "= [1.414 * eR, 1.414 * eR]" },
+  { at = 0.309, size = "= [1.848 * eR, 1.848 * eR]" },
+  { at = 0.5, size = "= [2 * eR, 2 * eR]" },
+  { at = 0.691, size = "= [1.848 * eR, 1.848 * eR]" },
+  { at = 0.854, size = "= [1.414 * eR, 1.414 * eR]" },
+  { at = 0.962, size = "= [0.766 * eR, 0.766 * eR]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kew"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+in = "eye-r"
+kind = "path"
+hide = "= nof"
+over = "eyeball-r"
+address = [0.5, 0]
+box = [600, 600]
+at = [0, 0]
+size = [600, 600]
+d = "= ell(0.46 * eR, 0.46 * eR, 300, 300)"
+color = "= kir"
+
+[[shape]]
+in = "eye-r"
+kind = "path"
+hide = "= nof"
+over = "eyeball-r"
+address = [0.5, 0]
+box = [600, 600]
+at = [0, 0]
+size = [600, 600]
+d = "= ell(0.2 * eR, 0.2 * eR, 300, 300)"
+color = "= ksock"
+
+[[shape]]
+id = "eyeball-l"
+in = "eye-l"
+kind = "mesh"
+hide = "= nof"
+axis = "= [mx(-1 * eR * eGv, -1), mx(eR * eGv, -1)]"
+front = "= mx(eG, -1)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.038, size = "= [0.766 * eR, 0.766 * eR]" },
+  { at = 0.146, size = "= [1.414 * eR, 1.414 * eR]" },
+  { at = 0.309, size = "= [1.848 * eR, 1.848 * eR]" },
+  { at = 0.5, size = "= [2 * eR, 2 * eR]" },
+  { at = 0.691, size = "= [1.848 * eR, 1.848 * eR]" },
+  { at = 0.854, size = "= [1.414 * eR, 1.414 * eR]" },
+  { at = 0.962, size = "= [0.766 * eR, 0.766 * eR]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kew"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+in = "eye-l"
+kind = "path"
+hide = "= nof"
+over = "eyeball-l"
+address = [0.5, 0]
+box = [600, 600]
+at = [0, 0]
+size = [600, 600]
+d = "= ell(0.46 * eR, 0.46 * eR, 300, 300)"
+color = "= kir"
+
+[[shape]]
+in = "eye-l"
+kind = "path"
+hide = "= nof"
+over = "eyeball-l"
+address = [0.5, 0]
+box = [600, 600]
+at = [0, 0]
+size = [600, 600]
+d = "= ell(0.2 * eR, 0.2 * eR, 300, 300)"
+color = "= ksock"
+
+# The upper lid's lifter, a slim strap from the back of the orbit's roof to the lid, over the ball.
+[[shape]]
+id = "lid-lifter-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = ["lid-l-o-$n", "lid-l-$n", "= orP(270, 0.74, lhh, $s)"]
+axis = ["lifter-o-$n", "lid-u-$n", "= orP(90, ($lid) + 0.2, lhh, $s)"]
 front = "= mx(en, $s)"
 around = 12
-steps = 6
+steps = 4
 rings = [
-  { at = 0, size = "= [0.6 * qor, 0.008 * U]" },
-  { at = 0.3, size = "= [1.4 * qor, 0.012 * U]" },
-  { at = 0.65, size = "= [1.8 * qor, 0.014 * U]" },
-  { at = 0.92, size = "= [1.9 * qor, 0.014 * U]" },
-  { at = 1, size = "= [1.9 * qor, 0.004 * U]" },
+  { at = 0, size = [0, 0] },
+  { at = 0.15, size = "= [0.5 * qor, 0.012 * U]" },
+  { at = 0.9, size = "= [0.9 * qor, 0.012 * U]" },
+  { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($orbicularis_oculi)"
+frame.color = "= kmc($levator_palpebrae)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
