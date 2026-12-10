@@ -794,7 +794,18 @@ extension Scene {
             if let made = out[host] { base = made } else if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { base = Rooted(loft: loft, mesh: mesh.mesh) } else { return }
             out[host] = try relieved(base, reliefs: ns, specs: specs, table: table)
         }
-        for host in reliefs.keys.sorted() where places[host]?.root == nil { try relieve(host) }
+        // The hosts grown from nothing are relieved across the cores, each a loft of its own that reads no other;
+        // the first refusal in host order is the one thrown, as one thread would have thrown it.
+        let hosts: [(n: Int, base: Rooted)] = reliefs.keys.sorted().compactMap { host in
+            guard places[host]?.root == nil else { return nil }
+            if let made = out[host] { return (host, made) }
+            if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { return (host, Rooted(loft: loft, mesh: mesh.mesh)) }
+            return nil
+        }
+        let relievedHosts = Cores.each(hosts.count, workers: Cores.workers) { k in
+            Result { try relieved(hosts[k].base, reliefs: reliefs[hosts[k].n]!.0, specs: reliefs[hosts[k].n]!.1, table: table) }
+        }
+        for (k, made) in relievedHosts.enumerated() { out[hosts[k].n] = try made.get() }
         // Meshes shaded into one they cross, each from the other as lofted before either is shaded, so two that
         // name each other meet in one tone.
         var joined: [Int: Rooted] = [:]

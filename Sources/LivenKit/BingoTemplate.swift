@@ -46,7 +46,7 @@ extension Bingo {
                 case .call(let f, let args):
                     if f.name.hasPrefix("$") { fits = false }
                     args.forEach(walk)
-                case .total(let k, _, let count, let body):
+                case .total(let k, _, let count, let body), .gather(let k, _, let count, let body):
                     if k.hasPrefix("$") { fits = false }
                     walk(count)
                     walk(body)
@@ -118,6 +118,7 @@ extension Bingo {
                 case .compare(let op, let a, let b): return Expression(.compare(op, filled(a), filled(b)), at: e.offset)
                 case .choose(let c, let a, let b): return Expression(.choose(filled(c), filled(a), filled(b)), at: e.offset)
                 case .total(let k, let slot, let count, let body): return Expression(.total(k, slot, filled(count), filled(body)), at: e.offset)
+                case .gather(let k, let slot, let count, let body): return Expression(.gather(k, slot, filled(count), filled(body)), at: e.offset)
                 case .moment(let back, let when, let body): return Expression(.moment(back: back, filled(when), filled(body)), at: e.offset)
                 }
             }

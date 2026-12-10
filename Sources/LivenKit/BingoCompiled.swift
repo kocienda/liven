@@ -416,7 +416,7 @@ extension Bingo {
                 return to
             case .call(let callee, let args):
                 return call(callee, args, &b, params: params)
-            case .total, .moment:
+            case .total, .gather, .moment:
                 return nil
             }
         }

@@ -309,8 +309,26 @@ final class MannerInstructionsTests: XCTestCase {
                 .replacingOccurrences(of: #"\bmovie"#, with: "scene", options: .regularExpression)
                 .replacingOccurrences(of: #"\bMovie"#, with: "Scene", options: .regularExpression)
         }
-        return ([try listing(), try movesListing()] + kinded + faced + turned + carried + moved + rewritten).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
+        return ([try listing(), try movesListing()] + kinded + faced + turned + carried + moved + rewritten + Self.bingoMath).reduce(scened(then)) { $0.replacingOccurrences(of: scened($1.0), with: $1.1) }
     }
+
+    /// Bingo's listing as it grew after the goldens were taken: the `list` form beside `sum`, which was the one
+    /// repetition; `cross`, `gauss` and `superellipse` among the functions; and the rule that a file never declares
+    /// a built-in again. Each is read from the listing itself.
+    static let bingoMath: [(String, String)] = {
+        let lines = Bingo.listing
+        var out: [(String, String)] = []
+        if let k = lines.firstIndex(where: { $0.hasPrefix("  list         list(k, count, formula)") }) {
+            out.append((lines[(k - 1)...(k + 1)].joined(separator: "\n"), lines[k - 1] + "; the one repetition"))
+        }
+        for signature in ["cross(a, b)", "gauss(d, s)", "superellipse(a, w, d, e)"] {
+            if let line = lines.first(where: { $0.hasPrefix("  " + signature + " ") }) { out.append(("\n" + line, "")) }
+        }
+        if let k = lines.firstIndex(where: { $0.hasPrefix("  Never declare again what is built in") }) {
+            out.append(("\n" + lines[k] + "\n" + lines[k + 1], ""))
+        }
+        return out
+    }()
 
     /// How a thing moves, restraint first, said through both connections just before the pacing.
     let moved: [(String, String)] = [(ClaudeCode.moving + "\n\n", "")]

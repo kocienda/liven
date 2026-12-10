@@ -23,14 +23,7 @@ label = "skull"
 height = 200
 
 bingo = """
-fn gs(d, s) = exp(0 - d * d / (2 * s * s))
-fn sup(a, w, d, e) = pow(pow(abs(sin(a)) / w, e) + pow(abs(cos(a)) / d, e), 0 - 1 / e)
 fn r2(v) = round(v * 100) / 100
-fn dot2(a, b) = x(a) * x(b) + y(a) * y(b)
-fn dist2(a, b) = sqrt(pow(x(a) - x(b), 2) + pow(y(a) - y(b), 2))
-fn crs(a, b) = [y(a) * z(b) - z(a) * y(b), z(a) * x(b) - x(a) * z(b), x(a) * y(b) - y(a) * x(b)]
-fn dot3(a, b) = x(a) * x(b) + y(a) * y(b) + z(a) * z(b)
-fn nrm(a) = a * (1 / max(0.000001, sqrt(dot3(a, a))))
 fn mx(p, s) = [s * x(p), y(p), z(p)]
 
 # THE UNIT. `skull` is the length from the braincase's back to the foremost of the brow and the muzzle's tip, so
@@ -56,10 +49,10 @@ fn bfu(s) = if s < ($brain_peak) then (($brain_peak) - s) / ($brain_peak) else (
 fn bf(s) = pow(max(0, 1 - pow(bfu(s), ($brain_round))), 1 / ($brain_round))
 # The waist: the braincase drawn in at its sides toward its front, behind the orbits.
 fn bwf(s) = 1 - ($waist) * smooth(($brain_peak), 1, s)
-fn bR(s, a) = if cos(a) >= 0 then sup(a, bwh * bf(s) * bwf(s), bhd * bf(s), 2.6) else sup(a, bwh * bf(s) * bwf(s), bhu * bf(s), 2.1)
+fn bR(s, a) = if cos(a) >= 0 then superellipse(a, bwh * bf(s) * bwf(s), bhd * bf(s), 2.6) else superellipse(a, bwh * bf(s) * bwf(s), bhu * bf(s), 2.1)
 fn bsy(s) = sin($brain_tilt) / cos($brain_tilt) * bl * (s - ($brain_peak))
 fn bsh(s) = [0, 0 - bsy(s)]
-fn brg(s) = [bR(s, 0), bR(s, 15), bR(s, 30), bR(s, 45), bR(s, 60), bR(s, 75), bR(s, 90), bR(s, 105), bR(s, 120), bR(s, 135), bR(s, 150), bR(s, 165), bR(s, 180), bR(s, 195), bR(s, 210), bR(s, 225), bR(s, 240), bR(s, 255), bR(s, 270), bR(s, 285), bR(s, 300), bR(s, 315), bR(s, 330), bR(s, 345)]
+fn brg(s) = list(k, 24, bR(s, 15 * k))
 fn bP(s, a) = p3([bz0 + bl * s, by0 + bsy(s) - cos(a) * bR(s, a)], sin(a) * bR(s, a))
 # The spine's opening: under the skull at `nape` 0, behind it at 1.
 let bsn = mix(0.36, 0.07, ($nape))
@@ -76,8 +69,8 @@ let pd = [0 - cos(ph), sin(ph)]
 let pn = [0 - sin(ph), 0 - cos(ph)]
 let Lp = U * ($palate_l)
 let kM = kT + Lp * pd
-let mu = clamp(dot2(kM, fu), 0.05 * Lm, 0.97 * Lm)
-let mv = max(0.02 * U, dot2(kM, fv))
+let mu = clamp(dot(kM, fu), 0.05 * Lm, 0.97 * Lm)
+let mv = max(0.02 * U, dot(kM, fv))
 let td = U * ($tip_d)
 let qor = U * ($orbit)
 let uo = Lm * ($orbit_at)
@@ -102,7 +95,7 @@ let al = 0.02 * U
 fn fgu(u) = clamp((Lm - u) / (Lm - mu), 0, 1)
 fn fw0(u) = if u >= mu then ax(fgu(u)) + al * (0.4 + 0.6 * fgu(u)) else mix(fwh, pw + al, pow(clamp(u / mu, 0, 1), ($taper)))
 # The cheek: a block about the orbit's place, wider than the face there and squarer at its side.
-fn chk(u) = gs(u - uo, max(0.01 * U, ($cheek_l) * Lm))
+fn chk(u) = gauss(u - uo, max(0.01 * U, ($cheek_l) * Lm))
 fn fw(u) = fw0(u) + U * ($cheek) * chk(u)
 # A RING OF THE FACE, `a` degrees round from its roof. It is set by half widths at four heights, each a curve of
 # its own along the face, and joined round between them:
@@ -128,7 +121,7 @@ fn pc(a, x1, y1, x2, y2, k) = mix(pca(a, x1, y1, x2, y2), clamp(pcl(a, x1, y1, x
 fn fRh(u, a) = if a < angle([0.9 * ryt(u), rwr(u)]) then pc(a, 0, ryt(u), rwr(u), 0.9 * ryt(u), rkf(u)) else if a < angle([0, fw(u)]) then pc(a, rwr(u), 0.9 * ryt(u), fw(u), 0, rkf(u)) else if a < angle([0 - 0.9 * ryb(u), rwt(u)]) then pc(a, fw(u), 0, rwt(u), 0 - 0.9 * ryb(u), rkf(u)) else pc(a, rwt(u), 0 - 0.9 * ryb(u), 0, rvl(u) - ryb(u), rkf(u))
 fn fR(u, a) = frt(u) * fRh(u, if a > 180 then 360 - a else a)
 fn fvw(u) = fvb(u) - fee(u) * fdp(u)
-fn frg(u) = [fR(u, 0), fR(u, 15), fR(u, 30), fR(u, 45), fR(u, 60), fR(u, 75), fR(u, 90), fR(u, 105), fR(u, 120), fR(u, 135), fR(u, 150), fR(u, 165), fR(u, 180), fR(u, 195), fR(u, 210), fR(u, 225), fR(u, 240), fR(u, 255), fR(u, 270), fR(u, 285), fR(u, 300), fR(u, 315), fR(u, 330), fR(u, 345)]
+fn frg(u) = list(k, 24, fR(u, 15 * k))
 fn fuk(k) = u0 + k * (u1 - u0)
 fn fP(u, a) = p3(u * fu + (fvw(u) - cos(a) * fR(u, a)) * fv, sin(a) * fR(u, a))
 fn fC(u) = p3(u * fu + fvw(u) * fv, 0)
@@ -139,11 +132,11 @@ let ot = ($orbit_turn)
 let kJ = U * [0 - ($joint_back), 0 - ($joint_drop)]
 let jx = 0.5 * U * ($joint_w)
 let oc = fP(uo, ot)
-let on = nrm(oc - fC(uo))
+let on = unit(oc - fC(uo))
 let kZb = p3(kJ + U * [0.03, 0.045], jx + 0.012 * U)
 let od0 = kZb - oc
-let od = nrm(od0 - dot3(od0, on) * on)
-let ob0 = crs(on, od)
+let od = unit(od0 - dot(od0, on) * on)
+let ob0 = cross(on, od)
 let ob = if y(ob0) >= 0 then ob0 else 0 - 1 * ob0
 let kZt = oc + qor * (0.72 * od + 0.72 * ob)
 let kZf = oc + qor * (0.8 * od - 0.8 * ob) - 0.25 * qor * on
@@ -163,10 +156,10 @@ let sT = (Lm + 0.5 * td) * fu - td * (1 - ($snout_open)) * fv
 # at the height `snout_open` leaves, so the snout ends blunt and carries the front teeth.
 let sF = (un + ($snout_notch) * (Lm - un)) * fu
 let sd = sF - sR
-let scn = nrm([0, x(sd), 0 - y(sd)])
-let sca = if ($snout_open) > 0 then dot3(scn, p3(sR, 0)) else 100000
+let scn = unit([0, x(sd), 0 - y(sd)])
+let sca = if ($snout_open) > 0 then dot(scn, p3(sR, 0)) else 100000
 let scf = [0, 0 - y(fv), 0 - x(fv)]
-let scb = dot3(scf, p3(sT, 0))
+let scb = dot(scf, p3(sT, 0))
 let nol = 0.62 * (Lm - un)
 # An ellipse and a pear as regions, about [ox, oy]; the pear's narrow end at +y.
 fn ell(rx, ry, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox - 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox + 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
@@ -203,8 +196,8 @@ fn dc(k) = mix(item(dcA, k), item(dcB, k), dm)
 # An arch by `f`, 0 at its front and 1 at its back: [across, back], its length to `f`, and `f` at a length.
 fn gf(f) = 1 - cos(90 * f)
 fn apt(f) = [ax(gf(f)), Lp * gf(f)]
-fn arl(f) = sum(j, 12, dist2(apt((j + 1) * f / 12), apt(j * f / 12)))
-fn asp(f) = dist2(apt(min(1, f + 0.01)), apt(max(0, f - 0.01))) / (min(1, f + 0.01) - max(0, f - 0.01))
+fn arl(f) = sum(j, 12, dist(apt((j + 1) * f / 12), apt(j * f / 12)))
+fn asp(f) = dist(apt(min(1, f + 0.01)), apt(max(0, f - 0.01))) / (min(1, f + 0.01) - max(0, f - 0.01))
 fn aph1(s, f) = clamp(f + (s - arl(f)) / max(0.001, asp(f)), 0, 1)
 let aL = arl(1)
 fn aph(s) = aph1(s, aph1(s, aph1(s, aph1(s, clamp(s / aL, 0, 1)))))
@@ -229,7 +222,7 @@ fn tm(jw, c, j, o) = kT + ((if jw == 0 then 0 else ojt) + tas(jw) * Lp * gf(tf(j
 fn tx(jw, c, j, s) = s * (tas(jw) * ax(gf(tf(jw, c, j))) - tq(jw, c) * sin(anr(tf(jw, c, j))))
 # A tooth's ring: an ellipse `p` along the arch and `q` through it, facing `d` degrees from the front.
 fn tr(p, q, d, a) = p * q / sqrt(pow(p * cos(a - d), 2) + pow(q * sin(a - d), 2))
-fn trg(p, q, d) = [tr(p, q, d, 0), tr(p, q, d, 22.5), tr(p, q, d, 45), tr(p, q, d, 67.5), tr(p, q, d, 90), tr(p, q, d, 112.5), tr(p, q, d, 135), tr(p, q, d, 157.5), tr(p, q, d, 180), tr(p, q, d, 202.5), tr(p, q, d, 225), tr(p, q, d, 247.5), tr(p, q, d, 270), tr(p, q, d, 292.5), tr(p, q, d, 315), tr(p, q, d, 337.5)]
+fn trg(p, q, d) = list(k, 16, tr(p, q, d, 22.5 * k))
 fn ttr(jw, c, j, s, gp, gq) = trg(max(0.02, 0.5 * tsc(jw) * dwj(4 * jw + c, j) * gp), max(0.02, tq(jw, c) * gq), s * anr(tf(jw, c, j)))
 # How a crown narrows to its biting end, along the arch and through it: an edge (0), a point (1), a block (2).
 fn te(k) = if dc(k) < 1 then mix(0.95, 0.42, dc(k)) else mix(0.42, 0.84, dc(k) - 1)

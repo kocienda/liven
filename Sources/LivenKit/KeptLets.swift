@@ -39,7 +39,7 @@ extension Bingo.Program {
                 return min(100_000, 1 + size(fn: callee.name) + args.reduce(0) { $0 + size($1) })
             case .moment(_, let a, let b), .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .index(let a, let b):
                 return 1 + size(a) + size(b)
-            case .total(_, _, let count, let body):
+            case .total(_, _, let count, let body), .gather(_, _, let count, let body):
                 // A `sum` runs its body once a term: counted as eight, since the count is a formula.
                 return min(100_000, 1 + size(count) + 8 * size(body))
             case .list(let parts): return 1 + parts.reduce(0) { $0 + size($1) }
@@ -149,7 +149,7 @@ extension Bingo.Program {
                 return fnKeeps && args.allSatisfy { keeps($0, bound: bound) }
             case .moment:
                 return false
-            case .total(let k, _, let count, let body):
+            case .total(let k, _, let count, let body), .gather(let k, _, let count, let body):
                 return keeps(count, bound: bound) && keeps(body, bound: bound.union([k]))
             case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
                 return keeps(a, bound: bound) && keeps(b, bound: bound)

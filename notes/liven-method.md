@@ -312,6 +312,20 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
    - **A list-building form,** so a ring's radii are one call that works its per-ring terms once. Its spelling is settled in the step.
 
    Accelerate and simd are not the tool: a formula works on one number or one point, once, at load.
+
+   **Done on 2026-12-10, uncommitted when written.** The reading came first (`liven timing <movie> --load --bingo-calls`, and `--workers <n>`), and it overturned the guess. The species sheet's 1.8 s was not mostly the evaluator: on one worker the same expansion takes 250 ms. Twelve workers worked the three views of each casting at once, so each made the whole skull for itself (857,000 calls against 305,000), and stalled one another on shared reference counts while they did. What was changed, with the species sheet's cold load after each, wall and processor:
+
+   | Change | Cold load |
+   |---|---|
+   | As found | 497 ms, 2,077 ms |
+   | A `Bingo.Value` is 32 bytes, its turn and transform boxed | 469 ms, 1,614 ms |
+   | Uses given the same `with` wait for the first of them | 409 ms, 725 ms |
+   | The build splits across the cores when it holds meshes, and hosts are relieved across them | 254 ms, 764 ms |
+   | The skull's rings written with `list` | 237 ms, 741 ms |
+
+   The load after an edit, cold, went from 219 ms to about 110, and warm from 87 to 64. Every skull sheet draws byte for byte as before. The rule is `BingoLint`, a note in `liven check`; the built-ins are `cross`, `gauss` and `superellipse`; the form is `list(k, count, formula)`. The skull's seven restated helpers are gone and its three ring builders are one line each.
+
+   Still as found: on one worker a skull costs about 50 ms to expand, half of it Bingo's calls at about 0.4 µs each, a tree walked with a retain and a release at each node; the teeth solve the arch's length again for each tooth (`arl`, `apt`), which a table of the arch would cut at the cost of moving every tooth by a hair; and a movie of hundreds of uses spends its build in two sorts (`Scene.formPlaces`, `Scene.meshRoots`), about 1 s at 240 skulls.
 3. `#skull-in-head` **The head holds the skull.** Which of the head's measures each skull measure is a formula of, and where the skin shares the bone's surface (the skull brief's open question). The picture: the six people's skulls, cast from their flat measures, beside their flat fronts. It is the first test that the skull gives faces different structure.
 4. `#muscle` **The muscles, a layer of its own with its own review.** The user, 2026-12-10: "I *definitely* want a separate `#muscle` step, and I want to review the work to see that we are attaching and actuating muscles to move the bones in a natural/jaunty/neomod fashion." With the skull's restraint: "We are not making a complete musculature", only the muscles that most effectively shape a face and drive what it does. Each is attached between landmarks of the bone and written by measures, so that the musculature goes through the morph as the skull does and is cast for every creature the skull is. Each muscle that moves something is the thing that moves it: the jaw opens by its muscle and not by a bare `gape`. Reviewed moving, at Neomod's `jaunt`.
 5. `#skin` **One surface over bone and muscle,** with a fullness from lean to heavy. The nose, lips and lids are reliefs on it, the nose's tip and the ears melded locks, the eyes in the orbits, the teeth the bone's.

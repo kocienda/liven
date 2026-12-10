@@ -3611,7 +3611,7 @@ formula: `id`, `in`, `on`, `clip`, `trace`, `cast`, `onto`, `floor`, `cast-membe
 is worked out, so a formula there is refused. A quoted name inside a
 reader, as `at('ball')`, stays a thing's name and is no word.
 
-`sum(k, count, formula)` is the one repetition: it works `formula` out with
+`sum(k, count, formula)` is one of two repetitions: it works `formula` out with
 the index `k` from 0 to `count - 1` and adds the results, numbers alone or
 points alone, so `sum(k, 4, [k, 1])` is `[6, 4]` and a count of 0 gives 0.
 `count` is worked out once, before the total starts, and is a whole number
@@ -3619,6 +3619,21 @@ from 0 to 1,000, so every formula still ends. `k` is a name of the total's
 own, seen only inside `formula` as a parameter is, and may not be one Bingo
 has; a total may hold another. A file that defines its own `fn sum` keeps it,
 and there `sum(…)` calls the file's.
+
+`list(k, count, formula)` is the other: it works `formula` out with the index
+`k` from 0 to `count - 1`, bound as `sum` binds it, and keeps the values in
+order. It gives what `[f(0), f(1), …]` written out by hand gives, two numbers
+a point, three a point in depth and anything else a list, so a ring of 24
+radii is `list(k, 24, radius(15 * k))` and never 24 calls written out.
+`count` is held as `sum`'s is. `list` is Bingo's own: a file's `fn list` is
+refused.
+
+A file never declares again what Bingo has built in. `liven check` notes, and
+fails nothing for, a `fn` that takes a built-in's name and a `fn` that gives
+what a built-in gives, as `fn dot2(a, b) = x(a) * x(b) + y(a) * y(b)` gives
+`dot(a, b)`: it works each `fn` of a `bingo` block and each built-in out on a
+few sample numbers, points and points in depth and names the built-in that
+agrees. Call the built-in and take the `fn` out.
 
 A bare name is looked for, innermost first, among a function's parameters,
 then `i` and `n` under an `each`, then the file's `let`s, then the movie's
@@ -3708,7 +3723,7 @@ from. A name is used once in a block, and none may be `i`, `n`, `t`,
 function below, and in that file the name is its own: a file that defines
 `fn dist(a, b)` gets its `dist`, so a function Liven adds later never stops
 a movie that already used the name. A `let` or a `fn` that reaches itself is
-refused: there is no recursion, and `sum` is the one repetition, with its
+refused: there is no recursion, and `sum` and `list` are the two repetitions, each with its
 count held to 1,000, so every formula ends.
 
 A cast member's block reads the sprite's params, each `$name` filled for the
@@ -3788,6 +3803,9 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
 | `unit(p)` | a point, in two dimensions or three | the point of length 1 in its direction, and the zero point for the zero point |
 | `dot(a, b)` | two points, or two points in depth | `ax·bx + ay·by` (`+ az·bz` in depth) |
+| `cross(a, b)` | two points in depth | their cross product, the point in depth square to both, by the right hand: `cross([1, 0, 0], [0, 1, 0])` is `[0, 0, 1]` |
+| `gauss(d, s)` | numbers, `s` not 0 | a bell, `exp(−d² / 2s²)`: 1 at `d` 0, 0.61 at `d = s`, near 0 past `3s` |
+| `superellipse(a, w, d, e)` | an angle and three numbers above 0 | the radius at `a` degrees of a rounded box `w` to the side (at 90 and 270) and `d` deep (at 0 and 180): an ellipse at `e` 2, squarer above it, a diamond at 1 |
 | `facing(n)` | a point in depth, or a point of the frame (y down, read as `[x, −y, 0]`), not `[0, 0]` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light |
 | `dist(a, b)` | two points, or two points in depth | `len(a - b)`, how far apart they are |
 | `smooth(lo, hi, x)` | numbers | 0 at or below `lo`, 1 at or above `hi`, eased between by `3f² − 2f³` |
@@ -9384,7 +9402,13 @@ processor milliseconds: `expand`, the file read and its cast members
 expanded; `build`, the shapes built and placed and the checks made; `sweep`,
 the `frame` formulas worked out across the movie, or its simulation baked;
 and `rest`, what has stopped posed once. `--at`
-and `--frames` still paint pictures, from the last load.
+and `--frames` still paint pictures, from the last load. With `--bingo-calls`
+each load also lists where Bingo's time went by function, the file's own
+`fn`s marked: the calls worked out, the calls of a `fn` answered from what was
+kept by their arguments, and the milliseconds inside each, its own and with
+the calls it made. Counting slows the load, so its totals are read without
+the flag. `--workers <n>` has the load's splits use `n` threads: at 1 the
+processor time is the work itself, with no core waiting on another.
 
 `swift test` also holds `Examples/chirp.toml` to the movie it restates. The
 original `chirp`, 25 shapes placed by hand, is kept unedited as

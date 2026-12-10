@@ -21,10 +21,10 @@ public enum Bingo {
         /// A list of any values, `[a, b, c]`, taken apart by place, `v[0]`: what a `fn` gives that gives several.
         case list([Value])
         /// A turn in depth, made by `turning` or read off a joint: composed by `*`, refused every other arithmetic.
-        case turn(Turn3)
+        indirect case turn(Turn3)
         /// A transform in depth, a move after a turn and perhaps a scale, made by `transform` or read off a joint:
         /// composed by `*` and taken by no key.
-        case transform(Transform3)
+        indirect case transform(Transform3)
 
         /// The value as a table holds a value read from a file: a `Double`, `[Double, Double]`, `[Double, Double, Double]`
         /// or a `String`. A turn is its three degrees, as `turn` writes one; a transform has none, every key refusing it.
@@ -115,6 +115,9 @@ public enum Bingo {
             /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added. The
             /// index takes the slot after the locals around it.
             case total(String, Int, Expression, Expression)
+            /// `list(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, as `sum`
+            /// binds it, and the values kept in order, as `[f(0), f(1), …]` written out would give them.
+            case gather(String, Int, Expression, Expression)
             /// `ago(seconds, formula)` (`back`) or `at_time(time, formula)`: `formula` worked out as of another moment,
             /// the time worked out in the frame as it is.
             case moment(back: Bool, Expression, Expression)
@@ -134,7 +137,7 @@ public enum Bingo {
             switch kind {
             case .number, .quoted, .name, .local, .reserved: return false
             case .call(_, let args): return args.contains { $0.contains(where: test) }
-            case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .moment(_, let a, let b):
+            case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .gather(_, _, let a, let b), .moment(_, let a, let b):
                 return a.contains(where: test) || b.contains(where: test)
             case .list(let parts): return parts.contains { $0.contains(where: test) }
             case .negate(let a): return a.contains(where: test)
@@ -162,7 +165,7 @@ public enum Bingo {
                 c.references(names: &names, calls: &calls)
                 a.references(names: &names, calls: &calls)
                 b.references(names: &names, calls: &calls)
-            case .total(let k, _, let count, let body):
+            case .total(let k, _, let count, let body), .gather(let k, _, let count, let body):
                 count.references(names: &names, calls: &calls)
                 // The index is bound inside the formula, so its name there reads no `let`.
                 var inner = Set<String>()
@@ -195,6 +198,8 @@ public enum Bingo {
             case .choose(let c, let a, let b): return Expression(.choose(c.resolved(locals), a.resolved(locals), b.resolved(locals)), at: offset)
             case .total(let k, _, let count, let body):
                 return Expression(.total(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
+            case .gather(let k, _, let count, let body):
+                return Expression(.gather(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
             case .moment(let back, let when, let body): return Expression(.moment(back: back, when.resolved(locals), body.resolved(locals)), at: offset)
             }
         }
@@ -594,6 +599,17 @@ public enum Bingo {
                     }
                     return Expression(.total(k, 0, args[1], args[2]), at: t.offset)
                 }
+                // `list(k, count, formula)`, the form: no file has a `fn list`, which `define` refuses.
+                if s == "list", args.count == 3, case .name(let index) = args[0].kind {
+                    let k = index.text
+                    if Bingo.reserved.contains(k) {
+                        throw Failure(offset: args[0].offset, expected: "an index of its own for `list`: `\(k)` is one Bingo has")
+                    }
+                    return Expression(.gather(k, 0, args[1], args[2]), at: t.offset)
+                }
+                if s == "list" {
+                    throw Failure(offset: t.offset, expected: "`list(k, count, formula)` takes an index's name, a count and a formula, as `list(k, 24, ring(k * 15))`")
+                }
                 return Expression(.call(Callee(s), args), at: t.offset)
             case .quoted(let s):
                 p += 1
@@ -877,6 +893,9 @@ public enum Bingo {
                 throw Failure(offset: parser.here, expected: "a name")
             }
             let nameAt = parser.here
+            if isFunction, name == "list" {
+                throw Failure(offset: nameAt, expected: "a name of its own: `list` is Bingo's form `list(k, count, formula)`")
+            }
             if taken.contains(name) {
                 throw Failure(offset: nameAt, expected: "a name of its own: `\(name)` is one Bingo or the movie already has")
             }
@@ -1340,7 +1359,7 @@ public enum Bingo {
                     walk(c, totals, moment)
                     walk(a, totals, moment)
                     walk(b, totals, moment)
-                case .total(let k, let slot, let count, let body):
+                case .total(let k, let slot, let count, let body), .gather(let k, let slot, let count, let body):
                     walk(count, totals, moment)
                     walk(body, totals + [(k, count, slot)], moment)
                 case .moment(_, let when, let body):
@@ -1688,6 +1707,8 @@ public enum Bingo {
                 return try finite(try call(f, args, at: e.offset), at: e.offset)
             case .total(let k, let slot, let count, let body):
                 return try finite(try total(k, slot, count, body, at: e.offset), at: e.offset)
+            case .gather(let k, let slot, let count, let body):
+                return try gathered(k, slot, count, body, at: e.offset)
             case .moment(let back, let when, let body):
                 return try finite(try moment(back, when, body, at: e.offset), at: e.offset)
             }
@@ -1861,8 +1882,13 @@ public enum Bingo {
                     for v in bound { if case .number(let n) = v { numbers.append(n) } }
                     if numbers.count == bound.count {
                         let call = KeptToken.Call(fn: callee.symbol, numbers: numbers)
-                        if let answer = token.answer(call) {
+                        let asking = BingoProfile.on ? BingoProfile.local() : nil
+                        let asked = asking?.enter(BingoProfile.keptAsk) ?? 0
+                        let known = token.answer(call)
+                        asking?.leave(BingoProfile.keptAsk, fn: false, asked)
+                        if let answer = known {
                             recycle(&bound)
+                            if BingoProfile.on { BingoProfile.local().keptAnswer(callee.symbol) }
                             return answer
                         }
                         keptCall = call
@@ -1871,10 +1897,19 @@ public enum Bingo {
                 let mark = stack.count
                 for v in bound { stack.append(v) }
                 recycle(&bound)
-                defer { stack.removeLast(stack.count - mark) }
+                let profile = BingoProfile.on ? BingoProfile.local() : nil
+                let started = profile?.enter(callee.symbol) ?? 0
+                defer {
+                    stack.removeLast(stack.count - mark)
+                    profile?.leave(callee.symbol, fn: true, started)
+                }
                 do {
                     let answer = try inside(entry, from: mark, locals: fn.params) { try $0.value(fn.body) }
-                    if let keptCall { scope.keptToken?.keep(answer, for: keptCall) }
+                    if let keptCall {
+                        let stored = profile?.enter(BingoProfile.keptStore) ?? 0
+                        scope.keptToken?.keep(answer, for: keptCall)
+                        profile?.leave(BingoProfile.keptStore, fn: false, stored)
+                    }
                     return answer
                 } catch let failure as Failure {
                     throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (\(Program.line(fn.line, in: fn.source))): \(failure)")
@@ -1904,7 +1939,12 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(f)` is not a function (there are: \(there.joined(separator: ", ")))")
             }
             var given = try values(args)
-            defer { recycle(&given) }
+            let profile = BingoProfile.on ? BingoProfile.local() : nil
+            let started = profile?.enter(callee.symbol) ?? 0
+            defer {
+                recycle(&given)
+                profile?.leave(callee.symbol, fn: false, started)
+            }
             do {
                 // Borrowed from the box: through the `scope` accessor the call took a copy of the whole scope.
                 let box = held
@@ -1949,6 +1989,34 @@ public enum Bingo {
                 }
             }
             return out ?? .number(0)
+        }
+
+        /// `list(k, count, formula)`: `formula` worked out with `k` bound from 0 to `count - 1`, as `sum` binds it,
+        /// and the values kept in order. What `[f(0), f(1), …]` written out gives: two numbers a point, three a
+        /// point in depth and anything else a list. `count` is held as `sum`'s is.
+        mutating func gathered(_ k: String, _ slot: Int, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
+            let c = try number(count, "`list`'s count")
+            guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
+                throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `list`'s count, not \(CastMembers.written(c))")
+            }
+            let outerNames = paramNames, mark = stack.count, at = base + slot
+            if !paramNames.contains(k) { paramNames.append(k) }
+            while stack.count <= at { stack.append(nil) }
+            let before = stack[at]
+            defer {
+                stack[at] = before
+                stack.removeLast(stack.count - mark)
+                paramNames = outerNames
+            }
+            var out: [Value] = []
+            out.reserveCapacity(Int(c))
+            for j in 0..<Int(c) {
+                stack[at] = .number(Double(j))
+                out.append(try value(body))
+            }
+            if out.count == 2, case .number(let x) = out[0], case .number(let y) = out[1] { return try finite(.point(x, y), at: offset) }
+            if out.count == 3, case .number(let x) = out[0], case .number(let y) = out[1], case .number(let z) = out[2] { return try finite(.point3(x, y, z), at: offset) }
+            return .list(out)
         }
 
         /// `ago(seconds, formula)` or `at_time(time, formula)`: the time worked out in the frame as it is, then
@@ -2381,7 +2449,7 @@ public enum Bingo {
     /// `mix`, `item`, `column`, a name and a file's own `fn` may give either kind, and are never judged a number.
     static func givesNumber(_ e: Expression, _ program: Program) -> Bool {
         switch e.kind {
-        case .number, .negate, .point, .list, .binary, .compare, .total: return true
+        case .number, .negate, .point, .list, .binary, .compare, .total, .gather: return true
         case .index: return false
         case .moment(_, _, let body): return givesNumber(body, program)
         case .call(let callee, _):
@@ -2590,6 +2658,17 @@ public enum Bingo {
     /// The greater of a running greatest and the next value, as a sequence's `max()` keeps its last greatest.
     static func greatest(_ sofar: Double, _ next: Double) -> Double { sofar < next ? next : sofar }
     static func power(_ a: Double, _ b: Double) -> Double { Foundation.pow(a, b) }
+    /// `gauss(d, s)`, written as a file's own `exp(0 - d * d / (2 * s * s))` works out, bit for bit.
+    static func gaussian(_ d: Double, _ s: Double) -> Double { exponential(0 - d * d / (2 * s * s)) }
+    /// `superellipse(a, w, d, e)`, written as a file's own
+    /// `pow(pow(abs(sin(a)) / w, e) + pow(abs(cos(a)) / d, e), 0 - 1 / e)` works out, bit for bit.
+    static func superellipse(_ a: Double, _ w: Double, _ d: Double, _ e: Double) -> Double {
+        power(power(absolute(sine(a)) / w, e) + power(absolute(cosine(a)) / d, e), 0 - 1 / e)
+    }
+    /// `cross(a, b)`.
+    static func cross3(_ ax: Double, _ ay: Double, _ az: Double, _ bx: Double, _ by: Double, _ bz: Double) -> (x: Double, y: Double, z: Double) {
+        (ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx)
+    }
     /// `a mod b` with the sign of `b`, for a `b` that is not 0.
     static func modulo(_ a: Double, _ b: Double) -> Double {
         var r = fmod(a, b)
@@ -2919,6 +2998,23 @@ public enum Bingo {
                 let (a, b) = try twoPoints(v)
                 return .number(a.count == 2 ? dot2(a[0], a[1], b[0], b[1]) : dot3(a[0], a[1], a[2], b[0], b[1], b[2]))
             }),
+            ("cross", Function(signature: "cross(a, b)", gives: "two points in depth's cross product, the point in depth square to both, by the right hand") { v, _ in
+                guard v.count == 2, case .point3(let ax, let ay, let az) = v[0], case .point3(let bx, let by, let bz) = v[1] else {
+                    throw Refusal(text: "takes two points in depth, not \(described(v))")
+                }
+                let c = cross3(ax, ay, az, bx, by, bz)
+                return .point3(c.x, c.y, c.z)
+            }),
+            ("gauss", Function(signature: "gauss(d, s)", gives: "a bell: 1 at `d` 0, falling away with the distance `d` at the spread `s`, `exp(−d² / 2s²)`") { v, _ in
+                let n = try numbers(v, 2, "a distance and a spread")
+                guard n[1] != 0 else { throw Refusal(text: "takes a spread that is not 0") }
+                return .number(gaussian(n[0], n[1]))
+            }),
+            ("superellipse", Function(signature: "superellipse(a, w, d, e)", gives: "the radius at `a` degrees of a rounded box `w` to the side (at 90) and `d` deep (at 0): an ellipse at `e` 2, squarer above it") { v, _ in
+                let n = try numbers(v, 4, "an angle, two half-widths and an exponent")
+                guard n[1] > 0, n[2] > 0, n[3] > 0 else { throw Refusal(text: "takes half-widths and an exponent above 0, not \(described(v))") }
+                return .number(superellipse(n[0], n[1], n[2], n[3]))
+            }),
             ("facing", Function(signature: "facing(n)", gives: "how squarely a face whose normal is `n` is turned to the light: `dot(unit(n), light_from)`, from -1 to 1; `n` is a point in depth, or a point of the frame, whose y runs down, read as `[x, −y, 0]`") { v, scope in
                 guard v.count == 1 else { throw Refusal(text: "takes one point, a face's normal, not \(described(v))") }
                 let n: [Double]
@@ -3030,7 +3126,7 @@ public enum Bingo {
 
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "tan", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
-                                "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
+                                "x", "y", "angle", "unit", "dot", "cross", "gauss", "superellipse", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
                                 "join", "format", "shot_length", "material", "jaunt", "hang", "trip_time", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
@@ -3052,7 +3148,9 @@ public enum Bingo {
             "  choice       if <cond> then <a> else <b>, a cond not 0 is true",
             "  calls        name(a, b, …)",
             "  total        sum(k, count, formula): formula worked out with k from 0 to count - 1, and added;",
-            "               numbers alone or points alone, count a whole number from 0 to 1,000; the one repetition",
+            "               numbers alone or points alone, count a whole number from 0 to 1,000",
+            "  list         list(k, count, formula): formula worked out with k from 0 to count - 1, and the values kept in order,",
+            "               as `[f(0), f(1), …]` written out: `list(k, 24, ring(15 * k))`; never write a long list out by hand",
             "  ago          ago(s, formula): formula worked out as of s seconds before now, in a `frame` or `step` formula",
             "  at_time      at_time(time, formula): formula worked out as of `time` in seconds, in a `frame` or `step` formula",
             "",
@@ -3104,6 +3202,8 @@ public enum Bingo {
             "  fn odd(k) = k - 2 * floor(k / 2)",
             "  \"\"\"",
             "  A `let` or `fn` may take a function's name; in that file the name is its own.",
+            "  Never declare again what is built in: no `fn` of a built-in's name, and none that gives what a built-in gives,",
+            "  as `fn dot2(a, b) = x(a) * x(b) + y(a) * y(b)` gives `dot(a, b)`. `liven check` notes each one; call the built-in.",
             "  A `fn` may give a list its caller takes apart by place: `fn leg(a) = [hip(a), knee(a), ankle(a)]`, then `leg(t)[1]`.",
             "",
             "A text that begins with = is written ==: `text = \"== 4\"` draws `= 4`.",

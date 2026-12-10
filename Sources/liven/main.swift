@@ -223,7 +223,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven spike <name> [--round] [--spikes <dir>]
        liven spike --list [--spikes <dir>]
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
-       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--style …] [--bind …] [--data …] [--words …]
+       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--load [--bingo-calls] [--workers <n>]] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
@@ -273,10 +273,10 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
-    + (command == "timing" ? ["--repeat", "--moved"] : [])
+    + (command == "timing" ? ["--repeat", "--moved", "--workers"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
-    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces"] : [])
+    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces", "--bingo-calls"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -975,13 +975,24 @@ do {
         func load(_ text: String, _ label: String, _ note: String?, memory: LoadMemory? = nil) throws -> Drawing {
             let phases = LoadPhases()
             let wall = DispatchTime.now().uptimeNanoseconds, cpu = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
-            let drawing = try LoadPhases.during(phases) {
-                try loadDrawing(text: text, at: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, bake: .whole, memory: memory)
+            func made() throws -> Drawing {
+                // With --workers, the load's splits use that many threads: 1 reads the load with no core waiting on another.
+                let workers = options["--workers"]?.last.flatMap { Int($0) } ?? Cores.workers
+                return try Cores.splitting(workers: workers) { try LoadPhases.during(phases) {
+                    try loadDrawing(text: text, at: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, bake: .whole, memory: memory)
+                } }
             }
+            // With --bingo-calls, the load's calls of Bingo's functions are counted and timed, which slows the load itself.
+            let (drawing, profile): (Drawing, [BingoProfile.Row]?) = try {
+                guard options["--bingo-calls"] != nil else { return (try made(), nil) }
+                let (d, rows) = try BingoProfile.during(made)
+                return (d, rows)
+            }()
             let wallMS = Double(DispatchTime.now().uptimeNanoseconds - wall) / 1_000_000
             let cpuMS = Double(clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - cpu) / 1_000_000
             print(LoadReading.line(label, wall: wallMS, processor: cpuMS, note: note.map { memory == nil ? $0 : "\($0); \(memory!.carried) entries taken from the memory" }))
             if let line = LoadReading.line(phases: phases.phases) { print(line) }
+            if let profile { for line in BingoProfile.lines(profile) { print(line) } }
             return drawing
         }
         _ = try load(text, "cold", nil, memory: memory)

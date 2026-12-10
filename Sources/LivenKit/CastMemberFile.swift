@@ -488,6 +488,8 @@ enum CastMembers {
         var sets: [String: SetFile] = [:]
         /// The plays asked of uses drawn in a smaller form, which rests: one line each for `liven check`'s note.
         var notes: [String] = []
+        /// Each member's `bingo` block as written, in the order the members were read, for `BingoLint`.
+        var bingoBlocks: [(what: String, text: String)] = []
         /// For a group a take made, the name it takes, by the group's name.
         var takes: [String: String] = [:]
         /// Every group unfolded from inside a take: a taken group's groups, and its cast member uses' groups.
@@ -608,6 +610,7 @@ enum CastMembers {
             do { values = try Upgrade.values(try TOML.parse(text)) } catch { throw LivenError("cast member `\(name)` (\(url.path)): \(error)") }
             try CastMemberFile.check(values, name: name)
             readFiles[name] = values
+            if let block = values["bingo"] as? String { out.bingoBlocks.append(("cast member `\(name)`", block)) }
             readKeys[name] = "\(name)@\(textIDs.id(text))"
             readTexts.insert(text)
             if let block = values["bingo"] as? String, case let bare = Bingo.uncommented(block), bare.contains("$") {
@@ -1852,7 +1855,30 @@ enum CastMembers {
             }
             let workers = Cores.workers
             let split = workers > 1 && (prepared.count >= CastMembers.splitFloor || Cores.ignoresFloors) ? workers : 1
-            let bodies = Cores.each(prepared.count, workers: split) { expandUse(prepared[$0], reading: reading) }
+            // Uses of one member given the same `with` share every entry's work (`MadeKey`), but only once one of them
+            // has made it: worked at once on several threads, each would make it all for itself. So the first use of
+            // each such set is worked in one wave across the cores and the rest in a second, which take what the
+            // first kept. The sets are a guess at what shares and decide the order alone, never a result.
+            var firsts: [Int] = [], rest: [Int] = []
+            if split > 1 {
+                var seen = Set<String>()
+                for (k, p) in prepared.enumerated() {
+                    let with = (p.use.values["with"] as? [String: Any]) ?? [:]
+                    let said = with.keys.sorted().map { "\($0)=\(with[$0]!)" }.joined(separator: "\u{1}")
+                    if seen.insert("\(p.name)\u{2}\(said)").inserted { firsts.append(k) } else { rest.append(k) }
+                }
+            }
+            let bodies: [UseExpansion]
+            if rest.isEmpty {
+                bodies = Cores.each(prepared.count, workers: split) { expandUse(prepared[$0], reading: reading) }
+            } else {
+                let early = Cores.each(firsts.count, workers: split) { expandUse(prepared[firsts[$0]], reading: reading) }
+                let late = Cores.each(rest.count, workers: split) { expandUse(prepared[rest[$0]], reading: reading) }
+                var all = [UseExpansion?](repeating: nil, count: prepared.count)
+                for (j, k) in firsts.enumerated() { all[k] = early[j] }
+                for (j, k) in rest.enumerated() { all[k] = late[j] }
+                bodies = all.map { $0! }
+            }
 
             var held: [RoundUse] = []
             var next = 0

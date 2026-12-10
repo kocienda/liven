@@ -336,6 +336,9 @@ public final class Scene: Drawing {
     let goNotes: [String]
     /// Each go asked of a use drawn in a smaller form, which rests and moves for none: a note, never a refusal.
     let rigNotes: [String]
+    /// The `bingo` blocks the movie read, its own and each cast member's, as written: what `BingoLint` reads for the
+    /// summary's note, worked out when the summary is asked for and not when the movie is read.
+    let bingoBlocks: [(what: String, text: String)]
     /// The names `liven check` notes as saying nothing: a shape the scene file writes that has an act but no `id`,
     /// and an `id` or group name of one or two characters. A note, never a refusal: the scene draws as it is.
     let namingNotes: [String]
@@ -605,6 +608,9 @@ public final class Scene: Drawing {
     static let glow = 0.3
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
+    /// The meshes a load builds from which it splits the build whatever the count of its shapes: a mesh's make lofts
+    /// its surface, which costs what hundreds of flat shapes do.
+    static let meshBuildFloor = 8
     /// The keys every shape takes, beside its kind's own.
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt", "carriage"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
@@ -1847,7 +1853,9 @@ public final class Scene: Drawing {
         // Every lazy of the `Env` a shape's make reads, made on this thread before the split.
         _ = env.fontCatalog
         let workers = Cores.workers
-        let split = workers > 1 && (expanded.shapes.count >= Scene.buildFloor || Cores.ignoresFloors) ? workers : 1
+        let lofted = expanded.shapes.count < Scene.buildFloor
+            && expanded.shapes.lazy.filter { ($0.values["kind"] as? String) == "mesh" }.prefix(Scene.meshBuildFloor).count >= Scene.meshBuildFloor
+        let split = workers > 1 && (expanded.shapes.count >= Scene.buildFloor || lofted || Cores.ignoresFloors) ? workers : 1
         let built = Cores.each(expanded.shapes.count, workers: split) { n in Result { try build(n) } }
         // The serial pass, in entry order: a shape's build refusal is thrown at its own place, before its own checks
         // and after every earlier shape's, so the first refusal and the sources' order are one thread's.
@@ -2381,6 +2389,7 @@ public final class Scene: Drawing {
         try Scene.checkPaint(actors, tables: shapeRest.map(\.table.path))
         self.goNotes = states.notes
         self.rigNotes = states.rigNotes + expanded.notes
+        self.bingoBlocks = ((t.values["bingo"] as? String).map { [("the movie", $0)] } ?? []) + expanded.bingoBlocks
         self.namingNotes = namingNotes
         self.diagramNotes = expanded.diagramNotes
         self.diagramThings = Set(expanded.diagramGroups.keys).union(expanded.diagramParts)
@@ -4293,6 +4302,11 @@ public final class Scene: Drawing {
         if !namingNotes.isEmpty {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the movie draws as it is):")
             out += namingNotes.map { "  " + $0 }
+        }
+        let restated = BingoLint.notes(bingoBlocks)
+        if !restated.isEmpty {
+            out.append("note: functions that declare again what Bingo has built in; a file calls the built-in (the movie draws as it is):")
+            out += restated.map { "  " + $0 }
         }
         if !stagingNotes.isEmpty {
             out.append("note: crowded staging, which fails nothing (one thing should arrive at a time):")
