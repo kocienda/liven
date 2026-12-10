@@ -25,7 +25,7 @@ final class BentRidersTests: XCTestCase {
 
         func pose(_ t: Double) throws -> Scene.SkeletonPose { try XCTUnwrap(s.skeleton(of: place.use, at: t)) }
 
-        func bones(_ t: Double) throws -> SurfaceBones { try XCTUnwrap(Scene.meshBones(bent, pose: try pose(t))) }
+        func bones(_ t: Double) throws -> SurfaceBones { try XCTUnwrap(Scene.surfaceBones(rooted, pose: try pose(t))) }
     }
 
     func dressed() throws -> Dressed {

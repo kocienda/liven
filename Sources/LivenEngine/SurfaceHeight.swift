@@ -99,7 +99,7 @@ package struct SurfaceHeight: Sendable {
     let line: SegmentGrid?
     let reach: Double
     /// The free edges of an area, and a grid over them.
-    let free: SegmentGrid?
+    var free: SegmentGrid?
     let perDegree: Double, perShare: Double
     /// Half a turn in flat px, and whether the region is sewn to itself there.
     let half: Double
@@ -341,7 +341,7 @@ package struct SurfaceHeight: Sendable {
     }
 
     /// The flat point of the region that stands over a host address.
-    func flat(_ a: SurfaceAddress) -> SIMD2<Double> {
+    package func flat(_ a: SurfaceAddress) -> SIMD2<Double> {
         var turn = (a.around - address.around).truncatingRemainder(dividingBy: 360)
         if turn > 180 { turn -= 360 }
         if turn < -180 { turn += 360 }
@@ -364,7 +364,7 @@ package struct SurfaceHeight: Sendable {
     /// How far past the place its edge has come to its full rise a host address stands, in flat px: above 0 where an
     /// open relief leaves the host out, 0 on the hole's rim and below 0 outside it, falling steadily away from the
     /// rim so a grid's edge is cut where it crosses.
-    func past(at a: SurfaceAddress) -> Double {
+    package func past(at a: SurfaceAddress) -> Double {
         let q = flat(a)
         let fall = edge == .wall ? 0 : lip
         if line != nil { return reach - fromLine(q) - fall }

@@ -278,7 +278,7 @@ final class ShellFixtureTests: XCTestCase {
         let rooted = try XCTUnwrap(s.sized(n, step: 1))
         let shell = try XCTUnwrap(rooted.shell), bent = try XCTUnwrap(rooted.bent, "the cuff's host bends")
         let pose = try XCTUnwrap(s.skeleton(of: place.use, at: t))
-        let bones = try XCTUnwrap(Scene.meshBones(bent, pose: pose))
+        let bones = try XCTUnwrap(Scene.surfaceBones(rooted, pose: pose))
         XCTAssertFalse(bones.atRest)
         let part = pose.worlds[place.part], lens = s.formLens(at: t)
         let bitmap = try LookBitmap(try s.image(at: t, scale: 1, ground: true))

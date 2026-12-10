@@ -495,6 +495,8 @@ With them goes one tiny item: a `dx` on a style's `[shadow]`, the raking shadow 
 
 **Out of the sketch,** each a re-architecture or against the manner: PBR and normal maps; general skinning by per-vertex weights; glTF with rigs, and any sculpting tool; rigid bodies that tumble and stack; and image textures on a mesh, until patterns have shown what they do not cover. A static OBJ reader, about 200 lines of Swift with no dependency, is small and stays out until `extrude` and the loft's `radii` rings have shown what they cannot make, and it would need each model's license checked against the MIT rule.
 
+**Reversed on 2026-12-10:** the user chose skinning by a few named regions for the face, each a `kind = "region"` written as a relief is and carried by a part of the member, so a chin goes with its jaw and the cheeks stretch between; weights painted per vertex stay out.
+
 **Where this sits in the list above.** These arcs were the user's direction of 2026-12-07 and ran next. They are engine work beside the list in "Next", not a branch of it: item 6, the spike `individual-in-depth`, stays where it stands and may draw on each arc as it lands, the tone ramp and the bendy loft first among them.
 
 ### Jauntiness of movement (2026-12-08)

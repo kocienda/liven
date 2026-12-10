@@ -828,7 +828,8 @@ public final class Scene: Drawing {
         self.formZUses = Set(formPlaces.filter { actors[$0.key].z != nil || actors[$0.key].frame["z"] != nil }.map(\.value.use))
         try Scene.checkMeshMasks(actors: actors, groups: groups, here: { "`\(shapeRest[$0].table.path)`" })
         let bentMeshes = try Scene.bentMeshes(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
-        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, table: { shapeRest[$0].table })
+        let carriedMeshes = try Scene.carriedRegions(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
+        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: { shapeRest[$0].table })
         self.risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces)
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
@@ -860,7 +861,7 @@ public final class Scene: Drawing {
         }
         try checkBuilt(ids: ids, leftOutNote: built.leftOutNote)
         LoadPhases.current?.mark("build")
-        try sweepLoad(bentMeshes: bentMeshes, table: { shapeRest[$0].table }, extent: extent)
+        try sweepLoad(bentMeshes: bentMeshes, carriedMeshes: carriedMeshes, table: { shapeRest[$0].table }, extent: extent)
         LoadPhases.current?.mark("sweep")
         settleLoad(ids: ids)
         LoadPhases.current?.mark("rest")
@@ -911,7 +912,7 @@ public final class Scene: Drawing {
 
     /// The load's sweep: what each thing's acts strike it with, every read checked, the stirs, the stamps and the
     /// draw order worked out, and the `frame` formulas swept or the simulation baked.
-    private func sweepLoad(bentMeshes: [Int: Rooted], table: (Int) -> Table, extent: BakeExtent) throws {
+    private func sweepLoad(bentMeshes: [Int: Rooted], carriedMeshes: [Int: Carried], table: (Int) -> Table, extent: BakeExtent) throws {
         // What each thing's acts strike it with, before the reads that go by it are checked.
         actStrikes = workActStrikes()
 
@@ -941,7 +942,7 @@ public final class Scene: Drawing {
         // A shell whose region is built by `op` is made now its art can be posed, and what grows from it with it.
         let regions = try shellRegions(table: table)
         if !regions.isEmpty {
-            rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, table: table, regions: regions)
+            rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: table, regions: regions)
             risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces, regions: regions)
         }
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.

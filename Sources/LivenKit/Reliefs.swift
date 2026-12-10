@@ -131,9 +131,10 @@ extension Scene {
         return out
     }
 
-    /// `base`, a host as lofted, lofted again with its reliefs: each measured alone first on the host as it is, so
-    /// a relief that cannot stand on it is refused by its own name.
-    static func relieved(_ base: Rooted, reliefs: [Int], specs: [ReliefSpec], table: (Int) -> Table) throws -> Rooted {
+    /// `base`, a host as lofted, lofted again with its reliefs and its carried regions, carried by `carried`: each
+    /// measured alone first on the host as it is, so one that cannot stand on it is refused by its own name.
+    static func relieved(_ base: Rooted, reliefs: [Int], specs: [ReliefSpec], regions: [Int] = [], carriedSpecs: [CarriedRegionSpec] = [],
+                         carried: Carried? = nil, table: (Int) -> Table) throws -> Rooted {
         for (n, spec) in zip(reliefs, specs) {
             do {
                 _ = try SurfaceHeight(relief: spec, on: base.loft)
@@ -142,15 +143,25 @@ extension Scene {
                 throw LivenError("\(t.here(WrittenRegion.key(t))): \(error)")
             }
         }
+        for (n, spec) in zip(regions, carriedSpecs) {
+            do {
+                let seam = try spec.seam.map { try SurfaceHeight(relief: specs[$0], on: base.loft) }
+                _ = try SurfaceHeight(carried: spec, on: base.loft, seam: seam)
+            } catch {
+                let t = table(n)
+                throw LivenError("\(t.here(WrittenRegion.key(t))): \(error)")
+            }
+        }
         var spec = base.loft.spec
         spec.reliefs = specs
+        spec.carried = carriedSpecs
         let (loft, surface): (Loft, SurfaceMesh)
         do {
             (loft, surface) = try SurfaceCache.shared.mesh(for: spec)
         } catch {
-            throw LivenError("\(table(reliefs[0]).here("over")): with its reliefs, \(error)")
+            throw LivenError("\(table(reliefs.first ?? regions[0]).here("over")): with its \(reliefs.isEmpty ? "regions" : "reliefs"), \(error)")
         }
-        var made = Rooted(loft: loft, mesh: surface, bent: base.bent)
+        var made = Rooted(loft: loft, mesh: surface, bent: base.bent, carried: carried ?? base.carried)
         if made.bent != nil { (made.bent!.spine, made.bent!.reach) = Bent.spine(of: loft, mesh: surface) }
         return made
     }
@@ -208,7 +219,7 @@ extension Scene {
         }
         return risenKept.answer(n, step: step, rises: rises) {
             guard let (loft, mesh) = base.loft.risen(rises, mesh: base.mesh) else { return base }
-            var made = Rooted(loft: loft, mesh: mesh, bent: base.bent)
+            var made = Rooted(loft: loft, mesh: mesh, bent: base.bent, carried: base.carried)
             // A bent host's box is its spine grown by how far its surface stands from it, which a rise moves.
             made.bent?.reach += zip(rises, written).reduce(0) { max($0, abs($1.0 - $1.1)) }
             return made

@@ -460,6 +460,13 @@ name = "relief-mouth"
 movie = "../Tests/LivenKitTests/Fixtures/relief-mouth/mouth.liven"
 at = 0
 
+# The carried egg shut, open and swung: its lower face carried by its jaw on one surface, the slit its chin's seam
+# parting into a hole as the jaw drops, the fixture `CarriedFixtureTests` reads.
+[[look]]
+name = "carried-egg"
+movie = "../Tests/LivenKitTests/Fixtures/carried/egg.liven"
+at = 0
+
 # The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
 # the fixture `ShellFixtureTests` reads.
 [[look]]

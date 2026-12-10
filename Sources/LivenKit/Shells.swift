@@ -132,7 +132,15 @@ extension Scene {
         var out: [Int: CGPath] = [:]
         for (n, a) in actors.enumerated() {
             let built: (op: PathShape.Op?, of: [String], what: String)
-            if let keys = (a.shape as? MeshShape)?.shell { built = (keys.op, keys.of, "shell") } else if let relief = a.shape as? ReliefShape { built = (relief.op, relief.of, "relief") } else { continue }
+            if let keys = (a.shape as? MeshShape)?.shell {
+                built = (keys.op, keys.of, "shell")
+            } else if let relief = a.shape as? ReliefShape {
+                built = (relief.op, relief.of, "relief")
+            } else if let region = a.shape as? RegionShape {
+                built = (region.op, region.of, "region")
+            } else {
+                continue
+            }
             guard !built.of.isEmpty, formPlaces[n]?.root != nil else { continue }
             var parts: [(path: CGPath, rule: CGPathFillRule)] = []
             for (i, m) in a.operands.enumerated() {
@@ -156,10 +164,11 @@ extension Scene {
     }
 
     /// Shell `n` on its host as made when the movie was read, at step 1 of the size it is drawn at: its surface and
-    /// the host's loft it stands on, with what bends the host. A region that fills nothing on the host is refused.
-    static func shellRooted(_ keys: MeshShape.ShellKeys, at address: SurfaceAddress, on host: Loft, bent: Bent?, step: Int = 1) throws -> Rooted {
+    /// the host's loft it stands on, with what bends the host and what carries its regions. A region that fills
+    /// nothing on the host is refused.
+    static func shellRooted(_ keys: MeshShape.ShellKeys, at address: SurfaceAddress, on host: Loft, bent: Bent?, carried: Carried? = nil, step: Int = 1) throws -> Rooted {
         let shell = try SurfaceCache.shared.shell(for: keys.spec(at: address, on: host, step: step), on: host)
-        return Rooted(loft: host, mesh: shell.mesh, bent: bent, shell: shell)
+        return Rooted(loft: host, mesh: shell.mesh, bent: bent, shell: shell, carried: carried)
     }
 
     /// Shell `n` of `mesh` as it is drawn at `t` in the pose `p`: its host drawn first, and the shell set down where

@@ -3,6 +3,23 @@ import Foundation
 import Metal
 import simd
 
+/// A vertex's shares of the carriers its surface carries regions by: at most four, each in 0 to 1 and summing to at
+/// most 1, by the carriers' indices; a slot it does not use has share 0.
+public struct CarriedShare: Equatable, Sendable {
+    public var share: SIMD4<Float>
+    public var index: SIMD4<UInt8>
+
+    public init(share: SIMD4<Float>, index: SIMD4<UInt8>) {
+        self.share = share
+        self.index = index
+    }
+
+    /// The most carriers one vertex has a share of.
+    public static let most = 4
+    /// No share of any carrier.
+    public static let none = CarriedShare(share: .zero, index: .zero)
+}
+
 /// A surface in depth: triangles over vertices in the surface's own space, each vertex with the surface's normal
 /// there and its address on the surface, `(along, around)`, which a pattern is laid by. It never changes once made,
 /// so its vertices go to the GPU once a device and every picture after reads the
@@ -15,6 +32,8 @@ public final class SurfaceMesh {
     /// How far each vertex stands below the surface its loft's rings give, in the loft's `hollow`s, which a row that
     /// tones hollows steps its tones by; nil where the surface has none, which is every vertex at 0.
     package let sunk: [Float]?
+    /// Each vertex's shares of the carriers its surface carries regions by; nil where the surface carries none.
+    package let carried: [CarriedShare]?
     /// Three to a triangle, into `positions`.
     package let indices: [UInt32]
     /// What the vertices reach in the surface's own space.
@@ -31,12 +50,16 @@ public final class SurfaceMesh {
 
     private let lock = NSLock()
     private var uploaded: (device: ObjectIdentifier, vertices: MTLBuffer, indices: MTLBuffer)?
+    private var uploadedShares: (device: ObjectIdentifier, shares: MTLBuffer)?
 
-    package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil) {
+    package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil,
+                 carried: [CarriedShare]? = nil) {
         precondition(positions.count == normals.count, "a surface has one normal a vertex")
         precondition(addresses.map { $0.count == positions.count } ?? true, "a surface has one address a vertex")
         precondition(sunk.map { $0.count == positions.count } ?? true, "a surface has one depth a vertex")
+        precondition(carried.map { $0.count == positions.count } ?? true, "a surface has one share of its carriers a vertex")
         self.sunk = sunk
+        self.carried = carried
         self.positions = positions
         self.normals = normals
         self.addresses = addresses ?? Array(repeating: .zero, count: positions.count)
@@ -71,6 +94,33 @@ public final class SurfaceMesh {
         }
         uploaded = (ObjectIdentifier(device), vertices, indexBuffer)
         return (vertices, indexBuffer)
+    }
+
+    /// The bytes of a vertex's shares as the carried shader reads them: four floats, then four carrier indices.
+    package static let shareStride = 20
+
+    /// The surface's shares of its carriers, packed `shareStride` bytes a vertex, as a buffer on `device`: made the
+    /// first time a device asks and kept beside the vertices; nil where the surface keeps no shares.
+    package func carriedBuffer(on device: MTLDevice) throws -> MTLBuffer? {
+        guard let carried, !carried.isEmpty else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        if let uploadedShares, uploadedShares.device == ObjectIdentifier(device) { return uploadedShares.shares }
+        var bytes = [UInt8](repeating: 0, count: carried.count * Self.shareStride)
+        bytes.withUnsafeMutableBytes { raw in
+            for (k, c) in carried.enumerated() {
+                let at = k * Self.shareStride
+                for j in 0..<4 {
+                    raw.storeBytes(of: c.share[j], toByteOffset: at + 4 * j, as: Float.self)
+                    raw.storeBytes(of: c.index[j], toByteOffset: at + 16 + j, as: UInt8.self)
+                }
+            }
+        }
+        guard let shares = bytes.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else {
+            throw LivenError("the GPU painter could not make a surface's shares")
+        }
+        uploadedShares = (ObjectIdentifier(device), shares)
+        return shares
     }
 }
 
@@ -362,6 +412,7 @@ package final class SurfaceCache {
 
     static func bytes(of mesh: SurfaceMesh) -> Int {
         mesh.positions.count * (2 * MemoryLayout<SIMD3<Float>>.stride + MemoryLayout<SIMD2<Float>>.stride) + mesh.indices.count * MemoryLayout<UInt32>.stride
+            + (mesh.carried?.count ?? 0) * MemoryLayout<CarriedShare>.stride
     }
 
     static func bytes(of spec: ExtrusionSpec) -> Int {
@@ -376,6 +427,7 @@ package final class SurfaceCache {
         var n = MemoryLayout<LoftSpec>.stride + spec.axis.count * MemoryLayout<Point3>.stride + spec.stations.count * MemoryLayout<LoftSpec.Station>.stride
         for station in spec.stations { if case .radii(let r) = station.ring { n += r.count * MemoryLayout<Double>.stride } }
         for relief in spec.reliefs { n += relief.heldBytes }
+        for region in spec.carried { n += region.heldBytes }
         return n
     }
 

@@ -88,6 +88,9 @@ package final class MetalPainter {
     /// The two again for a surface bent by its bones (`surface_bent_vertex`).
     let bentPaint: MTLRenderPipelineState
     let bentDepth: MTLRenderPipelineState
+    /// The two again for a surface whose regions ride carriers (`surface_carried_vertex`).
+    let carriedPaint: MTLRenderPipelineState
+    let carriedDepth: MTLRenderPipelineState
     /// What the depth and the stencil are asked and told for each kind of draw, in a pass that tests depth or not.
     let stencils: [DepthKey: MTLDepthStencilState]
     /// The format of the main pass's and the layer pages' depth and stencil, one texture.
@@ -131,6 +134,8 @@ package final class MetalPainter {
         let surfaceDepth: MTLRenderPipelineState
         let bentPaint: MTLRenderPipelineState
         let bentDepth: MTLRenderPipelineState
+        let carriedPaint: MTLRenderPipelineState
+        let carriedDepth: MTLRenderPipelineState
         /// A shadow, its premultiplied color taken into the amount channel by channel as the larger, or under its
         /// own layer painted onto the picture.
         let soft: MTLRenderPipelineState
@@ -239,6 +244,10 @@ package final class MetalPainter {
         bent.vertexFunction = try function("surface_bent_vertex")
         let bentDepthOnly = solidDepth.copy() as! MTLRenderPipelineDescriptor
         bentDepthOnly.vertexFunction = bent.vertexFunction
+        let carried = solid.copy() as! MTLRenderPipelineDescriptor
+        carried.vertexFunction = try function("surface_carried_vertex")
+        let carriedDepthOnly = solidDepth.copy() as! MTLRenderPipelineDescriptor
+        carriedDepthOnly.vertexFunction = carried.vertexFunction
         // The shaded set: a second target of the shadows' amount, premultiplied. What paints scales it by what it
         // leaves showing (zero times its source, plus one less its alpha times what is there); a shadow takes the
         // larger of the two, channel by channel.
@@ -267,6 +276,8 @@ package final class MetalPainter {
         let shadedSolidDepth = try shading(solidDepth, nil, clears: false)
         let shadedBent = try shading(bent, "surface_shaded_fragment", clears: true)
         let shadedBentDepth = try shading(bentDepthOnly, nil, clears: false)
+        let shadedCarried = try shading(carried, "surface_shaded_fragment", clears: true)
+        let shadedCarriedDepth = try shading(carriedDepthOnly, nil, clears: false)
         let soft = try shading(paint, "paint_soft_fragment", clears: true)
         soft.colorAttachments[1].rgbBlendOperation = .max
         soft.colorAttachments[1].alphaBlendOperation = .max
@@ -286,6 +297,8 @@ package final class MetalPainter {
             surfaceDepth = try device.makeRenderPipelineState(descriptor: solidDepth)
             bentPaint = try device.makeRenderPipelineState(descriptor: bent)
             bentDepth = try device.makeRenderPipelineState(descriptor: bentDepthOnly)
+            carriedPaint = try device.makeRenderPipelineState(descriptor: carried)
+            carriedDepth = try device.makeRenderPipelineState(descriptor: carriedDepthOnly)
             cover = try device.makeRenderPipelineState(descriptor: inside)
             coverMasking = try device.makeRenderPipelineState(descriptor: insideMask)
             reduce = try device.makeRenderPipelineState(descriptor: box)
@@ -297,7 +310,8 @@ package final class MetalPainter {
             shaded = Shaded(paint: try device.makeRenderPipelineState(descriptor: shadedPaint), masking: try device.makeRenderPipelineState(descriptor: shadedMask),
                             depthWriting: try device.makeRenderPipelineState(descriptor: shadedDepth), surfacePaint: try device.makeRenderPipelineState(descriptor: shadedSolid),
                             surfaceDepth: try device.makeRenderPipelineState(descriptor: shadedSolidDepth),
-                            bentPaint: try device.makeRenderPipelineState(descriptor: shadedBent), bentDepth: try device.makeRenderPipelineState(descriptor: shadedBentDepth), soft: try device.makeRenderPipelineState(descriptor: soft),
+                            bentPaint: try device.makeRenderPipelineState(descriptor: shadedBent), bentDepth: try device.makeRenderPipelineState(descriptor: shadedBentDepth),
+                            carriedPaint: try device.makeRenderPipelineState(descriptor: shadedCarried), carriedDepth: try device.makeRenderPipelineState(descriptor: shadedCarriedDepth), soft: try device.makeRenderPipelineState(descriptor: soft),
                             reduce: try device.makeRenderPipelineState(descriptor: shadedBox), reduceSurface: try device.makeRenderPipelineState(descriptor: shadedBoxSurface))
         } catch {
             throw LivenError("the GPU painter's pipelines could not be made: \(error.localizedDescription)")
@@ -643,6 +657,9 @@ package final class MetalPainter {
             /// The joints it bends by, a row each; nil for a surface painted as it was lofted, which is joined with
             /// others under its row and a bent one never is.
             package var bones: [PaintSurfaceBone]? = nil
+            /// The places its carried regions ride, a row each, read with the shares its mesh keeps; nil for a
+            /// surface that carries none, or whose mesh keeps no shares.
+            package var carriers: [PaintSurfaceCarrier]? = nil
         }
     }
 

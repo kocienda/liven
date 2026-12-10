@@ -1,0 +1,31 @@
+# The carried egg's jaw moving, front and three-quarters: it drops over the second by `open` and swings back from the
+# egg's left by `swing`, both read in each frame. Nothing of the egg is lofted, lifted or cut again as the jaw moves:
+# the surface is lofted once with its shares, and each frame only its carriers' places change.
+# `CarriedFixtureTests.testAMovingJawLoftsNothing` draws it.
+
+size = [600, 300]
+fps = 10
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "carried-egg"
+id = "front"
+at = [150, 150]
+with = { open = "= t", swing = "= 1 - t" }
+
+[[shape]]
+cast-member = "carried-egg"
+id = "three"
+at = [450, 150]
+turn = [0, 40, 0]
+with = { open = "= t", swing = "= 1 - t" }

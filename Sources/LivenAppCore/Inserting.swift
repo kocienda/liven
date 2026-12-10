@@ -108,6 +108,7 @@ public enum Inserting {
         case "block": return "cube"
         case "mesh": return "oval.portrait"
         case "relief": return "mountain.2"
+        case "region": return "lasso"
         case "route": return "point.topleft.down.curvedto.point.bottomright.up"
         default: return "square"
         }

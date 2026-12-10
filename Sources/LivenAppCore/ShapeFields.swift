@@ -256,6 +256,24 @@ public enum ShapeFields {
             ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
             ShapeField("swell", "Swells", .swells),
         ],
+        "region": [
+            ShapeField("over", "Over", .word, required: true),
+            ShapeField("address", "Address", .pair(-100000...100000), required: true),
+            ShapeField("d", "Path Data", .word),
+            // Its region written through points, as a relief's is, closed unless it is a line by `width`.
+            ShapeField("through", "Through", .points),
+            ShapeField("joins", "Joins", .joins, fallback: "corner"),
+            ShapeField("closed", "Closed", .flag),
+            ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
+            ShapeField("width", "Width", .number(0...100000, step: 1, places: 2)),
+            ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
+            ShapeField("of", "Of", .names),
+            ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)),
+            ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
+            // The part of its member that carries it, and the open relief whose hole its edge may run through.
+            ShapeField("carrier", "Carrier", .word, required: true),
+            ShapeField("seam", "Seam", .word),
+        ],
     ]
 
     /// A form's tones: lit and shade, and how far behind its use's root joint it takes its far tone.

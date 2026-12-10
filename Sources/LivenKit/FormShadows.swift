@@ -287,9 +287,13 @@ extension Scene {
         // One place a ring: a bent mesh's vertices share their `along` round each ring.
         var places: [Float: SurfaceBones.Place] = [:]
         var low = Double.infinity, high = -Double.infinity
+        // A surface that carries regions: each vertex by its own shares of the carriers.
+        let shares = bones.flatMap { $0.carriers.isEmpty ? nil : mesh.carried }
         for (i, v) in mesh.positions.enumerated() {
             var q = SIMD3(Double(v.x), Double(v.y), Double(v.z))
-            if let bones {
+            if let bones, let shares {
+                q = bones.carried(Point3(q), along: Double(mesh.addresses[i].x), shares: shares[i]).vector
+            } else if let bones {
                 let along = mesh.addresses[i].x
                 let place = places[along] ?? bones.place(at: Double(along))
                 places[along] = place

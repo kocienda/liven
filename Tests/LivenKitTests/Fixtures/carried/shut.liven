@@ -1,0 +1,28 @@
+# The carried egg shut, front and three-quarters, its chin laid on it. `CarriedRegionShapeTests` reads it beside `bare.liven`: at rest the two paint alike.
+
+size = [300, 540]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "carried-egg"
+id = "shut"
+at = [150, 140]
+with = { chin = 1 }
+
+[[shape]]
+cast-member = "carried-egg"
+id = "shut-three"
+at = [150, 400]
+turn = [0, 40, 0]
+with = { chin = 1 }

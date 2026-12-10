@@ -561,6 +561,8 @@ extension Scene {
         var bent: Bent? = nil
         /// For a shell, the shell made on `loft`, its host's: `mesh` is its surface, and `bent` what bends its host.
         var shell: Shell? = nil
+        /// For a mesh with carried regions, what carries them in each frame; for a shell, what carries its host's.
+        var carried: Carried? = nil
     }
 
     /// A mesh lofted through its member's joints at rest: the rig's index of its own part, of each part its axis
@@ -681,58 +683,57 @@ extension Scene {
         return out
     }
 
-    /// The bones a bent mesh bends by in `pose`: each stretch's place now from rest in the mesh's part's space, the
-    /// part's world now undone from each named part's world now and that times its world at rest undone. Nil where the
-    /// pose cannot be read so.
-    static func meshBones(_ bent: Bent, pose: SkeletonPose) -> SurfaceBones? {
-        guard let fromPart = pose.worlds[bent.part].inverse else { return nil }
-        func place(_ world: Transform3, _ fromRest: Transform3) -> SurfaceBones.Place {
-            let m = (fromPart * world * fromRest).matrix
-            func column(_ c: SIMD4<Double>) -> SIMD3<Double> { simd_normalize(SIMD3(c.x, c.y, c.z)) }
-            let turn = simd_quatd(simd_double3x3(column(m.columns.0), column(m.columns.1), column(m.columns.2)))
-            return SurfaceBones.Place(turn: Turn3(turn.normalized), move: Direction3(m.columns.3.x, m.columns.3.y, m.columns.3.z))
-        }
-        let joints = zip(bent.parts.indices, bent.parts).map { i, j in
-            SurfaceBones.Joint(along: bent.alongs[i], at: bent.fromRest[i].inverse.map { $0.moved(.origin) } ?? .origin, place: place(pose.worlds[j], bent.fromRest[i]))
-        }
-        return try? SurfaceBones(before: place(bent.before.map { pose.worlds[$0] } ?? pose.root, bent.beforeFromRest), joints: joints, width: bent.blend)
-    }
-
     /// The most locks a chain may grow through, each from the one before.
     static let rootChain = 8
 
-    /// Each lock's, each shell's and each relief's host, by shape index: the mesh of its own part whose `id` its
-    /// `over` names. A lock grows from a mesh lofted from rings or from a shell; a shell lies on, and a relief shapes,
-    /// a mesh lofted from rings, never a slab, a shell or a relief. A loop and a chain longer than `rootChain` are
-    /// refused, naming the chain.
+    /// Each lock's, each shell's, each relief's and each region's host, by shape index: the mesh of its own part whose
+    /// `id` its `over` names. A lock grows from a mesh lofted from rings or from a shell; a shell lies on, a relief
+    /// shapes and a region is carried on a mesh lofted from rings, never a slab, a shell or a relief. A loop and a
+    /// chain longer than `rootChain` are refused, naming the chain.
     static func meshRoots(actors: [Actor], places: inout [Int: FormPlace], table: (Int) -> Table) throws {
-        let locks = actors.indices.filter { ((actors[$0].shape as? MeshShape)?.over != nil || actors[$0].shape is ReliefShape) && places[$0] != nil }
+        let locks = actors.indices.filter {
+            ((actors[$0].shape as? MeshShape)?.over != nil || actors[$0].shape is ReliefShape || actors[$0].shape is RegionShape) && places[$0] != nil
+        }
         func name(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
         for n in locks {
-            let relief = actors[n].shape as? ReliefShape
+            // A relief and a region are found and held to their host alike, and differ only in the words.
+            let region = actors[n].shape as? RegionShape
+            let relief: (over: String, of: [String], address: SurfaceAddress, what: String, does: String)?
+            if let r = actors[n].shape as? ReliefShape {
+                relief = (r.over, r.of, r.address, "relief", "shapes")
+            } else if let region {
+                relief = (region.over, region.of, region.address, "region", "is carried on")
+            } else {
+                relief = nil
+            }
             let t = table(n), over = relief?.over ?? (actors[n].shape as! MeshShape).over!
             let host = places.keys.sorted().first { m in
                 guard m != n, places[m]?.over == nil, actors[m].parent == actors[n].parent, let id = table(m).values["id"] as? String else { return false }
                 return id == over || id.hasSuffix("/" + over)
             }
             guard let host else {
-                if relief != nil {
-                    throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the relief's own part: a relief shapes a mesh of its part")
+                if let relief {
+                    throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the \(relief.what)'s own part: a \(relief.what) \(relief.does) a mesh of its part")
                 }
                 throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the lock's own part: a mesh grows from a mesh of its part")
             }
             let hostMesh = actors[host].shape as? MeshShape
             let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil } ?? false
             if let relief {
-                guard lofted, hostMesh?.shell == nil else {
+                guard lofted, hostMesh?.shell == nil, !(actors[host].shape is ReliefShape), !(actors[host].shape is RegionShape) else {
                     let what = hostMesh?.shell != nil ? "a shell" : hostMesh?.thick != nil ? "a mesh extruded from a path `d`" : "a `\(actors[host].kind)`"
-                    throw LivenError("\(t.here("over")) names `\(over)`, \(what): a relief shapes only a mesh lofted from rings")
+                    throw LivenError("\(t.here("over")) names `\(over)`, \(what): a \(relief.what) \(relief.does) only a mesh lofted from rings")
+                }
+                // A lock grown from a shell lies off its host's surface, where no region of the host reaches.
+                if region != nil, let root = places[host]?.root, (actors[root].shape as? MeshShape)?.shell != nil {
+                    throw LivenError("\(t.here("over")) names `\(over)`, a mesh grown from a shell: a region is carried only on a mesh lofted from rings")
                 }
                 places[n]?.root = host
-                // A relief's region built from art is built from art laid on its own host at its own address.
+                // A relief's or a region's outline built from art is built from art laid on its own host at its own
+                // address.
                 if !relief.of.isEmpty {
                     for (i, m) in actors[n].operands.enumerated() where places[m]?.over != host || places[m]?.address != relief.address {
-                        throw LivenError("`\(t.path).of[\(i)]` names `\(i < relief.of.count ? relief.of[i] : "")`, which is not art over `\(over)` at the relief's `address`: a relief's region is built from art laid on the mesh it shapes, at its own address")
+                        throw LivenError("`\(t.path).of[\(i)]` names `\(i < relief.of.count ? relief.of[i] : "")`, which is not art over `\(over)` at the \(relief.what)'s `address`: a \(relief.what)'s region is built from art laid on the mesh it \(region != nil ? "lies on" : "shapes"), at its own address")
                     }
                 }
                 continue
@@ -782,28 +783,36 @@ extension Scene {
     /// shell's height, so it starts at the shell's surface. A shell whose region is built by `op` is made from
     /// `regions`, and waits, with whatever grows from it, where that holds none for it: the scene builds the regions
     /// once it can pose their art (`shellRegions`), and makes these again.
-    static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], table: (Int) -> Table, regions: [Int: CGPath] = [:]) throws -> [Int: Rooted] {
+    static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], carried: [Int: Carried] = [:], table: (Int) -> Table,
+                             regions: [Int: CGPath] = [:]) throws -> [Int: Rooted] {
         let locks = places.keys.filter { places[$0]?.root != nil }.sorted { (rootDepth($0, places), $0) < (rootDepth($1, places), $1) }
         var out = bent
-        // A host with reliefs is lofted again with them before anything lies on it or grows from it: a mesh grown
-        // from none here, and a lock as soon as it is grown.
+        for (n, c) in carried where out[n] != nil { out[n]!.carried = c }
+        // A host with reliefs or carried regions is lofted again with them before anything lies on it or grows from
+        // it: a mesh grown from none here, and a lock as soon as it is grown.
         let reliefs = reliefSpecs(actors: actors, places: places, regions: regions)
+        let carriedSpecs = try regionSpecs(actors: actors, places: places, regions: regions, reliefs: reliefs, table: table)
+        let relievable = Set(reliefs.keys).union(carriedSpecs.keys)
+        func relieved(_ host: Int, _ base: Rooted) throws -> Rooted {
+            let r = reliefs[host] ?? ([], []), c = carriedSpecs[host] ?? ([], [])
+            return try Scene.relieved(base, reliefs: r.reliefs, specs: r.specs, regions: c.regions, carriedSpecs: c.specs, carried: carried[host], table: table)
+        }
         func relieve(_ host: Int) throws {
-            guard let (ns, specs) = reliefs[host] else { return }
+            guard relievable.contains(host) else { return }
             let base: Rooted
             if let made = out[host] { base = made } else if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { base = Rooted(loft: loft, mesh: mesh.mesh) } else { return }
-            out[host] = try relieved(base, reliefs: ns, specs: specs, table: table)
+            out[host] = try relieved(host, base)
         }
         // The hosts grown from nothing are relieved across the cores, each a loft of its own that reads no other;
         // the first refusal in host order is the one thrown, as one thread would have thrown it.
-        let hosts: [(n: Int, base: Rooted)] = reliefs.keys.sorted().compactMap { host in
+        let hosts: [(n: Int, base: Rooted)] = relievable.sorted().compactMap { host in
             guard places[host]?.root == nil else { return nil }
             if let made = out[host] { return (host, made) }
             if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { return (host, Rooted(loft: loft, mesh: mesh.mesh)) }
             return nil
         }
         let relievedHosts = Cores.each(hosts.count, workers: Cores.workers) { k in
-            Result { try relieved(hosts[k].base, reliefs: reliefs[hosts[k].n]!.0, specs: reliefs[hosts[k].n]!.1, table: table) }
+            Result { try relieved(hosts[k].n, hosts[k].base) }
         }
         for (k, made) in relievedHosts.enumerated() { out[hosts[k].n] = try made.get() }
         // Meshes shaded into one they cross, each from the other as lofted before either is shaded, so two that
@@ -823,20 +832,21 @@ extension Scene {
                 throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part")
             }
             guard out[m]?.bent == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which bends through parts: a mesh is not shaded into one that bends yet") }
+            guard out[m]?.carried == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which carries regions: a mesh is not shaded into one that carries regions yet") }
             guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }) else { continue }
             let mutual = other.into.map { own in named(n, own) } ?? false
             var spec = base.loft.spec
             spec.joins = [LoftSpec.Join(reach: mesh.meld, share: mutual ? 0.5 : 1, host: otherLoft)]
             do {
                 let (loft, surface) = try SurfaceCache.shared.mesh(for: spec)
-                joined[n] = Rooted(loft: loft, mesh: surface)
+                joined[n] = Rooted(loft: loft, mesh: surface, carried: base.carried)
             } catch {
                 throw LivenError("\(t.here("into")): shaded into `\(name)`, \(error)")
             }
         }
         for (n, made) in joined { out[n] = made }
         for n in locks {
-            if actors[n].shape is ReliefShape { continue }
+            if actors[n].shape is ReliefShape || actors[n].shape is RegionShape { continue }
             let lock = actors[n].shape as! MeshShape, host = places[n]!.root!
             if var keys = lock.shell {
                 if !keys.of.isEmpty {
@@ -845,7 +855,7 @@ extension Scene {
                 }
                 guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address else { continue }
                 do {
-                    out[n] = try shellRooted(keys, at: address, on: hostLoft, bent: out[host]?.bent)
+                    out[n] = try shellRooted(keys, at: address, on: hostLoft, bent: out[host]?.bent, carried: out[host]?.carried)
                 } catch {
                     throw LivenError("\(table(n).here(WrittenRegion.key(table(n)))): \(error)")
                 }
@@ -865,7 +875,7 @@ extension Scene {
             if lock.meld > 0 { spec.meld = LoftSpec.Meld(reach: lock.meld, address: address, host: hostLoft) }
             do {
                 let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
-                out[n] = Rooted(loft: loft, mesh: mesh)
+                out[n] = Rooted(loft: loft, mesh: mesh, carried: carried[n])
             } catch {
                 throw LivenError("\(table(n).here("address")): grown from there, \(error)")
             }
@@ -880,9 +890,12 @@ extension Scene {
     func meshRide(_ n: Int, pose: SkeletonPose) -> Transform3? {
         var at = n, steps = 0
         while let host = formPlaces[at]?.root, steps <= Scene.rootChain {
-            if let bent = rootedMeshes[host]?.bent {
-                guard let address = (actors[at].shape as? MeshShape)?.address, let bones = Scene.meshBones(bent, pose: pose) else { return nil }
-                let place = bones.place(at: address.along)
+            if let rooted = rootedMeshes[host], rooted.bent != nil || rooted.carried != nil {
+                guard let address = (actors[at].shape as? MeshShape)?.address, let bones = Scene.surfaceBones(rooted, pose: pose) else { return nil }
+                // Riding whole: the axis place and the carriers blended by the shares at its address, its foot
+                // carried exactly where the surface carries it.
+                let shares = rooted.loft.carriedShares([SIMD2(Float(address.along), Float(address.around))])?.first ?? .none
+                let place = bones.place(at: address.along, shares: shares, foot: rooted.loft.point(at: address))
                 return Transform3(turn: place.turn, move: place.move)
             }
             at = host
@@ -914,7 +927,7 @@ extension Scene {
                 guard let made = rootedMeshes[n], let root = formPlaces[n]?.root, let address = mesh.address else { return nil }
                 if !keys.of.isEmpty, let region = made.shell?.spec.path { keys.path = region }
                 guard let host = sized(root, step: step),
-                      let sizedShell = try? Scene.shellRooted(keys, at: address, on: host.loft, bent: host.bent, step: step) else { return made }
+                      let sizedShell = try? Scene.shellRooted(keys, at: address, on: host.loft, bent: host.bent, carried: host.carried, step: step) else { return made }
                 return sizedShell
             }
             let base: Rooted
@@ -933,7 +946,7 @@ extension Scene {
             spec.stepsEach = each
             spec.within = within
             guard let (loft, surface) = try? SurfaceCache.shared.mesh(for: spec) else { return base }
-            var sized = Rooted(loft: loft, mesh: surface, bent: base.bent)
+            var sized = Rooted(loft: loft, mesh: surface, bent: base.bent, carried: base.carried)
             if sized.bent != nil { (sized.bent!.spine, sized.bent!.reach) = Bent.spine(of: loft, mesh: surface) }
             return sized
         }
@@ -946,8 +959,16 @@ extension Scene {
     func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, ride: Transform3? = nil, pose: SkeletonPose, light: Direction3?, lens: FormLens,
                    step: Int = 1, isFar: (Double?, Double) -> Bool, press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
         let surface = rooted?.mesh ?? mesh.mesh
-        let bones = rooted?.bent.flatMap { Scene.meshBones($0, pose: pose) }
+        let bones = rooted.flatMap { Scene.surfaceBones($0, pose: pose) }
         var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
+        // A surface that carries regions: every carried point is a blend of its axis place's image and its carriers',
+        // so the union of their boxes holds it.
+        if rooted?.carried != nil, let bones, let rest = rooted?.loft.bounds {
+            for carrier in bones.carriers {
+                let corners = rest.corners.map { carrier.applied(to: $0) }
+                bounds = corners.reduce(bounds) { Box3(Point3(simd_min($0.min.vector, $1.vector)), Point3(simd_max($0.max.vector, $1.vector))) }
+            }
+        }
         let placed = mesh.place.map { part * $0 } ?? part
         let solid = ride.map { placed * $0 } ?? placed
         // Pressed on its floor it spreads at its foot: its box grown by the most it bulges, in its own space.

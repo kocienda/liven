@@ -279,6 +279,6 @@ package struct Shell: @unchecked Sendable {
         }
         bounds = (low, high)
         self.highest = highest
-        mesh = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+        mesh = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, carried: loft.carriedShares(addresses))
     }
 }

@@ -204,7 +204,7 @@ public enum SurfaceArt {
             cut(triangles[k], triangles[k + 1], triangles[k + 2], 0)
             k += 3
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, carried: loft.carriedShares(addresses))
     }
 
     /// A flat point as one number: its two coordinates' bits.

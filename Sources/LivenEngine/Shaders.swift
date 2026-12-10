@@ -358,20 +358,16 @@ package enum Shaders {
         return float4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
     }
 
-    // A surface bent by its bones: each vertex carried by its `along` as `SurfaceBones.place(at:)` carries it, its
-    // normal turned with it, before its row places it.
-    vertex SurfaceRaster surface_bent_vertex(uint id [[vertex_id]],
-                                             const device SurfaceVertex *vertices [[buffer(0)]],
-                                             constant SurfaceRow &row [[buffer(1)]],
-                                             constant Frame &frame [[buffer(2)]],
-                                             constant SurfaceBone *bones [[buffer(3)]],
-                                             constant uint &count [[buffer(4)]]) {
-        SurfaceVertex v = vertices[id];
-        float u = v.address[0];
+    // The place of the axis at a share `u` of it, as `SurfaceBones.place(at:)` works it: a turn `q` and a move `m`,
+    // rest where there is no joint.
+    void bone_place(float u, constant SurfaceBone *bones, uint count, thread float4 &q, thread float3 &m) {
+        if (count == 0) {
+            q = float4(0.0, 0.0, 0.0, 1.0);
+            m = float3(0.0);
+            return;
+        }
         int k = -1;
         for (uint i = 0; i < count; i++) { if (u >= bones[i].span.x) { k = int(i); } }
-        float4 q;
-        float3 m;
         if (k < 0) {
             q = bones[0].baseTurn;
             m = bones[0].baseMove.xyz;
@@ -392,8 +388,72 @@ package enum Shaders {
             q = bone_times(b.baseTurn, part);
             m = bone_turned(b.baseTurn, local) + b.baseMove.xyz;
         }
+    }
+
+    // A surface bent by its bones: each vertex carried by its `along` as `SurfaceBones.place(at:)` carries it, its
+    // normal turned with it, before its row places it.
+    vertex SurfaceRaster surface_bent_vertex(uint id [[vertex_id]],
+                                             const device SurfaceVertex *vertices [[buffer(0)]],
+                                             constant SurfaceRow &row [[buffer(1)]],
+                                             constant Frame &frame [[buffer(2)]],
+                                             constant SurfaceBone *bones [[buffer(3)]],
+                                             constant uint &count [[buffer(4)]]) {
+        SurfaceVertex v = vertices[id];
+        float4 q;
+        float3 m;
+        bone_place(v.address[0], bones, count, q, m);
         float3 p = bone_turned(q, float3(v.position)) + m;
         return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, row, frame);
+    }
+
+    // One carrier of a surface's regions (`SurfaceBones.carriers`): its place from rest, a quaternion and a move.
+    struct SurfaceCarrier {
+        float4 turn;
+        float4 move;
+    };
+
+    // A vertex's shares of up to four carriers (`CarriedShare`): 20 bytes.
+    struct CarriedShare {
+        packed_float4 share;
+        uchar4 index;
+    };
+
+    // A surface whose regions ride carriers: each vertex the blend of its axis place and its carriers' places by
+    // its shares, as `SurfaceBones.carried` works it, its normal blended alike, before its row places it.
+    vertex SurfaceRaster surface_carried_vertex(uint id [[vertex_id]],
+                                                const device SurfaceVertex *vertices [[buffer(0)]],
+                                                constant SurfaceRow &row [[buffer(1)]],
+                                                constant Frame &frame [[buffer(2)]],
+                                                constant SurfaceBone *bones [[buffer(3)]],
+                                                constant uint &count [[buffer(4)]],
+                                                const device CarriedShare *shares [[buffer(5)]],
+                                                constant SurfaceCarrier *carriers [[buffer(6)]]) {
+        SurfaceVertex v = vertices[id];
+        float4 q;
+        float3 m;
+        bone_place(v.address[0], bones, count, q, m);
+        float3 p0 = float3(v.position);
+        float3 n0 = float3(v.normal);
+        float3 pa = bone_turned(q, p0) + m;
+        float3 na = bone_turned(q, n0);
+        CarriedShare c = shares[id];
+        float4 w = float4(c.share);
+        float total = 0.0;
+        float3 pc = float3(0.0);
+        float3 nc = float3(0.0);
+        for (uint k = 0; k < 4; k++) {
+            if (w[k] > 0.0) {
+                SurfaceCarrier r = carriers[c.index[k]];
+                total += w[k];
+                pc += w[k] * (bone_turned(r.turn, p0) + r.move.xyz);
+                nc += w[k] * bone_turned(r.turn, n0);
+            }
+        }
+        float3 p = (1.0 - total) * pa + pc;
+        float3 n = (1.0 - total) * na + nc;
+        float l = length(n);
+        if (l > 1e-12) { n = n / l; }
+        return surface_raster(p, n, float2(v.address), v.sunk, row, frame);
     }
 
     SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, constant SurfaceRow &row, constant Frame &frame) {

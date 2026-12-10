@@ -67,6 +67,9 @@ public struct LoftSpec: Hashable, Sendable {
     public var joins: [Join] = []
     /// Planes the surface is cut by, each leaving out what stands past it: an end left open on a slant.
     public var cuts: [Cut] = []
+    /// Regions of the surface's own skin its carriers carry, each vertex's shares of them worked out once when it is
+    /// made. None makes the surface its rings and reliefs give, exactly.
+    public var carried: [CarriedRegionSpec] = []
 
     /// A plane through `at` in the space the loft is built in: the surface on the side `facing` looks to is left
     /// out, its rim on the plane, and given a wall `thick` px deep turned in from the rim where that is more than 0.
@@ -200,6 +203,8 @@ public struct Loft: Sendable {
     private var coarseRows: [Bool] = []
     /// The height of each of the spec's reliefs, worked from the surface its rings give.
     private var reliefs: [SurfaceHeight] = []
+    /// The share of each of the spec's carried regions, worked from the surface its rings give.
+    private(set) var carriedHeights: [SurfaceHeight] = []
     /// What `risen(_:mesh:)` reads of each relief, worked out the first time it is asked and shared by every copy of
     /// this surface; a copy `risen` makes keeps its own.
     private var riseReaches = RiseReaches()
@@ -325,6 +330,17 @@ public struct Loft: Sendable {
                 coarseRows = rowMarks
                 uneven = true
             }
+        }
+        // Each carried region is measured on the ringed surface too, after the reliefs a seam names.
+        for (k, region) in spec.carried.enumerated() {
+            var seam: SurfaceHeight?
+            if let s = region.seam {
+                guard spec.reliefs.indices.contains(s), spec.reliefs[s].open else {
+                    throw LivenError("carried region \(k + 1)'s seam names relief \(s + 1), which is not an open relief of the same surface")
+                }
+                seam = reliefs[s]
+            }
+            carriedHeights.append(try SurfaceHeight(carried: region, on: self, seam: seam))
         }
         let rows = self.alongs.count, around = columns.count
         let rowAlongs = self.alongs, rowColumns = columns, shaped = self
@@ -480,7 +496,7 @@ public struct Loft: Sendable {
     /// The bytes this loft holds besides its spec: its axis tables, its grid and the grid's normals.
     package var heldBytes: Int {
         let v = MemoryLayout<SIMD3<Double>>.stride
-        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count) * v + reliefs.reduce(0) { $0 + $1.heldBytes }
+        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count) * v + reliefs.reduce(0) { $0 + $1.heldBytes } + carriedHeights.reduce(0) { $0 + $1.heldBytes }
             + samples.count * MemoryLayout<(u: Double, length: Double)>.stride + (alongs.count + columns.count) * MemoryLayout<Double>.stride
     }
 
@@ -1008,7 +1024,7 @@ public struct Loft: Sendable {
             indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
                                   past: past, on: nil, thick: { _ in thick })
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses))
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses), carried: carriedShares(addresses))
     }
 
     /// How far each vertex of a mesh of this surface stands below the surface the rings alone give, along that
@@ -1428,7 +1444,7 @@ extension Loft {
                 if c == 0 { positions[endRing + around] = p }
             }
         }
-        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses)))
+        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses), carried: base.carried))
     }
 
     /// The two ways `differences(at:)` measures this surface by at grid vertex `i`, kept.
@@ -1504,7 +1520,7 @@ extension Loft {
             let n = w.x * gridNormals[a] + w.y * gridNormals[b] + w.z * gridNormals[c]
             if simd_length(n) > 1e-12 { normals[v] = SIMD3<Float>(simd_normalize(n)) }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: art.indices, addresses: art.addresses)
+        return SurfaceMesh(positions: positions, normals: normals, indices: art.indices, addresses: art.addresses, carried: art.carried)
     }
 
     /// Each corner of `art`'s cell of the grid, as `paintedNormal(at:)` finds it, kept in `reaches` by the art's id.

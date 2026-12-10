@@ -554,8 +554,12 @@ final class PaintPicture {
             let unit = length > 0 ? l / length : SIMD3(0, 0, 1)
             row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
         }
-        // Bones all at rest bend nothing: the surface takes the plain path.
-        let bones = paint.bones.flatMap { $0.atRest ? nil : $0.rows }
+        // Bones all at rest bend nothing: the surface takes the plain path. Bones with no joints have no rows, and
+        // are no bent draw; their carriers are read only where the mesh keeps its shares, else the surface is drawn
+        // as its joints alone bend it.
+        let moving = paint.bones.flatMap { $0.atRest ? nil : $0 }
+        let bones = moving.flatMap { $0.rows.isEmpty ? nil : $0.rows }
+        let carriers = moving.flatMap { !$0.carriers.isEmpty && mesh.carried != nil ? $0.carrierRows : nil }
         var draw = MetalPainter.Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level))
         if let cell {
             row.flags |= PaintSurfaceRow.clipped
@@ -565,18 +569,18 @@ final class PaintPicture {
         }
         if paint.art {
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
             s.add(draw)
         } else {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones, carriers: carriers)
             s.add(draw)
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
             s.add(draw)
         }
     }
@@ -830,7 +834,7 @@ final class PaintPicture {
         }
         /// Whether two draws paint alike but for their meshes.
         func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
-            guard a.surface!.bones == nil, b.surface!.bones == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
+            guard a.surface!.bones == nil, b.surface!.bones == nil, a.surface!.carriers == nil, b.surface!.carriers == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
                   a.surface!.depthOnly == b.surface!.depthOnly else { return false }
             var x = a.surface!.row, y = b.surface!.row
             return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
@@ -1126,7 +1130,14 @@ final class PaintPicture {
     func encode(_ surface: MetalPainter.Draw.Surface, mode: MetalPainter.Draw.Mode, stencil: UInt32, in encoder: MTLRenderCommandEncoder, deep: Bool, shaded: Bool = false) throws {
         guard let state = painter.stencils[MetalPainter.DepthKey(mode: mode, deep: deep)] else { return }
         let buffers = try surface.mesh.buffers(on: device)
-        if shaded {
+        let shares = surface.carriers == nil ? nil : try surface.mesh.carriedBuffer(on: device)
+        if shares != nil {
+            if shaded {
+                encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.carriedDepth : painter.shaded.carriedPaint)
+            } else {
+                encoder.setRenderPipelineState(surface.depthOnly ? painter.carriedDepth : painter.carriedPaint)
+            }
+        } else if shaded {
             if surface.bones != nil {
                 encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.bentDepth : painter.shaded.bentPaint)
             } else {
@@ -1148,7 +1159,15 @@ final class PaintPicture {
         var row = surface.row
         encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
         encoder.setFragmentBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
-        if var bones = surface.bones {
+        if let shares, var carriers = surface.carriers {
+            // Every buffer the carried function names is bound: no joints is one zeroed row and a count of 0.
+            var bones = surface.bones ?? [PaintSurfaceBone(baseTurn: .zero, baseMove: .zero, bend: .zero, bendMove: .zero, pivot: .zero, span: .zero)]
+            var count = UInt32(surface.bones?.count ?? 0)
+            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
+            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
+            encoder.setVertexBuffer(shares, offset: 0, index: 5)
+            encoder.setVertexBytes(&carriers, length: MemoryLayout<PaintSurfaceCarrier>.stride * carriers.count, index: 6)
+        } else if var bones = surface.bones {
             var count = UInt32(bones.count)
             encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
             encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)

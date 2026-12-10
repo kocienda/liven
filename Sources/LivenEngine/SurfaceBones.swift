@@ -7,6 +7,11 @@ import simd
 /// it, so a ring keeps its size through the bend and is turned half of the joint's turn at the joint itself. A
 /// vertex's share follows from the `along` of its address, so nothing is written per vertex. The vertex shader bends
 /// by this rule (`surface_bent_vertex`), and `place(at:)` is the same rule on the CPU.
+///
+/// A surface may also carry regions of itself by carriers, each a rigid place from rest. A vertex in such regions
+/// holds its shares of at most four carriers, worked out once when its surface is lofted, and is carried to the blend
+/// of its axis place and its carriers' places by those shares (`carried(_:along:shares:)`); one with no share is bent
+/// by the axis alone.
 public struct SurfaceBones: Equatable, Sendable {
     /// A rigid place of a stretch from rest, in the surface's own space: turned, then moved.
     public struct Place: Equatable, Sendable {
@@ -55,20 +60,27 @@ public struct SurfaceBones: Equatable, Sendable {
 
     /// The place of the stretch before the first joint.
     public var before: Place
-    /// 1 to `most`, their shares rising strictly within 0 to 1.
+    /// 0 to `most`, their shares rising strictly within 0 to 1; none only where the surface carries regions.
     public var joints: [Joint]
     /// How much of the stretch to either side of a joint its turn is spread over, from the joint to the middle of
     /// that stretch: 1 the whole of it, the smoothest; less gathers the turn nearer the joint.
     public var width: Double
+    /// Each carrier's place from rest, in the surface's own space, which a vertex's shares index.
+    public var carriers: [Place]
 
     /// The most joints one surface bends by.
     public static let most = 16
+    /// The most carriers one surface carries regions by.
+    public static let mostCarriers = 16
     /// What a place is read as rest within.
     static let restTolerance = 1e-9
 
-    public init(before: Place = .rest, joints: [Joint], width: Double = 1) throws {
-        guard !joints.isEmpty else { throw LivenError("a surface bends by at least one joint") }
+    public init(before: Place = .rest, joints: [Joint], width: Double = 1, carriers: [Place] = []) throws {
+        guard !joints.isEmpty || !carriers.isEmpty else { throw LivenError("a surface bends by at least one joint or carries at least one region") }
         guard joints.count <= Self.most else { throw LivenError("a surface bends by at most \(Self.most) joints, and this one names \(joints.count)") }
+        guard carriers.count <= Self.mostCarriers else {
+            throw LivenError("a surface carries regions by at most \(Self.mostCarriers) carriers, and this one names \(carriers.count)")
+        }
         guard width > 0, width <= 1, width.isFinite else { throw LivenError("a bend's width is a share above 0 and at most 1, not \(width)") }
         var last = -Double.infinity
         for joint in joints {
@@ -80,10 +92,11 @@ public struct SurfaceBones: Equatable, Sendable {
         self.before = before
         self.joints = joints
         self.width = width
+        self.carriers = carriers
     }
 
-    /// Whether every stretch is at rest, so the surface paints as it was lofted.
-    public var atRest: Bool { before.isRest && joints.allSatisfy(\.place.isRest) }
+    /// Whether every stretch and every carrier is at rest, so the surface paints as it was lofted.
+    public var atRest: Bool { before.isRest && joints.allSatisfy(\.place.isRest) && carriers.allSatisfy(\.isRest) }
 
     /// One joint's blend, worked out once: the place of the stretch before it, its turn relative to that and what
     /// the stretch after moves besides, its pivot, and where its blend starts and ends.
@@ -154,6 +167,54 @@ public struct SurfaceBones: Equatable, Sendable {
     /// A normal of the surface at `along`, bent.
     public func bent(_ d: Direction3, along: Double) -> Direction3 { place(at: along).applied(to: d) }
 
+    /// The slots of `shares` that carry: each slot with a share above 0, with its carrier's place.
+    func carrying(_ shares: CarriedShare) -> [(share: Double, place: Place)] {
+        (0..<CarriedShare.most).compactMap { k in
+            let w = Double(shares.share[k])
+            guard w > 0 else { return nil }
+            let i = Int(shares.index[k])
+            precondition(i < carriers.count, "a share names carrier \(i) of \(carriers.count)")
+            return (w, carriers[i])
+        }
+    }
+
+    /// A point of the surface at `along` with its `shares` of the carriers, carried: its axis place and each
+    /// carrier's place blended by the shares, `(1 − Σw)·place(at: along)(p) + Σ wᵢ·carriers[i](p)`.
+    public func carried(_ p: Point3, along: Double, shares: CarriedShare) -> Point3 {
+        let slots = carrying(shares)
+        let total = slots.reduce(0) { $0 + $1.share }
+        var v = (1 - total) * place(at: along).applied(to: p).vector
+        for slot in slots { v += slot.share * slot.place.applied(to: p).vector }
+        return Point3(v)
+    }
+
+    /// A normal of the surface at `along` with its `shares`, carried by the same blend and made unit again.
+    public func carried(_ n: Direction3, along: Double, shares: CarriedShare) -> Direction3 {
+        let slots = carrying(shares)
+        let total = slots.reduce(0) { $0 + $1.share }
+        var v = (1 - total) * place(at: along).applied(to: n).vector
+        for slot in slots { v += slot.share * slot.place.applied(to: n).vector }
+        let l = simd_length(v)
+        return Direction3(l > 1e-12 ? v / l : v)
+    }
+
+    /// The rigid place a thing riding the surface whole at `along` with its `shares` takes: the turns of the axis
+    /// place and the carriers blended by the shares and made unit, and the move that carries `foot` exactly where
+    /// the surface carries it.
+    public func place(at along: Double, shares: CarriedShare, foot: Point3) -> Place {
+        let axis = place(at: along)
+        let slots = carrying(shares)
+        let total = slots.reduce(0) { $0 + $1.share }
+        let first = axis.turn.quaternion.vector
+        var sum = (1 - total) * first
+        for slot in slots {
+            let q = slot.place.turn.quaternion.vector
+            sum += slot.share * (simd_dot(q, first) < 0 ? -q : q)
+        }
+        let turn = Turn3(simd_quatd(vector: sum))
+        return Place(turn: turn, move: Direction3(carried(foot, along: along, shares: shares).vector - turn.turned(foot).vector))
+    }
+
     /// The bones as the shader reads them, one row a joint.
     package var rows: [PaintSurfaceBone] {
         func float(_ q: Turn3) -> SIMD4<Float> { SIMD4(Float(q.quaternion.imag.x), Float(q.quaternion.imag.y), Float(q.quaternion.imag.z), Float(q.quaternion.real)) }
@@ -161,6 +222,15 @@ public struct SurfaceBones: Equatable, Sendable {
         return blends.map { b in
             PaintSurfaceBone(baseTurn: float(b.base.turn), baseMove: float(b.base.move.vector), bend: float(b.bend), bendMove: float(b.bendMove.vector),
                              pivot: float(b.pivot.vector), span: SIMD4(Float(b.low), Float(b.along), Float(b.high), 0))
+        }
+    }
+
+    /// The carriers as the shader reads them, one row a carrier.
+    package var carrierRows: [PaintSurfaceCarrier] {
+        carriers.map { c in
+            let q = c.turn.quaternion
+            return PaintSurfaceCarrier(turn: SIMD4(Float(q.imag.x), Float(q.imag.y), Float(q.imag.z), Float(q.real)),
+                                       move: SIMD4(Float(c.move.vector.x), Float(c.move.vector.y), Float(c.move.vector.z), 0))
         }
     }
 }
@@ -173,4 +243,10 @@ package struct PaintSurfaceBone: Equatable {
     package var bendMove: SIMD4<Float>
     package var pivot: SIMD4<Float>
     package var span: SIMD4<Float>
+}
+
+/// One carrier of a surface as the shaders read it, its turn and its move: 32 bytes.
+package struct PaintSurfaceCarrier: Equatable {
+    package var turn: SIMD4<Float>
+    package var move: SIMD4<Float>
 }

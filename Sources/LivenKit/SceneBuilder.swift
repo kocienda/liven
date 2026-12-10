@@ -532,7 +532,7 @@ extension Scene {
                 } else if shape is Form {
                     // A form stands where its use's joints put it, worked out on the picture in each frame
                     // (`Forms3.swift`): it takes nothing that places it in the frame.
-                    if shape is MeshShape { try Scene.checkMesh(s) } else if shape is ReliefShape { try Scene.checkRelief(s) } else { try Scene.checkForm(s, kind: kind.name) }
+                    if shape is MeshShape { try Scene.checkMesh(s) } else if shape is ReliefShape { try Scene.checkRelief(s) } else if shape is RegionShape { try Scene.checkRegion(s) } else { try Scene.checkForm(s, kind: kind.name) }
                     w = 1; h = 1
                 } else if shape is RouteShape {
                     // A route is drawn nowhere, its points in the world or its member's space: nothing places it.
@@ -1294,7 +1294,7 @@ extension Scene {
         /// A shell or a relief whose region is built from art names its art the same way.
         func operands(_ s: Table, _ shape: Shape, own: Int) throws -> [Int] {
             let path = shape as? PathShape
-            let of = path?.op != nil ? path!.of : (shape as? MeshShape)?.shell?.of ?? (shape as? ReliefShape)?.of ?? []
+            let of = path?.op != nil ? path!.of : (shape as? MeshShape)?.shell?.of ?? (shape as? ReliefShape)?.of ?? (shape as? RegionShape)?.of ?? []
             return try of.enumerated().map { i, name in
                 // A cast shade's two operands are written as `cast` and `onto`, and named so.
                 let key = path?.reach == nil ? "of[\(i)]" : (i == 0 ? "cast" : "onto")

@@ -441,6 +441,9 @@ extension Scene {
             if actors[form].shape is ReliefShape {
                 throw LivenError("\(t.here("over")) names `\(name)`, a relief, which is part of the surface of the mesh it shapes: lay the mark over that mesh, and it follows the relief")
             }
+            if actors[form].shape is RegionShape {
+                throw LivenError("\(t.here("over")) names `\(name)`, a region, which is part of the surface of the mesh it lies on: lay the mark over that mesh, and it follows the region")
+            }
             // Over a mesh, a mark is flat art laid about an address on its surface or on a slab's face; over another
             // form, on a side.
             if let mesh = actors[form].shape as? MeshShape {

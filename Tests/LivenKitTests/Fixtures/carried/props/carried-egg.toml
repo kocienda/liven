@@ -1,0 +1,115 @@
+about = "an egg in depth whose chin a jaw carries: one surface, its lower face going with the jaw as it drops and swings, the mouth a slit the chin parts from"
+category = "things"
+height = 240
+
+# THE CARRIED EGG. The fixture of a carried region: the mouth egg's surface, one loft, with a slit cut across it for a
+# mouth and a region of it, the chin, carried by the jaw. Nothing of the egg is cut apart or made twice: where the chin
+# lies the surface goes wholly with the jaw, outside it not at all, and over the chin's `lip` it goes partly, so the
+# cheeks stretch as flesh does. The chin's top edge is drawn through the slit, its `seam`, so the slit's lower rim goes
+# with the jaw and its upper rim stays, and the mouth opens as a hole. Art, a shell and a lock lie on the chin and go
+# with it. `open` drops the jaw and `swing` swings it to the side when the member is read, so a use's `with` poses it.
+# `CarriedRegionShapeTests` and `CarriedFixtureTests` read it, and the look `carried-egg` draws it.
+#
+# SPACE. The member's own: x to the egg's left, y up, z out of its front, px at 240 tall. Two parts: `head` at the
+# origin, and `jaw` in it, hinged at a point under the ear and behind the face. A region is flat about its address as
+# art is: x px around and y px down the axis.
+
+[params]
+# How far the jaw drops, 0 shut to 1 open.
+open = 0
+# How far the jaw swings to the egg's left, 0 none to 1.
+swing = 0
+# 1 lays the chin on the egg, 0 leaves it out, so the same egg can be drawn with no region at all.
+chin = 1
+
+[group.head]
+joint = [0, 0, 0]
+
+# The jaw: its hinge under the ear and behind the face. A turn about x drops its front, one about y swings it.
+[group.jaw]
+in = "head"
+joint = [0, -20, 20]
+frame.turn = "= [22 * $open, 12 * $swing, 0]"
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+inside = "#3a1c1e"
+
+# ---- the mouth: an open line across the front, its hole where it stands nearer the line than half its width less
+# its lip, a slit about 2 px tall when shut, the egg turned in 2 px deep at its rim
+[[shape]]
+in = "head"
+id = "mouth"
+kind = "relief"
+over = "egg"
+address = [0.355, 0]
+d = "M -28 0 L 28 0"
+width = 4
+rise = -2
+lip = 1
+open = true
+rim = 2
+
+# ---- the chin: the lower face, carried by the jaw. Its top edge runs through the slit, which is its seam, out past the
+# mouth's corners and up the cheeks to the hinge's height; its other edge runs down round the chin.
+[[shape]]
+in = "head"
+id = "chin"
+kind = "region"
+hide = "= 1 - $chin"
+over = "egg"
+address = [0.355, 0]
+d = "M -34 0 L 34 0 L 70 -12 L 80 15 C 70 45 40 58 0 60 C -40 58 -70 45 -80 15 L -70 -12 Z"
+lip = 14
+carrier = "jaw"
+seam = "mouth"
+
+# ---- on the chin: a mark laid on it in the egg's tones, a beard lying on it, and a tuft grown from it
+[[shape]]
+in = "head"
+id = "chin-mark"
+kind = "disc"
+over = "egg"
+address = [0.22, 0]
+at = [0, 0]
+size = [16, 16]
+color = "#b0402c"
+toned = true
+
+[[shape]]
+in = "head"
+id = "beard"
+kind = "mesh"
+over = "egg"
+address = [0.25, 28]
+d = "M -14 -8 L 14 -8 L 14 8 L -14 8 Z"
+rise = 3
+edge = "round"
+lip = 3
+color = "#5a3a28"
+lit = 0.55
+
+[[shape]]
+in = "head"
+id = "tuft"
+kind = "mesh"
+over = "egg"
+address = [0.24, -20]
+axis = [[0, 0, 0], [0, 2, 10], [0, -4, 18]]
+rings = [{ at = 0, size = [10, 10] }, { at = 0.5, size = [7, 7] }, { at = 1, size = [0, 0] }]
+color = "bakelite"

@@ -2568,6 +2568,66 @@ lip = 3
 frame.rise = "= pose * $gape"
 ```
 
+**A carried region.** A shape with `kind = "region"` is a part of a lofted
+mesh's own surface that a part of its member carries: a chin a jaw carries,
+a cheek a soft point under the skin pulls. Nothing is cut apart and nothing
+is made twice: the mesh stays one surface, inside the region it goes wholly
+with its carrier, outside it not at all, and over the region's `lip` it
+goes partly, so the skin between stretches as flesh does. Art laid on the
+mesh, shells lying on it and locks grown from it follow the region they lie
+in, its box holds it wherever its carriers stand, and its shadow and contact
+read it as it is carried. A region draws nothing and takes no paint.
+
+A region is written as a relief is. `over` names its host, a mesh of its own
+part lofted from rings, bent or not; a slab, a shell, a relief and a lock
+grown from a shell are refused. `address = [along, around]` is where on the
+host its region is written about, and the region is `d` with `rule`,
+`through` points with `joins` and `closed`, the art `of` names with `op`, or
+with `width` a band along an open line, flat about the address in px.
+`carrier`, required, names the part that carries it, any part of the member
+below the mesh's own part, on any branch. `edge` is `taper` unless written,
+`round` or `wall`, and `lip`, px, is how far inside the outline its share
+falls from whole to nothing, by the edge's kind, as a relief's rise falls;
+`lip` is required but on a `wall`, which carries whole to its edge and
+takes none. A region takes `id`, `in`, `like`, `each`, `hide` and `lock`,
+and is refused every other key, `frame` among them: a region does not move,
+only its carrier does.
+
+A point's share of each region is its relief's fall at a rise of 1, and its
+place is the mix of its carriers' places by those shares, the rest of it
+going with the mesh's own bend: where two regions of different carriers
+overlap, the point goes partly with each, their pulls added, and where two
+of one carrier overlap it takes the larger. A point is carried by at most
+four carriers, the four with the largest shares, and a mesh by at most 16.
+
+`seam` names an open relief over the same host, a slit or a hole, whose hole
+the region's edge may run through: the edge across the hole is no edge, so
+the region carries whole right up to the hole's rim. So a mouth opens by a
+slit cut across the face and a chin region whose top edge runs through it:
+the slit's lower rim goes with the jaw and its upper rim stays, the cheeks
+past the corners stretch, and the corners themselves go partly, as a mouth's
+do. The shares are worked out once, when the mesh is lofted; a carrier that
+moves in time lofts, lifts and cuts nothing again, and costs its mesh only
+its carriers' places each frame.
+
+```toml
+[group.jaw]
+in = "head"
+joint = [0, -20, 20]
+frame.turn = "= [22 * $open, 12 * $swing, 0]"
+
+[[shape]]
+in = "head"
+id = "chin"
+kind = "region"               # the lower face, carried by the jaw, its top edge through the mouth's slit
+over = "egg"
+address = [0.355, 0]
+d = "M -34 0 L 34 0 L 70 -12 L 80 15 C 70 45 40 58 0 60 C -40 58 -70 45 -80 15 L -70 -12 Z"
+lip = 14
+carrier = "jaw"
+seam = "mouth"
+```
+
 **A slab.** A mesh with `d` is a path given thickness. `d` is path data
 written as every path's is, flat with y down, about its own origin; `thick`
 is the slab's whole thickness in px, half each way from the path's plane,
