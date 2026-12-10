@@ -173,7 +173,7 @@ let kjaw = if '$bone_jaw' == '' then '$bone' else '$bone_jaw'
 # The sockets' color, for a drawing that points them out: the dark behind each orbit, else `khole`.
 let ksock = if '$socket' == '' then khole else '$socket'
 # The share of the orbit's dark ball's stem a share `k` of the ball itself stands at.
-fn obk(k) = (1.1 * U * ($orbit_deep) + 1.8 * qor * k) / (1.1 * U * ($orbit_deep) + 1.8 * qor)
+fn obk(k) = (($orbit_dark) * U * ($orbit_deep) + 1.8 * qor * k) / (($orbit_dark) * U * ($orbit_deep) + 1.8 * qor)
 
 # ---- THE TEETH. The dentition's eight rows are the classes, 0 to 3 the upper incisors, canines, premolars and
 # molars and 4 to 7 the lower. `teeth_mix` mixes `dentition_to` in by size: a tooth one has and the other lacks
@@ -245,8 +245,16 @@ fn pj(m, xx) = [xx, y(m) - y(kJ), x(m) - x(kJ)]
 fn jtm(f) = kTl + las * Lp * gf(f) * pd + 0.02 * U * pn
 fn jtx(f) = las * ax(gf(f))
 let kGf = [x(kTl + las * Lp * pd), y(kG)]
-fn jbm(f) = kC + gf(f) * (kGf - kC)
-fn jbx(f) = gx * pow(sin(90 * f), 1.5)
+# THE CHIN. With no `chin_w` the lower edge leaves the middle line at once for the angle, one chin for every skull.
+# `chin_w` is the chin's own width: the lower edge runs out to half of it before it turns back for the angle,
+# reaching it early and square at `chin_point` -1 and late and narrow at 1, where the chin's foot also drops to
+# a point (at -1 it is lifted a little, the lower edge flat from side to side).
+let chw = 0.5 * U * ($chin_w)
+let chp = ($chin_point)
+let cfc = mix(0.2, 0.5, 0.5 + 0.5 * chp)
+fn jce(f) = chw * pow(sin(90 * min(1, f / cfc)), 1 + 0.5 * chp)
+fn jbm(f) = kC + gf(f) * (kGf - kC) + (U * (0.018 * max(chp, 0) + 0.008 * min(chp, 0)) * pow(cos(90 * f), 12)) * pn
+fn jbx(f) = max(gx * pow(sin(90 * f), 1.5), jce(f))
 fn jcx(s, f) = pj(0.5 * (jtm(f) + jbm(f)), s * 0.5 * (jtx(f) + jbx(f)))
 fn jdn(f) = (jbx(f) - jtx(f)) * sin(90 * f) + (x(jbm(f)) - x(jtm(f))) * cos(90 * f)
 fn jdu(f) = y(jtm(f)) - y(jbm(f))
@@ -315,6 +323,9 @@ orbit_turn = 52
 orbit_deep = 0.07
 orbit_bar = 1
 orbit_open = 1
+# `orbit_dark`: how far behind the socket's opening its dark begins, in orbit depths. Lower it where the braincase
+# stands close behind the orbits, as a person's does, so that none of it shows in the socket.
+orbit_dark = 1.1
 # ---- THE CHEEK, the block of the face the orbit is set in: how far it stands out to each side past the face's own
 # width there; how far along the face it runs, a share of the face's length; how square it makes the face's side
 # there (0 as round as the rest, 3 a flat wall); and the crest that runs forward from under the orbit, its height
@@ -361,7 +372,9 @@ tip_w = 0.3
 arch_u = 0
 # ---- THE JAW: the joint's place behind and below the nose's root and the joints' width; the branch's height
 # from joint to angle, its breadth, and how far it leans back at its foot, degrees; the coronoid point's
-# height; the body's depth under the front teeth; the angles' width; the chin's boss and the slope of its front
+# height; the body's depth under the front teeth; the angles' width; the chin's boss and the slope of its front;
+# `chin_w`, the chin's own width, a share of the skull's length (0 none: the lower edge turns back for the angles
+# from the middle line); and `chin_point`, how that width is reached, from square (-1) to pointed (1)
 joint_back = 0.47
 joint_drop = 0.24
 joint_w = 0.62
@@ -373,6 +386,8 @@ jaw_d = 0.17
 jaw_w = 0.52
 chin = 0.03
 chin_slope = 0
+chin_w = 0
+chin_point = 0
 # ---- THE TEETH: a row a class, upper then lower, each incisors, canines, premolars, molars. `n` is its count
 # a side (0 to 4); `w`, `h` and `thick` its width along the arch, its height and its thickness in parts, and
 # `gap` the space after it, the parts scaled so a row fills its arch; `crown` 0 an edge, 1 a point, 2 a block.
@@ -654,7 +669,8 @@ width = "= 0.55 * qor"
 rise = "= U * ($orbit_rim) + 0.001"
 
 # Behind each open orbit, a dark ball inside the face, so the socket reads dark from every side and nothing of the
-# braincase shows through it. It hangs from the socket's middle on a stem too thin to see.
+# braincase shows through it. It hangs from the socket's middle on a stem too thin to see, `orbit_dark` orbit
+# depths long: where the braincase's front stands in the socket's way, a shorter stem keeps the dark before it.
 [[shape]]
 id = "orbit-back"
 in = "skull"
@@ -663,7 +679,7 @@ kind = "mesh"
 hide = "= if ($orbit_open) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
-axis = "= [[0, 0, 0], [0, 0, 0 - (1.1 * U * ($orbit_deep) + 1.8 * qor)]]"
+axis = "= [[0, 0, 0], [0, 0, 0 - (($orbit_dark) * U * ($orbit_deep) + 1.8 * qor)]]"
 around = 20
 steps = 4
 rings = [

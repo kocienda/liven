@@ -921,6 +921,13 @@ let sk_brain_h = (sk_top - sk_bh0) / sk_U
 let sk_brain_up = (sk_bh0 + 0.42 * (sk_top - sk_bh0) - sk_nh) / sk_U
 let sk_brain_fwd = (sk_zf - sk_nz) / sk_U
 let sk_brain_tilt = clamp(6 + 100 * (($fore_z) - ($brow_z) + 0.02), -4, 14)
+# Where along it, from the back, the braincase is fullest: an occiput that stands high (`occ_y`) and a forehead
+# that slopes back (`fore_z`) carry the crown back; it is never carried before the skull's own place, since a
+# fuller front stands in the brows. And how square its outline: a deep occiput (`occ_z`) and a deep nape
+# (`nape_z`) square it, and a high nape (`nape_y`) rounds it. Each is the skull's own default at the profile's
+# defaults, and moves little.
+let sk_brain_peak = clamp(0.47 + 0.5 * (($fore_z) - 0.435) - 0.5 * (($occ_y) - 0.5), 0.4, 0.47)
+let sk_brain_round = clamp(2.3 + (($occ_z) - 0.41) + 2 * (($nape_z) - 0.3) - 2 * (($nape_y) - 0.36), 2.1, 2.5)
 # THE FACE: from N to T; as wide at its root as the cheekbones less their arches; the ridge over the eyes the
 # flat `ridge`; the nose's bones by the flat nose's length, bridge and width.
 let sk_muzzle = dist([sk_tz, sk_th], [sk_nz, sk_nh]) / sk_U
@@ -936,9 +943,15 @@ let sk_orbit = 0.52 * eye_x / sk_U
 let sk_orbit_at = clamp((sk_nh - dhe - 0.2) / (sk_muzzle * sk_U), 0.02, 0.6)
 let sk_orbit_turn = clamp(52 + 110 * (dex / max(1, x(kZ)) - 0.595), 38, 66)
 let sk_orbit_deep = 0.07 + 0.02 * eye_deep_x
+# A person's braincase stands right behind and over the orbits, so the socket's dark begins close behind its
+# opening (`orbit_dark`): further back, the braincase's front shows inside a high or deep-set orbit.
+let sk_orbit_dark = 0.3
 let sk_arch_flare = 0.05 + (dck - 0.023 * dH) / sk_U
-# THE PALATE: as wide as the jawbone and a little the mouth.
+# THE PALATE: as wide as the jawbone and a little the mouth; and the tooth row as long as its share of the depth
+# from the upper front teeth back to the jaw's angle, so a deep jaw has a long row. Never shorter than the
+# skull's own: the face narrows from its root to the palate's back, so a short row widens it under the brow.
 let sk_palate_w = 2 * (0.62 * x(kJ) + 0.16 * mouth_w_x) / sk_U
+let sk_palate_l = clamp(0.8 * (sk_tz - sk_gz) / sk_U, 0.28, 0.34)
 # THE JAW: its joint J, its angle G under it, and the chin's foot and front.
 let sk_joint_back = (sk_nz - sk_jz) / sk_U
 let sk_joint_drop = (sk_nh - sk_jh) / sk_U
@@ -948,6 +961,10 @@ let sk_jaw_lean = angle([sk_jh - sk_gh, sk_jz - sk_gz])
 let sk_jaw_w = 2 * x(kJ) / sk_U
 let sk_jaw_d = max(0.06, (sk_th - 0.09 * sk_U - kfoot) / sk_U)
 let sk_chin = (sk_cz - sk_tz + 0.012 * sk_U) / sk_U
+# The chin's own width, under half the flat chin's bone `kC` (the rest of the flat chin's width is its pad and
+# the skin's turn), and its point as the flat rig has it, head shape and all.
+let sk_chin_w = 2 * 0.45 * x(kC) / sk_U
+let sk_chin_point = dpt
 # The skull's whole length in px, as the member counts it: from the braincase's back to the foremost of the
 # brow and the teeth.
 let sk_skull = sk_U * (max(sk_brain_fwd, sk_muzzle * cos(sk_muzzle_drop)) - (sk_brain_fwd - 1))
@@ -2422,4 +2439,4 @@ id = "cranium"
 in = "bone"
 cast-member = "skull"
 hide = "= if ($bones) > 0 then 0 else 1"
-with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", gape = "$gape" }
+with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", gape = "$gape" }
