@@ -172,6 +172,10 @@ let nol = 0.62 * (Lm - un)
 fn ell(rx, ry, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox - 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox + 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
 fn pear(w, H, ox, oy, g) = join('M ', r2(ox), ' ', r2(oy + g * 0.5 * H), ' C ', r2(ox + 0.45 * w), ' ', r2(oy + g * 0.5 * H), ' ', r2(ox + w), ' ', r2(oy - g * 0.1 * H), ' ', r2(ox + w), ' ', r2(oy - g * 0.3 * H), ' C ', r2(ox + w), ' ', r2(oy - g * 0.52 * H), ' ', r2(ox + 0.4 * w), ' ', r2(oy - g * 0.56 * H), ' ', r2(ox), ' ', r2(oy - g * 0.44 * H), ' C ', r2(ox - 0.4 * w), ' ', r2(oy - g * 0.56 * H), ' ', r2(ox - w), ' ', r2(oy - g * 0.52 * H), ' ', r2(ox - w), ' ', r2(oy - g * 0.3 * H), ' C ', r2(ox - w), ' ', r2(oy - g * 0.1 * H), ' ', r2(ox - 0.45 * w), ' ', r2(oy + g * 0.5 * H), ' ', r2(ox), ' ', r2(oy + g * 0.5 * H), ' Z')
 let khole = mix('$bone', '#1a1512', 0.78)
+# Each module's bone: its own color where one is given, else `bone`.
+let kbrain = if '$bone_brain' == '' then '$bone' else '$bone_brain'
+let kface = if '$bone_face' == '' then '$bone' else '$bone_face'
+let kjaw = if '$bone_jaw' == '' then '$bone' else '$bone_jaw'
 # The share of the orbit's dark ball's stem a share `k` of the ball itself stands at.
 fn obk(k) = (1.1 * U * ($orbit_deep) + 1.8 * qor * k) / (1.1 * U * ($orbit_deep) + 1.8 * qor)
 
@@ -401,6 +405,11 @@ teeth_mix = 0
 # `marks`, 1 to draw each landmark as a labeled dot
 bone = "white"
 tooth = "white"
+# Each module's bone may be painted apart, for a drawing that tells them apart: the braincase (and its horns), the
+# face (with the bar behind the orbit and the cheekbone's arch) and the jaw. Each is `bone` while it is empty.
+bone_brain = ""
+bone_face = ""
+bone_jaw = ""
 tones = 3
 lit = 0.5
 # How far below its own surface the bone stands a tone deeper, a share of the skull's length: the orbits' and
@@ -432,9 +441,11 @@ in = "skull"
 joint = "= p3(kJ, 0)"
 frame.turn = "= [24 * $gape, 0, 0]"
 
+# The overlay's sheet stands clear of the bone on the side a profile turned 90 shows, so no landmark is hidden
+# behind the near half of the skull. The lens is orthographic, so each dot still lies over its landmark.
 [group.side]
 in = "skull"
-joint = [0, 0, 0]
+joint = "= [0 - 0.7 * U, 0, 0]"
 turn = [0, -90, 0]
 
 # ==== THE BRAINCASE ==================================================================================================
@@ -464,7 +475,7 @@ rings = [
   { at = 0.98, radii = "= brg(0.98)", shift = "= bsh(0.98)" },
   { at = 1, size = [0, 0], shift = "= bsh(1)" },
 ]
-color = "$bone"
+color = "= kbrain"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -552,7 +563,7 @@ rings = [
   { at = 0.9, size = "= [0.025 * U, 0.025 * U]" },
   { at = 1, size = [0, 0] },
 ]
-color = "$bone"
+color = "= kbrain"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -592,7 +603,7 @@ rings = [
   { at = 0.96, radii = "= frg(fuk(0.96))", shift = "= [0, 0 - fvw(fuk(0.96))]" },
   { at = 1, size = [0, 0], shift = "= [0, 0 - fvw(u1)]" },
 ]
-color = "$bone"
+color = "= kface"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -758,7 +769,7 @@ rings = [
   { at = 0.5, size = "= [0.036 * U * ($orbit_bar), 0.036 * U * ($orbit_bar)]" },
   { at = 1, size = "= [0.05 * U * ($orbit_bar), 0.05 * U * ($orbit_bar)]" },
 ]
-color = "$bone"
+color = "= kface"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -777,7 +788,7 @@ rings = [
   { at = 0.75, size = "= [U * ($arch_t), 1.4 * U * ($arch_t)]" },
   { at = 1, size = "= [1.3 * U * ($arch_t), 1.8 * U * ($arch_t)]" },
 ]
-color = "$bone"
+color = "= kface"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -829,7 +840,7 @@ rings = [
   { at = 0.96, radii = "= jrg(1, 0.036 * 0.8 * U)" },
   { at = 1, size = [0, 0] },
 ]
-color = "$bone"
+color = "= kjaw"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -851,7 +862,7 @@ rings = [
   { at = 0.92, size = "= [0.046 * U, 0.9 * rbr(0.92)]", shift = "= rsh($s, 0.92)" },
   { at = 1, size = "= [0.02 * U, 0.5 * rbr(1)]", shift = "= rsh($s, 1)" },
 ]
-color = "$bone"
+color = "= kjaw"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -870,7 +881,7 @@ rings = [
   { at = 0.85, size = "= [0.1 * U, 0.06 * U]" },
   { at = 1, size = [0, 0] },
 ]
-color = "$bone"
+color = "= kjaw"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -888,7 +899,7 @@ rings = [
   { at = 0.6, size = "= [0.034 * U, 0.048 * U]" },
   { at = 1, size = [0, 0] },
 ]
-color = "$bone"
+color = "= kjaw"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"

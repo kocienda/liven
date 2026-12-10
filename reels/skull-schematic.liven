@@ -1,0 +1,405 @@
+# THE SKULL'S SCHEMATIC: the architecture of `props/skull.toml` on one sheet, laid out as the flat face's
+# "a head, from the bone out" is. Top row: the landmarks, named on a profile; the modules, each bone in a color
+# of its own (`bone_brain`, `bone_face`, `bone_jaw`); and what moves, the jaw on its hinge. Right column: the
+# tiers and the modules in words. Bottom row: the five castings, each the one skull under other measures.
+# Nothing here is new work on the skull: it draws what the member already is.
+
+refer = "skull-castings.liven"
+end = 1
+size = [3600, 2100]
+
+[template.name]            # engraved capitals, widely spaced
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "hood"
+size = 34
+depth = 900
+
+[template.caption]         # a panel's name, under it
+like = "name"
+size = 26
+tracking = 160
+
+[template.note]            # a second line under a caption
+like = "name"
+size = 20
+tracking = 100
+color = "gray"
+
+[template.legend]          # a line of the right column
+like = "name"
+size = 22
+tracking = 80
+align = "left"
+color = "gray"
+
+[template.legend-head]
+like = "legend"
+size = 28
+tracking = 240
+color = "red"
+
+[template.key]             # a landmark's letter and its meaning
+like = "legend"
+size = 20
+tracking = 60
+color = "red"
+
+[template.window]
+kind = "rect"
+shadow = false
+radius = 28
+color = "plate"
+depth = 1000
+
+# ---- the ground
+
+[[shape]]
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [3600, 2100]
+depth = 1100
+
+[[shape]]
+like = "name"
+text = "a skull, from the landmarks out"
+at = [1440, 84]
+
+# ---- 1. the landmarks: a profile with every landmark named
+
+[[shape]]
+like = "window"
+at = [520, 600]
+size = [880, 860]
+
+[[shape]]
+like = "human"
+id = "landmarks"
+size = 600
+at = [520, 560]
+turn = [0, 90, 0]
+with = { dentition = "human", marks = 1 }
+
+[[shape]]
+like = "caption"
+text = "the landmarks"
+at = [520, 1076]
+
+[[shape]]
+like = "note"
+text = "points of the middle plane, each moved by measures"
+at = [520, 1116]
+
+# ---- 2. the modules: one color a bone
+
+[[shape]]
+like = "window"
+at = [1440, 600]
+size = [880, 860]
+
+[[shape]]
+like = "human"
+id = "modules"
+size = 600
+at = [1440, 560]
+turn = [0, 40, 0]
+with = { dentition = "human", bone_brain = "yellow", bone_face = "turquoise", bone_jaw = "orange" }
+
+[[shape]]
+like = "key"
+color = "yellow-shade"
+text = "braincase"
+at = [1040, 230]
+
+[[shape]]
+like = "key"
+color = "turquoise-shade"
+text = "face"
+at = [1040, 262]
+
+[[shape]]
+like = "key"
+color = "orange-shade"
+text = "jaw"
+at = [1040, 294]
+
+[[shape]]
+like = "key"
+color = "hood"
+text = "teeth"
+at = [1040, 326]
+
+[[shape]]
+like = "caption"
+text = "the four modules"
+at = [1440, 1076]
+
+[[shape]]
+like = "note"
+text = "braincase, face, jaw and teeth, each built between landmarks"
+at = [1440, 1116]
+
+# ---- 3. what moves: the jaw, a part hinged at its joint
+
+[[shape]]
+like = "window"
+at = [2360, 600]
+size = [880, 860]
+
+[[shape]]
+like = "human"
+id = "hinged"
+size = 600
+at = [2360, 500]
+turn = [0, 90, 0]
+with = { dentition = "human", gape = 1, bone_jaw = "orange" }
+
+[[shape]]
+like = "caption"
+text = "the hinge"
+at = [2360, 1076]
+
+[[shape]]
+like = "note"
+text = "the jaw is a part that turns at J by gape"
+at = [2360, 1116]
+
+# ---- the right column: the architecture in words
+
+[[shape]]
+like = "legend-head"
+text = "landmarks"
+at = [2880, 200]
+
+[[shape]]
+like = "key"
+text = "N  the nose's root, the origin"
+at = [2880, 244]
+
+[[shape]]
+like = "key"
+text = "T  the muzzle's tip"
+at = [2880, 274]
+
+[[shape]]
+like = "key"
+text = "M  the palate's back, the last tooth"
+at = [2880, 304]
+
+[[shape]]
+like = "key"
+text = "J  the jaw's joint    G  its angle"
+at = [2880, 334]
+
+[[shape]]
+like = "key"
+text = "C  the chin    TL  the lower teeth's tip"
+at = [2880, 364]
+
+[[shape]]
+like = "key"
+text = "back, front, crown: the braincase"
+at = [2880, 394]
+
+[[shape]]
+like = "key"
+text = "spine: the spine's opening"
+at = [2880, 424]
+
+[[shape]]
+like = "legend-head"
+text = "measures"
+at = [2880, 500]
+
+[[shape]]
+like = "legend"
+text = "eighty-three params, by module."
+at = [2880, 544]
+
+[[shape]]
+like = "legend"
+text = "each a share of the skull's length,"
+at = [2880, 576]
+
+[[shape]]
+like = "legend"
+text = "an angle or a shape number."
+at = [2880, 608]
+
+[[shape]]
+like = "legend"
+text = "skull is the one length in px."
+at = [2880, 640]
+
+[[shape]]
+like = "legend-head"
+text = "modules"
+at = [2880, 716]
+
+[[shape]]
+like = "legend"
+text = "braincase: a closed ovoid, one loft"
+at = [2880, 760]
+
+[[shape]]
+like = "legend"
+text = "face: a loft from N to T; orbits and"
+at = [2880, 792]
+
+[[shape]]
+like = "legend"
+text = "nose are holes cut by relief"
+at = [2880, 824]
+
+[[shape]]
+like = "legend"
+text = "jaw: body, branch, joint and point"
+at = [2880, 856]
+
+[[shape]]
+like = "legend"
+text = "teeth: a dentition, a row a class,"
+at = [2880, 888]
+
+[[shape]]
+like = "legend"
+text = "set along the two arches"
+at = [2880, 920]
+
+[[shape]]
+like = "legend-head"
+text = "castings"
+at = [2880, 996]
+
+[[shape]]
+like = "legend"
+text = "a species is a table of measures"
+at = [2880, 1040]
+
+[[shape]]
+like = "legend"
+text = "and a dentition. nothing is redrawn."
+at = [2880, 1072]
+
+# ---- the bottom row: the castings
+
+[[shape]]
+like = "name"
+text = "species are sets of measures: one skull"
+at = [1800, 1240]
+
+[[shape]]
+like = "window"
+at = [420, 1600]
+size = [640, 560]
+
+[[shape]]
+like = "human"
+id = "cast-human"
+size = 400
+at = [420, 1590]
+turn = [0, 55, 0]
+
+[[shape]]
+like = "caption"
+text = "person"
+at = [420, 1924]
+
+[[shape]]
+like = "note"
+text = "the defaults: a great braincase, a face under it"
+at = [420, 1962]
+
+[[shape]]
+like = "window"
+at = [1110, 1600]
+size = [640, 560]
+
+[[shape]]
+like = "adult"
+id = "cast-adult"
+size = 400
+at = [1110, 1590]
+turn = [0, 55, 0]
+
+[[shape]]
+like = "caption"
+text = "adult"
+at = [1110, 1924]
+
+[[shape]]
+like = "note"
+text = "a smaller braincase, a longer face"
+at = [1110, 1962]
+
+[[shape]]
+like = "window"
+at = [1800, 1600]
+size = [640, 560]
+
+[[shape]]
+like = "horse"
+id = "cast-horse"
+size = 560
+at = [1800, 1590]
+turn = [0, 55, 0]
+
+[[shape]]
+like = "caption"
+text = "horse"
+at = [1800, 1924]
+
+[[shape]]
+like = "note"
+text = "a long muzzle, a gap, grinding rows"
+at = [1800, 1962]
+
+[[shape]]
+like = "window"
+at = [2490, 1600]
+size = [640, 560]
+
+[[shape]]
+like = "cow"
+id = "cast-cow"
+size = 500
+at = [2540, 1590]
+turn = [0, 55, 0]
+
+[[shape]]
+like = "caption"
+text = "cow"
+at = [2490, 1924]
+
+[[shape]]
+like = "note"
+text = "horn cores, no upper front teeth"
+at = [2490, 1962]
+
+[[shape]]
+like = "window"
+at = [3180, 1600]
+size = [640, 560]
+
+[[shape]]
+like = "mouse"
+id = "cast-mouse"
+size = 520
+at = [3180, 1590]
+turn = [0, 55, 0]
+
+[[shape]]
+like = "caption"
+text = "mouse"
+at = [3180, 1924]
+
+[[shape]]
+like = "note"
+text = "two gnawing teeth, an orbit open behind"
+at = [3180, 1962]
