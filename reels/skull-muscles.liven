@@ -1,0 +1,67 @@
+# THE MUSCLES IN MOTION (#muscle): the skull's four jaw muscles a side, moving the jaw by their pulls and by
+# nothing else, at Neomod's own `jaunt`. A muscle is deep red at rest and flushes as it pulls. Four passages:
+# the jaw opens and snaps shut; it clenches, which moves no bone; it juts; it chews, on a person and on a cow.
+# Each motion is wound and settled by the muscles themselves: the closers twitch before the opener fires, the
+# jaw passes its mark and comes back, and the teeth meet with a bite of the closers.
+
+refer = "skull-castings.liven"
+size = [1920, 1080]
+fps = 30
+end = 12
+bingo = """
+let J = jaunt()
+fn bump(c, w, tt) = gauss(tt - c, w)
+# the chew: a window, and a turn of it every 0.8 s
+fn cw(tt) = smooth(8, 8.3, tt) - smooth(11.4, 11.8, tt)
+fn ca(tt) = 360 * (tt - 8) / 0.8
+# THE OPENER: drops the jaw, a little past its mark by the jaunt; lets go at once to shut; parts the teeth in a chew
+fn dig(tt) = smooth(0.7, 1.15, tt) + 0.6 * J * bump(1.2, 0.09, tt) - smooth(2.1, 2.2, tt) + 0.3 * cw(tt) * (0.5 + 0.5 * cos(2 * ca(tt)))
+# THE CLOSERS: a twitch before the jaw opens, a bite as the teeth meet, two clenches, and the chew's closing strokes
+fn mas(tt) = (0.25 + J) * bump(0.62, 0.07, tt) + 0.9 * bump(2.27, 0.1, tt) + bump(3.7, 0.2, tt) + bump(4.7, 0.2, tt) + 0.7 * cw(tt) * (0.5 - 0.5 * cos(2 * ca(tt)))
+# THE WING MUSCLES: both to put the jaw out, past its mark and back; one and then the other to chew
+fn jut(tt) = smooth(5.9, 6.25, tt) + 0.6 * J * bump(6.3, 0.09, tt) - smooth(7.2, 7.5, tt)
+fn ptr(tt) = jut(tt) + cw(tt) * max(0, sin(ca(tt)))
+fn ptl(tt) = jut(tt) + cw(tt) * max(0, 0 - sin(ca(tt)))
+"""
+
+[template.person]
+like = "human"
+size = 430
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[template.cow-chew]
+like = "cow"
+size = 620
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "person"
+at = [270, 400]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "person"
+at = [740, 400]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "person"
+at = [1180, 400]
+
+[[shape]]
+like = "cow-chew"
+at = [1620, 480]
+turn = [0, 30, 0]
+size = 520
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = [960, 960]
+text = "opens and snaps shut"
+frame = { text = "= if t < 3.1 then 'opens and snaps shut' else if t < 5.6 then 'clenches: no bone moves' else if t < 7.9 then 'juts' else 'chews'" }

@@ -30,4 +30,4 @@ id = "open"
 at = [1440, 1240]
 size = 5400
 turn = [0, 60, 0]
-with = { gape = 1 }
+with = { digastric = 1 }

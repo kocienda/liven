@@ -270,6 +270,47 @@ fn rzf(k) = mix(x(kGf) + 0.03 * U, x(kJ) + 0.95 * rw, k)
 fn rbr(k) = max(0.02 * U, rzf(k) - rzr(k))
 fn rsh(s, k) = [s * (jx - 0.01 * U - gx) * k, 0.5 * (rzr(k) + rzf(k)) - x(rfc)]
 
+# ---- THE MUSCLES. Each runs between landmarks of the bone, so a casting moves its muscles with its bone. A pull is
+# an amount from 0 to 1, and the jaw's place is worked out from the pulls and nothing else:
+#   the OPENER (`digastric`) drops the jaw, against the two CLOSERS (`masseter`, `temporalis`), either of which
+#   shuts it; a closer pulling on a shut jaw clenches it, which moves no bone;
+#   a WING muscle (`pterygoid_r`, `pterygoid_l`) draws its side's joint head forward: both put the jaw out, one
+#   swings the chin to the other side.
+# The jaw's joint also slides forward a little as it opens wide, as a real one does.
+fn jgo(d, m, tp) = clamp(d - (1 - (1 - clamp(m, 0, 1)) * (1 - clamp(tp, 0, 1))), 0, 1.15)
+fn jyw(pr, pl) = ($jaw_swing) * (pl - pr)
+fn jgl(d, m, tp, pr, pl) = ($jaw_glide) * (0.5 * (pr + pl) + 0.35 * jgo(d, m, tp))
+# The glide is a turn about a point far under the joint, which is a slide forward at the joint.
+let glr = 3 * U
+fn jgt(d, m, tp, pr, pl) = 57.2958 * U * jgl(d, m, tp, pr, pl) / glr
+# A muscle's colors: at rest, and pulling as hard as it can.
+let kmr = mix('$muscle', '#4b1a38', 0.4)
+let kmf = mix('$muscle', '#ffd21f', 0.3)
+fn kmc(a) = mix(kmr, kmf, clamp(a, 0, 1))
+# A muscle that crosses to the jaw has three points: `O`, where it rises from the skull; `I`, where it ends on the
+# jaw; and `H`, its hold, the point of it that goes with the jaw. Above the hold it is drawn out; below, it rides.
+# THE MASSETER: from the cheekbone's arch down and back to the outside of the jaw's angle.
+fn maO(s) = zq(s, 0.4) + [s * 0.3 * U * ($arch_t), 0 - 0.4 * U * ($arch_t), 0]
+fn maI(s) = p3(kG + U * [0.04, 0.025], s * (gx + 0.02 * U))
+fn maH(s) = maO(s) + 0.62 * (maI(s) - maO(s)) + [s * 0.012 * U, 0, 0]
+let maw = max(max(0.07 * U, 0.42 * dist(kZf, kZb)), 0.7 * rw)
+# THE TEMPORALIS: a fan on the braincase's side, gathered at its foot into a belly that runs down inside the arch
+# onto the jaw's coronoid point. The fan lies on the bone and does not move; the belly is drawn out.
+fn teO(s) = mx(bP(0.66, 64), s)
+let tfr = bwh * bf(0.66)
+fn teI(s) = p3(kJ + [0.85 * rw, U * ($coronoid) - 0.03 * U], s * (jx - 0.02 * U))
+fn teH(s) = teO(s) + 0.6 * (teI(s) - teO(s))
+# THE DIGASTRIC, the opener: two bellies and a sling between them, from under the mastoid down and forward to
+# the inside of the chin.
+fn diO(s) = mx(bP(0.3, 56), s) - [0, 0.02 * U, 0]
+fn diI(s) = p3(kC + U * [0 - 0.035, 0.014], s * 0.04 * U)
+fn diH(s) = p3([x(kG) + 0.42 * (x(kC) - x(kG)), y(kG) - 0.035 * U], s * 0.42 * gx)
+# THE PTERYGOID, the wing muscle: from the skull's base behind the palate back to the neck under the joint's head.
+fn ptI(s) = p3(kJ + U * [0.02, 0 - 0.04], s * (jx - 0.035 * U))
+let ptl = min(0.2 * U, 0.8 * dist(kM, kJ))
+fn ptO(s) = p3(kJ + U * [0.02, 0 - 0.04] + ptl * unit(kM + U * [0, 0.03] - kJ - U * [0.02, 0 - 0.04]), s * (pw + 0.02 * U))
+fn ptH(s) = ptO(s) + 0.6 * (ptI(s) - ptO(s))
+
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
 fn lmn(k) = if k == 0 then 'N' else if k == 1 then 'T' else if k == 2 then 'M' else if k == 3 then 'back' else if k == 4 then 'front' else if k == 5 then 'crown' else if k == 6 then 'spine' else if k == 7 then 'J' else if k == 8 then 'G' else if k == 9 then 'C' else 'Tl'
@@ -388,6 +429,22 @@ chin = 0.03
 chin_slope = 0
 chin_w = 0
 chin_point = 0
+# ---- THE MUSCLES. `muscles`, 1 to draw them, and `muscle`, their color: each is drawn deeper at rest and brighter
+# as it pulls. THE PULLS, each from 0 to 1, are what moves the jaw, and may move in time: `digastric` opens it,
+# `masseter` and `temporalis` shut it or, on a shut jaw, clench it, and `pterygoid_r` and `pterygoid_l` draw the
+# right and the left joint head forward. `jaw_open` is how far the opener drops the jaw, degrees; `jaw_swing` how
+# far one wing muscle swings the chin aside, degrees; `jaw_glide` how far the two put the jaw out, a share of the
+# skull's length.
+muscles = 0
+muscle = "red"
+digastric = 0
+masseter = 0
+temporalis = 0
+pterygoid_r = 0
+pterygoid_l = 0
+jaw_open = 24
+jaw_swing = 5
+jaw_glide = 0.03
 # ---- THE TEETH: a row a class, upper then lower, each incisors, canines, premolars, molars. `n` is its count
 # a side (0 to 4); `w`, `h` and `thick` its width along the arch, its height and its thickness in parts, and
 # `gap` the space after it, the parts scaled so a row fills its arch; `crown` 0 an edge, 1 a point, 2 a block.
@@ -412,7 +469,7 @@ dentition_to = [
   { tooth = "lower molars", n = 2, w = 1.95, h = 1.4, thick = 1.9, crown = 2, gap = 0 },
 ]
 teeth_mix = 0
-# ---- HOW IT IS DRAWN: the bone's and the teeth's colors, the light's tones, the jaw's opening (0 to 1), and
+# ---- HOW IT IS DRAWN: the bone's and the teeth's colors, the light's tones, and
 # `marks`, 1 to draw each landmark as a labeled dot
 bone = "white"
 tooth = "white"
@@ -431,14 +488,13 @@ lit = 0.5
 # the nose's walls and a closed orbit's hollow are toned by it, a step for each `hollow` they are sunk. 0 for none.
 hollow = 0.006
 soft = false
-gape = 0
 marks = 0
 # Whether the orbits and the nose's opening are true holes through the face, or darks laid in sunk reliefs.
 holes = true
 # Where the member's origin is: 0 the middle of the skull, 1 the nose's root.
 root = 0
 # the two sides, and the tooth slots: four a class a side. Not measures.
-sides = [{ s = 1 }, { s = -1 }]
+sides = [{ s = 1, n = "r", k = 1 }, { s = -1, n = "l", k = 2 }]
 slots = [
   { c = 0, j = 0, s = 1 }, { c = 0, j = 1, s = 1 }, { c = 0, j = 2, s = 1 }, { c = 0, j = 3, s = 1 },
   { c = 1, j = 0, s = 1 }, { c = 1, j = 1, s = 1 }, { c = 1, j = 2, s = 1 }, { c = 1, j = 3, s = 1 },
@@ -453,10 +509,83 @@ slots = [
 [group.skull]
 joint = [0, 0, 0]
 
-[group.jaw]
+# Where each muscle rises from the skull. The jaw hangs below them all, so that a muscle's mesh may run from its
+# own rise to its hold on the jaw and be drawn out between the two as the jaw moves. None of them turns.
+[group.masseter-o-r]
 in = "skull"
+joint = "= maO(1)"
+
+[group.masseter-o-l]
+in = "masseter-o-r"
+joint = "= maO(-1)"
+
+[group.temporalis-o-r]
+in = "masseter-o-l"
+joint = "= teO(1)"
+
+[group.temporalis-o-l]
+in = "temporalis-o-r"
+joint = "= teO(-1)"
+
+[group.digastric-o-r]
+in = "temporalis-o-l"
+joint = "= diO(1)"
+
+[group.digastric-o-l]
+in = "digastric-o-r"
+joint = "= diO(-1)"
+
+[group.pterygoid-o-r]
+in = "digastric-o-l"
+joint = "= ptO(1)"
+
+[group.pterygoid-o-l]
+in = "pterygoid-o-r"
+joint = "= ptO(-1)"
+
+# The jaw slides in `glide` and turns in `jaw`, each by the muscles' pulls.
+[group.glide]
+in = "pterygoid-o-l"
+joint = "= p3(kJ - [0, glr], 0)"
+frame.turn = "= [jgt($digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l), 0, 0]"
+
+[group.jaw]
+in = "glide"
 joint = "= p3(kJ, 0)"
-frame.turn = "= [24 * $gape, 0, 0]"
+frame.turn = "= [($jaw_open) * jgo($digastric, $masseter, $temporalis), jyw($pterygoid_r, $pterygoid_l), 0]"
+
+# Each muscle's hold on the jaw.
+[group.masseter-h-r]
+in = "jaw"
+joint = "= maH(1)"
+
+[group.masseter-h-l]
+in = "jaw"
+joint = "= maH(-1)"
+
+[group.temporalis-h-r]
+in = "jaw"
+joint = "= teH(1)"
+
+[group.temporalis-h-l]
+in = "jaw"
+joint = "= teH(-1)"
+
+[group.digastric-h-r]
+in = "jaw"
+joint = "= diH(1)"
+
+[group.digastric-h-l]
+in = "jaw"
+joint = "= diH(-1)"
+
+[group.pterygoid-h-r]
+in = "jaw"
+joint = "= ptH(1)"
+
+[group.pterygoid-h-l]
+in = "jaw"
+joint = "= ptH(-1)"
 
 # The overlay's sheet stands clear of the bone on the side a profile turned 90 shows, so no landmark is hidden
 # behind the near half of the skull. The lens is orthographic, so each dot still lies over its landmark.
@@ -960,6 +1089,142 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "$tooth"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# ==== THE MUSCLES, drawn by `muscles` ================================================================================
+# A muscle that crosses from the skull to the jaw is one mesh from its rise through its hold to its end, so it is
+# drawn out and let back as the jaw moves. Its color answers its pull.
+
+[[shape]]
+id = "masseter-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($muscles) > 0 then 0 else 1"
+axis = ["masseter-o-$n", "masseter-h-$n", "= maI($s)"]
+around = 20
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.05, size = "= [0.02 * U, 0.85 * maw]" },
+  { at = 0.3, size = "= [0.034 * U, maw]" },
+  { at = 0.65, size = "= [0.038 * U, 0.85 * maw]" },
+  { at = 0.93, size = "= [0.024 * U, 0.6 * maw]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($masseter)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The masseter's belly, which stands out as it pulls: a clench shows here and nowhere else.
+[[shape]]
+id = "masseter-belly-$n"
+in = "skull"
+each = "$sides"
+kind = "relief"
+hide = "= if ($muscles) > 0 then 0 else 1"
+over = "masseter-$n-$k"
+address = "= [0.45, $s * 90]"
+d = "= ell(0.4 * maw, 0.3 * dist(maO(1), maI(1)), 0, 0)"
+rise = 0.001
+lip = "= 0.3 * maw"
+frame.rise = "= 0.05 * U * clamp($masseter, 0, 1.2)"
+
+[[shape]]
+id = "temporalis-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($muscles) > 0 then 0 else 1"
+axis = ["temporalis-o-$n", "temporalis-h-$n", "= teI($s)"]
+around = 16
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.05, size = "= [0.04 * U, 0.2 * U]" },
+  { at = 0.4, size = "= [0.046 * U, 0.15 * U]" },
+  { at = 0.8, size = "= [0.04 * U, 0.09 * U]" },
+  { at = 1, size = "= [0.024 * U, 0.04 * U]" },
+]
+color = "= kmr"
+frame.color = "= kmc($temporalis)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "temporalis-fan-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($muscles) > 0 then 0 else 1"
+over = "braincase"
+address = "= [0.66, $s * 96]"
+through = [
+  ["= 0 - $s * 0.6 * tfr", "= 0.2 * tfr"],
+  ["= 0 - $s * 0.12 * tfr", "= 0.58 * tfr"],
+  ["= $s * 0.36 * tfr", "= 0.5 * tfr"],
+  ["= $s * 0.6 * tfr", "= 0 - 0.02 * tfr"],
+  ["= $s * 0.36 * tfr", "= 0 - 0.44 * tfr"],
+  ["= 0 - $s * 0.14 * tfr", "= 0 - 0.46 * tfr"],
+  ["= 0 - $s * 0.6 * tfr", "= 0 - 0.24 * tfr"],
+]
+joins = "smooth"
+rise = "= 0.022 * U"
+edge = "taper"
+lip = "= 0.05 * U"
+color = "= kmr"
+frame.color = "= kmc($temporalis)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "digastric-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($muscles) > 0 then 0 else 1"
+axis = ["digastric-o-$n", "digastric-h-$n", "= diI($s)"]
+around = 16
+steps = 6
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.06, size = "= [0.035 * U, 0.035 * U]" },
+  { at = 0.28, size = "= [0.06 * U, 0.06 * U]" },
+  { at = 0.5, size = "= [0.024 * U, 0.024 * U]" },
+  { at = 0.62, size = "= [0.024 * U, 0.024 * U]" },
+  { at = 0.82, size = "= [0.055 * U, 0.055 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($digastric)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "pterygoid-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($muscles) > 0 then 0 else 1"
+axis = ["pterygoid-o-$n", "pterygoid-h-$n", "= ptI($s)"]
+around = 16
+steps = 4
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.05 * U, 0.07 * U]" },
+  { at = 0.5, size = "= [0.05 * U, 0.065 * U]" },
+  { at = 0.92, size = "= [0.03 * U, 0.04 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc(if $s > 0 then $pterygoid_r else $pterygoid_l)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"

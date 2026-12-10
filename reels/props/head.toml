@@ -848,7 +848,7 @@ let dextra = '$extras'
 
 # ---- THE HEAD FROM THE INSIDE OUT. Four layers, each worked out from the one before:
 #   1. BONE     the skull and the lower jaw with their teeth, drawn by `bones`
-#   2. MUSCLE   the masses that stand on the bone, and the nose's cartilage and the eyeballs, drawn by `muscles`
+#   2. MUSCLE   the skull's own muscles, which move its jaw, drawn by `muscles`
 #   3. SKIN     the bone's surface plus what lies on it at each place, drawn by `flesh`
 #   4. FEATURES what is laid on the skin, left out by `face = 0`
 #
@@ -1243,15 +1243,23 @@ cast = 0
 cast_far = 1
 
 # ---- THE HEAD FROM THE INSIDE OUT: its layers. `bones` (the flat rig's) draws the skull, the lower jaw and the
-# neck's column; `muscles` the masses on the bone, the nose's cartilage and the eyeballs; `flesh` (the flat rig's)
+# neck's column; `muscles` the skull's own muscles, drawn on the bone; `flesh` (the flat rig's)
 # is the skin's opacity, 0 leaving the skin and all that lies on it out; `face = 0` leaves the features out. The
 # teeth are the bone's and are always there, behind the skin. `bone` as the flat rig writes it, `hood`, draws the
 # bone in `bone_color`; any other color given as `bone` is the bone's.
 muscles = 0
 bone_color = "#e9e0cb"
 tooth = "#f7f2e4"
-# how far the lower jaw is turned down about its hinge, 0 shut to 1 wide
-gape = 0
+# THE JAW'S MUSCLES' PULLS, each 0 to 1, handed to the skull, whose jaw they move (reels/props/skull.toml, THE
+# MUSCLES): `digastric` opens it, `masseter` and `temporalis` shut or clench it, and `pterygoid_r` and
+# `pterygoid_l` draw the right and the left joint head forward. Written here they hold still; a movie moves
+# them by a go on the held skull, `params = { cranium = { digastric = 1 } }`, since a held member's param is
+# moved by a go and never by a formula handed down.
+digastric = 0
+masseter = 0
+temporalis = 0
+pterygoid_r = 0
+pterygoid_l = 0
 sides = [{ s = 1 }, { s = -1 }]
 
 [group.bust]
@@ -2432,11 +2440,11 @@ d = "= dbneck"
 # ==== 1. THE BONE ====================================================================================================
 # The skull is a member of its own, held here: its nose's root stands on the head's, and every measure it is
 # given is one of the `sk_` formulas of the head's own landmarks (see THE SKULL THE HEAD HOLDS, above). The lower
-# jaw is the skull's part and `gape` turns it.
+# jaw is the skull's part, and the skull's muscles move it by the pulls the head hands down.
 
 [[shape]]
 id = "cranium"
 in = "bone"
 cast-member = "skull"
 hide = "= if ($bones) > 0 then 0 else 1"
-with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", gape = "$gape" }
+with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", muscles = "$muscles", digastric = "$digastric", masseter = "$masseter", temporalis = "$temporalis", pterygoid_r = "$pterygoid_r", pterygoid_l = "$pterygoid_l" }
