@@ -74,6 +74,28 @@ Left as found: the temporalis's fan is one round patch on a person's braincase, 
 
 The head hands down the pulls but not these three measures, so every person's skull has the skull's defaults, 24, 9 and 0.03.
 
+**[F17] `#skin`, first round: the skin goes with the jaw, and the mouth opens on the bone's teeth (2026-12-10).** The reviews are `reels/out/skull-skin.png` (from `reels/skull-skin.liven`: the six people shut from the front, half open at three-quarter and wide open from the side, and one head lean to heavy) and `reels/out/skull-skin.mp4` with its strip `reels/out/skull-skin-strip.png` (from `reels/skull-skin-motion.liven`: one head opening, shutting and swinging its jaw).
+
+**Rejected by the user on review the same day, and thrown away.** `reels/props/head.toml` is as committed again and the two movies are removed; only the skull's `teeth_only` stands. What is below is kept as the record of what was tried and why it failed: the lips did not surround the open mouth, the opening was wider than a mouth opens, a side swing broke the face along one line, and no head had a tongue. The order from here is face muscles and a tongue on the bare skull, then fat, then skin, the skin on the engine change of `briefs/liven-carried-regions-brief.md`.
+
+- **One surface that bends.** The head's skin is still its one loft, now lofted through three joints of the head's own: the chin's foot, the mouth's line and a point as far above it. The foot hangs from a `skin-jaw` part that turns and slides by the same pulls and the same three measures as the skull's jaw, about the same joint; the parts above it undo that place, so the face above the mouth rests and the face below it is carried. The stretch between is the mouth's opening.
+- **The mouth.** The flat rig's one arc is the line the lips meet on. Each lip is a relief raised from the skin with its red laid on it, and between them is a pocket, a relief sunk behind the teeth, with a dark laid in it. The dark's outline is fixed; a hidden gate over it and the lower lip's red slide down as the jaw starts to drop, so the shut mouth is a line and the open one is whole. The two lip terms are gone from `rel`.
+- **The teeth are the bone's.** The head always holds the skull. The skull has one new measure, `teeth_only` (default 0, every skull sheet byte for byte as before), which leaves out every shape of bone and keeps the teeth; the head sets it unless `bones` is on. The head also has `jaw_open`, `jaw_swing` and `jaw_glide`, handed to the skull, so a person's jaw can have its own measures.
+- **Fullness** from lean to heavy moves the skin and no bone, as it did; the sheet's last row shows it.
+
+Not done in this round, and still as round 2 drew them: the nose (its own loft, not reliefs with a melded tip), the ears, the lids and the sockets, so the strip of bone at the orbit's upper rim ([F13], [F14]) is hidden only because the bone is left out. The rest of `rel`'s terms are not yet named reliefs, and the face's own muscles are not started.
+
+Shortfalls to judge on the sheet: the teeth barely show behind the dark on most heads; a wide-open mouth is a tall box with square upper corners; the lower lip's red slides off the upper during a swing, which is right for the jaw but hard at the corners; and a head costs about 8 s a frame while its jaw moves (73 frames took ten minutes), because the skin is stood again for each frame.
+
+Engine limits met, none changed:
+1. A param handed down by `with` cannot also be moved in time, so a go sets the head's pull and the held skull's together: `params = { digastric = 1, cranium = { digastric = 1 } }`.
+2. A go on a held member that a `hide` formula leaves out is refused, which is one reason the skull is always held.
+3. A bent loft is split by height alone, so a smiling mouth's corners lie above the stretch and the dark must reach below it to open across its width.
+4. Art laid on a mesh does not follow `frame.through`: the written outline is drawn at every time. `frame.at` on such art, and on a hidden art another is clipped to, is followed.
+5. Toned art takes its host's shade where the host is shaded, so the pocket's dark is untoned.
+6. A shape with `each` whose `id` holds a row's field cannot be in a part a `hide` formula leaves out (the field is asked for before the copies are made), and a mark with `hide = true` over a left-out host is refused; hence `teeth_only` in each bone shape's own `hide`.
+7. A close-up at 7,200 px took minutes a frame in `SurfaceArt.lift` over the pocket's walls; at the sheet's sizes it is seconds.
+
 ## Decisions {#decisions}
 
 **[B01] The skull is its own member, `reels/props/skull.toml`, drawn and cast alone.** The head will hold it and hand its measures down as formulas of the head's params ([F07]). It rules out growing the skull further inside `reels/props/head.toml`, whose 2,700 lines already hold the flat rig. What the skin later needs of the bone's surface goes in a shared Bingo file both read; that is not built here.

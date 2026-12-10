@@ -499,6 +499,8 @@ soft = false
 marks = 0
 # Whether the orbits and the nose's opening are true holes through the face, or darks laid in sunk reliefs.
 holes = true
+# Whether only the teeth are drawn, the bone and everything on it left out.
+teeth_only = 0
 # Where the member's origin is: 0 the middle of the skull, 1 the nose's root.
 root = 0
 # the two sides, and the tooth slots: four a class a side. Not measures.
@@ -562,6 +564,16 @@ in = "glide"
 joint = "= p3(kJ, 0)"
 frame.turn = "= [($jaw_open) * jgo($digastric, $masseter, $temporalis), jyw($pterygoid_r, $pterygoid_l), 0]"
 
+# The bone itself, apart from its teeth: `teeth_only` leaves both out, for a head that holds the skull under
+# its skin and shows nothing of it but the teeth behind the mouth.
+[group.skull-bone]
+in = "skull"
+joint = [0, 0, 0]
+
+[group.jaw-bone]
+in = "jaw"
+joint = "= p3(kJ, 0)"
+
 # Each muscle's hold on the jaw.
 [group.masseter-h-r]
 in = "jaw"
@@ -608,7 +620,8 @@ turn = [0, -90, 0]
 id = "braincase"
 hollow = "= U * ($hollow)"
 inside = "= khole"
-in = "skull"
+in = "skull-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [p3([bz0, by0], 0), p3([bz0 + bl, by0], 0)]"
 around = 48
@@ -638,7 +651,8 @@ smooth = "$soft"
 
 [[shape]]
 id = "spine-opening"
-in = "skull"
+in = "skull-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "relief"
 over = "braincase"
 address = "= [bsn, 0]"
@@ -649,9 +663,9 @@ open = "$holes"
 
 [[shape]]
 id = "spine-dark"
-in = "skull"
+in = "skull-bone"
 kind = "path"
-hide = "$holes"
+hide = "= if ($teeth_only) > 0 then 1 else if '$holes' == 'true' then 1 else 0"
 over = "braincase"
 address = "= [bsn, 0]"
 box = [600, 600]
@@ -662,10 +676,10 @@ color = "= khole"
 
 [[shape]]
 id = "mastoid"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "relief"
-hide = "= if ($mastoid) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($mastoid) > 0 then 0 else 1"
 over = "braincase"
 address = "= [0.3, $s * 62]"
 d = "= ell(0.07 * U, 0.09 * U, 0, 0)"
@@ -677,9 +691,9 @@ lip = "= 0.06 * U"
 
 [[shape]]
 id = "crest"
-in = "skull"
+in = "skull-bone"
 kind = "relief"
-hide = "= if ($crest) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($crest) > 0 then 0 else 1"
 over = "braincase"
 address = [0.4, 180]
 through = [[0, "= 0 - 0.3 * bl"], [0, "= 0.3 * bl"]]
@@ -689,9 +703,9 @@ rise = "= U * ($crest) + 0.001"
 
 [[shape]]
 id = "nuchal"
-in = "skull"
+in = "skull-bone"
 kind = "relief"
-hide = "= if ($nuchal) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($nuchal) > 0 then 0 else 1"
 over = "braincase"
 address = [0.1, 180]
 through = [["= 0 - 0.6 * bwh", 0], ["= 0.6 * bwh", 0]]
@@ -701,10 +715,10 @@ rise = "= U * ($nuchal) + 0.001"
 
 [[shape]]
 id = "horn"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if ($horn) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($horn) > 0 then 0 else 1"
 over = "braincase"
 address = "= [($horn_at), 180 + $s * ($horn_out)]"
 axis = "= [[0, 0, 0], [0 - $s * 0.08 * ($horn_curl) * U * ($horn), 0.03 * U * ($horn), 0.4 * U * ($horn)], [0 - $s * 0.4 * ($horn_curl) * U * ($horn), 0.1 * U * ($horn), 0.78 * U * ($horn)], [0 - $s * ($horn_curl) * U * ($horn), 0.22 * U * ($horn), 0.95 * U * ($horn)]]"
@@ -730,7 +744,8 @@ hollow = "= U * ($hollow)"
 meld = "= 0.09 * U"
 into = "braincase"
 inside = "= khole"
-in = "skull"
+in = "skull-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [p3(u0 * fu, 0), p3(u1 * fu, 0)]"
 cut = "= scn"
@@ -766,10 +781,10 @@ smooth = "$soft"
 
 [[shape]]
 id = "orbit"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "relief"
-hide = "= if ($orbit_open) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($orbit_open) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
 d = "= ell(qor, 0.92 * qor, 0, 0)"
@@ -782,10 +797,10 @@ rim = "= 0.014 * U"
 # the open space inside the cheekbone's arch.
 [[shape]]
 id = "orbit-hollow"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "relief"
-hide = "= if ($orbit_open) > 0 then 1 else 0"
+hide = "= if ($teeth_only) > 0 then 1 else if ($orbit_open) > 0 then 1 else 0"
 over = "face"
 address = "= [fal(uo - 0.6 * qor), $s * ot]"
 d = "= ell(1.25 * qor, 2 * qor, 0, 0)"
@@ -795,10 +810,10 @@ lip = "= 0.7 * qor"
 # The orbit's rim, stood out round it.
 [[shape]]
 id = "orbit-rim"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "relief"
-hide = "= if ($orbit_rim) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($orbit_rim) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
 d = "= ell(1.15 * qor, 1.06 * qor, 0, 0)"
@@ -810,10 +825,10 @@ rise = "= U * ($orbit_rim) + 0.001"
 # depths long: where the braincase's front stands in the socket's way, a shorter stem keeps the dark before it.
 [[shape]]
 id = "orbit-back"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if ($orbit_open) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($orbit_open) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
 axis = "= [[0, 0, 0], [0, 0, 0 - (($orbit_dark) * U * ($orbit_deep) + 1.8 * qor)]]"
@@ -833,10 +848,10 @@ shade = "= ksock"
 # The gaze: a rod out of each socket's middle along the way the socket faces, drawn where `gaze` is given.
 [[shape]]
 id = "orbit-gaze"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if ($gaze) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($gaze) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo), $s * ot]"
 axis = "= [[0, 0, 0], [0, 0, U * ($gaze)]]"
@@ -853,10 +868,10 @@ shade = "= ksock"
 
 [[shape]]
 id = "orbit-dark"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "path"
-hide = "$holes"
+hide = "= if ($teeth_only) > 0 then 1 else if '$holes' == 'true' then 1 else 0"
 over = "face"
 address = "= [fal(uo), $s * ot]"
 box = [600, 600]
@@ -867,9 +882,9 @@ color = "= ksock"
 
 [[shape]]
 id = "brow"
-in = "skull"
+in = "skull-bone"
 kind = "relief"
-hide = "= if ($brow) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($brow) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo - 1.15 * qor), 0]"
 through = [["= 0 - 0.9 * fwh", 0], ["= 0.9 * fwh", 0]]
@@ -879,10 +894,10 @@ rise = "= U * ($brow) + 0.001"
 
 [[shape]]
 id = "face-crest"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "relief"
-hide = "= if ($face_crest) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($face_crest) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo + 0.6 * qor), $s * min(150, ot + 40)]"
 through = [[0, 0], [0, "= 0 - ($face_crest_l) * Lm"]]
@@ -893,9 +908,9 @@ rise = "= U * ($face_crest) + 0.001"
 # The nose's bones, a ridge down the roof.
 [[shape]]
 id = "nasal-bones"
-in = "skull"
+in = "skull-bone"
 kind = "relief"
-hide = "= if ($nose_h) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($nose_h) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(0.5 * un), 0]"
 through = [[0, "= 0 - 0.5 * un"], [0, "= 0.5 * un"]]
@@ -905,9 +920,9 @@ rise = "= U * ($nose_h) + 0.001"
 
 [[shape]]
 id = "nose-opening"
-in = "skull"
+in = "skull-bone"
 kind = "relief"
-hide = "= if ($snout_open) > 0 then 1 else 0"
+hide = "= if ($teeth_only) > 0 then 1 else if ($snout_open) > 0 then 1 else 0"
 over = "face"
 address = "= [fal(un + 0.5 * nol), 0]"
 d = "= pear(nwh, nol, 0, 0, 1)"
@@ -918,9 +933,9 @@ rim = "= 0.012 * U"
 
 [[shape]]
 id = "nose-dark"
-in = "skull"
+in = "skull-bone"
 kind = "path"
-hide = "$holes"
+hide = "= if ($teeth_only) > 0 then 1 else if '$holes' == 'true' then 1 else 0"
 over = "face"
 address = "= [fal(un + 0.5 * nol), 0]"
 box = [600, 600]
@@ -933,10 +948,10 @@ color = "= khole"
 
 [[shape]]
 id = "orbit-bar"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if ($orbit_bar) > 0 then 0 else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($orbit_bar) > 0 then 0 else 1"
 axis = "= [zb($s, 0), zb($s, 0.25), zb($s, 0.5), zb($s, 0.75), zb($s, 1)]"
 around = 16
 steps = 5
@@ -952,7 +967,8 @@ smooth = "$soft"
 
 [[shape]]
 id = "arch"
-in = "skull"
+in = "skull-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [zq($s, 0), zq($s, 0.2), zq($s, 0.4), zq($s, 0.6), zq($s, 0.8), zq($s, 1)]"
@@ -996,7 +1012,8 @@ smooth = "$soft"
 
 [[shape]]
 id = "jaw-body"
-in = "jaw"
+in = "jaw-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [jcx(1, 1) + [0.03 * U, 0, 0], jcx(1, 1), jcx(1, 0.82), jcx(1, 0.64), jcx(1, 0.44), jcx(1, 0.22), jcx(1, 0), jcx(-1, 0.22), jcx(-1, 0.44), jcx(-1, 0.64), jcx(-1, 0.82), jcx(-1, 1), jcx(-1, 1) - [0.03 * U, 0, 0]]"
 around = 16
@@ -1023,7 +1040,8 @@ smooth = "$soft"
 
 [[shape]]
 id = "ramus"
-in = "jaw"
+in = "jaw-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [pj(rfc, $s * gx), pj([x(rfc), y(rtc)], $s * gx)]"
@@ -1045,7 +1063,8 @@ smooth = "$soft"
 
 [[shape]]
 id = "condyle"
-in = "jaw"
+in = "jaw-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [pj(kJ + [0.2 * rw, 0 - 0.1 * U], $s * (jx - 0.01 * U)), pj(kJ + [0, 0.005 * U], $s * jx)]"
@@ -1064,7 +1083,8 @@ smooth = "$soft"
 
 [[shape]]
 id = "coronoid"
-in = "jaw"
+in = "jaw-bone"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [pj(kJ + [0.62 * rw, 0 - 0.085 * U], $s * (jx - 0.01 * U)), pj(kJ + [0.85 * rw, U * ($coronoid) - 0.02 * U], $s * (jx - 0.02 * U))]"
@@ -1166,7 +1186,7 @@ smooth = "$soft"
 
 [[shape]]
 id = "temporalis-fan-$n"
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then 0 else 1"
@@ -1194,7 +1214,7 @@ lit = "$lit"
 smooth = "$soft"
 
 [[shape]]
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "path"
 hide = "= if ($muscles) > 0 then 0 else 1"
@@ -1209,7 +1229,7 @@ color = "= kmd(0)"
 frame.color = "= kmd($temporalis)"
 
 [[shape]]
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "path"
 hide = "= if ($muscles) > 0 then 0 else 1"
@@ -1224,7 +1244,7 @@ color = "= kmd(0)"
 frame.color = "= kmd($temporalis)"
 
 [[shape]]
-in = "skull"
+in = "skull-bone"
 each = "$sides"
 kind = "path"
 hide = "= if ($muscles) > 0 then 0 else 1"
