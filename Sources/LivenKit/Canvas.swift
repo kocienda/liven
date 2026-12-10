@@ -120,6 +120,9 @@ public final class Env {
     /// The look. `Scene.init` swaps it for a far thing's pulled style while it reads that thing (`reading(in:_:)`).
     public internal(set) var style: Style
     public var bindings: Bindings
+    /// Whether a cast member's formulas are worked out on the flat program where the movie is read
+    /// (`BingoCompiling`), read on the loading thread when the render is made, since the expansion runs on workers.
+    let compiles = BingoCompiling.isOn
     /// The carriage the movie's style gives a thing a named move moves (`Scene.standingCarriage`), set as the movie
     /// is read and before anything of it is expanded.
     var standing: [Any] = []

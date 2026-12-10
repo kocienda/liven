@@ -25,6 +25,10 @@ public final class BingoProfile {
     /// Two rows that are no function: asking the table of answers kept by arguments, and storing one in it.
     static let keptAsk = Bingo.Symbol("(kept: ask)")
     static let keptStore = Bingo.Symbol("(kept: store)")
+    /// Two rows for formulas worked out flat where the file is read (`Bingo.Compiled.load`): the formulas with the
+    /// time they took, and the calls of a file's `fn` they made, which take no time of their own here.
+    static let flat = Bingo.Symbol("(flat formulas)")
+    static let flatCalls = Bingo.Symbol("(flat fn calls)")
 
     /// Whether a profile is on. Read at each call; written only by `during`, before and after its body.
     static var on = false
@@ -63,6 +67,15 @@ public final class BingoProfile {
             c.calls += 1
             if outermost { c.whole += took }
             c.own += took > within ? took - within : 0
+            counts[symbol] = c
+        }
+
+        /// `calls` calls worked out and `kept` answered from what was kept, counted against `symbol` with no time of
+        /// their own.
+        func add(_ symbol: Bingo.Symbol, calls: Int, kept: Int = 0) {
+            var c = counts[symbol] ?? Counts()
+            c.calls += calls
+            c.kept += kept
             counts[symbol] = c
         }
 
@@ -133,11 +146,13 @@ public final class BingoProfile {
         let fns = rows.filter(\.fn), fnOwn = fns.reduce(0) { $0 + $1.own }
         var out = [String(format: "  bingo: %d calls worked out, %d answered from kept; %.0f ms in calls, %.0f in the file's own fns and %.0f in built-ins", calls, kept, own, fnOwn, own - fnOwn)]
         out.append("    " + "function".padding(toLength: 16, withPad: " ", startingAt: 0) + "     calls      kept   own ms  whole ms")
-        for r in rows.prefix(most) {
+        // The flat program's two rows are shown wherever they sort, the calls having no time of their own.
+        for r in rows.prefix(most) + rows.dropFirst(most).filter({ $0.name.hasPrefix("(flat") }) {
             let name = (r.fn ? "fn " : "   ") + r.name
             out.append("    " + name.padding(toLength: 16, withPad: " ", startingAt: 0) + String(format: "%10d%10d%9.1f%10.1f", r.calls, r.kept, r.own, r.whole))
         }
-        if rows.count > most { out.append("    … and \(rows.count - most) more") }
+        let more = rows.dropFirst(most).filter { !$0.name.hasPrefix("(flat") }.count
+        if more > 0 { out.append("    … and \(more) more") }
         return out
     }
 }

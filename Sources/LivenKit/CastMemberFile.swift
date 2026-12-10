@@ -1014,9 +1014,9 @@ enum CastMembers {
                     scope = scope.keepingLets()
                     memos.keep(kept: scope, for: keptKey)
                 }
-                // The params this use moves, laid on after what uses share: two uses that share kept lets may move
-                // different params their block does not read.
+                // Laid on after what uses share, which may differ between them: the params it moves, and whether it runs flat.
                 scope.liveParams = Set(moving.keys)
+                scope.flat = env.compiles
                 return scope
             }
             if !live.isEmpty { out.liveParams[group] = live }

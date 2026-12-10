@@ -1034,6 +1034,10 @@ public enum Bingo {
         /// `$name`, a name whose value the frame gives (`Now.param`). Never an input of `kept`, which reads no such
         /// name; empty everywhere else.
         public var liveParams: Set<String> = []
+        /// Whether a formula of this scope worked out where the file is read runs on the flat program its kept table
+        /// holds (`Bingo.Compiled.load`): set for a cast member's use from the load's `BingoCompiling` switch, read
+        /// on the loading thread (`Env.compiles`). False everywhere else, where the tree works every formula out.
+        var flat = false
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
@@ -1515,6 +1519,13 @@ public enum Bingo {
     /// `e` worked out in `scope`, with each of `binding`'s locals bound at its slot as a `fn`'s parameters are: a
     /// formula written inside a `sum`, worked out alone with its indices given.
     static func evaluate(_ e: Expression, in scope: consuming Scope, binding: [(slot: Int, name: String, value: Value)] = []) throws -> Value {
+        // Where the file is read, a formula of a scope that holds a flat program runs on it where it can.
+        if scope.flat, binding.isEmpty, scope.now == nil, let token = scope.keptToken {
+            let held = Context.Held(scope)
+            if let v = token.compiled(held.scope).load(e, held) { return v }
+            var context = Context(held: held)
+            return try context.value(e)
+        }
         var context = Context(scope: scope)
         if let top = binding.map(\.slot).max() {
             context.stack = Array(repeating: nil, count: top + 1)
@@ -1557,6 +1568,11 @@ public enum Bingo {
         init(scope: consuming Scope, active: [Active] = []) {
             self.held = Held(scope)
             self.active = active
+        }
+
+        /// A context over a scope already held.
+        init(held: Held) {
+            self.held = held
         }
 
         /// A list to work a call's values out into, empty.

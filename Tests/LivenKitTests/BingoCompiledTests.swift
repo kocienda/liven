@@ -148,6 +148,9 @@ final class BingoCompiledTests: XCTestCase {
     fn twice(a) = a * 2
     fn sided(a, b) = if a > b then a - b else b - a
     fn tone(f) = mix('#ff0000', '#0000ff', clamp(f, 0, 1))
+    fn tot(a) = sum(k, 4, a * k)
+    fn ring(a) = list(k, 5, a + k)
+    fn nest(a) = sum(j, 3, sum(k, j + 1, a * k + j))
     """
 
     func testEveryKindOfExpression() throws {
@@ -174,6 +177,11 @@ final class BingoCompiledTests: XCTestCase {
             ("= rand(t, 2)", true), ("= noise(t * 3)", true), ("= spread(0, 10)", true), ("= stagger(2)", true), ("= grid(3, 10)", true),
             ("= ease('out-cubic', t / 2)", true), ("= format(t * 1000, 'count')", true), ("= join('a', t)", true), ("= tone(t / 2)", true),
             ("= mix('#ff0000', '#00ff00', t / 3)", true), ("= shade('#336699', 1)", true),
+            ("= gauss(t - 1, 0.5)", true), ("= superellipse(t * 40, 2, 3, 2.5)", true), ("= cross([t, 1, 2], [3, 4, 5])", true),
+            ("= list(k, 4, k * t)", true), ("= list(k, 2, k * t)", true), ("= list(k, 3, k * t)", true), ("= list(k, 3, [k, t])", true),
+            ("= list(k, 0, t)", true), ("= sum(k, 4, [k, t])", true), ("= sum(k, 0, t)", true), ("= sum(k, t * 2, k)", true),
+            ("= sum(j, 3, sum(k, j + 1, k * t + j))", true), ("= list(j, 2, list(k, j + 2, k * t))", true),
+            ("= tot(t)", true), ("= ring(t)[3]", true), ("= nest(t)", true), ("= sum(k, 3, tot(k + t))", true),
         ]
         for (text, flat) in formulas {
             let (kept, link) = try kept(text, Self.block)
@@ -226,13 +234,15 @@ final class BingoCompiledTests: XCTestCase {
     }
 
     func testAFlatFormulaAllocatesNoValue() throws {
-        let (_, link) = try kept("= sided(moving, 1) * 2 + sin(t * 30) - kept", Self.block)
-        let routine = try XCTUnwrap(link).routine
-        XCTAssertFalse(routine.holdsTree)
-        for op in routine.code {
-            switch op {
-            case .tree, .list, .boxed: XCTFail("\(op) works a value out on the tree or makes one")
-            default: break
+        for text in ["= sided(moving, 1) * 2 + sin(t * 30) - kept", "= tot(t) + nest(t) + sum(k, 3, gauss(k, 2))"] {
+            let (_, link) = try kept(text, Self.block)
+            let routine = try XCTUnwrap(link, text).routine
+            XCTAssertFalse(routine.holdsTree, text)
+            for op in routine.code {
+                switch op {
+                case .tree, .list, .boxed: XCTFail("\(text): \(op) works a value out on the tree or makes one")
+                default: break
+                }
             }
         }
     }
@@ -270,6 +280,153 @@ final class BingoCompiledTests: XCTestCase {
         let s = try load(movie)
         let swept = try XCTUnwrap(Self.sweep(s).values.first)
         XCTAssertTrue(swept.contains { $0.contains("color=w'#") }, "the color is a word in hex")
+    }
+
+    // MARK: - Where the file is read
+
+    /// A block a formula worked out where the file is read may reach: lists read by name and by column, `item` in
+    /// `fn`s, `sum` and `list` over them, the three natives, a `fn` whose calls are kept, and one whose parameter
+    /// shadows a list.
+    static let loadBlock = """
+    let base = 2 * beat
+    let sz = column(team, 'score')
+    fn pick(k) = item(sizes, k) * base
+    fn spot(k) = item(spots, k)
+    fn scores(k) = item(sz, k)
+    fn tot(a) = sum(k, count(sizes), item(sizes, k) * a)
+    fn ring(a) = list(k, 6, superellipse(k * 60, a, 2, 2.5))
+    fn bell(a) = gauss(a, 2) + cross([a, 1, 0], [0, 1, a])[2]
+    fn sq(a) = a * a
+    fn big(a) = sq(a) + sq(a + 1) + sq(a + 2) + sq(a + 3) + sq(a + 4) + sq(a + 5) + sq(a + 6) + sq(a + 7) + sq(a + 8) + sq(a + 9) + sq(a + 10)
+    fn bad(sizes) = item(sizes, 0)
+    fn arch(f) = sum(j, 8, dist(spot(mod(j, 2)), spot(mod(j + 1, 2))) * f)
+    """
+
+    /// The scope a member's formulas are worked out in where the file is read, with lists and its kept `let`s, as
+    /// `CastMembers.expand` makes one, and marked to run flat or not.
+    func loadScope(flat: Bool, each: (i: Int, n: Int)?, missing: Bool) throws -> Bingo.Scope {
+        let lists = [
+            "sizes": DataList(items: [.number(2), .number(3.5), .number(-1)]),
+            "spots": DataList(items: [.point(1, 2), .point(3, 4)]),
+            "names": DataList(items: [.word("x"), .word("y")]),
+            "team": DataList(fields: ["name", "score"], rows: [["name": .word("a"), "score": .number(3)], ["name": .word("b"), "score": .number(5)]]),
+        ]
+        var scope = Bingo.Scope(program: try Bingo.Program(parsing: Self.loadBlock), beats: ["beat": 1.25], frame: (1920, 1080),
+                                missing: missing ? { _ in 0 } : nil, lists: lists)
+        scope = scope.keepingLets()
+        scope.each = each
+        scope.flat = flat
+        return scope
+    }
+
+    func testAFormulaWhereTheFileIsReadIsTheTreesValue() throws {
+        let formulas: [(text: String, flat: Bool)] = [
+            ("= pick(1)", true), ("= pick(i) + n", true), ("= spot(1)", true), ("= scores(1)", true), ("= tot(1.5)", true),
+            ("= ring(3)", true), ("= ring(3)[2]", true), ("= bell(1.2)", true), ("= big(2) + big(2) + big(3)", true),
+            ("= count(sizes) + total(sizes) + most(sizes) + least(sizes)", true), ("= count(team)", true), ("= arch(0.5)", true),
+            ("= list(k, count(sizes), pick(k))", true), ("= sum(k, 3, [k, base])", true), ("= base", true),
+            // Refused, flat and on the tree alike: the flat program yields and the tree gives its words.
+            ("= item(sizes, 5)", false), ("= item(names, 0)", false), ("= item(team, 0)", false), ("= pick(7)", false),
+            ("= column(team, 'score')", false), ("= sizes", false), ("= t", false), ("= pose", false), ("= nowhere", false),
+            ("= gauss(1, 0)", false), ("= superellipse(1, 0, 1, 1)", false), ("= cross([1, 2], [3, 4])", false),
+            ("= sum(k, 2000, k)", false), ("= list(k, -1, k)", false), ("= sum(k, 2, if k > 0 then 'a' else 'b')", false),
+            ("= bad(1)", false), ("= pick(1) + place", false),
+        ]
+        for (text, flat) in formulas {
+            var ranFlat = false
+            for each in [nil, (i: 1, n: 4)] as [(i: Int, n: Int)?] {
+                for missing in [false, true] {
+                    let tree = Result { try Bingo.evaluate(text, in: try loadScope(flat: false, each: each, missing: missing)) }
+                    let scope = try loadScope(flat: true, each: each, missing: missing)
+                    let got = Result { try Bingo.evaluate(text, in: scope) }
+                    let way = "\(text), each \(each.map { "\($0.i)/\($0.n)" } ?? "none"), missing \(missing)"
+                    switch (tree, got) {
+                    case (.success(let a), .success(let b)): XCTAssertEqual(Self.bits(b), Self.bits(a), way)
+                    case (.failure(let a), .failure(let b)): XCTAssertEqual("\(b)", "\(a)", way)
+                    default: XCTFail("\(way): flat \(got), tree \(tree)")
+                    }
+                    let token = try XCTUnwrap(scope.keptToken)
+                    let e = try Bingo.expression(text, ownSum: false)
+                    if token.compiled(scope).load(e, Bingo.Context.Held(scope)) != nil { ranFlat = true }
+                }
+            }
+            XCTAssertEqual(ranFlat, flat, "\(text) \(flat ? "never ran" : "ran") flat")
+        }
+    }
+
+    /// A member whose shapes' values, worked out where the file is read, reach lists, `sum`, `list`, the three
+    /// natives and a kept `fn`.
+    static let ringed = """
+    params = { r = 20, spots = [[0, 0], [10, 4], [20, -6]] }
+    bingo = '''
+    fn rad(k) = superellipse(k * 30, $r, $r * 0.7, 2.5)
+    let rads = list(k, 12, rad(k))
+    fn far(k) = item(spots, mod(k, count(spots)))
+    fn arch(f) = sum(j, 8, dist(far(j), far(j + 1)) * f)
+    fn bump(x) = gauss(x, 3) * $r
+    fn sq(a) = a * a
+    fn big(a) = sq(a) + sq(a + 1) + sq(a + 2) + sq(a + 3) + sq(a + 4) + sq(a + 5) + sq(a + 6) + sq(a + 7) + sq(a + 8) + sq(a + 9) + sq(a + 10)
+    '''
+
+    [[shape]]
+    kind = "disc"
+    id = "a"
+    size = "= [rad(2), rad(5)]"
+    at = "= far(1) + [arch(0.5), bump(1)]"
+
+    [[shape]]
+    kind = "rect"
+    id = "b"
+    size = [10, 10]
+    at = "= [rads[3], count(spots) * 7 + big(1) / 100]"
+    tilt = "= cross([1, 0, 0], [0, 1, 0])[2] * 30 + sum(k, 4, k)"
+    """
+
+    static let ringedMovie = """
+    size = [400, 300]
+    fps = 10
+    end = 1
+
+    [[shape]]
+    cast-member = "ringed"
+    id = "one"
+    at = [100, 100]
+
+    [[shape]]
+    cast-member = "ringed"
+    id = "two"
+    at = [200, 150]
+    with = { r = 30, spots = [[5, 5], [-10, 2]] }
+
+    [[shape]]
+    cast-member = "ringed"
+    id = "three"
+    at = [300, 200]
+    """
+
+    func testAMembersLoadIsTheSameFlatOrOnTheTree() throws {
+        let flat = try load(Self.ringedMovie, props: ["ringed": Self.ringed])
+        let tree = try BingoCompiling.withheld { try load(Self.ringedMovie, props: ["ringed": Self.ringed]) }
+        try assertSame(flat, tree, "ringed", every: 1)
+    }
+
+    func testEveryExampleLoadsTheSameFlatOrOnTheTree() throws {
+        for name in ChangeSpanTests.sweep {
+            let url = package.appendingPathComponent("Examples").appendingPathComponent(name)
+            let flat = try XCTUnwrap(try loadDrawing(scene: url) as? Scene, name)
+            let tree = try XCTUnwrap(try BingoCompiling.withheld { try loadDrawing(scene: url) } as? Scene, name)
+            try assertSame(flat, tree, name, every: 24)
+        }
+    }
+
+    func testAMembersRefusalIsTheTreesWord() throws {
+        for (key, formula) in [("at", "= far(1) + item(spots, 9)"), ("size", "= [rad(2), gauss(1, 0)]"),
+                               ("tilt", "= sum(k, 2, far(k))[0] + spots"), ("tilt", "= cross([1, 2], [3, 4])[0]")] {
+            let written = Self.ringed + "\n[[shape]]\nkind = \"disc\"\nid = \"c\"\n\(key == "size" ? "" : "size = [4, 4]\n")\(key) = \"\(formula)\"\n"
+            let (flat, tree) = refusals(Self.ringedMovie, props: ["ringed": written])
+            XCTAssertNotEqual(tree, "no refusal", formula)
+            XCTAssertEqual(flat, tree, formula)
+        }
     }
 
     // MARK: - A member's uses

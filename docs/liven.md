@@ -9406,7 +9406,11 @@ and `--frames` still paint pictures, from the last load. With `--bingo-calls`
 each load also lists where Bingo's time went by function, the file's own
 `fn`s marked: the calls worked out, the calls of a `fn` answered from what was
 kept by their arguments, and the milliseconds inside each, its own and with
-the calls it made. Counting slows the load, so its totals are read without
+the calls it made. A formula worked out as a flat program, where a cast
+member's file is read or in a frame, is not walked call by call: its time is
+one row, `(flat formulas)`, and the calls of a file's `fn` it made one more,
+`(flat fn calls)`, with those answered from what was kept beside them. Both
+are always listed. Counting slows the load, so its totals are read without
 the flag. `--workers <n>` has the load's splits use `n` threads: at 1 the
 processor time is the work itself, with no core waiting on another.
 

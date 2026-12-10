@@ -8,8 +8,7 @@ final class KeptToken: @unchecked Sendable {
     private var made: Bingo.Compiled?
     /// The `fn`s whose calls with numbers are kept (`Program.keepableFunctions`), and the answers kept so far.
     let fns: Set<Bingo.Symbol>
-    private var calls: [Call: Bingo.Value] = [:]
-    private var callLock = os_unfair_lock()
+    let answers = Answers()
 
     /// One call of a kept `fn`: its name and the numbers it was given.
     struct Call: Hashable {
@@ -22,26 +21,39 @@ final class KeptToken: @unchecked Sendable {
 
     init(fns: Set<Bingo.Symbol> = []) { self.fns = fns }
 
-    /// The kept answer of `call`, if it was worked out before.
-    func answer(_ call: Call) -> Bingo.Value? {
-        os_unfair_lock_lock(&callLock)
-        defer { os_unfair_lock_unlock(&callLock) }
-        return calls[call]
+    /// The answers of the kept `fn`s' calls, shared by the tree and the flat program, held apart from the token so
+    /// that the program it makes holds no token.
+    final class Answers: @unchecked Sendable {
+        private var calls: [Call: Bingo.Value] = [:]
+        private var callLock = os_unfair_lock()
+
+        /// The kept answer of `call`, if it was worked out before.
+        func answer(_ call: Call) -> Bingo.Value? {
+            os_unfair_lock_lock(&callLock)
+            defer { os_unfair_lock_unlock(&callLock) }
+            return calls[call]
+        }
+
+        /// Keeps `value` as the answer of `call`.
+        func keep(_ value: Bingo.Value, for call: Call) {
+            os_unfair_lock_lock(&callLock)
+            defer { os_unfair_lock_unlock(&callLock) }
+            if calls.count < KeptToken.callsCap { calls[call] = value }
+        }
     }
 
+    /// The kept answer of `call`, if it was worked out before.
+    func answer(_ call: Call) -> Bingo.Value? { answers.answer(call) }
+
     /// Keeps `value` as the answer of `call`.
-    func keep(_ value: Bingo.Value, for call: Call) {
-        os_unfair_lock_lock(&callLock)
-        defer { os_unfair_lock_unlock(&callLock) }
-        if calls.count < Self.callsCap { calls[call] = value }
-    }
+    func keep(_ value: Bingo.Value, for call: Call) { answers.keep(value, for: call) }
 
     /// The flat program of the scopes that carry this token, made from `scope`, one of them, the first time.
     func compiled(_ scope: Bingo.Scope) -> Bingo.Compiled {
         lock.lock()
         defer { lock.unlock() }
         if let made { return made }
-        let c = Bingo.Compiled(scope: scope)
+        let c = Bingo.Compiled(scope: scope, fns: fns, answers: answers)
         made = c
         return c
     }
@@ -116,8 +128,28 @@ extension Bingo {
             case native(Int, Native, Int, Int, Int)
             case boxed(Int, Int, Int, Int)
             case call(Int, Int, Int, Int)
+            /// A call of a `fn` whose answers are kept by its numbers (`KeptToken.Call`): as `call`, then its symbol.
+            case keptCall(Int, Int, Int, Int, Int)
             case ease(Int, Int, Int)
             case format(Int, Int, Int)
+            /// `item(list, k)` of a list fixed for the program: the register, the list among the routine's, and `k`.
+            case item(Int, Int, Int)
+            /// A `sum`'s or a `list`'s count, refused unless a whole number from 0 to `Bingo.totalLimit`.
+            case loopCount(Int)
+            /// The index set to 0.
+            case loopStart(Int)
+            /// Jump to the instruction when the index has reached the count: the index, the count, the target.
+            case loopTest(Int, Int, Int)
+            /// The index one more, and back to its test.
+            case loopNext(Int, Int)
+            /// A `sum`'s running total: started empty, a term added, and its value at the end.
+            case sumStart(Int)
+            case sumAdd(Int, Int)
+            case sumEnd(Int)
+            /// A `list`'s values: started empty for the count, a value kept, and its value at the end.
+            case gatherStart(Int, Int)
+            case gatherAdd(Int, Int)
+            case gatherEnd(Int)
             /// An expression worked out on the tree, at a formula's or a `let`'s own level, where no `fn`'s
             /// parameter is bound.
             case tree(Int, Int)
@@ -132,6 +164,7 @@ extension Bingo {
         enum Native {
             case sin, cos, abs, round, floor, ceil, fract, sqrt, exp, sign, min, max, clamp, remap, pulse, polar, turn
             case mix, len, x, y, z, rotx, roty, rotz, project, smooth, pow, mod, dist, dot, angle, unit
+            case gauss, superellipse, cross
 
             static let byName: [String: Native] = [
                 "sin": .sin, "cos": .cos, "abs": .abs, "round": .round, "floor": .floor, "ceil": .ceil, "fract": .fract,
@@ -139,6 +172,7 @@ extension Bingo {
                 "pulse": .pulse, "polar": .polar, "turn": .turn, "mix": .mix, "len": .len, "x": .x, "y": .y, "z": .z,
                 "rotx": .rotx, "roty": .roty, "rotz": .rotz, "project": .project, "smooth": .smooth, "pow": .pow,
                 "mod": .mod, "dist": .dist, "dot": .dot, "angle": .angle, "unit": .unit,
+                "gauss": .gauss, "superellipse": .superellipse, "cross": .cross,
             ]
         }
 
@@ -156,6 +190,8 @@ extension Bingo {
             let lists: [[Int]]
             let curves: [Curve]
             let texts: [String]
+            /// The lists `item` reads, each its values.
+            let items: [[Value]]
             /// A `fn`'s number among the program's, for the mark that it is being worked out; -1 for any other.
             let fn: Int
             /// Whether it holds a `tree` instruction itself, or a `fn` it calls does.
@@ -175,6 +211,7 @@ extension Bingo {
                 lists = b.lists
                 curves = b.curves
                 texts = b.texts
+                items = b.items
                 self.fn = fn
                 holdsTree = b.holdsTree || b.callees.contains { $0.holdsTree }
                 lets = b.callees.reduce(into: b.lets) { $0.formUnion($1.lets) }
@@ -193,8 +230,14 @@ extension Bingo {
             var lists: [[Int]] = []
             var curves: [Curve] = []
             var texts: [String] = []
+            var items: [[Value]] = []
             var holdsTree = false
             var lets: Set<Int> = []
+            /// The register each `sum`'s or `list`'s index is bound to, by its slot, while its body is compiled.
+            var slots: [Int: Int] = [:]
+            /// How many `sum`s and `list`s the expression being compiled is inside: inside one, nothing is worked
+            /// out on the tree, which would not see the index.
+            var loops = 0
 
             mutating func register() -> Int {
                 width += 1
@@ -202,7 +245,7 @@ extension Bingo {
             }
 
             struct Mark {
-                let code, constants, callees, expressions, functions, symbols, lists, curves, texts: Int
+                let code, constants, callees, expressions, functions, symbols, lists, curves, texts, items: Int
                 let holdsTree: Bool
                 let lets: Set<Int>
             }
@@ -210,7 +253,7 @@ extension Bingo {
             var mark: Mark {
                 Mark(code: code.count, constants: constants.count, callees: callees.count, expressions: expressions.count,
                      functions: functions.count, symbols: symbols.count, lists: lists.count, curves: curves.count,
-                     texts: texts.count, holdsTree: holdsTree, lets: lets)
+                     texts: texts.count, items: items.count, holdsTree: holdsTree, lets: lets)
             }
 
             mutating func rollBack(to m: Mark) {
@@ -223,6 +266,7 @@ extension Bingo {
                 lists.removeLast(lists.count - m.lists)
                 curves.removeLast(curves.count - m.curves)
                 texts.removeLast(texts.count - m.texts)
+                items.removeLast(items.count - m.items)
                 holdsTree = m.holdsTree
                 lets = m.lets
             }
@@ -254,6 +298,12 @@ extension Bingo {
         private let frame: (w: Double, h: Double)?
         private let lightValues: [Reserved: Value]
         private let listNames: Set<String>
+        /// The `fn`s whose calls with numbers are kept, and the token's table of their answers, which the tree shares.
+        private let keptFns: Set<Symbol>
+        private let answers: KeptToken.Answers?
+        /// The scope the program was made from, held with no frame, no copy and no `missing`, where a list argument is
+        /// resolved as the tree resolves one (`Context.list`): nil where the scope has no lists, and none resolves.
+        private let listHeld: Context.Held?
         /// The token the `let`s kept for a moment are kept under in a pass (`FrameLetMemo`), as the tree keeps them.
         let frameLets: FrameLets?
         /// Every `let` by number: its symbol, whether it is kept for a moment, and its routine, nil for a kept one.
@@ -266,9 +316,14 @@ extension Bingo {
         private var fnBusy: Set<Symbol> = []
         private var fnCount = 0
         private var formulas: [ObjectIdentifier: Routine?] = [:]
+        /// The rows a formula worked out where the file is read takes and gives back, one a thread at once.
+        private var rows: [Row] = []
+        private var rowsLock = os_unfair_lock()
 
-        init(scope: Scope) {
+        init(scope: Scope, fns: Set<Symbol> = [], answers: KeptToken.Answers? = nil) {
             program = scope.program
+            keptFns = answers == nil ? [] : fns
+            self.answers = answers
             keptValues = scope.kept
             beats = scope.beatIndex
             frame = scope.frame
@@ -276,6 +331,15 @@ extension Bingo {
             for r in [Reserved.lightFrom, .lightAmount, .lightSky, .lightShine] { light[r] = scope.lightValue(r) }
             lightValues = light
             listNames = Set(scope.lists.keys)
+            if scope.lists.isEmpty {
+                listHeld = nil
+            } else {
+                var bare = scope
+                bare.now = nil
+                bare.each = nil
+                bare.missing = nil
+                listHeld = Context.Held(bare)
+            }
             frameLets = scope.frameLets
             let symbols = scope.program.lets.keys.sorted().map { Symbol($0) }
             letSymbols = symbols
@@ -315,13 +379,42 @@ extension Bingo {
             return routine
         }
 
+        /// `e`, a formula of this program written in a file, worked out flat where the file is read, in `held`'s
+        /// scope, which has no frame: its value exactly as the tree gives it, or nil where it yields or is worked out
+        /// on the tree whole, and the caller works it out on the tree.
+        func load(_ e: Expression, _ held: Context.Held) -> Value? {
+            guard let routine = routine(for: e) else { return nil }
+            // A formula on the tree whole gains nothing flat.
+            if routine.code.count == 1, case .tree = routine.code[0] { return nil }
+            os_unfair_lock_lock(&rowsLock)
+            let row = rows.popLast() ?? Row(self)
+            os_unfair_lock_unlock(&rowsLock)
+            let frame = Frame(t: 0, pose: .number(0), place: nil, strict: false, use: -1, param: nil, memo: nil, atLoad: true)
+            let value: Value?
+            if BingoProfile.on {
+                let profile = BingoProfile.local()
+                let calls = row.calls
+                let answered = row.answered
+                let started = profile.enter(BingoProfile.flat)
+                value = row.run(routine, LoadHost(held: held), frame)
+                profile.leave(BingoProfile.flat, fn: false, started)
+                profile.add(BingoProfile.flatCalls, calls: row.calls - calls, kept: row.answered - answered)
+            } else {
+                value = row.run(routine, LoadHost(held: held), frame)
+            }
+            os_unfair_lock_lock(&rowsLock)
+            rows.append(row)
+            os_unfair_lock_unlock(&rowsLock)
+            return value
+        }
+
         // MARK: - Compiling
 
         /// `e` compiled at a formula's or a `let`'s own level (`params` nil), where what cannot be flat is worked out on
         /// the tree, or in a `fn`'s body of `params` parameters, where it leaves the `fn` on the tree: the register
         /// that holds its value.
         private func operand(_ e: Expression, _ b: inout Builder, params: Int?) -> Int? {
-            guard params == nil else { return compile(e, &b, params: params) }
+            guard params == nil, b.loops == 0 else { return compile(e, &b, params: params) }
             let m = b.mark
             if let r = compile(e, &b, params: nil) { return r }
             b.rollBack(to: m)
@@ -341,7 +434,8 @@ extension Bingo {
             case .name(let s):
                 return name(s, &b)
             case .local(let slot, _):
-                // A `fn`'s parameter is its register; a `sum`'s index is the tree's.
+                // A `sum`'s or a `list`'s index is the register its loop binds; a `fn`'s parameter is its own.
+                if let r = b.slots[slot] { return r }
                 guard let params, slot < params else { return nil }
                 return slot
             case .reserved(let r):
@@ -416,9 +510,38 @@ extension Bingo {
                 return to
             case .call(let callee, let args):
                 return call(callee, args, &b, params: params)
-            case .total, .gather, .moment:
+            case .total(_, let slot, let count, let body):
+                return loop(slot, count, body, gather: false, &b, params: params)
+            case .gather(_, let slot, let count, let body):
+                return loop(slot, count, body, gather: true, &b, params: params)
+            case .moment:
                 return nil
             }
+        }
+
+        /// `sum(k, count, body)` or `list(k, count, body)`, as `Context.total` and `gathered` work it out: the count
+        /// once, then the body with `k` bound from 0, its values added or kept in order. The body is compiled with
+        /// nothing on the tree, so a body that cannot be flat leaves the whole loop to the tree.
+        private func loop(_ slot: Int, _ count: Expression, _ body: Expression, gather: Bool, _ b: inout Builder, params: Int?) -> Int? {
+            guard let c = operand(count, &b, params: params) else { return nil }
+            let k = b.register(), acc = b.register()
+            b.code.append(.loopCount(c))
+            b.code.append(gather ? .gatherStart(acc, c) : .sumStart(acc))
+            b.code.append(.loopStart(k))
+            let test = b.code.count
+            b.code.append(.yield)
+            let outer = b.slots[slot]
+            b.slots[slot] = k
+            b.loops += 1
+            let r = operand(body, &b, params: params)
+            b.loops -= 1
+            b.slots[slot] = outer
+            guard let r else { return nil }
+            b.code.append(gather ? .gatherAdd(acc, r) : .sumAdd(acc, r))
+            b.code.append(.loopNext(k, test))
+            b.code[test] = .loopTest(k, c, b.code.count)
+            b.code.append(gather ? .gatherEnd(acc) : .sumEnd(acc))
+            return acc
         }
 
         /// A free name, read in `Context.name`'s order: a list's name, which is refused; a moving param; a `let`, kept or
@@ -487,12 +610,19 @@ extension Bingo {
                 guard let from = values(args, &b, params: params) else { return nil }
                 let to = b.register()
                 b.callees.append(routine)
-                b.code.append(.call(to, b.callees.count - 1, from, args.count))
+                if keptFns.contains(callee.symbol) {
+                    b.symbols.append(callee.symbol)
+                    b.code.append(.keptCall(to, b.callees.count - 1, from, args.count, b.symbols.count - 1))
+                } else {
+                    b.code.append(.call(to, b.callees.count - 1, from, args.count))
+                }
                 b.code.append(.finite(to))
                 return to
             }
             switch callee.kind {
-            case .reader, .list, .outline, .sum, .pair, .vel, .shotLength, .material, .jaunt, .hang, .tripTime, .route, .joint:
+            case .list:
+                return listCall(callee.name, args, &b, params: params)
+            case .reader, .outline, .sum, .pair, .vel, .shotLength, .material, .jaunt, .hang, .tripTime, .route, .joint:
                 return nil
             case .unknown:
                 return b.yielding()
@@ -522,6 +652,49 @@ extension Bingo {
                 }
                 b.code.append(.finite(to))
                 return to
+            }
+        }
+
+        /// A list function, as `Context.listCall` works it out. Its list is fixed for the program, so it is resolved
+        /// here by the tree's own `Context.list`: `count`, `total`, `most` and `least` are its constant values, and
+        /// `item` reads the resolved list's values by its index when it runs. A list the tree would not resolve, a
+        /// list of words or of rows to `item`, and `column` as a value all yield, and the tree gives the refusal.
+        private func listCall(_ f: String, _ args: [Expression], _ b: inout Builder, params: Int?) -> Int? {
+            guard f != "column", let held = listHeld, args.count == (f == "item" ? 2 : 1), !boundLocal(args[0], b, params: params) else {
+                return b.yielding()
+            }
+            var context = Context(held: held)
+            guard f == "item" else {
+                guard let v = try? context.listCall(f, args, at: 0), Row.finite(v) else { return b.yielding() }
+                return b.constant(v)
+            }
+            guard let found = (try? context.list(args[0])) ?? nil, found.list.kind != .words, found.list.kind != .rows else { return b.yielding() }
+            var values: [Value] = []
+            for item in found.list.items {
+                switch item {
+                case .number(let x): values.append(.number(x))
+                case .point(let x, let y): values.append(.point(x, y))
+                case .word: return b.yielding()
+                }
+            }
+            guard let k = operand(args[1], &b, params: params) else { return nil }
+            let to = b.register()
+            b.items.append(values)
+            b.code.append(.item(to, b.items.count - 1, k))
+            b.code.append(.finite(to))
+            return to
+        }
+
+        /// Whether a list argument is, or takes its list from, a local bound where it is read, a `fn`'s parameter or a
+        /// loop's index, which the tree reads as a value and refuses as a list.
+        private func boundLocal(_ e: Expression, _ b: Builder, params: Int?) -> Bool {
+            switch e.kind {
+            case .local(let slot, _):
+                return b.slots[slot] != nil || params.map { slot < $0 } ?? false
+            case .call(let c, let args) where c.symbol == .column && program.functionIndex[.column] == nil:
+                return args.first.map { boundLocal($0, b, params: params) } ?? false
+            default:
+                return false
             }
         }
 
@@ -568,6 +741,9 @@ extension Bingo {
             let use: Int
             let param: ((Symbol) throws -> Value)?
             let memo: FrameLetMemo?
+            /// Whether the formula is worked out where the file is read, with no frame: `t`, `pose`, `place` and a
+            /// moving param yield there, and the tree gives its refusal.
+            var atLoad = false
         }
 
         /// Where a use's values stand while its formulas are worked out on one thread in one pass: the registers, and
@@ -585,6 +761,10 @@ extension Bingo {
             private var fnBusy: [Bool] = []
             /// The number of the run under way, one more for each formula worked out.
             private var run: UInt64 = 0
+            /// How many calls of a file's `fn` this row has made, for the profile.
+            var calls = 0
+            /// How many calls of a kept `fn` this row has answered from what was kept, for the profile.
+            var answered = 0
             /// Whether a formula of this row is being worked out: one met again while it is, through a param or the tree
             /// posing another thing of the use, is worked out on the tree.
             var running = false
@@ -618,7 +798,7 @@ extension Bingo {
             }
 
             /// `routine`, a formula's, worked out in `frame`: its value, or nil where it yields.
-            func run(_ routine: Routine, _ kept: Kept, _ frame: Frame) -> Value? {
+            func run<H: FlatHost>(_ routine: Routine, _ kept: H, _ frame: Frame) -> Value? {
                 guard !running else { return nil }
                 running = true
                 defer { running = false }
@@ -627,7 +807,7 @@ extension Bingo {
                 return registers[routine.result]
             }
 
-            private static func finite(_ v: Value) -> Bool {
+            fileprivate static func finite(_ v: Value) -> Bool {
                 switch v {
                 case .number(let d): return d.isFinite
                 case .point(let x, let y): return x.isFinite && y.isFinite
@@ -637,7 +817,7 @@ extension Bingo {
             }
 
             /// The `let` `n`'s value in this run, worked out where its stamp is not the frame's.
-            private func letValue(_ n: Int, _ top: Int, _ kept: Kept, _ f: Frame) -> Value? {
+            private func letValue<H: FlatHost>(_ n: Int, _ top: Int, _ kept: H, _ f: Frame) -> Value? {
                 let moment = compiled.letMoment[n]
                 let stamp = moment ? f.t.bitPattern : run
                 if valid[n], stamps[n] == stamp { return lets[n] }
@@ -661,7 +841,7 @@ extension Bingo {
                 return v
             }
 
-            private func exec(_ r: Routine, _ base: Int, _ kept: Kept, _ f: Frame) -> Bool {
+            private func exec<H: FlatHost>(_ r: Routine, _ base: Int, _ kept: H, _ f: Frame) -> Bool {
                 ensure(base + r.width)
                 let code = r.code
                 var pc = 0
@@ -670,14 +850,16 @@ extension Bingo {
                     case .constant(let to, let k):
                         registers[base + to] = r.constants[k]
                     case .time(let to):
+                        guard !f.atLoad else { return false }
                         registers[base + to] = .number(f.t)
                     case .pose(let to):
+                        guard !f.atLoad else { return false }
                         registers[base + to] = f.pose
                     case .place(let to):
                         guard let p = f.place else { return false }
                         registers[base + to] = p
                     case .copy(let to, let isN):
-                        guard let each = kept.scope.each else { return false }
+                        guard let each = kept.flatEach else { return false }
                         registers[base + to] = .number(Double(isN ? each.n : each.i))
                     case .param(let to, let s):
                         guard let param = f.param, let v = try? param(r.symbols[s]) else { return false }
@@ -791,43 +973,124 @@ extension Bingo {
                         guard let v = boxed(r.functions[fn], base + from, count, kept) else { return false }
                         registers[base + to] = v
                     case .call(let to, let k, let from, let count):
-                        let callee = r.callees[k]
-                        if callee.fn >= fnBusy.count { fnBusy.append(contentsOf: repeatElement(false, count: callee.fn + 1 - fnBusy.count)) }
-                        guard !fnBusy[callee.fn] else { return false }
-                        let top = base + r.width
-                        ensure(top + callee.width)
-                        for j in 0..<count { registers[top + j] = registers[base + from + j] }
-                        fnBusy[callee.fn] = true
-                        let ok = exec(callee, top, kept, f)
-                        fnBusy[callee.fn] = false
-                        guard ok else { return false }
-                        registers[base + to] = registers[top + callee.result]
+                        guard call(r, r.callees[k], to, base + from, count, base, kept, f) else { return false }
+                    case .keptCall(let to, let k, let from, let count, let s):
+                        // As the tree keeps them: a call with numbers alone, in a scope with no `missing`.
+                        var key: KeptToken.Call?
+                        if kept.keepsAnswers, let answers = compiled.answers {
+                            var numbers: [Double] = []
+                            numbers.reserveCapacity(count)
+                            for j in 0..<count {
+                                guard case .number(let d) = registers[base + from + j] else { break }
+                                numbers.append(d)
+                            }
+                            if numbers.count == count {
+                                let call = KeptToken.Call(fn: r.symbols[s], numbers: numbers)
+                                if let known = answers.answer(call) {
+                                    registers[base + to] = known
+                                    answered &+= 1
+                                    break
+                                }
+                                key = call
+                            }
+                        }
+                        guard call(r, r.callees[k], to, base + from, count, base, kept, f) else { return false }
+                        if let key { compiled.answers?.keep(registers[base + to], for: key) }
                     case .ease(let to, let k, let a):
                         guard case .number(let x) = registers[base + a] else { return false }
                         registers[base + to] = .number(r.curves[k].value(x))
                     case .format(let to, let k, let a):
                         guard case .number(let x) = registers[base + a] else { return false }
                         registers[base + to] = .word(Bingo.formatted(x, r.texts[k]))
+                    case .item(let to, let k, let a):
+                        let values = r.items[k]
+                        guard case .number(let at) = registers[base + a], at >= 0, at == at.rounded(), at < Double(values.count) else { return false }
+                        registers[base + to] = values[Int(at)]
                     case .tree(let to, let k):
-                        guard let v = try? kept.evaluate(expression: r.expressions[k], t: f.t, pose: f.pose, place: f.place,
-                                                         read: Compiled.noRead, strict: f.strict, param: f.param, use: f.use) else { return false }
+                        guard let v = kept.tree(r.expressions[k], f) else { return false }
                         registers[base + to] = v
                     case .yield:
                         return false
                     case .finite(let at):
                         guard Row.finite(registers[base + at]) else { return false }
+                    case .loopCount(let c):
+                        guard case .number(let d) = registers[base + c], d >= 0, d <= Double(Bingo.totalLimit), d == d.rounded() else { return false }
+                    case .loopStart(let k):
+                        registers[base + k] = .number(0)
+                    case .loopTest(let k, let c, let target):
+                        guard case .number(let j) = registers[base + k], case .number(let d) = registers[base + c] else { return false }
+                        if j >= d {
+                            pc = target
+                            continue
+                        }
+                    case .loopNext(let k, let target):
+                        guard case .number(let j) = registers[base + k] else { return false }
+                        registers[base + k] = .number(j + 1)
+                        pc = target
+                        continue
+                    case .sumStart(let acc):
+                        // A word stands for no term yet: a term is never one.
+                        registers[base + acc] = .word("")
+                    case .sumAdd(let acc, let v):
+                        let term = registers[base + v]
+                        switch (registers[base + acc], term) {
+                        case (_, .word): return false
+                        case (.word, _): registers[base + acc] = term
+                        case (.number(let a), .number(let b)): registers[base + acc] = .number(a + b)
+                        case (.point(let ax, let ay), .point(let bx, let by)): registers[base + acc] = .point(ax + bx, ay + by)
+                        case (.point3(let ax, let ay, let az), .point3(let bx, let by, let bz)): registers[base + acc] = .point3(ax + bx, ay + by, az + bz)
+                        default: return false
+                        }
+                    case .sumEnd(let acc):
+                        if case .word = registers[base + acc] { registers[base + acc] = .number(0) }
+                        guard Row.finite(registers[base + acc]) else { return false }
+                    case .gatherStart(let acc, let c):
+                        var parts: [Value] = []
+                        if case .number(let d) = registers[base + c] { parts.reserveCapacity(Int(d)) }
+                        registers[base + acc] = .list(parts)
+                    case .gatherAdd(let acc, let v):
+                        guard case .list(var parts) = registers[base + acc] else { return false }
+                        registers[base + acc] = .number(0)
+                        parts.append(registers[base + v])
+                        registers[base + acc] = .list(parts)
+                    case .gatherEnd(let acc):
+                        guard case .list(let parts) = registers[base + acc] else { return false }
+                        if parts.count == 2, case .number(let x) = parts[0], case .number(let y) = parts[1] {
+                            guard x.isFinite, y.isFinite else { return false }
+                            registers[base + acc] = .point(x, y)
+                        } else if parts.count == 3, case .number(let x) = parts[0], case .number(let y) = parts[1], case .number(let z) = parts[2] {
+                            guard x.isFinite, y.isFinite, z.isFinite else { return false }
+                            registers[base + acc] = .point3(x, y, z)
+                        }
                     }
                     pc += 1
                 }
                 return true
             }
 
+            /// `callee`, a `fn`'s routine, called with the `count` values from register `from`, by `r`'s routine
+            /// running at `base`, its value put in `r`'s register `to`: false where it yields or reaches itself.
+            private func call<H: FlatHost>(_ r: Routine, _ callee: Routine, _ to: Int, _ from: Int, _ count: Int, _ base: Int, _ kept: H, _ f: Frame) -> Bool {
+                if callee.fn >= fnBusy.count { fnBusy.append(contentsOf: repeatElement(false, count: callee.fn + 1 - fnBusy.count)) }
+                guard !fnBusy[callee.fn] else { return false }
+                let top = base + r.width
+                ensure(top + callee.width)
+                for j in 0..<count { registers[top + j] = registers[from + j] }
+                fnBusy[callee.fn] = true
+                calls &+= 1
+                let ok = exec(callee, top, kept, f)
+                fnBusy[callee.fn] = false
+                guard ok else { return false }
+                registers[base + to] = registers[top + callee.result]
+                return true
+            }
+
             /// A built-in called boxed, as the tree calls it, with the formula's scope: its value, or nil where it refuses.
-            private func boxed(_ fn: Function, _ from: Int, _ count: Int, _ kept: Kept) -> Value? {
+            private func boxed<H: FlatHost>(_ fn: Function, _ from: Int, _ count: Int, _ kept: H) -> Value? {
                 var values: [Value] = []
                 values.reserveCapacity(count)
                 for j in 0..<count { values.append(registers[from + j]) }
-                return try? fn.apply(values, kept.scope)
+                return kept.apply(fn, values)
             }
 
             /// A built-in on its numeric body, where its values are of the kinds it takes and it would refuse none of
@@ -933,6 +1196,16 @@ extension Bingo {
                     case .point3(let x, let y, let z): let u = Bingo.unit3(x, y, z); return .point3(u.x, u.y, u.z)
                     default: return nil
                     }
+                case .gauss:
+                    guard count == 2, let d = number(0), let s = number(1), s != 0 else { return nil }
+                    return .number(Bingo.gaussian(d, s))
+                case .superellipse:
+                    guard count == 4, let a = number(0), let w = number(1), let d = number(2), let e = number(3), w > 0, d > 0, e > 0 else { return nil }
+                    return .number(Bingo.superellipse(a, w, d, e))
+                case .cross:
+                    guard count == 2, case .point3(let ax, let ay, let az) = v[0], case .point3(let bx, let by, let bz) = v[1] else { return nil }
+                    let c = Bingo.cross3(ax, ay, az, bx, by, bz)
+                    return .point3(c.x, c.y, c.z)
                 }
             }
         }
@@ -946,6 +1219,46 @@ extension Bingo {
             let use: Int
             let strict: Bool
         }
+    }
+}
+
+/// What a flat program runs against beside its frame: the copy it is in, the tree a `tree` instruction works its
+/// expression out on, and the scope a built-in called boxed is given. A `frame` formula's is its `Kept`; a formula
+/// worked out where the file is read has its scope alone (`LoadHost`).
+protocol FlatHost {
+    var flatEach: (i: Int, n: Int)? { get }
+    /// Whether a kept `fn`'s answers are read and kept, as the tree reads them only in a scope with no `missing`.
+    var keepsAnswers: Bool { get }
+    func tree(_ e: Bingo.Expression, _ f: Bingo.Compiled.Frame) -> Bingo.Value?
+    func apply(_ fn: Bingo.Function, _ values: [Bingo.Value]) -> Bingo.Value?
+}
+
+extension Bingo.Kept: FlatHost {
+    var flatEach: (i: Int, n: Int)? { scope.each }
+    var keepsAnswers: Bool { scope.missing == nil }
+
+    func tree(_ e: Bingo.Expression, _ f: Bingo.Compiled.Frame) -> Bingo.Value? {
+        try? evaluate(expression: e, t: f.t, pose: f.pose, place: f.place, read: Bingo.Compiled.noRead, strict: f.strict, param: f.param, use: f.use)
+    }
+
+    func apply(_ fn: Bingo.Function, _ values: [Bingo.Value]) -> Bingo.Value? { try? fn.apply(values, scope) }
+}
+
+/// A formula worked out where the file is read: its scope, held once in a box so the run retains no table of it.
+struct LoadHost: FlatHost {
+    let held: Bingo.Context.Held
+
+    var flatEach: (i: Int, n: Int)? { held.scope.each }
+    var keepsAnswers: Bool { held.scope.missing == nil }
+
+    func tree(_ e: Bingo.Expression, _ f: Bingo.Compiled.Frame) -> Bingo.Value? {
+        var context = Bingo.Context(held: held)
+        return try? context.value(e)
+    }
+
+    func apply(_ fn: Bingo.Function, _ values: [Bingo.Value]) -> Bingo.Value? {
+        let box = held
+        return try? fn.apply(values, box.scope)
     }
 }
 
