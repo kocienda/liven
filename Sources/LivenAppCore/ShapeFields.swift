@@ -209,6 +209,9 @@ public enum ShapeFields {
             ShapeField("into", "Into", .word),
             // The way its front faces, which its degrees round are counted from, and the color of its inside.
             ShapeField("front", "Front", .direction),
+            ShapeField("cut", "Cut", .direction),
+            ShapeField("cut_at", "Cut At", .number(-100000...100000, step: 1, places: 1), fallback: "0"),
+            ShapeField("rim", "Rim", .number(0...1000, step: 0.5, places: 1), fallback: "0"),
             ShapeField("inside", "Inside", .color),
             // A mesh with `over`, `address` and a region is a shell, raised off the mesh it lies on.
             ShapeField("rise", "Rise", .number(0...100000, step: 1, places: 2)),
@@ -245,6 +248,7 @@ public enum ShapeFields {
             ShapeField("rise", "Rise", .number(-100000...100000, step: 1, places: 2), required: true),
             // A relief that is open leaves its host out where it has come to its full rise: a hole through it.
             ShapeField("open", "Open", .flag, fallback: "false"),
+            ShapeField("rim", "Rim", .number(0...1000, step: 0.5, places: 1), fallback: "0"),
             ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)),
             ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
             ShapeField("swell", "Swells", .swells),

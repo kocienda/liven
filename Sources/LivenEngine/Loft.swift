@@ -58,6 +58,22 @@ public struct LoftSpec: Hashable, Sendable {
     public var meld: Meld?
     /// The surfaces this one crosses and is shaded into there. None paints the surface its own normals give, exactly.
     public var joins: [Join] = []
+    /// Planes the surface is cut by, each leaving out what stands past it: an end left open on a slant.
+    public var cuts: [Cut] = []
+
+    /// A plane through `at` in the space the loft is built in: the surface on the side `facing` looks to is left
+    /// out, its rim on the plane, and given a wall `thick` px deep turned in from the rim where that is more than 0.
+    public struct Cut: Hashable, Sendable {
+        public var at: Point3
+        public var facing: Direction3
+        public var thick: Double
+
+        public init(at: Point3, facing: Direction3, thick: Double = 0) {
+            self.at = at
+            self.facing = facing
+            self.thick = thick
+        }
+    }
 
     /// A surface shaded into another where the two cross: each painted normal within `reach` px of the other's
     /// surface is blended toward the other's normal at its nearest place, by `share` where the two meet and not at
@@ -161,6 +177,12 @@ public struct Loft: Sendable {
     private var columns: [Double]
     /// Whether the grid was laid closer over relief: an even grid's places are worked by division, as they always were.
     private var uneven = false
+    /// For a grid laid closer over relief: where each relief's close columns and rows are wanted, a stretch of shares
+    /// along and of degrees round from `lo`, and which columns the rest of the surface is drawn by. The grid's
+    /// vertices are a row a place along and a column a place round throughout; `mesh()` joins only these.
+    private var fine: [(along: ClosedRange<Double>, lo: Double, width: Double)] = []
+    private var coarse: [Bool] = []
+    private var coarseRows: [Bool] = []
     /// The height of each of the spec's reliefs, worked from the surface its rings give.
     private var reliefs: [SurfaceHeight] = []
     /// What `risen(_:mesh:)` reads of each relief, worked out the first time it is asked and shared by every copy of
@@ -262,7 +284,26 @@ public struct Loft: Sendable {
             for relief in spec.reliefs { heights.append(try SurfaceHeight(relief: relief, on: self)) }
             reliefs = heights
             if spec.within > 0 {
-                (columns, self.alongs) = try laid(within: spec.within)
+                let evenColumns = columns, evenAlongs = self.alongs
+                (columns, self.alongs, fine) = try laid(within: spec.within)
+                // The columns the surface is drawn by away from relief: the one nearest each even column.
+                var marks = [Bool](repeating: false, count: columns.count)
+                var c = 0
+                for even in evenColumns {
+                    while c + 1 < columns.count, abs(columns[c + 1] - even) <= abs(columns[c] - even) { c += 1 }
+                    marks[c] = true
+                }
+                marks[0] = true
+                coarse = marks
+                var rowMarks = [Bool](repeating: false, count: self.alongs.count)
+                var r = 0
+                for even in evenAlongs {
+                    while r + 1 < self.alongs.count, abs(self.alongs[r + 1] - even) <= abs(self.alongs[r] - even) { r += 1 }
+                    rowMarks[r] = true
+                }
+                rowMarks[0] = true
+                rowMarks[rowMarks.count - 1] = true
+                coarseRows = rowMarks
                 uneven = true
             }
         }
@@ -430,11 +471,12 @@ public struct Loft: Sendable {
     /// flat box, a step past it either way, columns and rows as close as its edges and swells need
     /// (`SurfaceHeight.flatStep(within:)`), the closer winning where two meet, every station's row kept. A grid past
     /// `reliefVertexCap` is laid again with every relief's step grown until it is within.
-    private func laid(within tolerance: Double) throws -> (columns: [Double], alongs: [Double]) {
+    private func laid(within tolerance: Double) throws -> (columns: [Double], alongs: [Double], fine: [(along: ClosedRange<Double>, lo: Double, width: Double)]) {
         let evenColumns = columns, evenAlongs = alongs
         var coarser = 1.0
         for _ in 0 ..< 64 {
             var round: [Span] = [], along: [Span] = []
+            var fine: [(along: ClosedRange<Double>, lo: Double, width: Double)] = []
             for relief in reliefs {
                 guard let box = relief.box else { continue }
                 let step = relief.flatStep(within: tolerance) * coarser
@@ -442,11 +484,14 @@ public struct Loft: Sendable {
                                   hi: relief.address.around + (box.hi.x + step) / relief.perDegree, step: step / relief.perDegree))
                 along.append(Span(lo: relief.address.along - (box.hi.y + step) / relief.perShare,
                                   hi: relief.address.along - (box.lo.y - step) / relief.perShare, step: step / relief.perShare))
+                var lo = round[round.count - 1].lo.truncatingRemainder(dividingBy: 360)
+                if lo < 0 { lo += 360 }
+                fine.append((along[along.count - 1].lo ... along[along.count - 1].hi, lo, round[round.count - 1].hi - round[round.count - 1].lo))
             }
             let laidColumns = Self.laid(evenColumns, over: round, period: 360, keeping: [0])
             let laidAlongs = Self.laid(evenAlongs, over: along, period: nil, keeping: spec.stations.map(\.at))
             let count = laidAlongs.count * laidColumns.count + (closedStart ? 0 : laidColumns.count + 1) + (closedEnd ? 0 : laidColumns.count + 1)
-            if count <= Self.reliefVertexCap { return (laidColumns, laidAlongs) }
+            if count <= Self.reliefVertexCap { return (laidColumns, laidAlongs, fine) }
             coarser *= max(1.05, (Double(count) / Double(Self.reliefVertexCap)).squareRoot())
         }
         throw LivenError("a surface with relief could not be laid within \(Self.reliefVertexCap) vertices")
@@ -747,17 +792,94 @@ public struct Loft: Sendable {
             normals.append(normals[r * around])
             addresses.append(SIMD2<Float>(Float(alongs[r]), 360))
         }
-        for r in 0 ..< rows - 1 {
-            for c in 0 ..< around {
-                let a = UInt32(r * around + c), d = a + UInt32(around)
-                let closes = c + 1 == around
-                let b = closes ? seam + UInt32(r) : a + 1, e = closes ? seam + UInt32(r + 1) : d + 1
-                indices += [a, b, e, a, e, d]
+        // On a grid laid closer over relief, the surface is drawn close only where a relief lies: the grid's coarse
+        // rows and columns cut it into cells, a cell a relief's stretch touches drawn by every row and column in
+        // it, and any other as one piece, a fan from its first corner through the vertices its close neighbors put
+        // on its sides, so no edge is left open between a close cell and a coarse one.
+        var rings: [Int: [Int]]? = nil
+        if uneven, !fine.isEmpty, coarse.count == around, coarseRows.count == rows {
+            let cuts = (0 ..< around).filter { coarse[$0] } + [around]
+            let bands = (0 ..< rows).filter { coarseRows[$0] }
+            func degrees(_ c: Int) -> Double { c == around ? 360 : columns[c] }
+            func vertex(_ r: Int, _ c: Int) -> UInt32 { c == around ? seam + UInt32(r) : UInt32(r * around + c) }
+            let across = cuts.count - 1, down = bands.count - 1
+            var close = [Bool](repeating: false, count: across * down)
+            for b in 0 ..< down {
+                let lo = alongs[bands[b]], hi = alongs[bands[b + 1]]
+                for stretch in fine where lo <= stretch.along.upperBound + 1e-9 && hi >= stretch.along.lowerBound - 1e-9 {
+                    for k in 0 ..< across {
+                        let from = degrees(cuts[k]), to = degrees(cuts[k + 1])
+                        if stretch.width >= 360 {
+                            close[b * across + k] = true
+                            continue
+                        }
+                        for turn in [0.0, -360.0] where from <= stretch.lo + turn + stretch.width + 1e-9 && to >= stretch.lo + turn - 1e-9 {
+                            close[b * across + k] = true
+                        }
+                    }
+                }
+            }
+            func isClose(_ b: Int, _ k: Int) -> Bool { b >= 0 && b < down && close[b * across + ((k % across) + across) % across] }
+            for b in 0 ..< down {
+                let r0 = bands[b], r1 = bands[b + 1]
+                for k in 0 ..< across {
+                    let c0 = cuts[k], c1 = cuts[k + 1]
+                    if close[b * across + k] {
+                        for r in r0 ..< r1 {
+                            for c in c0 ..< c1 {
+                                let a = vertex(r, c), e = vertex(r + 1, c + 1)
+                                indices += [a, vertex(r, c + 1), e, a, e, vertex(r + 1, c)]
+                            }
+                        }
+                        continue
+                    }
+                    var side: [UInt32] = [vertex(r0, c0)]
+                    if isClose(b - 1, k) { for c in c0 + 1 ..< c1 { side.append(vertex(r0, c)) } }
+                    side.append(vertex(r0, c1))
+                    if isClose(b, k + 1) { for r in r0 + 1 ..< r1 { side.append(vertex(r, c1)) } }
+                    side.append(vertex(r1, c1))
+                    if isClose(b + 1, k) { for c in (c0 + 1 ..< c1).reversed() { side.append(vertex(r1, c)) } }
+                    side.append(vertex(r1, c0))
+                    if isClose(b, k - 1) { for r in (r0 + 1 ..< r1).reversed() { side.append(vertex(r, c0)) } }
+                    for i in 1 ..< side.count - 1 { indices += [side[0], side[i], side[i + 1]] }
+                }
+            }
+            // An open end's cap meets its row's own vertices.
+            var ends: [Int: [Int]] = [:]
+            for (end, b) in [(0, 0), (rows - 1, down - 1)] {
+                var ring: [Int] = []
+                for k in 0 ..< across {
+                    ring.append(cuts[k])
+                    if close[b * across + k] { ring += Array(cuts[k] + 1 ..< cuts[k + 1]) }
+                }
+                ends[end] = ring
+            }
+            rings = ends
+        } else {
+            for r in 0 ..< rows - 1 {
+                for c in 0 ..< around {
+                    let a = UInt32(r * around + c), d = a + UInt32(around)
+                    let closes = c + 1 == around
+                    let b = closes ? seam + UInt32(r) : a + 1, e = closes ? seam + UInt32(r + 1) : d + 1
+                    indices += [a, b, e, a, e, d]
+                }
             }
         }
         // An open relief's hole, cut out of the grid before the ends are capped.
         let opens = reliefs.filter(\.open)
-        if !opens.isEmpty { indices = opened(indices, by: opens, positions: &positions, normals: &normals, addresses: &addresses) }
+        if !opens.isEmpty {
+            let shaped = self
+            indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
+                                  past: { _, a in
+                                      let at = SurfaceAddress(Double(a.x), Double(a.y))
+                                      return opens.reduce(-Double.infinity) { max($0, $1.past(at: at)) }
+                                  },
+                                  on: { at in (SIMD3<Float>(shaped.position(at: at)), SIMD3<Float>(shaped.normal(at: at).vector)) },
+                                  thick: { a in
+                                      let at = SurfaceAddress(Double(a.x), Double(a.y))
+                                      return opens.max { $0.past(at: at) < $1.past(at: at) }?.thick ?? 0
+                                  })
+        }
         for (end, closed) in [(0, closedStart), (rows - 1, closedEnd)] where !closed {
             let frame = axisFrame(along: alongs[end])
             let station = spec.stations[end == 0 ? 0 : spec.stations.count - 1]
@@ -777,10 +899,25 @@ public struct Loft: Sendable {
                 normals.append(n)
                 addresses.append(SIMD2<Float>(along, Float(uneven ? columns[c] + columnWidth(c) / 2 : 360 * (Double(c) + 0.5) / Double(around))))
             }
-            for c in 0 ..< UInt32(around) {
-                let a = base + c, b = base + c + 1, m = middles + c
-                indices += end == 0 ? [m, b, a] : [m, a, b]
+            if let own = rings?[end] {
+                let ring = own + [around]
+                for (c, next) in zip(ring, ring.dropFirst()) {
+                    let a = base + UInt32(c), b = base + UInt32(next), m = middles + UInt32(c)
+                    indices += end == 0 ? [m, b, a] : [m, a, b]
+                }
+            } else {
+                for c in 0 ..< UInt32(around) {
+                    let a = base + c, b = base + c + 1, m = middles + c
+                    indices += end == 0 ? [m, b, a] : [m, a, b]
+                }
             }
+        }
+        // What stands past each cut's plane is left out, caps and all, its rim on the plane.
+        for cut in spec.cuts {
+            let at = SIMD3<Float>(cut.at.vector), facing = simd_normalize(SIMD3<Float>(cut.facing.vector))
+            let thick = cut.thick
+            indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
+                                  past: { p, _ in Double(simd_dot(p - at, facing)) }, on: nil, thick: { _ in thick })
         }
         return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
     }
@@ -788,13 +925,18 @@ public struct Loft: Sendable {
     /// `indices`, the grid's triangles, less what open reliefs leave out: a triangle wholly past a hole's rim dropped,
     /// one wholly short of it kept, and one the rim crosses cut along it, each crossing a new vertex on the smooth
     /// surface, shared by the two triangles its edge joins, so the rim is one closed line.
-    private func opened(_ indices: [UInt32], by opens: [SurfaceHeight], positions: inout [SIMD3<Float>], normals: inout [SIMD3<Float>],
-                        addresses: inout [SIMD2<Float>]) -> [UInt32] {
+    ///
+    /// `past` says how far past the rim a vertex stands, by its place and its address, above 0 where it is left out.
+    /// A crossing stands on the smooth surface at its address where `on` gives it, and else on the straight edge it
+    /// cuts, where `past` is a plane's. Where `thick` gives a rim vertex a depth above 0 the rim is given a wall: the
+    /// rim again, and again that deep under the surface, joined by a strip that faces the hole.
+    private static func opened(_ indices: [UInt32], positions: inout [SIMD3<Float>], normals: inout [SIMD3<Float>], addresses: inout [SIMD2<Float>],
+                               past: (SIMD3<Float>, SIMD2<Float>) -> Double, on: ((SurfaceAddress) -> (SIMD3<Float>, SIMD3<Float>))?,
+                               thick: (SIMD2<Float>) -> Double) -> [UInt32] {
         var pasts: [UInt32: Double] = [:]
-        for i in Set(indices) {
-            let a = SurfaceAddress(Double(addresses[Int(i)].x), Double(addresses[Int(i)].y))
-            pasts[i] = opens.reduce(-Double.infinity) { max($0, $1.past(at: a)) }
-        }
+        for i in Set(indices) { pasts[i] = past(positions[Int(i)], addresses[Int(i)]) }
+        // Each stretch of the rim, and a way from it toward what was left out.
+        var rim: [(a: UInt32, b: UInt32, toward: SIMD3<Float>)] = []
         var crossings: [UInt64: UInt32] = [:]
         // The vertex where the rim crosses the edge from `a`, kept, to `b`, left out.
         func crossing(_ a: UInt32, _ b: UInt32) -> UInt32 {
@@ -805,8 +947,16 @@ public struct Loft: Sendable {
             let p = addresses[Int(a)], q = addresses[Int(b)]
             let at = SurfaceAddress(Double(p.x) + Double(q.x - p.x) * t, Double(p.y) + Double(q.y - p.y) * t)
             let made = UInt32(positions.count)
-            positions.append(SIMD3<Float>(position(at: at)))
-            normals.append(SIMD3<Float>(normal(at: at).vector))
+            if let on {
+                let (point, normal) = on(at)
+                positions.append(point)
+                normals.append(normal)
+            } else {
+                let s = Float(t)
+                positions.append(positions[Int(a)] + (positions[Int(b)] - positions[Int(a)]) * s)
+                let n = normals[Int(a)] + (normals[Int(b)] - normals[Int(a)]) * s
+                normals.append(simd_length(n) > 1e-6 ? simd_normalize(n) : normals[Int(a)])
+            }
             addresses.append(SIMD2<Float>(Float(at.along), Float(at.around)))
             crossings[key] = made
             return made
@@ -823,12 +973,55 @@ public struct Loft: Sendable {
             } else if count == 2 {
                 // One corner kept: turned to the front, and the triangle cut to it.
                 while pasts[v[0]]! > 0 { v = [v[1], v[2], v[0]] }
-                out += [v[0], crossing(v[0], v[1]), crossing(v[0], v[2])]
+                let first = crossing(v[0], v[1]), second = crossing(v[0], v[2])
+                out += [v[0], first, second]
+                rim.append((first, second, (positions[Int(first)] + positions[Int(second)]) / 2 - positions[Int(v[0])]))
             } else if count == 1 {
                 // One corner left out: turned to the back, and the rest kept as two triangles.
                 while !(pasts[v[2]]! > 0) { v = [v[1], v[2], v[0]] }
                 let far = crossing(v[1], v[2]), near = crossing(v[0], v[2])
                 out += [v[0], v[1], far, v[0], far, near]
+                rim.append((far, near, positions[Int(v[2])] - (positions[Int(far)] + positions[Int(near)]) / 2))
+            }
+        }
+        // The wall: each rim vertex again facing the hole, and again under the surface.
+        var lean: [UInt32: SIMD3<Float>] = [:]
+        var beside: [UInt32: [UInt32]] = [:]
+        for stretch in rim {
+            lean[stretch.a, default: .zero] += stretch.toward
+            lean[stretch.b, default: .zero] += stretch.toward
+            beside[stretch.a, default: []].append(stretch.b)
+            beside[stretch.b, default: []].append(stretch.a)
+        }
+        var walls: [UInt32: (top: UInt32, foot: UInt32, facing: SIMD3<Float>)] = [:]
+        for v in lean.keys.sorted() {
+            let depth = Float(thick(addresses[Int(v)]))
+            guard depth > 0 else { continue }
+            let n = normals[Int(v)]
+            // The wall faces square to the rim's own run there, the way that leans toward the hole; a rim vertex
+            // with one neighbor, or two that stand together, faces the way it leans.
+            var flat = lean[v]! - simd_dot(lean[v]!, n) * n
+            let near = beside[v] ?? []
+            if near.count == 2 {
+                let run = positions[Int(near[1])] - positions[Int(near[0])]
+                let square = simd_cross(n, run)
+                if simd_length(square) > 1e-9 { flat = simd_dot(square, flat) >= 0 ? square : -square }
+            }
+            guard simd_length(flat) > 1e-9 else { continue }
+            let facing = simd_normalize(flat)
+            let top = UInt32(positions.count)
+            positions += [positions[Int(v)], positions[Int(v)] - n * depth]
+            normals += [facing, facing]
+            addresses += [addresses[Int(v)], addresses[Int(v)]]
+            walls[v] = (top, top + 1, facing)
+        }
+        for stretch in rim {
+            guard let a = walls[stretch.a], let b = walls[stretch.b] else { continue }
+            let face = simd_cross(positions[Int(b.top)] - positions[Int(a.top)], positions[Int(b.foot)] - positions[Int(a.top)])
+            if simd_dot(face, a.facing + b.facing) >= 0 {
+                out += [a.top, b.top, b.foot, a.top, b.foot, a.foot]
+            } else {
+                out += [a.top, b.foot, b.top, a.top, a.foot, b.foot]
             }
         }
         return out

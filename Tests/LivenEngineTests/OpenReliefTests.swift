@@ -98,4 +98,66 @@ final class OpenReliefTests: XCTestCase {
         XCTAssertGreaterThan(half, 0.15)
         XCTAssertLessThan(half, whole)
     }
+
+    /// The vertices a mesh's triangles use.
+    func used(_ mesh: SurfaceMesh) -> [SIMD3<Float>] { Set(mesh.indices).map { mesh.positions[Int($0)] } }
+
+    func testACutLeavesOutWhatStandsPastItsPlaneCapAndAll() throws {
+        var spec = try cylinder().spec
+        XCTAssertTrue(used(try Loft(spec).mesh()).contains { $0.y > 90 })
+        spec.cuts = [LoftSpec.Cut(at: Point3(0, 60, 0), facing: Direction3(0, 1, 0.5))]
+        let mesh = try Loft(spec).mesh()
+        let way = simd_normalize(SIMD3<Float>(0, 1, 0.5))
+        var onRim = 0
+        for p in used(mesh) {
+            let past = simd_dot(p - SIMD3<Float>(0, 60, 0), way)
+            XCTAssertLessThan(past, 0.01, "nothing stands past the plane")
+            if abs(past) < 0.01 { onRim += 1 }
+        }
+        XCTAssertGreaterThan(onRim, 40, "the rim stands on the plane")
+        XCTAssertTrue(mesh.indices.allSatisfy { Int($0) < mesh.positions.count })
+    }
+
+    func testARimGivesAHoleAndACutAWallUnderTheSurface() throws {
+        var walled = hole(open: true)
+        walled.thick = 4
+        let bare = used(try cylinder([hole(open: true)]).mesh()), deep = used(try cylinder([walled]).mesh())
+        func least(_ points: [SIMD3<Float>]) -> Float { points.filter { $0.y > 1 && $0.y < 99 }.map { hypot($0.x, $0.z) }.min() ?? 0 }
+        XCTAssertGreaterThan(least(bare), 47.9)
+        XCTAssertLessThan(least(deep), 44.5, "the wall goes 4 px under the sunk floor's rim")
+        XCTAssertGreaterThan(least(deep), 43.5)
+        var spec = try cylinder().spec
+        spec.cuts = [LoftSpec.Cut(at: Point3(0, 60, 0), facing: Direction3(0, 1, 0), thick: 5)]
+        let rimmed = used(try Loft(spec).mesh()).filter { $0.y > 59 }
+        XCTAssertLessThan(rimmed.map { hypot($0.x, $0.z) }.min() ?? 99, 45.5, "a cut's wall turns in from its rim")
+    }
+
+    /// A grid laid closer over a relief is drawn close only in the cells the relief touches, and closed: every edge
+    /// of it is shared by two triangles, so no crack opens between a close cell and a coarse one.
+    func testAGridLaidOverReliefIsDrawnCloseOnlyOverItAndIsClosed() throws {
+        var spec = try cylinder([hole(open: false, edge: .taper)]).spec
+        spec.within = 0.25
+        let loft = try Loft(spec), mesh = loft.mesh()
+        let grid = loft.gridAddresses.count
+        XCTAssertGreaterThan(grid, 4 * 48 * 9, "the grid is laid closer")
+        XCTAssertLessThan(Double(mesh.indices.count / 3), 0.7 * Double(2 * grid), "and drawn by fewer triangles than two a grid cell")
+        func key(_ i: UInt32) -> SIMD3<Int32> {
+            let p = mesh.positions[Int(i)] * 1000
+            return SIMD3<Int32>(Int32(p.x.rounded()), Int32(p.y.rounded()), Int32(p.z.rounded()))
+        }
+        struct Edge: Hashable { var a: SIMD3<Int32>, b: SIMD3<Int32> }
+        var edges: [Edge: Int] = [:]
+        for k in stride(from: 0, to: mesh.indices.count, by: 3) {
+            let v = [key(mesh.indices[k]), key(mesh.indices[k + 1]), key(mesh.indices[k + 2])]
+            for (a, b) in [(v[0], v[1]), (v[1], v[2]), (v[2], v[0])] where a != b {
+                // An edge as its triangle runs it, less the same edge run the other way.
+                if let other = edges[Edge(a: b, b: a)], other > 0 { edges[Edge(a: b, b: a)] = other - 1 } else { edges[Edge(a: a, b: b), default: 0] += 1 }
+            }
+        }
+        XCTAssertEqual(edges.values.reduce(0, +), 0, "every edge is run once each way")
+        // The relief's floor is still held: a point of the mesh near the hole's middle stands 2 px in.
+        let middle = SIMD3<Float>(loft.point(at: SurfaceAddress(0.5, 0)).vector)
+        XCTAssertEqual(hypot(middle.x, middle.z), 48, accuracy: 0.05)
+        XCTAssertTrue(used(mesh).contains { simd_distance($0, middle) < 1.5 })
+    }
 }

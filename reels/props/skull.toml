@@ -54,7 +54,9 @@ let bz0 = U * qzb
 let by0 = U * ($brain_up)
 fn bfu(s) = if s < ($brain_peak) then (($brain_peak) - s) / ($brain_peak) else (s - ($brain_peak)) / (1 - ($brain_peak))
 fn bf(s) = pow(max(0, 1 - pow(bfu(s), ($brain_round))), 1 / ($brain_round))
-fn bR(s, a) = if cos(a) >= 0 then sup(a, bwh * bf(s), bhd * bf(s), 2.6) else sup(a, bwh * bf(s), bhu * bf(s), 2.1)
+# The waist: the braincase drawn in at its sides toward its front, behind the orbits.
+fn bwf(s) = 1 - ($waist) * smooth(($brain_peak), 1, s)
+fn bR(s, a) = if cos(a) >= 0 then sup(a, bwh * bf(s) * bwf(s), bhd * bf(s), 2.6) else sup(a, bwh * bf(s) * bwf(s), bhu * bf(s), 2.1)
 fn bsy(s) = sin($brain_tilt) / cos($brain_tilt) * bl * (s - ($brain_peak))
 fn bsh(s) = [0, 0 - bsy(s)]
 fn brg(s) = [bR(s, 0), bR(s, 15), bR(s, 30), bR(s, 45), bR(s, 60), bR(s, 75), bR(s, 90), bR(s, 105), bR(s, 120), bR(s, 135), bR(s, 150), bR(s, 165), bR(s, 180), bR(s, 195), bR(s, 210), bR(s, 225), bR(s, 240), bR(s, 255), bR(s, 270), bR(s, 285), bR(s, 300), bR(s, 315), bR(s, 330), bR(s, 345)]
@@ -104,8 +106,8 @@ fn chk(u) = gs(u - uo, max(0.01 * U, ($cheek_l) * Lm))
 fn fw(u) = fw0(u) + U * ($cheek) * chk(u)
 # A ring of the face, `a` degrees round from its roof: widest near the palate, with the roof over it.
 fn frt(u) = sqrt(smooth(u0, u0 + max(1.9 * qor, 0.6 * (uo - u0)), u))
-fn fee(u) = mix(0.45, 0.22, smooth(0, mu, u))
-fn fR(u, a) = frt(u) * (if cos(a) >= 0 then sup(a, fw(u), (1 - fee(u)) * fdp(u), ($roof) + ($cheek_wall) * chk(u)) else sup(a, fw(u), fee(u) * fdp(u), 2.5 + ($cheek_wall) * chk(u)))
+fn fee(u) = if ($widest) > 0 then 1 - ($widest) else mix(0.45, 0.22, smooth(0, mu, u))
+fn fR(u, a) = frt(u) * (if cos(a) >= 0 then sup(a, fw(u), (1 - fee(u)) * fdp(u), ($roof) + ($cheek_wall) * chk(u)) else sup(a, fw(u), fee(u) * fdp(u), ($under) + ($cheek_wall) * chk(u)))
 fn fvw(u) = fvb(u) - fee(u) * fdp(u)
 fn frg(u) = [fR(u, 0), fR(u, 15), fR(u, 30), fR(u, 45), fR(u, 60), fR(u, 75), fR(u, 90), fR(u, 105), fR(u, 120), fR(u, 135), fR(u, 150), fR(u, 165), fR(u, 180), fR(u, 195), fR(u, 210), fR(u, 225), fR(u, 240), fR(u, 255), fR(u, 270), fR(u, 285), fR(u, 300), fR(u, 315), fR(u, 330), fR(u, 345)]
 fn fuk(k) = u0 + k * (u1 - u0)
@@ -133,6 +135,13 @@ fn zb(s, k) = mx(kZt * ((1 - k) * (1 - k)) + (2 * kZc - 0.5 * (kZt + kZf)) * (2 
 # The nose: its bones run `nasal` of the way down the face, and its opening from there toward the tip.
 let un = Lm * ($nasal)
 let nwh = 0.5 * U * ($nose_open)
+# THE SNOUT'S OPEN END: a plane from the end of the nose's bones on the roof down to the tip, `snout_open` of the
+# tip's depth below its roof there, the face left out in front of and over it. `scn` is the way that side lies.
+let sR = un * fu + fvt(un) * fv
+let sT = (Lm + 0.5 * td) * fu - td * (1 - ($snout_open)) * fv
+let sd = sT - sR
+let scn = nrm([0, x(sd), 0 - y(sd)])
+let sca = if ($snout_open) > 0 then dot3(scn, p3(sR, 0)) else 100000
 let nol = 0.62 * (Lm - un)
 # An ellipse and a pear as regions, about [ox, oy]; the pear's narrow end at +y.
 fn ell(rx, ry, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox - 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox + 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
@@ -289,6 +298,16 @@ cheek_l = 0.18
 cheek_wall = 0
 face_crest = 0
 face_crest_l = 0.3
+# ---- THE REST OF THE FACE'S BUILD: `snout_open`, the snout's end left open on a slant from the end of the nose's
+# bones to the tip, the share of the tip's depth it opens (0 closes it, and the nose's opening is a hole in the
+# face); `orbit_rim`, how far the orbit's rim stands out; `waist`, how far the braincase is drawn in at its sides
+# behind the orbits, a share of its width; `under`, how square the face's underside is (2 round, 4 a flat palate);
+# and `widest`, where between its roof (0) and its underside (1) the face is widest, 0 leaving it where it was.
+snout_open = 0
+orbit_rim = 0
+waist = 0
+under = 2.5
+widest = 0
 # ---- THE CHEEKBONE'S ARCH: how far it bows out, how far it sags, and its thickness
 arch_flare = 0.05
 arch_drop = 0
@@ -341,8 +360,8 @@ dentition_to = [
 teeth_mix = 0
 # ---- HOW IT IS DRAWN: the bone's and the teeth's colors, the light's tones, the jaw's opening (0 to 1), and
 # `marks`, 1 to draw each landmark as a labeled dot
-bone = "#e9e0cb"
-tooth = "#f7f2e4"
+bone = "white"
+tooth = "white"
 tones = 5
 lit = 0.5
 soft = false
@@ -504,6 +523,9 @@ inside = "= khole"
 in = "skull"
 kind = "mesh"
 axis = "= [p3(u0 * fu, 0), p3(u1 * fu, 0)]"
+cut = "= scn"
+cut_at = "= sca"
+rim = "= 0.012 * U"
 around = 48
 steps = 5
 rings = [
@@ -541,6 +563,20 @@ d = "= ell(qor, 0.92 * qor, 0, 0)"
 rise = "= 0 - min(U * ($orbit_deep), 0.12 * qor)"
 lip = "= 0.24 * qor"
 open = "$holes"
+rim = "= 0.014 * U"
+
+# The orbit's rim, stood out round it.
+[[shape]]
+id = "orbit-rim"
+in = "skull"
+each = "$sides"
+kind = "relief"
+hide = "= if ($orbit_rim) > 0 then 0 else 1"
+over = "face"
+address = "= [fal(uo), $s * ot]"
+d = "= ell(1.15 * qor, 1.06 * qor, 0, 0)"
+width = "= 0.55 * qor"
+rise = "= U * ($orbit_rim) + 0.001"
 
 # Behind each open orbit, a dark ball inside the face, so the socket reads dark from every side and nothing of the
 # braincase shows through it. It hangs from the socket's middle on a stem too thin to see.
@@ -621,12 +657,14 @@ rise = "= U * ($nose_h) + 0.001"
 id = "nose-opening"
 in = "skull"
 kind = "relief"
+hide = "= if ($snout_open) > 0 then 1 else 0"
 over = "face"
 address = "= [fal(un + 0.5 * nol), 0]"
 d = "= pear(nwh, nol, 0, 0, 1)"
 rise = "= 0 - min(0.03 * U, 0.08 * nwh)"
 lip = "= 0.16 * nwh"
 open = "$holes"
+rim = "= 0.012 * U"
 
 [[shape]]
 id = "nose-dark"

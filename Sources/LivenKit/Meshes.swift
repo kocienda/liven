@@ -92,7 +92,7 @@ struct MeshShape: Form {
         }
         shell = nil
         if t.has("d") {
-            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend"] where t.has(key) {
+            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend", "cut", "cut_at", "rim"] where t.has(key) {
                 throw LivenError(key == "rings" || key == "axis"
                     ? "\(t.here(key)): a `mesh` is lofted from `rings` along an `axis` or extruded from a path `d` by `thick`, not both"
                     : "\(t.here(key)): a `mesh` extruded from a path `d` takes no `\(key)`" + (key == "pattern" ? "; lay marks on its faces instead" : ""))
@@ -263,7 +263,24 @@ struct MeshShape: Form {
             if over != nil { throw LivenError("\(t.here("front")): a mesh grown from another fronts along its host's axis, and takes no `front`") }
             front = Direction3(f[0], f[1], f[2])
         }
-        let spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: front)
+        var spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: front)
+        // A plane the surface is cut by, what stands past it left out: an end left open on a slant.
+        if t.has("cut") {
+            guard let f = try? t.numbers("cut", count: [3]), f.allSatisfy(\.isFinite), f.contains(where: { $0 != 0 }) else {
+                throw LivenError("\(t.here("cut")) is the way the part of the mesh a plane leaves out lies, three numbers `[x, y, z]` not all 0, in its part's space; `cut_at` is how far that way from the part's origin the plane stands")
+            }
+            if over != nil || !named.isEmpty { throw LivenError("\(t.here("cut")): a mesh grown from another, or one that bends through parts, is not cut by a plane yet") }
+            let far = try t.number("cut_at") ?? 0
+            let rim = try t.number("rim") ?? 0
+            guard far.isFinite else { throw LivenError("\(t.here("cut_at")) is how far along `cut` from the part's origin the plane stands, px") }
+            guard rim >= 0, rim.isFinite else { throw LivenError("\(t.here("rim")) is how thick the mesh reads at its cut's rim, px, 0 or more") }
+            let way = simd_normalize(SIMD3(f[0], f[1], f[2]))
+            spec.cuts = [LoftSpec.Cut(at: Point3(way.x * far, way.y * far, way.z * far), facing: Direction3(way.x, way.y, way.z), thick: rim)]
+        } else {
+            for key in ["cut_at", "rim"] where t.has(key) {
+                throw LivenError("\(t.here(key)): `\(key)` goes with `cut`, the plane a mesh is cut by, and this mesh gives none")
+            }
+        }
         thick = nil
         place = nil
         if !named.isEmpty {

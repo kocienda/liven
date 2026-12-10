@@ -2497,6 +2497,22 @@ The lip is kept, so a relief sunk a little with a `round` edge is a hole
 with a sunk rim, as an eye socket's is. Art, locks and shells do not follow
 a hole: lay nothing on the part left out.
 
+`rim`, px, gives a hole a wall: the mesh reads that thick at the hole, its
+rim turned in that deep and facing the hole, so the edge catches the light
+as bone's does. 0, the default, leaves a bare edge.
+
+A mesh's `cut = [x, y, z]` cuts it by a plane square to that way, standing
+`cut_at` px along it from the part's origin (0): the mesh on the side the
+way points to is left out, its end caps with it, so an end is open on a
+slant, as a snout's is between the nose's bones and the tip. `rim` on the
+mesh gives the cut a wall as it gives a hole one. A mesh grown from another
+and one that bends through parts take no `cut`.
+
+A mesh with relief is drawn close only where its reliefs lie. Its grid is
+laid closer across each relief, and away from them the surface is drawn by
+its even grid, so a hole or a ridge costs triangles where it is and not
+along the whole length and girth of its host.
+
 `frame.rise` sets a relief's rise in each frame, its `pose` the written
 `rise`, so a mouth opens in time. The host's surface is stood again for the
 frame only where a moving relief reaches, its normals with it, and the art

@@ -30,6 +30,9 @@ public struct ReliefSpec: Hashable, Sendable {
     /// Whether the host's surface is left out where the relief has come to its full rise, past its lip from its free
     /// edge: a hole through the host, its rim the relief's edge.
     public var open: Bool
+    /// For an open relief: how thick the host reads at the hole's rim, px, a wall turned in from the rim that deep. 0
+    /// leaves the rim a bare edge.
+    public var thick: Double = 0
 
     /// `lip` is the rise's size for an area and half the width for a line, unless written.
     package init(address: SurfaceAddress, region: Region, rise: Double, edge: ShellSpec.Edge = .taper, lip: Double? = nil,
@@ -88,6 +91,8 @@ package struct SurfaceHeight: Sendable {
     let swells: [ShellSpec.Swell]
     /// Whether the host is left out where this has come to its full rise (`ReliefSpec.open`).
     private(set) var open = false
+    /// How deep a wall an open relief's rim is given (`ReliefSpec.thick`).
+    private(set) var thick = 0.0
     /// An area's region as closed lines of flat points; empty for a line.
     let outlines: [[SIMD2<Double>]]
     /// A line's segments, and half its width.
@@ -160,6 +165,7 @@ package struct SurfaceHeight: Sendable {
         let top = (spec.address.along - 1) * perShare, bottom = spec.address.along * perShare
         form = .relief
         open = spec.open
+        thick = spec.thick
         address = spec.address
         rise = spec.rise
         edge = spec.edge
