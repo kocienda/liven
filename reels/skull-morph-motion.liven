@@ -1,0 +1,104 @@
+# THE MORPH IN MOTION: a person's skull becomes a horse's and back, seen from the front, from above and from the
+# side at once, with the eye sockets lit and a rod out of each along the way it faces. Watch the sockets: a
+# person's sit high on a short face and look straight ahead, side by side; a horse's slide back behind a long
+# muzzle, shrink, and turn out until they look to either side.
+#
+# A skull's measures shape its lofts when the movie is read, so they cannot move in time. The morph is a
+# flipbook: 24 steps of one mixing number, `m`, each a whole skull, and each shown only while the morph is at it.
+
+refer = "skull-castings.liven"
+size = [1920, 1080]
+fps = 30
+end = 10
+bingo = """
+# The morph through time: hold the person, become the horse, hold it, come back.
+fn mt(tt) = smooth(1, 4.5, tt) - smooth(6, 9.2, tt)
+# The step showing at a time, of 24.
+fn shown(tt) = round(mt(tt) * 23)
+"""
+
+[data]
+steps = [
+  { k = 0, m = 0.0000 },
+  { k = 1, m = 0.0435 },
+  { k = 2, m = 0.0870 },
+  { k = 3, m = 0.1304 },
+  { k = 4, m = 0.1739 },
+  { k = 5, m = 0.2174 },
+  { k = 6, m = 0.2609 },
+  { k = 7, m = 0.3043 },
+  { k = 8, m = 0.3478 },
+  { k = 9, m = 0.3913 },
+  { k = 10, m = 0.4348 },
+  { k = 11, m = 0.4783 },
+  { k = 12, m = 0.5217 },
+  { k = 13, m = 0.5652 },
+  { k = 14, m = 0.6087 },
+  { k = 15, m = 0.6522 },
+  { k = 16, m = 0.6957 },
+  { k = 17, m = 0.7391 },
+  { k = 18, m = 0.7826 },
+  { k = 19, m = 0.8261 },
+  { k = 20, m = 0.8696 },
+  { k = 21, m = 0.9130 },
+  { k = 22, m = 0.9565 },
+  { k = 23, m = 1.0000 },
+]
+
+[template.step]
+cast-member = "skull"
+size = "= mix(380, 520, $m)"
+frame = { opacity = "= if shown(t) == $k then 1 else 0" }
+with = { socket = "#ff5a2a", gaze = 0.32, dentition = "human", dentition_to = "horse", teeth_mix = "= $m", brain_l = "= mix(hu_brain_l, ho_brain_l, $m)", brain_w = "= mix(hu_brain_w, ho_brain_w, $m)", brain_h = "= mix(hu_brain_h, ho_brain_h, $m)", brain_peak = "= mix(hu_brain_peak, ho_brain_peak, $m)", brain_fwd = "= mix(hu_brain_fwd, ho_brain_fwd, $m)", brain_up = "= mix(hu_brain_up, ho_brain_up, $m)", brain_tilt = "= mix(hu_brain_tilt, ho_brain_tilt, $m)", nape = "= mix(hu_nape, ho_nape, $m)", mastoid = "= mix(hu_mastoid, ho_mastoid, $m)", crest = "= mix(hu_crest, ho_crest, $m)", nuchal = "= mix(hu_nuchal, ho_nuchal, $m)", muzzle = "= mix(hu_muzzle, ho_muzzle, $m)", muzzle_drop = "= mix(hu_muzzle_drop, ho_muzzle_drop, $m)", face_w = "= mix(hu_face_w, ho_face_w, $m)", taper = "= mix(hu_taper, ho_taper, $m)", roof_w = "= mix(hu_roof_w, ho_roof_w, $m)", roof_w_tip = "= mix(hu_roof_w_tip, ho_roof_w_tip, $m)", row_w = "= mix(hu_row_w, ho_row_w, $m)", vault = "= mix(hu_vault, ho_vault, $m)", flat = "= mix(hu_flat, ho_flat, $m)", tip_d = "= mix(hu_tip_d, ho_tip_d, $m)", nasal = "= mix(hu_nasal, ho_nasal, $m)", nose_h = "= mix(hu_nose_h, ho_nose_h, $m)", nose_open = "= mix(hu_nose_open, ho_nose_open, $m)", brow = "= mix(hu_brow, ho_brow, $m)", orbit = "= mix(hu_orbit, ho_orbit, $m)", orbit_at = "= mix(hu_orbit_at, ho_orbit_at, $m)", orbit_turn = "= mix(hu_orbit_turn, ho_orbit_turn, $m)", orbit_deep = "= mix(hu_orbit_deep, ho_orbit_deep, $m)", arch_flare = "= mix(hu_arch_flare, ho_arch_flare, $m)", arch_t = "= mix(hu_arch_t, ho_arch_t, $m)", palate_l = "= mix(hu_palate_l, ho_palate_l, $m)", palate_drop = "= mix(hu_palate_drop, ho_palate_drop, $m)", palate_w = "= mix(hu_palate_w, ho_palate_w, $m)", tip_w = "= mix(hu_tip_w, ho_tip_w, $m)", arch_u = "= mix(hu_arch_u, ho_arch_u, $m)", joint_back = "= mix(hu_joint_back, ho_joint_back, $m)", joint_drop = "= mix(hu_joint_drop, ho_joint_drop, $m)", joint_w = "= mix(hu_joint_w, ho_joint_w, $m)", ramus = "= mix(hu_ramus, ho_ramus, $m)", ramus_w = "= mix(hu_ramus_w, ho_ramus_w, $m)", jaw_lean = "= mix(hu_jaw_lean, ho_jaw_lean, $m)", coronoid = "= mix(hu_coronoid, ho_coronoid, $m)", jaw_d = "= mix(hu_jaw_d, ho_jaw_d, $m)", jaw_w = "= mix(hu_jaw_w, ho_jaw_w, $m)", chin = "= mix(hu_chin, ho_chin, $m)", chin_slope = "= mix(hu_chin_slope, ho_chin_slope, $m)", cheek = "= mix(0, 0.03, $m)", cheek_l = "= mix(0.18, 0.2, $m)", cheek_wall = "= mix(0, 1.5, $m)", face_crest = "= mix(0, 0.012, $m)", face_crest_l = "= mix(0, 0.3, $m)", snout_open = "= mix(0, 0.5, $m)", snout_notch = "= mix(0.4, 0.3, $m)", orbit_rim = "= mix(0, 0.012, $m)", waist = "= mix(0, 0.25, $m)" }
+
+[template.caption]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "ink"
+size = 30
+depth = 900
+
+# From the front: the sockets look straight at us, then turn away to either side.
+[[shape]]
+like = "step"
+each = "steps"
+at = [330, 540]
+
+# From above, the face toward the foot of the frame: the two rods go from parallel to splayed.
+[[shape]]
+like = "step"
+each = "steps"
+at = [960, 520]
+turn = [90, 0, 0]
+
+# From the side: the socket slides back along the skull as the muzzle grows in front of it.
+[[shape]]
+like = "step"
+each = "steps"
+at = [1590, 540]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "caption"
+text = "front"
+at = [330, 950]
+
+[[shape]]
+like = "caption"
+text = "above"
+at = [960, 950]
+
+[[shape]]
+like = "caption"
+text = "side"
+at = [1590, 950]
+
+[[shape]]
+like = "caption"
+size = 40
+text = "human"
+at = [960, 90]
+frame = { text = "= if mt(t) < 0.02 then 'human' else if mt(t) > 0.98 then 'horse' else join(format(round(mt(t) * 100), 'count'), '% horse')" }

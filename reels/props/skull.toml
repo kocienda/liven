@@ -169,6 +169,8 @@ let khole = mix('$bone', '#1a1512', 0.78)
 let kbrain = if '$bone_brain' == '' then '$bone' else '$bone_brain'
 let kface = if '$bone_face' == '' then '$bone' else '$bone_face'
 let kjaw = if '$bone_jaw' == '' then '$bone' else '$bone_jaw'
+# The sockets' color, for a drawing that points them out: the dark behind each orbit, else `khole`.
+let ksock = if '$socket' == '' then khole else '$socket'
 # The share of the orbit's dark ball's stem a share `k` of the ball itself stands at.
 fn obk(k) = (1.1 * U * ($orbit_deep) + 1.8 * qor * k) / (1.1 * U * ($orbit_deep) + 1.8 * qor)
 
@@ -403,6 +405,10 @@ tooth = "white"
 bone_brain = ""
 bone_face = ""
 bone_jaw = ""
+# The color behind each orbit, for a drawing that points the sockets out (empty for the bone's own dark), and
+# `gaze`, the length of a rod out of each socket along the way it faces, a share of the skull's length (0 for none).
+socket = ""
+gaze = 0
 tones = 3
 lit = 0.5
 # How far below its own surface the bone stands a tone deeper, a share of the skull's length: the orbits' and
@@ -665,8 +671,29 @@ rings = [
   { at = "= obk(0.85)", size = "= [1.1 * qor, 1.1 * qor]" },
   { at = 1, size = [0, 0] },
 ]
-color = "= khole"
-shade = "= khole"
+color = "= ksock"
+shade = "= ksock"
+
+# The gaze: a rod out of each socket's middle along the way the socket faces, drawn where `gaze` is given.
+[[shape]]
+id = "orbit-gaze"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($gaze) > 0 then 0 else 1"
+over = "face"
+address = "= [fal(uo), $s * ot]"
+axis = "= [[0, 0, 0], [0, 0, U * ($gaze)]]"
+around = 12
+steps = 3
+rings = [
+  { at = 0, size = "= [0.22 * qor, 0.22 * qor]" },
+  { at = 0.85, size = "= [0.22 * qor, 0.22 * qor]" },
+  { at = 0.86, size = "= [0.5 * qor, 0.5 * qor]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= ksock"
+shade = "= ksock"
 
 [[shape]]
 id = "orbit-dark"
@@ -680,7 +707,7 @@ box = [600, 600]
 at = [0, 0]
 size = [600, 600]
 d = "= ell(0.8 * qor, 0.74 * qor, 300, 300)"
-color = "= khole"
+color = "= ksock"
 
 [[shape]]
 id = "brow"
