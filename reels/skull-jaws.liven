@@ -1,0 +1,105 @@
+# EACH CREATURE'S OWN JAW (#muscle, the follow-up round): the skull's five castings, each opening as far as its own
+# `jaw_open` says and chewing by its own `jaw_swing` and `jaw_glide`, driven by the same pulls. A person opens
+# wide and chews a little to the side; the horse and the cow open little and grind far to the side; the mouse
+# gnaws, its jaw going forward and back. The sixth is no creature of the cast: the cow's skull with `jaw_open`
+# written 60, to show the measure has the room a wide gaper will need.
+
+refer = "skull-castings.liven"
+size = [1920, 1080]
+fps = 30
+end = 9
+bingo = """
+let J = jaunt()
+fn bump(c, w, tt) = gauss(tt - c, w)
+# the chew: a window, and a turn of it every 0.8 s
+fn cw(tt) = smooth(4, 4.3, tt) - smooth(8, 8.4, tt)
+fn ca(tt) = 360 * (tt - 4) / 0.8
+# THE OPENER: drops the jaw, a little past its mark by the jaunt, and lets go at once; parts the teeth in a chew
+fn dig(tt) = smooth(0.7, 1.2, tt) + 0.6 * J * bump(1.25, 0.09, tt) - smooth(2.6, 2.7, tt) + 0.3 * cw(tt) * (0.5 + 0.5 * cos(2 * ca(tt)))
+# THE CLOSERS: a twitch before the jaw opens, a bite as the teeth meet, and the chew's closing strokes
+fn mas(tt) = (0.25 + J) * bump(0.62, 0.07, tt) + 0.9 * bump(2.77, 0.1, tt) + 0.7 * cw(tt) * (0.5 - 0.5 * cos(2 * ca(tt)))
+# THE WING MUSCLES: one and then the other, to chew
+fn ptr(tt) = cw(tt) * max(0, sin(ca(tt)))
+fn ptl(tt) = cw(tt) * max(0, 0 - sin(ca(tt)))
+"""
+
+[template.name]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 200
+color = "cream"
+size = 26
+
+[[shape]]
+like = "human"
+turn = [0, 35, 0]
+at = [330, 250]
+size = 300
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "adult"
+turn = [0, 35, 0]
+at = [960, 250]
+size = 300
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "horse"
+turn = [0, 35, 0]
+at = [1590, 270]
+size = 480
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "cow"
+turn = [0, 35, 0]
+at = [330, 770]
+size = 480
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "mouse"
+turn = [0, 35, 0]
+at = [960, 770]
+size = 460
+with = { muscles = 1, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "cow"
+turn = [0, 35, 0]
+at = [1590, 690]
+size = 380
+with = { muscles = 1, jaw_open = 60, digastric = "= dig(t)", masseter = "= mas(t)", temporalis = "= 0.8 * mas(t)", pterygoid_r = "= ptr(t)", pterygoid_l = "= ptl(t)" }
+
+[[shape]]
+like = "name"
+at = [330, 500]
+text = "the head: opens 26°, swings 9°"
+
+[[shape]]
+like = "name"
+at = [960, 500]
+text = "an adult: 26°, 9°"
+
+[[shape]]
+like = "name"
+at = [1590, 500]
+text = "horse: 14°, swings 13°"
+
+[[shape]]
+like = "name"
+at = [330, 1020]
+text = "cow: 16°, swings 16°"
+
+[[shape]]
+like = "name"
+at = [960, 1020]
+text = "mouse: 22°, gnaws fore and aft"
+
+[[shape]]
+like = "name"
+at = [1590, 1020]
+text = "the measure at 60°"

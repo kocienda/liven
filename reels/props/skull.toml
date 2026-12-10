@@ -294,10 +294,17 @@ fn maO(s) = zq(s, 0.4) + [s * 0.3 * U * ($arch_t), 0 - 0.4 * U * ($arch_t), 0]
 fn maI(s) = p3(kG + U * [0.04, 0.025], s * (gx + 0.02 * U))
 fn maH(s) = maO(s) + 0.62 * (maI(s) - maO(s)) + [s * 0.012 * U, 0, 0]
 let maw = max(max(0.07 * U, 0.42 * dist(kZf, kZb)), 0.7 * rw)
-# THE TEMPORALIS: a fan on the braincase's side, gathered at its foot into a belly that runs down inside the arch
+# THE TEMPORALIS: a fan on the braincase's side, its upper edge an arc from behind the brow up and back and its
+# lower edge running forward over the ear, gathered at its foot into a belly that runs down inside the arch
 # onto the jaw's coronoid point. The fan lies on the bone and does not move; the belly is drawn out.
 fn teO(s) = mx(bP(0.66, 64), s)
 let tfr = bwh * bf(0.66)
+# The fan's fibers, three slim rays from its foot toward its edge, a tone deeper: point `k` of the ray to `[tx, ty]`
+# (in fan radii, up and back), its foot, one side, its tip and the other side.
+let tff = [0 - 0.5, 0 - 0.06]
+fn trq(tx, ty, k) = if k == 0 then tff else if k == 2 then [tx, ty] else mix(tff, [tx, ty], 0.45) + (if k == 1 then 0.035 else 0 - 0.035) * [0 - y(unit([tx, ty] - tff)), x(unit([tx, ty] - tff))]
+fn trp(s, tx, ty, k) = [600 + s * tfr * x(trq(tx, ty, k)), 600 + tfr * y(trq(tx, ty, k))]
+fn kmd(a) = mix(kmc(a), '#4b1a38', 0.3)
 fn teI(s) = p3(kJ + [0.85 * rw, U * ($coronoid) - 0.03 * U], s * (jx - 0.02 * U))
 fn teH(s) = teO(s) + 0.6 * (teI(s) - teO(s))
 # THE DIGASTRIC, the opener: two bellies and a sling between them, from under the mastoid down and forward to
@@ -434,7 +441,8 @@ chin_point = 0
 # `masseter` and `temporalis` shut it or, on a shut jaw, clench it, and `pterygoid_r` and `pterygoid_l` draw the
 # right and the left joint head forward. `jaw_open` is how far the opener drops the jaw, degrees; `jaw_swing` how
 # far one wing muscle swings the chin aside, degrees; `jaw_glide` how far the two put the jaw out, a share of the
-# skull's length.
+# skull's length. The three are a creature's own, set by its casting: a grazer opens little and swings far, a
+# gnawer glides far and swings little, and a wide gaper writes `jaw_open` as large as it needs (60 was drawn).
 muscles = 0
 muscle = "red"
 digastric = 0
@@ -443,7 +451,7 @@ temporalis = 0
 pterygoid_r = 0
 pterygoid_l = 0
 jaw_open = 24
-jaw_swing = 5
+jaw_swing = 9
 jaw_glide = 0.03
 # ---- THE TEETH: a row a class, upper then lower, each incisors, canines, premolars, molars. `n` is its count
 # a side (0 to 4); `w`, `h` and `thick` its width along the arch, its height and its thickness in parts, and
@@ -1165,13 +1173,15 @@ hide = "= if ($muscles) > 0 then 0 else 1"
 over = "braincase"
 address = "= [0.66, $s * 96]"
 through = [
-  ["= 0 - $s * 0.6 * tfr", "= 0.2 * tfr"],
-  ["= 0 - $s * 0.12 * tfr", "= 0.58 * tfr"],
-  ["= $s * 0.36 * tfr", "= 0.5 * tfr"],
-  ["= $s * 0.6 * tfr", "= 0 - 0.02 * tfr"],
-  ["= $s * 0.36 * tfr", "= 0 - 0.44 * tfr"],
-  ["= 0 - $s * 0.14 * tfr", "= 0 - 0.46 * tfr"],
-  ["= 0 - $s * 0.6 * tfr", "= 0 - 0.24 * tfr"],
+  ["= 0 - $s * 0.62 * tfr", "= 0.1 * tfr"],
+  ["= 0 - $s * 0.42 * tfr", "= 0.6 * tfr"],
+  ["= 0 - $s * 0.22 * tfr", "= 1.02 * tfr"],
+  ["= $s * 0.2 * tfr", "= 0.96 * tfr"],
+  ["= $s * 0.55 * tfr", "= 0.6 * tfr"],
+  ["= $s * 0.66 * tfr", "= 0.1 * tfr"],
+  ["= $s * 0.38 * tfr", "= 0 - 0.38 * tfr"],
+  ["= 0 - $s * 0.15 * tfr", "= 0 - 0.5 * tfr"],
+  ["= 0 - $s * 0.62 * tfr", "= 0 - 0.22 * tfr"],
 ]
 joins = "smooth"
 rise = "= 0.022 * U"
@@ -1182,6 +1192,51 @@ frame.color = "= kmc($temporalis)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
+
+[[shape]]
+in = "skull"
+each = "$sides"
+kind = "path"
+hide = "= if ($muscles) > 0 then 0 else 1"
+over = "temporalis-fan-$n-$k"
+address = "= [0.66, $s * 96]"
+box = [1200, 1200]
+at = [0, 0]
+size = [1200, 1200]
+through = [["= x(trp($s, 0.42, 0 - 0.2, 0))", "= y(trp($s, 0.42, 0 - 0.2, 0))"], ["= x(trp($s, 0.42, 0 - 0.2, 1))", "= y(trp($s, 0.42, 0 - 0.2, 1))"], ["= x(trp($s, 0.42, 0 - 0.2, 2))", "= y(trp($s, 0.42, 0 - 0.2, 2))"], ["= x(trp($s, 0.42, 0 - 0.2, 3))", "= y(trp($s, 0.42, 0 - 0.2, 3))"]]
+toned = true
+color = "= kmd(0)"
+frame.color = "= kmd($temporalis)"
+
+[[shape]]
+in = "skull"
+each = "$sides"
+kind = "path"
+hide = "= if ($muscles) > 0 then 0 else 1"
+over = "temporalis-fan-$n-$k"
+address = "= [0.66, $s * 96]"
+box = [1200, 1200]
+at = [0, 0]
+size = [1200, 1200]
+through = [["= x(trp($s, 0.46, 0.32, 0))", "= y(trp($s, 0.46, 0.32, 0))"], ["= x(trp($s, 0.46, 0.32, 1))", "= y(trp($s, 0.46, 0.32, 1))"], ["= x(trp($s, 0.46, 0.32, 2))", "= y(trp($s, 0.46, 0.32, 2))"], ["= x(trp($s, 0.46, 0.32, 3))", "= y(trp($s, 0.46, 0.32, 3))"]]
+toned = true
+color = "= kmd(0)"
+frame.color = "= kmd($temporalis)"
+
+[[shape]]
+in = "skull"
+each = "$sides"
+kind = "path"
+hide = "= if ($muscles) > 0 then 0 else 1"
+over = "temporalis-fan-$n-$k"
+address = "= [0.66, $s * 96]"
+box = [1200, 1200]
+at = [0, 0]
+size = [1200, 1200]
+through = [["= x(trp($s, 0.02, 0.78, 0))", "= y(trp($s, 0.02, 0.78, 0))"], ["= x(trp($s, 0.02, 0.78, 1))", "= y(trp($s, 0.02, 0.78, 1))"], ["= x(trp($s, 0.02, 0.78, 2))", "= y(trp($s, 0.02, 0.78, 2))"], ["= x(trp($s, 0.02, 0.78, 3))", "= y(trp($s, 0.02, 0.78, 3))"]]
+toned = true
+color = "= kmd(0)"
+frame.color = "= kmd($temporalis)"
 
 [[shape]]
 id = "digastric-$n"

@@ -66,6 +66,14 @@ Left as found: the dentition, which people share; the strip at the orbit's upper
 
 Left as found: the temporalis's fan is one round patch on a person's braincase, with no edge following the temporal line; `jaw_open` is 24 for every casting, which on the horse's long jaw is a very wide mouth, and is each casting's to set; the chew's swing is small at 5 degrees; and the muscles of the face itself, those that end in flesh and move the lips, the brows and the lids, are not built, since there is no flesh for them to end in until `#skin`.
 
+**[F16] The muscles' follow-up round: a fan that reads as one, each creature's own jaw, and a chew that shows (2026-12-10).** Three of [F15]'s four "left as found" were taken up at the user's word; the fourth, the schematic drawing differently, is as it should be. The review is `reels/out/skull-jaws.mp4` (strip `reels/out/skull-jaws.png`), from `reels/skull-jaws.liven`, and `reels/out/skull-muscles.mp4` drawn again.
+
+- **The temporalis's fan** is no round patch: its upper edge is an arc from behind the brow up and back, its lower edge runs forward over the ear, and it gathers at its foot under the arch. Three slim rays a tone deeper run from the foot toward the edge as its fibers, art laid on the shell, flushing with it.
+- **Each casting gives its jaw's measures** in `reels/skull-castings.liven`, our own round numbers: `human` and `adult` open 26 degrees, swing 9 and glide 0.03; `horse` 14, 13 and 0.02; `cow` 16, 16 and 0.02; `mouse` 22, 3 and 0.07, so it gnaws forward and back. The cow's skull was drawn with `jaw_open` at 60 and holds, muscles drawn out and all, which is the room an alligator or a hippo will need; neither is cast yet.
+- **The chew shows.** The skull's default `jaw_swing` is 9 where it was 5, and the grazers swing 13 and 16: the lower teeth visibly cross the upper.
+
+The head hands down the pulls but not these three measures, so every person's skull has the skull's defaults, 24, 9 and 0.03.
+
 ## Decisions {#decisions}
 
 **[B01] The skull is its own member, `reels/props/skull.toml`, drawn and cast alone.** The head will hold it and hand its measures down as formulas of the head's params ([F07]). It rules out growing the skull further inside `reels/props/head.toml`, whose 2,700 lines already hold the flat rig. What the skin later needs of the bone's surface goes in a shared Bingo file both read; that is not built here.
