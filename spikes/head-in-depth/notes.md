@@ -240,6 +240,22 @@ In the order they should be retired.
 - **A region by formula:** each line is a `d` string built with `join` and a Catmull-Rom helper.
 - **The neck's turn:** none. The bust turns as one piece.
 
+## Round 2, reviewed (2026-12-09)
+
+The user: King and the Mona Lisa "don't capture the people at all". Lincoln's nose was large but *round*, a broad
+fleshy tip, not a cone; King's broad nose, wide at the wings with a low bridge, is not drawn either. "All these
+faces seem to have the same basic structure, and I think that's a weak point": the face's architecture needs the
+control the flat rig sketched for it. Noses and mouths need work, hair is "still very weak", and there are no
+teeth.
+
+Answers to the questions below: (1) not yet refinement, the engine must do more first; (2) yes, the nose and the
+mouth each become a proper form; (3) the engine's gaps get an arc, run before round 3 (`#face-forms` in
+`notes/liven-method.md`); (4) for King and Monroe: the shape of the head and face, the nose, the mouth, the hair
+and the teeth.
+
+The user showed photographs of Lincoln, King and Monroe in the conversation to make these points. None is in the
+tree, and none is to be traced or copied; what is taken from them is the list above, in words.
+
 ## Questions for round 3
 
 1. Are the six profiles now different enough in kind, so the next round is refinement, or is a control still
