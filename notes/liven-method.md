@@ -203,6 +203,118 @@ Napoleon leaves the set; his template stays in the flat rig, untouched. Why thes
 
 *Engine gaps the sketch met, each a guess until a round proves it.* A shell cannot cross from one loft to the next (hair down the nape onto the neck, a collar across neck and yoke); a shell's region is a `d` string built by `join`, where a region `through` points would be lighter; a translucent shell's order under a camera is untested; a lock cannot be bent round its host (a braid); and stubble and soft tone have no form until `#head-light`.
 
+#### `#head-round-2` Round 2 of the head, reviewed (set 2026-12-09)
+
+Round 2 drew the six as busts with the written side (`spikes/head-in-depth/notes.md`, "Round 2"; pictures in `out/r2/full/`). The user's review, the same day:
+
+- King and the Mona Lisa "are still particularly weak. They don't capture the people at all."
+- Lincoln's nose "was large, but *round*": a broad, fleshy ball of a tip, not the long cone the round drew. King's broad nose "is not captured either": wide wings and a low bridge.
+- "We need more control over face architecture, like we had sketched out for flat faces. All these faces seem to have the same basic structure, and I think that's a weak point."
+- "Noses and mouths need work too. Hair is still very weak. Teeth!"
+
+His answers to the round's questions: the profiles are not yet a matter of refinement, "we need more refinement in the engine to do better"; the nose and the mouth each become a proper form in the member, "yes. definitely."; the engine's gaps get an arc, and it runs first, before round 3; and for King and Monroe the next round spends itself on the "shape of head and face. Nose. Mouth. Hair. Teeth."
+
+So the order is: the engine arc `#face-forms` below, then round 3 of the spike on the engine it leaves.
+
+#### `#face-forms` Engine arc B: forms on a face
+
+This heading is written for whoever writes the arc's sketch and its brief, and is meant to be enough alone: nothing about the arc is held only in a conversation. It is engine work. It draws no likeness and settles nothing of how a head looks; it gives the member what round 3 needs to build a nose, a mouth with teeth, a face's own architecture, and hair.
+
+**Read before sketching.**
+
+- `spikes/head-in-depth/notes.md`: "Round 2" whole, with "What the sheets show" and "Faked in round 2".
+- `spikes/head-in-depth/props/head.toml`: the skull's rings and `rel`, the nose's loft, the hair's shell and its swells, the `puff` template and the three `extras`, and the neck, the yoke and the two shells on them.
+- `spikes/head-in-depth/out/r2/full/profiles.png` and `six.png`.
+- `docs/liven.md`: meshes, locks, "A shell", and art over a mesh. `#surfaces` above, with "Landed".
+- `Sources/LivenEngine/`: `Loft.swift`, `SurfaceShell.swift`, `SurfaceArt.swift`, `SurfaceBones.swift`; `Sources/LivenKit/Meshes.swift`, `Shells.swift`, `Forms3.swift`.
+
+**What round 2 could not do.** Each is what the member met; whether it is the engine's or the rig's is the sketch's first job to settle by reading the code, and each remedy named here is a guess.
+
+1. *Relief finer than the rings.* A face's architecture, the cheekbone, the brow ridge, the socket, the muzzle, the fold beside the nose, the chin, is written today as amounts added to the radii of the skull's 35 rings, so every face is the same egg with small bumps, and two lips merge into one. A shell in the skin's color is nearly relief already: it rises off a region and tapers to the host. It lacks a height richer than eight round `swell`s (a ridge along a line, a plateau, more of them), a way to stand *below* the host (a socket, a hollow cheek, a dimple: "a shell never stands lower than the quarter px"), and a tone that reads as one surface with its host across the taper.
+2. *A form joined to a face.* The nose is a loft pushed into the skull, and they meet in a hard crease; a nose with wings, a tip and a columella, and two lips as forms, would be three or four more such creases. What is wanted is a form that blends into its host where they meet, or relief strong enough (1) that the nose's wings and the lips need no second mesh.
+3. *An opening.* A mouth that opens shows teeth, a tongue and a dark inside; an eye sits in a socket. A loft cannot be cut: there is no region taken out of it with something seen through the hole. The flat rig drew an open mouth and its teeth as art, and art over the mesh still can, which is the cheap answer and may be the right one for teeth; the sketch says which.
+4. *A shell across two lofts.* Hair cannot run down the nape onto the neck, and a collar cannot cross the neck and the yoke, since a shell has one host. `#body` meets the same seam at every joint a garment crosses.
+5. *A region written through points.* A hairline, a beard line and a neckline are each a `d` string assembled by `join` from points worked out by formula. A region `through` points, as a path has, with `frame.through` moving them, would make each an ordinary param.
+6. *Hair that has a direction.* A lock is a loft grown straight out of its host at one address. A braid wound round the head, a wave swept over the brow, set curls and a fall to the shoulders are each a form that runs *along* the surface at a rise, or leaves it and hangs; round 2 faked all four with lumps placed by numbers. Wanted: a lock whose axis is written in the host's addresses, many of them from one entry, and a hairdo's mass with strands or a parting drawn on it.
+7. *A translucent shell's order* against what is under it, under a camera: the veil drew, and nothing proves it.
+
+Soft tone, stubble and modeled shade are `#head-light`'s and not this arc's.
+
+**How it is proven.** As `#surfaces` was: fixtures under `Tests/LivenKitTests/Fixtures/`, looks, and a reel with Before beside After, none of which reads the spike. The fixtures are parts of a head and not a person: a face with a nose and two lips that turn without a crease, a mouth that opens on teeth, a hairline moved by a param, hair down a nape onto a neck, a collar across two lofts, a braid, a wave. Costs are read with `liven timing`, cold and warm, against `reels/shape.liven` and the round 2 sheet.
+
+**Constraints.** Every picture, look and posted Short draws as it did. Performance over pixel-perfect frames. No likeness, photograph or reference picture enters the tree. The spike's files are read and not changed; round 3 takes the fakes out.
+
+**Open question for the brief, answered 2026-12-09:** two arcs, each with a brief of its own, the face's first. See below.
+
+**The sketch, as settled (2026-12-09).** Sketched from a reading of the code and corrected by the user the same day. It governs over the guesses in "What round 2 could not do" above.
+
+*The finding the arc rests on.* Art, shells and locks all reach their host through the loft's smooth point and normal (`Loft.pointAndNormal`, `Loft.frame`), never through its sampled grid. So relief put into the loft's own smooth surface is followed by everything already laid on the skull with no change of its own. A skin-colored shell cannot be that relief: it is a second mesh with its own normals, a quarter px of lift and a skirt, it cannot stand below its host (`Shell.height` clamps at 0), and its tone steps where its own normals say, which is the crease.
+
+*The user's decisions.*
+
+1. Relief is part of its host, written as a kind of its own, `relief`. "agree. good name."
+2. Teeth are part of the skull: "I would really like teeth to be part of the skull. That's the right place for them!" Read as: teeth are forms of the bone, not art on the skin and not a thing of the mouth's. The upper row stands in the head's part and the lower row in the jaw's, the bone that hinges (`#head`, settled (a)), each fixed where it stands whatever the face does. The face's surface hides them by depth and shows them where it sinks behind them. The host is not cut unless a fixture forces it.
+3. `frame.rise` is in the first arc, not left for the muscle layer's.
+4. A shell across two lofts is a fixture and a claim, not engine work; a shell across a branch is `#body`'s.
+5. Two briefs, the face's first.
+
+*Each of the seven, settled.*
+
+| # | Item | Whose | Where |
+|---|---|---|---|
+| 1 | Relief finer than the rings, and below the surface | Engine | `#face-relief` |
+| 2 | A form joined with no crease | Engine; mostly answered by 1 | `#face-relief` |
+| 3 | An opening | Engine; answered by 1 with no cutting | `#face-relief` |
+| 4 | A shell across two lofts | The member's for a head; the engine's only across a branch | `#face-worn`, a fixture |
+| 5 | A region `through` points | Engine, small | `#face-relief` |
+| 6 | Hair with a direction | Engine for the axis; the member's for "many" and for strands | `#face-worn` |
+| 7 | A translucent shell's order | Likely right as built, unproven | `#face-worn`, a test |
+
+1. *Relief.* A ring's radii join by Catmull-Rom round the ring and between rings (`Loft.ringOffset`), so detail is bounded by the ring count: 35 rings over 47 px is a ring every 1.3 px, and a lip is 1.5 px tall. The language: `kind = "relief"`, written as a shell is (`over`, `address`, a region as `d`, `through` or `of`, `rise`, `lip`, `edge`, `swell`), with three differences: `rise` may be negative; it takes no color, being its host's surface; and its region may be an open line `through` points with a `width`, a ridge or a furrow. The heights of a host's reliefs add. Each is a shape, so `hide`, `like`, `each` and params work on it. Carried by: a list of relief specs in `LoftSpec`; `Loft.position(at:)` adding the summed height along the ringed surface's normal, from which the normal, tangents and frame follow; `Shell.height` lifted into a height type both read, with a ridge and without the clamp for a relief; `Scene.rootedMeshes` gathering a host's reliefs before it lofts the host; and `Loft.sampling(within:)` made to see the relief. Cost: about five base evaluations a point inside a relief, paid when a mesh is made and when art is lifted, never a frame; and the sampling, which is the open question: a lip at a 480 px head wants quads of about 1 px and the caps (256 round, 65,536 vertices) give about 5 px, so either columns placed unevenly (which touches `paintedNormal`, `gridStep` and `mesh()`) or the caps raised for a host with relief (about 8 MB a head a size step), to be measured in the arc. Risk: a spec with no relief is the loft it was, byte for byte; a steep wall stretches quads and facets unless rows and columns stand at it.
+2. *A join with no crease.* Lips, the philtrum, the nostril wings, the fold beside the nose and a low or broad bridge are height fields, so as relief they are the skull's own surface. What overhangs (a nose's tip and underside, an ear) is still a second mesh, and takes `meld`, px from its foot over which its painted normals are blended toward its host's at the nearest address, so the tone step crosses the join; worked once when the lock is lofted (`LoftSpec.rooted(on:at:)`). A true fillet between two meshes is not proposed and stays a known gap.
+3. *An opening.* A relief below the surface is the opening: the skin between the lips sinks back as a pocket, and the teeth, forms of the bone (decision 2), are seen in front of it and hidden again when it rises. The pocket's dark and the tongue are toned art over the skull there, which sinks with it. An eye in a socket is the same with no forms. A relief takes `frame.rise`: a host with a moving relief has its affected vertices re-stood for the frame from kept base points and normals, and art over it is lifted for the frame and stored nowhere, as art that moves is. The fallback if a pocket's walls cannot be held by the grid is a real cut, the host re-cut as its domain less a region, built only if the fixture forces it.
+4. *Across two lofts.* A mesh may be lofted through parts' joints and bent by them (`Scene.bentMeshes`), and a shell on a bent host bends with it, so the yoke, the neck and the skull can be one loft through the joints `neck` and `head`, and hair down the nape and a collar across the neck and yoke are shells on one host. Unproven: whether `blend` at the head's joint moves the jaw (the stretch above it is the whole skull), and rings from a yoke's width to a neck's on one `around`. If `blend` is too blunt the mend is a `blend` per joint.
+5. *A region through points.* A shell and a relief take `through`, `joins` and `closed` for a region, as a path does (`PathShape.Through`), each point a formula, and `of` takes one id. No `frame.through` on a shell, which is made once.
+6. *Hair with a direction.* A lock may write `run`, its axis as host addresses with a height, `[along, around, rise]`, each point the host's point there plus its normal times the rise and the ring's front the host's normal; numbers after the last address leave the surface. Many from one entry is `each`, today. A parting is a negative `swell` and strands are stroked art over the shell, today; waves are the relief's ridge, which a shell takes too. A `run` lock rides a bending host whole, a limit named and not mended.
+7. *A faded shell's order.* A faded surface is drawn into depth and then in color where nearest (`PaintPicture.surface`), a plane's items are one group (`FramePlan.keyedGroups`) and a group that is all surfaces paints its solid ones first (`joinSurfaces`), so a veil over hair is right there. The hazard is a flat mark in the group, where the listed order stands and a hair shell with a tall swell can key nearer than the veil. A fixture and a pixel test; the mend, if it fails, is a use's faded surfaces listed after its solid ones.
+
+*The two arcs.* Each has a slug of its own, which never changes, and a brief of its own.
+
+- `#face-relief` **Engine arc B1: the face's surface.** Relief (1), `meld` (2), the opening with `frame.rise` and teeth in the bone (3), and `through` for a region (5). Round 3 is blocked on it. Its brief is `briefs/liven-face-relief-brief.md`.
+- `#face-worn` **Engine arc B2: what is worn.** `run` and the ridge on a shell (6), the one-loft bust as a fixture (4) and the faded shell's test (7). It reads the height type B1 lands and is otherwise independent. Its brief is `briefs/liven-face-worn-brief.md`.
+
+*Proven by.* Parts of a head on an egg or a tube, never a person, none reading the spike. B1, under `Tests/LivenKitTests/Fixtures/relief/`: an egg with a ridge, a plateau and a sunk region at eight headings (the look `relief-egg`); an egg with a nose and two lips, by relief alone and with a melded tip, with a pixel test that the tone step crosses the nose's foot (`relief-face`); an egg whose mouth opens on two rows of teeth, shut, half and open, front and profile, the teeth hidden when shut and the profile's outline parted (`relief-mouth`); and a hairline `through` points moved by a param. Its reel is `reels/face.liven`. B2, under `Tests/LivenKitTests/Fixtures/worn/`: a tube through two joints with a shell across the joint, at rest and turned; a braid and a wave as `run` locks on the capped egg; and a faded shell over a solid one with a flat mark in the group. Its reel is `reels/worn.liven`. Costs for both by `liven timing`, cold and warm, on the fixtures and `reels/shape.liven`; `./check-looks` shows no look changed.
+
+*What round 3 takes out of `head.toml`.* After `#face-relief`: `rel` and its place in `Rs`, each term a named relief; the nose's loft of nine rings; the painted lips as a stand-in for volume; the mouth as one arc with nothing behind it; `dhairS`, `dveilS`, `dstache`, `dbandN` and the Catmull-Rom helper; and likely the occlusion marks at the sockets and nostrils. After `#face-worn`: the `puff` template and the twelve lumps under `extras`, the separate neck and yoke lofts with the shells that stop at their ends, and "the neck's turn: none". Stubble, cast shade, placed shines, soft tone and the glass stay faked until `#head-light`.
+
+#### `#bone-out` The head, from the bone out (set 2026-12-10)
+
+Agreed with the user on 2026-12-10, in the session that built the skull, with the sketch of `#face-worn` from the session `liven/jolly-curry` read beside it. It governs how `#head` is finished. Each step ends on a picture the user judges, and a step is finished, or dropped by his word, before the next opens.
+
+**What the skull settled.** `reels/props/skull.toml` is a member of its own, in three tiers: landmarks (named points, most in the middle plane), measures (shares of the skull's length, angles and shape numbers, by module) and castings (a species is a table of measures and a dentition, `reels/skull-castings.liven`). Four modules: the braincase, an ovoid; the face, a loft from the nose's root to the muzzle's tip whose ring is set by widths at the roof, the cheek, the tooth row and the palate; the jaw, a part hinged at its joint; and the teeth, a dentition of eight rows set along the two arches. Person, adult, horse, cow and mouse are cast from it, and a person morphs to a horse by one number. Its brief is `briefs/liven-morphing-skull-brief.md`, findings [F08] to [F11]; its sheets are `reels/out/skull-species.png`, `skull-morph.png`, `skull-animals.png` and `skull-fronts.png`.
+
+**What it added to the engine,** none of it in an arc: a relief that is `open` is a hole; `rim` walls a hole or a cut; a mesh's `cut` and `cut_and` cut it by one plane or a notch of two; `hollow` tones what is sunk; a mesh with relief is drawn close only where its reliefs lie, each cell by its own reliefs' lines, and each stretch between two rings by its own bend; and `liven timing --surfaces` lists a picture's surfaces. `docs/liven.md` holds each.
+
+**Known weak points, left as found.** The hollow behind the horse's and the cow's cheek arch is the orbit's dark backing and not a toned surface; the palate's `vault` is held to what a ring about one middle can say; the mouse's arch hides part of its teeth in profile.
+
+**The steps.** Each has a slug that never changes.
+
+1. `#skull-schematic` **A reference picture of the skull's architecture,** laid out as the flat face's sheet was: landmarks, modules told apart by color, what moves, the measures by module as text, and the castings in a row. `reels/skull-schematic.liven`, drawn to `reels/out/skull-schematic.png`, with a short "as built" description in the skull's brief. The skull takes three drawing params for it, `bone_face`, `bone_jaw` and `bone_brain`, each `$bone` unless given; no shape changes.
+2. `#bingo-math` **Bingo's math, and the load's time.** Found on 2026-12-10: the skull's block re-declares `dot`, `dist` and `unit`, which Bingo has built in; and the species sheet, 15 skulls, spends 1.8 s of processor time in the load's expand phase, nearly all of it Bingo, which the user called "an *eternity*". Settled:
+   - **A rule: a file never re-declares a function Bingo has built in.** `liven check` notes a `fn` whose body is a built-in under another name, and the instructions that tell the assistant how to write Bingo say so. The skull's four such helpers go.
+   - **Three built-ins are added:** a cross product, a Gaussian bump and a superellipse's radius.
+   - **The time is measured, then whittled:** a reading of where a skull's load goes, by function, and then the cuts the reading names. Expected: user `fn` calls walked as trees, and work repeated across calls (a ring's 24 radii each work the same per-ring terms out again; each tooth solves the arch again).
+   - **A list-building form,** so a ring's radii are one call that works its per-ring terms once. Its spelling is settled in the step.
+
+   Accelerate and simd are not the tool: a formula works on one number or one point, once, at load.
+3. `#skull-in-head` **The head holds the skull.** Which of the head's measures each skull measure is a formula of, and where the skin shares the bone's surface (the skull brief's open question). The picture: the six people's skulls, cast from their flat measures, beside their flat fronts. It is the first test that the skull gives faces different structure.
+4. `#muscle` **The muscles, a layer of its own with its own review.** The user, 2026-12-10: "I *definitely* want a separate `#muscle` step, and I want to review the work to see that we are attaching and actuating muscles to move the bones in a natural/jaunty/neomod fashion." With the skull's restraint: "We are not making a complete musculature", only the muscles that most effectively shape a face and drive what it does. Each is attached between landmarks of the bone and written by measures, so that the musculature goes through the morph as the skull does and is cast for every creature the skull is. Each muscle that moves something is the thing that moves it: the jaw opens by its muscle and not by a bare `gape`. Reviewed moving, at Neomod's `jaunt`.
+5. `#skin` **One surface over bone and muscle,** with a fullness from lean to heavy. The nose, lips and lids are reliefs on it, the nose's tip and the ears melded locks, the eyes in the orbits, the teeth the bone's.
+6. `#face-worn` **Engine arc B2, what is worn,** as its brief has it (`briefs/liven-face-worn-brief.md`). It waits for `#skin`, by the user's word, so its fixtures can be tried on a real head.
+7. `#head-round-3` **Round 3 of `spikes/head-in-depth/`:** the six people on the new head, judged against round 2.
+
+Then "What comes next" resumes at `#walk`.
+
 ### The first two days, in detail
 
 - **Sub-project -1, spikes, has landed** (`2601598b`, from `briefs/liven-spikes-brief.md`). A spike is a folder `spikes/<name>/` with a `spike.toml`, a `notes.md`, its movies, `props/`, an ignored `reference/` and untracked rounds in `out/r<n>/`. `liven spike <name>` draws a round's sheets and its `index.png`, `--round` starts the next round, and `--list` lists every spike. The rules are in `spikes/README.md` and the procedure is the `/spike` skill in `.claude/skills/spike/`.
