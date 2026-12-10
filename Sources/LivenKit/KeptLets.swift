@@ -12,19 +12,57 @@ extension Bingo.Program {
     /// call, of a list read by its name: a scope's lists are fixed when it is made, as its beats are. Each name comes
     /// after every kept `let` its body reads, so they can be worked out in order.
     func keepable(beats: Set<String>, frame: Bool) -> [String] {
-        keepableWalk(beats: beats, frame: frame, time: false)
+        keepableWalk(beats: beats, frame: frame, time: false).lets
     }
+
+    /// The `fn`s whose value for the same numbers cannot differ between two calls in one scope, each reading what a
+    /// kept `let` may, and each large enough, itself and through the `fn`s it calls, that keeping an answer costs
+    /// less than working it out again (`callWeight` nodes or more): a call of one with numbers is worked out once
+    /// for the scopes that share a kept table (`KeptToken.call`).
+    func keepableFunctions(beats: Set<String>, frame: Bool) -> Set<String> {
+        let kept = keepableWalk(beats: beats, frame: frame, time: false).fns
+        var sizes: [String: Int] = [:]
+        var busy: Set<String> = []
+        func size(fn name: String) -> Int {
+            if let s = sizes[name] { return s }
+            guard let f = functions[name], !busy.contains(name) else { return 0 }
+            busy.insert(name)
+            let s = size(f.body)
+            busy.remove(name)
+            sizes[name] = s
+            return s
+        }
+        func size(_ e: Bingo.Expression) -> Int {
+            switch e.kind {
+            case .number, .quoted, .local, .reserved, .name: return 1
+            case .call(let callee, let args):
+                return min(100_000, 1 + size(fn: callee.name) + args.reduce(0) { $0 + size($1) })
+            case .moment(_, let a, let b), .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .index(let a, let b):
+                return 1 + size(a) + size(b)
+            case .total(_, _, let count, let body):
+                // A `sum` runs its body once a term: counted as eight, since the count is a formula.
+                return min(100_000, 1 + size(count) + 8 * size(body))
+            case .list(let parts): return 1 + parts.reduce(0) { $0 + size($1) }
+            case .negate(let a): return 1 + size(a)
+            case .choose(let c, let a, let b): return 1 + size(c) + size(a) + size(b)
+            }
+        }
+        return kept.filter { size(fn: $0) >= Self.callWeight }
+    }
+
+    /// The least size of a `fn`, in nodes of its tree with those of the `fn`s it calls, whose calls are kept.
+    static let callWeight = 40
 
     /// The names of the `let`s that may be kept for a use for one moment (`FrameLets`): each reads what a kept `let`
     /// may, and may read `t` besides, itself or through what it reads. A `let` `keepable` names is not among them,
     /// since it is kept for the whole movie; `pose`, `place`, `i`, `n`, a step's names, every reader and moment, and
     /// `spread`, `stagger` and `grid` stay refused, each read where it is used.
     func frameKeepable(beats: Set<String>, frame: Bool) -> Set<String> {
-        Set(keepableWalk(beats: beats, frame: frame, time: true)).subtracting(keepable(beats: beats, frame: frame))
+        Set(keepableWalk(beats: beats, frame: frame, time: true).lets).subtracting(keepable(beats: beats, frame: frame))
     }
 
     /// `keepable`'s walk, admitting the bare name `t` where `time`.
-    private func keepableWalk(beats: Set<String>, frame: Bool, time: Bool) -> [String] {
+    private func keepableWalk(beats: Set<String>, frame: Bool, time: Bool) -> (lets: [String], fns: Set<String>) {
         var order: [String] = []
         var lets: [String: Bool] = [:]
         var fns: [String: Bool] = [:]
@@ -127,7 +165,8 @@ extension Bingo.Program {
         }
 
         for name in self.lets.keys.sorted() { _ = keeps(letNamed: name) }
-        return order
+        for name in functions.keys.sorted() { _ = keeps(fnNamed: name) }
+        return (order, Set(fns.filter(\.value).keys))
     }
 }
 
@@ -151,7 +190,7 @@ extension Bingo.Scope {
         out.kept = table
         let frameLets = program.frameKeepable(beats: Set(beats.keys), frame: frame != nil)
         out.frameLets = frameLets.isEmpty ? nil : FrameLets(names: Set(frameLets.map { Bingo.Symbol($0) }))
-        out.keptToken = KeptToken()
+        out.keptToken = KeptToken(fns: Set(program.keepableFunctions(beats: Set(beats.keys), frame: frame != nil).map { Bingo.Symbol($0) }))
         return out
     }
 

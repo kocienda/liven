@@ -52,7 +52,7 @@ public struct Referral {
     public var summary: String {
         var gave: [String] = []
         for k in ["size", "fps"] where given[k] != nil { gave.append(k) }
-        for k in ["style", "physics"] where given.keys.contains(where: { $0.hasPrefix("\(k).") }) { gave.append(k) }
+        for k in Refer.settings where given.keys.contains(where: { $0.hasPrefix("\(k).") }) { gave.append(k) }
         for (k, one, many) in [("template", "template", "templates"), ("data", "data list", "data lists"), ("cells", "cell", "cells")] {
             let n = given.keys.filter { $0.hasPrefix("\(k).") }.count
             if n > 0 { gave.append("\(n) \(n == 1 ? one : many)") }
@@ -82,7 +82,7 @@ enum Refer {
     }
 
     /// The keys a referred file gives, and the ones of them that are tables of settings, merged table into table.
-    static let settings = ["style", "physics"]
+    static let settings = ["style", "physics", "light", "camera"]
     static let named = ["template", "data", "cells", "expression"]
     /// What a pile reads of what a referred file gives: its frame and its look.
     static let pileReads: Set<String> = ["size", "fps", "style", "cells"]

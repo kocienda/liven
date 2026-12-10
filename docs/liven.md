@@ -2273,7 +2273,11 @@ stroke is refused. Art is cut for the picture as its mesh is: its fill and
 its stroke are flattened to a quarter px at the size step its mesh is drawn
 at and lifted onto the mesh as sampled for that step, so a mouth's arc on a
 member written small and drawn at ten times its size is a curve and not four
-straight pieces. With `toned = true` it is painted in the mesh's tones,
+straight pieces. Lifted, it is cut where it lies by how the surface bends
+under it, so it strays from the smooth surface by no more than a quarter px
+of the picture: finely across a relief's steep fall, and over the rest in
+pieces of 8 px at most. A pocket's dark about 44 px across is a few hundred
+corners shut and about two thousand open. With `toned = true` it is painted in the mesh's tones,
 stepped, blended and capped with shine where the mesh is: art in the mesh's
 own color takes the mesh's very tones, so a lid or a cheek in the skull's
 color is not seen as a patch, and art in another color takes that color's
@@ -2304,6 +2308,20 @@ quarter of the foot's width is enough: a tip whose foot is 22 px across
 takes 6. It is worked once, when the lock is lofted; 0, the default, leaves
 the join as it was, and a lock grown from a shell, a shell and a slab are
 refused it.
+
+Two meshes of one part that cross, neither grown from the other, meet at a
+crease too. `into`, the `id` of the other mesh, with `meld`, shades this one
+into that one where they cross: within `meld` px of the other's surface each
+of its normals is blended toward the other's at the nearest place, wholly
+where the two meet and to nothing at the reach. Named one way, this mesh
+takes the other's tone whole; where each names the other, each goes halfway.
+Both are lofted from rings and neither bends through parts.
+
+A lofted mesh's degrees round are counted from the way its `front` faces,
+`[x, y, z]` in its part's space, toward the viewer unless written: a mesh
+whose axis runs toward the viewer writes `front = [0, 1, 0]` so that 0 is its
+top. `inside`, a color, paints the mesh's inside, the side seen through a
+hole in it; with none the inside is painted as the outside is.
 
 ```toml
 [[shape]]
@@ -2471,6 +2489,13 @@ toned art laid on the host there, which sinks with it. Nothing is cut, so
 what stands behind the skin is hidden by it and shows where the pocket
 sinks behind it: teeth are ordinary meshes of the head and of the jaw,
 standing behind the shut skin.
+
+A hole is a relief with `open = true`: where it has come to its full rise,
+inside its edge's lip, the host's surface is left out, and what stands
+behind shows through it, or the far side of the host in its `inside` color.
+The lip is kept, so a relief sunk a little with a `round` edge is a hole
+with a sunk rim, as an eye socket's is. Art, locks and shells do not follow
+a hole: lay nothing on the part left out.
 
 `frame.rise` sets a relief's rise in each frame, its `pose` the written
 `rise`, so a mouth opens in time. The host's surface is stood again for the
@@ -3703,7 +3728,7 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `stagger(gap)` | a number or a point, under `each` | `i × gap`: 0 for the first copy, a `gap` more for each after |
 | `grid(cols, gap)` | a whole `cols` from 1 up, `gap` a number or a point, under `each` | `[(i mod cols)·gx, floor(i / cols)·gy]` |
 | `rand(seed, …)` | one or more numbers | a number from 0 up to 1, the same for the same seeds on every machine and every run |
-| `sin(a)`, `cos(a)` | an angle | a number |
+| `sin(a)`, `cos(a)`, `tan(a)` | an angle | a number |
 | `abs`, `round`, `floor`, `ceil`, `fract`, `sqrt`, `exp` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero, `ceil` is the whole number at or above, `fract(x)` is `x − floor(x)`, from 0 up to 1, and `exp(x)` is e to the `x` |
 | `len(p)` | a point, in two dimensions or three | its length, `√(x² + y²)` (`+ z²` in depth) |
 | `min`, `max` | two or more numbers | a number |
@@ -6539,7 +6564,7 @@ opening it. What it gives a movie that refers to it, laid under the movie's
 own values:
 
 - `size` and `fps`, where the movie writes none;
-- `[style]` and `[physics]`, table into table, so a movie that changes one
+- `[style]`, `[physics]`, `[light]` and `[camera]`, table into table, so a movie that changes one
   setting keeps the rest;
 - `[template.<name>]`, `[data].<name>` and `[cells].<name>`, by name: the
   movie's own of a name wins whole;

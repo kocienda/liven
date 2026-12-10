@@ -208,7 +208,7 @@ final class ReliefMouthTests: XCTestCase {
         // lifted, since the egg is then the egg as written.
         let address = try XCTUnwrap(s.formPlaces[dark]?.address)
         let middle: [SIMD2<Float>] = [SIMD2(-2, 5), SIMD2(2, 5), SIMD2(0, 7)]
-        let art = SurfaceArt.lift(triangles: middle, loft: sized.loft, at: address, maxEdge: 0.5)
+        let art = SurfaceArt.lift(triangles: middle, loft: sized.loft, at: address, tolerance: 0.25)
         let carried = early.loft.restood(art: art)
         XCTAssertEqual(carried.positions.count, art.positions.count)
         for (a, b) in zip(art.positions, carried.positions) { XCTAssertGreaterThan(b.z - a.z, 12, "carried out with the crease") }

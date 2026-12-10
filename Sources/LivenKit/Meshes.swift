@@ -47,6 +47,10 @@ struct MeshShape: Form {
     let press: Double
     /// Whether it writes `press`, 0 included: a written 0 keeps it rigid whatever its material gives.
     let pressWritten: Bool
+    /// The color its back faces are painted, seen through a hole an open relief leaves in it; nil for its front's.
+    private(set) var inside: CGColor? = nil
+    /// The `id` of a mesh of its part this one crosses and is shaded into there, over `meld` px.
+    private(set) var into: String? = nil
     /// How tall it stands on its floor at rest, in its own px, the measure its material's `give` is a share of: a
     /// loft's widest ring across, a slab's path's height (`Scene.restingPress`).
     let girth: Double
@@ -217,8 +221,13 @@ struct MeshShape: Form {
         guard meld >= 0, meld.isFinite else {
             throw LivenError("\(t.here("meld")) is how far from its foot, px, a mesh grown from another is shaded into it, 0 or more")
         }
-        if over == nil, t.has("meld") {
-            throw LivenError("\(t.here("meld")): `meld` shades a mesh grown from another into it, and this mesh grows from none: give it `over` and `address`")
+        into = try t.string("into")
+        if into != nil {
+            if over != nil { throw LivenError("\(t.here("into")): a mesh grown from another is shaded into that one by `meld` alone, and takes no `into`") }
+            if !named.isEmpty { throw LivenError("\(t.here("into")): a mesh that bends through parts is not shaded into one it crosses yet") }
+            guard meld > 0 else { throw LivenError("\(t.here("into")): give `meld`, how far from where the two cross, px, this mesh is shaded into that one") }
+        } else if over == nil, t.has("meld") {
+            throw LivenError("\(t.here("meld")): `meld` shades a mesh into the one it grows from or one it crosses, and this mesh grows from none and crosses none: give it `over` and `address`, or `into`")
         }
         (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
         press = try Self.pressing(t)
@@ -238,7 +247,23 @@ struct MeshShape: Form {
         pattern = try written.map { Pattern(written: $0, ramp: try Self.fills(t, Self.patternRampKey, env.style)) }
         let hasFar = tones.far != nil
         farPattern = try written.flatMap { w in try Self.farFills(t, Self.patternRampKey, env.style, hasFar: hasFar).map { Pattern(written: w, ramp: $0) } }
-        let spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: .near)
+        if let word = try t.string("inside") {
+            guard case .color(let c) = try Fill.named(word, env.style, at: "`\(t.path).inside`") else {
+                throw LivenError("\(t.here("inside")) is the color the mesh's inside is painted, seen through a hole in it, a role or hex, and takes no gradient")
+            }
+            inside = c
+        }
+        // The way its first ring's front is made square to the axis from: toward the viewer unless `front` says, which
+        // an axis that runs toward the viewer needs, since no ring can face the way its axis runs.
+        var front = Direction3.near
+        if t.has("front") {
+            guard let f = try? t.numbers("front", count: [3]), f.allSatisfy(\.isFinite), f.contains(where: { $0 != 0 }) else {
+                throw LivenError("\(t.here("front")) is the way the mesh's front faces, three numbers `[x, y, z]` not all 0, in its part's space: degrees round it are counted from there")
+            }
+            if over != nil { throw LivenError("\(t.here("front")): a mesh grown from another fronts along its host's axis, and takes no `front`") }
+            front = Direction3(f[0], f[1], f[2])
+        }
+        let spec = LoftSpec(axis: axis, stations: stations, around: around, steps: steps, front: front)
         thick = nil
         place = nil
         if !named.isEmpty {
@@ -723,6 +748,35 @@ extension Scene {
             out[host] = try relieved(base, reliefs: ns, specs: specs, table: table)
         }
         for host in reliefs.keys.sorted() where places[host]?.root == nil { try relieve(host) }
+        // Meshes shaded into one they cross, each from the other as lofted before either is shaded, so two that
+        // name each other meet in one tone.
+        var joined: [Int: Rooted] = [:]
+        for n in places.keys.sorted() {
+            guard let mesh = actors[n].shape as? MeshShape, let name = mesh.into else { continue }
+            let t = table(n)
+            func named(_ m: Int, _ name: String) -> Bool {
+                guard let id = table(m).values["id"] as? String else { return false }
+                return id == name || id.hasSuffix("/" + name)
+            }
+            let found = places.keys.sorted().first { m in
+                m != n && actors[m].parent == actors[n].parent && places[m]?.over == nil && places[m]?.root == nil && named(m, name)
+            }
+            guard let m = found, let other = actors[m].shape as? MeshShape, other.thick == nil, other.shell == nil, let otherLoft = out[m]?.loft ?? other.loft else {
+                throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part")
+            }
+            guard out[m]?.bent == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which bends through parts: a mesh is not shaded into one that bends yet") }
+            guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }) else { continue }
+            let mutual = other.into.map { own in named(n, own) } ?? false
+            var spec = base.loft.spec
+            spec.joins = [LoftSpec.Join(reach: mesh.meld, share: mutual ? 0.5 : 1, host: otherLoft)]
+            do {
+                let (loft, surface) = try SurfaceCache.shared.mesh(for: spec)
+                joined[n] = Rooted(loft: loft, mesh: surface)
+            } catch {
+                throw LivenError("\(t.here("into")): shaded into `\(name)`, \(error)")
+            }
+        }
+        for (n, made) in joined { out[n] = made }
         for n in locks {
             if actors[n].shape is ReliefShape { continue }
             let lock = actors[n].shape as! MeshShape, host = places[n]!.root!
@@ -862,6 +916,7 @@ extension Scene {
         drawn.surface?.shine = mesh.shine
         drawn.surface?.bones = bones
         drawn.surface?.press = pressed
+        drawn.surface?.inside = mesh.inside
         drawn.surface?.step = step
         if let pattern = far ? mesh.farPattern ?? mesh.pattern : mesh.pattern {
             let ramp = pattern.ramp.compactMap { fill -> CGColor? in if case .color(let c) = fill { c } else { nil } }
@@ -884,11 +939,12 @@ extension Scene {
         // carried onto the surface as it stands in the frame (`Loft.restood(art:)`), which costs a sum a corner.
         let written = sized(over, step: surface.step) ?? under
         let loft = written.loft, shell = under.shell
-        let maxEdge = SurfaceArt.edgeShare * loft.gridStep(at: address)
+        // Cut within a quarter px of the picture, where each part of it lies (`SurfaceArt.lift`).
+        let tolerance = 0.25 / Double(surface.step)
         // Kept by the cache where its flat outline has stopped, and lifted for this frame alone where it still moves.
         let keep = meshArtRests(n, at: t)
         return artDrawn(n, mesh: mesh, form: form, paint: outlined.paint, flat: flat, solid: solid, surface: surface, lens: lens) {
-            under.loft.restood(art: SurfaceCache.shared.art(triangles: $0, on: loft, at: address, maxEdge: maxEdge, keep: keep, over: shell))
+            under.loft.restood(art: SurfaceCache.shared.art(triangles: $0, on: loft, at: address, tolerance: tolerance, keep: keep, over: shell))
         }
     }
 
@@ -1023,7 +1079,7 @@ extension Scene {
         func painted(_ mesh: SurfaceMesh, _ color: CGColor) -> PaintOp {
             .surface(mesh, SurfacePaint(color: color, shade: surface.art && !surface.toned ? nil : shade ?? color, threshold: surface.threshold,
                                         deeper: deeper, smooth: surface.smooth, shine: shine, pattern: surface.art ? nil : surface.pattern,
-                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones, press: surface.press))
+                                        art: surface.art, toWorld: surface.toWorld, light: surface.light, band: surface.band, bones: surface.bones, press: surface.press, inside: surface.art ? nil : surface.inside))
         }
         var ops: [PaintOp] = []
         if surface.filled, case .color(let color)? = own.fill { ops.append(painted(surface.mesh, color)) }

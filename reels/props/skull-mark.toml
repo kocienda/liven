@@ -1,0 +1,23 @@
+# A landmark's label on the skull's overlay: a dot at its place and its name beside it.
+
+about = "a landmark's dot and name, for the skull's overlay"
+category = "signs"
+label = "mark"
+height = 40
+
+[params]
+name = "N"
+
+[[shape]]
+kind = "disc"
+at = [0, 0]
+size = [9, 9]
+color = "#d8262c"
+
+[[shape]]
+kind = "text"
+at = [8, -13]
+align = "left"
+size = 20
+color = "#d8262c"
+text = "$name"

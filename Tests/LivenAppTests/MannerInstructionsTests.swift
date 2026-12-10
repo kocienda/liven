@@ -220,6 +220,7 @@ final class MannerInstructionsTests: XCTestCase {
         ("a point's y, in two dimensions or three", "a point's y"),
         (" (`+ az·bz` in three dimensions)", ""),
         ("  z(p)                     a point in three dimensions' z, larger nearer the viewer\n", ""),
+        ("  tan(x)                   the tangent of an angle in degrees\n", ""),
         ("  rotx(p, a)               a point in three dimensions turned `a` degrees about x, counter-clockwise seen from x's tip: its top tipped toward the viewer\n", ""),
         ("  roty(p, a)               a point in three dimensions turned `a` degrees about y, counter-clockwise seen from above: a point in front going to the frame's right\n", ""),
         ("  rotz(p, a)               a point in three dimensions turned `a` degrees about z, counter-clockwise in the frame, against `tilt`\n", ""),

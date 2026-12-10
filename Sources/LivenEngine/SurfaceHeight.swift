@@ -27,10 +27,13 @@ public struct ReliefSpec: Hashable, Sendable {
     public var swells: [ShellSpec.Swell]
     /// How far a flattened curve of the region may stand from the curve.
     public var tolerance: Double
+    /// Whether the host's surface is left out where the relief has come to its full rise, past its lip from its free
+    /// edge: a hole through the host, its rim the relief's edge.
+    public var open: Bool
 
     /// `lip` is the rise's size for an area and half the width for a line, unless written.
     package init(address: SurfaceAddress, region: Region, rise: Double, edge: ShellSpec.Edge = .taper, lip: Double? = nil,
-                 swells: [ShellSpec.Swell] = [], tolerance: Double) {
+                 swells: [ShellSpec.Swell] = [], tolerance: Double, open: Bool = false) {
         self.address = address
         self.region = region
         self.rise = rise
@@ -41,6 +44,7 @@ public struct ReliefSpec: Hashable, Sendable {
         }
         self.swells = swells
         self.tolerance = tolerance
+        self.open = open
     }
 
     /// An area's region from a path.
@@ -82,6 +86,8 @@ package struct SurfaceHeight: Sendable {
     let edge: ShellSpec.Edge
     let lip: Double
     let swells: [ShellSpec.Swell]
+    /// Whether the host is left out where this has come to its full rise (`ReliefSpec.open`).
+    private(set) var open = false
     /// An area's region as closed lines of flat points; empty for a line.
     let outlines: [[SIMD2<Double>]]
     /// A line's segments, and half its width.
@@ -153,6 +159,7 @@ package struct SurfaceHeight: Sendable {
         let half = 180 * perDegree
         let top = (spec.address.along - 1) * perShare, bottom = spec.address.along * perShare
         form = .relief
+        open = spec.open
         address = spec.address
         rise = spec.rise
         edge = spec.edge
@@ -346,6 +353,26 @@ package struct SurfaceHeight: Sendable {
     func riseShare(at a: SurfaceAddress) -> Double {
         guard let q = inside(a) else { return 0 }
         return fallShare(flat: q)
+    }
+
+    /// How far past the place its edge has come to its full rise a host address stands, in flat px: above 0 where an
+    /// open relief leaves the host out, 0 on the hole's rim and below 0 outside it, falling steadily away from the
+    /// rim so a grid's edge is cut where it crosses.
+    func past(at a: SurfaceAddress) -> Double {
+        let q = flat(a)
+        let fall = edge == .wall ? 0 : lip
+        if line != nil { return reach - fromLine(q) - fall }
+        guard let free else { return inside(a) != nil ? .infinity : -.infinity }
+        if let box {
+            let out = max(max(box.lo.x - q.x, q.x - box.hi.x), max(box.lo.y - q.y, q.y - box.hi.y))
+            if out > 0, !wraps { return -out - fall }
+        }
+        var e = Double.infinity
+        for shift in wraps ? [0, 2 * half, -2 * half] : [0.0] {
+            let p = CGPoint(x: q.x + shift, y: q.y)
+            e = min(e, Double(SegmentGrid.foot(p, free.segments[free.nearest(p)]).1).squareRoot())
+        }
+        return (inside(a) != nil ? e : -e) - fall
     }
 
     /// The flat point over a host address where it stands inside the region; nil outside.

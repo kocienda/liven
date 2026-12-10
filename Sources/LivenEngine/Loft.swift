@@ -56,6 +56,23 @@ public struct LoftSpec: Hashable, Sendable {
     /// For a lock grown from a host: how its painted normals are blended toward its host's near its foot. Nil paints
     /// the surface its own normals give, exactly.
     public var meld: Meld?
+    /// The surfaces this one crosses and is shaded into there. None paints the surface its own normals give, exactly.
+    public var joins: [Join] = []
+
+    /// A surface shaded into another where the two cross: each painted normal within `reach` px of the other's
+    /// surface is blended toward the other's normal at its nearest place, by `share` where the two meet and not at
+    /// all at the reach. Two surfaces each joined to the other by a half meet in one tone. Its shape is unchanged.
+    public struct Join: Hashable, Sendable {
+        public var reach: Double
+        public var share: Double
+        public var host: MeldHost
+
+        public init(reach: Double, share: Double, host: Loft) {
+            self.reach = reach
+            self.share = share
+            self.host = MeldHost(host)
+        }
+    }
 
     /// A lock's foot melded into its host's tone: within `reach` px of its first ring, measured down its own surface,
     /// each painted normal is blended toward the host's normal at the host's nearest address, wholly at the foot and
@@ -250,11 +267,8 @@ public struct Loft: Sendable {
             }
         }
         let rows = self.alongs.count, around = columns.count
-        var made: [SIMD3<Double>] = []
-        made.reserveCapacity(rows * around)
-        for along in self.alongs {
-            for c in 0 ..< around { made.append(position(at: SurfaceAddress(along, columns[c]))) }
-        }
+        let rowAlongs = self.alongs, rowColumns = columns, shaped = self
+        let made = Loft.across(rows * around) { i in shaped.position(at: SurfaceAddress(rowAlongs[i / around], rowColumns[i % around])) }
         var finest = Double.infinity
         for r in 0 ..< rows {
             for c in 0 ..< around {
@@ -270,8 +284,100 @@ public struct Loft: Sendable {
         grid = made
         bounds = Box3(holding: made.map { Point3($0) }) ?? Box3(.origin, .origin)
         finestStep = finest.isFinite ? finest : 0
-        gridNormals = gridAddresses.map { normal(at: $0).vector }
+        let addresses = gridAddresses, placed = self
+        gridNormals = Loft.across(addresses.count) { placed.normal(at: addresses[$0]).vector }
         if let meld = spec.meld, meld.reach > 0 { gridNormals = melded(gridNormals, into: meld) }
+        for join in spec.joins where join.reach > 0 && join.share > 0 { gridNormals = joined(gridNormals, with: join) }
+    }
+
+    // MARK: Shading a surface into one it crosses
+
+    /// `normals`, the grid's, blended toward the normals of the surface `join` names near where the two cross: each
+    /// vertex within the reach of that surface takes a share of its normal at its nearest grid vertex, found by a
+    /// coarse pass over its grid and then the vertices about the nearest of those. The part of that surface buried
+    /// inside this one is passed over, since nothing of it is seen and its normals face nowhere this surface does.
+    private func joined(_ normals: [SIMD3<Double>], with join: LoftSpec.Join) -> [SIMD3<Double>] {
+        let host = join.host.loft
+        let rows = host.alongs.count, around = host.columns.count
+        guard rows > 1, around > 2, host.grid.count == rows * around else { return normals }
+        let stepR = max(1, rows / 48), stepC = max(1, around / 48)
+        // Whether a point stands inside this surface: found in the ring whose plane it lies nearest, by whether it
+        // stands nearer that ring's middle than the ring does the same way out.
+        let ownRows = alongs.count, ownAround = columns.count
+        let frames = alongs.map { axisFrame(along: $0) }
+        let middles: [SIMD3<Double>] = (0 ..< ownRows).map { r in
+            (0 ..< ownAround).reduce(SIMD3<Double>.zero) { $0 + grid[r * ownAround + $1] } / Double(ownAround)
+        }
+        func holds(_ q: SIMD3<Double>) -> Bool {
+            var row = 0, off = Double.infinity
+            for r in 0 ..< ownRows {
+                let d = abs(simd_dot(q - middles[r], frames[r].tangent))
+                if d < off { (row, off) = (r, d) }
+            }
+            let gap = simd_distance(middles[row], middles[row == 0 ? min(1, ownRows - 1) : row - 1])
+            guard off <= gap else { return false }
+            let out = q - middles[row], far = simd_length(out)
+            guard far > 1e-9 else { return true }
+            var best = 0, most = -Double.infinity
+            for c in 0 ..< ownAround {
+                let v = grid[row * ownAround + c] - middles[row], l = simd_length(v)
+                guard l > 1e-9 else { continue }
+                let d = simd_dot(v, out) / l
+                if d > most { (best, most) = (c, d) }
+            }
+            return far < simd_length(grid[row * ownAround + best] - middles[row])
+        }
+        let buried = host.grid.map(holds)
+        var coarse: [(r: Int, c: Int)] = []
+        for r in stride(from: 0, to: rows, by: stepR) { for c in stride(from: 0, to: around, by: stepC) where !buried[r * around + c] { coarse.append((r, c)) } }
+        guard !coarse.isEmpty else { return normals }
+        let reach = SIMD3<Double>(repeating: join.reach)
+        let lo = host.bounds.min.vector - reach, hi = host.bounds.max.vector + reach
+        let own = grid
+        return Loft.across(own.count) { i in
+            let p = own[i]
+            guard p.x >= lo.x, p.y >= lo.y, p.z >= lo.z, p.x <= hi.x, p.y <= hi.y, p.z <= hi.z else { return normals[i] }
+            var best = (r: 0, c: 0), least = Double.infinity
+            for at in coarse {
+                let d = simd_distance_squared(host.grid[at.r * around + at.c], p)
+                if d < least { (best, least) = (at, d) }
+            }
+            // Its normal there is the normals about the nearest vertex, each weighed by how near it stands, so the
+            // blend does not step from one of its vertices to the next.
+            var window: [(k: Int, d: Double)] = []
+            for r in max(best.r - 2 * stepR, 0) ... min(best.r + 2 * stepR, rows - 1) {
+                for dc in -2 * stepC ... 2 * stepC {
+                    let k = r * around + (best.c + dc + around) % around
+                    guard !buried[k] else { continue }
+                    let d = simd_distance_squared(host.grid[k], p)
+                    window.append((k, d))
+                    if d < least { least = d }
+                }
+            }
+            let s = least.squareRoot() / join.reach
+            guard s < 1 else { return normals[i] }
+            let w = join.share * (1 - s * s * (3 - 2 * s))
+            let soft = join.reach * join.reach / 4
+            var theirs = SIMD3<Double>.zero
+            for (k, d) in window { theirs += exp(-(d - least) / soft) * host.gridNormals[k] }
+            guard simd_length(theirs) > 1e-12 else { return normals[i] }
+            let blended = (1 - w) * normals[i] + w * simd_normalize(theirs)
+            return simd_length(blended) > 1e-12 ? simd_normalize(blended) : normals[i]
+        }
+    }
+
+    /// `body(i)` for each `i` below `count`, in order, worked across the cores in runs where there are enough to be
+    /// worth it: a loft's grid is thousands of places, each worked out from the spec alone.
+    static func across(_ count: Int, _ body: (Int) -> SIMD3<Double>) -> [SIMD3<Double>] {
+        guard count >= 4096 else { return (0 ..< count).map(body) }
+        let run = 512, runs = (count + run - 1) / run
+        return [SIMD3<Double>](unsafeUninitializedCapacity: count) { buffer, filled in
+            let base = buffer.baseAddress!
+            DispatchQueue.concurrentPerform(iterations: runs) { k in
+                for i in k * run ..< min(count, (k + 1) * run) { (base + i).initialize(to: body(i)) }
+            }
+            filled = count
+        }
     }
 
     // MARK: Melding a lock into its host
@@ -649,6 +755,9 @@ public struct Loft: Sendable {
                 indices += [a, b, e, a, e, d]
             }
         }
+        // An open relief's hole, cut out of the grid before the ends are capped.
+        let opens = reliefs.filter(\.open)
+        if !opens.isEmpty { indices = opened(indices, by: opens, positions: &positions, normals: &normals, addresses: &addresses) }
         for (end, closed) in [(0, closedStart), (rows - 1, closedEnd)] where !closed {
             let frame = axisFrame(along: alongs[end])
             let station = spec.stations[end == 0 ? 0 : spec.stations.count - 1]
@@ -674,6 +783,55 @@ public struct Loft: Sendable {
             }
         }
         return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
+    }
+
+    /// `indices`, the grid's triangles, less what open reliefs leave out: a triangle wholly past a hole's rim dropped,
+    /// one wholly short of it kept, and one the rim crosses cut along it, each crossing a new vertex on the smooth
+    /// surface, shared by the two triangles its edge joins, so the rim is one closed line.
+    private func opened(_ indices: [UInt32], by opens: [SurfaceHeight], positions: inout [SIMD3<Float>], normals: inout [SIMD3<Float>],
+                        addresses: inout [SIMD2<Float>]) -> [UInt32] {
+        var pasts: [UInt32: Double] = [:]
+        for i in Set(indices) {
+            let a = SurfaceAddress(Double(addresses[Int(i)].x), Double(addresses[Int(i)].y))
+            pasts[i] = opens.reduce(-Double.infinity) { max($0, $1.past(at: a)) }
+        }
+        var crossings: [UInt64: UInt32] = [:]
+        // The vertex where the rim crosses the edge from `a`, kept, to `b`, left out.
+        func crossing(_ a: UInt32, _ b: UInt32) -> UInt32 {
+            let key = UInt64(min(a, b)) << 32 | UInt64(max(a, b))
+            if let known = crossings[key] { return known }
+            let fa = pasts[a]!, fb = pasts[b]!
+            let t = fb.isFinite && fa.isFinite && fb != fa ? min(max(fa / (fa - fb), 0), 1) : 0.5
+            let p = addresses[Int(a)], q = addresses[Int(b)]
+            let at = SurfaceAddress(Double(p.x) + Double(q.x - p.x) * t, Double(p.y) + Double(q.y - p.y) * t)
+            let made = UInt32(positions.count)
+            positions.append(SIMD3<Float>(position(at: at)))
+            normals.append(SIMD3<Float>(normal(at: at).vector))
+            addresses.append(SIMD2<Float>(Float(at.along), Float(at.around)))
+            crossings[key] = made
+            return made
+        }
+        var out: [UInt32] = []
+        out.reserveCapacity(indices.count)
+        var k = 0
+        while k + 2 < indices.count {
+            var v = [indices[k], indices[k + 1], indices[k + 2]]
+            k += 3
+            let count = v.filter { pasts[$0]! > 0 }.count
+            if count == 0 {
+                out += v
+            } else if count == 2 {
+                // One corner kept: turned to the front, and the triangle cut to it.
+                while pasts[v[0]]! > 0 { v = [v[1], v[2], v[0]] }
+                out += [v[0], crossing(v[0], v[1]), crossing(v[0], v[2])]
+            } else if count == 1 {
+                // One corner left out: turned to the back, and the rest kept as two triangles.
+                while !(pasts[v[2]]! > 0) { v = [v[1], v[2], v[0]] }
+                let far = crossing(v[1], v[2]), near = crossing(v[0], v[2])
+                out += [v[0], v[1], far, v[0], far, near]
+            }
+        }
+        return out
     }
 
     // MARK: The smooth functions

@@ -334,6 +334,8 @@ extension Scene {
             var bones: SurfaceBones? = nil
             /// How it is pressed on its use's floor now; nil for one that is not.
             var press: SurfacePress? = nil
+            /// The color its back faces are painted, seen through a hole in it; nil for its front's.
+            var inside: CGColor? = nil
             /// The step of the size it is drawn at (`Scene.drawnStep`), which everything cut for it is cut by.
             var step = 1
         }

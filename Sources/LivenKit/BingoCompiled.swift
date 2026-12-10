@@ -6,6 +6,35 @@ import Foundation
 final class KeptToken: @unchecked Sendable {
     private let lock = NSLock()
     private var made: Bingo.Compiled?
+    /// The `fn`s whose calls with numbers are kept (`Program.keepableFunctions`), and the answers kept so far.
+    let fns: Set<Bingo.Symbol>
+    private var calls: [Call: Bingo.Value] = [:]
+    private var callLock = os_unfair_lock()
+
+    /// One call of a kept `fn`: its name and the numbers it was given.
+    struct Call: Hashable {
+        let fn: Bingo.Symbol
+        let numbers: [Double]
+    }
+
+    /// The most answers a token keeps, past which a call is worked out where it is made.
+    static let callsCap = 200_000
+
+    init(fns: Set<Bingo.Symbol> = []) { self.fns = fns }
+
+    /// The kept answer of `call`, if it was worked out before.
+    func answer(_ call: Call) -> Bingo.Value? {
+        os_unfair_lock_lock(&callLock)
+        defer { os_unfair_lock_unlock(&callLock) }
+        return calls[call]
+    }
+
+    /// Keeps `value` as the answer of `call`.
+    func keep(_ value: Bingo.Value, for call: Call) {
+        os_unfair_lock_lock(&callLock)
+        defer { os_unfair_lock_unlock(&callLock) }
+        if calls.count < Self.callsCap { calls[call] = value }
+    }
 
     /// The flat program of the scopes that carry this token, made from `scope`, one of them, the first time.
     func compiled(_ scope: Bingo.Scope) -> Bingo.Compiled {

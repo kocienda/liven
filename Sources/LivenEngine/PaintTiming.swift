@@ -33,6 +33,8 @@ public final class PaintTiming {
         /// The surface draws the picture made, and the surfaces made while it was planned and painted: none for a
         /// surface that only turns.
         public var surfaces = 0, surfacesMade = 0
+        /// The triangles of the surfaces it drew, each counted once a draw.
+        public var surfaceTriangles = 0
 
         public init() {}
     }
@@ -74,7 +76,7 @@ public final class PaintTiming {
     public static func line(at t: Double, warm: Bool, moved: Bool = false, _ p: Picture) -> String {
         let total = p.plan + p.tessellate + p.encode + p.gpu + p.readback
         return head(t, warm, moved: moved) + String(format: "%8.2f ms: plan %.2f, tessellate %.2f, encode %.2f, gpu %.2f, readback %.2f", total, p.plan, p.tessellate, p.encode, p.gpu, p.readback)
-            + "; items: \(p.direct) direct, \(p.layered) layered, \(p.kept) kept; \(p.draws) draws, \(p.slots) slots, \(p.triangles) triangles, \(p.meshes) meshes (\(p.cut) cut, \(p.found) found); \(p.clips) clips in \(p.clipPages) pages, \(p.layerPages) layer pages; \(p.surfaces) surfaces, \(p.surfacesMade) made"
+            + "; items: \(p.direct) direct, \(p.layered) layered, \(p.kept) kept; \(p.draws) draws, \(p.slots) slots, \(p.triangles) triangles, \(p.meshes) meshes (\(p.cut) cut, \(p.found) found); \(p.clips) clips in \(p.clipPages) pages, \(p.layerPages) layer pages; \(p.surfaces) surfaces of \(p.surfaceTriangles) triangles, \(p.surfacesMade) made"
     }
 
     /// The line for the shaders' compile.

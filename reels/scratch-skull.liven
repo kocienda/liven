@@ -1,0 +1,36 @@
+# scratch: one skull large, front, three-quarter and profile. Removed when the bone is settled.
+size = [2400, 900]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[template.one]
+cast-member = "skull"
+size = 640
+with = { marks = 1 }
+
+[[shape]]
+like = "one"
+id = "front"
+at = [400, 450]
+
+[[shape]]
+like = "one"
+id = "quarter"
+at = [1200, 450]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "one"
+id = "profile"
+at = [2000, 450]
+turn = [0, 90, 0]

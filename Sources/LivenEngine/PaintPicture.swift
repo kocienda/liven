@@ -173,7 +173,7 @@ final class PaintPicture {
     /// its own share of the depth range (`settleBands(_:)`).
     var bands: [Int: (scale: Double, offset: Double)] = [:]
     /// The surface draws the main pass issued.
-    var surfaceDraws = 0
+    var surfaceDraws = 0, surfaceTriangles = 0
 
     /// The ramps of the picture's gradients, made before the passes that read them.
     var rampTexture: MTLTexture
@@ -509,6 +509,11 @@ final class PaintPicture {
         }
         row.color = MetalPainter.flat(paint.color, opacity: opacity)
         if paint.art { row.flags |= PaintSurfaceRow.art }
+        if let inside = paint.inside {
+            let c = MetalPainter.flat(inside, opacity: opacity)
+            func byte(_ v: Float) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
+            row.inside = byte(c.x) | byte(c.y) << 8 | byte(c.z) << 16 | byte(c.w) << 24
+        }
         if let cut = paint.cut { row.cut = SIMD4(Float(cut.x), Float(cut.y), Float(cut.z), Float(cut.w)) }
         if let press = paint.press, press.give > 0 {
             row.floor = SIMD4(Float(press.floor.x), Float(press.floor.y), Float(press.floor.z), Float(press.floor.w))
@@ -1148,6 +1153,7 @@ final class PaintPicture {
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: buffers.indices, indexBufferOffset: 0)
         encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         surfaceDraws += 1
+        surfaceTriangles += surface.mesh.indices.count / 3
     }
 
     /// The ramp texture of the picture's gradients, a row a gradient.
@@ -1489,6 +1495,7 @@ final class PaintPicture {
         timing.slots = keptRows + body.slots.count + layerPages.reduce(0) { $0 + $1.slots.count }
         timing.triangles = keptTriangles + (body.vertices.count + layerPages.reduce(0) { $0 + $1.vertices.count }) / 3
         timing.surfaces = surfaceDraws
+        timing.surfaceTriangles = surfaceTriangles
         return image
     }
 }

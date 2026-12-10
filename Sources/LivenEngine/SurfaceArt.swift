@@ -8,113 +8,201 @@ public enum SurfaceArt {
     /// How far a lifted corner stands off the surface along its normal, in the surface's px, so the art and the
     /// surface under it, cut differently, never round to one depth.
     public static let lift = 0.25
-    /// The longest edge a piece of art is cut to, as a share of the surface's own grid step at the art's address.
+    /// The longest edge a shell's region is cut to, as a share of its host's own grid step at its address.
     public static let edgeShare = 0.25
-    /// The most pieces an art triangle's edge is cut into.
+    /// The most pieces a shell's triangle's edge is cut into.
     static let mostCuts = 64
-    /// The most points of the surface a lift works out exactly; a larger art works out each corner instead.
-    static let mostLattice = 16_384
-    /// The longest piece of the art's outline, as a share of the longest piece inside it.
+    /// The longest piece of a shell's outline, as a share of the longest piece inside it.
     static let outlineShare = 0.25
-    /// The lattice's step, as a share of the longest piece: the cubic blend over it holds to the surface as closely
-    /// at twice the step as a straight one does at a quarter.
+    /// The longest piece of art, in the tolerances it is cut within: art is cut where the surface bends under it, and
+    /// over a surface that barely bends still this fine, 8 px of the picture, about as fine as a mesh's own grid is
+    /// sampled, so the normals it is painted with follow its surface's.
+    static let longestPiece = 32.0
+    /// The shortest piece of art halved again, in the tolerances it is cut within: a fall sharper than a piece this
+    /// short can follow is left as it stands.
+    static let shortestPiece = 0.5
+    /// The stray art is judged by at the points it reads, as a share of the tolerance it is cut within: held closer
+    /// there, the stray between those points stays within the tolerance.
+    static let judgedShare = 0.75
+    /// The most points of a surface a lift works out exactly on a lattice; art over a larger one works out each place.
+    static let mostLattice = 16_384
+    /// The lattice's step, in longest pieces.
     static let latticeSteps = 2.0
+    /// The most times one piece of art is halved.
+    static let mostHalvings = 24
 
-    /// `triangles`, three points each in the art's px with y down, about `address` on `loft`: every edge cut into
-    /// even pieces no longer than `maxEdge`, by its length alone and from its lesser end, so two triangles that share
-    /// an edge cut it at the same points, and every triangle cut into an even grid as fine as its longest edge's, the
-    /// grid's points on an edge moved onto that edge's own, so a small triangle beside a long one is cut no finer
-    /// than it needs; each corner `q` then stands at the address `q.x` px around and `q.y` px down from `address`,
-    /// read by the surface's own lengths per degree and per share there, and `lift` off it, with the normal the
-    /// surface is painted with there, so art toned by the light steps where the surface does, and with its address
-    /// there, so art on a surface that bends is carried by the same bones as the surface under it.
+    /// `triangles`, three points each in the art's px with y down, about `address` on `loft`, lifted onto it: each
+    /// corner `q` stands at the address `q.x` px around and `q.y` px down from `address`, read by the surface's own
+    /// lengths per degree and per share there, and `lift` off it along the surface's own normal, which keeps it over
+    /// the mesh where the surface turns away; it is painted with the normal the surface is painted with there, so art
+    /// toned by the light steps where the surface does, and carries its address there, so art on a surface that bends
+    /// is carried by the same bones as the surface under it.
     ///
-    /// The surface is worked out exactly on a lattice over the art's box at the cut's own step, each point stood
-    /// `lift` off along the surface's own normal, and each corner placed by blending the four of its cell: over a
-    /// step a quarter of the surface's grid the blend strays from the surface by about a hundredth of a px, against
-    /// the quarter px the art stands off, and one corner is one place in every triangle that has it. A corner costs
-    /// a blend where the surface costs three frames of its axis, and an art cut into thousands of corners covers a
-    /// lattice of a few hundred points.
+    /// The art is cut by what the surface needs where each part of it lies, in its own px, `tolerance` being a quarter
+    /// px of the picture at the size it is drawn: an edge is halved where the straight line between its two lifted ends
+    /// strays from the lifted surface by more than `judgedShare` of `tolerance` at a quarter, a half or three quarters
+    /// of its way, or where it is longer than `longestPiece` tolerances, and each half is judged again; a triangle is
+    /// cut as its edges are, and where none is halved but the surface strays from it at its middle, fanned from there.
+    /// Each edge's judgment is its own, from its lesser end, so two triangles that share an edge cut it at the same
+    /// points, and each flat point is one vertex for every triangle that has it. So art over a fall is cut fine across
+    /// the fall alone, and over the rest of the surface as its curve needs.
     ///
     /// Art laid on a shell is lifted onto the shell's host, `loft`, and each corner stands off it by the shell's
     /// height at the corner's own address and `lift` more, so the art lies on the shell where the shell is and on the
-    /// host where it runs off the shell's edge. A shell's height can fall across a lip narrower than a lattice's step,
-    /// so each such corner is worked out exactly, once a place.
-    package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, maxEdge: Double,
+    /// host where it runs off the shell's edge, and is cut across the shell's lip as across any fall.
+    package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, tolerance: Double,
                              over shell: Shell? = nil) -> SurfaceMesh {
         let ways = loft.flatWays(at: address)
         let perDegree = max(ways.perDegree, 1e-9), perShare = max(ways.perShare, 1e-9)
-        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = []
-        func addressAt(_ q: SIMD2<Double>) -> SurfaceAddress {
-            SurfaceAddress(min(max(address.along - q.y / perShare, 0), 1), address.around + q.x / perDegree)
+        let longest = tolerance * longestPiece, shortest = tolerance * shortestPiece, judged = tolerance * judgedShare
+        func addressAt(_ q: SIMD2<Float>) -> SurfaceAddress {
+            SurfaceAddress(min(max(address.along - Double(q.y) / perShare, 0), 1), address.around + Double(q.x) / perDegree)
         }
-        func stood(_ q: SIMD2<Double>) -> SIMD3<Double> {
-            let (point, normal) = loft.pointAndNormal(at: addressAt(q))
-            return point + normal * lift
+        func exactly(_ q: SIMD2<Double>) -> SIMD3<Double> {
+            let here = SurfaceAddress(min(max(address.along - q.y / perShare, 0), 1), address.around + q.x / perDegree)
+            let (point, normal) = loft.pointAndNormal(at: here)
+            return point + normal * ((shell?.height(at: here) ?? 0) + lift)
         }
-        // The lattice: its first point, its step and its count of points across and down, one more beyond the art's
-        // box on every side, so each cell has the four points its curve reads either way.
+        // Over a surface with no relief and no shell, which bends smoothly, the surface is worked out exactly on a
+        // lattice over the art's box two longest pieces apart, and each place read blends the sixteen points about it
+        // by a Catmull-Rom curve each way, which passes through every point it reads and strays from the surface by the
+        // fourth power of the step: a hundredth of a px where a place costs three frames of the axis worked out. A
+        // relief and a shell fall faster than any lattice holds, so over them each place is worked out exactly.
         var low = SIMD2<Double>(repeating: .infinity), high = SIMD2<Double>(repeating: -.infinity)
         for p in triangles {
             low = simd_min(low, SIMD2<Double>(p))
             high = simd_max(high, SIMD2<Double>(p))
         }
-        let step = maxEdge > 0 ? maxEdge * latticeSteps : 0
-        if step > 0 { low -= SIMD2(repeating: step) }
-        let across = step > 0 ? Int(((high.x - low.x) / step).rounded(.up)) + 3 : 0
-        let down = step > 0 ? Int(((high.y - low.y) / step).rounded(.up)) + 3 : 0
-        let lattice: [SIMD3<Float>]
-        if shell == nil, step > 0, across * down <= mostLattice, !triangles.isEmpty {
-            var points: [SIMD3<Float>] = []
-            points.reserveCapacity(across * down)
+        let spacing = longest * latticeSteps
+        low -= SIMD2(repeating: spacing)
+        let across = triangles.isEmpty ? 0 : Int(((high.x - low.x) / spacing).rounded(.up)) + 3
+        let down = triangles.isEmpty ? 0 : Int(((high.y - low.y) / spacing).rounded(.up)) + 3
+        var lattice: [SIMD3<Double>] = []
+        if shell == nil, loft.spec.reliefs.isEmpty, longest > 0, across * down <= mostLattice {
+            lattice.reserveCapacity(across * down)
             for j in 0 ..< down {
-                for i in 0 ..< across { points.append(SIMD3<Float>(stood(low + SIMD2(Double(i), Double(j)) * step))) }
+                for i in 0 ..< across { lattice.append(exactly(low + SIMD2(Double(i), Double(j)) * spacing)) }
             }
-            lattice = points
-        } else {
-            lattice = []
         }
-        func placed(_ q: SIMD2<Double>) -> SIMD3<Float> {
-            guard !lattice.isEmpty else { return SIMD3<Float>(stood(q)) }
-            let x = (q.x - low.x) / step, y = (q.y - low.y) / step
+        func blended(_ q: SIMD2<Double>) -> SIMD3<Double> {
+            let x = (q.x - low.x) / spacing, y = (q.y - low.y) / spacing
             let i = min(max(Int(x.rounded(.down)), 1), across - 3), j = min(max(Int(y.rounded(.down)), 1), down - 3)
-            let u = Float(x - Double(i)), v = Float(y - Double(j))
-            // A Catmull-Rom curve through four points of the lattice each way: it passes through every point it reads
-            // and strays from the surface by the fourth power of the step, where a straight blend strays by the square.
-            func weights(_ t: Float) -> SIMD4<Float> {
+            func weights(_ t: Double) -> SIMD4<Double> {
                 let t2 = t * t, t3 = t2 * t
                 return SIMD4((-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2)
             }
-            let wu = weights(u), wv = weights(v)
-            var out = SIMD3<Float>.zero
+            let wu = weights(x - Double(i)), wv = weights(y - Double(j))
+            var out = SIMD3<Double>.zero
             for r in 0 ..< 4 {
                 let row = (j - 1 + r) * across + i - 1
-                let line = lattice[row] * wu[0] + lattice[row + 1] * wu[1] + lattice[row + 2] * wu[2] + lattice[row + 3] * wu[3]
-                out += line * wv[r]
+                out += (lattice[row] * wu[0] + lattice[row + 1] * wu[1] + lattice[row + 2] * wu[2] + lattice[row + 3] * wu[3]) * wv[r]
             }
             return out
         }
-        var onShell: [UInt64: SIMD3<Float>] = [:]
-        let indices = cut(triangles: triangles, maxEdge: maxEdge) { q in
-            // Stood off along the surface's own normal, which keeps it over the mesh where the surface turns away;
-            // the normal it is painted with is the mesh's.
-            let at = SIMD2<Double>(q)
-            let here = addressAt(at)
-            if let shell {
-                let key = bits(q)
-                if let known = onShell[key] {
-                    positions.append(known)
-                } else {
-                    let (point, normal) = loft.pointAndNormal(at: here)
-                    let stood = SIMD3<Float>(point + normal * (shell.height(at: here) + lift))
-                    onShell[key] = stood
-                    positions.append(stood)
+        // Where the art stands at a flat point, worked out once a place.
+        var stoodAt: [UInt64: SIMD3<Double>] = [:]
+        func stood(_ q: SIMD2<Float>) -> SIMD3<Double> {
+            let key = bits(q)
+            if let known = stoodAt[key] { return known }
+            let p = lattice.isEmpty ? exactly(SIMD2<Double>(q)) : blended(SIMD2<Double>(q))
+            stoodAt[key] = p
+            return p
+        }
+        // Whether an edge is halved, judged once an edge from its lesser end.
+        struct Edge: Hashable { let from: UInt64, to: UInt64 }
+        var halvings: [Edge: Bool] = [:]
+        func ordered(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> (SIMD2<Float>, SIMD2<Float>) { bits(p) < bits(q) ? (p, q) : (q, p) }
+        func halved(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> Bool {
+            let (a, b) = ordered(p, q)
+            let key = Edge(from: bits(a), to: bits(b))
+            if let known = halvings[key] { return known }
+            let length = Double(simd_distance(a, b))
+            var cut = length > longest
+            if !cut, length > shortest {
+                let sa = stood(a), sb = stood(b)
+                for t in [Float(0.25), 0.5, 0.75] where simd_distance(stood(a + (b - a) * t), sa + (sb - sa) * Double(t)) > judged {
+                    cut = true
+                    break
                 }
-            } else {
-                positions.append(placed(at))
             }
+            halvings[key] = cut
+            return cut
+        }
+        func middle(_ p: SIMD2<Float>, _ q: SIMD2<Float>) -> SIMD2<Float> {
+            let (a, b) = ordered(p, q)
+            return a + (b - a) * 0.5
+        }
+        var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = []
+        var indices: [UInt32] = []
+        var made: [UInt64: UInt32] = [:]
+        func corner(_ q: SIMD2<Float>) -> UInt32 {
+            let key = bits(q)
+            if let known = made[key] { return known }
+            let here = addressAt(q)
+            positions.append(SIMD3<Float>(stood(q)))
             normals.append(SIMD3<Float>(loft.paintedNormal(at: here).vector))
             addresses.append(SIMD2<Float>(Float(here.along), Float(here.around)))
+            let i = UInt32(positions.count - 1)
+            made[key] = i
+            return i
+        }
+        func laid(_ a: SIMD2<Float>, _ b: SIMD2<Float>, _ c: SIMD2<Float>) {
+            indices.append(corner(a))
+            indices.append(corner(b))
+            indices.append(corner(c))
+        }
+        // A triangle cut as its edges are, its corners in their written turn.
+        func cut(_ a: SIMD2<Float>, _ b: SIMD2<Float>, _ c: SIMD2<Float>, _ depth: Int) {
+            guard depth < mostHalvings else { return laid(a, b, c) }
+            let ab = halved(a, b), bc = halved(b, c), ca = halved(c, a)
+            switch (ab, bc, ca) {
+            case (false, false, false):
+                // Its edges hold to the surface; its middle may stand over a fall none of them crosses.
+                let m = (a + b + c) / 3
+                let wide = Double(max(simd_distance(a, b), simd_distance(b, c), simd_distance(c, a))) > shortest
+                if wide, simd_distance(stood(m), (stood(a) + stood(b) + stood(c)) / 3) > judged {
+                    cut(a, b, m, depth + 1)
+                    cut(b, c, m, depth + 1)
+                    cut(c, a, m, depth + 1)
+                } else {
+                    laid(a, b, c)
+                }
+            case (true, false, false): halve(a, b, c, depth)
+            case (false, true, false): halve(b, c, a, depth)
+            case (false, false, true): halve(c, a, b, depth)
+            case (true, true, false): halveTwo(a, b, c, depth)
+            case (false, true, true): halveTwo(b, c, a, depth)
+            case (true, false, true): halveTwo(c, a, b, depth)
+            case (true, true, true):
+                let mab = middle(a, b), mbc = middle(b, c), mca = middle(c, a)
+                cut(a, mab, mca, depth + 1)
+                cut(mab, b, mbc, depth + 1)
+                cut(mca, mbc, c, depth + 1)
+                cut(mab, mbc, mca, depth + 1)
+            }
+        }
+        // `ab` halved alone.
+        func halve(_ a: SIMD2<Float>, _ b: SIMD2<Float>, _ c: SIMD2<Float>, _ depth: Int) {
+            let m = middle(a, b)
+            cut(a, m, c, depth + 1)
+            cut(m, b, c, depth + 1)
+        }
+        // `ab` and `bc` halved, `ca` not: the corner at `b` cut off, and what is left cut across its shorter diagonal.
+        func halveTwo(_ a: SIMD2<Float>, _ b: SIMD2<Float>, _ c: SIMD2<Float>, _ depth: Int) {
+            let mab = middle(a, b), mbc = middle(b, c)
+            cut(mab, b, mbc, depth + 1)
+            if simd_distance(a, mbc) <= simd_distance(mab, c) {
+                cut(a, mab, mbc, depth + 1)
+                cut(a, mbc, c, depth + 1)
+            } else {
+                cut(a, mab, c, depth + 1)
+                cut(mab, mbc, c, depth + 1)
+            }
+        }
+        var k = 0
+        while k + 2 < triangles.count {
+            cut(triangles[k], triangles[k + 1], triangles[k + 2], 0)
+            k += 3
         }
         return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses)
     }
@@ -122,10 +210,13 @@ public enum SurfaceArt {
     /// A flat point as one number: its two coordinates' bits.
     static func bits(_ p: SIMD2<Float>) -> UInt64 { UInt64(p.x.bitPattern) | UInt64(p.y.bitPattern) << 32 }
 
-    /// The conforming cut `lift` describes, of flat triangles alone: `corner` is called once for each corner the cut
-    /// makes, in order, and the indices given back count those calls, three a triangle. `key` says which flat points
-    /// are one place, by which an edge two triangles have is told from one on the outline; a caller whose surface
-    /// meets itself gives the two flat points that meet one key.
+    /// The even conforming cut a shell's region is cut by, of flat triangles alone: every edge cut into even pieces
+    /// no longer than `maxEdge`, by its length alone and from its lesser end, so two triangles that share an edge cut
+    /// it at the same points, and every triangle cut into an even grid as fine as its longest edge's, the grid's
+    /// points on an edge moved onto that edge's own, and the outline cut finer still (`outlineShare`). `corner` is
+    /// called once for each corner the cut makes, in order, and the indices given back count those calls, three a
+    /// triangle. `key` says which flat points are one place, by which an edge two triangles have is told from one on
+    /// the outline; a caller whose surface meets itself gives the two flat points that meet one key.
     static func cut(triangles: [SIMD2<Float>], maxEdge: Double, key: (SIMD2<Float>) -> UInt64 = SurfaceArt.bits, corner place: (SIMD2<Float>) -> Void) -> [UInt32] {
         var k = 0
         /// The pieces an edge is cut into, each no longer than `longest`, by its length alone, which is the same from

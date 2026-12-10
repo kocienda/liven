@@ -1,0 +1,56 @@
+# The animals large, to judge the face's structure: horse, cow and mouse, each front, three-quarter and profile.
+
+refer = "skull-castings.liven"
+end = 1
+size = [3000, 2400]
+
+[[shape]]
+like = "horse"
+size = 900
+at = [450, 420]
+
+[[shape]]
+like = "horse"
+size = 900
+at = [1450, 420]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "horse"
+size = 900
+at = [2500, 420]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "cow"
+size = 900
+at = [450, 1200]
+
+[[shape]]
+like = "cow"
+size = 900
+at = [1450, 1200]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "cow"
+size = 900
+at = [2500, 1200]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "mouse"
+size = 800
+at = [450, 2000]
+
+[[shape]]
+like = "mouse"
+size = 800
+at = [1450, 2000]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "mouse"
+size = 800
+at = [2500, 2000]
+turn = [0, 90, 0]

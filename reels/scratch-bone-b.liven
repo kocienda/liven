@@ -1,0 +1,33 @@
+# scratch: the bone drawn large, in profile, shut and open. Removed when the reel is done.
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[template.person]
+cast-member = "head"
+with = { mood = "none", tones = 5, lit = 0.5, hairdo = "bald", bones = 1, flesh = 0 }
+
+[[shape]]
+like = "person"
+id = "side"
+at = [420, 1240]
+size = 5400
+turn = [0, 90, 0]
+
+[[shape]]
+like = "person"
+id = "open"
+at = [1440, 1240]
+size = 5400
+turn = [0, 60, 0]
+with = { gape = 1 }

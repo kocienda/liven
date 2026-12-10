@@ -206,23 +206,23 @@ final class SurfaceShellTests: XCTestCase {
         let address = SurfaceAddress(0.5, 0)
         let inside: [SIMD2<Float>] = [SIMD2(-8, -8), SIMD2(8, -8), SIMD2(0, 8)]
         let outside: [SIMD2<Float>] = [SIMD2(28, -8), SIMD2(40, -8), SIMD2(34, 8)]
-        let onShell = SurfaceArt.lift(triangles: inside, loft: loft, at: address, maxEdge: 2, over: shell)
-        XCTAssertGreaterThan(onShell.positions.count, 20)
+        let onShell = SurfaceArt.lift(triangles: inside, loft: loft, at: address, tolerance: 0.25, over: shell)
+        XCTAssertGreaterThan(onShell.positions.count, 8)
         for p in onShell.positions { XCTAssertEqual(fromAxis(p), 50 + shell.height(at: address) + SurfaceArt.lift, accuracy: 0.02) }
         XCTAssertEqual(shell.height(at: address), 6.25, accuracy: 1e-9)
-        for p in SurfaceArt.lift(triangles: outside, loft: loft, at: address, maxEdge: 2, over: shell).positions { XCTAssertEqual(fromAxis(p), 50.25, accuracy: 0.02) }
-        let bare = SurfaceArt.lift(triangles: inside, loft: loft, at: address, maxEdge: 2)
+        for p in SurfaceArt.lift(triangles: outside, loft: loft, at: address, tolerance: 0.25, over: shell).positions { XCTAssertEqual(fromAxis(p), 50.25, accuracy: 0.02) }
+        let bare = SurfaceArt.lift(triangles: inside, loft: loft, at: address, tolerance: 0.25)
         for p in bare.positions { XCTAssertEqual(fromAxis(p), 50.25, accuracy: 0.02) }
         // Each corner carries the host's address it stands over, as art on the bare host does.
         XCTAssertEqual(onShell.addresses, bare.addresses)
         XCTAssertEqual(onShell.indices, bare.indices)
 
         let cache = SurfaceCache()
-        let kept = cache.art(triangles: inside, on: loft, at: address, maxEdge: 2, keep: true, over: shell)
+        let kept = cache.art(triangles: inside, on: loft, at: address, tolerance: 0.25, keep: true, over: shell)
         let made = cache.made
-        XCTAssertEqual(cache.art(triangles: inside, on: loft, at: address, maxEdge: 2, keep: true, over: shell).positions, kept.positions)
+        XCTAssertEqual(cache.art(triangles: inside, on: loft, at: address, tolerance: 0.25, keep: true, over: shell).positions, kept.positions)
         XCTAssertEqual(cache.made, made, "art that rests on a shell is lifted once")
-        XCTAssertEqual(cache.art(triangles: inside, on: loft, at: address, maxEdge: 2, keep: true).positions, bare.positions)
+        XCTAssertEqual(cache.art(triangles: inside, on: loft, at: address, tolerance: 0.25, keep: true).positions, bare.positions)
         XCTAssertEqual(cache.made, made + 1, "and art on the bare host is another")
     }
 

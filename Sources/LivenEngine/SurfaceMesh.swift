@@ -196,11 +196,13 @@ public struct SurfacePaint {
     package var cut: SIMD4<Double>?
     /// How it is pressed on a floor, its vertices moved as it is painted; nil for one that is not.
     package var press: SurfacePress?
+    /// The color its back faces are painted, seen through a hole in it; nil paints them as its front is.
+    package var inside: CGColor?
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
                  light: Direction3 = Direction3(0, 0, 1), band: Int = 0, bones: SurfaceBones? = nil, cut: SIMD4<Double>? = nil,
-                 press: SurfacePress? = nil) {
+                 press: SurfacePress? = nil, inside: CGColor? = nil) {
         self.color = color
         self.shade = shade
         self.threshold = threshold
@@ -215,6 +217,7 @@ public struct SurfacePaint {
         self.bones = bones
         self.cut = cut
         self.press = press
+        self.inside = inside
     }
 
     /// The most tones a surface is painted in: its color, its shade and three deeper.
@@ -274,13 +277,13 @@ package final class SurfaceCache {
         var used: UInt64
     }
 
-    /// Art lifted onto a surface, by the surface's spec, the address, a digest of the art's triangles and the edge it
-    /// is cut to.
+    /// Art lifted onto a surface, by the surface's spec, the address, a digest of the art's triangles and the stray it
+    /// is cut within.
     private struct ArtKey: Hashable {
         var spec: LoftSpec
         var address: SurfaceAddress
         var digest: TriangleDigest
-        var maxEdge: Double
+        var tolerance: Double
         /// The shell the art lies on, where it lies on one: art on a shell and on its bare host are two.
         var shell: ShellSpec? = nil
     }
@@ -295,6 +298,11 @@ package final class SurfaceCache {
     private var count = 0
     private let cap: Int
     private var entries: [LoftSpec: Entry] = [:]
+    /// What is being made now, so that a second thread asking for the same thing waits for the first one's rather
+    /// than making it again: a picture's surfaces are made across the cores, and uses that share one ask together.
+    private let flight = NSCondition()
+    private var makingLofts: Set<LoftSpec> = []
+    private var makingArts: Set<ArtKey> = []
     private var arts: [ArtKey: Art] = [:]
     /// Each slab cut from a path, by its spec.
     private var slabs: [ExtrusionSpec: (mesh: SurfaceMesh, size: Int, used: UInt64)] = [:]
@@ -362,24 +370,35 @@ package final class SurfaceCache {
     /// Art lifted onto `loft` at `address` (`SurfaceArt.lift`). Art at rest is asked with `keep`: made the first time
     /// and shared after, so art that rests on a surface that turns is lifted once. Art that moves is lifted for the
     /// asking and stored nowhere, since a frame that moves it asks for triangles no other frame will.
-    package func art(triangles: [SIMD2<Float>], on loft: Loft, at address: SurfaceAddress, maxEdge: Double, keep: Bool, over shell: Shell? = nil) -> SurfaceMesh {
+    package func art(triangles: [SIMD2<Float>], on loft: Loft, at address: SurfaceAddress, tolerance: Double, keep: Bool, over shell: Shell? = nil) -> SurfaceMesh {
         guard keep else {
-            let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge, over: shell)
+            let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, tolerance: tolerance, over: shell)
             lock.lock()
             count += 1
             lock.unlock()
             return mesh
         }
-        let key = ArtKey(spec: loft.spec, address: address, digest: TriangleDigest(triangles), maxEdge: maxEdge, shell: shell?.spec)
+        let key = ArtKey(spec: loft.spec, address: address, digest: TriangleDigest(triangles), tolerance: tolerance, shell: shell?.spec)
+        flight.lock()
+        while makingArts.contains(key) { flight.wait() }
         lock.lock()
         tick += 1
         if let kept = arts[key] {
             arts[key]!.used = tick
             lock.unlock()
+            flight.unlock()
             return kept.mesh
         }
         lock.unlock()
-        let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, maxEdge: maxEdge, over: shell)
+        makingArts.insert(key)
+        flight.unlock()
+        defer {
+            flight.lock()
+            makingArts.remove(key)
+            flight.broadcast()
+            flight.unlock()
+        }
+        let mesh = SurfaceArt.lift(triangles: triangles, loft: loft, at: address, tolerance: tolerance, over: shell)
         let size = Self.bytes(of: mesh) + MemoryLayout<ArtKey>.stride + Self.bytes(of: loft.spec) + (shell.map { Self.bytes(of: $0.spec) } ?? 0)
         lock.lock()
         defer { lock.unlock() }
@@ -396,14 +415,25 @@ package final class SurfaceCache {
     /// The loft of a spec and its mesh, lofted the first time the spec is asked for and shared after: every use whose
     /// rings fill to the same numbers draws one mesh.
     package func mesh(for spec: LoftSpec) throws -> (Loft, SurfaceMesh) {
+        flight.lock()
+        while makingLofts.contains(spec) { flight.wait() }
         lock.lock()
         tick += 1
         if let kept = entries[spec] {
             entries[spec]!.used = tick
             lock.unlock()
+            flight.unlock()
             return (kept.loft, kept.mesh)
         }
         lock.unlock()
+        makingLofts.insert(spec)
+        flight.unlock()
+        defer {
+            flight.lock()
+            makingLofts.remove(spec)
+            flight.broadcast()
+            flight.unlock()
+        }
         let loft = try Loft(spec)
         let mesh = loft.mesh()
         let size = Self.bytes(of: mesh) + loft.heldBytes + 2 * Self.bytes(of: spec)

@@ -1,0 +1,38 @@
+# scratch: the head drawn large, to see it. Removed when the reel is done.
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.6, 0.5, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[template.person]
+cast-member = "head"
+with = { mood = "none", tones = 3, lit = 0.55, hairdo = "bald", bones = 1, flesh = 0 }
+
+[[shape]]
+like = "person"
+id = "front"
+at = [330, 1000]
+size = 3600
+
+[[shape]]
+like = "person"
+id = "quarter"
+at = [960, 1000]
+size = 3600
+turn = [0, 35, 0]
+
+[[shape]]
+like = "person"
+id = "side"
+at = [1590, 1000]
+size = 3600
+turn = [0, 90, 0]

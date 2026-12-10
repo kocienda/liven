@@ -1,0 +1,106 @@
+# THE SPECIES SHEET: one member, four castings, each front, three-quarter and profile.
+
+refer = "skull-castings.liven"
+end = 1
+size = [2400, 3500]
+
+[[shape]]
+like = "human"
+id = "human-front"
+size = 420
+at = [400, 360]
+
+[[shape]]
+like = "human"
+id = "human-quarter"
+size = 420
+at = [1200, 360]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "human"
+id = "human-profile"
+size = 420
+at = [2000, 360]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "horse"
+id = "horse-front"
+size = 680
+at = [400, 1050]
+
+[[shape]]
+like = "horse"
+id = "horse-quarter"
+size = 680
+at = [1200, 1050]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "horse"
+id = "horse-profile"
+size = 680
+at = [2000, 1050]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "cow"
+id = "cow-front"
+size = 680
+at = [400, 1750]
+
+[[shape]]
+like = "cow"
+id = "cow-quarter"
+size = 680
+at = [1200, 1750]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "cow"
+id = "cow-profile"
+size = 680
+at = [2000, 1750]
+turn = [0, 90, 0]
+
+[[shape]]
+like = "mouse"
+id = "mouse-front"
+size = 640
+at = [400, 2420]
+
+[[shape]]
+like = "mouse"
+id = "mouse-quarter"
+size = 640
+at = [1200, 2420]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "mouse"
+id = "mouse-profile"
+size = 640
+at = [2000, 2420]
+turn = [0, 90, 0]
+
+# A fifth row, beyond the four species: the adult casting.
+[[shape]]
+like = "adult"
+id = "adult-front"
+size = 420
+at = [400, 3120]
+
+[[shape]]
+like = "adult"
+id = "adult-quarter"
+size = 420
+at = [1200, 3120]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "adult"
+id = "adult-profile"
+size = 420
+at = [2000, 3120]
+turn = [0, 90, 0]

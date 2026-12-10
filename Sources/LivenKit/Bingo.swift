@@ -1852,12 +1852,30 @@ public enum Bingo {
                 }
                 // The values are worked out first, in the caller's frame, and then bound as the call's own locals.
                 var bound = try values(args)
+                // A `fn` that reads nothing a kept `let` may not, called with numbers, has one answer for every
+                // scope that shares this kept table: worked out once and kept with it.
+                var keptCall: KeptToken.Call? = nil
+                if let token = scope.keptToken, scope.missing == nil, token.fns.contains(callee.symbol) {
+                    var numbers: [Double] = []
+                    numbers.reserveCapacity(bound.count)
+                    for v in bound { if case .number(let n) = v { numbers.append(n) } }
+                    if numbers.count == bound.count {
+                        let call = KeptToken.Call(fn: callee.symbol, numbers: numbers)
+                        if let answer = token.answer(call) {
+                            recycle(&bound)
+                            return answer
+                        }
+                        keptCall = call
+                    }
+                }
                 let mark = stack.count
                 for v in bound { stack.append(v) }
                 recycle(&bound)
                 defer { stack.removeLast(stack.count - mark) }
                 do {
-                    return try inside(entry, from: mark, locals: fn.params) { try $0.value(fn.body) }
+                    let answer = try inside(entry, from: mark, locals: fn.params) { try $0.value(fn.body) }
+                    if let keptCall { scope.keptToken?.keep(answer, for: keptCall) }
+                    return answer
                 } catch let failure as Failure {
                     throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (\(Program.line(fn.line, in: fn.source))): \(failure)")
                 }
@@ -2802,6 +2820,7 @@ public enum Bingo {
             ("column", Function(signature: "column(rows, 'field')", gives: "the list of one field of every row, for the other list functions") { _, _ in throw Refusal(text: "takes rows and a field's name in quotes") }),
             one("sin", "the sine of an angle in degrees") { sine($0) },
             one("cos", "the cosine of an angle in degrees") { cosine($0) },
+            one("tan", "the tangent of an angle in degrees") { __tanpi($0 / 180) },
             one("abs", "the number without its sign") { absolute($0) },
             one("round", "the nearest whole number, halves away from zero") { nearest($0) },
             one("floor", "the whole number at or below") { below($0) },
@@ -3010,7 +3029,7 @@ public enum Bingo {
     }()
 
     /// The order `liven bingo` lists the functions in, Table T02's.
-    static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
+    static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "tan", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
                                 "x", "y", "angle", "unit", "dot", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
                                 "join", "format", "shot_length", "material", "jaunt", "hang", "trip_time", "count", "item", "total", "most", "least", "column"]
 

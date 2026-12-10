@@ -172,6 +172,9 @@ import LivenKit
         case .points:
             return [entry({ FieldValue.pointsText($0) }) { FieldValue.points($0) }]
 
+        case .direction:
+            return [entry({ FieldValue.lengthsText($0) }) { FieldValue.direction($0) }]
+
         case .points3:
             return [entry({ FieldValue.pointsText($0, dimension: 3) }) { FieldValue.points($0, dimension: 3) }]
 

@@ -307,7 +307,9 @@ package enum Shaders {
         float pressShare;  // the share of the press it bulges by at the floor
         float4 clip;       // inside masks: their rect in the picture's pixels, its origin, then its size
         float2 clipAt;     // where that rect's corner is in the clip texture, in texels
-        uint pad3, pad4;
+        uint inside;       // the color its back faces are painted, seen through a hole in it: premultiplied, sRGB-encoded,
+                           // a byte a channel with red lowest; 0 paints them as its front is
+        uint pad4;
         float4 cut;        // a plane in the surface's own space, after its bones: a sample where xyz · position + w
                            // is above 0 is not drawn; zeros cut nothing
         float4 floor;      // the floor it is pressed on, in the surface's own space, after its bones: xyz · position
@@ -319,6 +321,7 @@ package enum Shaders {
         float3 normal;     // in the world
         float2 address;
         float past;        // how far past the row's cut the sample stands; above 0 it is not drawn
+        float turned [[flat]]; // above 0 where the row's place keeps the surface's hand, below where it mirrors it
     };
 
     // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
@@ -418,6 +421,7 @@ package enum Shaders {
         out.normal = (row.normals * float4(normal, 0.0)).xyz;
         out.address = address;
         out.past = dot(row.cut.xyz, position) + row.cut.w;
+        out.turned = row.inside != 0u ? determinant(row.place) : 1.0;
         return out;
     }
 
@@ -427,7 +431,12 @@ package enum Shaders {
         return i == 0u ? row.color : (i == 1u ? row.shade : row.deeper[i - 2u]);
     }
 
-    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row) {
+    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row, bool front) {
+        // A back face, seen through a hole in the surface: a loft's triangles wind one way seen from outside, and
+        // the row's place keeps that way or mirrors it.
+        if (row.inside != 0u && front != (in.turned > 0.0)) {
+            return float4(float(row.inside & 255u), float((row.inside >> 8u) & 255u), float((row.inside >> 16u) & 255u), float(row.inside >> 24u)) / 255.0;
+        }
         // Which of the two the surface is here: its own color or its pattern's, by its address, a stripe or a band
         // of the pattern every other cell of twice its count.
         bool patterned = false;
@@ -475,18 +484,20 @@ package enum Shaders {
     }
 
     fragment float4 surface_fragment(SurfaceRaster in [[stage_in]],
+                                     bool front [[front_facing]],
                                      constant SurfaceRow &row [[buffer(1)]],
                                      constant Frame &frame [[buffer(2)]],
                                      texture2d<float> clips [[texture(2)]]) {
-        return surface_color(in, row) * surface_inside(in, row, frame, clips);
+        return surface_color(in, row, front) * surface_inside(in, row, frame, clips);
     }
 
     fragment Shaded surface_shaded_fragment(SurfaceRaster in [[stage_in]],
+                                            bool front [[front_facing]],
                                             constant SurfaceRow &row [[buffer(1)]],
                                             constant Frame &frame [[buffer(2)]],
                                             texture2d<float> clips [[texture(2)]]) {
         Shaded out;
-        out.color = surface_color(in, row) * surface_inside(in, row, frame, clips);
+        out.color = surface_color(in, row, front) * surface_inside(in, row, frame, clips);
         out.amount = float4(0.0, 0.0, 0.0, out.color.a);
         return out;
     }
@@ -766,7 +777,10 @@ package struct PaintSurfaceRow {
     /// clip texture, in texels.
     package var clip = SIMD4<Float>(0, 0, 0, 0)
     package var clipAt = SIMD2<Float>(0, 0)
-    package var pad3: UInt32 = 0, pad4: UInt32 = 0
+    /// The color the surface's back faces are painted, seen through a hole in it: premultiplied, sRGB-encoded, a byte
+    /// a channel with red lowest. 0 paints them as its front is.
+    package var inside: UInt32 = 0
+    package var pad4: UInt32 = 0
     /// A plane in the surface's own space, after its bones: a sample where `xyz · position + w` is above 0 is not
     /// drawn. Zeros cut nothing.
     package var cut = SIMD4<Float>(0, 0, 0, 0)

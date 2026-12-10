@@ -1,5 +1,19 @@
 import Foundation
 
+/// A thing done once: `claim()` is true for the first caller alone.
+final class Once: @unchecked Sendable {
+    private var lock = os_unfair_lock()
+    private var claimed = false
+
+    func claim() -> Bool {
+        os_unfair_lock_lock(&lock)
+        defer { os_unfair_lock_unlock(&lock) }
+        if claimed { return false }
+        claimed = true
+        return true
+    }
+}
+
 /// The machine's cores, as work split across them counts them.
 public enum Cores {
     /// The performance cores: `hw.perflevel0.logicalcpu`, else every active core; at least 1. Work split across

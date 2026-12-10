@@ -421,6 +421,8 @@ public final class Scene: Drawing {
     private(set) var formShadowSettles: [Target: Double] = [:]
     /// The draw order kept from when everything and the camera stop (`orderSettle`).
     let orderKept = OrderKeep()
+    /// Whether this scene's forms have been made across the cores once (`warmForms`).
+    let formsWarm = Once()
     /// Each lofted mesh sampled for a step of the size it is drawn at (`sized`).
     let sizedKept = SizedKeep()
     /// Each host whose reliefs stand at another rise in a frame, as its surface stood last at each step (`risen`).
@@ -2884,8 +2886,30 @@ public final class Scene: Drawing {
         return settle < .infinity ? settle : nil
     }
 
+    /// The least forms a scene makes across the cores before its first order is worked out.
+    static let warmFloor = 24
+
+    /// Makes every form's surface and resting art as it is drawn at `t`, across the cores, the first time a picture
+    /// of this scene asks for its order: the walk that follows finds each made, where it would have lofted and
+    /// lifted them one after another on its own thread. What a worker makes is kept where the walk looks for it
+    /// (`SurfaceCache`, the scene's keeps), and its poses are its own pass's, so the picture is the one the walk
+    /// alone would have drawn. A second call does nothing.
+    func warmForms(at t: Double) {
+        guard formPlaces.count >= Scene.warmFloor, Cores.workers > 1, formsWarm.claim() else { return }
+        let forms = formPlaces.keys.sorted()
+        // Runs of neighbors, so a use's forms share one pass's poses and skeleton.
+        let run = max(1, forms.count / (Cores.workers * 6))
+        let starts = Array(stride(from: 0, to: forms.count, by: run))
+        _ = Cores.each(starts.count, workers: Cores.workers) { k in
+            PoseMemo.fresh { FrameLetMemo.during(keepsFrames) { MomentMemo.during(hasMoments) {
+                for n in forms[starts[k]..<min(forms.count, starts[k] + run)] { _ = formNear(n, at: t) }
+            } } }
+        }
+    }
+
     /// The draw order at `t`, worked out from each live member's pose and each form's nearness.
     func workedOrder(_ depthOrder: DrawOrder, at t: Double) -> [Int]? {
+        warmForms(at: t)
         return depthOrder.frameOrder { thing in
             // A form with no `z` of its own: nearer in front.
             if case .shape(let n) = thing, let place = formPlaces[n], actors[n].frame["z"] == nil, actors[n].z == nil {

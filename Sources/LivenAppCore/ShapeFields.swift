@@ -38,6 +38,8 @@ public struct ShapeField {
         case points
         /// A list of points in depth, as a route's `through` is, typed `x y z, x y z, …`.
         case points3
+        /// A direction in depth, three numbers not all 0: `[x, y, z]`.
+        case direction
         /// A mesh's rings, each typed `at w d` for an ellipse or `at r0 r1 r2 …` for radii, then `+ x d` for a
         /// shift, apart by semicolons.
         case rings
@@ -203,6 +205,11 @@ public enum ShapeFields {
             ShapeField("address", "Address", .pair(-100000...100000)),
             // A mesh grown from another is shaded into it over `meld` px from its foot.
             ShapeField("meld", "Meld", .number(0...100000, step: 1, places: 1), fallback: "0"),
+            // A mesh that crosses another of its part is shaded into it there, over `meld` px, by naming it.
+            ShapeField("into", "Into", .word),
+            // The way its front faces, which its degrees round are counted from, and the color of its inside.
+            ShapeField("front", "Front", .direction),
+            ShapeField("inside", "Inside", .color),
             // A mesh with `over`, `address` and a region is a shell, raised off the mesh it lies on.
             ShapeField("rise", "Rise", .number(0...100000, step: 1, places: 2)),
             ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
@@ -236,6 +243,8 @@ public enum ShapeFields {
             ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
             ShapeField("of", "Of", .names),
             ShapeField("rise", "Rise", .number(-100000...100000, step: 1, places: 2), required: true),
+            // A relief that is open leaves its host out where it has come to its full rise: a hole through it.
+            ShapeField("open", "Open", .flag, fallback: "false"),
             ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)),
             ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),
             ShapeField("swell", "Swells", .swells),
@@ -474,6 +483,15 @@ public enum FieldValue {
         guard let a = value as? [Any] else { return "" }
         let numbers = a.compactMap { number($0) }
         return numbers.count == a.count ? numbers.map { number($0, places: 2) }.joined(separator: ", ") : ""
+    }
+
+    /// A typed direction: three numbers not all 0, or nothing, which removes the key; nil where it reads as neither.
+    public static func direction(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        let parts = s.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
+        guard let way = parts as? [Double], way.count == 3, way.allSatisfy(\.isFinite), way.contains(where: { $0 != 0 }) else { return nil }
+        return .some(way)
     }
 
     /// Typed lengths: one or more numbers, none below 0 and not all 0, or nothing, which removes the key; nil where

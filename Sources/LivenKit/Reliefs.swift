@@ -28,6 +28,8 @@ struct ReliefShape: Form {
     let edge: ShellSpec.Edge
     let lip: Double?
     let swells: [ShellSpec.Swell]
+    /// Whether the host is left out past the relief's edge, a hole through it (`open = true`).
+    let open: Bool
     let op: PathShape.Op?
     let of: [String]
 
@@ -38,7 +40,7 @@ struct ReliefShape: Form {
     func spec(region: CGPath? = nil) -> ReliefSpec {
         let shape = region ?? path
         let written: ReliefSpec.Region = width.map { ReliefSpec.line(shape, width: $0) } ?? ReliefSpec.area(shape, evenOdd: evenOdd)
-        return ReliefSpec(address: address, region: written, rise: rise, edge: edge, lip: lip, swells: swells, tolerance: Self.tolerance)
+        return ReliefSpec(address: address, region: written, rise: rise, edge: edge, lip: lip, swells: swells, tolerance: Self.tolerance, open: open)
     }
 
     init(_ t: Table, _ env: Env) throws {
@@ -85,6 +87,7 @@ struct ReliefShape: Form {
             guard lip > 0, lip.isFinite else { throw LivenError("\(t.here("lip")) is the width from its edge the relief comes to the surface over, px, more than 0") }
         }
         swells = try MeshShape.readSwells(t, of: "relief")
+        open = try t.bool("open")
     }
 }
 

@@ -77,7 +77,7 @@ final class MovingArtTests: XCTestCase {
                 let x = Float(j % 20) * 0.01 + Float(k) * 1e-4
                 triangles += [SIMD2(x, 0), SIMD2(x + 0.005, 0), SIMD2(x, 0.005)]
             }
-            _ = cache.art(triangles: triangles, on: loft, at: SurfaceAddress(0.5, 0), maxEdge: 100, keep: true)
+            _ = cache.art(triangles: triangles, on: loft, at: SurfaceAddress(0.5, 0), tolerance: 0.25, keep: true)
             XCTAssertLessThanOrEqual(cache.artHeldBytes, cap, "after \(k + 1) arts")
         }
         XCTAssertLessThanOrEqual(cache.heldBytes, cap)
