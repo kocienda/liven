@@ -167,7 +167,7 @@ with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
 
 [[shape]]
 like = "cow"
-size = 440
+size = 390
 at = [240, 1430]
 turn = [0, 40, 0]
 with = { muscles = 2 }
@@ -180,7 +180,7 @@ with = { muscles = 2 }
 
 [[shape]]
 like = "cow"
-size = 440
+size = 390
 at = [920, 1430]
 turn = [0, 40, 0]
 with = { muscles = 2, orbicularis_oculi = 1 }
@@ -193,7 +193,7 @@ with = { muscles = 2, orbicularis_oculi = 1 }
 
 [[shape]]
 like = "cow"
-size = 440
+size = 390
 at = [1600, 1430]
 turn = [0, 40, 0]
 with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
@@ -206,7 +206,7 @@ with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
 
 [[shape]]
 like = "cow"
-size = 440
+size = 390
 at = [2280, 1430]
 turn = [0, 40, 0]
 with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }

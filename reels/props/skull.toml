@@ -439,17 +439,21 @@ let eG = unit((if egc >= 0.766 then 0 else (egs * 0.766 - egc * 0.643) / egs) * 
 let eGv = unit([0, 1, 0] - y(eG) * eG)
 let eGl = unit(cross(eGv, eG))
 # The ball's middle stands back from the rim's along the way the eye looks, so the eye is seen whole from ahead.
-let eC = eO - 0.5 * qor * eG
+let eC = eO - (if ($orbit_open) > 0 then 0.5 else 0.05) * qor * eG
 # THE LIDS. `lR` is the ball a lid is a cap of; `lidT` the turn of a lid's part by `a` degrees about the level
 # line across the eye, on the side `s`, which brings an upper lid's edge down and a lower lid's with it. The
 # upper lid rests `lid` of an orbit's radius above the eye's middle, is lifted by its lifter and shut by the ring;
 # the lower rests well below and rises to meet it.
-let lR = 1.07 * eR
+let lR = 1.14 * eR
+# A lid is not muscle but a pale plate the ring's thin inner part lies on: its color `kli`, the muscle's made pale
+# while `lid_color` is empty, warmed a little as the ring shuts it.
+let kli = if '$lid_color' == '' then mix('$muscle', '#f4dccb', 0.72) else '$lid_color'
+fn klc(a) = mix(kli, kmf, 0.35 * clamp(a, 0, 1))
 let lyw = angle([x(eGl), 0 - z(eGl)])
 fn lidT(a, s) = turning([0, s * lyw, 0]) * turning([a, 0, 0]) * turning([0, 0 - s * lyw, 0])
 let lur = 57.2958 * ($lid) * qor / lR
 fn luA(oc, lp) = (lur + 22) * clamp(oc, 0, 1) - lur - 20 * lp
-fn llA(oc) = 50 - 28 * clamp(oc, 0, 1)
+fn llA(oc) = 50 - 36 * clamp(oc, 0, 1)
 # The lids hang inside the socket's opening, behind its rim, so the bone hides all of a lid but what crosses the
 # opening. The upper lid's edge rests `lid` of a radius above the orbit's middle; the ring round the eye
 # (`orbicularis_oculi`) draws it down past the middle and the lower lid up to meet it.
@@ -659,6 +663,7 @@ levator_palpebrae = 0
 # and where it looks, degrees to our right and up.
 eye_white = ""
 iris_color = ""
+lid_color = ""
 look_side = 0
 look_up = 0
 # THE TONGUE, drawn with the face's muscles or alone by `tongue`: `tongue_l`, how much of the lower arch's length
@@ -2155,8 +2160,8 @@ rings = [
   { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
   { at = 1, size = "= [2 * lR, 2 * lR]" },
 ]
-color = "= kmr"
-frame.color = "= kmc($orbicularis_oculi)"
+color = "= kli"
+frame.color = "= klc($orbicularis_oculi)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2177,8 +2182,8 @@ rings = [
   { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
   { at = 1, size = "= [2 * lR, 2 * lR]" },
 ]
-color = "= kmr"
-frame.color = "= kmc($orbicularis_oculi)"
+color = "= kli"
+frame.color = "= klc($orbicularis_oculi)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2202,8 +2207,8 @@ rings = [
   { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
   { at = 1, size = "= [2 * lR, 2 * lR]" },
 ]
-color = "= kmr"
-frame.color = "= kmc($orbicularis_oculi)"
+color = "= kli"
+frame.color = "= klc($orbicularis_oculi)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2224,8 +2229,8 @@ rings = [
   { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
   { at = 1, size = "= [2 * lR, 2 * lR]" },
 ]
-color = "= kmr"
-frame.color = "= kmc($orbicularis_oculi)"
+color = "= kli"
+frame.color = "= klc($orbicularis_oculi)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2335,7 +2340,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = ["lifter-o-$n", "lid-u-$n", "= orP(90, ($lid) + 0.2, lhh, $s)"]
+axis = ["lifter-o-$n", "= mx(eC + lR * unit(eGv - 0.35 * eG), $s)"]
 front = "= mx(en, $s)"
 around = 12
 steps = 4

@@ -140,7 +140,13 @@ No engine change was needed. Two things the engine lacks made the build longer t
 - **The upper lid's lifter, `levator_palpebrae`,** from the back of the orbit's roof to the upper lid: it turns the lid 20 degrees further open than it rests. It is drawn, and lies under the lid, so it shows only in a socket seen from above. Where it ends in the lid is where the skin's crease will sit (the method's `#skin`).
 - **Cost.** A frame of the bench is still 6 to 13 ms. Every sheet without the face's muscles is the same byte for byte, the two jaw-muscle sheets among them.
 
-What fell short: the mouse's eye sits low in its hollow, since its orbit is no socket, and reads small; a shut eye shows a small dark notch at its top where the lifter meets the lid; the lids are muscle red, which is right for this layer and will want skin; the sheet's grazers are small beside the people.
+What fell short was put right the same day, on review:
+
+- **The mouse's eye** sat low in its hollow and was half hidden by the hollow's floor. Where a casting's orbit is no socket (`orbit_open = 0`) the ball now stands only 0.05 of a radius behind the rim's middle, where a socket's stands half a radius, so it sits proud as a mouse's does.
+- **The notch at the top of a shut eye** was the lifter's end, carried down in front of the lid by the soft point it ended on. The lifter now ends at the back of the lid's own ball, behind the rim, and no longer rides that point.
+- **The lids are not muscle red.** A lid is a pale plate with the ring's thin inner part on it: its color is the muscle's made pale, or `lid_color`, and it warms a little as the ring shuts it.
+- **A shut eye hides its iris at every size.** At small drawn sizes the iris showed through the shut lids as a blue dot, and the two lids left a slit between them. The lids' ball is now 1.14 of the eyeball's radius (`lR`, once 1.07), and the lower lid comes up 36 degrees when the eye shuts (`llA`, once 28), so the two overlap.
+- **The reviews were all redrawn** with the new eyes: `reels/out/skull-eyes.png`, viewed again after its last change, `skull-bench.png`, `skull-face.mp4` and `skull-face-horse.mp4` with their strips, and `skull-people-muscles.png`.
 
 ## Decisions {#decisions}
 
