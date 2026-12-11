@@ -1,0 +1,69 @@
+# THE MOUTH, CLOSE UP (#muscle-mouth): one person's skull from the front, three-quarter on and from the side, near
+# enough that the mouth fills the picture, and every pull of the mouth and the tongue in turn, a second each,
+# held at its full pull across the middle of its second. A strip draws each pull at its peak,
+#
+#   liven still reels/skull-mouth.liven --styles reels/styles --props reels/props --strip 0.5,13.5,14 --out reels/out/skull-mouth.png
+#
+# and a pull is named by a marker at its peak and drawn alone by its time, `--at 4.5`. The side view leaves the jaw's
+# muscles of its near side off (`bare = -1`), or the masseter would cover the mouth. Every pull drawn large on one
+# still is `reels/skull-mouth-sheet.liven`, and the animals' are its `-horse`, `-cow` and `-mouse`. Pull k of the list
+# below runs from k to k + 1 s. The tongue's pulls, the ring's and the lower lip's are drawn on a jaw a little
+# open, or nothing of them would show.
+
+refer = "skull-castings.liven"
+size = [2400, 900]
+fps = 30
+end = 14
+bingo = """
+# the pull whose turn it is at `tt`: on over 0.25 s, held, off over 0.25 s
+fn go(k, tt) = smooth(k + 0.05, k + 0.3, tt) - smooth(k + 0.7, k + 0.95, tt)
+fn name(tt) = if tt < 1 then 'speech size' else if tt < 2 then 'a yawn' else if tt < 3 then 'the ring of the lips' else if tt < 4 then 'the wall of the cheek' else if tt < 5 then 'the smile muscle' else if tt < 6 then 'the lifter of the upper lip' else if tt < 7 then 'the depressor of the corner' else if tt < 8 then 'the depressor of the lower lip' else if tt < 9 then 'the chin muscle' else if tt < 10 then 'the jaw swung' else if tt < 11 then 'a smile, open' else if tt < 12 then 'the tongue out' else if tt < 13 then 'the tip of the tongue up' else 'the tongue humped'
+"""
+
+[beats]
+speech = 0.5
+yawn = 1.5
+orbicularis_oris = 2.5
+buccinator = 3.5
+zygomatic = 4.5
+levator = 5.5
+depressor_anguli = 6.5
+depressor_labii = 7.5
+mentalis = 8.5
+swing = 9.5
+smile_open = 10.5
+tongue_out = 11.5
+tongue_up = 12.5
+tongue_hump = 13.5
+
+[template.near]
+like = "human"
+size = 900
+with = { muscles = 2, digastric = "= 0.3 * go(0, t) + go(1, t) + 0.2 * go(2, t) + 0.15 * go(7, t) + 0.3 * go(9, t) + 0.35 * go(10, t) + 0.4 * go(11, t) + 0.5 * go(12, t) + 0.5 * go(13, t)", orbicularis_oris = "= go(2, t)", buccinator = "= go(3, t)", zygomatic = "= go(4, t) + go(10, t)", levator = "= go(5, t)", depressor_anguli = "= go(6, t)", depressor_labii = "= go(7, t)", mentalis = "= go(8, t)", pterygoid_r = "= go(9, t)", tongue_out = "= go(11, t) + 0.5 * go(12, t)", tongue_up = "= go(12, t)", tongue_hump = "= go(13, t)" }
+
+[[shape]]
+like = "near"
+at = [380, 60]
+
+[[shape]]
+like = "near"
+at = [1180, 60]
+turn = [0, 40, 0]
+
+[[shape]]
+like = "near"
+at = [2020, 60]
+turn = [0, 90, 0]
+with = { muscles = 2, bare = -1, digastric = "= 0.3 * go(0, t) + go(1, t) + 0.2 * go(2, t) + 0.15 * go(7, t) + 0.3 * go(9, t) + 0.35 * go(10, t) + 0.4 * go(11, t) + 0.5 * go(12, t) + 0.5 * go(13, t)", orbicularis_oris = "= go(2, t)", buccinator = "= go(3, t)", zygomatic = "= go(4, t) + go(10, t)", levator = "= go(5, t)", depressor_anguli = "= go(6, t)", depressor_labii = "= go(7, t)", mentalis = "= go(8, t)", pterygoid_r = "= go(9, t)", tongue_out = "= go(11, t) + 0.5 * go(12, t)", tongue_up = "= go(12, t)", tongue_hump = "= go(13, t)" }
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = [1200, 840]
+text = "speech size"
+frame = { text = "= name(t)" }

@@ -1,0 +1,38 @@
+# THE MOUTH'S REVIEW SHEET for the mouse: the cells of `skull-mouth-sheet.liven`, whose list of pulls and size
+# this file takes, drawn on the mouse's skull three-quarter on and from the side, the jaw's muscles of the near
+# side left off, so large that a cell holds those two views only: a long face seen from the front is all muzzle.
+#
+#   liven still reels/skull-mouth-sheet-mouse.liven --styles reels/styles --props reels/props --at 0 --out reels/out/skull-mouth-sheet-mouse.png
+
+refer = "skull-mouth-sheet.liven"
+end = 1
+
+[template.near]
+like = "mouse"
+size = 1500
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 520", "= 1300 * $r + 430"]
+turn = [0, 40, 0]
+with = { muscles = 2, digastric = "= $dg", orbicularis_oris = "= $oo", buccinator = "= $bu", zygomatic = "= $zy", levator = "= $lv", depressor_anguli = "= $da", depressor_labii = "= $dl", mentalis = "= $me", pterygoid_r = "= $pr", tongue_out = "= $to", tongue_up = "= $tu", tongue_hump = "= $th" }
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 1740", "= 1300 * $r + 430"]
+turn = [0, 90, 0]
+with = { muscles = 2, bare = -1, digastric = "= $dg", orbicularis_oris = "= $oo", buccinator = "= $bu", zygomatic = "= $zy", levator = "= $lv", depressor_anguli = "= $da", depressor_labii = "= $dl", mentalis = "= $me", pterygoid_r = "= $pr", tongue_out = "= $to", tongue_up = "= $tu", tongue_hump = "= $th" }
+
+[[shape]]
+kind = "text"
+each = "pull"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = ["= 2600 * $c + 1300", "= 1300 * $r + 1265"]
+text = "$name"

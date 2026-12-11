@@ -1,0 +1,53 @@
+# THE TONGUE, ALONE (#muscle-mouth): one person's bare skull with its jaw open and nothing drawn in it but the
+# tongue, seen from above its front, from below, and three-quarter on from above: at rest for a second, then put
+# out, its tip curled up, and its middle humped, a second each. A strip draws each at its peak,
+#
+#   liven still reels/skull-tongue.liven --styles reels/styles --props reels/props --strip 0.5,3.5,4 --out reels/out/skull-tongue.png
+
+refer = "skull-castings.liven"
+size = [2400, 800]
+fps = 30
+end = 4
+bingo = """
+# the pull whose turn it is at `tt`: on over 0.25 s, held, off over 0.25 s
+fn go(k, tt) = smooth(k + 0.05, k + 0.3, tt) - smooth(k + 0.7, k + 0.95, tt)
+fn name(tt) = if tt < 1 then 'the tongue at rest' else if tt < 2 then 'put out' else if tt < 3 then 'its tip up' else 'its middle humped'
+"""
+
+[beats]
+rest = 0.5
+tongue_out = 1.5
+tongue_up = 2.5
+tongue_hump = 3.5
+
+[template.bare]
+like = "human"
+size = 900
+with = { tongue = 1, digastric = 0.8, tongue_out = "= go(1, t) + 0.4 * go(2, t)", tongue_up = "= go(2, t)", tongue_hump = "= go(3, t)" }
+
+[[shape]]
+like = "bare"
+at = [400, 20]
+turn = [25, 0, 0]
+
+[[shape]]
+like = "bare"
+at = [1150, 20]
+turn = [-25, 0, 0]
+
+[[shape]]
+like = "bare"
+at = [1900, 20]
+turn = [15, 50, 0]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = [1200, 740]
+text = "the tongue at rest"
+frame = { text = "= name(t)" }

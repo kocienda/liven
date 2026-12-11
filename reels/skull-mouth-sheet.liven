@@ -1,0 +1,73 @@
+# THE MOUTH'S REVIEW SHEET (#muscle-mouth): every pull of the mouth and the tongue on one still, each in a cell
+# of its own, each skull at the close-up movie's full size and the whole skull in the cell, 2600 by 1300, two
+# cells to a row. A cell draws one person's skull
+# from the front, three-quarter on, and from the side with the jaw's muscles of the near side left off (`bare`),
+# so the lips and the cheek can be seen from there. A strip's cells are 360 px and too small to judge a mouth by,
+# so this is drawn instead:
+#
+#   liven still reels/skull-mouth-sheet.liven --styles reels/styles --props reels/props --at 0 --out reels/out/skull-mouth-sheet.png
+#
+# The states are the data list `pull`, one row a cell; `skull-mouth-sheet-horse.liven`, `-cow` and `-mouse`
+# refer to this file for the list and its size and draw the same cells of their own skull.
+
+refer = "skull-castings.liven"
+size = [5200, 10400]
+fps = 30
+end = 1
+
+# One row a cell: its place (`c` column, `r` row), its caption and its pulls. The tongue's pulls, the ring's and
+# the lower lip's are drawn on a jaw a little open, or nothing of them would show.
+[data]
+pull = [
+  { name = "at rest", c = 0, r = 0, dg = 0, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "speech size", c = 1, r = 0, dg = 0.3, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "a yawn", c = 0, r = 1, dg = 1, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the ring of the lips", c = 1, r = 1, dg = 0.2, oo = 1, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the wall of the cheek", c = 0, r = 2, dg = 0, oo = 0, bu = 1, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the smile muscle", c = 1, r = 2, dg = 0, oo = 0, bu = 0, zy = 1, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the lifter of the upper lip", c = 0, r = 3, dg = 0, oo = 0, bu = 0, zy = 0, lv = 1, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the depressor of the corner", c = 1, r = 3, dg = 0, oo = 0, bu = 0, zy = 0, lv = 0, da = 1, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the depressor of the lower lip", c = 0, r = 4, dg = 0.15, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 1, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the chin muscle", c = 1, r = 4, dg = 0, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 1, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the jaw swung", c = 0, r = 5, dg = 0.3, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 1, to = 0, tu = 0, th = 0 },
+  { name = "a smile, open", c = 1, r = 5, dg = 0.35, oo = 0, bu = 0, zy = 1, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 0 },
+  { name = "the tongue out", c = 0, r = 6, dg = 0.4, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 1, tu = 0, th = 0 },
+  { name = "the tip of the tongue up", c = 1, r = 6, dg = 0.5, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0.5, tu = 1, th = 0 },
+  { name = "the tongue humped", c = 0, r = 7, dg = 0.5, oo = 0, bu = 0, zy = 0, lv = 0, da = 0, dl = 0, me = 0, pr = 0, to = 0, tu = 0, th = 1 },
+]
+
+[template.near]
+like = "human"
+size = 900
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 380", "= 1300 * $r + 510"]
+with = { muscles = 2, digastric = "= $dg", orbicularis_oris = "= $oo", buccinator = "= $bu", zygomatic = "= $zy", levator = "= $lv", depressor_anguli = "= $da", depressor_labii = "= $dl", mentalis = "= $me", pterygoid_r = "= $pr", tongue_out = "= $to", tongue_up = "= $tu", tongue_hump = "= $th" }
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 1180", "= 1300 * $r + 510"]
+turn = [0, 40, 0]
+with = { muscles = 2, digastric = "= $dg", orbicularis_oris = "= $oo", buccinator = "= $bu", zygomatic = "= $zy", levator = "= $lv", depressor_anguli = "= $da", depressor_labii = "= $dl", mentalis = "= $me", pterygoid_r = "= $pr", tongue_out = "= $to", tongue_up = "= $tu", tongue_hump = "= $th" }
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 1950", "= 1300 * $r + 510"]
+turn = [0, 90, 0]
+with = { muscles = 2, bare = -1, digastric = "= $dg", orbicularis_oris = "= $oo", buccinator = "= $bu", zygomatic = "= $zy", levator = "= $lv", depressor_anguli = "= $da", depressor_labii = "= $dl", mentalis = "= $me", pterygoid_r = "= $pr", tongue_out = "= $to", tongue_up = "= $tu", tongue_hump = "= $th" }
+
+[[shape]]
+kind = "text"
+each = "pull"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = ["= 2600 * $c + 1300", "= 1300 * $r + 1265"]
+text = "$name"

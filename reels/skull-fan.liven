@@ -1,0 +1,106 @@
+# THE TEMPORALIS FAN, TWO WAYS (#muscle-mouth, second shortfall round): the fan as it was first approved, a shell over
+# the braincase (`fan_rays = 0`), beside the same fan built of lofted rays, on a person, a horse and a mouse,
+# three-quarter on and from the side. The shell is about 900,000 triangles a fan and costs a second of every
+# picture drawn cold; the rays are about 35,000 a fan. The skull draws the rays, by the user's word on 2026-12-10.
+#
+#   liven still reels/skull-fan.liven --styles reels/styles --props reels/props --at 0 --out reels/out/skull-fan.png
+
+refer = "skull-castings.liven"
+size = [3600, 3000]
+fps = 30
+end = 1
+
+[[shape]]
+like = "human"
+size = 800
+at = [450, 480]
+turn = [0, 40, 0]
+with = { muscles = 2, fan_rays = 0 }
+
+[[shape]]
+like = "human"
+size = 800
+at = [1350, 480]
+turn = [0, 40, 0]
+with = { muscles = 2, fan_rays = 1 }
+
+[[shape]]
+like = "human"
+size = 800
+at = [2250, 480]
+turn = [0, 90, 0]
+with = { muscles = 2, fan_rays = 0 }
+
+[[shape]]
+like = "human"
+size = 800
+at = [3150, 480]
+turn = [0, 90, 0]
+with = { muscles = 2, fan_rays = 1 }
+
+[[shape]]
+like = "horse"
+size = 800
+at = [450, 1420]
+turn = [0, 40, 0]
+with = { muscles = 2, fan_rays = 0 }
+
+[[shape]]
+like = "horse"
+size = 800
+at = [1350, 1420]
+turn = [0, 40, 0]
+with = { muscles = 2, fan_rays = 1 }
+
+[[shape]]
+like = "horse"
+size = 800
+at = [2250, 1420]
+turn = [0, 90, 0]
+with = { muscles = 2, fan_rays = 0 }
+
+[[shape]]
+like = "horse"
+size = 800
+at = [3150, 1420]
+turn = [0, 90, 0]
+with = { muscles = 2, fan_rays = 1 }
+
+[[shape]]
+like = "mouse"
+size = 1000
+at = [450, 2330]
+turn = [0, 40, 0]
+with = { muscles = 2, fan_rays = 0 }
+
+[[shape]]
+like = "mouse"
+size = 1000
+at = [1350, 2330]
+turn = [0, 40, 0]
+with = { muscles = 2, fan_rays = 1 }
+
+[[shape]]
+like = "mouse"
+size = 1000
+at = [2250, 2330]
+turn = [0, 90, 0]
+with = { muscles = 2, fan_rays = 0 }
+
+[[shape]]
+like = "mouse"
+size = 1000
+at = [3150, 2330]
+turn = [0, 90, 0]
+with = { muscles = 2, fan_rays = 1 }
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+size = 30
+tracking = 5
+color = "cream"
+text = "shell, then rays: three-quarter on, and from the side"
+at = [1800, 2960]
