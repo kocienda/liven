@@ -655,6 +655,8 @@ let nzx = if ($muscles) > 1 then (if ($nose) > 0 then 0 else 1) else 1
 let auL = U * ($ear)
 let auW = U * ($ear_w)
 let auT = max(0.012 * U, auW * ($ear_roll))
+# The way across an ear's face toward the head's front, as its flat px run on the right ear.
+let auK = 0 - 1
 fn auO(s) = mx(p3(kJ + U * [0 - 0.05, 0.035], jx + 0.03 * U), s) + U * ($ear_rise) * [0 - s * 0.6, 1, 0 - 0.2] + U * ($ear_fwd) * [0, 0, 1]
 fn auD(s) = unit([s * sin($ear_lean), cos($ear_lean) * cos($ear_back), 0 - cos($ear_lean) * sin($ear_back)])
 fn auF0(s) = [s * sin($ear_face), 0, cos($ear_face)]
@@ -677,7 +679,7 @@ fn auPO(s) = auB(auO(s) + [0, 0.05 * bl, 0 - 0.13 * bl], s, 0.008 * U)
 let aux = if ($muscles) > 1 then (if ($ears) > 0 then 0 else 1) else 1
 # Where the three end on the plate, a little up it from its root: 1 on its front edge, 2 on its back face higher
 # up, 3 on its rear edge. The plate carries these, so a muscle's end goes with the ear.
-fn auE(s, k) = auO(s) + (if k == 2 then 0.3 else 0.12) * auL * auD(s) + (if k == 1 then 0.25 else if k == 3 then 0 - 0.25 else 0) * auW * [0, 0, 1] - (if k == 2 then 0.5 * auT else 0) * auF(s)
+fn auE(s, k) = auO(s) + (if k == 2 then 0.3 else 0.12) * auL * auD(s) + (if k == 1 then 0.25 else if k == 3 then 0 - 0.25 else 0) * auW * [0, 0, 1] - (if k == 2 then 0.5 else 0.3) * auT * auF(s)
 
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
@@ -914,6 +916,14 @@ procerus = 0
 # tip (0) to a point (1); and `ear_swing`, how far its muscles can turn it, degrees: a few on a person, whose
 # ears barely move, and half a right angle on a horse. ITS PULLS: `auricular_a` turns an ear forward, `auricular_s`
 # pricks it up and `auricular_p` lays it back.
+# AN EAR'S OWN SHAPE, six measures, each 0 for a plain funnel: `ear_rim`, the width of the rolled rim left round its
+# hollow, a share of the ear's width; `ear_deep`, how far the hollow inside the rim is sunk, a share of the plate's
+# thickness; `ear_fold`, the inner fold that runs up the hollow behind the bowl and the rim's root that crosses
+# into it from the front, from none (0) to level with the rim (1); `ear_bowl`, the bowl before the ear hole, how
+# far it is sunk below the hollow, a share of the thickness, with its bulge on the ear's back; `ear_flap`, the flap
+# before the ear hole, from none (0) to a person's (1); `ear_lobe`, the lobe's width, a share of the ear's; and `ear_curl`, the roll of the rim
+# round the top and down the back, from none (0) to a person's (1).
+# How far the whole stands off the head is `ear_face`: at 90 it lies along the head, at 68 it stands 22° off it.
 ears = 1
 ear = 0.27
 ear_w = 0.16
@@ -921,9 +931,16 @@ ear_low = 0.26
 ear_rise = 0
 ear_lean = 22
 ear_back = 14
-ear_face = 80
+ear_face = 68
 ear_roll = 0.12
 ear_tip = 0
+ear_rim = 0.1
+ear_deep = 0.45
+ear_fold = 0.9
+ear_bowl = 0.7
+ear_flap = 1
+ear_lobe = 0.42
+ear_curl = 1
 ear_swing = 8
 auricular_a = 0
 auricular_s = 0
@@ -3147,14 +3164,17 @@ hide = "= aux"
 hollow = "= U * ($hollow)"
 axis = "= [auC(1) - ($ear_low) * auL * auD(1), auC(1) + (1 - ($ear_low)) * auL * auD(1)]"
 front = "= auF(1)"
-around = 20
-steps = 5
+around = 32
+steps = 14
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.06, size = "= [0.4 * auW, 0.7 * auT]" },
+  { at = 0.02, size = "= [0.5 * ($ear_lobe) * auW, (0.55 + 0.5 * ($ear_lobe)) * auT]" },
+  { at = 0.05, size = "= [0.8 * ($ear_lobe) * auW, (0.7 + 0.55 * ($ear_lobe)) * auT]" },
+  { at = 0.11, size = "= [($ear_lobe) * auW, (0.75 + 0.6 * ($ear_lobe)) * auT]" },
   { at = 0.28, size = "= [mix(0.62, 0.9, $ear_roll) * auW, auT]" },
   { at = 0.62, size = "= [auW, auT]" },
   { at = 0.86, size = "= [auW * mix(0.8, 0.4, $ear_tip), auT * mix(0.8, 0.5, $ear_tip)]" },
+  { at = 0.965, size = "= [auW * mix(0.46, 0.14, $ear_tip), auT * mix(0.6, 0.3, $ear_tip)]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kca"
@@ -3169,9 +3189,94 @@ kind = "relief"
 hide = "= aux"
 over = "ear-plate-r"
 address = [0.56, 0]
-d = "= ell(0.3 * auW, 0.3 * auL, 0, 0)"
-rise = "= 0 - 0.4 * auT"
+d = "= ell((0.5 - ($ear_rim)) * auW, 0.33 * auL, 0, 0)"
+rise = "= 0 - ($ear_deep) * auT"
+lip = "= 0.5 * ($ear_rim) * auW"
+
+[[shape]]
+id = "ear-fold-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_fold) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 0]
+through = [["= 0 - auK * 0.06 * auW", "= 0.19 * auL"], ["= 0 - auK * 0.15 * auW", "= 0.04 * auL"], ["= 0 - auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+joins = "smooth"
+width = "= 0.15 * auW"
+rise = "= ($ear_fold) * ($ear_deep) * auT"
+lip = "= 0.06 * auW"
+
+[[shape]]
+id = "ear-bowl-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_bowl) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 0]
+d = "= ell(0.17 * auW, 0.1 * auL, auK * 0.1 * auW, 0.24 * auL)"
+rise = "= 0 - ($ear_bowl) * auT"
+lip = "= 0.09 * auW"
+
+[[shape]]
+id = "ear-bowl-back-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_bowl) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 180]
+d = "= ell(0.2 * auW, 0.12 * auL, 0 - auK * 0.1 * auW, 0.24 * auL)"
+rise = "= 0.75 * ($ear_bowl) * auT"
 lip = "= 0.12 * auW"
+
+[[shape]]
+id = "ear-root-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_fold) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 0]
+through = [["= auK * 0.3 * auW", "= 0.1 * auL"], ["= auK * 0.17 * auW", "= 0.1 * auL"], ["= auK * 0.03 * auW", "= 0.14 * auL"]]
+joins = "smooth"
+width = "= 0.09 * auW"
+rise = "= 0.6 * ($ear_fold) * ($ear_deep) * auT"
+lip = "= 0.05 * auW"
+
+[[shape]]
+id = "ear-curl-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_curl) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 0]
+through = [["= auK * 0.4 * auW", "= 0 - 0.03 * auL"], ["= auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= auK * 0.3 * auW", "= 0 - 0.34 * auL"], [0, "= 0 - 0.385 * auL"], ["= 0 - auK * 0.3 * auW", "= 0 - 0.34 * auL"], ["= 0 - auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= 0 - auK * 0.41 * auW", "= 0 - 0.02 * auL"], ["= 0 - auK * 0.41 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.52 * auW", "= 0.2 * auL"]]
+joins = "smooth"
+width = "= 0.11 * auW"
+rise = "= 0.55 * ($ear_curl) * auT"
+lip = "= 0.045 * auW"
+
+[[shape]]
+id = "ear-fold-back-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_fold) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 180]
+through = [["= auK * 0.06 * auW", "= 0.19 * auL"], ["= auK * 0.15 * auW", "= 0.04 * auL"], ["= auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= 0 - auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+joins = "smooth"
+width = "= 0.13 * auW"
+rise = "= 0 - 0.9 * ($ear_fold) * ($ear_deep) * auT"
+lip = "= 0.06 * auW"
+
+[[shape]]
+id = "ear-flap-r"
+in = "ear-r"
+kind = "relief"
+hide = "= if ($ear_flap) > 0 then aux else 1"
+over = "ear-plate-r"
+address = [0.56, 0]
+d = "= ell(0.08 * auW, 0.055 * auL, auK * 0.27 * auW, 0.27 * auL)"
+rise = "= 1.1 * ($ear_flap) * auT"
+lip = "= 0.055 * auW"
 
 [[shape]]
 id = "ear-plate-l"
@@ -3181,14 +3286,17 @@ hide = "= aux"
 hollow = "= U * ($hollow)"
 axis = "= [auC(-1) - ($ear_low) * auL * auD(-1), auC(-1) + (1 - ($ear_low)) * auL * auD(-1)]"
 front = "= auF(-1)"
-around = 20
-steps = 5
+around = 32
+steps = 14
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.06, size = "= [0.4 * auW, 0.7 * auT]" },
+  { at = 0.02, size = "= [0.5 * ($ear_lobe) * auW, (0.55 + 0.5 * ($ear_lobe)) * auT]" },
+  { at = 0.05, size = "= [0.8 * ($ear_lobe) * auW, (0.7 + 0.55 * ($ear_lobe)) * auT]" },
+  { at = 0.11, size = "= [($ear_lobe) * auW, (0.75 + 0.6 * ($ear_lobe)) * auT]" },
   { at = 0.28, size = "= [mix(0.62, 0.9, $ear_roll) * auW, auT]" },
   { at = 0.62, size = "= [auW, auT]" },
   { at = 0.86, size = "= [auW * mix(0.8, 0.4, $ear_tip), auT * mix(0.8, 0.5, $ear_tip)]" },
+  { at = 0.965, size = "= [auW * mix(0.46, 0.14, $ear_tip), auT * mix(0.6, 0.3, $ear_tip)]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kca"
@@ -3203,9 +3311,94 @@ kind = "relief"
 hide = "= aux"
 over = "ear-plate-l"
 address = [0.56, 0]
-d = "= ell(0.3 * auW, 0.3 * auL, 0, 0)"
-rise = "= 0 - 0.4 * auT"
+d = "= ell((0.5 - ($ear_rim)) * auW, 0.33 * auL, 0, 0)"
+rise = "= 0 - ($ear_deep) * auT"
+lip = "= 0.5 * ($ear_rim) * auW"
+
+[[shape]]
+id = "ear-fold-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_fold) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 0]
+through = [["= auK * 0.06 * auW", "= 0.19 * auL"], ["= auK * 0.15 * auW", "= 0.04 * auL"], ["= auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= 0 - auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+joins = "smooth"
+width = "= 0.15 * auW"
+rise = "= ($ear_fold) * ($ear_deep) * auT"
+lip = "= 0.06 * auW"
+
+[[shape]]
+id = "ear-bowl-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_bowl) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 0]
+d = "= ell(0.17 * auW, 0.1 * auL, 0 - auK * 0.1 * auW, 0.24 * auL)"
+rise = "= 0 - ($ear_bowl) * auT"
+lip = "= 0.09 * auW"
+
+[[shape]]
+id = "ear-bowl-back-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_bowl) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 180]
+d = "= ell(0.2 * auW, 0.12 * auL, auK * 0.1 * auW, 0.24 * auL)"
+rise = "= 0.75 * ($ear_bowl) * auT"
 lip = "= 0.12 * auW"
+
+[[shape]]
+id = "ear-root-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_fold) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 0]
+through = [["= 0 - auK * 0.3 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.17 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.03 * auW", "= 0.14 * auL"]]
+joins = "smooth"
+width = "= 0.09 * auW"
+rise = "= 0.6 * ($ear_fold) * ($ear_deep) * auT"
+lip = "= 0.05 * auW"
+
+[[shape]]
+id = "ear-curl-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_curl) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 0]
+through = [["= 0 - auK * 0.4 * auW", "= 0 - 0.03 * auL"], ["= 0 - auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= 0 - auK * 0.3 * auW", "= 0 - 0.34 * auL"], [0, "= 0 - 0.385 * auL"], ["= auK * 0.3 * auW", "= 0 - 0.34 * auL"], ["= auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= auK * 0.41 * auW", "= 0 - 0.02 * auL"], ["= auK * 0.41 * auW", "= 0.1 * auL"], ["= auK * 0.52 * auW", "= 0.2 * auL"]]
+joins = "smooth"
+width = "= 0.11 * auW"
+rise = "= 0.55 * ($ear_curl) * auT"
+lip = "= 0.045 * auW"
+
+[[shape]]
+id = "ear-fold-back-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_fold) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 180]
+through = [["= 0 - auK * 0.06 * auW", "= 0.19 * auL"], ["= 0 - auK * 0.15 * auW", "= 0.04 * auL"], ["= 0 - auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+joins = "smooth"
+width = "= 0.13 * auW"
+rise = "= 0 - 0.9 * ($ear_fold) * ($ear_deep) * auT"
+lip = "= 0.06 * auW"
+
+[[shape]]
+id = "ear-flap-l"
+in = "ear-l"
+kind = "relief"
+hide = "= if ($ear_flap) > 0 then aux else 1"
+over = "ear-plate-l"
+address = [0.56, 0]
+d = "= ell(0.08 * auW, 0.055 * auL, 0 - auK * 0.27 * auW, 0.27 * auL)"
+rise = "= 1.1 * ($ear_flap) * auT"
+lip = "= 0.055 * auW"
 
 # The ear's three muscles lie on the skull and end at its root, about which it turns.
 [[shape]]
