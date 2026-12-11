@@ -1160,8 +1160,15 @@ public struct Loft: Sendable {
         return ringed + height * ringedNormal(at: a)
     }
 
+    /// The reliefs' summed height at an address, along the rings' normal there: 0 on a surface with none.
+    package func reliefHeight(at a: SurfaceAddress) -> Double {
+        var height = 0.0
+        for relief in reliefs { height += relief.height(at: a) }
+        return height
+    }
+
     /// The point the rings alone give.
-    private func ringedPosition(at a: SurfaceAddress) -> SIMD3<Double> {
+    package func ringedPosition(at a: SurfaceAddress) -> SIMD3<Double> {
         let along = min(max(a.along, 0), 1)
         let frame = axisFrame(along: along)
         let offset = ringOffset(along: along, around: a.around)
@@ -1169,7 +1176,7 @@ public struct Loft: Sendable {
     }
 
     /// The outward normal of the surface the rings alone give, as `normal(at:)` works it out of that surface.
-    private func ringedNormal(at a: SurfaceAddress) -> SIMD3<Double> {
+    package func ringedNormal(at a: SurfaceAddress) -> SIMD3<Double> {
         let along = min(max(a.along, 0), 1)
         if along <= 0, closedStart { return -axisFrame(along: 0).tangent }
         if along >= 1, closedEnd { return axisFrame(along: 1).tangent }
@@ -1183,6 +1190,28 @@ public struct Loft: Sendable {
         let out = ringedPosition(at: SurfaceAddress(along, a.around)) - frame.center
         if simd_length(out) > 1e-12 { return simd_normalize(out) }
         return along < 0.5 ? -frame.tangent : frame.tangent
+    }
+
+    /// The rings' surface at an address in five places of the rings: its point, its change per degree around and per
+    /// unit share along, and its outward normal as `ringedNormal(at:)` gives it.
+    package func ringedWays(at a: SurfaceAddress) -> (point: SIMD3<Double>, around: SIMD3<Double>, along: SIMD3<Double>, normal: SIMD3<Double>) {
+        let along = min(max(a.along, 0), 1)
+        let point = ringedPosition(at: SurfaceAddress(along, a.around))
+        let hd = 1e-3, hs = 1e-5
+        let aroundWay = ringedPosition(at: SurfaceAddress(along, a.around + hd)) - ringedPosition(at: SurfaceAddress(along, a.around - hd))
+        let low = max(along - hs, 0), high = min(along + hs, 1)
+        let alongWay = ringedPosition(at: SurfaceAddress(high, a.around)) - ringedPosition(at: SurfaceAddress(low, a.around))
+        var normal = simd_cross(aroundWay, alongWay)
+        if along <= 0, closedStart {
+            normal = -axisFrame(along: 0).tangent
+        } else if along >= 1, closedEnd {
+            normal = axisFrame(along: 1).tangent
+        } else if simd_length(normal) > 1e-12 {
+            normal = simd_normalize(normal)
+        } else {
+            normal = ringedNormal(at: a)
+        }
+        return (point, aroundWay / (2 * hd), high > low ? alongWay / (high - low) : .zero, normal)
     }
 
     /// The surface's change per degree around and per unit share along, by central differences of the smooth

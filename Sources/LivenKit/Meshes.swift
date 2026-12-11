@@ -1027,8 +1027,14 @@ extension Scene {
         let tolerance = 0.25 / Double(surface.step)
         // Kept by the cache where its flat outline has stopped, and lifted for this frame alone where it still moves.
         let keep = meshArtRests(n, at: t)
+        let step = surface.step
         return artDrawn(n, mesh: mesh, form: form, paint: outlined.paint, flat: flat, solid: solid, surface: surface, lens: lens) {
-            under.loft.restood(art: SurfaceCache.shared.art(triangles: $0, on: loft, at: address, tolerance: tolerance, keep: keep, over: shell))
+            let triangles = $0
+            if keep { return under.loft.restood(art: SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, tolerance: tolerance, keep: true, over: shell)) }
+            // Art a formula moves stands still in most frames: lifted again only where its outline is not last frame's.
+            return under.loft.restood(art: movingArtKept.answer(n, step: step, triangles: triangles) {
+                SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, tolerance: tolerance, keep: false, over: shell)
+            })
         }
     }
 
@@ -1115,6 +1121,39 @@ extension Scene {
         let shade = rgb(try Shade.of(hex, depth: lit.amount, style: env.style))
         let deeper = try MeshShape.deeper(hex, shade: nil, tones: count, amount: lit.amount, style: env.style).map { rgb($0) }
         return (shade, deeper, rgb(try MeshShape.shineColor(hex, strength: lit.shine, style: env.style)))
+    }
+
+    /// Art whose flat outline a formula moves, as it was lifted last, by art and drawn step: such art is asked for in
+    /// every frame, since its formula may move it in any, and in most its outline is the one the frame before lifted,
+    /// so the lift is kept while the triangles asked for are the same. Two lifts an art, its fill's and its line's;
+    /// a frame that moves it replaces both, so this holds no more than the cache's own unkept art would have made in
+    /// one frame.
+    final class MovingArtKeep {
+        private struct Key: Hashable {
+            var art: Int
+            var step: Int
+        }
+
+        private let lock = NSLock()
+        private var kept: [Key: [(triangles: [SIMD2<Float>], mesh: SurfaceMesh)]] = [:]
+
+        func answer(_ art: Int, step: Int, triangles: [SIMD2<Float>], _ make: () -> SurfaceMesh) -> SurfaceMesh {
+            let key = Key(art: art, step: step)
+            lock.lock()
+            if let known = kept[key]?.first(where: { $0.triangles == triangles }) {
+                lock.unlock()
+                return known.mesh
+            }
+            lock.unlock()
+            let made = make()
+            lock.lock()
+            defer { lock.unlock() }
+            var slots = kept[key] ?? []
+            slots.append((triangles, made))
+            if slots.count > 2 { slots.removeFirst() }
+            kept[key] = slots
+            return made
+        }
     }
 
     /// Whether art `n`'s flat outline has stopped by `t`, past the last stir of it and of its operands and its clip

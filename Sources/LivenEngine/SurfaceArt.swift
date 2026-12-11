@@ -50,6 +50,12 @@ public enum SurfaceArt {
     /// Art laid on a shell is lifted onto the shell's host, `loft`, and each corner stands off it by the shell's
     /// height at the corner's own address and `lift` more, so the art lies on the shell where the shell is and on the
     /// host where it runs off the shell's edge, and is cut across the shell's lip as across any fall.
+    ///
+    /// Over a surface with relief the art is read from `Relieved`, the rings' smooth surface blended from a lattice
+    /// and each relief's height worked out exactly on it, so a place costs a blend and its heights where the loft's
+    /// own point and normal over relief cost twenty-five places of its rings: the same cut, judged the same way, at
+    /// a cost its triangles set. Before, a disc over a round pit took seconds a lift at a large size, and on the
+    /// skull's nose, drawn close, never finished.
     package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, tolerance: Double,
                              over shell: Shell? = nil) -> SurfaceMesh {
         let ways = loft.flatWays(at: address)
@@ -84,27 +90,15 @@ public enum SurfaceArt {
                 for i in 0 ..< across { lattice.append(exactly(low + SIMD2(Double(i), Double(j)) * spacing)) }
             }
         }
-        func blended(_ q: SIMD2<Double>) -> SIMD3<Double> {
-            let x = (q.x - low.x) / spacing, y = (q.y - low.y) / spacing
-            let i = min(max(Int(x.rounded(.down)), 1), across - 3), j = min(max(Int(y.rounded(.down)), 1), down - 3)
-            func weights(_ t: Double) -> SIMD4<Double> {
-                let t2 = t * t, t3 = t2 * t
-                return SIMD4((-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2)
-            }
-            let wu = weights(x - Double(i)), wv = weights(y - Double(j))
-            var out = SIMD3<Double>.zero
-            for r in 0 ..< 4 {
-                let row = (j - 1 + r) * across + i - 1
-                out += (lattice[row] * wu[0] + lattice[row + 1] * wu[1] + lattice[row + 2] * wu[2] + lattice[row + 3] * wu[3]) * wv[r]
-            }
-            return out
-        }
+        func blended(_ q: SIMD2<Double>) -> SIMD3<Double> { blend(lattice, across: across, down: down, low: low, spacing: spacing, at: q) }
+        let relieved: Relieved? = shell == nil && !loft.spec.reliefs.isEmpty && !triangles.isEmpty && longest > 0
+            ? Relieved(loft: loft, address: address, perDegree: perDegree, perShare: perShare, low: low + SIMD2(repeating: spacing), high: high, spacing: spacing, within: tolerance) : nil
         // Where the art stands at a flat point, worked out once a place.
         var stoodAt: [UInt64: SIMD3<Double>] = [:]
         func stood(_ q: SIMD2<Float>) -> SIMD3<Double> {
             let key = bits(q)
             if let known = stoodAt[key] { return known }
-            let p = lattice.isEmpty ? exactly(SIMD2<Double>(q)) : blended(SIMD2<Double>(q))
+            let p = relieved?.stood(SIMD2<Double>(q), lift: lift) ?? (lattice.isEmpty ? exactly(SIMD2<Double>(q)) : blended(SIMD2<Double>(q)))
             stoodAt[key] = p
             return p
         }
@@ -205,6 +199,149 @@ public enum SurfaceArt {
             k += 3
         }
         return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, carried: loft.carriedShares(addresses))
+    }
+
+    /// The blend of the sixteen points of `lattice` about `q` by a Catmull-Rom curve each way: `lattice` holds `across`
+    /// by `down` points `spacing` apart from `low`, row by row.
+    static func blend(_ lattice: [SIMD3<Double>], across: Int, down: Int, low: SIMD2<Double>, spacing: Double, at q: SIMD2<Double>) -> SIMD3<Double> {
+        let x = (q.x - low.x) / spacing, y = (q.y - low.y) / spacing
+        let i = min(max(Int(x.rounded(.down)), 1), across - 3), j = min(max(Int(y.rounded(.down)), 1), down - 3)
+        func weights(_ t: Double) -> SIMD4<Double> {
+            let t2 = t * t, t3 = t2 * t
+            return SIMD4((-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2)
+        }
+        let wu = weights(x - Double(i)), wv = weights(y - Double(j))
+        var out = SIMD3<Double>.zero
+        for r in 0 ..< 4 {
+            let row = (j - 1 + r) * across + i - 1
+            out += (lattice[row] * wu[0] + lattice[row + 1] * wu[1] + lattice[row + 2] * wu[2] + lattice[row + 3] * wu[3]) * wv[r]
+        }
+        return out
+    }
+
+    /// A surface with relief as art over it reads it, in the art's flat px about its address: the rings' surface and
+    /// its normal, which bend smoothly, blended from a lattice of them worked out exactly over the art's box, and
+    /// each relief's height, which falls faster than a lattice holds, worked out exactly at each place. So a place
+    /// costs a blend and its heights, where the loft's own point and normal over relief cost it twenty-five places
+    /// of its rings. The lattice is checked when it is made, at the middle of each of its cells: the blend must give
+    /// the rings' point, and their normal times the reliefs' deepest rise, within `checkedShare` of the tolerance the
+    /// art is cut within, and a lattice that does not, as about a form's blunt tip, where the rings turn in a few px,
+    /// is laid again at half the spacing, twice. Art no lattice holds, or whose box reaches an end of the loft, where
+    /// a flat px no longer moves along it, or is too large for one, reads the rings exactly, five places of them a
+    /// place of the art: their point, their ways and their normal, with the reliefs' slope laid over the rings' ways,
+    /// less the turn of the rings' normal across the reliefs' height, a few hundredths of a px of the art's place.
+    struct Relieved {
+        let loft: Loft
+        let address: SurfaceAddress
+        let perDegree: Double, perShare: Double
+        private(set) var low = SIMD2<Double>.zero
+        private(set) var across = 0, down = 0
+        private(set) var spacing = 0.0
+        /// The rings' points and normals on the lattice; empty where each place is worked out.
+        private(set) var points: [SIMD3<Double>] = [], normals: [SIMD3<Double>] = []
+        /// The step a normal is measured across each way, in flat px.
+        static let step = 1e-3
+        /// How near the blend stands to the rings at the middle of each cell, as a share of the art's tolerance.
+        static let checkedShare = 0.125
+
+        /// Over the art's box from `low` to `high`, a lattice `spacing` apart or closer, for art cut within `tolerance`.
+        init(loft: Loft, address: SurfaceAddress, perDegree: Double, perShare: Double, low: SIMD2<Double>, high: SIMD2<Double>, spacing: Double, within tolerance: Double) {
+            self.loft = loft
+            self.address = address
+            self.perDegree = perDegree
+            self.perShare = perShare
+            let deepest = loft.spec.reliefs.reduce(0.0) { $0 + abs($1.rise) + $1.swells.reduce(0) { $0 + abs($1.rise) } }
+            for halving in 0 ..< 3 where points.isEmpty && spacing > 0 && high.x >= low.x && high.y >= low.y {
+                let s = spacing / Double(1 << halving)
+                let from = low - SIMD2(repeating: s)
+                let across = Int(((high.x - from.x) / s).rounded(.up)) + 3, down = Int(((high.y - from.y) / s).rounded(.up)) + 3
+                let top = address.along - from.y / perShare, foot = address.along - (from.y + Double(down - 1) * s) / perShare
+                guard across * down <= SurfaceArt.mostLattice else { break }
+                guard top < 1, foot > 0 else { continue }
+                (self.low, self.across, self.down, self.spacing) = (from, across, down, s)
+                var points: [SIMD3<Double>] = [], normals: [SIMD3<Double>] = []
+                points.reserveCapacity(across * down)
+                normals.reserveCapacity(across * down)
+                for j in 0 ..< down {
+                    for i in 0 ..< across {
+                        let here = self.address(of: from + SIMD2(Double(i), Double(j)) * s)
+                        points.append(loft.ringedPosition(at: here))
+                        normals.append(loft.ringedNormal(at: here))
+                    }
+                }
+                (self.points, self.normals) = (points, normals)
+                if !holds(within: tolerance * Self.checkedShare, deepest: deepest) { (self.points, self.normals) = ([], []) }
+            }
+        }
+
+        /// Whether the blend stands within `allowed` of the rings at the middle of each cell the art's box touches: the
+        /// point, and the normal times `deepest`, which is how far a relief's height moves a place by it.
+        private func holds(within allowed: Double, deepest: Double) -> Bool {
+            for j in 1 ..< down - 2 {
+                for i in 1 ..< across - 2 {
+                    let q = low + SIMD2(Double(i) + 0.5, Double(j) + 0.5) * spacing
+                    let here = address(of: q)
+                    if simd_distance(ringed(q), loft.ringedPosition(at: here)) > allowed { return false }
+                    if deepest > 0, simd_distance(ringedNormal(q), loft.ringedNormal(at: here)) * deepest > allowed { return false }
+                }
+            }
+            return true
+        }
+
+        func address(of q: SIMD2<Double>) -> SurfaceAddress {
+            SurfaceAddress(min(max(address.along - q.y / perShare, 0), 1), address.around + q.x / perDegree)
+        }
+
+        /// The rings' point at a flat point.
+        func ringed(_ q: SIMD2<Double>) -> SIMD3<Double> {
+            points.isEmpty ? loft.ringedPosition(at: address(of: q)) : SurfaceArt.blend(points, across: across, down: down, low: low, spacing: spacing, at: q)
+        }
+
+        /// The rings' normal at a flat point.
+        func ringedNormal(_ q: SIMD2<Double>) -> SIMD3<Double> {
+            guard !normals.isEmpty else { return loft.ringedNormal(at: address(of: q)) }
+            let n = SurfaceArt.blend(normals, across: across, down: down, low: low, spacing: spacing, at: q)
+            return simd_length(n) > 1e-12 ? simd_normalize(n) : loft.ringedNormal(at: address(of: q))
+        }
+
+        /// The surface's point at a flat point whose reliefs stand `height` there.
+        private func point(_ q: SIMD2<Double>, height: Double) -> SIMD3<Double> {
+            height == 0 ? ringed(q) : ringed(q) + height * ringedNormal(q)
+        }
+
+        /// The surface's point at a flat point: the rings', and over it the reliefs' height along the rings' normal.
+        func point(_ q: SIMD2<Double>) -> SIMD3<Double> { point(q, height: loft.reliefHeight(at: address(of: q))) }
+
+        /// Where art stands at a flat point: `lift` off the surface along its own normal there, measured across
+        /// `step` each way, which is the rings' normal wherever no relief stands within a step.
+        func stood(_ q: SIMD2<Double>, lift: Double) -> SIMD3<Double> {
+            let d = Self.step
+            let east = q + SIMD2(d, 0), west = q - SIMD2(d, 0), south = q + SIMD2(0, d), north = q - SIMD2(0, d)
+            let h = loft.reliefHeight(at: address(of: q))
+            let he = loft.reliefHeight(at: address(of: east)), hw = loft.reliefHeight(at: address(of: west))
+            let hs = loft.reliefHeight(at: address(of: south)), hn = loft.reliefHeight(at: address(of: north))
+            if points.isEmpty {
+                let ways = loft.ringedWays(at: address(of: q))
+                if h == 0, he == 0, hw == 0, hs == 0, hn == 0 { return ways.point + ways.normal * lift }
+                let east = ways.around / perDegree + (he - hw) / (2 * d) * ways.normal
+                let south = -ways.along / perShare + (hs - hn) / (2 * d) * ways.normal
+                var normal = simd_cross(east, south)
+                normal = simd_length(normal) > 1e-12 ? simd_normalize(normal) : ways.normal
+                if simd_dot(normal, ways.normal) < 0 { normal = -normal }
+                return ways.point + h * ways.normal + normal * lift
+            }
+            let out = ringedNormal(q)
+            if h == 0, he == 0, hw == 0, hs == 0, hn == 0 { return ringed(q) + out * lift }
+            var normal = simd_cross(point(east, height: he) - point(west, height: hw), point(south, height: hs) - point(north, height: hn))
+            if simd_length(normal) > 1e-12 {
+                normal = simd_normalize(normal)
+                // A relief is a height over the rings' surface, so its normal never turns from the rings'.
+                if simd_dot(normal, out) < 0 { normal = -normal }
+            } else {
+                normal = out
+            }
+            return point(q, height: h) + normal * lift
+        }
     }
 
     /// A flat point as one number: its two coordinates' bits.

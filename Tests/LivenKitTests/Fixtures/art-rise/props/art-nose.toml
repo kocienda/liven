@@ -1,0 +1,109 @@
+about = "a blunt form in depth whose wing rises in time, with a nostril laid on it as art that may grow in time and a pit that may be sunk under it"
+category = "things"
+height = 240
+
+# THE ART NOSE. The fixture of art on a surface that moves: one loft closed to a point at its tip, a wing raised near
+# the tip whose rise `flare` moves in each frame, and a nostril, a disc laid as art beside it. `grow` scales the disc in
+# each frame by `flare`, so its own outline moves; `pit` sinks a relief with a round edge under it, close to the
+# loft's closed end; `round` gives the wing a round edge where it is tapered. `ArtRiseTests` reads it, and
+# `liven timing` reads what a frame of it costs.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall. One part, `head`, at the origin.
+# ADDRESSES. `[along, around]`: along from 0 at the root to 1 at the tip, around in degrees from 0 at the front.
+
+[params]
+# How far the wing is raised and the nostril grown in each frame, 0 to 1.
+flare = 0
+# 1 scales the nostril by `flare` in each frame, up to 1.45; 0 leaves its outline as written.
+grow = 0
+# 1 sinks a pit with a round edge under the nostril; 0 leaves it out.
+pit = 0
+# 1 gives the wing a round edge; 0 a tapered one.
+round = 0
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "nose"
+kind = "mesh"
+axis = [[0, 90, -30], [0, 10, 10], [0, -70, 50]]
+rings = [
+  { at = 0, size = [36, 30] },
+  { at = 0.3, size = [50, 44] },
+  { at = 0.6, size = [78, 70] },
+  { at = 0.82, size = [96, 84] },
+  { at = 0.93, size = [80, 66] },
+  { at = 0.98, size = [44, 36] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the wing, tapered: raised near the tip, and raised further by `flare` in each frame
+[[shape]]
+in = "head"
+id = "wing"
+kind = "relief"
+hide = "= $round"
+over = "nose"
+address = [0.88, 104]
+d = "M -14 0 C -14 -10 14 -10 14 0 C 14 10 -14 10 -14 0 Z"
+rise = 5
+lip = 8
+frame.rise = "= 5 + 6 * $flare"
+
+# ---- the same wing with a round edge
+[[shape]]
+in = "head"
+id = "wing-round"
+kind = "relief"
+hide = "= 1 - $round"
+over = "nose"
+address = [0.88, 104]
+d = "M -14 0 C -14 -10 14 -10 14 0 C 14 10 -14 10 -14 0 Z"
+rise = 5
+edge = "round"
+lip = 8
+frame.rise = "= 5 + 6 * $flare"
+
+# ---- the pit: sunk under the nostril, close to the closed end, with a round edge
+[[shape]]
+in = "head"
+id = "pit"
+kind = "relief"
+hide = "= 1 - $pit"
+over = "nose"
+address = [0.95, 126]
+d = "M -6 0 C -6 -9 6 -9 6 0 C 6 9 -6 9 -6 0 Z"
+rise = -6
+edge = "round"
+lip = 3.6
+
+# ---- the nostril: a disc laid as art, its outline as written
+[[shape]]
+in = "head"
+id = "nostril"
+kind = "disc"
+hide = "= $grow"
+over = "nose"
+address = [0.95, 126]
+at = [0, 0]
+size = [10, 15]
+tilt = 25
+color = "black"
+
+# ---- the same nostril grown by `flare` in each frame
+[[shape]]
+in = "head"
+id = "nostril-grown"
+kind = "disc"
+hide = "= 1 - $grow"
+over = "nose"
+address = [0.95, 126]
+at = [0, 0]
+size = [10, 15]
+tilt = 25
+frame.scale = "= 1 + 0.45 * $flare"
+color = "black"

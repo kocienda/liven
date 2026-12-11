@@ -1,0 +1,51 @@
+# THE NOSE, CLOSE UP (#muscle-nose-ears): one person's skull three-quarter on, from a little below, and from its
+# side, near enough that the nose fills the picture, at rest and then each of the three pulls on the nose's wings
+# in turn, a second each, held at its full pull across the middle of its second. A strip draws each at its peak,
+#
+#   liven still reels/skull-nose.liven --styles reels/styles --props reels/props --strip 0.5,3.5,4 --out reels/out/skull-nose.png
+#
+# and one is drawn alone by its time, `--at 1.5`. Every pull of the nose and the ears on the whole skull is
+# `reels/skull-nose-ears.liven`, and the horse's is its `-horse`.
+
+refer = "skull-castings.liven"
+size = [2400, 1000]
+fps = 30
+end = 4
+bingo = """
+# the pull whose turn it is at `tt`: on over 0.25 s, held, off over 0.25 s
+fn go(k, tt) = smooth(k + 0.05, k + 0.3, tt) - smooth(k + 0.7, k + 0.95, tt)
+fn name(tt) = if tt < 1 then 'at rest' else if tt < 2 then 'the nostrils flared' else if tt < 3 then 'the nostrils pinched' else 'a sneer'
+"""
+
+[beats]
+rest = 0.5
+dilator_naris = 1.5
+nasalis = 2.5
+levator_alae = 3.5
+
+[template.near]
+like = "human"
+size = 1900
+with = { muscles = 2, dilator_naris = "= go(1, t)", nasalis = "= go(2, t)", levator_alae = "= go(3, t)" }
+
+[[shape]]
+like = "near"
+at = [-30, 250]
+turn = [-18, 35, 0]
+
+[[shape]]
+like = "near"
+at = [2740, -70]
+turn = [0, -90, 0]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = [1200, 950]
+text = "at rest"
+frame = { text = "= name(t)" }

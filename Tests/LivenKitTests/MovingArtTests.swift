@@ -56,9 +56,11 @@ final class MovingArtTests: XCTestCase {
                 _ = try painter.paint(plan, store: s.paintStore, timing: &timing)
             }
         }
-        // The mouth alone moves, so each frame lifts it again, its fill and its line, and none of those lifts is
-        // kept; the eyes and the egg, at rest, are lifted and lofted by no frame.
-        XCTAssertEqual(cache.made - before, 2 * (frames - 1))
+        // The mouth alone moves, so each frame lifts it again, once: a frame asks for it twice, as it plans and as it
+        // paints, and the second ask is given the first's lift (`Scene.MovingArtKeep`, which holds an art's last lift
+        // and no more; before it each frame lifted the mouth twice). None of those lifts is kept by the cache; the
+        // eyes and the egg, at rest, are lifted and lofted by no frame.
+        XCTAssertEqual(cache.made - before, frames - 1)
         XCTAssertEqual(cache.artHeldBytes, held, "a moving art was stored")
         // Planning and painting the 15 frames takes about 0.23 s of processor time alone in the tests' build, and took
         // 2.8 s while every corner of a lift was worked out on the surface; the bound is four times today's, so only a

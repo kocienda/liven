@@ -1,0 +1,38 @@
+# THE NOSE'S AND THE EARS' REVIEW SHEET for the horse: the cells of `skull-nose-ears.liven`, whose list of pulls
+# and size this file takes, drawn on the horse's skull twice a cell: three-quarter on and from the side for the
+# nose's cells, three-quarter on and from behind the ear for the ears'.
+#
+#   liven still reels/skull-nose-ears-horse.liven --styles reels/styles --props reels/props --at 0 --out reels/out/skull-nose-ears-horse.png
+
+refer = "skull-nose-ears.liven"
+end = 1
+
+[template.near]
+like = "horse"
+size = 1150
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 620", "= 1300 * $r + 620"]
+turn = [0, "= $h1", 0]
+with = { muscles = 2, dilator_naris = "= $di", nasalis = "= $na", levator_alae = "= $la", procerus = "= $pc", auricular_a = "= $aa", auricular_s = "= $as", auricular_p = "= $ap" }
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 1900", "= 1300 * $r + 620"]
+turn = [0, "= $h2", 0]
+with = { muscles = 2, dilator_naris = "= $di", nasalis = "= $na", levator_alae = "= $la", procerus = "= $pc", auricular_a = "= $aa", auricular_s = "= $as", auricular_p = "= $ap" }
+
+[[shape]]
+kind = "text"
+each = "pull"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = ["= 2600 * $c + 1300", "= 1300 * $r + 1265"]
+text = "$name"

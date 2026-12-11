@@ -298,7 +298,9 @@ package struct SurfaceHeight: Sendable {
     /// The flat step, in px at the address, at which a grid of straight pieces holds this height within `tolerance`:
     /// the edge's fall from its free edge across its lip, at its largest rise, measured by laying an even grid at
     /// every offset over it, and each swell's bump by its bend at its top. A triangle's long side is a diagonal, so
-    /// the step is that side over the square root of 2. A wall's cliff no grid holds, and gives the tolerance.
+    /// the step is that side over the square root of 2. A wall's cliff no grid holds, and gives the tolerance; a
+    /// round edge's fall leaves its free edge upright, a crease an even grid holds only at a step near the tolerance
+    /// too, so a round edge costs about what a wall does and a taper, which leaves level, far less.
     func flatStep(within tolerance: Double) -> Double {
         let most = abs(rise) + swells.reduce(0) { $0 + abs($1.rise) }
         // Across a line the fall rises from one free edge and comes down to the other, `2 * reach` apart.

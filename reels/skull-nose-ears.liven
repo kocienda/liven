@@ -1,0 +1,66 @@
+# THE NOSE'S AND THE EARS' REVIEW SHEET (#muscle-nose-ears): every pull of the nose and the ears on one still,
+# each in a cell of its own, 2600 by 1300, two cells to a row. A cell draws one person's skull three times, the
+# views a row's own: the nose's cells from the front, three-quarter on and from the side, the ears' from the
+# front, from the side and from behind the ear.
+#
+#   liven still reels/skull-nose-ears.liven --styles reels/styles --props reels/props --at 0 --out reels/out/skull-nose-ears.png
+#
+# The states are the data list `pull`, one row a cell; `skull-nose-ears-horse.liven` refers to this file for the
+# list and its size and draws the same cells of the horse's skull, two views a cell (`h1`, `h2`). The nose alone,
+# near enough to judge its wings by, is `reels/skull-nose.liven`.
+
+refer = "skull-castings.liven"
+size = [5200, 5200]
+fps = 30
+end = 1
+
+# One row a cell: its place (`c` column, `r` row), its caption, its pulls, and the three ways the person's skull
+# is turned in it and the two the horse's is, degrees.
+[data]
+pull = [
+  { name = "at rest", c = 0, r = 0, di = 0, na = 0, la = 0, pc = 0, aa = 0, as = 0, ap = 0, t1 = 0, t2 = 40, t3 = 90, h1 = 40, h2 = 90 },
+  { name = "the nostrils flared", c = 1, r = 0, di = 1, na = 0, la = 0, pc = 0, aa = 0, as = 0, ap = 0, t1 = 0, t2 = 40, t3 = 90, h1 = 40, h2 = 90 },
+  { name = "the nostrils pinched", c = 0, r = 1, di = 0, na = 1, la = 0, pc = 0, aa = 0, as = 0, ap = 0, t1 = 0, t2 = 40, t3 = 90, h1 = 40, h2 = 90 },
+  { name = "the lifter of wing and lip, a sneer", c = 1, r = 1, di = 0, na = 0, la = 1, pc = 0, aa = 0, as = 0, ap = 0, t1 = 0, t2 = 40, t3 = 90, h1 = 40, h2 = 90 },
+  { name = "the one between the brows", c = 0, r = 2, di = 0, na = 0, la = 0, pc = 1, aa = 0, as = 0, ap = 0, t1 = 0, t2 = 40, t3 = 90, h1 = 40, h2 = 90 },
+  { name = "the ears turned forward", c = 1, r = 2, di = 0, na = 0, la = 0, pc = 0, aa = 1, as = 0, ap = 0, t1 = 0, t2 = 90, t3 = 125, h1 = 40, h2 = 125 },
+  { name = "the ears pricked up", c = 0, r = 3, di = 0, na = 0, la = 0, pc = 0, aa = 0, as = 1, ap = 0, t1 = 0, t2 = 90, t3 = 125, h1 = 40, h2 = 125 },
+  { name = "the ears laid back", c = 1, r = 3, di = 0, na = 0, la = 0, pc = 0, aa = 0, as = 0, ap = 1, t1 = 0, t2 = 90, t3 = 125, h1 = 40, h2 = 125 },
+]
+
+[template.near]
+like = "human"
+size = 900
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 380", "= 1300 * $r + 510"]
+turn = [0, "= $t1", 0]
+with = { muscles = 2, dilator_naris = "= $di", nasalis = "= $na", levator_alae = "= $la", procerus = "= $pc", auricular_a = "= $aa", auricular_s = "= $as", auricular_p = "= $ap" }
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 1180", "= 1300 * $r + 510"]
+turn = [0, "= $t2", 0]
+with = { muscles = 2, dilator_naris = "= $di", nasalis = "= $na", levator_alae = "= $la", procerus = "= $pc", auricular_a = "= $aa", auricular_s = "= $as", auricular_p = "= $ap" }
+
+[[shape]]
+like = "near"
+each = "pull"
+at = ["= 2600 * $c + 1950", "= 1300 * $r + 510"]
+turn = [0, "= $t3", 0]
+with = { muscles = 2, dilator_naris = "= $di", nasalis = "= $na", levator_alae = "= $la", procerus = "= $pc", auricular_a = "= $aa", auricular_s = "= $as", auricular_p = "= $ap" }
+
+[[shape]]
+kind = "text"
+each = "pull"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 40
+at = ["= 2600 * $c + 1300", "= 1300 * $r + 1265"]
+text = "$name"

@@ -1,0 +1,32 @@
+# The art nose flaring in time with its nostril grown by `frame.scale` in each frame, so the art's own outline moves
+# while the surface under it does: the art is lifted for each frame, at a cost its own size sets.
+# `ArtRiseTests` reads it, and `liven timing` reads what a frame of it costs.
+
+size = [600, 600]
+fps = 8
+end = 1.5
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "art-nose"
+id = "nose"
+at = [300, 300]
+size = 480
+turn = [20, -60, 0]
+with = { flare = 0, grow = 1 }
+
+[[go]]
+use = "nose"
+at = 0.25
+dur = 1
+ease = "in-out-cubic"
+params = { flare = 1 }

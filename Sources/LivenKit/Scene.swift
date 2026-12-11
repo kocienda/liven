@@ -430,6 +430,8 @@ public final class Scene: Drawing {
     let sizedKept = SizedKeep()
     /// Each host whose reliefs stand at another rise in a frame, as its surface stood last at each step (`risen`).
     let risenKept = RisenKeep()
+    /// Art whose flat outline a formula moves, as each was lifted last (`MovingArtKeep`).
+    let movingArtKept = MovingArtKeep()
     /// Per shape, the thing a hand redraws it with while it moves: the outermost cast member use above it, else the group
     /// it is in, else itself. Empty in a style whose `wobble` is 0.
     private(set) var wobbleThing: [Int: Target] = [:]

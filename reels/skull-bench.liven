@@ -1,8 +1,9 @@
 # THE MUSCLES' BENCH (#muscle-fast): one person's skull with every muscle, and every pull in turn, a second
 # each, held at its full pull across the middle of its second. It is the movie a round of the muscles is
-# judged on, and it is never rendered whole: a strip draws each pull at its peak,
+# judged on, and it is never rendered whole: two strips draw each pull at its peak, a strip holding 24 frames at most,
 #
-#   liven still reels/skull-bench.liven --styles reels/styles --props reels/props --strip 0.5,19.5,20 --out …
+#   liven still reels/skull-bench.liven --styles reels/styles --props reels/props --strip 0.5,13.5,14 --out …
+#   liven still reels/skull-bench.liven --styles reels/styles --props reels/props --strip 14.5,26.5,13 --out …
 #
 # and `liven timing reels/skull-bench.liven … --frames 0..60` reads what a frame of each costs. A pull is
 # named by a marker at its peak, and drawn alone by its time, `--at 1.5` (a marker's name there draws time 0). Pull k of the list below runs from
@@ -11,11 +12,11 @@
 refer = "skull-castings.liven"
 size = [1000, 1000]
 fps = 30
-end = 20
+end = 27
 bingo = """
 # the pull whose turn it is at `tt`: on over 0.25 s, held, off over 0.25 s
 fn go(k, tt) = smooth(k + 0.05, k + 0.3, tt) - smooth(k + 0.7, k + 0.95, tt)
-fn name(tt) = if tt < 1 then 'digastric' else if tt < 2 then 'masseter' else if tt < 3 then 'temporalis' else if tt < 4 then 'pterygoid_r' else if tt < 5 then 'pterygoid_l' else if tt < 6 then 'orbicularis_oris' else if tt < 7 then 'buccinator' else if tt < 8 then 'zygomatic' else if tt < 9 then 'levator' else if tt < 10 then 'depressor_anguli' else if tt < 11 then 'depressor_labii' else if tt < 12 then 'mentalis' else if tt < 13 then 'orbicularis_oculi' else if tt < 14 then 'frontalis' else if tt < 15 then 'corrugator' else if tt < 16 then 'tongue_out' else if tt < 17 then 'tongue_up' else if tt < 18 then 'levator_palpebrae' else if tt < 19 then 'look_side, look_up' else 'tongue_hump'
+fn name(tt) = if tt < 1 then 'digastric' else if tt < 2 then 'masseter' else if tt < 3 then 'temporalis' else if tt < 4 then 'pterygoid_r' else if tt < 5 then 'pterygoid_l' else if tt < 6 then 'orbicularis_oris' else if tt < 7 then 'buccinator' else if tt < 8 then 'zygomatic' else if tt < 9 then 'levator' else if tt < 10 then 'depressor_anguli' else if tt < 11 then 'depressor_labii' else if tt < 12 then 'mentalis' else if tt < 13 then 'orbicularis_oculi' else if tt < 14 then 'frontalis' else if tt < 15 then 'corrugator' else if tt < 16 then 'tongue_out' else if tt < 17 then 'tongue_up' else if tt < 18 then 'levator_palpebrae' else if tt < 19 then 'look_side, look_up' else if tt < 20 then 'tongue_hump' else if tt < 21 then 'dilator_naris' else if tt < 22 then 'nasalis' else if tt < 23 then 'levator_alae' else if tt < 24 then 'procerus' else if tt < 25 then 'auricular_a' else if tt < 26 then 'auricular_s' else 'auricular_p'
 """
 
 [beats]
@@ -39,12 +40,19 @@ tongue_up = 16.5
 levator_palpebrae = 17.5
 look = 18.5
 tongue_hump = 19.5
+dilator_naris = 20.5
+nasalis = 21.5
+levator_alae = 22.5
+procerus = 23.5
+auricular_a = 24.5
+auricular_s = 25.5
+auricular_p = 26.5
 
 # The tongue's three pulls are drawn on a jaw a little open, or nothing of them would show.
 [template.bench]
 like = "human"
 size = 560
-with = { muscles = 2, digastric = "= go(0, t) + 0.4 * (go(15, t) + go(16, t) + go(19, t))", masseter = "= go(1, t)", temporalis = "= go(2, t)", pterygoid_r = "= go(3, t)", pterygoid_l = "= go(4, t)", orbicularis_oris = "= go(5, t)", buccinator = "= go(6, t)", zygomatic = "= go(7, t)", levator = "= go(8, t)", depressor_anguli = "= go(9, t)", depressor_labii = "= go(10, t)", mentalis = "= go(11, t)", orbicularis_oculi = "= go(12, t)", frontalis = "= go(13, t)", corrugator = "= go(14, t)", tongue_out = "= go(15, t) + 0.6 * go(16, t)", tongue_up = "= go(16, t)", levator_palpebrae = "= go(17, t)", look_side = "= 30 * go(18, t)", look_up = "= 12 * go(18, t)", tongue_hump = "= go(19, t)" }
+with = { muscles = 2, digastric = "= go(0, t) + 0.4 * (go(15, t) + go(16, t) + go(19, t))", masseter = "= go(1, t)", temporalis = "= go(2, t)", pterygoid_r = "= go(3, t)", pterygoid_l = "= go(4, t)", orbicularis_oris = "= go(5, t)", buccinator = "= go(6, t)", zygomatic = "= go(7, t)", levator = "= go(8, t)", depressor_anguli = "= go(9, t)", depressor_labii = "= go(10, t)", mentalis = "= go(11, t)", orbicularis_oculi = "= go(12, t)", frontalis = "= go(13, t)", corrugator = "= go(14, t)", tongue_out = "= go(15, t) + 0.6 * go(16, t)", tongue_up = "= go(16, t)", levator_palpebrae = "= go(17, t)", look_side = "= 30 * go(18, t)", look_up = "= 12 * go(18, t)", tongue_hump = "= go(19, t)", dilator_naris = "= go(20, t)", nasalis = "= go(21, t)", levator_alae = "= go(22, t)", procerus = "= go(23, t)", auricular_a = "= go(24, t)", auricular_s = "= go(25, t)", auricular_p = "= go(26, t)" }
 
 [[shape]]
 like = "bench"
