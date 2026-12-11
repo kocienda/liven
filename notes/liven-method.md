@@ -903,6 +903,104 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      teeth; tests and looks green. Sheet: `reels/out/skull-teeth.png`. *Left.* A
      lower tooth's root shows as a peg below its crown on every jaw, since the
      jaw's body stands lower than the gum line.
+     **(10) THE CHEEKS: all of it in one round** (2026-12-11, uncommitted when written).
+     *Inventory.* The cheek had the bone's `cheek`, `cheek_l` and `cheek_wall` (the block of the face the
+     orbit is set in), `face_crest` and `face_crest_l`, the arch's `arch_flare`, `arch_drop`, `arch_t`,
+     `arch_h` and `arch_root`, and no measure at all of its muscle: the jaw muscle's width came from its
+     bone and its thickness was one number for every creature, and the cheek's wall was one size. Drawn on
+     every casting, that made a wide or a narrow face and an arch that bows or sags. It could not make a
+     cheekbone: a person's arch was a bare rod standing off a flat wall under the orbit, with no body of
+     bone at its foot. A grazer's jaw muscle was a narrow strap down the back of the jaw's branch, and a
+     flesh eater's was as slight as a person's.
+     *Research,* LOOKED UP on 2026-12-11 (the first round's was from memory, and the user sent it back):
+     facts only, in our own words and round numbers, nothing kept of any source's text or figures. The
+     sources are listed for the reader and none is drawn from: Wikipedia's pages on the zygomatic bone,
+     the masseter, the buccinator, the buccal fat pad and the zygomasseteric system (CC BY-SA, so facts
+     alone); Radiopaedia and StatPearls on the masseter and the buccinator; the abstract of a 2024
+     dissection study of the horse's masseter (CC BY-NC, facts alone); Cornell's bovine anatomy page; a
+     veterinary atlas's entry on the masseter; and a review of the face's fat compartments.
+     THE CHEEKBONE. Its body is roughly four-sided and convex outward, and is the widest part of the
+     face. It makes the orbit's lower outer rim and side wall, runs down and inward to the upper jaw,
+     and sends one process back, which with the temporal bone's makes the arch. The jaw muscle rises
+     from its lower border, so that border carries on the arch's line forward. How proud it stands
+     differs between peoples and persons; no source gave a measured scale of high against low, so
+     ours stays our own. THE JAW MUSCLE in a person is a thick four-sided muscle in layers: the outer
+     and largest rises from the front two thirds of the arch's lower border and the cheekbone, and
+     runs down and BACK to the jaw's angle and the lower half of the branch; the deep one rises from
+     the hind third and the arch's inner face and runs more nearly straight down to the upper half.
+     A HORSE'S rises by a broad sheet of tendon from the crest of the face and the arch, in many
+     layers (nine in the 2024 study), and ends over the broad part of the branch; a COW'S rises from
+     the arch and the crest by a strong tendon and ends on the broad part of the branch too. A DOG'S
+     rises from the front half of the arch's lower border and ends on the lower outer face of the jaw
+     and the lower edge of its hollow; nothing was found for the cat apart from the dog. A MOUSE is
+     of the kind whose outer part rises from a plate at the arch's front root and whose inner part
+     passes through the hole under the orbit onto the snout, so it rises far forward. THE CHEEK'S
+     WALL is thin and four-sided, rising opposite the cheek teeth of both jaws and from a band behind
+     the last, and ends in the lips at the mouth's corner. THE FAT lies in two layers: under the skin
+     in compartments from the fold beside the nose out to the ear, and deep, the pad between the
+     cheek's wall and the jaw muscle, which thins after childhood. Not found: the fiber direction of
+     each of the horse's layers, and any ruminant's layers (the one paper came as a file that could
+     not be read).
+     *Catalog and list.*
+       | Kind | Turns on | Measures |
+       |---|---|---|
+       | a cheekbone, strong or slight | the body of bone at the arch's foot, the missing part | `malar` (ADDED) |
+       | high, low | the body's height | `malar_drop` (ADDED) |
+       | forward, flat | how far forward the body stands | `malar_fwd` (ADDED) |
+       | wide, narrow | the arch's bow and the face's block | `arch_flare`, `cheek` (kept) |
+       | a square or a slight jaw | the jaw muscle's thickness and width | `masseter_bulk`, `masseter_w` (ADDED) |
+       | a grazer's plate, a gnawer's forward rise | where the jaw muscle rises | `masseter_fwd` (ADDED) |
+       | a deep cheek | the cheek's wall's height | `buccinator_w` (ADDED) |
+       | full, hollow | the pad under the arch | `#skin`'s: `cheek_full`, -1 hollow to 1 full |
+       | the cheek's apple | the pad over the cheekbone's front | `#skin`'s: `cheek_apple` |
+       | a jowl | a sag along the jaw's edge beside the chin | `#skin`'s: `jowl` |
+       | the fold from nose to mouth's corner | where the cheek's fat ends | `#skin`'s: `cheek_fold` |
+     Nothing renamed, nothing dropped. The four of `#skin` are named here and none is built.
+     *Built.* THE CHEEKBONE'S BODY (`malar`, shape `malar`): a lozenge of bone lofted from under the orbit,
+     standing off the face by its own measure, back into the arch's foot, placed in the orbit's own frame so a casting moves
+     it with its orbit; hidden at 0. The jaw muscle's rings take `masseter_bulk`, its width `masseter_w`,
+     and its rise slides forward along the arch's line by `masseter_fwd`; the cheek's wall's rings take
+     `buccinator_w`. THE SECOND ROUND, by the research: the body was moved up from under the arch onto
+     the arch's own line, since its lower border is where the jaw muscle rises, and stands prouder by
+     `malar`; and THE JAW MUSCLE'S FORE PART (`masseter_fan`, shape `masseter-fore`, groups
+     `masseter-fo` and `masseter-fh`) rises forward of the arch along the crest of the face by that
+     share of the skull's length and runs down and back to the jaw's lower border `masseter_fan_end`
+     ahead of its angle, thinner than the hind part; none at 0. Each is plain at a person's default, so the person draws as before.
+     THE THIRD ROUND made the body a plate of three parts on one middle (`kZa`): the body along the
+     rim into the arch, taller than it was; `malar-up` (`zmu`), its process up the orbit's outer side
+     into the bar behind the orbit; and `malar-root` (`zmd`), the buttress down and inward to the upper
+     jaw over the cheek teeth, with the face's hollow in front of it. All three are hidden at `malar`
+     0 and stand off the face by `malar`. The fore part of a grazer's jaw muscle is cut finer (24
+     round, 10 steps) and rises wider, so the two parts' outlines join with a smaller notch.
+     *Recast,* as the second round left it. The horse (`masseter_w` 1.4, `masseter_fwd` 0.02, `masseter_bulk` 0.6, `masseter_fan` 0.12) and the cow (1.4,
+     0.02, 0.6, 0.1): a plate in two parts over the whole branch. The mouse (`masseter_w` 1.3, `masseter_fwd` 0.03, `masseter_fan` 0.1). The dog and the
+     cat (`masseter_w` 1.3, `masseter_bulk` 1.4). No creature is given a `malar`. THE PERSON HAS NONE
+     EITHER, since the skull's defaults are not changed without the user's word: `malar = 0.025` is the
+     value proposed for the default, drawn as the row "cheekbone" of the people sheet.
+     *Sheets.* `Scripts/make-cheek-types.sh` writes `reels/out/skull-cheek-people.png` (ten kinds),
+     `skull-cheek-moves.png` (a clench, an open jaw, the cheek's wall and a smile on the person; a clench
+     and an open jaw on the horse and the dog), `skull-cheek-creatures.png` and `skull-cheek-heads.png`;
+     its header holds the checklist, and each passes it. THE VARIANTS SHEET, redrawn once over (7) to
+     (10) as planned: `Scripts/make-variants.sh` now has the measures those passes added to the lips, the
+     eyes and the ears, and two new sheets, `cheekbone` (on the bare bone) and `cheeks` (the muscle).
+     *Checks.* `./check-tests` 4,506 green; `./check-looks` 88, none differ; the six people's sheet byte
+     for byte the same; five of the seven bone-only sheets identical, and `jaws` and `muscles` differ by
+     the grazers' recast jaw muscle, as meant. The same after the second round: 4,506 green, 88 looks
+     with none differing, the people's sheet byte for byte the same, and `jaws` and `muscles` alone
+     differing, both looked at. The same again after the third round.
+     *Rough, and handed on* (after the third round). The cheekbone is a plate with its three
+     processes, and its kinds read apart from the front, but it is three lofts that cross, so its
+     face shows the lobes' tone steps where one bone would be smooth; from 40 degrees round, the
+     "strong" and "high" kinds overlap the orbit's outer rim a little (nothing of the opening is
+     covered from the front). A grazer's jaw muscle reads as one plate from the side and shows a
+     tone step between its two parts from three-quarters. THE NAMED BLOCKER for both: the engine
+     shades one mesh into another (`into`, `meld`) only where neither bends through parts ("a mesh
+     that bends through parts is not shaded into one it crosses yet"), and both jaw-muscle parts
+     bend across the jaw's joint; the bone's lobes could take `into` but the surface that hides all
+     of this is the skin's. Nothing further is to be had here without that engine change or the
+     skin. To `#skin`: the lobes and the seam, the four fat measures above,
+     the cheek as the stretch of the one surface between the jaw's carried region and the face.
+     To `#muscle-poses`: a puffed and a sucked-in cheek, which need the wall to bow out and in.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.

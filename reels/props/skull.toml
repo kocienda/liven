@@ -146,6 +146,18 @@ let kZm = 0.5 * (kZf + kZb) + U * [($arch_flare), 0 - ($arch_drop), 0]
 fn zq(s, k) = mx(kZf * ((1 - k) * (1 - k)) + (2 * kZm - 0.5 * (kZf + kZb)) * (2 * k * (1 - k)) + kZb * (k * k), s)
 let kZc = 0.5 * (kZt + kZf) + 0.22 * qor * od
 fn zb(s, k) = mx(kZt * ((1 - k) * (1 - k)) + (2 * kZc - 0.5 * (kZt + kZf)) * (2 * k * (1 - k)) + kZf * (k * k), s)
+# THE CHEEKBONE'S BODY (`malar`), of #muscle-features (10): the boss of bone under and outside the orbit that the
+# arch springs from, and what "a cheekbone" is on a face. Its middle stands under the orbit's rim, lower by
+# `malar_drop` and further forward by `malar_fwd`, and it runs along the rim from under the orbit back into the
+# arch's foot.
+let kZa = oc + qor * (0.8 * od - 1.05 * ob) + (1.6 * U * ($malar) - 0.1 * qor) * on - U * (($malar_drop) - 0.015) * ob - U * ($malar_fwd) * od
+fn zm(s, k) = mx((kZa - qor * (0.75 * od + 0.3 * ob + 0.3 * on)) * ((1 - k) * (1 - k)) + (2 * kZa - 0.5 * (kZa - qor * (0.75 * od + 0.3 * ob + 0.3 * on) + zq(1, 0.15))) * (2 * k * (1 - k)) + zq(1, 0.15) * (k * k), s)
+# Its two other corners, which make the body a four-sided plate: `zmu` up the orbit's outer side into the bar
+# behind it, and `zmd` down and inward to the upper jaw over the cheek teeth.
+let kZu = zb(1, 0.4)
+let kZd = kZa - qor * (0.4 * od + 0.95 * ob + 0.4 * on)
+fn zmu(s, k) = mx((kZa + 0.1 * qor * ob + 0.3 * qor * od) * (1 - k) + (kZu + 0.12 * qor * od) * k + (0.1 * qor * od + 0.5 * U * ($malar) * on) * (4 * k * (1 - k)), s)
+fn zmd(s, k) = mx((kZa - 0.1 * qor * ob) * (1 - k) + kZd * k + (0.1 * qor * od + 0.4 * U * ($malar) * on) * (4 * k * (1 - k)), s)
 # The nose: its bones run `nasal` of the way down the face, and its opening from there toward the tip.
 let un = Lm * ($nasal)
 let nwh = 0.5 * U * ($nose_open)
@@ -305,10 +317,16 @@ fn kac(a) = mix(kma, kmf, clamp(a, 0, 1))
 # A muscle that crosses to the jaw has three points: `O`, where it rises from the skull; `I`, where it ends on the
 # jaw; and `H`, its hold, the point of it that goes with the jaw. Above the hold it is drawn out; below, it rides.
 # THE MASSETER: from the cheekbone's arch down and back to the outside of the jaw's angle.
-fn maO(s) = zq(s, 0.4) + [s * 0.3 * U * ($arch_t), 0 - 0.4 * U * ($arch_t), 0]
+fn maO(s) = zq(s, 0.4) + [s * 0.3 * U * ($arch_t), 0 - 0.4 * U * ($arch_t), 0] + mx(U * ($masseter_fwd) * unit(kZf - kZb), s)
 fn maI(s) = p3(kG + U * [0.04, 0.025], s * (gx + 0.02 * U))
 fn maH(s) = maO(s) + 0.62 * (maI(s) - maO(s)) + [s * 0.012 * U, 0, 0]
-let maw = max(max(0.07 * U, 0.42 * dist(kZf, kZb)), 0.7 * rw)
+let maw = ($masseter_w) * max(max(0.07 * U, 0.42 * dist(kZf, kZb)), 0.7 * rw)
+# The jaw muscle's fore part (`masseter_fan`), of #muscle-features (10): a grazer's and a gnawer's superficial layer
+# rises by a broad sheet forward of the arch, along the crest of the face, and runs down and back to the lower
+# border of the jaw ahead of its angle, so the two parts fan over the whole branch. None on a person.
+fn foO(s) = zq(s, 0) + [0, 0 - 0.4 * U * ($arch_t), 0] + mx(U * ($masseter_fan) * unit(kZf - kZb), s)
+fn foI(s) = p3(kG + U * [0.04 + ($masseter_fan_end), 0.02], s * (gx + 0.02 * U))
+fn foH(s) = foO(s) + 0.62 * (foI(s) - foO(s)) + [s * 0.012 * U, 0, 0]
 # THE TEMPORALIS: a fan on the braincase's side, its upper edge an arc from behind the brow up and back and its
 # lower edge running forward over the ear, gathered at its foot into a belly that runs down inside the arch
 # onto the jaw's coronoid point. The fan lies on the bone and does not move; the belly is drawn out.
@@ -1137,6 +1155,21 @@ angular = 0
 bulla = 0
 orbit_spur = 0
 arch_root = 0
+# THE CHEEKS, of #muscle-features (10): each plain at a person's default. `malar` is the cheekbone's body, the boss
+# of bone under and outside the orbit, by how far it stands off the face, a share of the skull's length (0 none);
+# `malar_drop` sets it lower (a low cheekbone) and `malar_fwd` further forward, each a share of the skull's length.
+# `masseter_bulk` is the jaw muscle's thickness and `masseter_w` its width, each a share of what its bone gives it,
+# and `masseter_fwd` how far forward of its place on the arch it rises, a share of the skull's length: a grazer's
+# is a broad flat plate that rises far forward. `buccinator_w` is the cheek's wall's height, a share of a person's.
+malar = 0
+malar_drop = 0
+malar_fwd = 0
+masseter_bulk = 1
+masseter_w = 1
+masseter_fwd = 0
+masseter_fan = 0
+masseter_fan_end = 0.06
+buccinator_w = 1
 # ---- THE MUSCLES. `muscles`, 1 to draw them, and `muscle`, their color: each is drawn deeper at rest and brighter
 # as it pulls. THE PULLS, each from 0 to 1, are what moves the jaw, and may move in time: `digastric` opens it,
 # `masseter` and `temporalis` shut it or, on a shut jaw, clench it, and `pterygoid_r` and `pterygoid_l` draw the
@@ -1566,8 +1599,16 @@ joint = "= maO(1)"
 in = "masseter-o-r"
 joint = "= maO(-1)"
 
-[group.temporalis-o-r]
+[group.masseter-fo-r]
 in = "masseter-o-l"
+joint = "= foO(1)"
+
+[group.masseter-fo-l]
+in = "masseter-fo-r"
+joint = "= foO(-1)"
+
+[group.temporalis-o-r]
+in = "masseter-fo-l"
 joint = "= teO(1)"
 
 [group.temporalis-o-l]
@@ -1619,6 +1660,14 @@ joint = "= maH(1)"
 [group.masseter-h-l]
 in = "jaw"
 joint = "= maH(-1)"
+
+[group.masseter-fh-r]
+in = "jaw"
+joint = "= foH(1)"
+
+[group.masseter-fh-l]
+in = "jaw"
+joint = "= foH(-1)"
 
 [group.temporalis-h-r]
 in = "jaw"
@@ -2881,6 +2930,76 @@ tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 
+# The cheekbone's body, under and outside the orbit, which the arch springs from.
+[[shape]]
+id = "malar"
+in = "skull-bone"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1"
+axis = "= [zm($s, 0), zm($s, 0.25), zm($s, 0.5), zm($s, 0.75), zm($s, 1)]"
+front = "= mx(on, $s)"
+around = 16
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.12, size = "= [0.45 * qor, 1.2 * U * ($malar)]" },
+  { at = 0.45, size = "= [0.8 * qor, 2 * U * ($malar)]" },
+  { at = 0.8, size = "= [0.55 * qor, 1.4 * U * ($malar)]" },
+  { at = 1, size = "= [1.5 * U * ($arch_t), 1.5 * U * ($arch_t)]" },
+]
+color = "= kface"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The body's process up the orbit's outer side, which thickens the bar behind the orbit where the two meet.
+[[shape]]
+id = "malar-up"
+in = "skull-bone"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1"
+axis = "= [zmu($s, 0), zmu($s, 0.25), zmu($s, 0.5), zmu($s, 0.75), zmu($s, 1)]"
+front = "= mx(on, $s)"
+around = 16
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.12, size = "= [0.75 * qor, 1.9 * U * ($malar)]" },
+  { at = 0.5, size = "= [0.5 * qor, 1.5 * U * ($malar)]" },
+  { at = 0.85, size = "= [0.32 * qor, 0.9 * U * ($malar)]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kface"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The body's root on the upper jaw: the buttress that runs down and inward from it to over the cheek teeth, with
+# the hollow of the face in front of it.
+[[shape]]
+id = "malar-root"
+in = "skull-bone"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1"
+axis = "= [zmd($s, 0), zmd($s, 0.25), zmd($s, 0.5), zmd($s, 0.75), zmd($s, 1)]"
+front = "= mx(on, $s)"
+around = 16
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.12, size = "= [1.1 * qor, 1.9 * U * ($malar)]" },
+  { at = 0.5, size = "= [0.9 * qor, 1.5 * U * ($malar)]" },
+  { at = 0.85, size = "= [0.55 * qor, 0.8 * U * ($malar)]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kface"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
 # The spur a skull with no bar behind its orbit still grows down from its brow.
 [[shape]]
 id = "orbit-spur"
@@ -3092,10 +3211,10 @@ around = 20
 steps = 5
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.05, size = "= [0.02 * U, 0.85 * maw]" },
-  { at = 0.3, size = "= [0.034 * U, maw]" },
-  { at = 0.65, size = "= [0.038 * U, 0.85 * maw]" },
-  { at = 0.93, size = "= [0.024 * U, 0.6 * maw]" },
+  { at = 0.05, size = "= [0.02 * U * ($masseter_bulk), 0.85 * maw]" },
+  { at = 0.3, size = "= [0.034 * U * ($masseter_bulk), maw]" },
+  { at = 0.65, size = "= [0.038 * U * ($masseter_bulk), 0.85 * maw]" },
+  { at = 0.93, size = "= [0.024 * U * ($masseter_bulk), 0.6 * maw]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -3117,6 +3236,30 @@ d = "= ell(0.4 * maw, 0.3 * dist(maO(1), maI(1)), 0, 0)"
 rise = 0.001
 lip = "= 0.3 * maw"
 frame.rise = "= 0.05 * U * clamp($masseter, 0, 1.2)"
+
+# The jaw muscle's fore part, where `masseter_fan` gives one: thinner than the hind part, which it overlies.
+[[shape]]
+id = "masseter-fore-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($masseter_fan) > 0 then 0 else 1) else 1"
+axis = ["masseter-fo-$n", "masseter-fh-$n", "= foI($s)"]
+around = 24
+steps = 10
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.05, size = "= [0.016 * U * ($masseter_bulk), 0.66 * maw]" },
+  { at = 0.3, size = "= [0.026 * U * ($masseter_bulk), 0.7 * maw]" },
+  { at = 0.65, size = "= [0.028 * U * ($masseter_bulk), 0.6 * maw]" },
+  { at = 0.93, size = "= [0.02 * U * ($masseter_bulk), 0.45 * maw]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc($masseter)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
 
 [[shape]]
 id = "temporalis-$n"
@@ -3606,9 +3749,9 @@ around = 12
 steps = 5
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.012 * U, 0.075 * U]" },
-  { at = 0.5, size = "= [0.014 * U, 0.07 * U]" },
-  { at = 0.9, size = "= [0.012 * U, 0.045 * U]" },
+  { at = 0.08, size = "= [0.012 * U, 0.075 * U * ($buccinator_w)]" },
+  { at = 0.5, size = "= [0.014 * U, 0.07 * U * ($buccinator_w)]" },
+  { at = 0.9, size = "= [0.012 * U, 0.045 * U * ($buccinator_w)]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"

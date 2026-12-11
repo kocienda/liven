@@ -4,8 +4,8 @@
 # A variants sheet shows that each measure of a soft feature moves one thing and nothing else: the person's head
 # (the `human` casting of `reels/skull-castings.liven`) with one measure alone at a low and a high end, the rest
 # as the person has them, each drawn close up in the view that shows it. There is a sheet a feature: `nose`,
-# `lips`, `eyes`, `ears`, `tongue`, and `places`, each feature's place from its bone. With no argument all six
-# are made.
+# `lips`, `eyes`, `ears`, `cheekbone` (on the bare bone, with a cheekbone's body), `cheeks` (the muscle), `tongue`, and
+# `places`, each feature's place from its bone. With no argument all eight are made.
 #
 # A mesh is not cut by a `clip`, so a close-up is a movie of its own whose frame is the window: this script writes
 # one small movie a cell into `reels/out/variants/`, draws each as a still, several at once, and lays a feature's
@@ -38,6 +38,8 @@ view=(
   eyes-front   "0, 0, 0|0|0.02|0.62"
   eye-side     "0, -90, 0|-0.42|0.03|0.36"
   ear-side     "0, -90, 0|0.14|0.08|0.56"
+  cheek-front  "0, 0, 0|0.14|0.06|0.55"
+  cheek-quarter "0, -40, 0|0.08|0.1|0.7"
   tongue-above "15, 50, 0|0.1|0.42|0.7"
   tongue-side  "0, -90, 0|-0.45|0.38|0.6"
 )
@@ -59,12 +61,17 @@ base[lips]="muscles = 2"
 rest[lips]="head-front head-quarter head-side"
 rows[lips]="mouth|0.35|0.6|lips-front lip_h|0.022|0.046|lips-front lip_t|0.008|0.022|lips-side
  lip_upper|0.6|1.3|lips-front lip_lower|0.7|1.5|lips-front lip_roll|0|0.8|lips-side
- lip_bow|0|1|lips-front lip_groove|0|1|lips-front"
+ lip_bow|0|1|lips-front lip_groove|0|1|lips-front lip_taper|0.2|1|lips-front
+ lip_tubercle|0|1|lips-front lip_pair|0|0.8|lips-front mouth_corner|-0.7|0.7|lips-front
+ lip_over|-0.008|0.02|lips-side lip_above|0.04|0.09|lips-front lip_below|0.02|0.05|lips-front"
 title[eyes]="the eyes"
 base[eyes]="muscles = 2"
 rest[eyes]="head-front head-quarter head-side"
 rows[eyes]="lid|0.3|0.7|eyes-front eye_open|0.6|1.1|eyes-front lid_low|0.4|0.8|eyes-front
- eye_tilt|-6|14|eyes-front eye_len|0.7|1|eyes-front"
+ eye_tilt|-6|14|eyes-front eye_len|0.7|1|eyes-front eye_size|0.66|0.85|eyes-front
+ iris|0.46|0.9|eyes-front pupil|0.12|0.3|eyes-front lid_peak|0|20|eyes-front
+ eye_corner|0|0.14|eyes-front brow_up|-0.2|0.3|eyes-front brow_tilt|-10|12|eyes-front
+ brow_arch|0.04|0.45|eyes-front brow_peak|-0.4|0.5|eyes-front"
 title[ears]="the ears"
 base[ears]="muscles = 2"
 rest[ears]="head-front head-quarter head-side"
@@ -73,7 +80,17 @@ rows[ears]="ear|0.26|0.42|ear-side ear_w|0.15|0.26|ear-side ear_low|0.1|0.4|ear-
  ear_face|45|88|head-front ear_roll|0.1|0.3|head-quarter ear_tip|0|0.7|ear-side
  ear_rim|0.05|0.18|ear-side ear_deep|0.15|0.8|ear-side ear_fold|0|1|ear-side
  ear_bowl|0|1|ear-side ear_flap|0|1|ear-side ear_lobe|0.15|0.7|ear-side
- ear_curl|0|1|ear-side"
+ ear_curl|0|1|ear-side ear_join|0|1|ear-side ear_knob|0|1|ear-side
+ ear_peak|0.3|0.6|ear-side ear_bend|0|100|ear-side ear_in|0|0.05|head-front"
+title[cheeks]="the cheeks"
+base[cheeks]="muscles = 2"
+rest[cheeks]="head-front head-quarter head-side"
+rows[cheeks]="masseter_bulk|0.65|1.6|cheek-quarter masseter_w|0.85|1.3|cheek-quarter
+ masseter_fwd|0|0.05|cheek-quarter buccinator_w|0.7|1.5|cheek-quarter"
+title[cheekbone]="the cheekbone"
+base[cheekbone]="muscles = 0, malar = 0.03"
+rest[cheekbone]="head-front head-quarter head-side"
+rows[cheekbone]="malar_drop|-0.015|0.035|cheek-front malar_fwd|0|0.04|cheek-front arch_flare|0.02|0.085|cheek-front"
 title[tongue]="the tongue"
 base[tongue]="tongue = 1, digastric = 0.8, tongue_out = 1"
 rest[tongue]="tongue-above tongue-side"
@@ -106,7 +123,7 @@ cell() { # name view with
 report() { command -v tugtool >/dev/null && tugtool report unit "$@" >/dev/null 2>&1 || true; }
 
 features=($@)
-(( $#features )) || features=(nose lips eyes ears tongue places)
+(( $#features )) || features=(nose lips eyes ears cheekbone cheeks tongue places)
 for f in $features; do [[ -n $rows[$f] ]] || { echo "make-variants: no feature $f" >&2; exit 2; }; done
 report plan variants --unit sheet --of $features
 
