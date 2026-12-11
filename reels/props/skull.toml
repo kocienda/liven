@@ -372,6 +372,51 @@ let ltL = U * ($lip_t) * ($lip_lower)
 let lbw = 0.3 * ($lip_bow)
 let lro = 1.2 * U * ($lip_t) * ($lip_roll)
 let hs = 0.5 * occ - U * ($mouth_slide)
+# A LIP'S FORM (#muscle-features 8). A lip is two lofts along one line through its seven soft points: the RED LIP,
+# a roll whose upper and lower edges are each written, and its BODY, the sheet of the mouth's ring that stands
+# above the upper red lip as far as the nose and below the lower as far as the chin's groove. `lsx` is how far a
+# station stands from the lip's middle, 0 there and 1 at a corner; `ltp` how full a lip is there, by `lip_taper`;
+# `lua` and `lla` how far the lip's own line stands above and below the line the lips meet on.
+let lam = 0.485
+fn lsx(a) = abs(clamp(a / lam, 0, 2) - 1)
+fn lec(x) = clamp((x - 0.8) / 0.2, 0, 1)
+fn ltp(x) = mix(1, pow(max(0.0001, 1 - pow(x, 1.7)), 0.8), $lip_taper) * (1 - 0.6 * lec(x) * lec(x))
+fn lua(x) = if x < 0.5 then mix(lhU - lbw * lh, lhU, x / 0.5) else if x < 0.75 then mix(lhU, 0.66 * lhU, (x - 0.5) / 0.25) else mix(0.66 * lhU, 0, (x - 0.75) / 0.25)
+fn lla(x) = if x < 0.5 then mix(lhL + lbw * lh, lhL, x / 0.5) else if x < 0.75 then mix(lhL, 0.66 * lhL, (x - 0.5) / 0.25) else mix(0.66 * lhL, 0, (x - 0.75) / 0.25)
+# THE UPPER RED LIP: its upper edge stands `luT` above the line, dipped at the middle between the bow's two peaks;
+# its lower edge `luB` below it, lower at the middle by the TUBERCLE, cut up into at the middle by a SPLIT lip and
+# hung below the line at the sides by `lip_hang`. `luD` is its thickness and `luF` how far forward it stands.
+fn luT(x) = 2.2 * lhU * ltp(x) * (1 - 0.36 * ($lip_bow) * gauss(x, 0.075) + 0.16 * ($lip_bow) * gauss(x - 0.25, 0.1))
+fn luB(x) = 0.15 * lhU * ltp(x) + 0.4 * lhU * ($lip_tubercle) * gauss(x, 0.11) - (luT(x) + 0.15 * lhU) * 0.85 * ($lip_split) * gauss(x, 0.05) + 2 * lhL * ($lip_hang) * gauss(x - 0.55, 0.16)
+fn luD(x) = 4.2 * ltU * mix(1, ltp(x), 0.7) * (1 + 0.4 * ($lip_roll) * gauss(x, 0.32) + 0.25 * ($lip_tubercle) * gauss(x, 0.11))
+fn luF(x) = U * ($lip_over) * gauss(x, 0.45) + 1.5 * ltL * ($lip_hang) * gauss(x - 0.55, 0.16)
+fn luS(a) = [max(0.0006 * U, luT(lsx(a)) + luB(lsx(a))), max(0.0006 * U, luD(lsx(a)))]
+fn luH(a) = [0.5 * (luT(lsx(a)) - luB(lsx(a))) - lua(lsx(a)), luF(lsx(a))]
+# THE LOWER RED LIP: `llB` below the line and `llT` above it; fullest in two pads beside a faint middle furrow
+# by `lip_pair`.
+fn llB(x) = 2.2 * lhL * ltp(x) * (1 - 0.08 * ($lip_pair) * gauss(x, 0.07))
+fn llT(x) = 0.15 * lhL * ltp(x)
+fn llD(x) = 4.2 * ltL * mix(1, ltp(x), 0.7) * (1 + 0.6 * ($lip_roll) * gauss(x, 0.35)) * (1 - 0.2 * ($lip_pair) * gauss(x, 0.05) + 0.1 * ($lip_pair) * gauss(x - 0.3, 0.12))
+fn llS(a) = [max(0.0006 * U, llT(lsx(a)) + llB(lsx(a))), max(0.0006 * U, llD(lsx(a)))]
+fn llH(a) = [lla(lsx(a)) - 0.5 * (llB(lsx(a)) - llT(lsx(a))), 0]
+# A LIP'S BODY: `lip_above` and `lip_below` are how far it reaches past the red lip at the middle, and `lbp` its
+# share of that along the lip. It lies on the teeth's faces behind the red lip's front, so the red lip stands
+# proud of it; `lip_pad` swells the upper one a side of the middle, a whisker pad, and a split lip parts it.
+let lAb = U * ($lip_above)
+let lBl = U * ($lip_below)
+fn lbp(x) = (1 - 0.55 * x * x) * (1 - 0.6 * lec(x))
+fn lbq(x) = pow(max(0.0001, 1 - x * x), 0.6)
+fn lbd(x) = 1.2 * lo * mix(1, ltp(x), 0.4)
+fn lbU(a) = [max(0.0006 * U, 0.5 * luT(lsx(a)) + lAb * lbp(lsx(a))), lbd(lsx(a)) * (1 + 2 * ($lip_pad) * gauss(lsx(a) - 0.36, 0.15)) * (1 - 0.55 * ($lip_split) * gauss(lsx(a), 0.04))]
+fn lbV(a) = [0.75 * luT(lsx(a)) + 0.5 * lAb * lbp(lsx(a)) - lua(lsx(a)), 0.35 * lo * (2 * ($lip_pad) * gauss(lsx(a) - 0.36, 0.15) + 0.3 + 0.5 * lsx(a) * lsx(a)) + 0.5 * luF(lsx(a))]
+fn lbL(a) = [max(0.0006 * U, 0.5 * llB(lsx(a)) + lBl * lbq(lsx(a))), 0.85 * lbd(lsx(a))]
+fn lbW(a) = [lla(lsx(a)) - 0.75 * llB(lsx(a)) - 0.5 * lBl * lbq(lsx(a)), 0 - 0.3 * lo]
+let klp = if '$lip_color' == '' then mix('$muscle', '#eaa39b', 0.5) else '$lip_color'
+# A body's ring is squarer than an ellipse, so it is as thick near its edge as at its middle: `lsq` is its radius
+# `a` degrees round from its front, `h` its half height and `t` its half thickness.
+fn lsq(a, h, w) = 1 / pow(pow(abs(cos(a)) / w, 2.4) + pow(abs(sin(a)) / h, 2.4), 0.41667)
+fn lbUr(a) = list(k, 24, lsq(15 * k, 0.5 * lbU(a)[0], 0.5 * lbU(a)[1]))
+fn lbLr(a) = list(k, 24, lsq(15 * k, 0.5 * lbL(a)[0], 0.5 * lbL(a)[1]))
 fn mta(jw) = mix(1, las, jw)
 fn mnr(f) = unit(apt(min(1, f + 0.02)) - apt(max(0, f - 0.02)))
 fn mla(jw, f) = mta(jw) * ax(gf(f)) + lo * y(mnr(f))
@@ -380,10 +425,10 @@ fn mlm(jw, f, o) = kT + (jw * ojt + mlb(jw, f)) * pd + o * pn
 fn mst(jw, f, o, s) = p3(mlm(jw, f, o), s * mla(jw, f))
 # The ring's soft points at rest: the two corners, and on each lip its middle and a quarter point a side. (An
 # eighth point a side on each lip is written below, twelve in all.)
-fn mC(s) = mst(0.5, mf, hs, s)
-fn mUq(s) = mst(0, 0.5 * mf, hs - lhU, s)
+fn mC(s) = mst(0.5, mf, hs - ($mouth_corner) * lh, s)
+fn mUq(s) = mst(0, 0.5 * mf, hs - lhU - 0.18 * ($mouth_corner) * lh, s)
 let mU = p3(mlm(0, 0, hs - lhU + lbw * lh) - 0.8 * lro * pd, 0)
-fn mLq(s) = mst(1, 0.5 * mf, hs + lhL, s)
+fn mLq(s) = mst(1, 0.5 * mf, hs + lhL - 0.18 * ($mouth_corner) * lh, s)
 let mL = p3(mlm(1, 0, hs + lhL + lbw * lh) - lro * pd, 0)
 # Where the mouth's muscles rise. The SMILE muscle (`zygomatic`) from the cheekbone; the upper lip's LIFTER
 # (`levator`) from under the orbit; the CHEEK'S WALL (`buccinator`) from behind the last tooth, along the teeth.
@@ -414,8 +459,8 @@ fn dpO(s) = 0.5 * (daO(s) + dlO(s))
 fn dpw(s) = min(dist(mC(s), mLq(s)), 0.11 * U)
 # An EIGHTH POINT on each lip stands between the corner and the quarter point, and goes as the mean of those
 # two with its own share of the jaw, so the mouth opens as an oval and not as a figure of six corners.
-fn mUe(s) = mst(0.25, 0.75 * mf, hs - 0.66 * lhU, s)
-fn mLe(s) = mst(0.75, 0.75 * mf, hs + 0.66 * lhL, s)
+fn mUe(s) = mst(0.25, 0.75 * mf, hs - 0.66 * lhU - 0.49 * ($mouth_corner) * lh, s)
+fn mLe(s) = mst(0.75, 0.75 * mf, hs + 0.66 * lhL - 0.49 * ($mouth_corner) * lh, s)
 # A LIP IS HELD IN FRONT OF THE TEETH. `mfi` is how far round the arch its face is `w` wide (the arch's width
 # read backward, through twelve stretches); `mbk` how far back along the palate a point stands; and `hld` gives a
 # pull's move `m` of a point resting at `P` whatever more forward keeps it on the arch's face or before it.
@@ -660,6 +705,9 @@ fn eq(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, p
 # THE EYE ON THE BARE BONE (#muscle-features 7): `eye_bare` draws the ball, its lids, its corner and a line along
 # the brow's three points with no muscle, to judge the eye's shape by.
 let nofe = if ($muscles) > 1 then 0 else if ($eye_bare) > 0 then 0 else 1
+# THE MOUTH ON THE BARE BONE (#muscle-features 8): `mouth_bare` draws the two lips, and what else is the mouth's own,
+# with no muscle round them, so a lip's shape is judged with nothing over it.
+let nofm = if ($muscles) > 1 then 0 else if ($mouth_bare) > 0 then 0 else 1
 let kpu = mix(ksock, '#000000', 0.55)
 # THE PUPIL'S OUTLINE, one form for every creature's: a bar `ppa` long and `ppb` wide from its middle, laid level
 # for a `pupil_long` above 0 and upright below it, 0 a round one. Along the bar (`u`, -1 to 1) its half width is
@@ -1078,18 +1126,39 @@ rays = [
 # corners back along the teeth; `zygomatic` draws them up toward the cheekbones, a smile; `levator` lifts the
 # upper lip; `depressor_anguli` draws the corners down and `depressor_labii` the lower lip, the two of a side
 # drawn as one sheet that either flushes; `mentalis`, the chin's, pushes the lower lip up and out.
-mouth = 0.45
-lip_h = 0.034
+mouth = 0.39
+lip_h = 0.021
 lip_t = 0.014
 # A LIP'S OWN SHAPE, each of these plain at the value in brackets: `lip_upper` and `lip_lower` (1), each lip's
 # fullness, its height and thickness as a share of `lip_h` and `lip_t`; `lip_roll` (0), how far the lips roll out,
 # their middles standing forward and thicker; `lip_bow` (0), the bow of the upper lip, its middle dipped between
-# two peaks; and `lip_groove` (0), the groove down the upper lip's middle to the bow, the share its middle is thinner.
-lip_upper = 0.92
-lip_lower = 1.12
+# two peaks; and `lip_groove` (0), the philtrum, how deep the groove down the upper lip's body runs from the nose to the bow, a ridge each side.
+lip_upper = 0.9
+lip_lower = 1.2
 lip_roll = 0.35
 lip_bow = 0.7
 lip_groove = 0.6
+# MORE OF A LIP'S SHAPE (#muscle-features 8), each plain at 0: `lip_taper`, how far a lip narrows from its middle
+# to a point at each corner (0 a roll as full at its ends as its middle); `lip_tubercle`, the bead at the upper
+# lip's middle that hangs into the line; `lip_pair`, the lower lip's two pads beside a faint middle furrow;
+# `mouth_corner`, how far the corners rest above the line's middle (below it, negative), a share of `lip_h`;
+# `lip_over`, how far the upper lip's middle stands before the lower's, a share of the skull's length;
+# `lip_above` and `lip_below`, how far a lip's body reaches above the upper red lip (to the nose) and below the
+# lower (to the chin's groove), shares of the skull's length, 0 for no body; `lip_split`, a creature's upper lip
+# cut up its middle toward the nose; `lip_pad`, the swell of the upper lip's body a side of the middle, a whisker
+# pad; `lip_hang`, how far the upper lip's sides hang over the lower lip, a dog's; and `lip_color`, the red lip's
+# color, the muscle's warmed and paled while it is empty.
+lip_taper = 0.7
+lip_tubercle = 0.4
+lip_pair = 0.3
+mouth_corner = 0
+lip_over = 0.008
+lip_above = 0.075
+lip_below = 0.04
+lip_split = 0
+lip_pad = 0
+lip_hang = 0
+lip_color = ""
 orbicularis_oris = 0
 buccinator = 0
 zygomatic = 0
@@ -1229,6 +1298,7 @@ nose = 1
 nose_bare = 0
 # `eye_bare` draws the eye on the bare bone the same way: the ball, its lids and corner, and the brow's line.
 eye_bare = 0
+mouth_bare = 0
 nose_at = 0.5
 nose_tip = 0.15
 nose_w = 0.19
@@ -3073,27 +3143,123 @@ smooth = "$soft"
 # wherever the jaw and the pulls leave its twelve points.
 
 [[shape]]
-id = "lip-upper"
+id = "lip-upper-body"
 in = "skull"
 kind = "mesh"
-hide = "= nof"
+hide = "= if ($lip_above) > 0 then nofm else 1"
 axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-aim", "lip-ue-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
-around = 16
-steps = 6
+front = [1, 0, 0.35]
+around = 20
+steps = 2
 rings = [
-  { at = 0, size = "= [1.2 * lhU, 2.2 * ltU]" },
-  { at = 0.1, size = "= [2.1 * lhU, 3.7 * ltU]" },
-  { at = 0.36, size = "= [2.35 * lhU, 4.1 * ltU * (1 + 0.25 * ($lip_roll))]" },
-  { at = 0.43, size = "= [2.4 * lhU, 4.2 * ltU * (1 + 0.4 * ($lip_roll)) * (1 + 0.1 * ($lip_groove))]" },
-  { at = 0.48, size = "= [2.4 * lhU, 4.2 * ltU * (1 + 0.4 * ($lip_roll)) * (1 - 0.55 * ($lip_groove))]" },
-  { at = 0.53, size = "= [2.4 * lhU, 4.2 * ltU * (1 + 0.4 * ($lip_roll)) * (1 + 0.1 * ($lip_groove))]" },
-  { at = 0.6, size = "= [2.35 * lhU, 4.1 * ltU * (1 + 0.25 * ($lip_roll))]" },
-  { at = 0.86, size = "= [2.1 * lhU, 3.7 * ltU]" },
-  { at = 0.96, size = "= [1.2 * lhU, 2.2 * ltU]" },
+  { at = 0, size = [0, 0], shift = "= lbV(0)" },
+  { at = 0.03, radii = "= lbUr(0.03)", shift = "= lbV(0.03)" },
+  { at = 0.07, radii = "= lbUr(0.07)", shift = "= lbV(0.07)" },
+  { at = 0.12, radii = "= lbUr(0.12)", shift = "= lbV(0.12)" },
+  { at = 0.18, radii = "= lbUr(0.18)", shift = "= lbV(0.18)" },
+  { at = 0.24, radii = "= lbUr(0.24)", shift = "= lbV(0.24)" },
+  { at = 0.3, radii = "= lbUr(0.3)", shift = "= lbV(0.3)" },
+  { at = 0.36, radii = "= lbUr(0.36)", shift = "= lbV(0.36)" },
+  { at = 0.4, radii = "= lbUr(0.4)", shift = "= lbV(0.4)" },
+  { at = 0.44, radii = "= lbUr(0.44)", shift = "= lbV(0.44)" },
+  { at = 0.465, radii = "= lbUr(0.465)", shift = "= lbV(0.465)" },
+  { at = 0.485, radii = "= lbUr(0.485)", shift = "= lbV(0.485)" },
+  { at = 0.505, radii = "= lbUr(0.505)", shift = "= lbV(0.505)" },
+  { at = 0.53, radii = "= lbUr(0.53)", shift = "= lbV(0.53)" },
+  { at = 0.57, radii = "= lbUr(0.57)", shift = "= lbV(0.57)" },
+  { at = 0.61, radii = "= lbUr(0.61)", shift = "= lbV(0.61)" },
+  { at = 0.67, radii = "= lbUr(0.67)", shift = "= lbV(0.67)" },
+  { at = 0.73, radii = "= lbUr(0.73)", shift = "= lbV(0.73)" },
+  { at = 0.79, radii = "= lbUr(0.79)", shift = "= lbV(0.79)" },
+  { at = 0.85, radii = "= lbUr(0.85)", shift = "= lbV(0.85)" },
+  { at = 0.9, radii = "= lbUr(0.9)", shift = "= lbV(0.9)" },
+  { at = 0.94, radii = "= lbUr(0.94)", shift = "= lbV(0.94)" },
+  { at = 0.97, radii = "= lbUr(0.97)", shift = "= lbV(0.97)" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
 frame.color = "= kmc(max($orbicularis_oris, $lip_press))"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "lip-lower-body"
+in = "skull"
+kind = "mesh"
+hide = "= if ($lip_below) > 0 then nofm else 1"
+axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq-l-aim", "lip-le-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
+front = [1, 0, 0.35]
+around = 20
+steps = 2
+rings = [
+  { at = 0, size = [0, 0], shift = "= lbW(0)" },
+  { at = 0.03, radii = "= lbLr(0.03)", shift = "= lbW(0.03)" },
+  { at = 0.07, radii = "= lbLr(0.07)", shift = "= lbW(0.07)" },
+  { at = 0.12, radii = "= lbLr(0.12)", shift = "= lbW(0.12)" },
+  { at = 0.18, radii = "= lbLr(0.18)", shift = "= lbW(0.18)" },
+  { at = 0.24, radii = "= lbLr(0.24)", shift = "= lbW(0.24)" },
+  { at = 0.3, radii = "= lbLr(0.3)", shift = "= lbW(0.3)" },
+  { at = 0.36, radii = "= lbLr(0.36)", shift = "= lbW(0.36)" },
+  { at = 0.4, radii = "= lbLr(0.4)", shift = "= lbW(0.4)" },
+  { at = 0.44, radii = "= lbLr(0.44)", shift = "= lbW(0.44)" },
+  { at = 0.465, radii = "= lbLr(0.465)", shift = "= lbW(0.465)" },
+  { at = 0.485, radii = "= lbLr(0.485)", shift = "= lbW(0.485)" },
+  { at = 0.505, radii = "= lbLr(0.505)", shift = "= lbW(0.505)" },
+  { at = 0.53, radii = "= lbLr(0.53)", shift = "= lbW(0.53)" },
+  { at = 0.57, radii = "= lbLr(0.57)", shift = "= lbW(0.57)" },
+  { at = 0.61, radii = "= lbLr(0.61)", shift = "= lbW(0.61)" },
+  { at = 0.67, radii = "= lbLr(0.67)", shift = "= lbW(0.67)" },
+  { at = 0.73, radii = "= lbLr(0.73)", shift = "= lbW(0.73)" },
+  { at = 0.79, radii = "= lbLr(0.79)", shift = "= lbW(0.79)" },
+  { at = 0.85, radii = "= lbLr(0.85)", shift = "= lbW(0.85)" },
+  { at = 0.9, radii = "= lbLr(0.9)", shift = "= lbW(0.9)" },
+  { at = 0.94, radii = "= lbLr(0.94)", shift = "= lbW(0.94)" },
+  { at = 0.97, radii = "= lbLr(0.97)", shift = "= lbW(0.97)" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc(max($orbicularis_oris, $lip_press))"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "lip-upper"
+in = "skull"
+kind = "mesh"
+hide = "= nofm"
+axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-aim", "lip-ue-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
+front = [1, 0, 0.35]
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0], shift = "= luH(0)" },
+  { at = 0.03, size = "= luS(0.03)", shift = "= luH(0.03)" },
+  { at = 0.07, size = "= luS(0.07)", shift = "= luH(0.07)" },
+  { at = 0.12, size = "= luS(0.12)", shift = "= luH(0.12)" },
+  { at = 0.18, size = "= luS(0.18)", shift = "= luH(0.18)" },
+  { at = 0.24, size = "= luS(0.24)", shift = "= luH(0.24)" },
+  { at = 0.3, size = "= luS(0.3)", shift = "= luH(0.3)" },
+  { at = 0.36, size = "= luS(0.36)", shift = "= luH(0.36)" },
+  { at = 0.4, size = "= luS(0.4)", shift = "= luH(0.4)" },
+  { at = 0.44, size = "= luS(0.44)", shift = "= luH(0.44)" },
+  { at = 0.465, size = "= luS(0.465)", shift = "= luH(0.465)" },
+  { at = 0.485, size = "= luS(0.485)", shift = "= luH(0.485)" },
+  { at = 0.505, size = "= luS(0.505)", shift = "= luH(0.505)" },
+  { at = 0.53, size = "= luS(0.53)", shift = "= luH(0.53)" },
+  { at = 0.57, size = "= luS(0.57)", shift = "= luH(0.57)" },
+  { at = 0.61, size = "= luS(0.61)", shift = "= luH(0.61)" },
+  { at = 0.67, size = "= luS(0.67)", shift = "= luH(0.67)" },
+  { at = 0.73, size = "= luS(0.73)", shift = "= luH(0.73)" },
+  { at = 0.79, size = "= luS(0.79)", shift = "= luH(0.79)" },
+  { at = 0.85, size = "= luS(0.85)", shift = "= luH(0.85)" },
+  { at = 0.9, size = "= luS(0.9)", shift = "= luH(0.9)" },
+  { at = 0.94, size = "= luS(0.94)", shift = "= luH(0.94)" },
+  { at = 0.97, size = "= luS(0.97)", shift = "= luH(0.97)" },
+  { at = 1, size = [0, 0] },
+]
+color = "= klp"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3102,29 +3268,72 @@ smooth = "$soft"
 id = "lip-lower"
 in = "skull"
 kind = "mesh"
-hide = "= nof"
+hide = "= nofm"
 axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq-l-aim", "lip-le-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
-around = 16
-steps = 6
+front = [1, 0, 0.35]
+around = 24
+steps = 2
 rings = [
-  { at = 0, size = "= [1.2 * lhL, 2.2 * ltL]" },
-  { at = 0.1, size = "= [2.1 * lhL, 3.7 * ltL]" },
-  { at = 0.48, size = "= [2.4 * lhL, 4.2 * ltL * (1 + 0.6 * ($lip_roll))]" },
-  { at = 0.86, size = "= [2.1 * lhL, 3.7 * ltL]" },
-  { at = 0.96, size = "= [1.2 * lhL, 2.2 * ltL]" },
+  { at = 0, size = [0, 0], shift = "= llH(0)" },
+  { at = 0.03, size = "= llS(0.03)", shift = "= llH(0.03)" },
+  { at = 0.07, size = "= llS(0.07)", shift = "= llH(0.07)" },
+  { at = 0.12, size = "= llS(0.12)", shift = "= llH(0.12)" },
+  { at = 0.18, size = "= llS(0.18)", shift = "= llH(0.18)" },
+  { at = 0.24, size = "= llS(0.24)", shift = "= llH(0.24)" },
+  { at = 0.3, size = "= llS(0.3)", shift = "= llH(0.3)" },
+  { at = 0.36, size = "= llS(0.36)", shift = "= llH(0.36)" },
+  { at = 0.4, size = "= llS(0.4)", shift = "= llH(0.4)" },
+  { at = 0.44, size = "= llS(0.44)", shift = "= llH(0.44)" },
+  { at = 0.465, size = "= llS(0.465)", shift = "= llH(0.465)" },
+  { at = 0.485, size = "= llS(0.485)", shift = "= llH(0.485)" },
+  { at = 0.505, size = "= llS(0.505)", shift = "= llH(0.505)" },
+  { at = 0.53, size = "= llS(0.53)", shift = "= llH(0.53)" },
+  { at = 0.57, size = "= llS(0.57)", shift = "= llH(0.57)" },
+  { at = 0.61, size = "= llS(0.61)", shift = "= llH(0.61)" },
+  { at = 0.67, size = "= llS(0.67)", shift = "= llH(0.67)" },
+  { at = 0.73, size = "= llS(0.73)", shift = "= llH(0.73)" },
+  { at = 0.79, size = "= llS(0.79)", shift = "= llH(0.79)" },
+  { at = 0.85, size = "= llS(0.85)", shift = "= llH(0.85)" },
+  { at = 0.9, size = "= llS(0.9)", shift = "= llH(0.9)" },
+  { at = 0.94, size = "= llS(0.94)", shift = "= llH(0.94)" },
+  { at = 0.97, size = "= llS(0.97)", shift = "= llH(0.97)" },
   { at = 1, size = [0, 0] },
 ]
-color = "= kmr"
-frame.color = "= kmc(max($orbicularis_oris, $lip_press))"
+color = "= klp"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
+
+# THE PHILTRUM (`lip_groove`): a groove down the middle of the upper lip's body from the nose to the bow's dip,
+# between two low ridges that end on the bow's peaks.
+[[shape]]
+id = "philtrum"
+in = "skull"
+kind = "relief"
+hide = "= if ($lip_groove) > 0 then (if ($lip_above) > 0 then nofm else 1) else 1"
+over = "lip-upper-body"
+address = "= [lam, 0]"
+d = "= ell(0.6 * lAb, 0.016 * U, 0, 0)"
+rise = "= 0 - 0.006 * U * ($lip_groove)"
+lip = "= 0.012 * U"
+
+[[shape]]
+id = "philtrum-ridge-$n"
+in = "skull"
+each = "$sides"
+kind = "relief"
+hide = "= if ($lip_groove) > 0 then (if ($lip_above) > 0 then nofm else 1) else 1"
+over = "lip-upper-body"
+address = "= [lam + $s * 0.024 * U / (lrw(1) + 0.012 * U), 0]"
+d = "= ell(0.6 * lAb, 0.009 * U, 0, 0)"
+rise = "= 0.003 * U * ($lip_groove)"
+lip = "= 0.008 * U"
 
 [[shape]]
 id = "lip-upper-thin"
 in = "skull"
 kind = "relief"
-hide = "= nof"
+hide = "= nofm"
 over = "lip-upper"
 address = [0.48, 0]
 d = "= ell(0.1 * U, 0.3 * U, 0, 0)"
@@ -3136,7 +3345,7 @@ frame.rise = "= lsk(1, $digastric, $masseter, $temporalis, $pterygoid_r, $pteryg
 id = "lip-lower-thin"
 in = "skull"
 kind = "relief"
-hide = "= nof"
+hide = "= nofm"
 over = "lip-lower"
 address = [0.48, 0]
 d = "= ell(0.1 * U, 0.3 * U, 0, 0)"
@@ -3151,7 +3360,7 @@ id = "lip-upper-press-$n"
 in = "skull"
 each = "$sides"
 kind = "relief"
-hide = "= nof"
+hide = "= nofm"
 over = "lip-upper"
 address = "= [0.48, $s * 90]"
 d = "= ell(0.035 * U, 0.3 * U, 0, 0)"
@@ -3164,7 +3373,7 @@ id = "lip-lower-press-$n"
 in = "skull"
 each = "$sides"
 kind = "relief"
-hide = "= nof"
+hide = "= nofm"
 over = "lip-lower"
 address = "= [0.48, $s * 90]"
 d = "= ell(0.035 * U, 0.3 * U, 0, 0)"
@@ -3201,14 +3410,14 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = ["levator-o-$n", "lip-uq-$n", "= mUq($s) + 0.02 * U * unit(mUq($s) - leO($s))"]
+axis = ["levator-o-$n", "lip-uq-$n", "= mUq($s) + 0.006 * U * unit(mUq($s) - leO($s))"]
 around = 12
 steps = 5
 rings = [
   { at = 0, size = [0, 0] },
   { at = 0.08, size = "= [0.07 * U, 0.012 * U]" },
   { at = 0.5, size = "= [0.085 * U, 0.016 * U]" },
-  { at = 0.9, size = "= [0.08 * U, 0.012 * U]" },
+  { at = 0.86, size = "= [0.05 * U, 0.008 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"

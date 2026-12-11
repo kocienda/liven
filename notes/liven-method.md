@@ -662,6 +662,71 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      The recommendation in full is under `#skin`, "The brow's body".
      *Still rough:* the lids are caps with no fold and no lashes, `#skin`'s; a grazer's eye shows more white
      behind its iris than a living one, since its lids face the rim and its ball the gaze.
+     **(8) THE MOUTH: all of it in one go** (2026-12-11, uncommitted when written). The first stop, after
+     the catalog, was skipped on the user's word: "Don't just drop me with a round of shortfalls and rough
+     spots. Do a couple of rounds to try to iron those out before you come back to me." So this is the
+     inventory, the research, the catalog, the build and three rounds of rough spots together.
+     *Inventory.* The mouth had eleven measures (`mouth`, `lip_h`, `lip_t`, `lip_upper`, `lip_lower`,
+     `lip_roll`, `lip_bow`, `lip_groove`, `mouth_slide`, `mouth_out`, `chin_pad`) and its form was two plain
+     rolls with blunt ends, the same in kind on every creature. It could not make a corner that tapers, a
+     bow that reads, a tubercle, a philtrum, corners set up or down, an upper lip that leads in profile, a
+     lip's body between the red and the nose or the chin, a split lip, whisker pads or a hanging lip.
+     *Research* (facts only, our own round numbers). A person's mouth is about 50 mm wide, about one and a
+     half nose widths, its corners under the inner edge of each iris; the upper red lip 6 to 8 mm tall and
+     the lower 9 to 11, the upper about two thirds of the lower; the philtrum 14 to 16 mm long and 10 to 14
+     wide; the nose's base to the lip line 20 to 22 mm and the lip line to the chin's groove about 16; the
+     upper lip leads the lower by 1 to 2 mm in profile. The parts: the red lip's border, the bow, the
+     philtrum's two columns, the tubercle, the lower lip's two lobes, the corners, the knot beside each
+     corner where the muscles meet, and the groove over the chin. The ring muscle is a thick roll at the
+     margin and a thin sheet from the nose's base to the chin's groove. The horse: a short mouth whose
+     corner is near the first cheek tooth, an upper lip that grasps and overhangs, a shallow middle furrow.
+     The cow: thick lips that hardly move, a bare plate joining lip and nose. The dog: a long slit, an upper
+     lip that hangs, a groove to the nose pad. The cat: small tight lips, a split, whisker pads. The mouse:
+     a cleft upper lip that shows the incisors, whisker pads, a tiny lower lip. Sources: JPRAS Open 2023 on
+     the lip's measures (PMC10825920, CC BY 4.0) and "Aging of the Human Lip" (PMC12308779, CC BY 4.0);
+     Sisson, A Text-book of Veterinary Anatomy, 1910 (public domain); Wikipedia's Orbicularis oris, Lip,
+     Modiolus and Rhinarium (CC BY-SA), a PubMed abstract (30688885) and vetscraft.com (both all rights
+     reserved), these three read for facts alone and nothing of them kept. About half of what the research
+     gave was general knowledge with no source, and is marked so here by having none.
+     *Catalog, people:* full, thin, top-heavy, bottom-heavy, sharp bow, flat bow, heart, round, wide,
+     narrow, corners up, corners down, full to the corners, full at the middle, rolled out, lips forward,
+     lower lip forward, long upper lip. *Creatures:* the five cast. *Later animals, not cast:* rabbit, pig,
+     camel, the apes, the elephant, birds and reptiles, whose mouths are beaks and scaled margins and are
+     another kind of thing.
+     *Built* (`reels/props/skull.toml`, A LIP'S FORM). Each lip is now two lofts on the old lip's axis: the
+     RED LIP, whose height, depth and place at each station are functions of how far along the lip it is
+     (`luS`, `luH`, `llS`, `llH`), and the lip's BODY behind and beyond it (`lip-upper-body`,
+     `lip-lower-body`), the ring muscle's sheet, a squared section in the muscle's color that the pulls
+     tint. On the upper body are the philtrum, a sunk relief, and a ridge each side. A lip mesh takes
+     `front = [1, 0, 0.35]`: a bent loft's own front fails where a long muzzle's lip runs along z at the
+     corner, and the lips drew as twisted slabs until it was given. Eleven measures added, each plain at
+     the value in brackets where it has one: `lip_taper` (0, the old blunt end), `lip_tubercle` (0),
+     `lip_pair` (0, the lower lip's two lobes), `mouth_corner` (0, up or down in lip heights), `lip_over`
+     (0, how far the upper lip leads), `lip_above` and `lip_below` (0, no body), `lip_split` (0),
+     `lip_pad` (0, whisker pads), `lip_hang` (0), `lip_color` (empty, a tint of the muscle's). `lip_groove`
+     is now the philtrum's depth. `mouth_bare = 1` draws the lips on the bare bone as `nose_bare` and
+     `eye_bare` do. Defaults moved to the research's numbers: `mouth` 0.45 to 0.39, `lip_h` 0.034 to 0.021,
+     `lip_upper` 0.9 and `lip_lower` 1.2; the people take them. Every creature's casting has its own
+     (`reels/skull-castings.liven`). The sheets are `Scripts/make-mouth-types.sh people|creatures|heads`.
+     *Rounds of rough spots, put right.* (1) The lips were half again too full and the mouth too wide
+     against the numbers: resized. The bow was a notch: softened to a dip between two peaks. The lower
+     body ended in a point like a bib and stood forward of the lip: squared and set back. The lifter's wide
+     end poked through the red lip as two dark notches: narrowed and shortened. (2) The bodies read as
+     boxes: the section's exponent from 3.2 to 2.4. The pads were invisible: doubled. The creatures' lower
+     lips were as heavy as their upper: lightened, each by its casting. (3) The mouse's lips were thin loose
+     ribbons: `lip_h` 0.02, `lip_t` 0.012, a deeper lower body. The script's creature frames cut every
+     muzzle: one frame for the grazers and one for the small heads. Three people's rows were written for
+     the old width and no longer differed from the cast: `heart` 0.34, `round` 0.32, `narrow` 0.31.
+     *Checks.* The seven bone-only sheets identical; `./check-tests` 4,506 green; `./check-looks` 88 looks,
+     none differ; every pull still moves the mouth (yawn, smile, press, lifter, depressors, chin,
+     risorius, purse).
+     *Still rough.* The upper lip's body tucks under the upper jaw's bone edge at the sides, where the bone
+     stands before the teeth; a body that covers it is `#skin`'s. A creature's upper body is a flat red
+     wedge with a hard top edge where it stops on the bone, also skin's to cover. The cow's upper lip and
+     its nose plate are two things that touch, not one. The whisker pads are low mounds and want whiskers
+     to read, which is hair. A smile's lower lip hangs as a thin U and the depressors leave an M in it:
+     both are poses' matters, `#muscle-poses`. The dark block inside a yawn at three-quarter is a jaw
+     muscle seen through the mouth, there before this pass.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.
