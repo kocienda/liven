@@ -441,46 +441,64 @@ fn hb(Q, d, m, tp, pr, pl, own) = hbu(hbl(Q, jop(d, m, tp), jyw(pr, pl), jgt(d, 
 # A CORNER belongs to neither lip and stands outside both rows of teeth at whatever height it is, the lower row
 # where the jaw has carried it: it is held before both arches whole, with no edge to be free past.
 fn hc(Q, op, yw, gt) = hbu(Q + hpl(jun(Q, op, yw, gt)) * jfw(op, yw, gt), 0)
-# WHERE EACH SOFT POINT GOES, from its place at rest, by the jaw's five pulls `d, m, tp, pr, pl` and the mouth's
-# seven: `oo` the ring, `bu` the cheek's wall, `zy` the smile, `lv` the lifter, `da` and `dl` the two depressors
-# and `me` the chin's.
-#   `shut`: how far the ring brings the two lips together over a jaw that is a little open.
+# WHERE EACH SOFT POINT GOES, from its place at rest, by the jaw's five pulls `d, m, tp, pr, pl` and the mouth's:
+# `oo` the ring's pursing and `ps` its pressing, `bu` the cheek's wall, `zy` the smile, `lv` the lifter, `da` and
+# `dl` the two depressors, `me` the chin's, `ri` the corner's straight back (`risorius`) and `py` the neck's sheet
+# (`platysma`). A point of one side is given its own side's pulls (#muscle-features, 5).
+#   A SIDE'S PULL is the pull on both sides and that side's own, added: `sdp` for a shape made once a side.
+fn sdp(s, a, r, l) = a + (if s > 0 then r else l)
+#   `shut`: how far the ring brings the two lips together over a jaw that is a little open. Pressing shuts as
+#   pursing does (`shp`).
 fn shut(d, m, tp, pr, pl, oo) = oo * min(0.09 * U, max(0, 0 - dot(jd(mL, d, m, tp, pr, pl), fUp)))
+fn shp(oo, ps) = max(oo, min(1, oo + ps))
+#   Where the corner's two new muscles rise: `risorius` from the cheek behind the corner, at its height, and
+#   `platysma` from the jaw's lower edge behind the corner's depressor, where it comes up off the neck.
+fn riO(s) = mst(0.5, 0.86, hs + 0.036 * U, s) + [s * 0.034 * U, 0, 0]
+fn riM(s) = mst(0.5, 0.5 * (mf + 0.86), hs + 0.03 * U, s) + [s * 0.026 * U, 0, 0]
+fn pyO(s) = jfr(0.56, 1, s, 0.008 * U)
 #   A corner goes half the way the jaw would carry it, comes in as the mouth opens and as the ring purses, and is
-#   drawn toward the cheekbone by the smile, back by the cheek's wall and down by its depressor.
-fn dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da) = hc(mC(s) + 0.5 * jd(mC(s), d, m, tp, pr, pl) - [s * mla(0.5, mf) * (0.14 * clamp(jgo(d, m, tp), 0, 1) + 0.3 * oo), 0, 0] + 0.075 * U * zy * unit(zyO(s) - mC(s)) + bu * ([s * 0.014 * U, 0, 0] - 0.035 * U * fFw) + 0.05 * U * da * unit(daO(s) - mC(s)) + 0.022 * U * oo * fFw + 0.012 * U * lv * fUp, jop(d, m, tp), jyw(pr, pl), jgt(d, m, tp, pr, pl)) - mC(s)
-#   The upper lip stays with the skull: lifted, pursed forward, and brought down to shut.
-fn dU(d, m, tp, pr, pl, oo, zy, lv) = hb(mU + (0.03 * U * lv + 0.008 * U * zy - 0.4 * shut(d, m, tp, pr, pl, oo)) * fUp + 0.04 * U * oo * fFw, d, m, tp, pr, pl, 0) - mU
-fn dUq(s, d, m, tp, pr, pl, oo, zy, lv) = hb(mUq(s) + 0.1 * jd(mUq(s), d, m, tp, pr, pl) + (0.05 * U * lv + 0.022 * U * zy - 0.36 * shut(d, m, tp, pr, pl, oo)) * fUp + 0.03 * U * oo * fFw - [s * 0.16 * mla(0, 0.5 * mf) * oo, 0, 0], d, m, tp, pr, pl, 0) - mUq(s)
-#   The lower lip goes with the jaw: drawn down by its depressor, pushed up and out by the chin's, pursed.
-fn dL(d, m, tp, pr, pl, oo, dl, me) = hb(jwm(mL + (0.6 * shut(d, m, tp, pr, pl, oo) + 0.03 * U * me - 0.035 * U * dl) * fUp + (0.04 * U * oo + 0.02 * U * me) * fFw, jop(d, m, tp), jyw(pr, pl), jgt(d, m, tp, pr, pl)), d, m, tp, pr, pl, 1) - mL
-fn dLq(s, d, m, tp, pr, pl, oo, zy, da, dl, me) = hb(jwm(mLq(s) + (0.54 * shut(d, m, tp, pr, pl, oo) + 0.018 * U * me + 0.01 * U * zy - 0.045 * U * dl - 0.018 * U * da) * fUp + 0.03 * U * oo * fFw + [s * (0.008 * U * dl - 0.16 * mla(1, 0.5 * mf) * oo), 0, 0], 0.9 * jop(d, m, tp), 0.9 * jyw(pr, pl), 0.9 * jgt(d, m, tp, pr, pl)), d, m, tp, pr, pl, 1) - mLq(s)
+#   drawn toward the cheekbone by the smile, back by the cheek's wall and by `risorius`, down by its depressor and
+#   down and back by the neck's sheet.
+fn dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da, ri, py) = hc(mC(s) + 0.5 * jd(mC(s), d, m, tp, pr, pl) - [s * mla(0.5, mf) * (0.14 * clamp(jgo(d, m, tp), 0, 1) + 0.3 * oo), 0, 0] + 0.075 * U * zy * unit(zyO(s) - mC(s)) + bu * ([s * 0.014 * U, 0, 0] - 0.035 * U * fFw) + 0.05 * U * da * unit(daO(s) - mC(s)) + 0.022 * U * oo * fFw + 0.012 * U * lv * fUp + 0.05 * U * ri * unit(riO(s) - mC(s)) + 0.04 * U * py * unit(pyO(s) - mC(s)), jop(d, m, tp), jyw(pr, pl), jgt(d, m, tp, pr, pl)) - mC(s)
+#   The upper lip stays with the skull: lifted by its lifter and, off the teeth, by the smile; pursed forward;
+#   brought down to shut and pressed down on the lower; and flattened by the corner's depressor.
+fn dU(d, m, tp, pr, pl, oo, ps, zy, lv, da) = hb(mU + (0.03 * U * lv + 0.02 * U * zy - 0.01 * U * da - 0.85 * lhU * ps - 0.4 * shut(d, m, tp, pr, pl, shp(oo, ps))) * fUp + 0.04 * U * oo * fFw, d, m, tp, pr, pl, 0) - mU
+fn dUq(s, d, m, tp, pr, pl, oo, ps, zy, lv, da) = hb(mUq(s) + 0.1 * jd(mUq(s), d, m, tp, pr, pl) + (0.05 * U * lv + 0.034 * U * zy - 0.02 * U * da - 0.8 * lhU * ps - 0.36 * shut(d, m, tp, pr, pl, shp(oo, ps))) * fUp + 0.03 * U * oo * fFw - [s * 0.16 * mla(0, 0.5 * mf) * oo, 0, 0], d, m, tp, pr, pl, 0) - mUq(s)
+#   The lower lip goes with the jaw: drawn down by its depressor and the neck's sheet, its ends by the corner's
+#   depressor too; pushed up and out by the chin's; pursed, or pressed up on the upper.
+fn dL(d, m, tp, pr, pl, oo, ps, dl, me, py) = hb(jwm(mL + (0.6 * shut(d, m, tp, pr, pl, shp(oo, ps)) + 0.4 * lhL * ps + 0.03 * U * me - 0.035 * U * dl - 0.012 * U * py) * fUp + (0.04 * U * oo + 0.02 * U * me) * fFw, jop(d, m, tp), jyw(pr, pl), jgt(d, m, tp, pr, pl)), d, m, tp, pr, pl, 1) - mL
+fn dLq(s, d, m, tp, pr, pl, oo, ps, zy, da, dl, me, py) = hb(jwm(mLq(s) + (0.54 * shut(d, m, tp, pr, pl, shp(oo, ps)) + 0.37 * lhL * ps + 0.018 * U * me + 0.01 * U * zy - 0.045 * U * dl - 0.03 * U * da - 0.02 * U * py) * fUp + 0.03 * U * oo * fFw + [s * (0.008 * U * dl - 0.16 * mla(1, 0.5 * mf) * oo), 0, 0], 0.9 * jop(d, m, tp), 0.9 * jyw(pr, pl), 0.9 * jgt(d, m, tp, pr, pl)), d, m, tp, pr, pl, 1) - mLq(s)
 #   The chin's pad goes with the jaw and is lifted by its own muscle.
 fn dP(s, d, m, tp, pr, pl, me) = jd(meP(s), d, m, tp, pr, pl) + 0.022 * U * me * fUp
-fn dUe(s, d, m, tp, pr, pl, oo, bu, zy, lv, da) = hb(mUe(s) + 0.17 * jd(mUe(s), d, m, tp, pr, pl) + 0.5 * (dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da) - 0.5 * jd(mC(s), d, m, tp, pr, pl)) + 0.5 * (dUq(s, d, m, tp, pr, pl, oo, zy, lv) - 0.1 * jd(mUq(s), d, m, tp, pr, pl)), d, m, tp, pr, pl, 0) - mUe(s)
-fn dLe(s, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = hb(mLe(s) + 0.83 * jd(mLe(s), d, m, tp, pr, pl) + 0.5 * (dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da) - 0.5 * jd(mC(s), d, m, tp, pr, pl)) + 0.5 * (dLq(s, d, m, tp, pr, pl, oo, zy, da, dl, me) - 0.9 * jd(mLq(s), d, m, tp, pr, pl)), d, m, tp, pr, pl, 1) - mLe(s)
+fn dUe(s, d, m, tp, pr, pl, oo, ps, bu, zy, lv, da, ri, py) = hb(mUe(s) + 0.17 * jd(mUe(s), d, m, tp, pr, pl) + 0.5 * (dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da, ri, py) - 0.5 * jd(mC(s), d, m, tp, pr, pl)) + 0.5 * (dUq(s, d, m, tp, pr, pl, oo, ps, zy, lv, da) - 0.1 * jd(mUq(s), d, m, tp, pr, pl)), d, m, tp, pr, pl, 0) - mUe(s)
+fn dLe(s, d, m, tp, pr, pl, oo, ps, bu, zy, lv, da, dl, me, ri, py) = hb(mLe(s) + 0.83 * jd(mLe(s), d, m, tp, pr, pl) + 0.5 * (dC(s, d, m, tp, pr, pl, oo, bu, zy, lv, da, ri, py) - 0.5 * jd(mC(s), d, m, tp, pr, pl)) + 0.5 * (dLq(s, d, m, tp, pr, pl, oo, ps, zy, da, dl, me, py) - 0.9 * jd(mLq(s), d, m, tp, pr, pl)), d, m, tp, pr, pl, 1) - mLe(s)
 # The mouth's soft points by number: where point `k` rests, how far it has gone, and (`qq`) how far past the one
 # numbered before it. 1 to 8 are the corners, quarters and middles, 9 and 10 the chin's pads, 11 to 14 the eighths.
+# Each two-sided pull comes twice: our right's (`R`) and how much more our left's is (`D`), so a formula reads each
+# pull once; a middle point goes by the mean of the two sides. The lip's lifter and the wing's come apart (`lv`,
+# `la`) and are joined a side by `lvs`.
 fn qr(k) = if k == 1 then mC(1) else if k == 2 then mUq(1) else if k == 3 then mLq(1) else if k == 4 then mU else if k == 5 then mL else if k == 6 then mUq(-1) else if k == 7 then mLq(-1) else if k == 8 then mC(-1) else if k == 9 then meP(1) else if k == 10 then meP(-1) else if k == 11 then mUe(1) else if k == 12 then mLe(1) else if k == 13 then mUe(-1) else mLe(-1)
-fn qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = if k == 0 then [0, 0, 0] else if k == 1 then dC(1, d, m, tp, pr, pl, oo, bu, zy, lv, da) else if k == 2 then dUq(1, d, m, tp, pr, pl, oo, zy, lv) else if k == 3 then dLq(1, d, m, tp, pr, pl, oo, zy, da, dl, me) else if k == 4 then dU(d, m, tp, pr, pl, oo, zy, lv) else if k == 5 then dL(d, m, tp, pr, pl, oo, dl, me) else if k == 6 then dUq(-1, d, m, tp, pr, pl, oo, zy, lv) else if k == 7 then dLq(-1, d, m, tp, pr, pl, oo, zy, da, dl, me) else if k == 8 then dC(-1, d, m, tp, pr, pl, oo, bu, zy, lv, da) else if k == 9 then dP(1, d, m, tp, pr, pl, me) else if k == 10 then dP(-1, d, m, tp, pr, pl, me) else if k == 11 then dUe(1, d, m, tp, pr, pl, oo, bu, zy, lv, da) else if k == 12 then dLe(1, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) else if k == 13 then dUe(-1, d, m, tp, pr, pl, oo, bu, zy, lv, da) else dLe(-1, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)
-fn qq(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) - qa(k - 1, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)
+fn qa(k, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = if k == 0 then [0, 0, 0] else if k == 1 then dC(1, d, m, tp, pr, pl, oo, buR, zyR, lvs(lvR, laR), daR, riR, pyR) else if k == 2 then dUq(1, d, m, tp, pr, pl, oo, ps, zyR, lvs(lvR, laR), daR) else if k == 3 then dLq(1, d, m, tp, pr, pl, oo, ps, zyR, daR, dlR, meR, pyR) else if k == 4 then dU(d, m, tp, pr, pl, oo, ps, zyR + 0.5 * zyD, 0.5 * (lvs(lvR, laR) + lvs(lvR + lvD, laR + laD)), daR + 0.5 * daD) else if k == 5 then dL(d, m, tp, pr, pl, oo, ps, dlR + 0.5 * dlD, meR + 0.5 * meD, pyR + 0.5 * pyD) else if k == 6 then dUq(-1, d, m, tp, pr, pl, oo, ps, zyR + zyD, lvs(lvR + lvD, laR + laD), daR + daD) else if k == 7 then dLq(-1, d, m, tp, pr, pl, oo, ps, zyR + zyD, daR + daD, dlR + dlD, meR + meD, pyR + pyD) else if k == 8 then dC(-1, d, m, tp, pr, pl, oo, buR + buD, zyR + zyD, lvs(lvR + lvD, laR + laD), daR + daD, riR + riD, pyR + pyD) else if k == 9 then dP(1, d, m, tp, pr, pl, meR) else if k == 10 then dP(-1, d, m, tp, pr, pl, meR + meD) else if k == 11 then dUe(1, d, m, tp, pr, pl, oo, ps, buR, zyR, lvs(lvR, laR), daR, riR, pyR) else if k == 12 then dLe(1, d, m, tp, pr, pl, oo, ps, buR, zyR, lvs(lvR, laR), daR, dlR, meR, riR, pyR) else if k == 13 then dUe(-1, d, m, tp, pr, pl, oo, ps, buR + buD, zyR + zyD, lvs(lvR + lvD, laR + laD), daR + daD, riR + riD, pyR + pyD) else dLe(-1, d, m, tp, pr, pl, oo, ps, buR + buD, zyR + zyD, lvs(lvR + lvD, laR + laD), daR + daD, dlR + dlD, meR + meD, riR + riD, pyR + pyD)
+fn qq(k, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = qa(k, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) - qa(k - 1, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD)
 # The points hang in the order a lip's line runs through them, which is not the order they are numbered in: `qp`
 # is point `k`'s move past point `p`'s, the one it hangs from.
-fn qp(k, p, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) - qa(p, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)
+fn qp(k, p, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = qa(k, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) - qa(p, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD)
 # A lip's stretch from point `k` to the next along it, `kn`, is AIMED: `qT` is the least turn that takes the way
 # from `k` to `kn` at rest to the way between them as they now stand. A soft point's own part never turns, since
 # muscles end on it; an `-aim` part at the same place does, for the lip, and an `-unaim` part after it puts the
 # rest of the chain back.
 fn aim(a, b) = turning(unit(cross(a, b) + [0, 0, 0.0000001]), angle([dot(a, b), dist(cross(a, b), [0, 0, 0])]))
-fn qT(k, kn, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = aim(unit(qr(kn) - qr(k)), unit(qr(kn) + qa(kn, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) - qr(k) - qa(k, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)))
+fn qT(k, kn, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = aim(unit(qr(kn) - qr(k)), unit(qr(kn) + qa(kn, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) - qr(k) - qa(k, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD)))
 # A LIP THINS AS IT IS DRAWN OUT. `qd` is how far apart two soft points stand now, `lln` a lip's length through
 # its seven points now over its length at rest (`up` 1 the upper, 0 the lower), and `lsk` how far in the front of
 # its roll sinks for it, px: by its own thickness times the share it is drawn out, and up to `lip_h` out as it is
-# gathered in, a pout's thickening. A relief on each lip sinks or swells by it (`lip-upper-thin`).
-fn qd(a, b, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = dist(qr(a) + qa(a, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me), qr(b) + qa(b, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me))
+# gathered in, a pout's thickening. A relief on each lip sinks or swells by it (`lip-upper-thin`). PRESSED, a lip
+# thins as well, by `ps`.
+fn qd(a, b, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = dist(qr(a) + qa(a, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD), qr(b) + qa(b, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD))
 fn lrw(up) = if up > 0 then dist(qr(1), qr(11)) + dist(qr(11), qr(2)) + dist(qr(2), qr(4)) + dist(qr(4), qr(6)) + dist(qr(6), qr(13)) + dist(qr(13), qr(8)) else dist(qr(1), qr(12)) + dist(qr(12), qr(3)) + dist(qr(3), qr(5)) + dist(qr(5), qr(7)) + dist(qr(7), qr(14)) + dist(qr(14), qr(8))
-fn lln(up, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = (if up > 0 then qd(1, 11, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(11, 2, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(2, 4, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(4, 6, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(6, 13, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(13, 8, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) else qd(1, 12, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(12, 3, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(3, 5, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(5, 7, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(7, 14, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) + qd(14, 8, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me)) / max(0.001, lrw(up))
-fn lsk(up, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me) = 0.001 - clamp(1.2 * lh * (1 - 1 / max(0.5, lln(up, d, m, tp, pr, pl, oo, bu, zy, lv, da, dl, me))), 0 - lh, 1.6 * lh)
+fn qdd(a, b, c, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = qd(a, b, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) + qd(b, c, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD)
+fn lln(up, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = (if up > 0 then qdd(1, 11, 2, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) + qdd(2, 4, 6, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) + qdd(6, 13, 8, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) else qdd(1, 12, 3, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) + qdd(3, 5, 7, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) + qdd(7, 14, 8, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD)) / max(0.001, lrw(up))
+fn lsk(up, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD) = 0.001 - clamp(1.2 * lh * (1 - 1 / max(0.5, lln(up, d, m, tp, pr, pl, oo, ps, buR, buD, zyR, zyD, lvR, lvD, laR, laD, daR, daD, dlR, dlD, meR, meD, riR, riD, pyR, pyD))) + 0.2 * lh * ps, 0 - lh, 1.6 * lh)
 # A face muscle is drawn where `muscles` is 2 or more.
 let nof = if ($muscles) > 1 then 0 else 1
 # THE EYE. Its frame is the plane of the orbit's rim, read off the face's own surface (#muscle-eye): four points
@@ -550,8 +568,10 @@ let lqm = 0.5 * eyk * (lur + llr)
 let lsd = if lqk > 0.001 then angle([1 - lqk * cos(lqm), lqk * sin(lqm)]) else 0
 let lss = sin(lsd)
 fn lcr(f) = 2 * sqrt(max(0, lR * lR - pow(lR - f * lR * (1 + lss), 2)))
-fn luA(oc, lp) = (eyk * lur + 22) * clamp(oc, 0, 1) - eyk * lur - 20 * lp - lsd
-fn llA(oc) = 14 + (eyk * llr - 14) * (1 - clamp(oc, 0, 1)) + lsd
+# The ring's OUTER part (`ob`, #muscle-features 5) narrows the eye: it brings the upper lid down a little and the
+# lower lid nearly half the way up. A smile (`zy`) pushes the lower lid up too, by the cheek under it.
+fn luA(oc, lp, ob) = min(22, (eyk * lur + 22) * clamp(oc, 0, 1) - eyk * lur + 0.15 * eyk * lur * ob) - 20 * lp - lsd
+fn llA(oc, ob, zy) = 14 + (eyk * llr - 14) * (1 - clamp(oc + 0.45 * ob + 0.22 * zy, 0, 1)) + lsd
 # The lids hang inside the socket's opening, behind its rim, so the bone hides all of a lid but what crosses the
 # opening. The upper lid's edge rests `lid` of a radius above the orbit's middle; the ring round the eye
 # (`orbicularis_oculi`) draws it down past the middle and the lower lid up to meet it.
@@ -561,21 +581,30 @@ fn luO(s) = orP(90, 0.92, lhh, s)
 fn luP(s) = orP(90, ($lid) + 0.25, lhh, s)
 fn llO(s) = orP(270, 0.92, lhh, s)
 fn llP(s) = orP(270, 0.86, lhh, s)
-# THE BROW, a soft point over the orbit. Its LIFTER (`frontalis`) comes down the forehead to it; the FROWNER
-# (`corrugator`) runs out to it from beside the nose's root, and draws it in and down.
-fn brP(s) = orS(105, 1.42, 0.012 * U + U * ($brow), s)
-fn frO(s) = mx(bP(0.88, 151) + 0.008 * U * unit(bP(0.88, 151) - p3([bz0 + 0.6 * bl, by0], 0)), s)
-fn frM(s) = mx(bP(0.965, 112) + 0.008 * U * unit(bP(0.965, 112) - p3([bz0 + 0.6 * bl, by0], 0)), s)
+# THE BROW, two soft points over the orbit, an inner (`brI`) and an outer (`brE`). Its LIFTER (`frontalis`) comes
+# down the forehead in two parts, one to each (`frO` and `frM`, where part `k` rises and passes: 1 the inner, 2 the
+# outer); the FROWNER (`corrugator`) runs out to the inner point from beside the nose's root, and draws it in and down.
+fn brI(s) = orS(128, 1.42, 0.012 * U + U * ($brow), s)
+fn brE(s) = orS(60, 1.4, 0.012 * U + U * ($brow), s)
+fn frK(sa, a, s) = mx(bP(sa, a) + 0.008 * U * unit(bP(sa, a) - p3([bz0 + 0.6 * bl, by0], 0)), s)
+fn frO(k, s) = if k == 1 then frK(0.88, 162, s) else frK(0.88, 130, s)
+fn frM(k, s) = if k == 1 then frK(0.965, 146, s) else frK(0.92, 112, s)
 fn coO(s) = orS(168, 1.3, 0.016 * U, s)
 # THE UPPER LID'S LIFTER (`levator_palpebrae`) rises at the back of the orbit's roof and ends in the upper lid.
 fn lpO(s) = orP(90, 0.7, 0 - 1.1 * qor, s)
-# Where the eye's six soft points rest, how far each has gone by the three pulls `oc`, `fr` and `co`, and how far
-# past the one before: an upper and a lower lid and then a brow, our right's and then our left's. `pc`, the one
-# between the brows (`procerus`), draws both brows down and a little together.
-fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brP(1) else brP(-1)
-fn eds(k) = if k == 3 then -1 else if k == 4 then -1 else if k == 6 then -1 else 1
-fn ea(k, oc, fr, co, lp, pc) = if k == 0 then [0, 0, 0] else if k < 5 then (if k == 1 then 0.3 * qor * lp - (($lid) + 0.42) * qor * oc else if k == 3 then 0.3 * qor * lp - (($lid) + 0.42) * qor * oc else 0.3 * qor * oc) * mx(eU, eds(k)) else (0.055 * U * fr - 0.018 * U * co - 0.022 * U * pc) * mx(eU, eds(k)) - (0.04 * U * co + 0.012 * U * pc) * mx(eL, eds(k))
-fn eq(k, oc, fr, co, lp, pc) = ea(k, oc, fr, co, lp, pc) - ea(k - 1, oc, fr, co, lp, pc)
+# Where the eye's eight soft points rest, how far each has gone, and how far past the one before: an upper and a
+# lower lid, our right's and then our left's, and then each brow's inner and outer point. Each side has its own
+# pulls, our right's (`R`) and how much more our left's is (`D`): `oc` the ring's lid part, which shuts the lids,
+# and `ob` its outer part; `fr` the lifter whole and `fi` and `fo` its inner and outer parts; `co` the frowner; and
+# `lp` the upper lid's lifter. `pc`, the one between the brows (`procerus`), draws both inner points down and a
+# little together.
+fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brI(1) else if k == 6 then brE(1) else if k == 7 then brI(-1) else brE(-1)
+fn eaU(s, oc, ob, lp) = (0.3 * qor * lp - (($lid) + 0.42) * qor * oc - 0.08 * qor * ob) * mx(eU, s)
+fn eaL(s, oc, ob) = (0.3 * qor * oc + 0.16 * qor * ob) * mx(eU, s)
+fn eaI(s, fi, co, pc) = (0.055 * U * fi - 0.018 * U * co - 0.022 * U * pc) * mx(eU, s) - (0.04 * U * co + 0.012 * U * pc) * mx(eL, s)
+fn eaE(s, fo, co, ob) = (0.055 * U * fo - 0.006 * U * co - 0.012 * U * ob) * mx(eU, s) - (0.012 * U * co + 0.006 * U * ob) * mx(eL, s)
+fn ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) = if k == 0 then [0, 0, 0] else if k == 1 then eaU(1, ocR, obR, lpR) else if k == 2 then eaL(1, ocR, obR) else if k == 3 then eaU(-1, ocR + ocD, obR + obD, lpR + lpD) else if k == 4 then eaL(-1, ocR + ocD, obR + obD) else if k == 5 then eaI(1, frR + fiR, coR, pc) else if k == 6 then eaE(1, frR + foR, coR, obR) else if k == 7 then eaI(-1, frR + frD + fiR + fiD, coR + coD, pc) else eaE(-1, frR + frD + foR + foD, coR + coD, obR + obD)
+fn eq(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) = ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) - ea(k - 1, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc)
 # ---- THE TONGUE, on the jaw's floor inside the lower teeth's arch: from its root under the palate's back to a tip
 # `tongue_l` of the arch's length forward. `tgm` is a point of its middle line `g` of the way back from the lower
 # front teeth and `o` below their gum line; `tgw` its width there. Its blade is `tgt` thick and its body, behind
@@ -890,6 +919,31 @@ levator = 0
 depressor_anguli = 0
 depressor_labii = 0
 mentalis = 0
+# MORE OF THE MOUTH'S PULLS (#muscle-features, 5): `lip_press`, the ring's second pull, presses the lips together
+# and thins them without pursing; `risorius` draws a corner straight back; `platysma`, the neck's sheet, drawn as
+# far as the jaw's lower edge, draws the corners down and back and the lower lip down.
+lip_press = 0
+risorius = 0
+platysma = 0
+# A SIDE'S OWN PULL. Every two-sided pull has `<pull>_r` and `<pull>_l` beside it, our right's and our left's, 0
+# where not given: a side's pull is the pull on both sides and its own, added, so a face written with the plain
+# numbers is the face it was. A middle point of a lip goes by the mean of the two sides.
+buccinator_r = 0
+buccinator_l = 0
+zygomatic_r = 0
+zygomatic_l = 0
+levator_r = 0
+levator_l = 0
+depressor_anguli_r = 0
+depressor_anguli_l = 0
+depressor_labii_r = 0
+depressor_labii_l = 0
+mentalis_r = 0
+mentalis_l = 0
+risorius_r = 0
+risorius_l = 0
+platysma_r = 0
+platysma_l = 0
 # THE EYE'S AND THE BROW'S: `lid`, how far above the orbit's middle the upper lid's edge rests, in orbit radii;
 # `orbicularis_oculi`, the ring round the eye, shuts the lids; `frontalis` lifts the brows; `corrugator` draws
 # them together and down.
@@ -908,6 +962,28 @@ frontalis = 0
 corrugator = 0
 # `levator_palpebrae`, the upper lid's lifter, opens the eye wider than it rests.
 levator_palpebrae = 0
+# THE RING'S OUTER PART AND THE BROW'S TWO POINTS (#muscle-features, 5). `orbicularis_oculi` is the ring's lid
+# part, a blink; `orbicularis_orbital` is its outer part, which lifts the lower lid, brings the upper down a
+# little, lowers the brow's outer end and so narrows the eye. A brow has an inner and an outer point: `frontalis`
+# lifts both, `frontalis_inner` and `frontalis_outer` one alone, and `corrugator` and `procerus` draw on the inner.
+# With a side's own pulls a brow's lift is four numbers, `frontalis_inner_r` to `frontalis_outer_l`.
+orbicularis_orbital = 0
+frontalis_inner = 0
+frontalis_outer = 0
+orbicularis_oculi_r = 0
+orbicularis_oculi_l = 0
+orbicularis_orbital_r = 0
+orbicularis_orbital_l = 0
+frontalis_r = 0
+frontalis_l = 0
+frontalis_inner_r = 0
+frontalis_inner_l = 0
+frontalis_outer_r = 0
+frontalis_outer_l = 0
+corrugator_r = 0
+corrugator_l = 0
+levator_palpebrae_r = 0
+levator_palpebrae_l = 0
 # ---- THE NOSE AND THE EARS, drawn with the face's muscles unless `nose` or `ears` is 0. THE NOSE'S MEASURES:
 # `nose_at`, how far from the end of the nose's bones toward the face's end its tip stands (0 to 1); `nose_tip`, how
 # far the tip stands off the face's roof; `nose_w`, the width across the two wings; `nostril`, a nostril's width;
@@ -956,6 +1032,12 @@ dilator_naris = 0
 nasalis = 0
 levator_alae = 0
 procerus = 0
+dilator_naris_r = 0
+dilator_naris_l = 0
+nasalis_r = 0
+nasalis_l = 0
+levator_alae_r = 0
+levator_alae_l = 0
 # THE EARS' MEASURES: `ear`, a plate's length, and `ear_w`, its width, shares of the skull's length; `ear_low`, the
 # share of its length that hangs below its root; `ear_rise`, how far above the ear hole its root stands, a share
 # of the skull's length (a horse's ears root high on its head); `ear_lean` and `ear_back`, how far it leans out from straight up
@@ -993,6 +1075,12 @@ ear_swing = 8
 auricular_a = 0
 auricular_s = 0
 auricular_p = 0
+auricular_a_r = 0
+auricular_a_l = 0
+auricular_s_r = 0
+auricular_s_l = 0
+auricular_p_r = 0
+auricular_p_l = 0
 # THE EYEBALL, drawn with the face's muscles: its white and its iris, each a color (empty for the skull's own),
 # and where it looks, degrees to our right and up.
 eye_white = ""
@@ -1217,8 +1305,25 @@ joint = "= buO(-1)"
 in = "buccinator-o-l"
 joint = "= buM(-1)"
 
-[group.jaw-half-undone]
+# `risorius` rises from the cheek behind the corner, and goes half the way the jaw does as the cheek's wall does.
+[group.risorius-o-r]
 in = "buccinator-m-l"
+joint = "= riO(1)"
+
+[group.risorius-m-r]
+in = "risorius-o-r"
+joint = "= riM(1)"
+
+[group.risorius-o-l]
+in = "risorius-m-r"
+joint = "= riO(-1)"
+
+[group.risorius-m-l]
+in = "risorius-o-l"
+joint = "= riM(-1)"
+
+[group.jaw-half-undone]
+in = "risorius-m-l"
 joint = "= Jp"
 frame.turn = "= inverse(turning([0.5 * ($jaw_open) * jgo($digastric, $masseter, $temporalis), 0.5 * jyw($pterygoid_r, $pterygoid_l), 0]))"
 
@@ -1256,8 +1361,17 @@ joint = "= meO(1)"
 in = "mentalis-o-r"
 joint = "= meO(-1)"
 
-[group.jaw-undone]
+# `platysma` comes up off the neck over the jaw's lower edge, and is drawn from there.
+[group.platysma-o-r]
 in = "mentalis-o-l"
+joint = "= pyO(1)"
+
+[group.platysma-o-l]
+in = "platysma-o-r"
+joint = "= pyO(-1)"
+
+[group.jaw-undone]
+in = "platysma-o-l"
 joint = "= Jp"
 frame.turn = "= inverse(turning([($jaw_open) * jgo($digastric, $masseter, $temporalis), jyw($pterygoid_r, $pterygoid_l), 0]))"
 
@@ -1270,12 +1384,12 @@ frame.turn = "= inverse(turning([jgt($digastric, $masseter, $temporalis, $pteryg
 [group.corner-r-x]
 in = "glide-undone"
 joint = "= qr(1) - [0, 0, tR]"
-frame.turn = "= txy(qp(1, 0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(1, 0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.corner-r-z]
 in = "corner-r-x"
 joint = "= qr(1) - [0, tR, 0]"
-frame.turn = "= tzz(qp(1, 0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(1, 0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.corner-r]
 in = "corner-r-z"
@@ -1284,32 +1398,32 @@ joint = "= qr(1)"
 [group.corner-r-aim]
 in = "corner-r"
 joint = "= qr(1)"
-frame.turn = "= qT(1, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(1, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.corner-r-unaim]
 in = "corner-r-aim"
 joint = "= qr(1)"
-frame.turn = "= inverse(qT(1, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(1, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.corner-r-aim-low]
 in = "corner-r-unaim"
 joint = "= qr(1)"
-frame.turn = "= qT(1, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(1, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.corner-r-unaim-low]
 in = "corner-r-aim-low"
 joint = "= qr(1)"
-frame.turn = "= inverse(qT(1, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(1, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-ue-r-x]
 in = "corner-r-unaim-low"
 joint = "= qr(11) - [0, 0, tR]"
-frame.turn = "= txy(qp(11, 1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(11, 1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-ue-r-z]
 in = "lip-ue-r-x"
 joint = "= qr(11) - [0, tR, 0]"
-frame.turn = "= tzz(qp(11, 1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(11, 1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-ue-r]
 in = "lip-ue-r-z"
@@ -1318,22 +1432,22 @@ joint = "= qr(11)"
 [group.lip-ue-r-aim]
 in = "lip-ue-r"
 joint = "= qr(11)"
-frame.turn = "= qT(11, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(11, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-ue-r-unaim]
 in = "lip-ue-r-aim"
 joint = "= qr(11)"
-frame.turn = "= inverse(qT(11, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(11, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-le-r-x]
 in = "lip-ue-r-unaim"
 joint = "= qr(12) - [0, 0, tR]"
-frame.turn = "= txy(qp(12, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(12, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-le-r-z]
 in = "lip-le-r-x"
 joint = "= qr(12) - [0, tR, 0]"
-frame.turn = "= tzz(qp(12, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(12, 11, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-le-r]
 in = "lip-le-r-z"
@@ -1342,22 +1456,22 @@ joint = "= qr(12)"
 [group.lip-le-r-aim]
 in = "lip-le-r"
 joint = "= qr(12)"
-frame.turn = "= qT(12, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(12, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-le-r-unaim]
 in = "lip-le-r-aim"
 joint = "= qr(12)"
-frame.turn = "= inverse(qT(12, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(12, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-uq-r-x]
 in = "lip-le-r-unaim"
 joint = "= qr(2) - [0, 0, tR]"
-frame.turn = "= txy(qp(2, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(2, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-uq-r-z]
 in = "lip-uq-r-x"
 joint = "= qr(2) - [0, tR, 0]"
-frame.turn = "= tzz(qp(2, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(2, 12, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-uq-r]
 in = "lip-uq-r-z"
@@ -1366,22 +1480,22 @@ joint = "= qr(2)"
 [group.lip-uq-r-aim]
 in = "lip-uq-r"
 joint = "= qr(2)"
-frame.turn = "= qT(2, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(2, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-uq-r-unaim]
 in = "lip-uq-r-aim"
 joint = "= qr(2)"
-frame.turn = "= inverse(qT(2, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(2, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-lq-r-x]
 in = "lip-uq-r-unaim"
 joint = "= qr(3) - [0, 0, tR]"
-frame.turn = "= txy(qp(3, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(3, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-lq-r-z]
 in = "lip-lq-r-x"
 joint = "= qr(3) - [0, tR, 0]"
-frame.turn = "= tzz(qp(3, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(3, 2, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-lq-r]
 in = "lip-lq-r-z"
@@ -1390,22 +1504,22 @@ joint = "= qr(3)"
 [group.lip-lq-r-aim]
 in = "lip-lq-r"
 joint = "= qr(3)"
-frame.turn = "= qT(3, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(3, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-lq-r-unaim]
 in = "lip-lq-r-aim"
 joint = "= qr(3)"
-frame.turn = "= inverse(qT(3, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(3, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-u-x]
 in = "lip-lq-r-unaim"
 joint = "= qr(4) - [0, 0, tR]"
-frame.turn = "= txy(qp(4, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(4, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-u-z]
 in = "lip-u-x"
 joint = "= qr(4) - [0, tR, 0]"
-frame.turn = "= tzz(qp(4, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(4, 3, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-u]
 in = "lip-u-z"
@@ -1414,22 +1528,22 @@ joint = "= qr(4)"
 [group.lip-u-aim]
 in = "lip-u"
 joint = "= qr(4)"
-frame.turn = "= qT(4, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(4, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-u-unaim]
 in = "lip-u-aim"
 joint = "= qr(4)"
-frame.turn = "= inverse(qT(4, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(4, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-l-x]
 in = "lip-u-unaim"
 joint = "= qr(5) - [0, 0, tR]"
-frame.turn = "= txy(qp(5, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(5, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-l-z]
 in = "lip-l-x"
 joint = "= qr(5) - [0, tR, 0]"
-frame.turn = "= tzz(qp(5, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(5, 4, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-l]
 in = "lip-l-z"
@@ -1438,22 +1552,22 @@ joint = "= qr(5)"
 [group.lip-l-aim]
 in = "lip-l"
 joint = "= qr(5)"
-frame.turn = "= qT(5, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(5, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-l-unaim]
 in = "lip-l-aim"
 joint = "= qr(5)"
-frame.turn = "= inverse(qT(5, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(5, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-uq-l-x]
 in = "lip-l-unaim"
 joint = "= qr(6) - [0, 0, tR]"
-frame.turn = "= txy(qp(6, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(6, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-uq-l-z]
 in = "lip-uq-l-x"
 joint = "= qr(6) - [0, tR, 0]"
-frame.turn = "= tzz(qp(6, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(6, 5, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-uq-l]
 in = "lip-uq-l-z"
@@ -1462,22 +1576,22 @@ joint = "= qr(6)"
 [group.lip-uq-l-aim]
 in = "lip-uq-l"
 joint = "= qr(6)"
-frame.turn = "= qT(6, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(6, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-uq-l-unaim]
 in = "lip-uq-l-aim"
 joint = "= qr(6)"
-frame.turn = "= inverse(qT(6, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(6, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-lq-l-x]
 in = "lip-uq-l-unaim"
 joint = "= qr(7) - [0, 0, tR]"
-frame.turn = "= txy(qp(7, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(7, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-lq-l-z]
 in = "lip-lq-l-x"
 joint = "= qr(7) - [0, tR, 0]"
-frame.turn = "= tzz(qp(7, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(7, 6, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-lq-l]
 in = "lip-lq-l-z"
@@ -1486,22 +1600,22 @@ joint = "= qr(7)"
 [group.lip-lq-l-aim]
 in = "lip-lq-l"
 joint = "= qr(7)"
-frame.turn = "= qT(7, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(7, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-lq-l-unaim]
 in = "lip-lq-l-aim"
 joint = "= qr(7)"
-frame.turn = "= inverse(qT(7, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(7, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-ue-l-x]
 in = "lip-lq-l-unaim"
 joint = "= qr(13) - [0, 0, tR]"
-frame.turn = "= txy(qp(13, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(13, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-ue-l-z]
 in = "lip-ue-l-x"
 joint = "= qr(13) - [0, tR, 0]"
-frame.turn = "= tzz(qp(13, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(13, 7, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-ue-l]
 in = "lip-ue-l-z"
@@ -1510,22 +1624,22 @@ joint = "= qr(13)"
 [group.lip-ue-l-aim]
 in = "lip-ue-l"
 joint = "= qr(13)"
-frame.turn = "= qT(13, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(13, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-ue-l-unaim]
 in = "lip-ue-l-aim"
 joint = "= qr(13)"
-frame.turn = "= inverse(qT(13, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(13, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-le-l-x]
 in = "lip-ue-l-unaim"
 joint = "= qr(14) - [0, 0, tR]"
-frame.turn = "= txy(qp(14, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(14, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-le-l-z]
 in = "lip-le-l-x"
 joint = "= qr(14) - [0, tR, 0]"
-frame.turn = "= tzz(qp(14, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(14, 13, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.lip-le-l]
 in = "lip-le-l-z"
@@ -1534,22 +1648,22 @@ joint = "= qr(14)"
 [group.lip-le-l-aim]
 in = "lip-le-l"
 joint = "= qr(14)"
-frame.turn = "= qT(14, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.turn = "= qT(14, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [group.lip-le-l-unaim]
 in = "lip-le-l-aim"
 joint = "= qr(14)"
-frame.turn = "= inverse(qT(14, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= inverse(qT(14, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.corner-l-x]
 in = "lip-le-l-unaim"
 joint = "= qr(8) - [0, 0, tR]"
-frame.turn = "= txy(qp(8, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(8, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.corner-l-z]
 in = "corner-l-x"
 joint = "= qr(8) - [0, tR, 0]"
-frame.turn = "= tzz(qp(8, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(8, 14, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.corner-l]
 in = "corner-l-z"
@@ -1558,12 +1672,12 @@ joint = "= qr(8)"
 [group.chin-pad-r-x]
 in = "corner-l"
 joint = "= qr(9) - [0, 0, tR]"
-frame.turn = "= txy(qp(9, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(9, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.chin-pad-r-z]
 in = "chin-pad-r-x"
 joint = "= qr(9) - [0, tR, 0]"
-frame.turn = "= tzz(qp(9, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(9, 8, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.chin-pad-r]
 in = "chin-pad-r-z"
@@ -1572,12 +1686,12 @@ joint = "= qr(9)"
 [group.chin-pad-l-x]
 in = "chin-pad-r"
 joint = "= qr(10) - [0, 0, tR]"
-frame.turn = "= txy(qp(10, 9, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= txy(qp(10, 9, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.chin-pad-l-z]
 in = "chin-pad-l-x"
 joint = "= qr(10) - [0, tR, 0]"
-frame.turn = "= tzz(qp(10, 9, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis))"
+frame.turn = "= tzz(qp(10, 9, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r)))"
 
 [group.chin-pad-l]
 in = "chin-pad-l-z"
@@ -1592,22 +1706,22 @@ frame.turn = "= [0 - ($look_up), ($look_side), 0]"
 [group.lidcap-u-r]
 in = "skull"
 joint = "= mx(eC, 1)"
-frame.turn = "= lidT(luA($orbicularis_oculi, $levator_palpebrae), 1)"
+frame.turn = "= lidT(luA(($orbicularis_oculi) + ($orbicularis_oculi_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($orbicularis_orbital) + ($orbicularis_orbital_r)), 1)"
 
 [group.lidcap-l-r]
 in = "skull"
 joint = "= mx(eC, 1)"
-frame.turn = "= lidT(llA($orbicularis_oculi), 1)"
+frame.turn = "= lidT(llA(($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($zygomatic) + ($zygomatic_r)), 1)"
 
 [group.lidcap-u-l]
 in = "skull"
 joint = "= mx(eC, -1)"
-frame.turn = "= lidT(luA($orbicularis_oculi, $levator_palpebrae), -1)"
+frame.turn = "= lidT(luA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($levator_palpebrae) + ($levator_palpebrae_l), ($orbicularis_orbital) + ($orbicularis_orbital_l)), -1)"
 
 [group.lidcap-l-l]
 in = "skull"
 joint = "= mx(eC, -1)"
-frame.turn = "= lidT(llA($orbicularis_oculi), -1)"
+frame.turn = "= lidT(llA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($orbicularis_orbital) + ($orbicularis_orbital_l), ($zygomatic) + ($zygomatic_l)), -1)"
 
 [group.eye-l]
 in = "skull"
@@ -1632,24 +1746,40 @@ joint = "= luO(-1)"
 in = "lid-u-o-l"
 joint = "= llO(-1)"
 
-[group.frontalis-o-r]
+[group.frontalis-i-o-r]
 in = "lid-l-o-l"
-joint = "= frO(1)"
+joint = "= frO(1, 1)"
 
-[group.frontalis-m-r]
-in = "frontalis-o-r"
-joint = "= frM(1)"
+[group.frontalis-i-m-r]
+in = "frontalis-i-o-r"
+joint = "= frM(1, 1)"
 
-[group.frontalis-o-l]
-in = "frontalis-m-r"
-joint = "= frO(-1)"
+[group.frontalis-e-o-r]
+in = "frontalis-i-m-r"
+joint = "= frO(2, 1)"
 
-[group.frontalis-m-l]
-in = "frontalis-o-l"
-joint = "= frM(-1)"
+[group.frontalis-e-m-r]
+in = "frontalis-e-o-r"
+joint = "= frM(2, 1)"
+
+[group.frontalis-i-o-l]
+in = "frontalis-e-m-r"
+joint = "= frO(1, -1)"
+
+[group.frontalis-i-m-l]
+in = "frontalis-i-o-l"
+joint = "= frM(1, -1)"
+
+[group.frontalis-e-o-l]
+in = "frontalis-i-m-l"
+joint = "= frO(2, -1)"
+
+[group.frontalis-e-m-l]
+in = "frontalis-e-o-l"
+joint = "= frM(2, -1)"
 
 [group.corrugator-o-r]
-in = "frontalis-m-l"
+in = "frontalis-e-m-l"
 joint = "= coO(1)"
 
 [group.corrugator-o-l]
@@ -1667,12 +1797,12 @@ joint = "= lpO(-1)"
 [group.lid-u-r-x]
 in = "lifter-o-l"
 joint = "= er(1) - [0, 0, tR]"
-frame.turn = "= txy(eq(1, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= txy(eq(1, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-u-r-z]
 in = "lid-u-r-x"
 joint = "= er(1) - [0, tR, 0]"
-frame.turn = "= tzz(eq(1, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= tzz(eq(1, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-u-r]
 in = "lid-u-r-z"
@@ -1681,12 +1811,12 @@ joint = "= er(1)"
 [group.lid-l-r-x]
 in = "lid-u-r"
 joint = "= er(2) - [0, 0, tR]"
-frame.turn = "= txy(eq(2, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= txy(eq(2, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-l-r-z]
 in = "lid-l-r-x"
 joint = "= er(2) - [0, tR, 0]"
-frame.turn = "= tzz(eq(2, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= tzz(eq(2, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-l-r]
 in = "lid-l-r-z"
@@ -1695,12 +1825,12 @@ joint = "= er(2)"
 [group.lid-u-l-x]
 in = "lid-l-r"
 joint = "= er(3) - [0, 0, tR]"
-frame.turn = "= txy(eq(3, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= txy(eq(3, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-u-l-z]
 in = "lid-u-l-x"
 joint = "= er(3) - [0, tR, 0]"
-frame.turn = "= tzz(eq(3, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= tzz(eq(3, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-u-l]
 in = "lid-u-l-z"
@@ -1709,44 +1839,72 @@ joint = "= er(3)"
 [group.lid-l-l-x]
 in = "lid-u-l"
 joint = "= er(4) - [0, 0, tR]"
-frame.turn = "= txy(eq(4, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= txy(eq(4, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-l-l-z]
 in = "lid-l-l-x"
 joint = "= er(4) - [0, tR, 0]"
-frame.turn = "= tzz(eq(4, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= tzz(eq(4, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
 [group.lid-l-l]
 in = "lid-l-l-z"
 joint = "= er(4)"
 
-[group.brow-r-x]
+[group.brow-i-r-x]
 in = "lid-l-l"
 joint = "= er(5) - [0, 0, tR]"
-frame.turn = "= txy(eq(5, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= txy(eq(5, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
-[group.brow-r-z]
-in = "brow-r-x"
+[group.brow-i-r-z]
+in = "brow-i-r-x"
 joint = "= er(5) - [0, tR, 0]"
-frame.turn = "= tzz(eq(5, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= tzz(eq(5, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
-[group.brow-r]
-in = "brow-r-z"
+[group.brow-i-r]
+in = "brow-i-r-z"
 joint = "= er(5)"
 
-[group.brow-l-x]
-in = "brow-r"
+[group.brow-e-r-x]
+in = "brow-i-r"
 joint = "= er(6) - [0, 0, tR]"
-frame.turn = "= txy(eq(6, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= txy(eq(6, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
-[group.brow-l-z]
-in = "brow-l-x"
+[group.brow-e-r-z]
+in = "brow-e-r-x"
 joint = "= er(6) - [0, tR, 0]"
-frame.turn = "= tzz(eq(6, $orbicularis_oculi, $frontalis, $corrugator, $levator_palpebrae, $procerus))"
+frame.turn = "= tzz(eq(6, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
 
-[group.brow-l]
-in = "brow-l-z"
+[group.brow-e-r]
+in = "brow-e-r-z"
 joint = "= er(6)"
+
+[group.brow-i-l-x]
+in = "brow-e-r"
+joint = "= er(7) - [0, 0, tR]"
+frame.turn = "= txy(eq(7, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-i-l-z]
+in = "brow-i-l-x"
+joint = "= er(7) - [0, tR, 0]"
+frame.turn = "= tzz(eq(7, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-i-l]
+in = "brow-i-l-z"
+joint = "= er(7)"
+
+[group.brow-e-l-x]
+in = "brow-i-l"
+joint = "= er(8) - [0, 0, tR]"
+frame.turn = "= txy(eq(8, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-e-l-z]
+in = "brow-e-l-x"
+joint = "= er(8) - [0, tR, 0]"
+frame.turn = "= tzz(eq(8, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-e-l]
+in = "brow-e-l-z"
+joint = "= er(8)"
 
 # ---- THE EARS, each a part that turns about its root. Before it in its chain stand the places its three small
 # muscles rise from the skull, and after it, in the ear, the places they end on the plate, so each muscle follows
@@ -1754,12 +1912,12 @@ joint = "= er(6)"
 [group.nostril-part-r]
 in = "skull"
 joint = "= nzNc(1) - [0, 0, tR]"
-frame.turn = "= txy(nzNs(1, $dilator_naris, $nasalis, $levator_alae))"
+frame.turn = "= txy(nzNs(1, ($dilator_naris) + ($dilator_naris_r), ($nasalis) + ($nasalis_r), ($levator_alae) + ($levator_alae_r) + 0.35 * (($zygomatic) + ($zygomatic_r))))"
 
 [group.nostril-part-l]
 in = "skull"
 joint = "= nzNc(0 - 1) - [0, 0, tR]"
-frame.turn = "= txy(nzNs(0 - 1, $dilator_naris, $nasalis, $levator_alae))"
+frame.turn = "= txy(nzNs(0 - 1, ($dilator_naris) + ($dilator_naris_l), ($nasalis) + ($nasalis_l), ($levator_alae) + ($levator_alae_l) + 0.35 * (($zygomatic) + ($zygomatic_l))))"
 
 # The lifter of wing and lip: its rise, its middle on the nose's side, and its end, which goes with the wing.
 [group.la-o-r]
@@ -1773,7 +1931,7 @@ joint = "= nzS(0.5, 110, 1, 1.5)"
 [group.la-p-r]
 in = "la-m-r"
 joint = "= nzS(0.93, 84, 1, 1.12) - [0, 0, tR]"
-frame.turn = "= txy(nzNs(1, $dilator_naris, $nasalis, $levator_alae))"
+frame.turn = "= txy(nzNs(1, ($dilator_naris) + ($dilator_naris_r), ($nasalis) + ($nasalis_r), ($levator_alae) + ($levator_alae_r) + 0.35 * (($zygomatic) + ($zygomatic_r))))"
 
 [group.la-e-r]
 in = "la-p-r"
@@ -1790,7 +1948,7 @@ joint = "= nzS(0.5, 110, 0 - 1, 1.5)"
 [group.la-p-l]
 in = "la-m-l"
 joint = "= nzS(0.93, 84, 0 - 1, 1.12) - [0, 0, tR]"
-frame.turn = "= txy(nzNs(0 - 1, $dilator_naris, $nasalis, $levator_alae))"
+frame.turn = "= txy(nzNs(0 - 1, ($dilator_naris) + ($dilator_naris_l), ($nasalis) + ($nasalis_l), ($levator_alae) + ($levator_alae_l) + 0.35 * (($zygomatic) + ($zygomatic_l))))"
 
 [group.la-e-l]
 in = "la-p-l"
@@ -1811,7 +1969,7 @@ joint = "= auPO(1)"
 [group.ear-r]
 in = "au-p-o-r"
 joint = "= auO(1)"
-frame.turn = "= auR(1, $auricular_a, $auricular_s, $auricular_p)"
+frame.turn = "= auR(1, ($auricular_a) + ($auricular_a_r), ($auricular_s) + ($auricular_s_r), ($auricular_p) + ($auricular_p_r))"
 
 [group.ear-a-r]
 in = "ear-r"
@@ -1840,7 +1998,7 @@ joint = "= auPO(-1)"
 [group.ear-l]
 in = "au-p-o-l"
 joint = "= auO(-1)"
-frame.turn = "= auR(-1, $auricular_a, $auricular_s, $auricular_p)"
+frame.turn = "= auR(-1, ($auricular_a) + ($auricular_a_l), ($auricular_s) + ($auricular_s_l), ($auricular_p) + ($auricular_p_l))"
 
 [group.ear-a-l]
 in = "ear-l"
@@ -2625,7 +2783,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($orbicularis_oris)"
+frame.color = "= kmc(max($orbicularis_oris, $lip_press))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2647,7 +2805,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($orbicularis_oris)"
+frame.color = "= kmc(max($orbicularis_oris, $lip_press))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2662,7 +2820,7 @@ address = [0.48, 0]
 d = "= ell(0.1 * U, 0.3 * U, 0, 0)"
 rise = 0.001
 lip = "= 0.05 * U"
-frame.rise = "= lsk(1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.rise = "= lsk(1, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
 [[shape]]
 id = "lip-lower-thin"
@@ -2674,8 +2832,35 @@ address = [0.48, 0]
 d = "= ell(0.1 * U, 0.3 * U, 0, 0)"
 rise = 0.001
 lip = "= 0.05 * U"
-frame.rise = "= lsk(0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+frame.rise = "= lsk(0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $lip_press, ($buccinator) + ($buccinator_r), ($buccinator_l) - ($buccinator_r), ($zygomatic) + ($zygomatic_r), ($zygomatic_l) - ($zygomatic_r), ($levator) + ($levator_r), ($levator_l) - ($levator_r), ($levator_alae) + ($levator_alae_r), ($levator_alae_l) - ($levator_alae_r), ($depressor_anguli) + ($depressor_anguli_r), ($depressor_anguli_l) - ($depressor_anguli_r), ($depressor_labii) + ($depressor_labii_r), ($depressor_labii_l) - ($depressor_labii_r), ($mentalis) + ($mentalis_r), ($mentalis_l) - ($mentalis_r), ($risorius) + ($risorius_r), ($risorius_l) - ($risorius_r), ($platysma) + ($platysma_r), ($platysma_l) - ($platysma_r))"
 
+
+# PRESSED (`lip_press`), each lip is thinner from its upper edge to its lower: a relief along each edge sinks.
+[[shape]]
+id = "lip-upper-press-$n"
+in = "skull"
+each = "$sides"
+kind = "relief"
+hide = "= nof"
+over = "lip-upper"
+address = "= [0.48, $s * 90]"
+d = "= ell(0.035 * U, 0.3 * U, 0, 0)"
+rise = 0.001
+lip = "= 0.03 * U"
+frame.rise = "= 0.001 - 0.5 * lhU * ($lip_press)"
+
+[[shape]]
+id = "lip-lower-press-$n"
+in = "skull"
+each = "$sides"
+kind = "relief"
+hide = "= nof"
+over = "lip-lower"
+address = "= [0.48, $s * 90]"
+d = "= ell(0.035 * U, 0.3 * U, 0, 0)"
+rise = 0.001
+lip = "= 0.03 * U"
+frame.rise = "= 0.001 - (if $s > 0 then 0.6 else 0 - 0.35) * lhL * ($lip_press)"
 
 [[shape]]
 id = "zygomatic-$n"
@@ -2695,7 +2880,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($zygomatic)"
+frame.color = "= kmc(sdp($s, $zygomatic, $zygomatic_r, $zygomatic_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2717,7 +2902,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($levator)"
+frame.color = "= kmc(sdp($s, $levator, $levator_r, $levator_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2740,7 +2925,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($buccinator)"
+frame.color = "= kmc(sdp($s, $buccinator, $buccinator_r, $buccinator_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2763,7 +2948,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc(max($depressor_anguli, $depressor_labii))"
+frame.color = "= kmc(max(sdp($s, $depressor_anguli, $depressor_anguli_r, $depressor_anguli_l), sdp($s, $depressor_labii, $depressor_labii_r, $depressor_labii_l)))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2785,7 +2970,55 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($mentalis)"
+frame.color = "= kmc(sdp($s, $mentalis, $mentalis_r, $mentalis_l))"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# `risorius`, a slim strap from the cheek straight forward to the corner, outside the cheek's wall.
+[[shape]]
+id = "risorius-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["risorius-o-$n", "risorius-m-$n", "corner-$n", "= mC($s) + [0, 0, 0.014 * U]"]
+front = "= [$s, 0, 0.2]"
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.034 * U, 0.01 * U]" },
+  { at = 0.5, size = "= [0.03 * U, 0.012 * U]" },
+  { at = 0.9, size = "= [0.022 * U, 0.01 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc(sdp($s, $risorius, $risorius_r, $risorius_l))"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# `platysma`, the neck's sheet, drawn from the jaw's lower edge up to the corner: broad on the jaw, narrow at the lip.
+[[shape]]
+id = "platysma-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["platysma-o-$n", "corner-$n", "= mC($s) + 0.014 * U * unit(mC($s) - pyO($s))"]
+front = "= [$s, 0, 0.3]"
+around = 12
+steps = 5
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.05, size = "= [0.13 * U, 0.008 * U]" },
+  { at = 0.5, size = "= [0.085 * U, 0.01 * U]" },
+  { at = 0.92, size = "= [0.03 * U, 0.008 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc(sdp($s, $platysma, $platysma_r, $platysma_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2806,7 +3039,7 @@ rings = [
   { at = 1, size = "= [0.24 * qor, 0.012 * U]" },
 ]
 color = "= kmr"
-frame.color = "= kmc($orbicularis_oculi)"
+frame.color = "= kmc(sdp($s, $orbicularis_orbital, $orbicularis_orbital_r, $orbicularis_orbital_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2834,7 +3067,7 @@ rings = [
   { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
-frame.color = "= klc($orbicularis_oculi)"
+frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_r))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2859,7 +3092,7 @@ rings = [
   { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
-frame.color = "= klc($orbicularis_oculi)"
+frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_r))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2887,7 +3120,7 @@ rings = [
   { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
-frame.color = "= klc($orbicularis_oculi)"
+frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -2912,7 +3145,7 @@ rings = [
   { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
-frame.color = "= klc($orbicularis_oculi)"
+frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3033,29 +3266,52 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($levator_palpebrae)"
+frame.color = "= kmc(sdp($s, $levator_palpebrae, $levator_palpebrae_r, $levator_palpebrae_l))"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The brow's lifter in two parts a side, each down the forehead to its own point of the brow.
+[[shape]]
+id = "frontalis-i-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["frontalis-i-o-$n", "frontalis-i-m-$n", "brow-i-$n", "= brI($s) - [0, 0.02 * U, 0]"]
+around = 12
+steps = 6
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.1 * U, 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U, 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U, 0.012 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc(sdp($s, ($frontalis) + ($frontalis_inner), ($frontalis_r) + ($frontalis_inner_r), ($frontalis_l) + ($frontalis_inner_l)))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 
 [[shape]]
-id = "frontalis-$n"
+id = "frontalis-e-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = ["frontalis-o-$n", "frontalis-m-$n", "brow-$n", "= brP($s) - [0, 0.02 * U, 0]"]
+axis = ["frontalis-e-o-$n", "frontalis-e-m-$n", "brow-e-$n", "= brE($s) - [0, 0.02 * U, 0]"]
 around = 12
 steps = 6
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.16 * U, 0.012 * U]" },
-  { at = 0.5, size = "= [0.2 * U, 0.014 * U]" },
-  { at = 0.92, size = "= [0.2 * U, 0.012 * U]" },
+  { at = 0.08, size = "= [0.1 * U, 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U, 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U, 0.012 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($frontalis)"
+frame.color = "= kmc(sdp($s, ($frontalis) + ($frontalis_outer), ($frontalis_r) + ($frontalis_outer_r), ($frontalis_l) + ($frontalis_outer_l)))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3066,7 +3322,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = ["corrugator-o-$n", "brow-$n", "= brP($s) + 0.02 * U * unit(brP($s) - coO($s))"]
+axis = ["corrugator-o-$n", "brow-i-$n", "= brI($s) + 0.02 * U * unit(brI($s) - coO($s))"]
 front = [0, 0.3, 1]
 around = 12
 steps = 5
@@ -3078,7 +3334,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($corrugator)"
+frame.color = "= kmc(sdp($s, $corrugator, $corrugator_r, $corrugator_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3121,7 +3377,7 @@ over = "nose"
 address = "= [mix(nzfk, 1, 0.12), $s * 104]"
 d = "= ell(0.42 * nzh, 0.5 * nzLe, 0, 0)"
 rise = "= U * ($nose_wing)"
-frame.rise = "= nzwr($s, $dilator_naris, $nasalis, $levator_alae)"
+frame.rise = "= nzwr($s, sdp($s, $dilator_naris, $dilator_naris_r, $dilator_naris_l), sdp($s, $nasalis, $nasalis_r, $nasalis_l), sdp($s, $levator_alae, $levator_alae_r, $levator_alae_l) + 0.35 * sdp($s, $zygomatic, $zygomatic_r, $zygomatic_l))"
 lip = "= 0.3 * nzh"
 
 # A wing goes with its nostril: the stretch of the form's side that holds it is carried by the nostril's part, so
@@ -3201,7 +3457,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($dilator_naris)"
+frame.color = "= kmc(sdp($s, $dilator_naris, $dilator_naris_r, $dilator_naris_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3223,7 +3479,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($nasalis)"
+frame.color = "= kmc(($nasalis) + max($nasalis_r, $nasalis_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3246,7 +3502,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
-frame.color = "= kmc($levator_alae)"
+frame.color = "= kmc(sdp($s, $levator_alae, $levator_alae_r, $levator_alae_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3539,7 +3795,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kma"
-frame.color = "= kac($auricular_a)"
+frame.color = "= kac(sdp($s, $auricular_a, $auricular_a_r, $auricular_a_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3562,7 +3818,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kma"
-frame.color = "= kac($auricular_s)"
+frame.color = "= kac(sdp($s, $auricular_s, $auricular_s_r, $auricular_s_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3585,7 +3841,7 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "= kma"
-frame.color = "= kac($auricular_p)"
+frame.color = "= kac(sdp($s, $auricular_p, $auricular_p_r, $auricular_p_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
