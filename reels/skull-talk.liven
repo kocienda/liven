@@ -1,0 +1,116 @@
+# THE TALKING PASSAGE (#muscle-poses): a person's bare skull under its muscles says a line, cued on the words of
+# its narration, once plain and once under a smile. Nothing moves but pulls: each sound is a mouth shape of
+# `skull-poses.liven`, each shape leans into the next, and the smile is that file's `smile` at a strength that
+# rises twice, the eyes leading the mouth, with a blink on each change.
+#
+# THE LINE is `skull-talk.txt`, and `liven transcribe reels/skull-talk.liven` made `skull-talk.words.json` from
+# it, each word's time estimated at the `rate`. Record a take, name it as `audio`, transcribe again, and every
+# sound moves to its word as heard; nothing else here changes.
+#
+# EACH WORD IS ITS SOUNDS, spread from the word's start to the next word's: `sS` is the shapes in order and `sT`
+# the moment each is at its fullest, and between two moments the mouth is a mix of the two. A sound that seals
+# the mouth (an m, b or p) is at its moment exactly, so the lips meet on every one.
+
+refer = "skull-poses.liven"
+size = [1920, 1080]
+fps = 30
+end = 8.2
+
+bingo = """
+fn sp(a, b, k, m) = a + (b - a) * (k + 0.3) / m
+let sS = ['', '', 'shut', 'ah', 'ee', 'shut', 'oh', 'teeth', 'shut', 'oo', 'f', 'shut', 'ah', 'ee', 'shut', 'ah', 'teeth', 'l', '', '', 'f', 'ee', 'l', 'th', 'eh', 'shut', 'oo', 'l', '', 'th', 'eh', 'teeth', 'teeth', 'shut', 'ah', 'ee', 'l', 'f', 'oh', 'shut', 'ee', '', '']
+let sT = [-1, wMy - 0.12, wMy, sp(wMy, wBones, 1, 3), sp(wMy, wBones, 2, 3), wBones, sp(wBones, wMove, 1, 3), sp(wBones, wMove, 2, 3), wMove, sp(wMove, wBy, 1, 3), sp(wMove, wBy, 2, 3), wBy, sp(wBy, wMuscle, 1, 3), sp(wBy, wMuscle, 2, 3), wMuscle, sp(wMuscle, eOne, 1, 4), sp(wMuscle, eOne, 2, 4), sp(wMuscle, eOne, 3, 4), eOne + 0.12, wFeel - 0.12, wFeel, sp(wFeel, wThe, 1, 3), sp(wFeel, wThe, 2, 3), wThe, sp(wThe, wPull, 1, 2), wPull, sp(wPull, ePull, 1, 3), sp(wPull, ePull, 2, 3), ePull + 0.1, wThen, sp(wThen, wSmile, 1, 3), sp(wThen, wSmile, 2, 3), wSmile, sp(wSmile, wFor, 1, 5), sp(wSmile, wFor, 2, 5), sp(wSmile, wFor, 3, 5), sp(wSmile, wFor, 4, 5), wFor, sp(wFor, wMe, 1, 2), wMe, sp(wMe, eTwo, 1, 2), eTwo + 0.15, 99]
+# between two sounds' moments, the mix of the two
+fn segA(p, j, tt) = if tt >= sT[j] then (if tt < sT[j + 1] then mix(shape(p, sS[j]), shape(p, sS[j + 1]), smooth(sT[j], sT[j + 1], tt)) else 0) else 0
+fn segS(j, tt) = if tt >= sT[j] then (if tt < sT[j + 1] then mix(seal(sS[j]), seal(sS[j + 1]), smooth(sT[j], sT[j + 1], tt)) else 0) else 0
+fn talkA(p, tt) = sum(j, 42, segA(p, j, tt))
+fn talkS(tt) = sum(j, 42, segS(j, tt))
+# THE BLINKS: one in the first sentence, one between the two as the smile comes, one as it widens
+fn blink(tt) = gauss(tt - (wBy + 0.1), 0.06) + gauss(tt - (eOne + 0.3), 0.06) + gauss(tt - (wSmile - 0.05), 0.06)
+# THE SMILE'S STRENGTH: a slight one comes on between the sentences, and it broadens on the word
+fn strength(tt) = 0.45 * smooth(eOne - 0.1, eOne + 0.6, tt) + 0.55 * smooth(wSmile - 0.1, wSmile + 0.45, tt)
+fn plain(p, tt) = held(p, talkA(p, tt) + pk(p, 'orbicularis_oculi', blink(tt)))
+fn happy(p, tt) = layered(p, talkA(p, tt) + pk(p, 'orbicularis_oculi', blink(tt)), talkS(tt), 'smile', strength(tt + lead(p)))
+fn line(tt) = if tt < eOne + 0.4 then 'My bones move by muscle.' else 'Feel the pull, then smile for me.'
+"""
+
+[narration]
+script = "skull-talk.txt"
+rate = 110
+
+[beats]
+wMy = { cue = "My bones", on = "My" }
+wBones = { cue = "My bones", on = "bones" }
+wMove = { cue = "move by", on = "move" }
+wBy = { cue = "move by", on = "by" }
+wMuscle = { cue = "by muscle", on = "muscle" }
+eOne = { cue = "by muscle", on = "muscle", edge = "end" }
+wFeel = { cue = "Feel the", on = "Feel" }
+wThe = { cue = "Feel the", on = "the" }
+wPull = { cue = "the pull", on = "pull" }
+ePull = { cue = "the pull", on = "pull", edge = "end" }
+wThen = { cue = "then smile", on = "then" }
+wSmile = { cue = "then smile", on = "smile" }
+wFor = { cue = "for me", on = "for" }
+wMe = { cue = "for me", on = "me" }
+eTwo = { cue = "for me", on = "me", edge = "end" }
+
+[template.plain]
+like = "human"
+size = 430
+with = { muscles = 2, bare = -1, digastric = "= plain('digastric', t)", masseter = "= plain('masseter', t)", temporalis = "= plain('temporalis', t)", orbicularis_oris = "= plain('orbicularis_oris', t)", lip_press = "= plain('lip_press', t)", buccinator = "= plain('buccinator', t)", buccinator_r = "= plain('buccinator_r', t)", buccinator_l = "= plain('buccinator_l', t)", zygomatic = "= plain('zygomatic', t)", zygomatic_r = "= plain('zygomatic_r', t)", zygomatic_l = "= plain('zygomatic_l', t)", levator = "= plain('levator', t)", levator_r = "= plain('levator_r', t)", levator_l = "= plain('levator_l', t)", depressor_anguli = "= plain('depressor_anguli', t)", depressor_anguli_r = "= plain('depressor_anguli_r', t)", depressor_anguli_l = "= plain('depressor_anguli_l', t)", depressor_labii = "= plain('depressor_labii', t)", mentalis = "= plain('mentalis', t)", risorius = "= plain('risorius', t)", risorius_r = "= plain('risorius_r', t)", risorius_l = "= plain('risorius_l', t)", platysma = "= plain('platysma', t)", orbicularis_oculi = "= plain('orbicularis_oculi', t)", orbicularis_oculi_r = "= plain('orbicularis_oculi_r', t)", orbicularis_oculi_l = "= plain('orbicularis_oculi_l', t)", orbicularis_orbital = "= plain('orbicularis_orbital', t)", orbicularis_orbital_r = "= plain('orbicularis_orbital_r', t)", orbicularis_orbital_l = "= plain('orbicularis_orbital_l', t)", frontalis = "= plain('frontalis', t)", frontalis_r = "= plain('frontalis_r', t)", frontalis_l = "= plain('frontalis_l', t)", frontalis_inner = "= plain('frontalis_inner', t)", frontalis_outer = "= plain('frontalis_outer', t)", frontalis_outer_r = "= plain('frontalis_outer_r', t)", frontalis_outer_l = "= plain('frontalis_outer_l', t)", corrugator = "= plain('corrugator', t)", corrugator_r = "= plain('corrugator_r', t)", corrugator_l = "= plain('corrugator_l', t)", levator_palpebrae = "= plain('levator_palpebrae', t)", levator_palpebrae_r = "= plain('levator_palpebrae_r', t)", levator_palpebrae_l = "= plain('levator_palpebrae_l', t)", dilator_naris = "= plain('dilator_naris', t)", nasalis = "= plain('nasalis', t)", nasalis_r = "= plain('nasalis_r', t)", nasalis_l = "= plain('nasalis_l', t)", levator_alae = "= plain('levator_alae', t)", levator_alae_r = "= plain('levator_alae_r', t)", levator_alae_l = "= plain('levator_alae_l', t)", procerus = "= plain('procerus', t)", auricular_a = "= plain('auricular_a', t)", auricular_s = "= plain('auricular_s', t)", auricular_p = "= plain('auricular_p', t)", tongue_out = "= plain('tongue_out', t)", tongue_up = "= plain('tongue_up', t)", tongue_hump = "= plain('tongue_hump', t)", look_side = "= plain('look_side', t)", look_up = "= plain('look_up', t)" }
+
+[template.happy]
+like = "human"
+size = 430
+with = { muscles = 2, bare = -1, digastric = "= happy('digastric', t)", masseter = "= happy('masseter', t)", temporalis = "= happy('temporalis', t)", orbicularis_oris = "= happy('orbicularis_oris', t)", lip_press = "= happy('lip_press', t)", buccinator = "= happy('buccinator', t)", buccinator_r = "= happy('buccinator_r', t)", buccinator_l = "= happy('buccinator_l', t)", zygomatic = "= happy('zygomatic', t)", zygomatic_r = "= happy('zygomatic_r', t)", zygomatic_l = "= happy('zygomatic_l', t)", levator = "= happy('levator', t)", levator_r = "= happy('levator_r', t)", levator_l = "= happy('levator_l', t)", depressor_anguli = "= happy('depressor_anguli', t)", depressor_anguli_r = "= happy('depressor_anguli_r', t)", depressor_anguli_l = "= happy('depressor_anguli_l', t)", depressor_labii = "= happy('depressor_labii', t)", mentalis = "= happy('mentalis', t)", risorius = "= happy('risorius', t)", risorius_r = "= happy('risorius_r', t)", risorius_l = "= happy('risorius_l', t)", platysma = "= happy('platysma', t)", orbicularis_oculi = "= happy('orbicularis_oculi', t)", orbicularis_oculi_r = "= happy('orbicularis_oculi_r', t)", orbicularis_oculi_l = "= happy('orbicularis_oculi_l', t)", orbicularis_orbital = "= happy('orbicularis_orbital', t)", orbicularis_orbital_r = "= happy('orbicularis_orbital_r', t)", orbicularis_orbital_l = "= happy('orbicularis_orbital_l', t)", frontalis = "= happy('frontalis', t)", frontalis_r = "= happy('frontalis_r', t)", frontalis_l = "= happy('frontalis_l', t)", frontalis_inner = "= happy('frontalis_inner', t)", frontalis_outer = "= happy('frontalis_outer', t)", frontalis_outer_r = "= happy('frontalis_outer_r', t)", frontalis_outer_l = "= happy('frontalis_outer_l', t)", corrugator = "= happy('corrugator', t)", corrugator_r = "= happy('corrugator_r', t)", corrugator_l = "= happy('corrugator_l', t)", levator_palpebrae = "= happy('levator_palpebrae', t)", levator_palpebrae_r = "= happy('levator_palpebrae_r', t)", levator_palpebrae_l = "= happy('levator_palpebrae_l', t)", dilator_naris = "= happy('dilator_naris', t)", nasalis = "= happy('nasalis', t)", nasalis_r = "= happy('nasalis_r', t)", nasalis_l = "= happy('nasalis_l', t)", levator_alae = "= happy('levator_alae', t)", levator_alae_r = "= happy('levator_alae_r', t)", levator_alae_l = "= happy('levator_alae_l', t)", procerus = "= happy('procerus', t)", auricular_a = "= happy('auricular_a', t)", auricular_s = "= happy('auricular_s', t)", auricular_p = "= happy('auricular_p', t)", tongue_out = "= happy('tongue_out', t)", tongue_up = "= happy('tongue_up', t)", tongue_hump = "= happy('tongue_hump', t)", look_side = "= happy('look_side', t)", look_up = "= happy('look_up', t)" }
+
+[[shape]]
+like = "plain"
+at = [290, 500]
+
+[[shape]]
+like = "plain"
+at = [730, 500]
+turn = [0, -40, 0]
+
+[[shape]]
+like = "happy"
+at = [1190, 500]
+
+[[shape]]
+like = "happy"
+at = [1630, 500]
+turn = [0, -40, 0]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 34
+at = [510, 90]
+text = "plain"
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "cream"
+size = 34
+at = [1410, 90]
+text = "under a smile"
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+color = "cream"
+size = 56
+at = [960, 980]
+text = "My bones move by muscle."
+frame = { text = "= line(t)" }

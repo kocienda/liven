@@ -1002,6 +1002,46 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      the cheek as the stretch of the one surface between the jaw's carried region and the face.
      To `#muscle-poses`: a puffed and a sucked-in cheek, which need the wall to bow out and in.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
+     **THE FIRST ROUND** (2026-12-11, uncommitted when written). *Looked up, and kept as facts alone:* the
+     action units that make up each expression and the muscle under each; that a real smile is the corner
+     puller with the eye's outer ring, and a polite one lacks the ring; the classes of sound that look alike
+     on a mouth; that lip rounding starts before its vowel sounds; the horse's ear and nostril actions and the
+     five signs of the mouse's grimace scale. The numbers are ours.
+     *Built.* `reels/skull-poses.liven`, a file a movie refers to: it refers to the castings and holds every
+     pose as Bingo. A table is a sum of `pk(p, '<pull>', <amount>)`, the pulls that fire, and reads as a list.
+     TEN MOUTH SHAPES (`shape(p, s)`: shut, ah, eh, ee, oh, oo, f, l, th, teeth), SEVEN EXPRESSIONS (smile,
+     polite, sad, angry, afraid, surprised, disgusted), FIVE ONE-SIDED (contempt, wink, brow, sneer, smirk)
+     and FOUR FOR ANIMALS (alert, threat, pained, easy), each `expr(p, e, k)` at a strength, its amounts times
+     a rate (`k`, `sqrt(k)` early, `k * k` late, `past(k, a)` only past `a`), so a slight smile is the corners
+     and the eye's ring and a broad one adds the parted lips, the lids and the nostrils. THE TWO LAYERS ADD:
+     `posed(p, s, e, k)` is their sum held to what the pull takes (0 to 1; `look_side` and `look_up` 40
+     degrees either way). `seal(s)` is how far a shape shuts the mouth and `parts(p)` the pulls that part the
+     lips; an expression's parting pulls give way by the seal, so an m still shuts under a smile. `lead(p)` is
+     how far ahead of the mouth a pull's strength is read (the lids 0.14 s, the brows 0.08 s, the jaw 0.05 s
+     behind). `pose` is a name Bingo keeps, hence `posed`. The skull, the castings and the head are untouched.
+     `Scripts/make-pose-sheets.sh`, with the checklist in its header, draws six sheets as
+     `reels/out/skull-pose-<name>.png`: `shapes`, `expressions` and `sided` (a quarter, a half and full, front
+     and three-quarter), `together` (six shapes plain and under a smile, sadness and anger), `faces` (the plain
+     person, a narrow face and a broad one) and `animals` (the horse, the cow, the mouse, the dog, the cat).
+     `reels/skull-talk.liven` is the passage, "My bones move by muscle. Feel the pull, then smile for me.",
+     cued by a beat on each word of `skull-talk.txt` (its words estimated at 110 a minute; no take): each word
+     its sounds, each sound's moment a share of the way to the next word, the mouth a mix of two between
+     moments, drawn plain and under a smile that comes on between the sentences and broadens on "smile", with
+     three blinks. Rendered as `reels/out/skull-talk.mp4`.
+     *Judged against the checklist.* 1 and 2: the ten shapes read apart from the front; `l` and `th` differ
+     only by the tongue, small at this size. 3 to 5: every expression reads at full and at a half; the real
+     and the polite smile differ at the eyes alone; disgust is the weakest, since a wrinkled nose is skin.
+     6: the one-sided ones are one-sided. 7: nothing breaks on the narrow or the broad face. 8: ears pricked,
+     ears laid back, the lifted lip and the teeth read on all five animals. 9: holds. 10: by number, the seal
+     is 1 at every m, b and p, and under the smile the opener is 0.03 there; the motion itself was seen as a
+     strip of ten frames and not yet watched as video by anyone. 11: `./check-tests` 4,506 green,
+     `./check-looks` 88, none differ; no file an earlier sheet reads was changed.
+     *Rough, and handed on.* The pupil's widening, the third lid's sweep, a dog's inner brow as its own pose,
+     and a puffed and a sucked-in cheek are not built: the first two want a pull each in the skull, the last
+     the wall bowing. A sided pull has no `lead` of its own. The six people cannot wear a pose until
+     `#muscle-people` hands the head's skull its pulls. A small dark dot shows where a shut eye's lids meet at
+     small sizes. THE COST: a use hands 58 pulls formulas of `t`, and the passage's four heads take about two
+     minutes to load before the first frame; a finding for the engine, not worked here.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.
 5. `#skin` **One surface over bone and muscle,** with a fullness from lean to heavy. The nose, lips and lids are reliefs on it, the nose's tip and the ears melded locks, the eyes in the orbits, the teeth the bone's.
