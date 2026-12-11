@@ -1,13 +1,16 @@
 #!/bin/zsh
-# Make the mouth's types sheets (#muscle-features, 8): Scripts/make-mouth-types.sh [people] [creatures] [heads]
+# Make the mouth's types sheets (#muscle-features, 8): Scripts/make-mouth-types.sh [people] [expressions] [creatures] [heads]
 #
 # One mouth serves every creature (`reels/props/skull.toml`, A LIP'S FORM), and these sheets are what it is judged
 # by. `people` draws the named kinds of human mouth, each the `human` casting of `reels/skull-castings.liven` with
 # the mouth's measures alone changed: from the front, three-quarter, the side and below on the bare bone, then
 # from the front under its muscles. `creatures` draws the horse, the cow, the mouse, the dog and the cat as cast:
-# three-quarter, the side and the front on the bare bone, then three-quarter under its muscles. `heads` draws every
-# casting's whole head, bare and under its muscles. With no argument all three are made, as
-# `reels/out/skull-mouth-people.png`, `skull-mouth-creatures.png` and `skull-mouth-heads.png`.
+# three-quarter, the side and the front on the bare bone, then three-quarter under its muscles. `expressions` draws
+# the `human` casting's mouth as its muscles pull it, the Mona Lisa smile first: a closed smile, the corners up and
+# back a little and one side a little more than the other; the face is drawn whole in the last view. The six
+# people's own skulls are held by `reels/props/head.toml`, which hands them no pull, so none wears it yet. `heads` draws every
+# casting's whole head, bare and under its muscles. With no argument all four are made, as
+# `reels/out/skull-mouth-people.png`, `skull-mouth-expressions.png`, `skull-mouth-creatures.png` and `skull-mouth-heads.png`.
 #
 # A mesh is not cut by a `clip`, so a close-up is a movie of its own whose frame is the window, seen by a camera
 # set far back behind a long lens: a head drawn large enough for a close-up otherwise stands partly nearer than
@@ -29,6 +32,8 @@ P='0, 0, 0:0:0.28:0.4:bare;0, -40, 0:-0.3:0.28:0.4:bare;0, -90, 0:-0.47:0.28:0.4
 H='0, -40, 0:-0.27:0.12:0.5:bare;0, -90, 0:-0.4:0.12:0.5:bare;0, 0, 0:0:0.12:0.5:bare;0, -40, 0:-0.27:0.12:0.5'
 S='0, -40, 0:-0.25:0.1:0.4:bare;0, -90, 0:-0.36:0.1:0.4:bare;0, 0, 0:0:0.1:0.4:bare;0, -40, 0:-0.25:0.1:0.4'
 W='0, 0, 0:0:0:1.2:bare;0, -40, 0:0:0:1.2:bare;0, -90, 0:0:0:1.2:bare;0, -40, 0:0:0:1.2;0, -90, 0:0:0:1.2'
+E="$P;0, 0, 0:0:0.05:0.95"
+M='zygomatic = 0.2, zygomatic_l = 0.08, risorius = 0.08, buccinator = 0.15'
 
 # THE ROWS, each `label|casting|measures|views`.
 typeset -A rows
@@ -51,6 +56,21 @@ rolled out|human|lip_roll = 1, lip_over = 0.012|$P
 lips forward|human|mouth_out = 0.012|$P
 lower lip forward|human|lip_over = -0.008|$P
 long upper lip|human|mouth_slide = 0.015, lip_above = 0.09|$P"
+rows[expressions]="at rest|human||$E
+Mona Lisa smile|human|$M|$E
+closed smile|human|zygomatic = 0.3|$E
+smile|human|zygomatic = 0.6|$E
+broad smile|human|zygomatic = 1|$E
+grin|human|zygomatic = 1, levator = 0.3, depressor_labii = 0.4|$E
+laugh|human|zygomatic = 1, levator = 0.3, digastric = 0.35|$E
+half smile|human|zygomatic_l = 0.6, buccinator_l = 0.3|$E
+lip lifted|human|levator = 1|$E
+sneer|human|levator_alae_r = 1, levator_r = 0.5|$E
+frown|human|depressor_anguli = 1|$E
+lower lip down|human|depressor_labii = 1|$E
+pout|human|orbicularis_oris = 1, mentalis = 0.6|$E
+pressed|human|lip_press = 1|$E
+corners back|human|risorius = 1, platysma = 0.5|$E"
 rows[creatures]="horse|horse||$H
 cow|cow||$H
 mouse|mouse||$S
@@ -62,9 +82,9 @@ cow|cow||$W
 mouse|mouse||$W
 dog|dog||$W
 cat|cat||$W"
-sheets=("$@"); (( ${#sheets} )) || sheets=(people creatures heads)
+sheets=("$@"); (( ${#sheets} )) || sheets=(people expressions creatures heads)
 for name in $sheets; do
-  [[ -n ${rows[$name]} ]] || { echo "make-mouth-types: no sheet named $name (people, creatures, heads)" >&2; exit 1; }
+  [[ -n ${rows[$name]} ]] || { echo "make-mouth-types: no sheet named $name (people, expressions, creatures, heads)" >&2; exit 1; }
   d=reels/out/mouth-types/$name; rm -rf $d; mkdir -p $d
   lines=("${(@f)rows[$name]}")
   f1=("${(@s:|:)lines[1]}"); vv=(${(s:;:)f1[4]}); cols=${#vv}; L=330

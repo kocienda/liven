@@ -727,6 +727,139 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      to read, which is hair. A smile's lower lip hangs as a thin U and the depressors leave an M in it:
      both are poses' matters, `#muscle-poses`. The dark block inside a yawn at three-quarter is a jaw
      muscle seen through the mouth, there before this pass.
+     **(8) THE MOUTH: the rough spots dug into** (2026-12-11, uncommitted when written; the user's word:
+     "Dig in and address the remaining rough spots"). This overrides "Still rough" above where they differ.
+     *The upper body under the bone edge, put right.* The cause was found by drawing the skull with no
+     lips: the upper jaw's edge overhangs its teeth all the way round, a shelf, and a body lying flat on
+     the teeth runs under it. `lip_stand` (0.012; 0 plain, and 0 for every creature, whose muzzle has no
+     shelf) stands the body's sides forward by that much and thickens it by twice that, so its back stays
+     on the teeth and its front clears the edge. Its ring is thinner toward its lower front (0.4), so the
+     red lip still stands proud. The body now reads as an upper lip from the nose to the corners. Tried
+     and dropped: a bulge on the ring's upper front alone, which drew wings beside the nose.
+     *The philtrum did not read; it does.* A sunk relief 0.016 U wide on a ring of twenty is a jagged mark,
+     and deeper it tears. A groove built into the body's thickness (`lpg`) is true but shows only at the
+     body's edge, since from the front a groove is a tone. So it is drawn as one: toned flat art on the
+     body from the nose to the bow, by `lip_groove`. The two relief ridges are gone; `lpg` stays.
+     *The depressors' M, put right.* The lower lip's middle went down less than its quarters: `dL` by the
+     lower lip's depressor 0.035 to 0.045 U, `dLq` by the corner's 0.03 to 0.018. The lip goes down level.
+     *The smile.* The lower lip's quarters rise with the corners (`dLq` by the smile 0.01 to 0.02), so it
+     is a tauter curve. A ring is fixed when the skull is read, so a lifted lip carried its body up beside
+     the nose: `lip-upper-body-give` is a relief that lets the body's upper front back by as much as the
+     smile and the two lifters raise the lip, and the body's shoulders are lower (`lbp`).
+     *The cow's plate, put right.* `lip_plate` (0; the cow's 1) draws the upper body's middle in the lip's
+     color as toned art, so lip and nose are one dark surface.
+     *The pads.* A pad is now taller as well as thicker (0.35 of the body's height by `lip_pad`); the cat's
+     and the mouse's read as a mound a side of the nose.
+     *Checks.* The seven bone-only sheets identical; `./check-tests` 4,506 green; `./check-looks` 88 looks,
+     none differ.
+     *Still rough, and why it stays.* In a full smile or a full lift the body's sides drop behind the
+     jaw's edge and what shows beside the nose is angular: a ring cannot change its shape in time, only a
+     relief's rise can, so this wants either skin over it or an engine that lets a ring's size run by
+     `frame`. A creature's upper body still ends on a hard edge on the muzzle, skin's to cover. The dark
+     block in a yawn is the far side's jaw muscle seen through the mouth; the inside of the cheek is
+     skin's too. Whiskers are hair.
+     **(8) THE MOUTH: the poses dug into, and a Mona Lisa smile** (2026-12-11, uncommitted when written; the
+     user's word: "Dig in and address the remaining rough spots. I particularly want to add a *Mona Lisa
+     smile* to the mix"). This overrides "Still rough" above where they differ.
+     *What was wrong was the pulls, not the ring.* Drawn pose by pose, the last block's "a ring cannot change
+     in time" was the smaller half. Three faults in how the soft points go:
+     (a) *No smile could be closed.* The smile lifted the upper lip's middle and quarters from its first
+     share, so the faintest smile parted the lips. Now under 0.3 of its pull the smile is CLOSED: the
+     corners go up and back and both lips' quarters go with them alike, so the line the lips meet on turns
+     up at its ends. Past 0.3 (`zpt`) the upper lip is lifted off the teeth.
+     (b) *Only the corner slid round the teeth.* The quarters stayed, so each lip's last stretch ran
+     straight back, the upper lip stopped short of its corner and the lower hung as a fat V. The quarters
+     now follow the corner by a third of its move, and the corner goes 0.052 U toward the cheekbone and
+     0.012 U up.
+     (c) *A lifted lip sank into the bone.* The hold kept a lip before the TEETH. The bone above the gum
+     line stands before them, more toward the sides, so a lip lifted past it went under at its sides, and
+     the body with it: that was the "angular pieces beside the nose". `shf` holds a lifted point before
+     that bone too, by `lip_stand`. The lift and the sneer are now one lip under one body.
+     A lip drawn out is also narrower from edge to edge (the two edge reliefs that press it sink by `lsk`'s
+     share, the lower 1.2, the upper 0.4), and the upper body's ring is 28 round.
+     *The Mona Lisa smile*, our own numbers: `zygomatic = 0.2, zygomatic_l = 0.08, risorius = 0.08,
+     buccinator = 0.15`. Closed, the corners up and back a little, her left a little more, the corners
+     tucked by the cheek's wall. It heads the new sheet `expressions` of `Scripts/make-mouth-types.sh`
+     (`reels/out/skull-mouth-expressions.png`): fifteen pulls of the `human` casting, each on the bare
+     bone from four sides, under its muscles, and the whole face. The six people's own skulls cannot wear
+     it yet: `reels/props/head.toml`, which is closed, hands its skull `muscles` and no pull. That is
+     `#muscle-poses`' first job.
+     *The ticks on the horse's and the cow's nose* were flat art lifted over the body's top where it lies
+     just under the nose: the horse's philtrum (a horse has none; its `lip_groove` is 0 now) and the cow's
+     plate, now shorter and lower (`ell(0.5 * lAb …)` at around -24), where it hardly shows.
+     *Checks.* The seven bone-only sheets identical; `./check-tests` 4,506 green; `./check-looks` 88, none differ.
+     *Still rough.* A broad smile's upper red lip is a thin band under a heavy body whose top edge is
+     stepped where the give relief cuts it; the grin's and laugh's corners show a small loop. A creature's
+     upper body ends on a hard edge and its lifted lip is not held before the bone (`lip_stand` 0). The
+     cow's plate is as good as gone. All but the last are skin's or the poses'.
+     **(8) THE MOUTH: closed** (2026-12-11, by the user's word, "let's close the stage"). What a mouth's pass
+     is held to at the muscle stage is its pulls and its measures, since those are what `#skin` and
+     `#muscle-poses` take; the red lips and the body are stand-ins for skin's reliefs. The rough spots above
+     are handed on by name and not revisited here: the thin upper lip of a broad smile, the stepped top of
+     the body and a creature's hard-edged body to `#skin` (one surface has no such seams); the corners'
+     loop in a grin and a laugh, and a creature's lifted lip before the bone, to `#muscle-poses`. Three gaps
+     in the engine were named and left for a `#skin` trial to decide: a loft's ring cannot change size in
+     time, nothing reads another surface (a hold before the bone is written by hand), and lifted art is not
+     ordered against a neighboring surface just under it.
+     *How (9) and (10) are run, settled the same day:* the judging sheets and a written checklist come
+     first (the checklist is in the sheet script's header), the pass is one round, and it ends when the
+     checklist passes or on a named blocker.
+     **(9) THE EARS: all of it in one round** (2026-12-11, uncommitted when written).
+     *Inventory.* The ear had seventeen measures: its size (`ear`, `ear_w`), its lobe (`ear_low`,
+     `ear_lobe`), its root (`ear_rise`, `ear_fwd`), its turn (`ear_lean`, `ear_back`, `ear_face`), its section
+     and tip (`ear_roll`, `ear_tip`), its inside (`ear_rim`, `ear_deep`, `ear_fold`, `ear_bowl`, `ear_flap`,
+     `ear_curl`) and `ear_swing`. Drawn on every casting, that range made the person's ear, the horse's
+     upright funnel, the cow's leaf held out and the mouse's round ear. It could not make a folded ear, a
+     triangle that is widest low, or a joined lobe, and a root could not be drawn in onto a narrow braincase.
+     *Research,* facts only, our own words and round numbers, nothing kept of any source's text or figures.
+     People: the parts are the rolled rim, the inner fold, the bowl before the ear hole, the flap before it
+     and the one opposite, and the lobe; an ear is about as long as the nose, its top near the brow and its
+     foot near the nose's; it stands about 30° off the head and leans back a little; a lobe hangs free or
+     joins the head; some rims carry a small knob on the upper rear; ears keep growing through life.
+     Dogs: prick, tipped (the top turned over), button (folded forward over the opening), rose (folded
+     back), drop (hanging from near the root) and bat (large, broad, upright, round-tipped). Horse: an
+     upright cone, each ear turning on its own, far round. Cat: a broad upright triangle, turning far,
+     each on its own. Cow: held out level to the side below the horn. Mouse: large, round and thin.
+     *Catalog and list.*
+       | Kind | Turns on | Measures |
+       |---|---|---|
+       | large, small, long, round | the plate's length and width | `ear`, `ear_w` (kept) |
+       | set high, set low | the root's height | `ear_rise` (kept; below 0 sets it low) |
+       | standing out, flat, cupped, tilted back | the plate's turn | `ear_face`, `ear_lean`, `ear_back` (kept) |
+       | free, long, small or joined lobe | the lobe | `ear_low`, `ear_lobe` (kept); `ear_join` (ADDED) |
+       | heavy or flat rim, plain inside, deep bowl | the inside | `ear_rim`, `ear_curl`, `ear_fold`, `ear_bowl`, `ear_deep`, `ear_flap` (kept) |
+       | a knob on the rim | a bump on the rim's upper rear | `ear_knob` (ADDED) |
+       | pointed | the tip, and where the plate is widest | `ear_tip` (kept); `ear_peak` (ADDED) |
+       | folded top; a dog's tipped, button, rose and drop | a FOLD across the plate, the missing part | `ear_bend`, `ear_bend_at` (ADDED) |
+       | a cat's broad triangle | widest low | `ear_peak` |
+       | where a creature's ear roots | the root's three coordinates | `ear_rise`, `ear_fwd` (kept); `ear_in` (ADDED) |
+       | how far it turns | the three small muscles | `ear_swing` and the `auricular_*` pulls (kept) |
+     Nothing renamed, nothing dropped. One form makes all of them: the answer to (9)'s question is yes,
+     once the plate can fold.
+     *Built.* THE FOLD: the plate's axis is a line through seven points when `ear_bend` is not 0, straight
+     to the fold, round an arc and straight again (`auQ`); the arc is longer for a sharper turn, since a
+     tight one crushed the plate inside the fold and the reliefs over it then filled nothing, which refuses
+     the load. The reliefs and the hollow are laid by address, so they follow the fold. The muscle that
+     ends high on the plate ends below a fold (`auE`). At no bend the axis is the two points it was.
+     `ear_peak` is the widest ring's place. `ear_join` slides the lobe's rings to the ear's front edge and
+     narrows them. `ear_knob` is a relief on the plate's rear edge, where the surface's normal points out of
+     the outline. `ear_in` draws the root in. `ear_bare` draws the plates on the bare bone, as the nose's,
+     the eye's and the mouth's switches do.
+     *Recast.* The dog: a button ear (`ear_bend` 130 at 0.5), rooted higher and drawn in (`ear_rise` 0.1,
+     `ear_in` 0.05), leaning less. The cat: a triangle (`ear_peak` 0.3) rooted high (`ear_rise` 0.13),
+     leaning less. The horse, the cow and the mouse stand as they were, and so does the person, the
+     skull's defaults.
+     *Sheets.* `Scripts/make-ear-types.sh` writes `reels/out/skull-ear-people.png` (twenty-one kinds),
+     `skull-ear-dogs.png` (the casting and six kinds), `skull-ear-moves.png` (each pull on the person, the
+     horse, the dog and the cat), `skull-ear-creatures.png` and `skull-ear-heads.png`; its header holds the
+     checklist each is judged by, and each passes it.
+     *Checks.* The seven bone-only sheets identical; `./check-tests` 4,506 green; `./check-looks` 88, none
+     differ; the six people's sheet the same to the eye (three bytes of 13 million differ).
+     *Handed on.* To `#skin`: the ear as a melded lock on the head's one surface, its foot joined to the
+     head (a plate stands on its root today, with no skin running from it onto the head), and a fur's
+     edge. To `#muscle-poses`: the ears' part in an expression (a horse's laid back, a
+     dog's pricked), each a pose of the three pulls. Left for later animals, by measures alone: a rabbit's
+     length, an elephant's flap, a pig's forward flop.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.
