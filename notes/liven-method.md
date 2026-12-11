@@ -389,6 +389,47 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      moves it, in a fixed order (height against length, eye line, nose's foot, lips, widths, ear), and only the
      outline between the rules is judged by eye. The method that lost time before it: changing several measures
      at once (a rounder braincase and a shallower tip together hid which one filled the sockets). One at a time.
+     **(6) the variants sheets, and one nose for every creature (2026-12-11).** `Scripts/make-variants.sh` draws
+     a sheet a feature, each measure at a low and a high end close up; `Scripts/make-nose-types.sh` draws the
+     kinds of nose. A close-up is a movie of its own whose frame is the window (a mesh is not cut by a `clip`),
+     seen by an orthographic camera far back behind a long lens: a head drawn large stands partly nearer than
+     the near plane and loses its nose and lips, which is what the empty close-ups from below were. The first
+     nose sheet showed fourteen measures and one kind of nose, a bulb: a sausage along the face with a round
+     end as wide as the wings. The named kinds (Greek, Roman, hawk, snub, celestial, bulbous, fleshy, Nubian,
+     crooked) turn on things that form had none of: an END PLANE whose tilt is the upturned or hooked tip, a tip
+     of its own size and point, where the hump stands, the ridge's width apart from the tip's, a bend to a side.
+     The rule that makes one form serve a person and a muzzle: in the face's own frame the end faces ALONG THE
+     FACE in every creature, down on a person (the underside) and forward on a muzzle (the pad), and `nose_dome`
+     runs between a flat end under a tip (0) and a dome as wide as the nose (1, the default, which draws the
+     horse, cow and mouse as they were). Two things learned in the build: the end must never be bent against the
+     form (a turn at the tip, where the foot's radius is larger than the bend's, crosses itself into a spike), so
+     the axis bends once in the bridge and the end faces along its last stretch; and a tip needs rounder corners
+     than the bridge (the section's power falls from 5 to 2.2 toward a tip). **The rough areas, the same day:**
+     (a) the six people's heads hand the skull no soft measure, so the person's nose is the skull's DEFAULT
+     (`nose_dome` 0.1, `nose_tip` 0.15, `nose_turn` 6, `nose_tip_w` 0.065, `nose_deep` 0.025) and each muzzle's
+     casting gives `nose_dome = 1` and `nose_turn = 0`; no person's casting was edited. (b) Under a tip of its
+     own the form is the nose's CORE alone and each WING is a LOBE of its own, an ovoid mesh in its nostril's
+     part, which is what made a front view read as a nose and not a box: the crease where a lobe meets the core
+     is the wing's own, and a flare moves the lobe. A wing as a relief on a wide foot is a knob however it is
+     sized. On a dome the wing stays a relief, now as broad as the nostril. (c) The core's side walls reach past
+     the bone's opening and its foot sinks a little into the face, or the opening's dark shows beside a narrow
+     nose. (d) A nostril's ends are sunk by the dome's curve, so a long or a hooked one stays in the form.
+     (e) The pad is a SHELL over the form's end, not the form's color; a shell does not follow a relief that
+     rises in time, so under a pad a wing's pull is held to a quarter and the nostrils are set out by the pad's
+     thickness. (f) A nose is judged on the bare bone: `nose_bare` draws it with no muscle on it or round it,
+     since the face's muscles cover half of it. (g) `dog` and `cat` are castings now, first drafts by eye.
+     **The shortfalls, closed the same day.** (h) The cat's orbits read as troughs because its face was a thin
+     ledge under the braincase: a face's depth at its root is about the palate's length times the sine of
+     `muzzle_drop` less `palate_drop`, so a short face wants a steep drop (36 against 4) and the braincase set
+     lower (`brain_up` -0.1); then its orbits are true round sockets, `orbit_open = 1` with the bar, and with a
+     braincase that stands inside the face `holes = false`, the dark laid in the socket, since a hole shows the
+     braincase. (i) The marks on a hooked nose's flank were four things and no one facet: rings sampled every
+     15 degrees round a wedge whose corner falls between samples ripple, so the nose's rings are sampled 48
+     round; one sharp bend in the axis folds the foot inside it, so the bend is rounded through two points; the
+     bridge's last ring must be the end's first exactly; and a pointed tip must leave the bridge with no crease
+     (`1 - x^1.6`, not `1 - x`). (j) Between a person's nose and a muzzle nothing switches: a lobe sinks into
+     the widening core as the end domes, and the dome's wing boss rises from 0.35. (k) A wing boss stands no
+     more than two thirds of its own half width, or a small nose's wing is a peg.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.

@@ -634,9 +634,12 @@ fn tgn(out, up, hu) = 0.001 + U * (0.014 * clamp(hu, 0, 1.2) - 0.018 * clamp(out
 let not = if ($muscles) > 1 then 0 else if ($tongue) > 0 then 0 else 1
 
 # ---- THE NOSE (#muscle-nose-ears): cartilage hung from the nasal opening, ONE FORM lofted from its ROOT on the nose's
-# bones down the face to its TIP and round under it. Its axis runs in two stretches, the BRIDGE from the root to
-# under the tip and the TIP's own, which `nose_turn` turns up or down; each ring is the nose's section there, a
-# rounded wedge with its narrow BACK (the dorsum) off the face and its wide foot on it. `nzP` is a point `u` along
+# bones down the face to its TIP and on to its END, the plane that holds the nostrils. ONE NOSE FOR EVERY CREATURE:
+# in the face's own frame the end faces along the face, down on a person (the underside) and forward on a muzzle
+# (the pad), and what differs is measures: how long the bridge is, how far the tip stands off the face, and
+# whether the end is a flat plane under a tip of its own or a dome as wide as the nose (`nose_dome`). The axis
+# bends once, in the bridge, so that the end faces `nose_turn` up or down from the way the face runs; each ring is
+# the nose's section there, a rounded wedge with its narrow BACK (the dorsum) off the face and its wide foot on it. `nzP` is a point `u` along
 # the face, `h` off its roof and `xx` to the side; `fOut` the way off the roof and `fAl` the way along the face.
 # The tip stands `nose_at` of the way from the end of the nose's bones to the face's end and `nose_tip` off the roof.
 let fOut = v3([0, 0] - fv, 0)
@@ -652,42 +655,112 @@ fn nzP(u, h, xx) = p3(u * fu + (fvt(u) - h) * fv, xx)
 # is bridge
 let nzh0 = U * (($nose_h) + ($nose_root))
 let nzur = un * ($nose_root_at)
-let nzLe = max(0.7 * nzh, 0.5 * nzw)
+# THE TIP AND THE END. `nzdm` is how domed the form's end is: 1 a round dome as wide as the nose, a muzzle's, and 0
+# a flat END PLANE under a tip of its own, a person's underside. `nzrt` is the tip's radius, `nzhk` how far the
+# axis stands off the roof at the tip, and `nzLe` the end stretch's length. `nzhm` is where the back's hump stands.
+let nzdm = clamp($nose_dome, 0, 1)
+let nzrt = mix(min(0.45 * U * ($nose_tip_w), 0.6 * nzh), 0.6 * nzh, nzdm)
+let nzhk = nzh - nzrt
+let nzhm = clamp($nose_hump_at, 0.15, 0.85)
+let nzLe = mix(nzrt * (1.25 + 0.6 * ($nose_point)), max(0.7 * nzh, 0.5 * nzw), nzdm)
 let nzuk = nzu - 0.45 * nzLe
 let nzA0 = nzP(nzur, 0.4 * nzh0, 0)
-let nzAk = nzP(nzuk, 0.4 * nzh, 0)
-let nzd0 = unit(nzAk - nzA0)
+# The axis bends once, in the bridge, so that it reaches the tip along the way the end faces and the end is never
+# bent against the form: `nzAm` is that bend and `nzhA` its height off the roof.
+let nzAk = nzP(nzuk, nzhk, U * ($nose_lean))
+let nzLs = len(nzP(nzuk, nzhk, 0) - nzA0)
+let nzhA = clamp(nzhk - 0.3 * nzLs * sin($nose_turn), 0.25 * nzhk, 0.8 * (mix(nzh0, nzh, 0.7) + max(0, $nose_line) * 0.15 * nzh))
+let nzAm = nzP(nzuk - 0.3 * nzLs * cos($nose_turn), nzhA, U * (($nose_crook) + 0.7 * ($nose_lean)))
+let nzd0 = unit(nzAk - nzAm)
 let nzF0 = unit(fOut - dot(fOut, nzd0) * nzd0)
-let nzd1 = cos($nose_turn) * nzd0 + sin($nose_turn) * nzF0
+let nzd1 = nzd0
 let nzA1 = nzAk + nzLe * nzd1
-let nzL1 = len(nzAk - nzA0)
+# The bend is rounded: the axis leaves the straight at `nzAa` before `nzAm` and rejoins it at `nzAb` after, so a
+# strong hook turns in two halves and the form's foot does not fold on itself inside the bend.
+let nzAa = nzAm + 0.45 * (nzA0 - nzAm)
+let nzAb = nzAm + 0.45 * (nzAk - nzAm)
+let nzca = mix(nzhA, 0.4 * nzh0, 0.45)
+let nzcb = mix(nzhA, nzhk, 0.45)
+let nzL1 = len(nzAa - nzA0) + len(nzAb - nzAa) + len(nzAk - nzAb)
+let nzga = len(nzAa - nzA0) / nzL1
+let nzgb = nzga + len(nzAb - nzAa) / nzL1
 let nzfk = nzL1 / (nzL1 + nzLe)
 # THE SECTION at `g` of the way down the bridge: its height off the roof (`nose_line` scoops its middle or humps
 # it), its back's half width, its foot's half width (the wings stand out past it), and how far its axis stands
 # off the roof. `nzsr` is the wedge's radius at `a` degrees round from its back, its corners rounded.
-fn nzhh(g) = mix(nzh0, nzh, g) + ($nose_line) * 0.22 * nzh * sin(180 * g)
-fn nzwt(g) = 0.5 * U * mix(0.55 * ($nose_root_w), ($nose_tip_w), g)
-fn nzwb(g) = mix(0.5 * U * ($nose_root_w), 0.8 * nzw, pow(g, 1.6))
-fn nzc(g) = 0.4 * mix(nzh0, nzh, g)
+# THE FOOT AND THE WINGS. On a dome the form's foot is nearly as wide as the nose and a wing is a boss on its side.
+# Under a tip of its own the form is the nose's CORE alone, its foot `nzwf` half across, and each wing is a LOBE
+# of its own beside it, an ovoid that joins the face behind the tip and leaves a crease where it meets the core:
+# `nzlw` half across, `nzlh` half as long up the nose and `nzld` half as deep, from `nzlB` at the end's plane up
+# to `nzlT`. As the end domes (`nzlk`, 0 at a person's 0.1 to 1 on a dome) a lobe narrows a little and sinks into
+# the widening core, `nzlx` its middle's place out from the nose's own, until the core has it whole.
+let nzwf = mix(0.55 * nzw, 0.8 * nzw, nzdm)
+# Under a tip of its own the form's side walls reach the face outside the opening in the bone, and cover it.
+let nzwo = (1 - nzdm) * 1.12 * nwh
+let nzlk = smooth(0.1, 1, nzdm)
+let nzlw = (0.9 - 0.3 * nzlk) * (0.5 * 0.67 * nzw + 0.5 * U * ($nose_wing))
+let nzlx = mix(nzw, 0.9 * nzwf, nzlk) - nzlw
+fn nzhb(g) = if g < nzhm then sin(90 * g / nzhm) else sin(90 + 90 * (g - nzhm) / (1 - nzhm))
+fn nzhh(g) = mix(nzh0, nzh, g) + ($nose_line) * 0.22 * nzh * nzhb(g)
+fn nzwt(g) = 0.5 * U * mix(0.55 * ($nose_root_w), ($nose_tip_w), g) * (1 - (1 - ($nose_ridge)) * sin(180 * g))
+fn nzwb(g) = max(mix(0.5 * U * ($nose_root_w), nzwf, pow(g, mix(2.8, 1.6, nzdm))), nzwo * smooth(0.25, 0.65, g))
+fn nzc(g) = if g < nzga then mix(0.4 * nzh0, nzca, g / nzga) else if g < nzgb then mix(nzca, nzcb, (g - nzga) / (nzgb - nzga)) else mix(nzcb, nzhk, (g - nzgb) / (1 - nzgb))
+fn nzAx(g) = if g < nzga then nzA0 + (g / nzga) * (nzAa - nzA0) else if g < nzgb then nzAa + ((g - nzga) / (nzgb - nzga)) * (nzAb - nzAa) else nzAb + ((g - nzgb) / (1 - nzgb)) * (nzAk - nzAb)
+# how square the section's corners are: 5 on the bridge and on a dome, rounder toward a tip of its own
+fn nzpp(g) = 5 - 3.6 * (1 - nzdm) * smooth(0.4, 1, g)
 fn nzsk(wt, wb, zt, zb) = (wb - wt) / (zt + zb)
-fn nzsr(a, wt, wb, zt, zb) = pow(pow(if cos(a) > 0.02 then zt / cos(a) else 9999, 0 - 5) + pow(if cos(a) < 0 - 0.02 then zb / (0 - cos(a)) else 9999, 0 - 5) + pow(if abs(sin(a)) + nzsk(wt, wb, zt, zb) * cos(a) > 0.02 then (wt + nzsk(wt, wb, zt, zb) * zt) / (abs(sin(a)) + nzsk(wt, wb, zt, zb) * cos(a)) else 9999, 0 - 5), 0 - 0.2)
-fn nzra(g, a) = nzsr(a, nzwt(g), nzwb(g), nzhh(g) - nzc(g), nzc(g) + 0.004 * U + g * U * ($nose_deep))
-fn nzrg(g, q) = list(k, 24, q * nzra(g, 15 * k))
+fn nzsr(a, wt, wb, zt, zb, p) = pow(pow(if cos(a) > 0.02 then zt / cos(a) else 9999, 0 - p) + pow(if cos(a) < 0 - 0.02 then zb / (0 - cos(a)) else 9999, 0 - p) + pow(if abs(sin(a)) + nzsk(wt, wb, zt, zb) * cos(a) > 0.02 then (wt + nzsk(wt, wb, zt, zb) * zt) / (abs(sin(a)) + nzsk(wt, wb, zt, zb) * cos(a)) else 9999, 0 - p), 0 - 1 / p)
+# A flat side wall takes one tone whole, and reads as a facet where it turns from the light. So toward a tip of
+# its own the wall is given a belly: `nzby` is its swell at `a` round, most midway between the wedge's two corners.
+fn nzbf(a) = if a > 180 then 360 - a else a
+fn nzby(a, wt, wb, zt, zb) = sin(180 * clamp((nzbf(a) - angle([zt, wt])) / max(1, angle([0 - zb, wb]) - angle([zt, wt])), 0, 1))
+let nzbk = 0.1 * (1 - nzdm)
+fn nzzb(g) = nzc(g) + 0.004 * U + g * U * ($nose_deep)
+fn nzzt(g) = max(0.2 * nzhh(g) * (1 - smooth(0.6, 1, g)), nzhh(g) - nzc(g))
+fn nzra(g, a) = nzsr(a, nzwt(g), nzwb(g), nzzt(g), nzzb(g), nzpp(g)) * (1 + nzbk * smooth(0.5, 1, g) * nzby(a, nzwt(g), nzwb(g), nzzt(g), nzzb(g)))
+# THE END's rings, `x` of the way along its stretch: the tip rounds over (or with `nose_point` runs to a point)
+# while, on a flat end, the foot keeps its width and its reach, so the end is a plane under the tip.
+fn nzeq(x) = mix(sqrt(1 - x * x), 1 - pow(x, 1.6), clamp($nose_point, 0, 1))
+fn nzea(x, a) = nzsr(a, mix(0.4 + 0.6 * nzeq(x), nzeq(x), nzdm) * nzwt(1), mix(1 - 0.5 * (1 - nzeq(x)), nzeq(x), nzdm) * nzwb(1), nzeq(x) * (nzhh(1) - nzc(1)), mix(1 - 0.3 * (1 - nzeq(x)), nzeq(x), nzdm) * nzzb(1), nzpp(1))
+fn nzre(x) = list(k, 48, nzea(x, 7.5 * k) * (1 + nzbk * nzby(7.5 * k, nzwt(1), nzwb(1), nzzt(1), nzzb(1))))
+fn nzrg(g, q) = list(k, 48, q * nzra(g, 7.5 * k))
 # A point of the nose's surface on its bridge: `g` of the way down it, `ang` round from its back toward side `s`,
 # and `k` times as far from the axis as the surface is.
-fn nzS(g, ang, s, k) = nzA0 + g * (nzAk - nzA0) + k * nzra(g, ang) * (sin(ang) * [s, 0, 0] + cos(ang) * nzF0)
+fn nzS(g, ang, s, k) = nzAx(g) + k * nzra(g, ang) * (sin(ang) * [s, 0, 0] + cos(ang) * nzF0)
 fn nzug(g) = mix(nzur, nzuk, g)
-# A WING is a boss on each side of the form's foot at the tip, and a NOSTRIL a dark pit under it, `nostril`
+# A WING is a broad boss round the nostril on a dome's side, or a lobe of its own beside the core under a tip of
+# its own (THE FOOT AND THE WINGS, above), and a NOSTRIL a dark pit under it, `nostril`
 # across and `nostril_long` times as long, its long way turned `nostril_turn` degrees out from the nose's own.
 # The wings are what moves: `dilator_naris` stands them out, `nasalis` draws them in, and the lifter fills them.
-fn nzwr(s, di, na, la) = U * ($nose_wing) + nzn * (0.3 * di - 0.22 * na + 0.1 * la)
+# A pad stands `nzpr` off the form; under one a wing's pull is held inside that, and a nostril is set out by it.
+let nzpr = if ($nose_pad) > 0 then 0.007 * U else 0
+# A dome's wing is a boss: `nzWh` half across, standing `nzWr` at rest, no more than two thirds of that, so a
+# small nose's wing is a low swelling and no peg, and `nzWk` of it as the end domes, none below 0.35.
+let nzWh = max(0.42 * nzh, 0.55 * nzn)
+let nzWr = min(U * ($nose_wing), 0.66 * nzWh)
+let nzWk = smooth(0.35, 0.9, nzdm)
+fn nzwr(s, di, na, la) = nzWk * (nzWr + nzn * (0.3 * di - 0.22 * na + 0.1 * la) * (if ($nose_pad) > 0 then 0.25 else 1))
 # A nostril's middle on the tip's underside, the way its long axis runs, the way it faces, half its length, and
 # how far it slides to the side with its wing.
-let nzF1 = cos($nose_turn) * nzF0 - sin($nose_turn) * nzd0
-fn nzNn(s) = sin(128) * [s, 0, 0] + cos(128) * nzF1
-fn nzNc(s) = nzAk + 0.58 * nzLe * nzd1 + 0.74 * nzra(1, 128) * nzNn(s)
-fn nzNd(s) = unit(cos($nostril_turn) * nzd1 + sin($nostril_turn) * [s, 0, 0])
-let nzNl = 0.5 * min(nzn * ($nostril_long), 0.6 * nzLe)
+let nzF1 = nzF0
+let nzNa = $nostril_at
+fn nzNn(s) = sin(nzNa) * [s, 0, 0] + cos(nzNa) * nzF1
+fn nzNf(s) = unit(mix(1, 0, nzdm) * nzd1 + nzdm * nzNn(s))
+fn nzNc(s) = nzAk + mix(0.9, 0.58, nzdm) * nzLe * nzd1 + nzdm * (0.74 * nzra(1, nzNa) + nzpr) * nzNn(s) + (1 - nzdm) * (0.44 * nzw * [s, 0, 0] - 0.5 * nzzb(1) * nzF1)
+fn nzNd(s) = unit(cos($nostril_turn) * unit((1 - nzdm) * nzF1 + nzdm * nzd1) + (2 * nzdm - 1) * sin($nostril_turn) * [s, 0, 0])
+fn nzNh(s) = 0.5 * U * ($nostril) * ($nostril_hook) * unit(cross(nzNf(s), nzNd(s)))
+let nzNl = 0.5 * min(nzn * ($nostril_long), mix(0.66 * nzzb(1), 0.6 * nzLe, nzdm))
+# A wing's place on the form, along it and round it, and its length along it: low and back on a flat end.
+let nzWg = mix(0.93 * nzfk, mix(nzfk, 1, 0.12), nzdm)
+let nzWa = mix(122, 104, nzdm)
+let nzWl = mix(0.4 * nzh, 0.5 * nzLe, nzdm)
+let nzlh = 0.55 * nzLe + 0.45 * nzlw
+let nzld = 0.34 * nzzb(1)
+fn nzlB(s) = nzAk + 0.9 * nzLe * nzd1 + s * nzlx * [1, 0, 0] - 0.66 * nzzb(1) * nzF1
+fn nzlT(s) = nzlB(s) - 2 * nzlh * nzd1 - s * 0.9 * nzlw * [1, 0, 0] + 0.4 * nzld * nzF1
+# How far a nostril's ends are sunk so that a long or a hooked one stays in a dome's curve.
+let nzNg = nzdm * (nzNl * nzNl + 0.25 * U * U * ($nostril) * ($nostril) * ($nostril_hook) * ($nostril_hook)) / (1.6 * nzra(1, nzNa))
+fn nzNe(s, k) = [0, 0, tR] + k * nzNl * nzNd(s) - s * nzNh(s) - nzNg * nzNf(s)
 fn nzNs(s, di, na, la) = s * nzn * (0.3 * di - 0.25 * na + 0.12 * la) * [1, 0, 0] - 0.24 * nzLe * la * nzd0
 # THE NOSE'S MUSCLES. The FLARER (`dilator_naris`) rises from the face beside the wing and ends on it; the PINCHER
 # (`nasalis`) is one sheet over the bridge from the face on one side to the face on the other; the LIFTER OF WING
@@ -704,7 +777,11 @@ let nzG = fS(clamp(uo + qor * ocu(orD(105, 1.42)), 0.7 * u0, 0.2 * un), 0, 0.012
 # How far the upper lip is lifted: by its own lifter and, less, by the wing's.
 fn lvs(lv, la) = clamp(lv + 0.7 * la, 0, 1.2)
 let kca = if '$cartilage' == '' then mix('$bone', '#8fb7cf', 0.45) else '$cartilage'
-let nzx = if ($muscles) > 1 then (if ($nose) > 0 then 0 else 1) else 1
+let kpad = if ($nose_pad) > 0 then mix(kca, '$pad', clamp($nose_pad, 0, 1)) else kca
+# A nostril's dark, deeper on a pad so that it shows there.
+let knos = if ($nose_pad) > 0 then mix(khole, '#0b0908', 0.75 * clamp($nose_pad, 0, 1)) else khole
+let nzm = if ($muscles) > 1 then (if ($nose) > 0 then 0 else 1) else 1
+let nzx = if ($nose_bare) > 0 then 0 else nzm
 
 # ---- THE EARS: a plate of cartilage a side, rooted at the ear hole, which is just behind and above the jaw's
 # joint. `auD` is the way the plate runs from its root to its tip: up, leaning out by `ear_lean` and back by
@@ -999,28 +1076,50 @@ levator_palpebrae_l = 0
 # `nose_root`, how far its back stands off the nose's bones at its root, `nose_root_at`, how far down those bones
 # its root begins (0 between the eyes, 1 at their end), and `nose_root_w`, its width there; `nose_line`, its back's
 # line from scooped (-1) through straight to humped (1); `nose_tip_w`, the width of its back at the tip, from a
-# thin tip to a broad one; `nose_turn`, the tip's stretch turned up (above 0) or down, degrees; `nose_wing`, how
-# far each wing stands out of the form; `nose_deep`, how far the form's foot reaches below the face's roof, 0 on a
-# person and a snout's depth on a muzzle; `nostril_long`, a nostril's length over its width, and `nostril_turn`,
+# thin tip to a broad one; `nose_turn`, the end tipped up (above 0) or hooked down, degrees; `nose_wing`, how
+# far each wing stands out of the form; `nose_deep`, how far the form's foot reaches below the face's roof, a
+# little on a person, so its side walls meet the face, and a snout's depth on a muzzle; `nostril_long`, a nostril's length over its width, and `nostril_turn`,
 # how far its long way is turned out, degrees. Lengths are shares of the skull's length. `cartilage` is its color
 # and the ears' (empty for the bone's own made cool).
+# ITS KIND: `nose_dome`, the end from a flat plane under a tip of its own (0, a person's) to a dome as wide as the
+# nose (1, a muzzle's; the default is a person's, 0.1, which the six people's heads take); `nose_point`, the tip from a ball (0) to a point (1); `nose_hump_at`,
+# where along the back `nose_line`'s hump or scoop stands (0.5 its middle); `nose_ridge`, the back's width in
+# the bridge over the straight run from root to tip (1), less for a thin ridge over a broad tip; `nose_crook`,
+# the bridge's bend to one side, and `nose_lean`, the tip's, shares of the skull's length; `nostril_at`, on a
+# dome, how far round from the back a nostril sits, degrees; `nostril_hook`, a nostril from an oval (0) to a
+# comma; `nose_cleft`, the depth of a groove down the end's middle to the lip, 0 for none; and `nose_pad`, how
+# far the form's end takes the color `pad`, the bare skin of a muzzle's nose, a shell on the end alone (0 a
+# person's and a horse's).
+# `nose_bare` draws the nose's form on the bare bone, with no muscle on it or round it, to judge its shape by.
 # ITS PULLS: `dilator_naris` flares the nostrils, `nasalis` pinches them, `levator_alae` lifts a wing and the upper
 # lip under it, a sneer, and `procerus`, between the brows, draws them down.
 nose = 1
+nose_bare = 0
 nose_at = 0.5
-nose_tip = 0.125
+nose_tip = 0.15
 nose_w = 0.19
 nostril = 0.045
 nose_root = 0.012
 nose_root_at = 0.4
 nose_root_w = 0.085
 nose_line = 0
-nose_tip_w = 0.075
-nose_turn = 0
+nose_tip_w = 0.065
+nose_turn = 6
 nose_wing = 0.018
 nostril_long = 1.5
 nostril_turn = 25
-nose_deep = 0
+nose_deep = 0.025
+nose_dome = 0.1
+nose_point = 0
+nose_hump_at = 0.5
+nose_ridge = 1
+nose_crook = 0
+nose_lean = 0
+nostril_at = 128
+nostril_hook = 0
+nose_cleft = 0
+nose_pad = 0
+pad = "#4b4447"
 # ---- EACH FEATURE'S PLACE FROM ITS BONE. Each hangs from its own landmark, the eye from the orbit, the nose from
 # the nasal opening, the mouth from the teeth's arch and the ear from the ear hole, so a skull's measures move
 # them together. These move one alone, shares of the skull's length and 0 where the bone puts it: `eye_up` and
@@ -3377,21 +3476,23 @@ id = "nose"
 in = "skull"
 kind = "mesh"
 hide = "= nzx"
-axis = "= [nzA0, nzAk, nzA1]"
+axis = "= [nzA0, nzAa, nzAb, nzAk, nzA1]"
 front = "= nzF0"
-around = 24
-steps = 4
+around = 48
+steps = 6
 rings = [
   { at = 0, radii = "= nzrg(0, 0.7)" },
   { at = "= 0.1 * nzfk", radii = "= nzrg(0.1, 1)" },
   { at = "= 0.35 * nzfk", radii = "= nzrg(0.35, 1)" },
   { at = "= 0.6 * nzfk", radii = "= nzrg(0.6, 1)" },
   { at = "= 0.82 * nzfk", radii = "= nzrg(0.82, 1)" },
+  { at = "= 0.92 * nzfk", radii = "= nzrg(0.92, 1)" },
   { at = "= nzfk", radii = "= nzrg(1, 1)" },
-  { at = "= mix(nzfk, 1, 0.3)", radii = "= nzrg(1, 0.95)" },
-  { at = "= mix(nzfk, 1, 0.6)", radii = "= nzrg(1, 0.8)" },
-  { at = "= mix(nzfk, 1, 0.85)", radii = "= nzrg(1, 0.53)" },
-  { at = "= mix(nzfk, 1, 0.96)", radii = "= nzrg(1, 0.28)" },
+  { at = "= mix(nzfk, 1, 0.15)", radii = "= nzre(0.15)" },
+  { at = "= mix(nzfk, 1, 0.3)", radii = "= nzre(0.3)" },
+  { at = "= mix(nzfk, 1, 0.6)", radii = "= nzre(0.6)" },
+  { at = "= mix(nzfk, 1, 0.85)", radii = "= nzre(0.85)" },
+  { at = "= mix(nzfk, 1, 0.96)", radii = "= nzre(0.96)" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kca"
@@ -3404,13 +3505,91 @@ id = "nose-wing-$n"
 in = "skull"
 each = "$sides"
 kind = "relief"
-hide = "= nzx"
+hide = "= if nzx > 0 then 1 else if nzdm < 0.36 then 1 else 0"
 over = "nose"
-address = "= [mix(nzfk, 1, 0.12), $s * 104]"
-d = "= ell(0.42 * nzh, 0.5 * nzLe, 0, 0)"
-rise = "= U * ($nose_wing)"
+address = "= [nzWg, $s * nzWa]"
+d = "= ell(nzWh, max(nzWl, 0.75 * nzn), 0, 0)"
+rise = "= nzWk * nzWr"
 frame.rise = "= nzwr($s, sdp($s, $dilator_naris, $dilator_naris_r, $dilator_naris_l), sdp($s, $nasalis, $nasalis_r, $nasalis_l), sdp($s, $levator_alae, $levator_alae_r, $levator_alae_l) + 0.35 * sdp($s, $zygomatic, $zygomatic_r, $zygomatic_l))"
-lip = "= 0.3 * nzh"
+lip = "= max(0.3 * nzh, 0.5 * nzn)"
+
+# THE CLEFT: a groove down the middle of the end from under the tip to the lip, a muzzle's. `nose_cleft` is its
+# depth, and 0 leaves it out.
+[[shape]]
+id = "nose-cleft"
+in = "skull"
+kind = "relief"
+hide = "= if nzx > 0 then 1 else if ($nose_cleft) > 0 then 0 else 1"
+over = "nose"
+address = "= [mix(nzfk, 1, 0.5), 180]"
+through = [[0, "= 0 - 0.5 * nzzb(1)"], [0, "= 0.45 * nzzb(1)"]]
+closed = false
+width = "= 0.35 * nzn"
+rise = "= 0 - U * ($nose_cleft)"
+
+# THE PAD: the bare skin of a muzzle's nose, a shell over the form's end alone, round it and a little way back up
+# the bridge, in the color `pad`. It lies on the form's own surface, so the cleft and the wings show through it.
+[[shape]]
+id = "nose-pad"
+in = "skull"
+kind = "mesh"
+hide = "= if nzx > 0 then 1 else if ($nose_pad) > 0 then 0 else 1"
+over = "nose"
+address = "= [mix(nzfk, 1, 0.4), 0]"
+through = [["= 0 - 9 * U", "= 0 - 9 * U"], ["= 9 * U", "= 0 - 9 * U"], ["= 9 * U", "= 0.75 * nzLe"], ["= 0 - 9 * U", "= 0.75 * nzLe"]]
+rise = "= nzpr"
+edge = "taper"
+lip = "= 0.012 * U"
+color = "= kpad"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# A WING'S LOBE, where the end is a plane under a tip of its own: an ovoid beside the core, in its nostril's part,
+# so that it stands out as the nostril is flared and travels up the nose in a sneer.
+[[shape]]
+id = "nose-lobe-r"
+in = "nostril-part-r"
+kind = "mesh"
+hide = "= if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0"
+axis = "= [nzlB(1) - nzNc(1) + [0, 0, tR], nzlT(1) - nzNc(1) + [0, 0, tR]]"
+front = "= nzF0"
+around = 16
+steps = 4
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.1, size = "= [1.3 * nzlw, 1.3 * nzld]" },
+  { at = 0.32, size = "= [2 * nzlw, 2 * nzld]" },
+  { at = 0.6, size = "= [1.7 * nzlw, 1.6 * nzld]" },
+  { at = 0.85, size = "= [1.0 * nzlw, 0.9 * nzld]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kca"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-lobe-l"
+in = "nostril-part-l"
+kind = "mesh"
+hide = "= if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0"
+axis = "= [nzlB(0 - 1) - nzNc(0 - 1) + [0, 0, tR], nzlT(0 - 1) - nzNc(0 - 1) + [0, 0, tR]]"
+front = "= nzF0"
+around = 16
+steps = 4
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.1, size = "= [1.3 * nzlw, 1.3 * nzld]" },
+  { at = 0.32, size = "= [2 * nzlw, 2 * nzld]" },
+  { at = 0.6, size = "= [1.7 * nzlw, 1.6 * nzld]" },
+  { at = 0.85, size = "= [1.0 * nzlw, 0.9 * nzld]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kca"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
 
 # A wing goes with its nostril: the stretch of the form's side that holds it is carried by the nostril's part, so
 # the wing stands out as it is flared, comes in as it is pinched and travels up the nose in a sneer.
@@ -3421,8 +3600,8 @@ each = "$sides"
 kind = "region"
 hide = "= nzx"
 over = "nose"
-address = "= [mix(nzfk, 1, 0.12), $s * 104]"
-d = "= ell(0.5 * nzh, 0.6 * nzLe, 0, 0)"
+address = "= [nzWg, $s * nzWa]"
+d = "= ell(0.5 * nzh, 1.2 * nzWl, 0, 0)"
 lip = "= 0.3 * nzh"
 carrier = "nostril-part-$n"
 
@@ -3434,18 +3613,18 @@ id = "nostril-r"
 in = "nostril-part-r"
 kind = "mesh"
 hide = "= nzx"
-axis = "= [[0, 0, tR] - nzNl * nzNd(1), [0, 0, tR] + nzNl * nzNd(1)]"
-front = "= nzNn(1)"
+axis = "= [nzNe(1, 0 - 1), [0, 0, tR], nzNe(1, 1)]"
+front = "= nzNf(1)"
 around = 14
 steps = 3
 rings = [
   { at = 0, size = [0, 0] },
   { at = 0.15, size = "= [0.6 * nzn, 0.3 * nzn]" },
-  { at = 0.5, size = "= [nzn, 0.5 * nzn]" },
+  { at = 0.5, size = "= [nzn, mix(0.3, 0.5, nzdm) * nzn]" },
   { at = 0.85, size = "= [0.6 * nzn, 0.3 * nzn]" },
   { at = 1, size = [0, 0] },
 ]
-color = "= khole"
+color = "= knos"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3455,18 +3634,18 @@ id = "nostril-l"
 in = "nostril-part-l"
 kind = "mesh"
 hide = "= nzx"
-axis = "= [[0, 0, tR] - nzNl * nzNd(0 - 1), [0, 0, tR] + nzNl * nzNd(0 - 1)]"
-front = "= nzNn(0 - 1)"
+axis = "= [nzNe(0 - 1, 0 - 1), [0, 0, tR], nzNe(0 - 1, 1)]"
+front = "= nzNf(0 - 1)"
 around = 14
 steps = 3
 rings = [
   { at = 0, size = [0, 0] },
   { at = 0.15, size = "= [0.6 * nzn, 0.3 * nzn]" },
-  { at = 0.5, size = "= [nzn, 0.5 * nzn]" },
+  { at = 0.5, size = "= [nzn, mix(0.3, 0.5, nzdm) * nzn]" },
   { at = 0.85, size = "= [0.6 * nzn, 0.3 * nzn]" },
   { at = 1, size = [0, 0] },
 ]
-color = "= khole"
+color = "= knos"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3476,7 +3655,7 @@ id = "dilator-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= nzx"
+hide = "= nzm"
 axis = "= [nzDO($s), nzS(0.97, 100, $s, 1.12)]"
 front = "= [$s * 0.6, 0, 0] + 0.6 * fOut"
 around = 12
@@ -3498,7 +3677,7 @@ smooth = "$soft"
 id = "nasalis"
 in = "skull"
 kind = "mesh"
-hide = "= nzx"
+hide = "= nzm"
 axis = "= [nzNO(1), nzS(0.62, 100, 1, 1.25), nzS(0.62, 62, 1, 1.2), nzS(0.62, 25, 1, 1.15), nzS(0.62, 0, 1, 1.1), nzS(0.62, 25, 0 - 1, 1.15), nzS(0.62, 62, 0 - 1, 1.2), nzS(0.62, 100, 0 - 1, 1.25), nzNO(0 - 1)]"
 front = "= nzd0"
 around = 12
@@ -3521,7 +3700,7 @@ id = "levator-alae-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= nzx"
+hide = "= nzm"
 axis = ["la-o-$n", "la-m-$n", "la-e-$n"]
 front = "= [$s * 0.5, 0, 0] + 0.8 * fOut"
 around = 12
@@ -3543,7 +3722,7 @@ smooth = "$soft"
 id = "procerus"
 in = "skull"
 kind = "mesh"
-hide = "= nzx"
+hide = "= nzm"
 axis = "= [fS(min(0.85, ($nose_root_at) + 0.12) * un, 0, U * ($nose_h) + 0.006 * U, 1), fS(0.3 * min(0.85, ($nose_root_at) + 0.12) * un, 0, U * ($nose_h) + 0.006 * U, 1), nzG]"
 front = "= fOut"
 around = 12
