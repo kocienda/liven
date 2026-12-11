@@ -70,13 +70,13 @@ let pd = [0 - cos(ph), sin(ph)]
 let pn = [0 - sin(ph), 0 - cos(ph)]
 let Lp = U * ($palate_l)
 let kM = kT + Lp * pd
-let mu = clamp(dot(kM, fu), 0.05 * Lm, 0.97 * Lm)
+let mu = clamp(dot(kM, fu), 0.05 * Lm, 0.97 * Lm + 0.025 * Lm * (1 - ($tip_cap)))
 let mv = max(0.02 * U, dot(kM, fv))
 let td = U * ($tip_d)
 let qor = U * ($orbit)
 let uo = Lm * ($orbit_at)
 let u0 = min(min(0 - 0.04 * U, uo - 3 * qor), 0 - 0.4 * bl * cos(th))
-let u1 = Lm + 0.5 * td + 0.008 * U
+let u1 = Lm + 0.5 * td * ($tip_cap) + 0.008 * U * ($tip_cap)
 fn fal(u) = (u - u0) / (u1 - u0)
 # The face's roof and its underside at `u` along it, as distances toward the palate from the face's line.
 fn fvt(u) = 0 - td * clamp(u / Lm, 0, 1)
@@ -174,6 +174,7 @@ let kjaw = if '$bone_jaw' == '' then '$bone' else '$bone_jaw'
 let ksock = if '$socket' == '' then khole else '$socket'
 # The share of the orbit's dark ball's stem a share `k` of the ball itself stands at.
 fn obk(k) = (($orbit_dark) * U * ($orbit_deep) + 1.8 * qor * k) / (($orbit_dark) * U * ($orbit_deep) + 1.8 * qor)
+fn nbk(k) = (($nose_dark) * U + 1.6 * nwh * k) / (($nose_dark) * U + 1.6 * nwh)
 
 # ---- THE TEETH. The dentition's eight rows are the classes, 0 to 3 the upper incisors, canines, premolars and
 # molars and 4 to 7 the lower. `teeth_mix` mixes `dentition_to` in by size: a tooth one has and the other lacks
@@ -756,13 +757,13 @@ skull = 200
 # its top and the one across its back; and the horn cores: their length, where along the braincase they root,
 # how far round from the top, and how far they curl forward
 brain_l = 1
-brain_w = 0.88
-brain_h = 0.8
-brain_round = 2.3
+brain_w = 0.72
+brain_h = 0.69
+brain_round = 2
 brain_peak = 0.47
 brain_fwd = 0.03
-brain_up = 0.18
-brain_tilt = 6
+brain_up = -0.01
+brain_tilt = 2
 nape = 0
 mastoid = 0.04
 crest = 0
@@ -775,11 +776,14 @@ horn_curl = 0.4
 # degrees below straight forward; its width at the root and how it narrows to the palate; its depth at the tip
 # (its ring is set further down, under THE FACE'S RING); the nasal bones' length as a share of the
 # face's, how far they stand off it, and the opening's width; and the ridge over the orbits
-muzzle = 0.27
-muzzle_drop = 88
-face_w = 0.74
+muzzle = 0.37
+muzzle_drop = 90
+face_w = 0.66
 taper = 1.4
 tip_d = 0.03
+# `tip_cap`: how far past the front teeth's line the face runs on to close, 1 the whole of it, which draws the
+# upper jaw's edge as a V from the front where the face stands upright; lower it for a jaw that ends level.
+tip_cap = 1
 nasal = 0.45
 nose_h = 0.035
 nose_open = 0.13
@@ -787,15 +791,20 @@ brow = 0.012
 # ---- THE ORBIT: its radius; where along the face it stands; how far round from the roof it faces, forward to
 # sideways; its depth; the bar behind it, from full (1) to none (0); and `orbit_open`, 1 for a socket in the
 # face's wall and 0 for none, the orbit then the open space between the face and the cheekbone's arch
-orbit = 0.125
-orbit_at = 0.4
-orbit_turn = 52
+orbit = 0.1
+orbit_at = 0.25
+orbit_turn = 47
 orbit_deep = 0.07
 orbit_bar = 1
 orbit_open = 1
 # `orbit_dark`: how far behind the socket's opening its dark begins, in orbit depths. Lower it where the braincase
 # stands close behind the orbits, as a person's does, so that none of it shows in the socket.
-orbit_dark = 1.1
+orbit_dark = 0.4
+# `nose_dark`: the dark behind the nose's opening, how far behind the face's wall it begins, a share of the
+# skull's length; 0 for none, the opening then showing whatever stands behind it.
+nose_dark = 0
+# `frontalis_w`: the forehead's muscle strips' width, 1 as drawn on a wide braincase; lower it for a narrower one.
+frontalis_w = 1
 # ---- THE CHEEK, the block of the face the orbit is set in: how far it stands out to each side past the face's own
 # width there; how far along the face it runs, a share of the face's length; how square it makes the face's side
 # there (0 as round as the rest, 3 a flat wall); and the crest that runs forward from under the orbit, its height
@@ -848,15 +857,15 @@ arch_u = 0
 joint_back = 0.47
 joint_drop = 0.24
 joint_w = 0.62
-ramus = 0.26
+ramus = 0.34
 ramus_w = 0.2
 jaw_lean = -6
 coronoid = 0.07
-jaw_d = 0.17
-jaw_w = 0.52
-chin = 0.03
+jaw_d = 0.165
+jaw_w = 0.58
+chin = 0.04
 chin_slope = 0
-chin_w = 0
+chin_w = 0.2
 chin_point = 0
 # ---- THE MUSCLES. `muscles`, 1 to draw them, and `muscle`, their color: each is drawn deeper at rest and brighter
 # as it pulls. THE PULLS, each from 0 to 1, are what moves the jaw, and may move in time: `digastric` opens it,
@@ -901,7 +910,7 @@ rays = [
 # upper lip; `depressor_anguli` draws the corners down and `depressor_labii` the lower lip, the two of a side
 # drawn as one sheet that either flushes; `mentalis`, the chin's, pushes the lower lip up and out.
 mouth = 0.45
-lip_h = 0.028
+lip_h = 0.034
 lip_t = 0.014
 # A LIP'S OWN SHAPE, each of these plain at the value in brackets: `lip_upper` and `lip_lower` (1), each lip's
 # fullness, its height and thickness as a share of `lip_h` and `lip_t`; `lip_roll` (0), how far the lips roll out,
@@ -953,7 +962,7 @@ lid = 0.5
 # rests, in orbit radii; `eye_tilt` (0), how far the outer corner stands above the inner, degrees; and `eye_len`
 # (1), the slit's length from corner to corner, a share of the ball's width. How far the eyeball stands out is
 # `eye_proud`, below.
-eye_open = 1
+eye_open = 0.85
 lid_low = 0.6
 eye_tilt = 6
 eye_len = 0.88
@@ -998,7 +1007,7 @@ levator_palpebrae_l = 0
 # ITS PULLS: `dilator_naris` flares the nostrils, `nasalis` pinches them, `levator_alae` lifts a wing and the upper
 # lip under it, a sneer, and `procerus`, between the brows, draws them down.
 nose = 1
-nose_at = 0.72
+nose_at = 0.5
 nose_tip = 0.125
 nose_w = 0.19
 nostril = 0.045
@@ -2375,6 +2384,29 @@ size = [600, 600]
 d = "= pear(0.85 * nwh, 0.86 * nol, 300, 300, 1)"
 color = "= khole"
 
+# The dark behind the nose's opening where the skull is drawn with holes: a ball in the face, as each socket's is,
+# so that a braincase standing close behind the face does not show in the opening.
+[[shape]]
+id = "nose-socket"
+in = "skull-bone"
+kind = "mesh"
+hide = "= if ($teeth_only) > 0 then 1 else if ($snout_open) > 0 then 1 else if ($nose_dark) > 0 then 0 else 1"
+over = "face"
+address = "= [fal(un + 0.5 * nol), 0]"
+axis = "= [[0, 0, 0], [0, 0, 0 - (($nose_dark) * U + 1.6 * nwh)]]"
+around = 16
+steps = 4
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = "= nbk(0)", size = [0.01, 0.01] },
+  { at = "= nbk(0.15)", size = "= [1 * nwh, 1 * nwh]" },
+  { at = "= nbk(0.5)", size = "= [1.4 * nwh, 1.4 * nwh]" },
+  { at = "= nbk(0.85)", size = "= [1 * nwh, 1 * nwh]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= ksock"
+shade = "= ksock"
+
 # The bar behind each orbit, and the cheekbone's arch from its foot back to the skull over the jaw's joint.
 
 [[shape]]
@@ -3283,9 +3315,9 @@ around = 12
 steps = 6
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.1 * U, 0.012 * U]" },
-  { at = 0.5, size = "= [0.14 * U, 0.014 * U]" },
-  { at = 0.92, size = "= [0.15 * U, 0.012 * U]" },
+  { at = 0.08, size = "= [0.1 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U * ($frontalis_w), 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U * ($frontalis_w), 0.012 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -3305,9 +3337,9 @@ around = 12
 steps = 6
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.1 * U, 0.012 * U]" },
-  { at = 0.5, size = "= [0.14 * U, 0.014 * U]" },
-  { at = 0.92, size = "= [0.15 * U, 0.012 * U]" },
+  { at = 0.08, size = "= [0.1 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U * ($frontalis_w), 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U * ($frontalis_w), 0.012 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"

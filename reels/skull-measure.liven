@@ -1,0 +1,252 @@
+# THE MEASURING SHEET: the person's head from the front and in profile, ruled with the levels and widths read
+# off a drawing, so a head is set from a drawing by numbers and not by eye. This is how the default person was
+# set from Leonardo's two studies (`notes/liven-method.md`, #muscle (5b)). To set a head from another drawing:
+#
+#   1. On the drawing, measure from the crown down to each feature as a share of crown-to-chin, and each width
+#      as a share of the same height. Write them as the `level` and `width` rows below.
+#   2. Draw this sheet. The white rules are the render's own frame: `top`, `bottom`, `brow` and `nape` say where
+#      its crown, chin, brow and nape stand, in skull lengths from the casting's place. Read them off the faint
+#      rule (a line every 0.1 of a skull length) and correct the four lets, so the frame touches the head.
+#   3. Each amber rule is where the drawing puts a feature. Change the measure that moves that feature until it
+#      sits on its rule, one at a time, in this order, since each moves the ones after it:
+#        crown to chin as tall as brow to nape ... `brain_h`, `brain_up` (crown) and `muzzle`, `ramus`, `jaw_d` (chin)
+#        the eye line ............................ `orbit_at`, then `brain_up` and `muzzle` together
+#        the nose's foot ......................... `nose_at`
+#        the lips' line .......................... `muzzle` against `ramus`
+#        the skull's width ....................... `brain_w`
+#        the pupils .............................. `orbit_turn`, with `face_w`
+#        the jaw's angles ........................ `jaw_w`
+#        the ear's middle ........................ `joint_back`
+#      then the outline between the rules, by eye against the drawing: `brain_round`, `brain_peak`, `brain_tilt`
+#      for the braincase, `chin`, `chin_w` for the chin, `lip_h`, `lip_upper`, `lip_lower` for the lips.
+#   4. Pin each changed default in the castings that do not want it (`reels/skull-castings.liven`).
+#
+# `with` on the template tries a measure without touching the cast member.
+
+refer = "skull-castings.liven"
+end = 1
+size = [2600, 1500]
+
+bingo = """
+let S = 1000
+let fx = 680
+let sx = 1900
+let cy = 730
+# The render's own frame, in skull lengths from the casting's place: its crown and chin, and in profile its
+# brow and nape.
+let top = 0 - 0.467
+let bottom = 0.563
+let brow = 0 - 0.512
+let nape = 0.5
+let ty = cy + top * S
+let by = cy + bottom * S
+let H = by - ty
+fn ly(s) = ty + s * H
+"""
+
+# The levels, each a share of the way from crown to chin. Leonardo's: the eyes a little above the middle, the
+# nose's foot and the lips' line.
+[[data.level]]
+name = "eye line"
+share = 0.475
+
+[[data.level]]
+name = "nose's foot"
+share = 0.69
+
+[[data.level]]
+name = "lips' line"
+share = 0.79
+
+# The widths seen from the front, each a share of crown-to-chin, laid either side of the middle.
+[[data.width]]
+name = "skull"
+share = 0.70
+
+[[data.width]]
+name = "pupils"
+share = 0.42
+
+[[data.width]]
+name = "jaw"
+share = 0.55
+
+# What stands a share of the way back from the brow in profile.
+[[data.back]]
+name = "ear"
+share = 0.615
+
+[template.head]
+like = "human"
+size = "= S"
+with = { muscles = 2 }
+
+[[shape]]
+like = "head"
+at = ["= fx", "= cy"]
+
+[[shape]]
+like = "head"
+at = ["= sx", "= cy"]
+turn = [0, -90, 0]
+
+# The faint rule: a line every 0.1 of a skull length from the casting's place.
+[[data.tenth]]
+k = -6
+[[data.tenth]]
+k = -5
+[[data.tenth]]
+k = -4
+[[data.tenth]]
+k = -3
+[[data.tenth]]
+k = -2
+[[data.tenth]]
+k = -1
+[[data.tenth]]
+k = 0
+[[data.tenth]]
+k = 1
+[[data.tenth]]
+k = 2
+[[data.tenth]]
+k = 3
+[[data.tenth]]
+k = 4
+[[data.tenth]]
+k = 5
+[[data.tenth]]
+k = 6
+
+[[shape]]
+each = "tenth"
+kind = "line"
+from = "= [60, cy + $k * 0.1 * S]"
+to = "= [2540, cy + $k * 0.1 * S]"
+stroke = "#00000040"
+stroke_width = 1
+
+[[shape]]
+each = "tenth"
+kind = "line"
+from = "= [fx + $k * 0.1 * S, 100]"
+to = "= [fx + $k * 0.1 * S, 1400]"
+stroke = "#00000040"
+stroke_width = 1
+
+[[shape]]
+each = "tenth"
+kind = "line"
+from = "= [sx + $k * 0.1 * S, 100]"
+to = "= [sx + $k * 0.1 * S, 1400]"
+stroke = "#00000040"
+stroke_width = 1
+
+# The render's frame: crown and chin across both views, brow and nape in profile.
+[[shape]]
+kind = "line"
+from = "= [60, ty]"
+to = "= [2540, ty]"
+stroke = "#ffffffcc"
+stroke_width = 2
+
+[[shape]]
+kind = "line"
+from = "= [60, by]"
+to = "= [2540, by]"
+stroke = "#ffffffcc"
+stroke_width = 2
+
+[[shape]]
+kind = "line"
+from = "= [sx + brow * S, 100]"
+to = "= [sx + brow * S, 1400]"
+stroke = "#ffffffcc"
+stroke_width = 2
+
+[[shape]]
+kind = "line"
+from = "= [sx + nape * S, 100]"
+to = "= [sx + nape * S, 1400]"
+stroke = "#ffffffcc"
+stroke_width = 2
+
+# The drawing's levels.
+[[shape]]
+each = "level"
+kind = "line"
+from = "= [60, ly($share)]"
+to = "= [2540, ly($share)]"
+stroke = "#ffb020"
+stroke_width = 2
+
+[[shape]]
+each = "level"
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+text = "$name  $share"
+align = "left"
+color = "#ffb020"
+size = 26
+at = "= [2400, ly($share) - 20]"
+
+# The drawing's widths, from the front.
+[[shape]]
+each = "width"
+kind = "line"
+from = "= [fx - 0.5 * $share * H, ty - 40]"
+to = "= [fx - 0.5 * $share * H, by + 40]"
+stroke = "#ffb020"
+stroke_width = 2
+
+[[shape]]
+each = "width"
+kind = "line"
+from = "= [fx + 0.5 * $share * H, ty - 40]"
+to = "= [fx + 0.5 * $share * H, by + 40]"
+stroke = "#ffb020"
+stroke_width = 2
+
+[[shape]]
+each = "width"
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+text = "$name  $share"
+align = "left"
+color = "#ffb020"
+size = 22
+at = "= [fx + 0.5 * $share * H + 8, by + 30 + 26 * i]"
+
+# The drawing's places back from the brow, in profile.
+[[shape]]
+each = "back"
+kind = "line"
+from = "= [sx + (brow + $share * (nape - brow)) * S, ty - 40]"
+to = "= [sx + (brow + $share * (nape - brow)) * S, by + 40]"
+stroke = "#ffb020"
+stroke_width = 2
+
+[[shape]]
+each = "back"
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+text = "$name  $share"
+align = "left"
+color = "#ffb020"
+size = 22
+at = "= [sx + (brow + $share * (nape - brow)) * S + 8, by + 30]"
+
+# The frame's own numbers: crown to chin against brow to nape.
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+frame = { text = "= join('crown to chin ', format(bottom - top, 'fixed2'), '   brow to nape ', format(nape - brow, 'fixed2'))" }
+text = "-"
+align = "left"
+color = "#ffffffcc"
+size = 26
+at = [60, 60]
