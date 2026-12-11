@@ -1,0 +1,298 @@
+# FOLIO 3 OF THE SKULL NOTEBOOK, THE MEASURING SHEET: a measure (`docs/folios.md`). The person's head from the front
+# and in profile, ruled with the levels and widths read off a drawing, so a head is set from a drawing by numbers
+# and not by eye. This is how the default person was set from Leonardo's two studies (`notes/liven-method.md`,
+# #muscle (5b)). Moved from `reels/skull-measure.liven` on 2026-12-11 and set on the folio: the rules navy and
+# the drawing's marks blue, on cream, since the muscles are red (`docs/folios.md`, rule 8). To set a head from another drawing:
+#
+#   1. On the drawing, measure from the crown down to each feature as a share of crown-to-chin, and each width
+#      as a share of the same height. Write them as the `level` and `width` rows below.
+#   2. Draw this folio. The navy rules are the render's own frame: `top`, `bottom`, `brow` and `nape` say where
+#      its crown, chin, brow and nape stand, in skull lengths from the casting's place. Read them off the faint
+#      rule (a line every 0.1 of a skull length) and correct the four lets, so the frame touches the head.
+#   3. Each blue rule is where the drawing puts a feature. Change the measure that moves that feature until it
+#      sits on its rule, one at a time, in this order, since each moves the ones after it:
+#        crown to chin as tall as brow to nape ... `brain_h`, `brain_up` (crown) and `muzzle`, `ramus`, `jaw_d` (chin)
+#        the eye line ............................ `orbit_at`, then `brain_up` and `muzzle` together
+#        the nose's foot ......................... `nose_at`
+#        the lips' line .......................... `muzzle` against `ramus`
+#        the skull's width ....................... `brain_w`
+#        the pupils .............................. `orbit_turn`, with `face_w`
+#        the jaw's angles ........................ `jaw_w`
+#        the ear's middle ........................ `joint_back`
+#      then the outline between the rules, by eye against the drawing: `brain_round`, `brain_peak`, `brain_tilt`
+#      for the braincase, `chin`, `chin_w` for the chin, `lip_h`, `lip_upper`, `lip_lower` for the lips.
+#   4. Pin each changed default in the castings that do not want it (`reels/skull-castings.liven`).
+#
+# `with` on the template tries a measure without touching the cast member.
+#
+#   just notebook skull 03
+
+refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+end = 1
+
+bingo = """
+let S = 1000
+let fx = 700
+let sx = 1950
+let cy = 1010
+# The render's own frame, in skull lengths from the casting's place: its crown and chin, and in profile its
+# brow and nape.
+let top = 0 - 0.467
+let bottom = 0.563
+let brow = 0 - 0.512
+let nape = 0.5
+let ty = cy + top * S
+let by = cy + bottom * S
+let H = by - ty
+fn ly(s) = ty + s * H
+# The rules run across the window.
+let rule_l = 110
+let rule_r = 2750
+let rule_t = 200
+let rule_b = 1780
+"""
+
+[data]
+# The levels, each a share of the way from crown to chin. Leonardo's: the eyes a little above the middle, the
+# nose's foot and the lips' line.
+level = [
+  { name = "eye line", share = 0.475 },
+  { name = "nose's foot", share = 0.69 },
+  { name = "lips' line", share = 0.79 },
+]
+# The widths seen from the front, each a share of crown-to-chin, laid either side of the middle.
+width = [
+  { name = "skull", share = 0.70 },
+  { name = "pupils", share = 0.42 },
+  { name = "jaw", share = 0.55 },
+]
+# What stands a share of the way back from the brow in profile.
+back = [
+  { name = "ear", share = 0.615 },
+]
+# The faint rule: a line every 0.1 of a skull length from the casting's place.
+tenth = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+method = [
+  "a share of crown-to-chin, read off a",
+  "drawing, is a blue rule. the measure that",
+  "moves that feature is changed until it",
+  "sits on its rule, one at a time, in the",
+  "order this file's head comment gives.",
+]
+frame = [
+  "the render's own crown, chin, brow and",
+  "nape, in skull lengths from its place.",
+]
+notes = [
+  "The braincase is rounder, a dome and no",
+  "loaf; the upper jaw's edge is no longer",
+  "a V from the front; the nose's opening",
+  "is dark; the lips are fuller. What lost",
+  "time first: two measures changed at once,",
+  "a rounder braincase and a shallower tip,",
+  "hid which of them filled the sockets.",
+  "One at a time.",
+]
+
+[template.head]
+like = "human"
+size = "= S"
+with = { muscles = 2 }
+
+[template.faint]
+kind = "line"
+stroke = "#28384624"
+stroke_width = 1
+depth = 950
+
+[template.frame-rule]
+kind = "line"
+stroke = "#283846cc"
+stroke_width = 2
+depth = 950
+
+[template.mark-rule]
+kind = "line"
+stroke = "blue"
+stroke_width = 2
+depth = 950
+
+[template.mark]            # a mark's name and number, in the marks' color
+like = "key"
+color = "blue"
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "a head set from a drawing by numbers"
+at = "= title_at"
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 1, 0, 1)"
+size = "= window_size(1, 1)"
+
+[[shape]]
+like = "caption"
+text = "leonardo's head, front and profile"
+at = "= caption_at(0, 1, 0, 1)"
+
+[[shape]]
+like = "statement"
+text = "each blue rule is where his drawings put a feature; each navy rule, where the render stands"
+at = "= statement_at(0, 1, 0, 1)"
+
+[[shape]]
+like = "head"
+at = ["= fx", "= cy"]
+
+[[shape]]
+like = "head"
+at = ["= sx", "= cy"]
+turn = [0, -90, 0]
+
+# ---- the faint rule
+
+[[shape]]
+each = "tenth"
+like = "faint"
+from = "= [rule_l, cy + $item * 0.1 * S]"
+to = "= [rule_r, cy + $item * 0.1 * S]"
+
+[[shape]]
+each = "tenth"
+like = "faint"
+from = "= [fx + $item * 0.1 * S, rule_t]"
+to = "= [fx + $item * 0.1 * S, rule_b]"
+
+[[shape]]
+each = "tenth"
+like = "faint"
+from = "= [sx + $item * 0.1 * S, rule_t]"
+to = "= [sx + $item * 0.1 * S, rule_b]"
+
+# ---- the render's frame: crown and chin across both views, brow and nape in profile
+
+[[shape]]
+like = "frame-rule"
+from = "= [rule_l, ty]"
+to = "= [rule_r, ty]"
+
+[[shape]]
+like = "frame-rule"
+from = "= [rule_l, by]"
+to = "= [rule_r, by]"
+
+[[shape]]
+like = "frame-rule"
+from = "= [sx + brow * S, rule_t]"
+to = "= [sx + brow * S, rule_b]"
+
+[[shape]]
+like = "frame-rule"
+from = "= [sx + nape * S, rule_t]"
+to = "= [sx + nape * S, rule_b]"
+
+# ---- the drawing's levels, widths and places back
+
+[[shape]]
+each = "level"
+like = "mark-rule"
+from = "= [rule_l, ly($share)]"
+to = "= [rule_r, ly($share)]"
+
+[[shape]]
+each = "level"
+like = "mark"
+text = "$name  $share"
+at = "= [2490, ly($share) - 18]"
+
+[[shape]]
+each = "width"
+like = "mark-rule"
+from = "= [fx - 0.5 * $share * H, ty - 40]"
+to = "= [fx - 0.5 * $share * H, by + 40]"
+
+[[shape]]
+each = "width"
+like = "mark-rule"
+from = "= [fx + 0.5 * $share * H, ty - 40]"
+to = "= [fx + 0.5 * $share * H, by + 40]"
+
+[[shape]]
+each = "width"
+like = "mark"
+text = "$name  $share"
+at = "= [fx + 0.5 * $share * H + 8, by + 34 + 26 * i]"
+
+[[shape]]
+each = "back"
+like = "mark-rule"
+from = "= [sx + (brow + $share * (nape - brow)) * S, ty - 40]"
+to = "= [sx + (brow + $share * (nape - brow)) * S, by + 40]"
+
+[[shape]]
+each = "back"
+like = "mark"
+text = "$name  $share"
+at = "= [sx + (brow + $share * (nape - brow)) * S + 8, by + 34]"
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "the method"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "method"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "the frame"
+at = "= [column_x, line_y(7.4)]"
+
+[[shape]]
+each = "frame"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(8.8 + i)]"
+
+# Its two numbers are read from the four lets, never typed: Leonardo's head is as long as it is tall.
+[[shape]]
+like = "mark"
+frame = { text = "= join('crown to chin ', format(bottom - top, 'fixed2'))" }
+text = "-"
+at = "= [column_x, line_y(11)]"
+
+[[shape]]
+like = "mark"
+frame = { text = "= join('brow to nape ', format(nape - brow, 'fixed2'))" }
+text = "-"
+at = "= [column_x, line_y(12)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(14)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December, four shortfalls mended"
+at = "= [column_x, note_y(13.6)]"
+
+[[shape]]
+each = "notes"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(14.7 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 3 · the measuring sheet · drawn 11 december 2026 · open"
+at = [80, 2058]

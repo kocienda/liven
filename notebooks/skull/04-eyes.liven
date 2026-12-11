@@ -1,0 +1,404 @@
+# FOLIO 4 OF THE SKULL NOTEBOOK, THE EYES (#muscle-eye): a survey (`docs/folios.md`). A window a state of the eye:
+# at rest, shut by the ring round the eye, opened wide by the upper lid's lifter with the brows raised, and looking
+# aside under knit brows; down each window the five castings, each three-quarter on and then from the front.
+# Nothing seats an eye but the face it is in: its frame is read off the face's surface. Moved from
+# `reels/skull-eyes.liven` on 2026-12-11; the drawing is the same at 0.8 of its size.
+#
+#   just notebook skull 04
+
+refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+end = 1
+
+bingo = """
+let shrink = 0.8
+fn state_x(k) = leaf_x + (k + 0.5) * cell_w(4)
+# Each casting's row, by how much of the window it needs: the horse's ears stand high, the mouse's out behind.
+let rows_at = [330, 645, 985, 1290, 1590]
+fn row_y(r) = rows_at[r]
+"""
+
+[data]
+states = [
+  { k = 0, name = "at rest", params = "muscles" },
+  { k = 1, name = "shut", params = "orbicularis_oculi" },
+  { k = 2, name = "wide, brows raised", params = "levator_palpebrae, frontalis" },
+  { k = 3, name = "knit, looking aside", params = "corrugator, look_side, look_up" },
+]
+rows = ["person", "adult", "horse", "cow", "mouse"]
+eye = [
+  "nothing seats an eye but the face it",
+  "is in: four points of the face's surface",
+  "round the orbit give the rim's middle",
+  "and the way it faces. a ball turns in",
+  "it to look; each lid is a cap of a",
+  "larger ball that turns about its middle.",
+]
+first = [
+  "A horse's, a cow's and a mouse's eye seat",
+  "themselves as a person's does. Mended on",
+  "review: the mouse's eye stands proud of",
+  "a hollow that is no socket; the shut",
+  "eye's notch, the lifter's end, is gone;",
+  "a lid is pale, not muscle red; and a",
+  "shut eye hides its iris at every size.",
+]
+second = [
+  "Still wrong on this folio: the mouse's ear",
+  "reaches past its window's edge. Next:",
+  "the crease and the fold, on the lifter,",
+  "once the skin is on (#skin).",
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "an eye, seated by the face it is in"
+at = "= title_at"
+
+[[shape]]
+each = "states"
+like = "window"
+at = "= window_at($k, 4, 0, 1)"
+size = "= window_size(4, 1)"
+
+[[shape]]
+each = "states"
+like = "caption"
+text = "$name"
+at = "= caption_at($k, 4, 0, 1)"
+
+[[shape]]
+each = "states"
+like = "param"
+text = "$params"
+at = "= statement_at($k, 4, 0, 1)"
+
+# ---- the castings, down each window
+
+# human
+[[shape]]
+like = "human"
+size = "= 300 * shrink"
+at = "= [state_x(0) - 96, row_y(0)]"
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "human"
+size = "= 180 * shrink"
+at = "= [state_x(0) + 160, row_y(0)]"
+with = { muscles = 2 }
+
+[[shape]]
+like = "human"
+size = "= 300 * shrink"
+at = "= [state_x(1) - 96, row_y(0)]"
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "human"
+size = "= 180 * shrink"
+at = "= [state_x(1) + 160, row_y(0)]"
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "human"
+size = "= 300 * shrink"
+at = "= [state_x(2) - 96, row_y(0)]"
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "human"
+size = "= 180 * shrink"
+at = "= [state_x(2) + 160, row_y(0)]"
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "human"
+size = "= 300 * shrink"
+at = "= [state_x(3) - 96, row_y(0)]"
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "human"
+size = "= 180 * shrink"
+at = "= [state_x(3) + 160, row_y(0)]"
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+# adult
+[[shape]]
+like = "adult"
+size = "= 300 * shrink"
+at = "= [state_x(0) - 96, row_y(1)]"
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "adult"
+size = "= 180 * shrink"
+at = "= [state_x(0) + 160, row_y(1)]"
+with = { muscles = 2 }
+
+[[shape]]
+like = "adult"
+size = "= 300 * shrink"
+at = "= [state_x(1) - 96, row_y(1)]"
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "adult"
+size = "= 180 * shrink"
+at = "= [state_x(1) + 160, row_y(1)]"
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "adult"
+size = "= 300 * shrink"
+at = "= [state_x(2) - 96, row_y(1)]"
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "adult"
+size = "= 180 * shrink"
+at = "= [state_x(2) + 160, row_y(1)]"
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "adult"
+size = "= 300 * shrink"
+at = "= [state_x(3) - 96, row_y(1)]"
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "adult"
+size = "= 180 * shrink"
+at = "= [state_x(3) + 160, row_y(1)]"
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+# horse
+[[shape]]
+like = "horse"
+size = "= 520 * shrink"
+at = "= [state_x(0) - 96, row_y(2)]"
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "horse"
+size = "= 300 * shrink"
+at = "= [state_x(0) + 160, row_y(2)]"
+with = { muscles = 2 }
+
+[[shape]]
+like = "horse"
+size = "= 520 * shrink"
+at = "= [state_x(1) - 96, row_y(2)]"
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "horse"
+size = "= 300 * shrink"
+at = "= [state_x(1) + 160, row_y(2)]"
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "horse"
+size = "= 520 * shrink"
+at = "= [state_x(2) - 96, row_y(2)]"
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "horse"
+size = "= 300 * shrink"
+at = "= [state_x(2) + 160, row_y(2)]"
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "horse"
+size = "= 520 * shrink"
+at = "= [state_x(3) - 96, row_y(2)]"
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "horse"
+size = "= 300 * shrink"
+at = "= [state_x(3) + 160, row_y(2)]"
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+# cow
+[[shape]]
+like = "cow"
+size = "= 390 * shrink"
+at = "= [state_x(0) - 96, row_y(3)]"
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "cow"
+size = "= 260 * shrink"
+at = "= [state_x(0) + 160, row_y(3)]"
+with = { muscles = 2 }
+
+[[shape]]
+like = "cow"
+size = "= 390 * shrink"
+at = "= [state_x(1) - 96, row_y(3)]"
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "cow"
+size = "= 260 * shrink"
+at = "= [state_x(1) + 160, row_y(3)]"
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "cow"
+size = "= 390 * shrink"
+at = "= [state_x(2) - 96, row_y(3)]"
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "cow"
+size = "= 260 * shrink"
+at = "= [state_x(2) + 160, row_y(3)]"
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "cow"
+size = "= 390 * shrink"
+at = "= [state_x(3) - 96, row_y(3)]"
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "cow"
+size = "= 260 * shrink"
+at = "= [state_x(3) + 160, row_y(3)]"
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+# mouse
+[[shape]]
+like = "mouse"
+size = "= 520 * shrink"
+at = "= [state_x(0) - 96, row_y(4)]"
+turn = [0, 40, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "mouse"
+size = "= 300 * shrink"
+at = "= [state_x(0) + 160, row_y(4)]"
+with = { muscles = 2 }
+
+[[shape]]
+like = "mouse"
+size = "= 520 * shrink"
+at = "= [state_x(1) - 96, row_y(4)]"
+turn = [0, 40, 0]
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "mouse"
+size = "= 300 * shrink"
+at = "= [state_x(1) + 160, row_y(4)]"
+with = { muscles = 2, orbicularis_oculi = 1 }
+
+[[shape]]
+like = "mouse"
+size = "= 520 * shrink"
+at = "= [state_x(2) - 96, row_y(4)]"
+turn = [0, 40, 0]
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "mouse"
+size = "= 300 * shrink"
+at = "= [state_x(2) + 160, row_y(4)]"
+with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
+
+[[shape]]
+like = "mouse"
+size = "= 520 * shrink"
+at = "= [state_x(3) - 96, row_y(4)]"
+turn = [0, 40, 0]
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+[[shape]]
+like = "mouse"
+size = "= 300 * shrink"
+at = "= [state_x(3) + 160, row_y(4)]"
+with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "read down"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "rows"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend"
+text = "each three-quarter on, then front."
+at = "= [column_x, line_y(6.6)]"
+
+[[shape]]
+like = "legend-head"
+text = "the eye"
+at = "= [column_x, line_y(8.4)]"
+
+[[shape]]
+each = "eye"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(9.8 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(16.6)]"
+
+[[shape]]
+like = "note-head"
+text = "10 December, the eye's frame"
+at = "= [column_x, note_y(15.9)]"
+
+[[shape]]
+each = "first"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(17 + i)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December, on the folio"
+at = "= [column_x, note_y(24.9)]"
+
+[[shape]]
+each = "second"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(26 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 4 · the eyes · drawn 10 december 2026, again 11 december · open"
+at = [80, 2058]

@@ -1,0 +1,287 @@
+# FOLIO 6 OF THE SKULL NOTEBOOK, THE PULLS, FRONT AND THREE-QUARTER (#muscle-features, 5): a comparison
+# (`docs/folios.md`). The face at rest and the four pulls folio 5 shows that change most as the head turns, each
+# from the front over itself three-quarter on, so a pull is judged in both views as #muscle-poses will judge every
+# expression. Split from `reels/skull-pulls.liven` on 2026-12-11.
+#
+#   just notebook skull 06
+
+refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+end = 1
+
+[data]
+views = [
+  "each column one pull: from the front",
+  "above, three-quarter on below, the head",
+  "turned 50 degrees.",
+]
+first = [
+  "Split from folio 5's last row, so each",
+  "pull stands over itself. A pull is",
+  "judged in both views, never one: the",
+  "user's word of 10 December, for every",
+  "expression #muscle-poses tunes.",
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "a pull is judged from the front and three-quarter on"
+at = "= title_at"
+
+# ---- the windows
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 5, 0, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(0, 5, 0, 2) + [0, 24]"
+turn = [0, 0, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "caption"
+text = "at rest"
+at = "= caption_at(0, 5, 0, 2)"
+
+[[shape]]
+like = "param"
+text = "muscles = 2"
+at = "= statement_at(0, 5, 0, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 5, 1, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(0, 5, 1, 2) + [0, 24]"
+turn = [0, 50, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "caption"
+text = "at rest"
+at = "= caption_at(0, 5, 1, 2)"
+
+[[shape]]
+like = "param"
+text = "muscles = 2"
+at = "= statement_at(0, 5, 1, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(1, 5, 0, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(1, 5, 0, 2) + [0, 24]"
+turn = [0, 0, 0]
+with = { muscles = 2, lip_press = 1 }
+
+[[shape]]
+like = "caption"
+text = "the lips pressed"
+at = "= caption_at(1, 5, 0, 2)"
+
+[[shape]]
+like = "param"
+text = "lip_press"
+at = "= statement_at(1, 5, 0, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(1, 5, 1, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(1, 5, 1, 2) + [0, 24]"
+turn = [0, 50, 0]
+with = { muscles = 2, lip_press = 1 }
+
+[[shape]]
+like = "caption"
+text = "the lips pressed"
+at = "= caption_at(1, 5, 1, 2)"
+
+[[shape]]
+like = "param"
+text = "lip_press"
+at = "= statement_at(1, 5, 1, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(2, 5, 0, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(2, 5, 0, 2) + [0, 24]"
+turn = [0, 0, 0]
+with = { muscles = 2, risorius = 1 }
+
+[[shape]]
+like = "caption"
+text = "the corner drawn back"
+at = "= caption_at(2, 5, 0, 2)"
+
+[[shape]]
+like = "param"
+text = "risorius"
+at = "= statement_at(2, 5, 0, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(2, 5, 1, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(2, 5, 1, 2) + [0, 24]"
+turn = [0, 50, 0]
+with = { muscles = 2, risorius = 1 }
+
+[[shape]]
+like = "caption"
+text = "the corner drawn back"
+at = "= caption_at(2, 5, 1, 2)"
+
+[[shape]]
+like = "param"
+text = "risorius"
+at = "= statement_at(2, 5, 1, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(3, 5, 0, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(3, 5, 0, 2) + [0, 24]"
+turn = [0, 0, 0]
+with = { muscles = 2, platysma = 1 }
+
+[[shape]]
+like = "caption"
+text = "the neck's sheet"
+at = "= caption_at(3, 5, 0, 2)"
+
+[[shape]]
+like = "param"
+text = "platysma"
+at = "= statement_at(3, 5, 0, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(3, 5, 1, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(3, 5, 1, 2) + [0, 24]"
+turn = [0, 50, 0]
+with = { muscles = 2, platysma = 1 }
+
+[[shape]]
+like = "caption"
+text = "the neck's sheet"
+at = "= caption_at(3, 5, 1, 2)"
+
+[[shape]]
+like = "param"
+text = "platysma"
+at = "= statement_at(3, 5, 1, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(4, 5, 0, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(4, 5, 0, 2) + [0, 24]"
+turn = [0, 0, 0]
+with = { muscles = 2, orbicularis_orbital = 1 }
+
+[[shape]]
+like = "caption"
+text = "the eye ring's outer part"
+at = "= caption_at(4, 5, 0, 2)"
+
+[[shape]]
+like = "param"
+text = "orbicularis_orbital"
+at = "= statement_at(4, 5, 0, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(4, 5, 1, 2)"
+size = "= window_size(5, 2)"
+
+[[shape]]
+like = "human"
+size = 390
+at = "= window_at(4, 5, 1, 2) + [0, 24]"
+turn = [0, 50, 0]
+with = { muscles = 2, orbicularis_orbital = 1 }
+
+[[shape]]
+like = "caption"
+text = "the eye ring's outer part"
+at = "= caption_at(4, 5, 1, 2)"
+
+[[shape]]
+like = "param"
+text = "orbicularis_orbital"
+at = "= statement_at(4, 5, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "the views"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "views"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(5.4)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December, on the folio"
+at = "= [column_x, note_y(5.8)]"
+
+[[shape]]
+each = "first"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(6.9 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 6 · the pulls, front and three-quarter · drawn 11 december 2026 · open"
+at = [80, 2058]

@@ -1,73 +1,20 @@
-# THE SKULL'S SCHEMATIC: the architecture of `props/skull.toml` on one sheet, laid out as the flat face's
-# "a head, from the bone out" is. Top row: the landmarks, named on a profile; the modules, each bone in a color
-# of its own (`bone_brain`, `bone_face`, `bone_jaw`); and what moves, the jaw on its hinge. Right column: the
-# tiers and the modules in words. Bottom row: the five castings, each the one skull under other measures.
-# Nothing here is new work on the skull: it draws what the member already is.
+# FOLIO 1 OF THE SKULL NOTEBOOK, THE SCHEMATIC: the architecture of `reels/props/skull.toml` on one folio
+# (`docs/folios.md`, a schematic). Top row: the landmarks, named on a profile; the modules, each bone in a color of
+# its own (`bone_brain`, `bone_face`, `bone_jaw`); and what moves, the jaw on its hinge. Right column: the tiers
+# and the modules in words, and the notes. Bottom row: the five castings, each the one skull under other
+# measures. Nothing here is new work on the skull: it draws what the member already is. It is the folio the
+# method was read from, moved from `reels/skull-schematic.liven` on 2026-12-11 and drawn as before.
+#
+#   just notebook skull 01
 
-refer = "skull-castings.liven"
+refer = ["../folio.liven", "../../reels/skull-castings.liven"]
 end = 1
-size = [3600, 2100]
-
-[template.name]            # engraved capitals, widely spaced
-kind = "text"
-shadow = false
-font = "IBMPlexSans-Medm"
-case = "upper"
-tracking = 240
-color = "hood"
-size = 34
-depth = 900
-
-[template.caption]         # a panel's name, under it
-like = "name"
-size = 26
-tracking = 160
-
-[template.note]            # a second line under a caption
-like = "name"
-size = 20
-tracking = 100
-color = "gray"
-
-[template.legend]          # a line of the right column
-like = "name"
-size = 22
-tracking = 80
-align = "left"
-color = "gray"
-
-[template.legend-head]
-like = "legend"
-size = 28
-tracking = 240
-color = "red"
-
-[template.key]             # a landmark's letter and its meaning
-like = "legend"
-size = 20
-tracking = 60
-color = "red"
-
-[template.window]
-kind = "rect"
-shadow = false
-radius = 28
-color = "plate"
-depth = 1000
-
-# ---- the ground
 
 [[shape]]
-kind = "rect"
-shadow = false
-radius = 0
-color = "cream"
-corner = [0, 0]
-size = [3600, 2100]
-depth = 1100
+like = "paper"
 
 [[shape]]
-like = "name"
+like = "title"
 text = "a skull, from the landmarks out"
 at = [1440, 84]
 
@@ -92,7 +39,7 @@ text = "the landmarks"
 at = [520, 1076]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "points of the middle plane, each moved by measures"
 at = [520, 1116]
 
@@ -141,7 +88,7 @@ text = "the four modules"
 at = [1440, 1076]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "braincase, face, jaw and teeth, each built between landmarks"
 at = [1440, 1116]
 
@@ -166,7 +113,7 @@ text = "the hinge"
 at = [2360, 1076]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "the jaw is a part that turns at J by its muscles"
 at = [2360, 1116]
 
@@ -219,7 +166,7 @@ at = [2880, 500]
 
 [[shape]]
 like = "legend"
-text = "eighty-three params, by module."
+text = "every measure a param, by module."
 at = [2880, 544]
 
 [[shape]]
@@ -287,10 +234,30 @@ like = "legend"
 text = "and a dentition. nothing is redrawn."
 at = [2880, 1072]
 
+# ---- the notes
+
+[[shape]]
+like = "note-head"
+text = "11 December, after Leonardo's head"
+at = [2880, 1130]
+
+[data]
+notes = [
+  "The new braincase stands on N: the label front",
+  "now covers it, and J and spine touch. The marks",
+  "follow the skull; their labels want new places.",
+]
+
+[[shape]]
+each = "notes"
+like = "note"
+text = "$item"
+at = "= [column_x, 1168 + 34 * i]"
+
 # ---- the bottom row: the castings
 
 [[shape]]
-like = "name"
+like = "title"
 text = "species are sets of measures: one skull"
 at = [1800, 1240]
 
@@ -312,7 +279,7 @@ text = "person"
 at = [420, 1924]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "the defaults: a great braincase, a face under it"
 at = [420, 1962]
 
@@ -334,7 +301,7 @@ text = "adult"
 at = [1110, 1924]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "a smaller braincase, a longer face"
 at = [1110, 1962]
 
@@ -356,7 +323,7 @@ text = "horse"
 at = [1800, 1924]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "a long muzzle, a gap, grinding rows"
 at = [1800, 1962]
 
@@ -378,7 +345,7 @@ text = "cow"
 at = [2490, 1924]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "horn cores, no upper front teeth"
 at = [2490, 1962]
 
@@ -400,6 +367,13 @@ text = "mouse"
 at = [3180, 1924]
 
 [[shape]]
-like = "note"
+like = "statement"
 text = "two gnawing teeth, an orbit open behind"
 at = [3180, 1962]
+
+# ---- the colophon
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 1 · the schematic · drawn 10 december 2026, again 11 december · open"
+at = [80, 2058]

@@ -11,6 +11,9 @@ reels/out/
 spikes/*/reference/
 # A spike's rounds are pictures and videos drawn from its movies, never tracked (spikes/README.md).
 spikes/*/out/
+# A notebook's folios are drawn into its `out/`, never tracked (docs/folios.md).
+notebooks/out/
+notebooks/*/out/
 .DS_Store
 Liven.app/
 xcuserdata/

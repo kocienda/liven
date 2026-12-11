@@ -1,0 +1,238 @@
+# THE FOLIO: the paper, the grid and the three voices every folio of every notebook is drawn in
+# (`docs/folios.md`). A folio refers to this file first and then to the castings it draws:
+#
+#   refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+#
+# It gives the size, the templates and the grid's helpers; a folio writes its paper, its windows, its words and
+# its colophon as shapes of its own, since a referred file gives no shapes. Drawn alone, this file is the
+# specimen: the grid's cells outlined, and each voice set once.
+
+size = [3600, 2100]
+fps = 30
+end = 1
+
+bingo = """
+# The leaf is where the windows stand; the column is the text at the right; the title stands over the leaf and
+# the colophon under everything.
+let leaf_x = 80
+let leaf_y = 170
+let leaf_w = 2700
+let leaf_h = 1760
+let column_x = 2880
+let column_y = 200
+let title_at = [1430, 84]
+# A window's cell keeps this much under the window for its caption and its statement.
+let caption_room = 130
+
+# The cell in column `col` of `across` and row `row` of `down`, counted from 0, its middle.
+fn cell_w(across) = leaf_w / across
+fn cell_h(down) = leaf_h / down
+fn cell(col, across, row, down) = [leaf_x + (col + 0.5) * cell_w(across), leaf_y + (row + 0.5) * cell_h(down)]
+# The window in that cell, its size and its middle, and the caption and statement under it.
+fn window_size(across, down) = [cell_w(across) - 40, cell_h(down) - caption_room - 30]
+fn window_at(col, across, row, down) = cell(col, across, row, down) - [0, caption_room / 2]
+fn caption_at(col, across, row, down) = cell(col, across, row, down) + [0, cell_h(down) / 2 - caption_room + 34]
+fn statement_at(col, across, row, down) = caption_at(col, across, row, down) + [0, 38]
+
+# A line of the column, counted from its top: a legend's lines are 32 apart, a note's 36.
+fn line_y(k) = column_y + 32 * k
+fn note_y(k) = column_y + 36 * k
+"""
+
+# ---- the paper
+
+[template.paper]           # the sheet itself: one flat cream, never a gradient
+kind = "rect"
+shadow = false
+radius = 0
+color = "cream"
+corner = [0, 0]
+size = [3600, 2100]
+depth = 1100
+
+[template.window]          # a window: one drawing, on putty
+kind = "rect"
+shadow = false
+radius = 28
+color = "plate"
+depth = 1000
+
+# ---- the first voice, names: engraved capitals, widely spaced
+
+[template.title]           # what the folio says, over the leaf
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "hood"
+size = 34
+depth = 900
+
+[template.caption]         # a window's name, under it
+like = "title"
+size = 26
+tracking = 160
+
+[template.legend-head]     # a heading of the column
+like = "title"
+size = 28
+align = "left"
+color = "red"
+
+[template.key]             # a mark's letter and its meaning, in the marks' red
+like = "title"
+size = 20
+tracking = 60
+align = "left"
+color = "red"
+
+# ---- the second voice, statements: what the model is, in gray capitals
+
+[template.statement]       # one sentence under a caption: what to see in the window
+like = "title"
+size = 20
+tracking = 100
+color = "gray"
+
+[template.legend]          # a line of the column
+like = "title"
+size = 22
+tracking = 80
+align = "left"
+color = "gray"
+
+[template.param]           # a param as the file spells it, under the plain name that says it
+kind = "text"
+shadow = false
+font = "IBMPlexMono"
+size = 20
+color = "gray"
+depth = 900
+
+# ---- the third voice, notes: the working hand, dated, in sepia
+
+[template.note-head]       # the date and the round a run of notes was written in
+kind = "text"
+shadow = false
+font = "IBMPlexSerif-SemiBoldItalic"
+size = 26
+align = "left"
+color = "#7a4e2d"
+depth = 900
+
+[template.note]            # one line of a note: what was tried, seen, still wrong, or next
+like = "note-head"
+font = "IBMPlexSerif-Italic"
+size = 24
+
+# ---- the colophon: the notebook, the folio, the round, the date and whether it is settled
+
+[template.colophon]
+like = "title"
+size = 18
+tracking = 140
+align = "left"
+color = "gray"
+
+# ---- the specimen
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the folio: one paper, one grid, three voices"
+at = "= title_at"
+
+[[shape]]
+each = 3
+like = "window"
+at = "= window_at(i, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = 3
+like = "caption"
+text = "a window"
+at = "= caption_at(i, 3, 0, 2)"
+
+[[shape]]
+each = 3
+like = "statement"
+text = "one sentence: what to see in it"
+at = "= statement_at(i, 3, 0, 2)"
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 1, 1, 2)"
+size = "= window_size(1, 2)"
+
+[[shape]]
+like = "caption"
+text = "the lip press"
+at = "= caption_at(0, 1, 1, 2)"
+
+[[shape]]
+like = "param"
+text = "lip_press"
+at = "= statement_at(0, 1, 1, 2)"
+
+[[shape]]
+like = "legend-head"
+text = "names"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+like = "legend"
+text = "the title, a caption, a heading."
+at = "= [column_x, line_y(1.4)]"
+
+[[shape]]
+like = "key"
+text = "N  a mark's letter, in red"
+at = "= [column_x, line_y(2.4)]"
+
+[[shape]]
+like = "legend-head"
+text = "statements"
+at = "= [column_x, line_y(4.4)]"
+
+[[shape]]
+like = "legend"
+text = "what the model is, in the"
+at = "= [column_x, line_y(5.8)]"
+
+[[shape]]
+like = "legend"
+text = "present tense."
+at = "= [column_x, line_y(6.8)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(8.8)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December 2026, round 1"
+at = "= [column_x, line_y(10.4)]"
+
+[data]
+specimen = [
+  "What was tried, what was seen,",
+  "what is still wrong and what",
+  "comes next, in the hand that",
+  "did the work.",
+]
+
+[[shape]]
+each = "specimen"
+like = "note"
+text = "$item"
+at = "= [column_x, line_y(11.6) + 36 * i]"
+
+[[shape]]
+like = "colophon"
+text = "notebook · folio 0 · the specimen"
+at = [80, 2044]

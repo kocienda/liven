@@ -1,0 +1,104 @@
+# FOLIO 0 OF THE SKULL NOTEBOOK, THE INDEX (`docs/folios.md`): every folio of the notebook as it was last drawn,
+# placed from `out/`, with its number, its name and whether it is open or settled. `just notebook skull` draws it
+# last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`.
+#
+#   just notebook skull
+
+refer = "../folio.liven"
+end = 1
+
+# The index draws no casting, so it names the look the castings are drawn in, which gives the folio's roles their colors.
+[style]
+name = "neomod"
+
+[data]
+folios = [
+  { n = 1, file = "out/01-schematic.png", name = "1  the schematic", state = "open: the landmarks' labels collide", col = 0, row = 0 },
+  { n = 2, file = "out/02-people.png", name = "2  the six people", state = "open: round 3 waits on the skin", col = 1, row = 0 },
+  { n = 3, file = "out/03-measure.png", name = "3  the measuring sheet", state = "open", col = 2, row = 0 },
+  { n = 4, file = "out/04-eyes.png", name = "4  the eyes", state = "open: the crease and fold wait on the skin", col = 0, row = 1 },
+  { n = 5, file = "out/05-pulls.png", name = "5  the pulls, each alone", state = "open: #muscle-poses next", col = 1, row = 1 },
+  { n = 6, file = "out/06-pulls-turned.png", name = "6  the pulls, turned", state = "open: #muscle-poses next", col = 2, row = 1 },
+]
+asks = [
+  "how one skull, set by measures, makes",
+  "any head, a person's or an animal's,",
+  "and how its muscles move a face.",
+]
+first = [
+  "The notebook begun. Folios 1 to 5 were",
+  "the reels' sheets, moved here and set",
+  "on the folio; folio 6 is folio 5's last",
+  "row, split so each pull stands over",
+  "itself. The sheets left in reels/ are",
+  "the record of the rounds before.",
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the skull notebook: a head, from the bone out"
+at = "= title_at"
+
+[[shape]]
+each = "folios"
+like = "window"
+at = "= window_at($col, 3, $row, 2)"
+size = [860, 518]
+
+[[shape]]
+each = "folios"
+kind = "picture"
+path = "$file"
+shadow = false
+depth = 950
+at = "= window_at($col, 3, $row, 2)"
+size = [820, 478]
+
+[[shape]]
+each = "folios"
+like = "caption"
+text = "$name"
+at = "= window_at($col, 3, $row, 2) + [0, 305]"
+
+[[shape]]
+each = "folios"
+like = "statement"
+text = "$state"
+at = "= window_at($col, 3, $row, 2) + [0, 343]"
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "it asks"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "asks"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(5.4)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December 2026"
+at = "= [column_x, note_y(5.8)]"
+
+[[shape]]
+each = "first"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(6.9 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 0 · the index · drawn 11 december 2026"
+at = [80, 2058]

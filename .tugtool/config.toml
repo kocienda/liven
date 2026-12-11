@@ -44,3 +44,12 @@ unit = "picture"
 [[tugtool.report.runner]]
 match = "just ci"
 unit = "lane"
+
+# A notebook's folios report a unit each through `tugtool report unit`.
+[[tugtool.report.runner]]
+match = "just notebook"
+unit = "folio"
+
+[[tugtool.report.runner]]
+match = "Scripts/draw-notebook.sh"
+unit = "folio"

@@ -1,0 +1,368 @@
+# FOLIO 5 OF THE SKULL NOTEBOOK, THE PULLS, EACH ALONE (#muscle-features, 5): a survey (`docs/folios.md`). Each new
+# pull at 1 on the person's face, from the front, beside the face at rest. First row, the mouth's: the ring's
+# press, `risorius` and `platysma`. Second, the eye's and the brow's: the ring's outer part, the lifter's inner and
+# outer parts, and one lid shut by its own side's pull. Third, a smile and a frown with the movements that go with
+# each, a smile on one side and one brow raised. Folio 6 is four of them again three-quarter on. Nothing here is an
+# expression tuned: #muscle-poses does that. Moved from `reels/skull-pulls.liven` on 2026-12-11.
+#
+#   just notebook skull 05
+
+refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+end = 1
+
+[data]
+pull = [
+  "each pull is a number from 0 to 1. a",
+  "muscle at work turns orange.",
+]
+sides = [
+  "a two-sided pull has _l and _r beside",
+  "it, added to the number for both: _r",
+  "is the viewer's right from the front.",
+]
+first = [
+  "Latitude only. The eye's ring is two",
+  "pulls; a brow is two soft points a",
+  "side; the lips press by reliefs along",
+  "their edges. What goes with a pull is",
+  "written once, in the prop: a smile lifts",
+  "the upper lip, the wing and the lower",
+  "lid with the corners.",
+]
+second = [
+  "A real smile moves far more of the face",
+  "than its corners, and a frown moves the",
+  "eyes. No expression is done until the",
+  "whole face is judged from the front",
+  "and three-quarter: #muscle-poses.",
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the face's pulls, each alone"
+at = "= title_at"
+
+# ---- the windows
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 4, 0, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(0, 4, 0, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2 }
+
+[[shape]]
+like = "caption"
+text = "at rest"
+at = "= caption_at(0, 4, 0, 3)"
+
+[[shape]]
+like = "param"
+text = "muscles = 2"
+at = "= statement_at(0, 4, 0, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(1, 4, 0, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(1, 4, 0, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, lip_press = 1 }
+
+[[shape]]
+like = "caption"
+text = "the lips pressed"
+at = "= caption_at(1, 4, 0, 3)"
+
+[[shape]]
+like = "param"
+text = "lip_press"
+at = "= statement_at(1, 4, 0, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(2, 4, 0, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(2, 4, 0, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, risorius = 1 }
+
+[[shape]]
+like = "caption"
+text = "the corner drawn back"
+at = "= caption_at(2, 4, 0, 3)"
+
+[[shape]]
+like = "param"
+text = "risorius"
+at = "= statement_at(2, 4, 0, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(3, 4, 0, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(3, 4, 0, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, platysma = 1 }
+
+[[shape]]
+like = "caption"
+text = "the neck's sheet"
+at = "= caption_at(3, 4, 0, 3)"
+
+[[shape]]
+like = "param"
+text = "platysma"
+at = "= statement_at(3, 4, 0, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 4, 1, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(0, 4, 1, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, orbicularis_orbital = 1 }
+
+[[shape]]
+like = "caption"
+text = "the eye ring's outer part"
+at = "= caption_at(0, 4, 1, 3)"
+
+[[shape]]
+like = "param"
+text = "orbicularis_orbital"
+at = "= statement_at(0, 4, 1, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(1, 4, 1, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(1, 4, 1, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, frontalis_inner = 1 }
+
+[[shape]]
+like = "caption"
+text = "the brows' inner ends lifted"
+at = "= caption_at(1, 4, 1, 3)"
+
+[[shape]]
+like = "param"
+text = "frontalis_inner"
+at = "= statement_at(1, 4, 1, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(2, 4, 1, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(2, 4, 1, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, frontalis_outer = 1 }
+
+[[shape]]
+like = "caption"
+text = "the brows' outer ends lifted"
+at = "= caption_at(2, 4, 1, 3)"
+
+[[shape]]
+like = "param"
+text = "frontalis_outer"
+at = "= statement_at(2, 4, 1, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(3, 4, 1, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(3, 4, 1, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, orbicularis_oculi_l = 1 }
+
+[[shape]]
+like = "caption"
+text = "a wink, the left lid"
+at = "= caption_at(3, 4, 1, 3)"
+
+[[shape]]
+like = "param"
+text = "orbicularis_oculi_l"
+at = "= statement_at(3, 4, 1, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(0, 4, 2, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(0, 4, 2, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, zygomatic = 1 }
+
+[[shape]]
+like = "caption"
+text = "a smile, with what goes with it"
+at = "= caption_at(0, 4, 2, 3)"
+
+[[shape]]
+like = "param"
+text = "zygomatic"
+at = "= statement_at(0, 4, 2, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(1, 4, 2, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(1, 4, 2, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, depressor_anguli = 1 }
+
+[[shape]]
+like = "caption"
+text = "a frown, with what goes with it"
+at = "= caption_at(1, 4, 2, 3)"
+
+[[shape]]
+like = "param"
+text = "depressor_anguli"
+at = "= statement_at(1, 4, 2, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(2, 4, 2, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(2, 4, 2, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, zygomatic_r = 1 }
+
+[[shape]]
+like = "caption"
+text = "a smile on one side"
+at = "= caption_at(2, 4, 2, 3)"
+
+[[shape]]
+like = "param"
+text = "zygomatic_r"
+at = "= statement_at(2, 4, 2, 3)"
+
+[[shape]]
+like = "window"
+at = "= window_at(3, 4, 2, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+like = "human"
+size = 320
+at = "= window_at(3, 4, 2, 3) + [0, 6]"
+turn = [0, 0, 0]
+with = { muscles = 2, frontalis_outer_r = 1 }
+
+[[shape]]
+like = "caption"
+text = "one brow raised"
+at = "= caption_at(3, 4, 2, 3)"
+
+[[shape]]
+like = "param"
+text = "frontalis_outer_r"
+at = "= statement_at(3, 4, 2, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "a pull"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "pull"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "sides"
+at = "= [column_x, line_y(4.4)]"
+
+[[shape]]
+each = "sides"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(5.8 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(10)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December, the pulls with sides"
+at = "= [column_x, note_y(10)]"
+
+[[shape]]
+each = "first"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(11.1 + i)]"
+
+[[shape]]
+like = "note-head"
+text = "10 December, the user's word"
+at = "= [column_x, note_y(19)]"
+
+[[shape]]
+each = "second"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(20.1 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 5 · the pulls, each alone · drawn 11 december 2026 · open"
+at = [80, 2058]

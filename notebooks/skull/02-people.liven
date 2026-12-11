@@ -1,0 +1,353 @@
+# FOLIO 2 OF THE SKULL NOTEBOOK, THE SIX PEOPLE (#skull-in-head): a comparison (`docs/folios.md`). Each person in
+# a window of their own: their flat front, and under it the skull the head casts from that person's own measures,
+# seen through a faded skin, then alone from the front, three-quarter and side. No skull here is written out: each
+# is `reels/props/skull.toml`, held by `reels/props/head.toml` and given formulas of the head's landmarks. Moved
+# from `reels/skull-people.liven` on 2026-12-11; the drawing is the same at 0.86 of its size.
+#
+#   just notebook skull 02
+
+refer = ["../folio.liven", "../../reels/people-castings.liven"]
+end = 1
+
+bingo = """
+# The old sheet's rows, scaled into the leaf: a row's place on the old sheet to its place here.
+let shrink = 0.86
+fn down_from(y) = 190 + (y - 180) * shrink
+fn person_x(col) = leaf_x + (col + 0.5) * cell_w(6)
+"""
+
+[data]
+people = [
+  { who = "jobs", name = "Jobs", col = 0 },
+  { who = "lincoln", name = "Lincoln", col = 1 },
+  { who = "king", name = "King", col = 2 },
+  { who = "monroe", name = "Monroe", col = 3 },
+  { who = "kahlo", name = "Kahlo", col = 4 },
+  { who = "mona", name = "Mona Lisa", col = 5 },
+]
+rows = [
+  "the flat front, as cast",
+  "the skull, through a faded skin",
+  "the skull from the front",
+  "three-quarter",
+  "side",
+]
+head = [
+  "holds the skull at the nose's root",
+  "and hands it its measures, each a",
+  "formula of the flat face's landmarks.",
+  "fullness and age move no bone.",
+]
+first = [
+  "What no flat measure sets keeps its",
+  "default: the braincase's roundness and",
+  "peak, the palate, the branch, the",
+  "mastoid and the teeth. The flat rig's",
+  "chin has a width and a point the skull",
+  "has no measure for.",
+]
+second = [
+  "The six hand the skull their own",
+  "brain_round, brain_tilt and orbit_dark,",
+  "and inherit tip_cap and nose_dark, so",
+  "these skulls draw as they did. Next:",
+  "the six on the new head, round 3.",
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "six people, and the skull each one's head casts"
+at = "= title_at"
+
+# ---- a window a person, its name under it
+
+[[shape]]
+each = "people"
+like = "window"
+at = "= [person_x($col), 985]"
+size = [420, 1630]
+
+[[shape]]
+each = "people"
+like = "caption"
+text = "$name"
+at = "= [person_x($col), 1846]"
+
+[[shape]]
+each = "people"
+like = "param"
+text = "$who"
+at = "= [person_x($col), 1884]"
+
+# the flat fronts are whole figures: this band is all of each that shows
+[[shape]]
+id = "flat-band"
+kind = "rect"
+hide = true
+at = "= [1430, down_from(395)]"
+size = [2700, 370]
+
+# ---- each person, down their window: the flat front, through the skin, and the skull front, three-quarter and side
+
+# jobs
+[[shape]]
+like = "jobs"
+id = "jobs-flat"
+clip = "flat-band"
+at = "= [person_x(0), down_from(530)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "jobs-through"
+id = "jobs-through"
+at = "= [person_x(0), down_from(980)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-front"
+at = "= [person_x(0), down_from(1400)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-quarter"
+at = "= [person_x(0), down_from(1730)]"
+size = "= 1340 * shrink"
+turn = [0, 40, 0]
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-side"
+at = "= [person_x(0), down_from(2060)]"
+size = "= 1340 * shrink"
+turn = [0, 90, 0]
+
+# lincoln
+[[shape]]
+like = "lincoln"
+id = "lincoln-flat"
+clip = "flat-band"
+at = "= [person_x(1), down_from(530)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "lincoln-through"
+id = "lincoln-through"
+at = "= [person_x(1), down_from(980)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-front"
+at = "= [person_x(1), down_from(1400)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-quarter"
+at = "= [person_x(1), down_from(1730)]"
+size = "= 1340 * shrink"
+turn = [0, 40, 0]
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-side"
+at = "= [person_x(1), down_from(2060)]"
+size = "= 1340 * shrink"
+turn = [0, 90, 0]
+
+# king
+[[shape]]
+like = "king"
+id = "king-flat"
+clip = "flat-band"
+at = "= [person_x(2), down_from(530)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "king-through"
+id = "king-through"
+at = "= [person_x(2), down_from(980)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "king-bone"
+id = "king-front"
+at = "= [person_x(2), down_from(1400)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "king-bone"
+id = "king-quarter"
+at = "= [person_x(2), down_from(1730)]"
+size = "= 1340 * shrink"
+turn = [0, 40, 0]
+
+[[shape]]
+like = "king-bone"
+id = "king-side"
+at = "= [person_x(2), down_from(2060)]"
+size = "= 1340 * shrink"
+turn = [0, 90, 0]
+
+# monroe
+[[shape]]
+like = "monroe"
+id = "monroe-flat"
+clip = "flat-band"
+at = "= [person_x(3), down_from(530)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "monroe-through"
+id = "monroe-through"
+at = "= [person_x(3), down_from(980)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-front"
+at = "= [person_x(3), down_from(1400)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-quarter"
+at = "= [person_x(3), down_from(1730)]"
+size = "= 1340 * shrink"
+turn = [0, 40, 0]
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-side"
+at = "= [person_x(3), down_from(2060)]"
+size = "= 1340 * shrink"
+turn = [0, 90, 0]
+
+# kahlo
+[[shape]]
+like = "kahlo"
+id = "kahlo-flat"
+clip = "flat-band"
+at = "= [person_x(4), down_from(530)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "kahlo-through"
+id = "kahlo-through"
+at = "= [person_x(4), down_from(980)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-front"
+at = "= [person_x(4), down_from(1400)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-quarter"
+at = "= [person_x(4), down_from(1730)]"
+size = "= 1340 * shrink"
+turn = [0, 40, 0]
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-side"
+at = "= [person_x(4), down_from(2060)]"
+size = "= 1340 * shrink"
+turn = [0, 90, 0]
+
+# mona
+[[shape]]
+like = "mona"
+id = "mona-flat"
+clip = "flat-band"
+at = "= [person_x(5), down_from(530)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "mona-through"
+id = "mona-through"
+at = "= [person_x(5), down_from(980)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "mona-bone"
+id = "mona-front"
+at = "= [person_x(5), down_from(1400)]"
+size = "= 1340 * shrink"
+
+[[shape]]
+like = "mona-bone"
+id = "mona-quarter"
+at = "= [person_x(5), down_from(1730)]"
+size = "= 1340 * shrink"
+turn = [0, 40, 0]
+
+[[shape]]
+like = "mona-bone"
+id = "mona-side"
+at = "= [person_x(5), down_from(2060)]"
+size = "= 1340 * shrink"
+turn = [0, 90, 0]
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "read down"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "rows"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "the head"
+at = "= [column_x, line_y(7.4)]"
+
+[[shape]]
+each = "head"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(8.8 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(14)]"
+
+[[shape]]
+like = "note-head"
+text = "10 December, the first cast"
+at = "= [column_x, note_y(13.6)]"
+
+[[shape]]
+each = "first"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(14.7 + i)]"
+
+[[shape]]
+like = "note-head"
+text = "11 December, after Leonardo's head"
+at = "= [column_x, note_y(21.6)]"
+
+[[shape]]
+each = "second"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(22.7 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 2 · the six people · drawn 10 december 2026, again 11 december · open"
+at = [80, 2058]
