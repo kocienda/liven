@@ -475,12 +475,216 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
        and names the measures `#skin` will need, and builds none of it.
      Review for each: its catalog and list (the first stop), then its three sheets and its rough areas (the
      second). The variants sheet of (6) is redrawn once, after (10), over all four.
+     **(7) THE EYES: inventory, research, catalog and list** (2026-12-11, nothing built; this is the first stop).
+     *Inventory.* The eye has five measures of its shape (`lid`, `lid_low`, `eye_open`, `eye_tilt`, `eye_len`),
+     three of its place (`eye_up`, `eye_apart`, `eye_proud`) and three colors (`eye_white`, `iris_color`,
+     `lid_color`). Fixed in the form: the ball is 0.7 of the orbit's radius, the iris 0.46 of the ball's, the
+     pupil a round disc 0.2 of it. The two lids are caps of one ball turning about one line, so the opening is
+     always a lens with two like corners, the upper lid highest and the lower lowest at its middle. A brow is
+     two soft points with no measure of where they rest. So the range makes one eye wider, narrower, longer,
+     shorter, tilted, prouder or deeper, and cannot make: an inner corner unlike the outer, a lid whose high
+     point is off the middle, an eye whose iris fills its opening, any pupil but a round one, a third lid, or a
+     brow that sits high, low or slanted. Every creature wears the person's eye small: blue iris, round pupil,
+     white all round (drawn as `reels/out/skull-eyes-inventory-creatures.png`, not kept). The person's own opening rests about 1 high to 2
+     long, a stare, where a person's is about 1 to 3. The cat's lids draw as a wedge since its recast.
+     *Research, facts in our own words and round numbers.* A person's opening is about 30 mm long and 9 to 11
+     high; the outer corner stands about 5 degrees above the inner (4 to 7 measured); the upper lid's edge rests
+     about 3.5 mm above the pupil's middle and covers the iris's top, the lower about 5 mm below it, at the
+     iris's lower edge; the upper lid's high point stands a little to the inner side of the pupil and the lower
+     lid's low point to the outer; the inner corner is a rounded lake holding a small pink body, the outer a
+     plain angle. People show more white beside the iris than any other primate measured, and a longer opening.
+     Brows are named rounded, soft-angled, hard-angled, straight and S-shaped; the peak is put over the iris's
+     outer edge or farther out. Pupils across 214 land species go with how an animal feeds: upright slits in
+     small ambush hunters, level bars in grazers, round in tall chasers. Sources read, none kept: Harvard's
+     face page on eye shapes, EyeWiki on the lid's margin distances, two open anthropometry papers (PMC10371930
+     and a South Indian cohort), Kobayashi and Kohshima on the white of the eye, Banks and others 2015 on pupil
+     shape, the Merck manual on the horse's eye, a review of brow design. No text or figure of any is in the tree.
+     *Catalog, people.* Each kind with what it turns on:
+       | kind | what it is | turns on |
+       |---|---|---|
+       | almond (the default) | 1 to 3, iris touched by both lids, outer corner sharper and a little higher | `eye_open`, `eye_len`, `eye_tilt`, `lid_peak`, `eye_corner` |
+       | round | higher for its length, white under the iris | `eye_open`, `lid_low`, `eye_len` |
+       | long and narrow | low and long | `eye_open`, `eye_len` |
+       | upturned, downturned | the outer corner well above or below the inner | `eye_tilt` |
+       | heavy-lidded | the upper lid resting low on the iris | `lid` |
+       | drooping lower lid | white under the iris, low point far out | `lid_low`, `lid_peak` |
+       | deep-set, prominent | the ball back under the brow, or forward of the rim | `eye_proud`, with the bone's `brow` and `orbit_rim` |
+       | close-set, wide-set | the gap between the eyes under or over one eye's length | the bone's `orbit_turn` (42, 50); `eye_apart` only as far as the opening has room |
+       | hooded, single-lidded, creased | the fold over the upper lid and its crease | `#skin`: `lid_full`, `lid_crease`, `lid_fold` |
+       | brows: high, low, slanted up or down, arched, straight | where the three points rest | `brow_up`, `brow_tilt`, `brow_arch`, `brow_peak` |
+       | brows: thick, thin, long, short, tapered, joined, sparse | the hair's own body | `#skin`, with the hair ("The brow's body", under `#skin`) |
+     *Catalog, creatures.* What is the same in every face's own frame: a ball in an orbit, two lids, an iris, a
+     pupil, an inner corner. What differs is size and what fills the opening:
+       | creature | the eye |
+       |---|---|
+       | horse | very large, on the side; a dark brown iris fills the opening, no white at rest; pupil a level bar; a third lid at the inner corner |
+       | cow | as the horse, a level oval pupil, the ball prominent |
+       | mouse | a black bead standing well proud of its orbit, iris and pupil one dark, no white |
+       | dog | round pupil, a brown iris that nearly fills the opening, a little white at the corners; a third lid; an inner brow it can raise |
+       | cat | large, facing forward; a yellow-green iris fills the opening; pupil an upright slit in light and round in the dark; a third lid |
+       | later | goat and sheep, a level rectangle; birds, a third lid that sweeps and a lower lid that shuts the eye; owls, eyes that do not turn; snakes, no lids |
+     *The list, against the inventory.*
+       - KEPT, 11: `lid`, `lid_low`, `eye_open`, `eye_tilt`, `eye_len`, `eye_up`, `eye_apart`, `eye_proud`,
+         `eye_white`, `iris_color`, `lid_color`.
+       - ADDED, 10, each plain at the value that draws today's eye:
+         `eye_size` (0.7), the ball's radius, a share of the orbit's;
+         `iris` (0.46), the iris's radius, a share of the ball's, so 0.9 leaves no white;
+         `pupil` (0.2), the pupil's size, and `pupil_long` (0), from -1 an upright slit through 0 round to 1 a
+         level bar;
+         `lid_peak` (0), how far the upper lid's high point stands to the inner side, and `lid_low_peak` (0),
+         how far the lower lid's low point stands to the outer: each lid's cap rolled about the way the eye
+         looks, where `eye_tilt` rolls both alike;
+         `eye_corner` (0), the inner corner's lake and its pink body, a share of the opening's length;
+         `third_lid` (0), how far a third lid stands across the ball from the inner corner at rest;
+         `brow_up` (0) and `brow_tilt` (0), where a brow's two points rest: both higher, and the outer above
+         the inner.
+       - REMEASURED: the person's default opening, toward 1 to 3 (`lid`, `lid_low`, `eye_open`), with a little
+         `lid_peak` and `eye_corner`; this changes the six people's muscle sheet, on purpose. Each creature's
+         casting is given its own `eye_size`, `iris`, `pupil_long` and `iris_color`. The cat's wedge is mended.
+       - DROPPED or RENAMED: none.
+       - HANDED TO `#skin`: `lid_full` (the fat under the brow), `lid_crease` and `lid_fold` (settled
+         2026-12-10), the bag under the lower lid, the lashes, and the brow's hair with its weight (its arch is `brow_arch`, here).
+       - HANDED TO `#muscle-poses`: where the eye looks (the ball's turn, across and up), the pupil's widening,
+         the third lid's sweep, and a dog's inner brow.
+     **(7) THE EYES: the user's word and the build** (2026-12-11, uncommitted when written). The user's word on
+     the first stop: remeasure the default eye; give the brow its third point now; survey the pupil's forms now
+     and build them all, not three.
+     *The pupil's survey.* Forms found across animals: round (people, dogs, big cats, mice); an upright slit
+     (small cats, foxes, many snakes and geckos); a level oval or bar (horses, cattle, deer), a horse's with
+     dark grains hanging on its upper edge; a level rectangle (goats, sheep, octopus); among frogs and toads
+     seven, the upright and level slits, the circle, a diamond, a triangle, a fan and an inverted fan; a slit
+     that shuts to a row of pinholes (geckos); a keyhole (vine snakes); a dumbbell; a crescent (rays, dolphins);
+     and a W (cuttlefish). One outline draws them all: a bar with a superellipse's width along it, tapered,
+     pinched, its middle line bent in waves, then turned. Its measures: `pupil`, `pupil_long`, `pupil_square`,
+     `pupil_taper`, `pupil_pinch` with `pupil_beads`, `pupil_grains`, `pupil_bend` with `pupil_waves`, and
+     `pupil_turn`. Not drawn: a pupil of several separate holes, and a fringe hanging into the pupil (skates).
+     *Built, in `reels/props/skull.toml`:* `eye_size` and `iris`; the pupil's outline, thirty-six points
+     `through` on the ball; each lid's cap rolled on its own (`lidU`, `lidL`: `eye_tilt` both, `lid_peak` and
+     `lid_low_peak` one each); the inner corner's pink body (`eye_corner`); the third lid, a cap from the inner
+     corner under the two lids (`third_lid`); the brow's middle point `brM`, soft points 9 and 10 at the end of
+     the eye's chain, moved by the lifter's two parts and the frowner, with a third strip of the lifter down
+     to it (`frontalis-m`), and `brow_up`, `brow_tilt`, `brow_arch`, `brow_peak`; a brow kept to its own side
+     of the middle line. `eye_bare` draws the eye on the bare bone with the brow's line through its three
+     points. An axis through parts runs down one chain, so the new origins stand at the chain's head and the
+     brow's line is two pieces that meet at the middle point.
+     *Remeasured:* the person's default `lid` 0.36, `lid_low` 0.42, `eye_open` 0.88, `eye_tilt` 5, `eye_len`
+     0.95, `lid_peak` 6, `lid_low_peak` 6, `eye_corner` 0.14, `brow_arch` 0.2, which changes the six people's
+     muscle sheet on purpose. Each creature's casting has its own eye: the horse and the cow a dark iris that
+     fills the opening and a level bar, the horse's with grains; the mouse a black bead; the dog a brown iris
+     and a round pupil, set back in its hollow; the cat a yellow iris and an upright slit.
+     *Sheets:* `Scripts/make-eye-types.sh` draws `people` (fifteen kinds), `pupils` (fourteen forms),
+     `creatures` and `heads` as `reels/out/skull-eye-<name>.png`.
+     *Checked:* the seven bone-only sheets byte-identical to the last commit; 4506 tests green; 88 looks, none
+     differing; the six people's sheet drawn before and after.
+     *Rough areas:* the cat's eye sits in a dark trough far larger than it, and its brows mark the middle of
+     its forehead; a creature's brow is placed by the person's rule; a third lid is hard to see under a dark
+     iris; the lower lid has a small step at its outer end where it meets the rim; a wide-set eye's lids stand
+     past the rim; the lids from the side are a cone, since each is a cap of a ball; `lid_peak` and
+     `lid_low_peak` also tilt the line of the corners a little.
+     **(7) THE EYES: the rough areas, taken in turn** (2026-12-11, uncommitted when written). This overrides
+     the list and the measures above where they differ.
+     *The corners' line.* Two round lid edges that cross at the corners have one freedom between them, so two
+     peaks could only act as their sum once the corners are held. `lid_low_peak` is gone and `lid_peak` (12 a
+     person's, where it was 6 and 6) rolls the two lids apart, shared between them by `lpu` and `lpl` so the
+     corners stay where they were.
+     *The lower lid's step.* A loft's open end is closed by a flat disc (`Loft.swift`), so a lid's cap has a
+     shelf between the ball and its outer face: the lid's margin, lit on the lower lid. The hook in the lower
+     lid's shade is where the outer face's shade line meets that lit margin, true to the form. What was rough
+     was the shade line itself, stepped by the rings: the rings now stand at even steps of angle (`lcf`), with
+     two close under the edge, and the lower lid's ball is 1.015 of the upper's (`lRl`, `lcl`) so one cap lies
+     cleanly over the other past the corners.
+     *Wide-set.* `eye_up` and `eye_apart` slide the ball only as far as the opening has room for its lids
+     (`erk`); at the default `eye_size` that is almost nothing. Eyes set wider or closer are orbits turned,
+     `orbit_turn` 50 and 42 against a person's 47; at 52 the lid's outer end stands past the rim.
+     *Brows.* `brow_out` (1.41 a person's) says how far out from the orbit's middle the brow's ends stand, in
+     orbit radii; the creatures take 1.1 to 1.15, on the rim's upper edge.
+     *The third lid.* A dark free edge (`third-lid-edge-$n`, a second cap a hair inside the first and 4 degrees
+     past it), and the horse's and the cow's `third_lid` 0.45 so it clears the front rim.
+     *The cat.* Its orbits moved forward and closed: `orbit_at` 0.2, `orbit_turn` 50, `orbit_open` 0; its eye
+     `eye_size` 0.8, `eye_proud` -0.035, `iris` 0.92, no `eye_apart`. The eye fills its socket and the brows
+     stand on the rim. This changes the cat's bone.
+     *Tried and put back.* Seating the ball back along the rim's own normal centered the grazers' balls but hid
+     their inner corners behind the front rim; it stands back along the gaze as before.
+     *Checked:* the seven bone-only sheets byte-identical to the last commit (none holds the cat); 4506 tests
+     green; 88 looks, none differing; the six people's sheet drawn again.
+     *Still rough:* from the side the lids are still a wedge on a ball with its top cut straight by the brow
+     bone, since each lid is a cap, and only `#skin` gives it a fold; a full-size eye cannot be slid in its
+     orbit at all, so `eye_apart` and `eye_up` do little at the default; the horse's and the cow's third lid
+     is a pale sliver that still asks for a close look; the cat's eye stands large and proud of a shallow
+     socket, and its skull is otherwise as it was; the dog's brow marks crowd the top of its narrow skull.
+     **(7) THE EYES: a second round of the rough areas** (2026-12-11, uncommitted when written).
+     *The cornea.* `cornea` (0.09 of the ball's radius; 0 draws none) is a low round dome over the iris, a
+     relief of the eyeball itself, so the iris and pupil lie on it and the eye has a profile from the side.
+     It stays inside the lids' ball (1.14); the third lid's ball went from 1.07 to 1.11 to clear it.
+     *The slide.* The room `eye_apart` and `eye_up` have is now counted from how deep the ball sits: 0.4 of
+     what the lids' section at the rim's plane leaves, about 0.01 of the skull's length for a person, so the
+     two measures move a full-size eye again. Past the room they hold, and `orbit_turn` does the rest.
+     *The seat of a side-facing eye.* An orbit facing more than 40 degrees from ahead seats its ball back half
+     way between the gaze and the rim's own way (`eSb`). The horse's and the cow's lower lid no longer stands
+     out behind the rim, and the inner corner is still seen. People's eyes are untouched by it.
+     *The dog's brows.* `brow_round` (0 a person's) turns a brow's ends round the rim toward its outer side;
+     the dog takes 50, and its brows stand over its eyes and not at the middle of its skull.
+     *The cat.* `eye_proud` -0.05 (was -0.035): the ball stands less proud from the side and still fills its
+     socket from ahead; at -0.065 the trough comes back.
+     *Checked:* the seven bone-only sheets byte-identical to the last commit; 4506 tests green; 88 looks, none
+     differing; the six people's sheet drawn again (the cornea and the seat change nothing a person's front
+     view shows but the iris's dome).
+     *Still rough:* a grazer's third lid is hidden behind the orbit's front rim from every view of the bare
+     bone, at any `third_lid`, because the inner corner lies deep there, so it is unjudged; the cow's lower
+     lid still shows a little past the rim's lower rear edge, where the bone falls away; the lids are caps
+     with no fold and no lashes, which is `#skin`'s; a faint line of shade stands at the dome's foot on the
+     white from the three-quarter view; the lower lid's shade still steps where it meets the lit margin.
+     **(7) THE EYES: a third round of the rough areas** (2026-12-11, uncommitted when written).
+     *The lids' frame.* The lids, the corner and the third lid were built about the gaze, which stands 40
+     degrees forward of the way a side-facing orbit opens: the inner corner lay deep behind the front rim
+     and the outer one hung out behind it. They now face `eK`: the gaze for a person, the rim's own way for
+     an orbit more than 40 degrees from ahead (blended over the next 11 degrees, so the cat is part way). The
+     lids span the opening, both corners stand inside the rim, and a grazer's third lid is seen at the front
+     of the opening, a pale sliver at 0.45 and across the ball at 0.8. The ball still looks forward of the
+     lids and shows its white behind. People's eyes are untouched.
+     *The cow.* `eye_size` 0.66 (was 0.72): its lower lid is a sliver inside the rim, as the horse's is. At
+     0.72 the lid's ball hangs below the orbit where the cow's bone falls away.
+     *The lids' shade.* A lid has forty-two rings (was fourteen and two close ones). The ring sizes are
+     joined by a curve, and fourteen left a ripple in the slope between them that stepped the shade's line
+     wherever it ran along the rings; more columns round did nothing. One small notch is left where the
+     shade meets the lit margin, the open end's last stretch, seen only at four times the sheets' scale.
+     *The cornea's foot.* The dome's edge is `taper` (was `round`, which is upright at its foot), so the
+     white beside the iris is level and takes no shade. The profile from the side keeps its dome.
+     *Checked:* the seven bone-only sheets byte-identical to the last commit; 4506 tests green; 88 looks, none
+     differing; the four eye sheets and the six people's sheet drawn again.
+     *The brows, left for hair.* What a brow has today is its LINE: where its three points rest
+     (`brow_out`, `brow_round`, `brow_up`, `brow_tilt`, `brow_arch`, `brow_peak`) and how the lifter and
+     the frowner move them. That is the muscle's part and it is enough to place any brow. What it lacks is
+     its BODY, which is hair: its length and where its head and tail end, its thickness along its length
+     (head, body, tail), the gap between the two, the way the hairs lie, its color and how dense it is,
+     and for creatures none at all or a tuft of long hairs. These go to the work on hair, with the scalp,
+     the lashes and facial hair, drawn on the skin over these same three points so the pulls move them.
+     The recommendation in full is under `#skin`, "The brow's body".
+     *Still rough:* the lids are caps with no fold and no lashes, `#skin`'s; a grazer's eye shows more white
+     behind its iris than a living one, since its lids face the rim and its ball the gaze.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.
 5. `#skin` **One surface over bone and muscle,** with a fullness from lean to heavy. The nose, lips and lids are reliefs on it, the nose's tip and the ears melded locks, the eyes in the orbits, the teeth the bone's.
    **A first round was drawn on 2026-12-10 and rejected on review** (the skull brief's [F17]): skin with no muscle under it, bent at the mouth's height. Amended the same day, by the user: the face's own muscles and a tongue go on the bare skull first, then fat, then skin, and the skin waits for the engine change of `briefs/liven-carried-regions-brief.md`, a joint carrying a region of a surface. **That change has landed:** the arc `liven-carried-regions` was run by the session `liven/true-juice` and is committed as `d5c511a0`, so `#skin` waits only for `#muscle`'s third pass.
    **The eye's look across people, settled on 2026-12-10:** it is a few continuous measures on three layers and never a type switch, so any casting takes any amount of each. Bone: the nasal root's height between the eyes, how far forward the cheekbones sit and how flat the midface is, which are the skull's. Fat: the upper lid's fullness. Skin: the lid crease's height above the lash line, from none (a single lid) to high, and the epicanthic fold, how far the upper lid's skin runs down over the eye's inner corner. The last two are measures of the lid's relief and are built here, on the lifter `#muscle-eye` adds.
+   **The brow's body, recommended on 2026-12-11 and handed here by `#muscle-features` (7).** The user asked whether the brows have enough variation and control, to be addressed then or with the hair. The recommendation, which the user took: wait, and build it here with the hair.
+   - *What is settled and stays:* a brow's LINE. Three soft points (inner, middle, outer) placed by `brow_out`, `brow_round`, `brow_up`, `brow_tilt`, `brow_arch` and `brow_peak`, moved by the lifter (`frontalis`) and the frowner (`corrugator`), with the one between the brows drawing the inner points down. This is the muscle's part; it places any brow on any creature and it is not built again.
+   - *Why the body waits:* everything a brow lacks is hair, and hair lies on skin. On the bare bone a brow is a dark line with nowhere to stand, so a body built there would be built a second time on the skin. The scalp, the lashes and facial hair need the same means (a region written on the surface, a thickness, a direction, a color and a density), and one means should serve all four.
+   - *The measures to add, as continuous measures and never a type switch* (names are proposals):
+     | measure | what it sets |
+     |---|---|
+     | `brow_len` | how far the body runs along the line, so the head and the tail can each stop short of the line's ends |
+     | `brow_head`, `brow_body`, `brow_tail` | its thickness at the inner end, the middle and the outer end, so thick, thin, tapered and boxy are four settings of three numbers |
+     | `brow_gap` | how far the two heads stand apart across the nose's root, down to 0, joined |
+     | `brow_lie` | the way the hairs lie, from upright at the head to flat along the line at the tail |
+     | `brow_dense` | how full it is, from a few hairs to solid |
+     | `brow_color` | its color, the hair's unless set |
+     | `brow_tuft` | for creatures: a few long hairs standing from the inner point, with the body at none |
+     A creature with no brow takes `brow_body` 0 and keeps the line, since the muscles still pull there.
+   - *How it should be built:* as toned art, or a low shell, on the skin over the same three points, its outline written `through` points that follow `brI`, `brM` and `brE`, so every pull that moves the line moves the body with no second rig. The hairs are marks inside that outline, as the hair's strand lines are.
+   - *To settle in the sketch:* whether the body is flat art or has thickness (a shell is made at load and does not follow moving points today; art with `frame.through` does), and whether the hairs are drawn one by one or as a pattern.
+   - *Judged by:* the four brow rows of `Scripts/make-eye-types.sh` (`people`) drawn again with a body, beside rows for thick, thin, tapered, joined and sparse, and the dog and the cat with a tuft.
 6. `#face-worn` **Engine arc B2, what is worn,** as its brief has it (`briefs/liven-face-worn-brief.md`). It waits for `#skin`, by the user's word, so its fixtures can be tried on a real head.
 7. `#head-round-3` **Round 3 of `spikes/head-in-depth/`:** the six people on the new head, judged against round 2.
    The six people take their values of the eye's measures here (the nasal root, the lid's fullness, the crease and the fold, as `#skin` has them), each cast as a person and none as a type.

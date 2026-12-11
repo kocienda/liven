@@ -531,7 +531,7 @@ fn orS(a, r, h, s) = mx(fP(uo + qor * ocu(orD(a, r)), ot + oda * oca(orD(a, r)))
 # The ring round the eye, on the rim: it stands off the bone by the rim's own height and, over the eye, the brow's.
 fn rgP(a, s) = orS(a, 1.04, 0.01 * U + U * ($orbit_rim) + U * ($brow) * max(0, sin(a)), s)
 # THE EYEBALL sits in the socket, its front a little proud of the rim's plane: its middle `eC`, its radius `eR`.
-let eR = 0.7 * qor
+let eR = ($eye_size) * qor
 let kew = if '$eye_white' == '' then '#fbfaf4' else '$eye_white'
 let kir = if '$iris_color' == '' then '#3f6f8f' else '$iris_color'
 # Where the eye looks at rest, `eG`: the way its socket faces, turned toward straight ahead by up to 40 degrees. So a
@@ -543,17 +543,35 @@ let eG = unit((if egc >= 0.766 then 0 else (egs * 0.766 - egc * 0.643) / egs) * 
 let eGv = unit([0, 1, 0] - y(eG) * eG)
 let eGl = unit(cross(eGv, eG))
 # The ball's middle stands back from the rim's along the way the eye looks, so the eye is seen whole from ahead.
-let eC = eO - (if ($orbit_open) > 0 then 0.5 else 0.05) * qor * eG + U * (($eye_up) * eGv + ($eye_apart) * eGl + ($eye_proud) * eG)
+# `eye_up` and `eye_apart` slide it there only as far as the opening has room for its lids (`erk`), so a lid never
+# stands over the rim: eyes set wider than that are orbits set wider, `orbit_turn`.
+let lR = 1.14 * eR
+let ers = U * dist([($eye_up), ($eye_apart)], [0, 0])
+let erd = clamp((if ($orbit_open) > 0 then 0.5 else 0.05) * qor - U * ($eye_proud), 0, lR)
+let erk = if ers > 0.0001 then min(1, max(0, 0.86 * qor - lR, 0.4 * (0.86 * qor - sqrt(lR * lR - erd * erd))) / ers) else 1
+# An orbit that faces more than 40 degrees from ahead seats its ball back half way between the way it looks and
+# the way the rim faces (`eSb`): back along the gaze alone the ball lies against the orbit's front wall and its
+# lower lid stands out over the rim behind, and back along the rim's own way its inner corner is hidden.
+let eSb = unit(eG + 0.5 * clamp((0.766 - egc) / 0.2, 0, 1) * (en - eG))
+# THE LIDS' FRAME, `eK`: the way the lids, the corner and the third lid face. A person's is the way the eye looks. An
+# orbit that faces more than 40 degrees from ahead turns it to the way the rim faces, so the lids span the opening
+# and both corners stand inside the rim; the ball alone still looks forward of that, and shows its white behind.
+let eK = unit(eG + clamp((0.766 - egc) / 0.2, 0, 1) * (en - eG))
+let eKv = unit([0, 1, 0] - y(eK) * eK)
+let eKl = unit(cross(eKv, eK))
+let eC = eO - (if ($orbit_open) > 0 then 0.5 else 0.05) * qor * eSb + erk * U * (($eye_up) * eGv + ($eye_apart) * eGl) + U * ($eye_proud) * eG
 # THE LIDS. `lR` is the ball a lid is a cap of; `lidT` the turn of a lid's part by `a` degrees about the level
 # line across the eye, on the side `s`, which brings an upper lid's edge down and a lower lid's with it. The
 # upper lid rests `lid` of an orbit's radius above the eye's middle, is lifted by its lifter and shut by the ring;
 # the lower rests well below and rises to meet it.
-let lR = 1.14 * eR
+# The lower lid's ball is a hair larger, so past the corners, where the two caps overlap, one lies cleanly over
+# the other: the lower, whose shade is the one the ball's underside there should have.
+let lRl = 1.015 * lR
 # A lid is not muscle but a pale plate the ring's thin inner part lies on: its color `kli`, the muscle's made pale
 # while `lid_color` is empty, warmed a little as the ring shuts it.
 let kli = if '$lid_color' == '' then mix('$muscle', '#f4dccb', 0.72) else '$lid_color'
 fn klc(a) = mix(kli, kmf, 0.35 * clamp(a, 0, 1))
-let lyw = angle([x(eGl), 0 - z(eGl)])
+let lyw = angle([x(eKl), 0 - z(eKl)])
 # AN EYE'S OWN SHAPE (#muscle-features). The line the lids turn about is tilted by `eye_tilt`, so the outer corner
 # stands higher. The lids rest `eye_open` of the way open, the upper `lur` degrees above the level line and the
 # lower `llr` below it. And each lid is a cap that reaches `lsd` degrees past the ball's middle, so the two edges
@@ -561,7 +579,9 @@ let lyw = angle([x(eGl), 0 - z(eGl)])
 # each end; `lcr` is the cap's width `f` of the way down its axis.
 let eyk = ($eye_open)
 let eyt = ($eye_tilt)
-fn lidT(a, s) = turning([0, s * lyw, 0]) * turning([0, 0, 0 - s * eyt]) * turning([a, 0, 0]) * turning([0, 0, s * eyt]) * turning([0, 0 - s * lyw, 0])
+# Each lid's cap is rolled about the way the eye looks before it turns: both by `eye_tilt`, and apart by `lid_peak`.
+fn lidR(a, s, r) = turning([0, s * lyw, 0]) * turning([0, 0, 0 - s * r]) * turning([a, 0, 0]) * turning([0, 0, s * r]) * turning([0, 0 - s * lyw, 0])
+
 let lur = 57.2958 * ($lid) * qor / lR
 let llr = 57.2958 * ($lid_low) * qor / lR
 let lqk = sqrt(1 - pow(clamp($eye_len, 0.3, 1), 2))
@@ -569,6 +589,23 @@ let lqm = 0.5 * eyk * (lur + llr)
 let lsd = if lqk > 0.001 then angle([1 - lqk * cos(lqm), lqk * sin(lqm)]) else 0
 let lss = sin(lsd)
 fn lcr(f) = 2 * sqrt(max(0, lR * lR - pow(lR - f * lR * (1 + lss), 2)))
+fn lcl(f) = 1.015 * lcr(f)
+# A lid's rings stand at even steps of angle from its pole, `lcf(k)` the `k`th of forty-two, so the cap is round
+# between them and its shade runs true. Fourteen left a ripple in the slope between rings that stepped the shade's
+# line where it ran along them; and a loft's slope at its open end is the last stretch's chord, whose shade runs
+# false, so the stretches are made too narrow for either to be seen.
+fn lcf(k) = (1 - cos(k * (90 + lsd) / 42)) / (1 + lss)
+# `lid_peak` is how far the two lids are rolled apart, degrees: the upper lid's high point goes to the inner side
+# and the lower lid's low point to the outer. Two round edges that cross at the corners have that one freedom and
+# no more, so one measure sets both. It is shared between the lids so the line between the corners does not
+# tilt, which is `eye_tilt`'s alone: each lid's roll counts toward that line by how far the other's edge stands
+# from the middle at rest (`lpu`, `lpl`), so each takes the other's share.
+let lpa = eyk * lur + lsd
+let lpb = eyk * llr + lsd
+let lpu = cos(lpa) * sin(lpb)
+let lpl = cos(lpb) * sin(lpa)
+fn lidU(a, s) = lidR(a, s, eyt + ($lid_peak) * lpl / max(0.001, lpu + lpl))
+fn lidL(a, s) = lidR(a, s, eyt - ($lid_peak) * lpu / max(0.001, lpu + lpl))
 # The ring's OUTER part (`ob`, #muscle-features 5) narrows the eye: it brings the upper lid down a little and the
 # lower lid nearly half the way up. A smile (`zy`) pushes the lower lid up too, by the cheek under it.
 fn luA(oc, lp, ob) = min(22, (eyk * lur + 22) * clamp(oc, 0, 1) - eyk * lur + 0.15 * eyk * lur * ob) - 20 * lp - lsd
@@ -585,11 +622,24 @@ fn llP(s) = orP(270, 0.86, lhh, s)
 # THE BROW, two soft points over the orbit, an inner (`brI`) and an outer (`brE`). Its LIFTER (`frontalis`) comes
 # down the forehead in two parts, one to each (`frO` and `frM`, where part `k` rises and passes: 1 the inner, 2 the
 # outer); the FROWNER (`corrugator`) runs out to the inner point from beside the nose's root, and draws it in and down.
-fn brI(s) = orS(128, 1.42, 0.012 * U + U * ($brow), s)
-fn brE(s) = orS(60, 1.4, 0.012 * U + U * ($brow), s)
+# Where a brow rests: `brow_up` lifts it whole, orbit radii; `brow_tilt` stands its outer end above its inner,
+# degrees; and its MIDDLE point (`brM`) stands `brow_arch` orbit radii above the line of the two ends,
+# `brow_peak` of the way from the line's middle toward its outer end (-1 the inner). The two ends stand
+# `brow_out` orbit radii from the orbit's middle: a person's brow stands well clear of the rim, and a creature's,
+# whose eye fills its orbit, lies on the rim's own upper edge. `brow_round` turns both ends round the rim toward
+# its outer side, for a narrow skull whose orbits stand close under its top.
+fn orV(dv, h, s) = mx(fP(uo + qor * ocu(dv), ot + oda * oca(dv)) + h * en, s)
+let brK = 0.79 * qor * tan($brow_tilt)
+let brIv = orD(128 - ($brow_round), ($brow_out) + 0.01) + (qor * ($brow_up) - brK) * eV
+let brEv = orD(60 - ($brow_round), ($brow_out) - 0.01) + (qor * ($brow_up) + brK) * eV
+# A brow keeps to its own side of the middle line, where two orbits stand close.
+fn brC(p, s) = [s * max(x(p), 0.2 * qor), y(p), z(p)]
+fn brI(s) = brC(orV(brIv, 0.012 * U + U * ($brow), 1), s)
+fn brM(s) = brC(orV(brIv + (0.5 + 0.4 * clamp($brow_peak, -1, 1)) * (brEv - brIv) + qor * ($brow_arch) * eV, 0.012 * U + U * ($brow), 1), s)
+fn brE(s) = orV(brEv, 0.012 * U + U * ($brow), s)
 fn frK(sa, a, s) = mx(bP(sa, a) + 0.008 * U * unit(bP(sa, a) - p3([bz0 + 0.6 * bl, by0], 0)), s)
-fn frO(k, s) = if k == 1 then frK(0.88, 162, s) else frK(0.88, 130, s)
-fn frM(k, s) = if k == 1 then frK(0.965, 146, s) else frK(0.92, 112, s)
+fn frO(k, s) = if k == 1 then frK(0.88, 162, s) else if k == 2 then frK(0.88, 130, s) else frK(0.88, 146, s)
+fn frM(k, s) = if k == 1 then frK(0.965, 146, s) else if k == 2 then frK(0.92, 112, s) else frK(0.945, 129, s)
 fn coO(s) = orS(168, 1.3, 0.016 * U, s)
 # THE UPPER LID'S LIFTER (`levator_palpebrae`) rises at the back of the orbit's roof and ends in the upper lid.
 fn lpO(s) = orP(90, 0.7, 0 - 1.1 * qor, s)
@@ -599,13 +649,55 @@ fn lpO(s) = orP(90, 0.7, 0 - 1.1 * qor, s)
 # and `ob` its outer part; `fr` the lifter whole and `fi` and `fo` its inner and outer parts; `co` the frowner; and
 # `lp` the upper lid's lifter. `pc`, the one between the brows (`procerus`), draws both inner points down and a
 # little together.
-fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brI(1) else if k == 6 then brE(1) else if k == 7 then brI(-1) else brE(-1)
+fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brI(1) else if k == 6 then brE(1) else if k == 7 then brI(-1) else if k == 8 then brE(-1) else if k == 9 then brM(1) else brM(-1)
 fn eaU(s, oc, ob, lp) = (0.3 * qor * lp - (($lid) + 0.42) * qor * oc - 0.08 * qor * ob) * mx(eU, s)
 fn eaL(s, oc, ob) = (0.3 * qor * oc + 0.16 * qor * ob) * mx(eU, s)
 fn eaI(s, fi, co, pc) = (0.055 * U * fi - 0.018 * U * co - 0.022 * U * pc) * mx(eU, s) - (0.04 * U * co + 0.012 * U * pc) * mx(eL, s)
+fn eaM(s, fm, co, ob) = (0.055 * U * fm - 0.012 * U * co - 0.006 * U * ob) * mx(eU, s) - (0.026 * U * co + 0.003 * U * ob) * mx(eL, s)
 fn eaE(s, fo, co, ob) = (0.055 * U * fo - 0.006 * U * co - 0.012 * U * ob) * mx(eU, s) - (0.012 * U * co + 0.006 * U * ob) * mx(eL, s)
-fn ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) = if k == 0 then [0, 0, 0] else if k == 1 then eaU(1, ocR, obR, lpR) else if k == 2 then eaL(1, ocR, obR) else if k == 3 then eaU(-1, ocR + ocD, obR + obD, lpR + lpD) else if k == 4 then eaL(-1, ocR + ocD, obR + obD) else if k == 5 then eaI(1, frR + fiR, coR, pc) else if k == 6 then eaE(1, frR + foR, coR, obR) else if k == 7 then eaI(-1, frR + frD + fiR + fiD, coR + coD, pc) else eaE(-1, frR + frD + foR + foD, coR + coD, obR + obD)
+fn ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) = if k == 0 then [0, 0, 0] else if k == 1 then eaU(1, ocR, obR, lpR) else if k == 2 then eaL(1, ocR, obR) else if k == 3 then eaU(-1, ocR + ocD, obR + obD, lpR + lpD) else if k == 4 then eaL(-1, ocR + ocD, obR + obD) else if k == 5 then eaI(1, frR + fiR, coR, pc) else if k == 6 then eaE(1, frR + foR, coR, obR) else if k == 7 then eaI(-1, frR + frD + fiR + fiD, coR + coD, pc) else if k == 8 then eaE(-1, frR + frD + foR + foD, coR + coD, obR + obD) else if k == 9 then eaM(1, frR + 0.5 * (fiR + foR), coR, obR) else eaM(-1, frR + frD + 0.5 * (fiR + fiD + foR + foD), coR + coD, obR + obD)
 fn eq(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) = ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) - ea(k - 1, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc)
+# THE EYE ON THE BARE BONE (#muscle-features 7): `eye_bare` draws the ball, its lids, its corner and a line along
+# the brow's three points with no muscle, to judge the eye's shape by.
+let nofe = if ($muscles) > 1 then 0 else if ($eye_bare) > 0 then 0 else 1
+let kpu = mix(ksock, '#000000', 0.55)
+# THE PUPIL'S OUTLINE, one form for every creature's: a bar `ppa` long and `ppb` wide from its middle, laid level
+# for a `pupil_long` above 0 and upright below it, 0 a round one. Along the bar (`u`, -1 to 1) its half width is
+# a superellipse's (`pupil_square`: -1 a diamond, 0 an ellipse, 1 a rectangle), wider toward one end by
+# `pupil_taper`, drawn in at `pupil_beads` less one places by `pupil_pinch`, and its upper edge alone pushed in at
+# its middle by `pupil_grains`, a horse's. Its middle line is bent by `pupil_bend` in `pupil_waves` waves, 1 a
+# crescent and 2 a W. Then the whole is turned by `pupil_turn`. Thirty-six points round it, `k` from 0.
+let ppL = clamp($pupil_long, -1, 1)
+let ppa = ($pupil) * eR * (1 + 0.9 * abs(ppL))
+let ppb = ($pupil) * eR * (1 - 0.85 * abs(ppL))
+let ppq = clamp($pupil_square, -1, 1)
+let ppe = if ppq < 0 then 2 + ppq else 2 + 4 * ppq
+fn ppu(k) = cos(10 * k + 5)
+fn pps(k) = if sin(10 * k + 5) >= 0 then 1 else -1
+fn pph(u) = ppb * pow(max(0, 1 - pow(abs(u), ppe)), 1 / ppe) * (1 + ($pupil_taper) * u) * (1 - clamp($pupil_pinch, 0, 1) * (0.5 - 0.5 * cos(180 * (($pupil_beads) - 1) * (u + 1))))
+fn ppg(u) = 1 - clamp($pupil_grains, 0, 1) * pow(max(0, cos(270 * u)), 2)
+fn ppc(u) = 0.5 * ($pupil_bend) * ppa * cos(180 * ($pupil_waves) * u)
+fn ppx(k) = ppa * ppu(k)
+fn ppy(k) = ppc(ppu(k)) + pps(k) * pph(ppu(k)) * (if pps(k) > 0 then ppg(ppu(k)) else 1)
+let ppt = ($pupil_turn) + (if ppL < 0 then 90 else 0)
+fn ppX(k, s) = 300 + s * (ppx(k) * cos(ppt) - ppy(k) * sin(ppt))
+fn ppY(k) = 300 - (ppx(k) * sin(ppt) + ppy(k) * cos(ppt))
+# THE INNER CORNER: the way from the eye's middle to where the lids meet on the inner side (`cnD`), and there a
+# small pink body, `eye_corner` of the opening's half length across, which rounds that corner as a person's is.
+let cnL = clamp($eye_len, 0.3, 1)
+let cnI = unit(-1 * cos(eyt) * eKl - sin(eyt) * eKv)
+let cnD = cnL * cnI + lqk * eK
+let cnR = max(0.001, ($eye_corner)) * cnL * lR
+let cnC = eC + (lR - 0.35 * cnR) * unit(cnD)
+# THE THIRD LID, a cap from the inner corner across the ball, under the two lids: at `third_lid` 0 its edge stands
+# at the corner, hidden, and at 1 at the ball's middle. `tlA` is how far round from the inner side its edge is.
+let tlR = 1.11 * eR
+let tlA = angle([cnL, lqk]) + clamp($third_lid, 0, 1) * (92 - angle([cnL, lqk]))
+fn tlr(f) = 2 * sqrt(max(0, tlR * tlR - pow(tlR * (1 - f * (1 - cos(tlA))), 2)))
+# Its free edge is dark, a band `tlB` degrees wide: a cap a hair under it that reaches that much farther.
+let tlB = 4
+let tlQ = 0.994 * tlR
+fn tlq(f) = 2 * sqrt(max(0, tlQ * tlQ - pow(tlQ * (1 - f * (1 - cos(tlA + tlB))), 2)))
 # ---- THE TONGUE, on the jaw's floor inside the lower teeth's arch: from its root under the palate's back to a tip
 # `tongue_l` of the arch's length forward. `tgm` is a point of its middle line `g` of the way back from the lower
 # front teeth and `o` below their gum line; `tgw` its width there. Its blade is `tgt` thick and its body, behind
@@ -1033,16 +1125,56 @@ platysma_l = 0
 # THE EYE'S AND THE BROW'S: `lid`, how far above the orbit's middle the upper lid's edge rests, in orbit radii;
 # `orbicularis_oculi`, the ring round the eye, shuts the lids; `frontalis` lifts the brows; `corrugator` draws
 # them together and down.
-lid = 0.5
+lid = 0.36
 # AN EYE'S OWN SHAPE, each of these plain at the value in brackets: `eye_open` (1), how far open the lids rest, a
 # share of `lid` above and `lid_low` below; `lid_low` (0.7), how far below the orbit's middle the lower lid's edge
 # rests, in orbit radii; `eye_tilt` (0), how far the outer corner stands above the inner, degrees; and `eye_len`
 # (1), the slit's length from corner to corner, a share of the ball's width. How far the eyeball stands out is
 # `eye_proud`, below.
-eye_open = 0.85
-lid_low = 0.6
-eye_tilt = 6
-eye_len = 0.88
+eye_open = 0.88
+lid_low = 0.42
+eye_tilt = 5
+eye_len = 0.95
+# THE EYE'S PARTS (#muscle-features 7), each plain at the value that draws a person's: `eye_size`, the ball's
+# radius, a share of the orbit's; `iris`, the iris's radius, a share of the ball's, so 0.9 leaves no white; `pupil`,
+# the pupil's size, a share of the ball's radius, and its form, plain at a round one: `pupil_long` (-1 an upright
+# slit, 1 a level bar), `pupil_square` (-1 a diamond, 1 a rectangle), `pupil_taper` (one end wider, to 1 a
+# triangle), `pupil_pinch` (0 to 1) at `pupil_beads` less one places, `pupil_grains` (the upper edge pushed in, a
+# horse's), `pupil_bend` in `pupil_waves` waves (1 a crescent, 2 a W) and `pupil_turn`, degrees. `lid_peak` rolls
+# the two lids apart, the upper lid's high point to the inner side and the lower lid's low point to the outer,
+# degrees between them, with the corners left where they were;
+# `eye_corner` is the inner corner's pink body, a share of the opening's half length; `third_lid`, how far a
+# third lid stands across the ball from the inner corner, 1 at its middle.
+eye_size = 0.7
+iris = 0.46
+# `cornea`, how far the clear dome over the iris stands off the ball, a share of the ball's radius; 0 draws none. It
+# stays under 0.12, inside the lids' ball.
+cornea = 0.09
+pupil = 0.2
+pupil_long = 0
+pupil_square = 0
+pupil_taper = 0
+pupil_pinch = 0
+pupil_beads = 2
+pupil_grains = 0
+pupil_bend = 0
+pupil_waves = 1
+pupil_turn = 0
+lid_peak = 12
+eye_corner = 0.14
+third_lid = 0
+# WHERE A BROW RESTS: `brow_up` lifts it whole, orbit radii; `brow_tilt` stands its outer end above its inner,
+# degrees; `brow_arch`, how far its middle point stands above the line of its ends, orbit radii; and `brow_peak`,
+# where along that line the middle point is, -1 the inner end and 1 the outer; `brow_out`, how far its ends stand
+# from the orbit's middle, orbit radii: 1.41 a person's, about 1.1 a creature's, on the rim's upper edge; and
+# `brow_round`, degrees the brow is turned round the rim toward its outer side, for orbits that stand close
+# together under a narrow skull's top, where a brow placed as a person's would cross the middle line.
+brow_out = 1.41
+brow_round = 0
+brow_up = 0
+brow_tilt = 0
+brow_arch = 0.2
+brow_peak = 0
 orbicularis_oculi = 0
 frontalis = 0
 corrugator = 0
@@ -1095,6 +1227,8 @@ levator_palpebrae_l = 0
 # lip under it, a sneer, and `procerus`, between the brows, draws them down.
 nose = 1
 nose_bare = 0
+# `eye_bare` draws the eye on the bare bone the same way: the ball, its lids and corner, and the brow's line.
+eye_bare = 0
 nose_at = 0.5
 nose_tip = 0.15
 nose_w = 0.19
@@ -1814,22 +1948,22 @@ frame.turn = "= [0 - ($look_up), ($look_side), 0]"
 [group.lidcap-u-r]
 in = "skull"
 joint = "= mx(eC, 1)"
-frame.turn = "= lidT(luA(($orbicularis_oculi) + ($orbicularis_oculi_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($orbicularis_orbital) + ($orbicularis_orbital_r)), 1)"
+frame.turn = "= lidU(luA(($orbicularis_oculi) + ($orbicularis_oculi_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($orbicularis_orbital) + ($orbicularis_orbital_r)), 1)"
 
 [group.lidcap-l-r]
 in = "skull"
 joint = "= mx(eC, 1)"
-frame.turn = "= lidT(llA(($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($zygomatic) + ($zygomatic_r)), 1)"
+frame.turn = "= lidL(llA(($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($zygomatic) + ($zygomatic_r)), 1)"
 
 [group.lidcap-u-l]
 in = "skull"
 joint = "= mx(eC, -1)"
-frame.turn = "= lidT(luA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($levator_palpebrae) + ($levator_palpebrae_l), ($orbicularis_orbital) + ($orbicularis_orbital_l)), -1)"
+frame.turn = "= lidU(luA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($levator_palpebrae) + ($levator_palpebrae_l), ($orbicularis_orbital) + ($orbicularis_orbital_l)), -1)"
 
 [group.lidcap-l-l]
 in = "skull"
 joint = "= mx(eC, -1)"
-frame.turn = "= lidT(llA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($orbicularis_orbital) + ($orbicularis_orbital_l), ($zygomatic) + ($zygomatic_l)), -1)"
+frame.turn = "= lidL(llA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($orbicularis_orbital) + ($orbicularis_orbital_l), ($zygomatic) + ($zygomatic_l)), -1)"
 
 [group.eye-l]
 in = "skull"
@@ -1839,7 +1973,7 @@ frame.turn = "= [0 - ($look_up), ($look_side), 0]"
 # ---- THE EYE'S AND THE BROW'S PARTS, a second chain under the skull: where each lid hangs from and each brow
 # muscle rises, and then the six soft points, each under its two sliding parts.
 [group.lid-u-o-r]
-in = "skull"
+in = "frontalis-m-m-l"
 joint = "= luO(1)"
 
 [group.lid-l-o-r]
@@ -2013,6 +2147,51 @@ frame.turn = "= tzz(eq(8, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbic
 [group.brow-e-l]
 in = "brow-e-l-z"
 joint = "= er(8)"
+
+[group.brow-m-r-x]
+in = "brow-e-l"
+joint = "= er(9) - [0, 0, tR]"
+frame.turn = "= txy(eq(9, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-m-r-z]
+in = "brow-m-r-x"
+joint = "= er(9) - [0, tR, 0]"
+frame.turn = "= tzz(eq(9, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-m-r]
+in = "brow-m-r-z"
+joint = "= er(9)"
+
+[group.brow-m-l-x]
+in = "brow-m-r"
+joint = "= er(10) - [0, 0, tR]"
+frame.turn = "= txy(eq(10, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-m-l-z]
+in = "brow-m-l-x"
+joint = "= er(10) - [0, tR, 0]"
+frame.turn = "= tzz(eq(10, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($orbicularis_oculi_l) - ($orbicularis_oculi_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($orbicularis_orbital_l) - ($orbicularis_orbital_r), ($frontalis) + ($frontalis_r), ($frontalis_l) - ($frontalis_r), ($frontalis_inner) + ($frontalis_inner_r), ($frontalis_inner_l) - ($frontalis_inner_r), ($frontalis_outer) + ($frontalis_outer_r), ($frontalis_outer_l) - ($frontalis_outer_r), ($corrugator) + ($corrugator_r), ($corrugator_l) - ($corrugator_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($levator_palpebrae_l) - ($levator_palpebrae_r), $procerus))"
+
+[group.brow-m-l]
+in = "brow-m-l-z"
+joint = "= er(10)"
+
+[group.frontalis-m-o-r]
+in = "skull"
+joint = "= frO(3, 1)"
+
+[group.frontalis-m-m-r]
+in = "frontalis-m-o-r"
+joint = "= frM(3, 1)"
+
+[group.frontalis-m-o-l]
+in = "frontalis-m-m-r"
+joint = "= frO(3, -1)"
+
+[group.frontalis-m-m-l]
+in = "frontalis-m-o-l"
+joint = "= frM(3, -1)"
+
 
 # ---- THE EARS, each a part that turns about its root. Before it in its chain stand the places its three small
 # muscles rise from the skull, and after it, in the ear, the places they end on the plate, so each muscle follows
@@ -3182,19 +3361,54 @@ smooth = "$soft"
 id = "lid-upper-r"
 in = "lidcap-u-r"
 kind = "mesh"
-hide = "= nof"
-axis = "= [mx(lR * eGv, 1), mx(-1 * lss * lR * eGv, 1)]"
-front = "= mx(eG, 1)"
-around = 24
+hide = "= nofe"
+axis = "= [mx(lR * eKv, 1), mx(-1 * lss * lR * eKv, 1)]"
+front = "= mx(eK, 1)"
+around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
-  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
-  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
-  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
-  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
-  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
+  { at = "= lcf(1)", size = "= [lcr(lcf(1)), lcr(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [lcr(lcf(2)), lcr(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [lcr(lcf(3)), lcr(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [lcr(lcf(4)), lcr(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [lcr(lcf(5)), lcr(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [lcr(lcf(6)), lcr(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [lcr(lcf(7)), lcr(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [lcr(lcf(8)), lcr(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [lcr(lcf(9)), lcr(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [lcr(lcf(10)), lcr(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [lcr(lcf(11)), lcr(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [lcr(lcf(12)), lcr(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [lcr(lcf(13)), lcr(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [lcr(lcf(14)), lcr(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [lcr(lcf(15)), lcr(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [lcr(lcf(16)), lcr(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [lcr(lcf(17)), lcr(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [lcr(lcf(18)), lcr(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [lcr(lcf(19)), lcr(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [lcr(lcf(20)), lcr(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [lcr(lcf(21)), lcr(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [lcr(lcf(22)), lcr(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [lcr(lcf(23)), lcr(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [lcr(lcf(24)), lcr(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [lcr(lcf(25)), lcr(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [lcr(lcf(26)), lcr(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [lcr(lcf(27)), lcr(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [lcr(lcf(28)), lcr(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [lcr(lcf(29)), lcr(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [lcr(lcf(30)), lcr(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [lcr(lcf(31)), lcr(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [lcr(lcf(32)), lcr(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [lcr(lcf(33)), lcr(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [lcr(lcf(34)), lcr(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [lcr(lcf(35)), lcr(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [lcr(lcf(36)), lcr(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [lcr(lcf(37)), lcr(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [lcr(lcf(38)), lcr(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [lcr(lcf(39)), lcr(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [lcr(lcf(40)), lcr(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [lcr(lcf(41)), lcr(lcf(41))]" },
   { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
@@ -3207,20 +3421,55 @@ smooth = "$soft"
 id = "lid-lower-r"
 in = "lidcap-l-r"
 kind = "mesh"
-hide = "= nof"
-axis = "= [mx(-1 * lR * eGv, 1), mx(lss * lR * eGv, 1)]"
-front = "= mx(eG, 1)"
-around = 24
+hide = "= nofe"
+axis = "= [mx(-1 * lRl * eKv, 1), mx(lss * lRl * eKv, 1)]"
+front = "= mx(eK, 1)"
+around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
-  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
-  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
-  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
-  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
-  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
-  { at = 1, size = "= [lcr(1), lcr(1)]" },
+  { at = "= lcf(1)", size = "= [lcl(lcf(1)), lcl(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [lcl(lcf(2)), lcl(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [lcl(lcf(3)), lcl(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [lcl(lcf(4)), lcl(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [lcl(lcf(5)), lcl(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [lcl(lcf(6)), lcl(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [lcl(lcf(7)), lcl(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [lcl(lcf(8)), lcl(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [lcl(lcf(9)), lcl(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [lcl(lcf(10)), lcl(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [lcl(lcf(11)), lcl(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [lcl(lcf(12)), lcl(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [lcl(lcf(13)), lcl(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [lcl(lcf(14)), lcl(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [lcl(lcf(15)), lcl(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [lcl(lcf(16)), lcl(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [lcl(lcf(17)), lcl(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [lcl(lcf(18)), lcl(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [lcl(lcf(19)), lcl(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [lcl(lcf(20)), lcl(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [lcl(lcf(21)), lcl(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [lcl(lcf(22)), lcl(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [lcl(lcf(23)), lcl(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [lcl(lcf(24)), lcl(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [lcl(lcf(25)), lcl(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [lcl(lcf(26)), lcl(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [lcl(lcf(27)), lcl(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [lcl(lcf(28)), lcl(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [lcl(lcf(29)), lcl(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [lcl(lcf(30)), lcl(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [lcl(lcf(31)), lcl(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [lcl(lcf(32)), lcl(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [lcl(lcf(33)), lcl(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [lcl(lcf(34)), lcl(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [lcl(lcf(35)), lcl(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [lcl(lcf(36)), lcl(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [lcl(lcf(37)), lcl(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [lcl(lcf(38)), lcl(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [lcl(lcf(39)), lcl(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [lcl(lcf(40)), lcl(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [lcl(lcf(41)), lcl(lcf(41))]" },
+  { at = 1, size = "= [lcl(1), lcl(1)]" },
 ]
 color = "= kli"
 frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_r))"
@@ -3235,19 +3484,54 @@ smooth = "$soft"
 id = "lid-upper-l"
 in = "lidcap-u-l"
 kind = "mesh"
-hide = "= nof"
-axis = "= [mx(lR * eGv, -1), mx(-1 * lss * lR * eGv, -1)]"
-front = "= mx(eG, -1)"
-around = 24
+hide = "= nofe"
+axis = "= [mx(lR * eKv, -1), mx(-1 * lss * lR * eKv, -1)]"
+front = "= mx(eK, -1)"
+around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
-  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
-  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
-  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
-  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
-  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
+  { at = "= lcf(1)", size = "= [lcr(lcf(1)), lcr(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [lcr(lcf(2)), lcr(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [lcr(lcf(3)), lcr(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [lcr(lcf(4)), lcr(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [lcr(lcf(5)), lcr(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [lcr(lcf(6)), lcr(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [lcr(lcf(7)), lcr(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [lcr(lcf(8)), lcr(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [lcr(lcf(9)), lcr(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [lcr(lcf(10)), lcr(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [lcr(lcf(11)), lcr(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [lcr(lcf(12)), lcr(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [lcr(lcf(13)), lcr(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [lcr(lcf(14)), lcr(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [lcr(lcf(15)), lcr(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [lcr(lcf(16)), lcr(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [lcr(lcf(17)), lcr(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [lcr(lcf(18)), lcr(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [lcr(lcf(19)), lcr(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [lcr(lcf(20)), lcr(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [lcr(lcf(21)), lcr(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [lcr(lcf(22)), lcr(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [lcr(lcf(23)), lcr(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [lcr(lcf(24)), lcr(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [lcr(lcf(25)), lcr(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [lcr(lcf(26)), lcr(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [lcr(lcf(27)), lcr(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [lcr(lcf(28)), lcr(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [lcr(lcf(29)), lcr(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [lcr(lcf(30)), lcr(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [lcr(lcf(31)), lcr(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [lcr(lcf(32)), lcr(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [lcr(lcf(33)), lcr(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [lcr(lcf(34)), lcr(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [lcr(lcf(35)), lcr(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [lcr(lcf(36)), lcr(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [lcr(lcf(37)), lcr(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [lcr(lcf(38)), lcr(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [lcr(lcf(39)), lcr(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [lcr(lcf(40)), lcr(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [lcr(lcf(41)), lcr(lcf(41))]" },
   { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
@@ -3260,20 +3544,55 @@ smooth = "$soft"
 id = "lid-lower-l"
 in = "lidcap-l-l"
 kind = "mesh"
-hide = "= nof"
-axis = "= [mx(-1 * lR * eGv, -1), mx(lss * lR * eGv, -1)]"
-front = "= mx(eG, -1)"
-around = 24
+hide = "= nofe"
+axis = "= [mx(-1 * lRl * eKv, -1), mx(lss * lRl * eKv, -1)]"
+front = "= mx(eK, -1)"
+around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
-  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
-  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
-  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
-  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
-  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
-  { at = 1, size = "= [lcr(1), lcr(1)]" },
+  { at = "= lcf(1)", size = "= [lcl(lcf(1)), lcl(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [lcl(lcf(2)), lcl(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [lcl(lcf(3)), lcl(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [lcl(lcf(4)), lcl(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [lcl(lcf(5)), lcl(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [lcl(lcf(6)), lcl(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [lcl(lcf(7)), lcl(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [lcl(lcf(8)), lcl(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [lcl(lcf(9)), lcl(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [lcl(lcf(10)), lcl(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [lcl(lcf(11)), lcl(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [lcl(lcf(12)), lcl(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [lcl(lcf(13)), lcl(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [lcl(lcf(14)), lcl(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [lcl(lcf(15)), lcl(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [lcl(lcf(16)), lcl(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [lcl(lcf(17)), lcl(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [lcl(lcf(18)), lcl(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [lcl(lcf(19)), lcl(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [lcl(lcf(20)), lcl(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [lcl(lcf(21)), lcl(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [lcl(lcf(22)), lcl(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [lcl(lcf(23)), lcl(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [lcl(lcf(24)), lcl(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [lcl(lcf(25)), lcl(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [lcl(lcf(26)), lcl(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [lcl(lcf(27)), lcl(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [lcl(lcf(28)), lcl(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [lcl(lcf(29)), lcl(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [lcl(lcf(30)), lcl(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [lcl(lcf(31)), lcl(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [lcl(lcf(32)), lcl(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [lcl(lcf(33)), lcl(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [lcl(lcf(34)), lcl(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [lcl(lcf(35)), lcl(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [lcl(lcf(36)), lcl(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [lcl(lcf(37)), lcl(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [lcl(lcf(38)), lcl(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [lcl(lcf(39)), lcl(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [lcl(lcf(40)), lcl(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [lcl(lcf(41)), lcl(lcf(41))]" },
+  { at = 1, size = "= [lcl(1), lcl(1)]" },
 ]
 color = "= kli"
 frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_l))"
@@ -3285,7 +3604,7 @@ smooth = "$soft"
 id = "eyeball-r"
 in = "eye-r"
 kind = "mesh"
-hide = "= nof"
+hide = "= nofe"
 axis = "= [mx(-1 * eR * eGv, 1), mx(eR * eGv, 1)]"
 front = "= mx(eG, 1)"
 around = 24
@@ -3305,36 +3624,48 @@ color = "= kew"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
-
+# The cornea, a low dome over the iris (`cornea`): the ball's own surface raised, so the iris and pupil lie on it and
+# the eye has a profile from the side. Its foot is tapered, level with the white, so no shade stands beside the iris.
+[[shape]]
+in = "eye-r"
+kind = "relief"
+hide = "= if ($cornea) > 0 then nofe else 1"
+over = "eyeball-r"
+address = [0.5, 0]
+d = "= ell(1.08 * ($iris) * eR, 1.08 * ($iris) * eR, 0, 0)"
+edge = "taper"
+lip = "= ($iris) * eR"
+rise = "= max(0.001, ($cornea)) * eR"
 [[shape]]
 in = "eye-r"
 kind = "path"
-hide = "= nof"
+hide = "= nofe"
 over = "eyeball-r"
 address = [0.5, 0]
 box = [600, 600]
 at = [0, 0]
 size = [600, 600]
-d = "= ell(0.46 * eR, 0.46 * eR, 300, 300)"
+d = "= ell(($iris) * eR, ($iris) * eR, 300, 300)"
 color = "= kir"
 
 [[shape]]
 in = "eye-r"
 kind = "path"
-hide = "= nof"
+hide = "= nofe"
 over = "eyeball-r"
 address = [0.5, 0]
 box = [600, 600]
 at = [0, 0]
 size = [600, 600]
-d = "= ell(0.2 * eR, 0.2 * eR, 300, 300)"
-color = "= ksock"
+through = [["= ppX(0, 1)", "= ppY(0)"], ["= ppX(1, 1)", "= ppY(1)"], ["= ppX(2, 1)", "= ppY(2)"], ["= ppX(3, 1)", "= ppY(3)"], ["= ppX(4, 1)", "= ppY(4)"], ["= ppX(5, 1)", "= ppY(5)"], ["= ppX(6, 1)", "= ppY(6)"], ["= ppX(7, 1)", "= ppY(7)"], ["= ppX(8, 1)", "= ppY(8)"], ["= ppX(9, 1)", "= ppY(9)"], ["= ppX(10, 1)", "= ppY(10)"], ["= ppX(11, 1)", "= ppY(11)"], ["= ppX(12, 1)", "= ppY(12)"], ["= ppX(13, 1)", "= ppY(13)"], ["= ppX(14, 1)", "= ppY(14)"], ["= ppX(15, 1)", "= ppY(15)"], ["= ppX(16, 1)", "= ppY(16)"], ["= ppX(17, 1)", "= ppY(17)"], ["= ppX(18, 1)", "= ppY(18)"], ["= ppX(19, 1)", "= ppY(19)"], ["= ppX(20, 1)", "= ppY(20)"], ["= ppX(21, 1)", "= ppY(21)"], ["= ppX(22, 1)", "= ppY(22)"], ["= ppX(23, 1)", "= ppY(23)"], ["= ppX(24, 1)", "= ppY(24)"], ["= ppX(25, 1)", "= ppY(25)"], ["= ppX(26, 1)", "= ppY(26)"], ["= ppX(27, 1)", "= ppY(27)"], ["= ppX(28, 1)", "= ppY(28)"], ["= ppX(29, 1)", "= ppY(29)"], ["= ppX(30, 1)", "= ppY(30)"], ["= ppX(31, 1)", "= ppY(31)"], ["= ppX(32, 1)", "= ppY(32)"], ["= ppX(33, 1)", "= ppY(33)"], ["= ppX(34, 1)", "= ppY(34)"], ["= ppX(35, 1)", "= ppY(35)"], ]
+joins = "smooth"
+color = "= kpu"
 
 [[shape]]
 id = "eyeball-l"
 in = "eye-l"
 kind = "mesh"
-hide = "= nof"
+hide = "= nofe"
 axis = "= [mx(-1 * eR * eGv, -1), mx(eR * eGv, -1)]"
 front = "= mx(eG, -1)"
 around = 24
@@ -3354,30 +3685,181 @@ color = "= kew"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
-
+# The cornea, a low dome over the iris (`cornea`): the ball's own surface raised, so the iris and pupil lie on it and
+# the eye has a profile from the side. Its foot is tapered, level with the white, so no shade stands beside the iris.
+[[shape]]
+in = "eye-l"
+kind = "relief"
+hide = "= if ($cornea) > 0 then nofe else 1"
+over = "eyeball-l"
+address = [0.5, 0]
+d = "= ell(1.08 * ($iris) * eR, 1.08 * ($iris) * eR, 0, 0)"
+edge = "taper"
+lip = "= ($iris) * eR"
+rise = "= max(0.001, ($cornea)) * eR"
 [[shape]]
 in = "eye-l"
 kind = "path"
-hide = "= nof"
+hide = "= nofe"
 over = "eyeball-l"
 address = [0.5, 0]
 box = [600, 600]
 at = [0, 0]
 size = [600, 600]
-d = "= ell(0.46 * eR, 0.46 * eR, 300, 300)"
+d = "= ell(($iris) * eR, ($iris) * eR, 300, 300)"
 color = "= kir"
 
 [[shape]]
 in = "eye-l"
 kind = "path"
-hide = "= nof"
+hide = "= nofe"
 over = "eyeball-l"
 address = [0.5, 0]
 box = [600, 600]
 at = [0, 0]
 size = [600, 600]
-d = "= ell(0.2 * eR, 0.2 * eR, 300, 300)"
-color = "= ksock"
+through = [["= ppX(0, -1)", "= ppY(0)"], ["= ppX(1, -1)", "= ppY(1)"], ["= ppX(2, -1)", "= ppY(2)"], ["= ppX(3, -1)", "= ppY(3)"], ["= ppX(4, -1)", "= ppY(4)"], ["= ppX(5, -1)", "= ppY(5)"], ["= ppX(6, -1)", "= ppY(6)"], ["= ppX(7, -1)", "= ppY(7)"], ["= ppX(8, -1)", "= ppY(8)"], ["= ppX(9, -1)", "= ppY(9)"], ["= ppX(10, -1)", "= ppY(10)"], ["= ppX(11, -1)", "= ppY(11)"], ["= ppX(12, -1)", "= ppY(12)"], ["= ppX(13, -1)", "= ppY(13)"], ["= ppX(14, -1)", "= ppY(14)"], ["= ppX(15, -1)", "= ppY(15)"], ["= ppX(16, -1)", "= ppY(16)"], ["= ppX(17, -1)", "= ppY(17)"], ["= ppX(18, -1)", "= ppY(18)"], ["= ppX(19, -1)", "= ppY(19)"], ["= ppX(20, -1)", "= ppY(20)"], ["= ppX(21, -1)", "= ppY(21)"], ["= ppX(22, -1)", "= ppY(22)"], ["= ppX(23, -1)", "= ppY(23)"], ["= ppX(24, -1)", "= ppY(24)"], ["= ppX(25, -1)", "= ppY(25)"], ["= ppX(26, -1)", "= ppY(26)"], ["= ppX(27, -1)", "= ppY(27)"], ["= ppX(28, -1)", "= ppY(28)"], ["= ppX(29, -1)", "= ppY(29)"], ["= ppX(30, -1)", "= ppY(30)"], ["= ppX(31, -1)", "= ppY(31)"], ["= ppX(32, -1)", "= ppY(32)"], ["= ppX(33, -1)", "= ppY(33)"], ["= ppX(34, -1)", "= ppY(34)"], ["= ppX(35, -1)", "= ppY(35)"], ]
+joins = "smooth"
+color = "= kpu"
+
+# The inner corner's pink body, and the third lid, a cap from that corner across the ball under the two lids.
+[[shape]]
+id = "eye-corner-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($eye_corner) > 0 then nofe else 1"
+axis = "= [mx(cnC - cnR * eKv, $s), mx(cnC + cnR * eKv, $s)]"
+front = "= mx(eK, $s)"
+around = 12
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.146, size = "= [1.414 * cnR, 1.414 * cnR]" },
+  { at = 0.5, size = "= [2 * cnR, 2 * cnR]" },
+  { at = 0.854, size = "= [1.414 * cnR, 1.414 * cnR]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= mix(kli, kmr, 0.4)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "third-lid-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($third_lid) > 0 then nofe else 1"
+axis = "= [mx(eC + tlR * cnI, $s), mx(eC + tlR * cos(max(2, tlA)) * cnI, $s)]"
+front = "= mx(eK, $s)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.05, size = "= [tlr(0.05), tlr(0.05)]" },
+  { at = 0.18, size = "= [tlr(0.18), tlr(0.18)]" },
+  { at = 0.36, size = "= [tlr(0.36), tlr(0.36)]" },
+  { at = 0.56, size = "= [tlr(0.56), tlr(0.56)]" },
+  { at = 0.76, size = "= [tlr(0.76), tlr(0.76)]" },
+  { at = 0.9, size = "= [tlr(0.9), tlr(0.9)]" },
+  { at = 0.97, size = "= [tlr(0.97), tlr(0.97)]" },
+  { at = 0.995, size = "= [tlr(0.995), tlr(0.995)]" },
+  { at = 1, size = "= [tlr(1), tlr(1)]" },
+]
+color = "= mix(kli, '#efe6d6', 0.55)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "third-lid-edge-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($third_lid) > 0 then nofe else 1"
+axis = "= [mx(eC + tlQ * cnI, $s), mx(eC + tlQ * cos(tlA + tlB) * cnI, $s)]"
+front = "= mx(eK, $s)"
+around = 24
+steps = 2
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = "= [tlq(0.04), tlq(0.04)]" },
+  { at = 0.16, size = "= [tlq(0.16), tlq(0.16)]" },
+  { at = 0.36, size = "= [tlq(0.36), tlq(0.36)]" },
+  { at = 0.6, size = "= [tlq(0.6), tlq(0.6)]" },
+  { at = 0.84, size = "= [tlq(0.84), tlq(0.84)]" },
+  { at = 0.96, size = "= [tlq(0.96), tlq(0.96)]" },
+  { at = 0.995, size = "= [tlq(0.995), tlq(0.995)]" },
+  { at = 1, size = "= [tlq(1), tlq(1)]" },
+]
+color = "= mix(kli, '#2a1c1a', 0.8)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The brow's line on the bare bone, through its three points, drawn by `eye_bare` alone: a mark to judge where a
+# brow rests by, which the hair of `#skin` replaces.
+[[shape]]
+id = "brow-line-i-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($eye_bare) > 0 then 0 else 1"
+axis = ["brow-i-$n", "brow-m-$n"]
+around = 8
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.15, size = "= [0.2 * qor, 0.008 * U]" },
+  { at = 1, size = "= [0.18 * qor, 0.008 * U]" },
+]
+color = "#4a3628"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "brow-line-e-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= if ($eye_bare) > 0 then 0 else 1"
+axis = ["brow-e-$n", "brow-m-$n"]
+around = 8
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.2, size = "= [0.12 * qor, 0.008 * U]" },
+  { at = 1, size = "= [0.18 * qor, 0.008 * U]" },
+]
+color = "#4a3628"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+# The brow's lifter's middle part, down the forehead to the brow's middle point.
+[[shape]]
+id = "frontalis-m-$n"
+in = "skull"
+each = "$sides"
+kind = "mesh"
+hide = "= nof"
+axis = ["frontalis-m-o-$n", "frontalis-m-m-$n", "brow-m-$n", "= brM($s) - [0, 0.02 * U, 0]"]
+around = 12
+steps = 6
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = "= [0.1 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U * ($frontalis_w), 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kmr"
+frame.color = "= kmc(sdp($s, ($frontalis) + 0.5 * (($frontalis_inner) + ($frontalis_outer)), ($frontalis_r) + 0.5 * (($frontalis_inner_r) + ($frontalis_outer_r)), ($frontalis_l) + 0.5 * (($frontalis_inner_l) + ($frontalis_outer_l))))"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
 
 # The upper lid's lifter, a slim strap from the back of the orbit's roof to the lid, over the ball.
 [[shape]]
@@ -3386,7 +3868,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
-axis = ["lifter-o-$n", "= mx(eC + lR * unit(eGv - 0.35 * eG), $s)"]
+axis = ["lifter-o-$n", "= mx(eC + lR * unit(eKv - 0.35 * eK), $s)"]
 front = "= mx(en, $s)"
 around = 12
 steps = 4
