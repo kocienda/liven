@@ -358,6 +358,15 @@ fn jd(P, d, m, tp, pr, pl) = jwm(P, jop(d, m, tp), jyw(pr, pl), jgt(d, m, tp, pr
 let mf = ($mouth)
 let lo = U * (1.4 * ($lip_t) + 0.006 + ($mouth_out))
 let lh = U * ($lip_h)
+# A LIP'S OWN SHAPE (#muscle-features): `lhU` and `lhL` are the two lips' half heights, each its own fullness of
+# `lip_h`; `ltU` and `ltL` their half thicknesses; `lbw` the share the upper lip's middle is narrowed by its bow;
+# and `lro` how far the lips' middles stand forward as they roll out.
+let lhU = lh * ($lip_upper)
+let lhL = lh * ($lip_lower)
+let ltU = U * ($lip_t) * ($lip_upper)
+let ltL = U * ($lip_t) * ($lip_lower)
+let lbw = 0.3 * ($lip_bow)
+let lro = 1.2 * U * ($lip_t) * ($lip_roll)
 let hs = 0.5 * occ - U * ($mouth_slide)
 fn mta(jw) = mix(1, las, jw)
 fn mnr(f) = unit(apt(min(1, f + 0.02)) - apt(max(0, f - 0.02)))
@@ -368,10 +377,10 @@ fn mst(jw, f, o, s) = p3(mlm(jw, f, o), s * mla(jw, f))
 # The ring's soft points at rest: the two corners, and on each lip its middle and a quarter point a side. (An
 # eighth point a side on each lip is written below, twelve in all.)
 fn mC(s) = mst(0.5, mf, hs, s)
-fn mUq(s) = mst(0, 0.5 * mf, hs - lh, s)
-let mU = p3(mlm(0, 0, hs - lh), 0)
-fn mLq(s) = mst(1, 0.5 * mf, hs + lh, s)
-let mL = p3(mlm(1, 0, hs + lh), 0)
+fn mUq(s) = mst(0, 0.5 * mf, hs - lhU, s)
+let mU = p3(mlm(0, 0, hs - lhU + lbw * lh) - 0.8 * lro * pd, 0)
+fn mLq(s) = mst(1, 0.5 * mf, hs + lhL, s)
+let mL = p3(mlm(1, 0, hs + lhL + lbw * lh) - lro * pd, 0)
 # Where the mouth's muscles rise. The SMILE muscle (`zygomatic`) from the cheekbone; the upper lip's LIFTER
 # (`levator`) from under the orbit; the CHEEK'S WALL (`buccinator`) from behind the last tooth, along the teeth.
 fn zyO(s) = zq(s, 0.2) + [0, 0 - 0.5 * U * ($arch_t), 0.01 * U]
@@ -401,8 +410,8 @@ fn dpO(s) = 0.5 * (daO(s) + dlO(s))
 fn dpw(s) = min(dist(mC(s), mLq(s)), 0.11 * U)
 # An EIGHTH POINT on each lip stands between the corner and the quarter point, and goes as the mean of those
 # two with its own share of the jaw, so the mouth opens as an oval and not as a figure of six corners.
-fn mUe(s) = mst(0.25, 0.75 * mf, hs - 0.66 * lh, s)
-fn mLe(s) = mst(0.75, 0.75 * mf, hs + 0.66 * lh, s)
+fn mUe(s) = mst(0.25, 0.75 * mf, hs - 0.66 * lhU, s)
+fn mLe(s) = mst(0.75, 0.75 * mf, hs + 0.66 * lhL, s)
 # A LIP IS HELD IN FRONT OF THE TEETH. `mfi` is how far round the arch its face is `w` wide (the arch's width
 # read backward, through twelve stretches); `mbk` how far back along the palate a point stands; and `hld` gives a
 # pull's move `m` of a point resting at `P` whatever more forward keeps it on the arch's face or before it.
@@ -523,10 +532,23 @@ let lR = 1.14 * eR
 let kli = if '$lid_color' == '' then mix('$muscle', '#f4dccb', 0.72) else '$lid_color'
 fn klc(a) = mix(kli, kmf, 0.35 * clamp(a, 0, 1))
 let lyw = angle([x(eGl), 0 - z(eGl)])
-fn lidT(a, s) = turning([0, s * lyw, 0]) * turning([a, 0, 0]) * turning([0, 0 - s * lyw, 0])
+# AN EYE'S OWN SHAPE (#muscle-features). The line the lids turn about is tilted by `eye_tilt`, so the outer corner
+# stands higher. The lids rest `eye_open` of the way open, the upper `lur` degrees above the level line and the
+# lower `llr` below it. And each lid is a cap that reaches `lsd` degrees past the ball's middle, so the two edges
+# cross short of the ball's sides and the slit between them is `eye_len` of the ball's width, with a corner at
+# each end; `lcr` is the cap's width `f` of the way down its axis.
+let eyk = ($eye_open)
+let eyt = ($eye_tilt)
+fn lidT(a, s) = turning([0, s * lyw, 0]) * turning([0, 0, 0 - s * eyt]) * turning([a, 0, 0]) * turning([0, 0, s * eyt]) * turning([0, 0 - s * lyw, 0])
 let lur = 57.2958 * ($lid) * qor / lR
-fn luA(oc, lp) = (lur + 22) * clamp(oc, 0, 1) - lur - 20 * lp
-fn llA(oc) = 50 - 36 * clamp(oc, 0, 1)
+let llr = 57.2958 * ($lid_low) * qor / lR
+let lqk = sqrt(1 - pow(clamp($eye_len, 0.3, 1), 2))
+let lqm = 0.5 * eyk * (lur + llr)
+let lsd = if lqk > 0.001 then angle([1 - lqk * cos(lqm), lqk * sin(lqm)]) else 0
+let lss = sin(lsd)
+fn lcr(f) = 2 * sqrt(max(0, lR * lR - pow(lR - f * lR * (1 + lss), 2)))
+fn luA(oc, lp) = (eyk * lur + 22) * clamp(oc, 0, 1) - eyk * lur - 20 * lp - lsd
+fn llA(oc) = 14 + (eyk * llr - 14) * (1 - clamp(oc, 0, 1)) + lsd
 # The lids hang inside the socket's opening, behind its rim, so the bone hides all of a lid but what crosses the
 # opening. The upper lid's edge rests `lid` of a radius above the orbit's middle; the ring round the eye
 # (`orbicularis_oculi`) draws it down past the middle and the lower lid up to meet it.
@@ -844,6 +866,15 @@ rays = [
 mouth = 0.45
 lip_h = 0.028
 lip_t = 0.014
+# A LIP'S OWN SHAPE, each of these plain at the value in brackets: `lip_upper` and `lip_lower` (1), each lip's
+# fullness, its height and thickness as a share of `lip_h` and `lip_t`; `lip_roll` (0), how far the lips roll out,
+# their middles standing forward and thicker; `lip_bow` (0), the bow of the upper lip, its middle dipped between
+# two peaks; and `lip_groove` (0), the groove down the upper lip's middle to the bow, the share its middle is thinner.
+lip_upper = 0.92
+lip_lower = 1.12
+lip_roll = 0.35
+lip_bow = 0.7
+lip_groove = 0.6
 orbicularis_oris = 0
 buccinator = 0
 zygomatic = 0
@@ -855,6 +886,15 @@ mentalis = 0
 # `orbicularis_oculi`, the ring round the eye, shuts the lids; `frontalis` lifts the brows; `corrugator` draws
 # them together and down.
 lid = 0.5
+# AN EYE'S OWN SHAPE, each of these plain at the value in brackets: `eye_open` (1), how far open the lids rest, a
+# share of `lid` above and `lid_low` below; `lid_low` (0.7), how far below the orbit's middle the lower lid's edge
+# rests, in orbit radii; `eye_tilt` (0), how far the outer corner stands above the inner, degrees; and `eye_len`
+# (1), the slit's length from corner to corner, a share of the ball's width. How far the eyeball stands out is
+# `eye_proud`, below.
+eye_open = 1
+lid_low = 0.6
+eye_tilt = 6
+eye_len = 0.88
 orbicularis_oculi = 0
 frontalis = 0
 corrugator = 0
@@ -2526,11 +2566,15 @@ axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-a
 around = 16
 steps = 6
 rings = [
-  { at = 0, size = "= [1.2 * lh, 2.2 * U * ($lip_t)]" },
-  { at = 0.1, size = "= [2.1 * lh, 3.7 * U * ($lip_t)]" },
-  { at = 0.48, size = "= [2.4 * lh, 4.2 * U * ($lip_t)]" },
-  { at = 0.86, size = "= [2.1 * lh, 3.7 * U * ($lip_t)]" },
-  { at = 0.96, size = "= [1.2 * lh, 2.2 * U * ($lip_t)]" },
+  { at = 0, size = "= [1.2 * lhU, 2.2 * ltU]" },
+  { at = 0.1, size = "= [2.1 * lhU, 3.7 * ltU]" },
+  { at = 0.36, size = "= [2.35 * lhU, 4.1 * ltU * (1 + 0.25 * ($lip_roll))]" },
+  { at = 0.43, size = "= [2.4 * lhU, 4.2 * ltU * (1 + 0.4 * ($lip_roll)) * (1 + 0.1 * ($lip_groove))]" },
+  { at = 0.48, size = "= [2.4 * lhU, 4.2 * ltU * (1 + 0.4 * ($lip_roll)) * (1 - 0.55 * ($lip_groove))]" },
+  { at = 0.53, size = "= [2.4 * lhU, 4.2 * ltU * (1 + 0.4 * ($lip_roll)) * (1 + 0.1 * ($lip_groove))]" },
+  { at = 0.6, size = "= [2.35 * lhU, 4.1 * ltU * (1 + 0.25 * ($lip_roll))]" },
+  { at = 0.86, size = "= [2.1 * lhU, 3.7 * ltU]" },
+  { at = 0.96, size = "= [1.2 * lhU, 2.2 * ltU]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -2548,11 +2592,11 @@ axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq
 around = 16
 steps = 6
 rings = [
-  { at = 0, size = "= [1.2 * lh, 2.2 * U * ($lip_t)]" },
-  { at = 0.1, size = "= [2.1 * lh, 3.7 * U * ($lip_t)]" },
-  { at = 0.48, size = "= [2.4 * lh, 4.2 * U * ($lip_t)]" },
-  { at = 0.86, size = "= [2.1 * lh, 3.7 * U * ($lip_t)]" },
-  { at = 0.96, size = "= [1.2 * lh, 2.2 * U * ($lip_t)]" },
+  { at = 0, size = "= [1.2 * lhL, 2.2 * ltL]" },
+  { at = 0.1, size = "= [2.1 * lhL, 3.7 * ltL]" },
+  { at = 0.48, size = "= [2.4 * lhL, 4.2 * ltL * (1 + 0.6 * ($lip_roll))]" },
+  { at = 0.86, size = "= [2.1 * lhL, 3.7 * ltL]" },
+  { at = 0.96, size = "= [1.2 * lhL, 2.2 * ltL]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -2584,6 +2628,7 @@ d = "= ell(0.1 * U, 0.3 * U, 0, 0)"
 rise = 0.001
 lip = "= 0.05 * U"
 frame.rise = "= lsk(0, $digastric, $masseter, $temporalis, $pterygoid_r, $pterygoid_l, $orbicularis_oris, $buccinator, $zygomatic, lvs($levator, $levator_alae), $depressor_anguli, $depressor_labii, $mentalis)"
+
 
 [[shape]]
 id = "zygomatic-$n"
@@ -2727,16 +2772,19 @@ id = "lid-upper-r"
 in = "lidcap-u-r"
 kind = "mesh"
 hide = "= nof"
-axis = "= [mx(lR * eGv, 1), [0, 0, 0]]"
+axis = "= [mx(lR * eGv, 1), mx(-1 * lss * lR * eGv, 1)]"
 front = "= mx(eG, 1)"
 around = 24
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
-  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
-  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
-  { at = 1, size = "= [2 * lR, 2 * lR]" },
+  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
+  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
+  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
+  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
+  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
+  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
+  { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
 frame.color = "= klc($orbicularis_oculi)"
@@ -2749,16 +2797,19 @@ id = "lid-lower-r"
 in = "lidcap-l-r"
 kind = "mesh"
 hide = "= nof"
-axis = "= [mx(-1 * lR * eGv, 1), [0, 0, 0]]"
+axis = "= [mx(-1 * lR * eGv, 1), mx(lss * lR * eGv, 1)]"
 front = "= mx(eG, 1)"
 around = 24
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
-  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
-  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
-  { at = 1, size = "= [2 * lR, 2 * lR]" },
+  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
+  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
+  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
+  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
+  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
+  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
+  { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
 frame.color = "= klc($orbicularis_oculi)"
@@ -2774,16 +2825,19 @@ id = "lid-upper-l"
 in = "lidcap-u-l"
 kind = "mesh"
 hide = "= nof"
-axis = "= [mx(lR * eGv, -1), [0, 0, 0]]"
+axis = "= [mx(lR * eGv, -1), mx(-1 * lss * lR * eGv, -1)]"
 front = "= mx(eG, -1)"
 around = 24
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
-  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
-  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
-  { at = 1, size = "= [2 * lR, 2 * lR]" },
+  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
+  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
+  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
+  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
+  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
+  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
+  { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
 frame.color = "= klc($orbicularis_oculi)"
@@ -2796,16 +2850,19 @@ id = "lid-lower-l"
 in = "lidcap-l-l"
 kind = "mesh"
 hide = "= nof"
-axis = "= [mx(-1 * lR * eGv, -1), [0, 0, 0]]"
+axis = "= [mx(-1 * lR * eGv, -1), mx(lss * lR * eGv, -1)]"
 front = "= mx(eG, -1)"
 around = 24
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.076, size = "= [0.766 * lR, 0.766 * lR]" },
-  { at = 0.293, size = "= [1.414 * lR, 1.414 * lR]" },
-  { at = 0.617, size = "= [1.848 * lR, 1.848 * lR]" },
-  { at = 1, size = "= [2 * lR, 2 * lR]" },
+  { at = 0.05, size = "= [lcr(0.05), lcr(0.05)]" },
+  { at = 0.18, size = "= [lcr(0.18), lcr(0.18)]" },
+  { at = 0.36, size = "= [lcr(0.36), lcr(0.36)]" },
+  { at = 0.56, size = "= [lcr(0.56), lcr(0.56)]" },
+  { at = 0.76, size = "= [lcr(0.76), lcr(0.76)]" },
+  { at = 0.9, size = "= [lcr(0.9), lcr(0.9)]" },
+  { at = 1, size = "= [lcr(1), lcr(1)]" },
 ]
 color = "= kli"
 frame.color = "= klc($orbicularis_oculi)"
@@ -3169,9 +3226,9 @@ steps = 14
 rings = [
   { at = 0, size = [0, 0] },
   { at = 0.02, size = "= [0.5 * ($ear_lobe) * auW, (0.55 + 0.5 * ($ear_lobe)) * auT]" },
-  { at = 0.05, size = "= [0.8 * ($ear_lobe) * auW, (0.7 + 0.55 * ($ear_lobe)) * auT]" },
-  { at = 0.11, size = "= [($ear_lobe) * auW, (0.75 + 0.6 * ($ear_lobe)) * auT]" },
-  { at = 0.28, size = "= [mix(0.62, 0.9, $ear_roll) * auW, auT]" },
+  { at = 0.045, size = "= [0.8 * ($ear_lobe) * auW, (0.7 + 0.55 * ($ear_lobe)) * auT]" },
+  { at = 0.09, size = "= [($ear_lobe) * auW, (0.75 + 0.6 * ($ear_lobe)) * auT]" },
+  { at = 0.22, size = "= [mix(0.62, 0.9, $ear_roll) * auW, auT]" },
   { at = 0.62, size = "= [auW, auT]" },
   { at = 0.86, size = "= [auW * mix(0.8, 0.4, $ear_tip), auT * mix(0.8, 0.5, $ear_tip)]" },
   { at = 0.965, size = "= [auW * mix(0.46, 0.14, $ear_tip), auT * mix(0.6, 0.3, $ear_tip)]" },
@@ -3189,7 +3246,7 @@ kind = "relief"
 hide = "= aux"
 over = "ear-plate-r"
 address = [0.56, 0]
-d = "= ell((0.5 - ($ear_rim)) * auW, 0.33 * auL, 0, 0)"
+d = "= ell((0.5 - ($ear_rim)) * auW, 0.36 * auL, 0, 0.03 * auL)"
 rise = "= 0 - ($ear_deep) * auT"
 lip = "= 0.5 * ($ear_rim) * auW"
 
@@ -3200,7 +3257,7 @@ kind = "relief"
 hide = "= if ($ear_fold) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 0]
-through = [["= 0 - auK * 0.06 * auW", "= 0.19 * auL"], ["= 0 - auK * 0.15 * auW", "= 0.04 * auL"], ["= 0 - auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+through = [["= 0 - auK * 0.06 * auW", "= 0.25 * auL"], ["= 0 - auK * 0.15 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.12 * auW", "= 0 - 0.08 * auL"], ["= auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
 joins = "smooth"
 width = "= 0.15 * auW"
 rise = "= ($ear_fold) * ($ear_deep) * auT"
@@ -3213,7 +3270,7 @@ kind = "relief"
 hide = "= if ($ear_bowl) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 0]
-d = "= ell(0.17 * auW, 0.1 * auL, auK * 0.1 * auW, 0.24 * auL)"
+d = "= ell(0.17 * auW, 0.1 * auL, auK * 0.1 * auW, 0.3 * auL)"
 rise = "= 0 - ($ear_bowl) * auT"
 lip = "= 0.09 * auW"
 
@@ -3224,7 +3281,7 @@ kind = "relief"
 hide = "= if ($ear_bowl) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 180]
-d = "= ell(0.2 * auW, 0.12 * auL, 0 - auK * 0.1 * auW, 0.24 * auL)"
+d = "= ell(0.2 * auW, 0.12 * auL, 0 - auK * 0.1 * auW, 0.3 * auL)"
 rise = "= 0.75 * ($ear_bowl) * auT"
 lip = "= 0.12 * auW"
 
@@ -3235,7 +3292,7 @@ kind = "relief"
 hide = "= if ($ear_fold) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 0]
-through = [["= auK * 0.3 * auW", "= 0.1 * auL"], ["= auK * 0.17 * auW", "= 0.1 * auL"], ["= auK * 0.03 * auW", "= 0.14 * auL"]]
+through = [["= auK * 0.3 * auW", "= 0.16 * auL"], ["= auK * 0.17 * auW", "= 0.16 * auL"], ["= auK * 0.03 * auW", "= 0.2 * auL"]]
 joins = "smooth"
 width = "= 0.09 * auW"
 rise = "= 0.6 * ($ear_fold) * ($ear_deep) * auT"
@@ -3248,11 +3305,12 @@ kind = "relief"
 hide = "= if ($ear_curl) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 0]
-through = [["= auK * 0.4 * auW", "= 0 - 0.03 * auL"], ["= auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= auK * 0.3 * auW", "= 0 - 0.34 * auL"], [0, "= 0 - 0.385 * auL"], ["= 0 - auK * 0.3 * auW", "= 0 - 0.34 * auL"], ["= 0 - auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= 0 - auK * 0.41 * auW", "= 0 - 0.02 * auL"], ["= 0 - auK * 0.41 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.52 * auW", "= 0.2 * auL"]]
+through = [["= auK * 0.4 * auW", "= 0.03 * auL"], ["= auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= auK * 0.3 * auW", "= 0 - 0.34 * auL"], [0, "= 0 - 0.385 * auL"], ["= 0 - auK * 0.3 * auW", "= 0 - 0.34 * auL"], ["= 0 - auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= 0 - auK * 0.41 * auW", "= 0 - 0.02 * auL"], ["= 0 - auK * 0.41 * auW", "= 0.14 * auL"], ["= 0 - auK * 0.41 * auW", "= 0.28 * auL"]]
+swell = [{ at = ["= 0 - auK * 0.41 * auW", "= 0.28 * auL"], rise = "= 0 - 0.55 * ($ear_curl) * auT", reach = "= 0.16 * auL" }]
 joins = "smooth"
 width = "= 0.11 * auW"
 rise = "= 0.55 * ($ear_curl) * auT"
-lip = "= 0.045 * auW"
+lip = "= 0.055 * auW"
 
 [[shape]]
 id = "ear-fold-back-r"
@@ -3261,7 +3319,7 @@ kind = "relief"
 hide = "= if ($ear_fold) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 180]
-through = [["= auK * 0.06 * auW", "= 0.19 * auL"], ["= auK * 0.15 * auW", "= 0.04 * auL"], ["= auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= 0 - auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+through = [["= auK * 0.06 * auW", "= 0.25 * auL"], ["= auK * 0.15 * auW", "= 0.1 * auL"], ["= auK * 0.12 * auW", "= 0 - 0.08 * auL"], ["= 0 - auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
 joins = "smooth"
 width = "= 0.13 * auW"
 rise = "= 0 - 0.9 * ($ear_fold) * ($ear_deep) * auT"
@@ -3274,9 +3332,9 @@ kind = "relief"
 hide = "= if ($ear_flap) > 0 then aux else 1"
 over = "ear-plate-r"
 address = [0.56, 0]
-d = "= ell(0.08 * auW, 0.055 * auL, auK * 0.27 * auW, 0.27 * auL)"
-rise = "= 1.1 * ($ear_flap) * auT"
-lip = "= 0.055 * auW"
+d = "= ell(0.08 * auW, 0.055 * auL, auK * 0.25 * auW, 0.33 * auL)"
+rise = "= 0.9 * ($ear_flap) * auT"
+lip = "= 0.08 * auW"
 
 [[shape]]
 id = "ear-plate-l"
@@ -3291,9 +3349,9 @@ steps = 14
 rings = [
   { at = 0, size = [0, 0] },
   { at = 0.02, size = "= [0.5 * ($ear_lobe) * auW, (0.55 + 0.5 * ($ear_lobe)) * auT]" },
-  { at = 0.05, size = "= [0.8 * ($ear_lobe) * auW, (0.7 + 0.55 * ($ear_lobe)) * auT]" },
-  { at = 0.11, size = "= [($ear_lobe) * auW, (0.75 + 0.6 * ($ear_lobe)) * auT]" },
-  { at = 0.28, size = "= [mix(0.62, 0.9, $ear_roll) * auW, auT]" },
+  { at = 0.045, size = "= [0.8 * ($ear_lobe) * auW, (0.7 + 0.55 * ($ear_lobe)) * auT]" },
+  { at = 0.09, size = "= [($ear_lobe) * auW, (0.75 + 0.6 * ($ear_lobe)) * auT]" },
+  { at = 0.22, size = "= [mix(0.62, 0.9, $ear_roll) * auW, auT]" },
   { at = 0.62, size = "= [auW, auT]" },
   { at = 0.86, size = "= [auW * mix(0.8, 0.4, $ear_tip), auT * mix(0.8, 0.5, $ear_tip)]" },
   { at = 0.965, size = "= [auW * mix(0.46, 0.14, $ear_tip), auT * mix(0.6, 0.3, $ear_tip)]" },
@@ -3311,7 +3369,7 @@ kind = "relief"
 hide = "= aux"
 over = "ear-plate-l"
 address = [0.56, 0]
-d = "= ell((0.5 - ($ear_rim)) * auW, 0.33 * auL, 0, 0)"
+d = "= ell((0.5 - ($ear_rim)) * auW, 0.36 * auL, 0, 0.03 * auL)"
 rise = "= 0 - ($ear_deep) * auT"
 lip = "= 0.5 * ($ear_rim) * auW"
 
@@ -3322,7 +3380,7 @@ kind = "relief"
 hide = "= if ($ear_fold) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 0]
-through = [["= auK * 0.06 * auW", "= 0.19 * auL"], ["= auK * 0.15 * auW", "= 0.04 * auL"], ["= auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= 0 - auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+through = [["= auK * 0.06 * auW", "= 0.25 * auL"], ["= auK * 0.15 * auW", "= 0.1 * auL"], ["= auK * 0.12 * auW", "= 0 - 0.08 * auL"], ["= 0 - auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
 joins = "smooth"
 width = "= 0.15 * auW"
 rise = "= ($ear_fold) * ($ear_deep) * auT"
@@ -3335,7 +3393,7 @@ kind = "relief"
 hide = "= if ($ear_bowl) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 0]
-d = "= ell(0.17 * auW, 0.1 * auL, 0 - auK * 0.1 * auW, 0.24 * auL)"
+d = "= ell(0.17 * auW, 0.1 * auL, 0 - auK * 0.1 * auW, 0.3 * auL)"
 rise = "= 0 - ($ear_bowl) * auT"
 lip = "= 0.09 * auW"
 
@@ -3346,7 +3404,7 @@ kind = "relief"
 hide = "= if ($ear_bowl) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 180]
-d = "= ell(0.2 * auW, 0.12 * auL, auK * 0.1 * auW, 0.24 * auL)"
+d = "= ell(0.2 * auW, 0.12 * auL, auK * 0.1 * auW, 0.3 * auL)"
 rise = "= 0.75 * ($ear_bowl) * auT"
 lip = "= 0.12 * auW"
 
@@ -3357,7 +3415,7 @@ kind = "relief"
 hide = "= if ($ear_fold) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 0]
-through = [["= 0 - auK * 0.3 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.17 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.03 * auW", "= 0.14 * auL"]]
+through = [["= 0 - auK * 0.3 * auW", "= 0.16 * auL"], ["= 0 - auK * 0.17 * auW", "= 0.16 * auL"], ["= 0 - auK * 0.03 * auW", "= 0.2 * auL"]]
 joins = "smooth"
 width = "= 0.09 * auW"
 rise = "= 0.6 * ($ear_fold) * ($ear_deep) * auT"
@@ -3370,11 +3428,12 @@ kind = "relief"
 hide = "= if ($ear_curl) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 0]
-through = [["= 0 - auK * 0.4 * auW", "= 0 - 0.03 * auL"], ["= 0 - auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= 0 - auK * 0.3 * auW", "= 0 - 0.34 * auL"], [0, "= 0 - 0.385 * auL"], ["= auK * 0.3 * auW", "= 0 - 0.34 * auL"], ["= auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= auK * 0.41 * auW", "= 0 - 0.02 * auL"], ["= auK * 0.41 * auW", "= 0.1 * auL"], ["= auK * 0.52 * auW", "= 0.2 * auL"]]
+through = [["= 0 - auK * 0.4 * auW", "= 0.03 * auL"], ["= 0 - auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= 0 - auK * 0.3 * auW", "= 0 - 0.34 * auL"], [0, "= 0 - 0.385 * auL"], ["= auK * 0.3 * auW", "= 0 - 0.34 * auL"], ["= auK * 0.4 * auW", "= 0 - 0.2 * auL"], ["= auK * 0.41 * auW", "= 0 - 0.02 * auL"], ["= auK * 0.41 * auW", "= 0.14 * auL"], ["= auK * 0.41 * auW", "= 0.28 * auL"]]
+swell = [{ at = ["= auK * 0.41 * auW", "= 0.28 * auL"], rise = "= 0 - 0.55 * ($ear_curl) * auT", reach = "= 0.16 * auL" }]
 joins = "smooth"
 width = "= 0.11 * auW"
 rise = "= 0.55 * ($ear_curl) * auT"
-lip = "= 0.045 * auW"
+lip = "= 0.055 * auW"
 
 [[shape]]
 id = "ear-fold-back-l"
@@ -3383,7 +3442,7 @@ kind = "relief"
 hide = "= if ($ear_fold) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 180]
-through = [["= 0 - auK * 0.06 * auW", "= 0.19 * auL"], ["= 0 - auK * 0.15 * auW", "= 0.04 * auL"], ["= 0 - auK * 0.12 * auW", "= 0 - 0.13 * auL"], ["= auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
+through = [["= 0 - auK * 0.06 * auW", "= 0.25 * auL"], ["= 0 - auK * 0.15 * auW", "= 0.1 * auL"], ["= 0 - auK * 0.12 * auW", "= 0 - 0.08 * auL"], ["= auK * 0.08 * auW", "= 0 - 0.25 * auL"]]
 joins = "smooth"
 width = "= 0.13 * auW"
 rise = "= 0 - 0.9 * ($ear_fold) * ($ear_deep) * auT"
@@ -3396,9 +3455,9 @@ kind = "relief"
 hide = "= if ($ear_flap) > 0 then aux else 1"
 over = "ear-plate-l"
 address = [0.56, 0]
-d = "= ell(0.08 * auW, 0.055 * auL, 0 - auK * 0.27 * auW, 0.27 * auL)"
-rise = "= 1.1 * ($ear_flap) * auT"
-lip = "= 0.055 * auW"
+d = "= ell(0.08 * auW, 0.055 * auL, 0 - auK * 0.25 * auW, 0.33 * auL)"
+rise = "= 0.9 * ($ear_flap) * auT"
+lip = "= 0.08 * auW"
 
 # The ear's three muscles lie on the skull and end at its root, about which it turns.
 [[shape]]
