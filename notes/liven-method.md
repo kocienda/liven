@@ -860,6 +860,49 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      edge. To `#muscle-poses`: the ears' part in an expression (a horse's laid back, a
      dog's pricked), each a pose of the three pulls. Left for later animals, by measures alone: a rabbit's
      length, an elephant's flap, a pig's forward flop.
+     **THE DOG'S AND THE CAT'S OWN SKULLS** (2026-12-11, between (9) and (10), uncommitted when written). The two
+     were first cast by eye from the mouse's table, and their bone showed it: wire arches hung like handles from
+     joints with nothing to hold them, a jaw whose joint stood high over its angle as a gnawer's does with a
+     coronoid of a few px, a smooth egg of a braincase and an orbit drawn as a hollow.
+     *What a flesh eater's skull has that the form lacked,* seven measures, each off at a person's default:
+     `arch_h`, the arch as a plate, taller than thick; `arch_root`, the shelf that carries the arch's hind end and
+     the jaw's joint out from a braincase narrower than the joints stand apart; `coronoid_w` and `coronoid_back`,
+     the coronoid as a blade that leans back over the joint; `angular`, the hook back from the jaw's angle;
+     `bulla`, the boss under the braincase behind each joint; `orbit_spur`, the spur a skull with no bar behind
+     its orbit grows down from its brow.
+     *Recast,* our own round numbers from what is generally known of the two skulls, no source kept, checked by
+     eye. Both: the joint low, at the tooth row's level, with the angle just under it (`ramus` 0.12 and 0.11
+     where the mouse's is 0.16 and the dog's was 0.2) and the coronoid tall over it (0.15 and 0.17); the orbit an
+     open socket (`orbit_open` 1). The dog: a deeper face under its nose's root (`muzzle_drop` 22), the joint
+     further back, a smaller orbit lower on the face's side, a crest and a nuchal line twice as high, a brow, a
+     wider palate. The cat: a shorter braincase (`brain_l` 0.6), the joint further back so the arches run long,
+     a thin bar behind the orbit, a low crest, the largest bullae, and its eye seated for the open socket
+     (`eye_proud` 0).
+     *Checks.* The seven bone-only sheets and the six people's sheet byte-identical (none draws a dog or a cat);
+     `./check-tests` 4,506 green; `./check-looks` 88 looks, 0 differ. The four features' `creatures` and `heads`
+     sheets redrawn: every feature sits as it did, with no window retuned.
+     *Left.* The bone is one tone-flat color, so the coronoid's blade is lost against the braincase from the
+     side; the dog's nose tip leaves the nose sheet's side window by a few px; the teeth are the dentitions as
+     they were (canines hidden in a shut mouth).
+     **THEIR TEETH, AND THE CAT SHORTER** (2026-12-11, the same day). *Found.* The
+     dog's and cat's incisors were in their tables but a third the size of a
+     cheek tooth and too short to meet, so the front of the mouth was a hole;
+     every cheek tooth was one blunt blob of one size; the lower canine stood
+     under the upper one, inside the bone. *The form gained* two things, neutral
+     where unused: a table's `grow` column (tooth `j` of a class is 1 + grow * j
+     as wide as its first and half that much taller, so a row runs small to its
+     carnassial or large to small) and crown kinds 3, a fang, and 4, a blade.
+     Every table carries `grow = 0` but where it is meant. *Recast.* Dog 3.1.4.2
+     over 3.1.4.3 and cat 3.1.3.1 over 3.1.2.1: edge incisors that meet, fangs
+     with the upper's gap ahead of it for the lower, blades that run up to the
+     upper fourth premolar and the lower first molar. The person: central
+     incisors wider than the side ones above, the reverse below (the defaults and
+     the `human` table alike). The cat's `brain_l` 0.6 to 0.5. *Checks.* The
+     seven bone-only sheets all change by the person's incisors alone (their
+     references redrawn); the six people's sheet differs in about 3,000 px at the
+     teeth; tests and looks green. Sheet: `reels/out/skull-teeth.png`. *Left.* A
+     lower tooth's root shows as a peg below its crown on every jaw, since the
+     jaw's body stands lower than the gum line.
    - `#muscle-poses` **Speech and expression as poses** ([F18] 6). Each mouth shape a named pose of the skull (shut, ah, oo, ee, f, l, th) and each expression one too, then a talking passage cued on real narration words. **A pose is written as pulls, never as places** (2026-12-10), so that it holds on any face the measures make. Review: a sheet of the poses and the passage. **The user's guidance, 2026-12-10, which this step is held to:** a real smile moves far more of the face than the mouth's corners, and is not convincing until it does; the face movie's frown moved nothing round the eyes; and every expression, not those two alone, needs a pass to find the movements that go with its main one and make it convincing. So no expression is done when its main pull is right: each is judged on the whole face, from the front and the three-quarter view, and one that reads as a mouth shape on a still face goes back. **Breakdown, written on 2026-12-10 before the step opens,** on the pulls `#muscle-features` (5) adds: (1) how a pose is kept: two layers that add, a mouth shape and an expression, each a table of pulls from 0 to 1, summed and capped pull by pull so a person can talk while smiling, with one strength number an expression; (2) the mouth shapes, about ten: shut (m, b, p), ah, eh, ee, oh, oo, f and v, l, th, and teeth together (s, z, t, d), each with the jaw, the lips, the tongue and the cheek's wall written; (3) the expressions, each over the whole face and not the mouth alone: a real smile and a polite one (the same mouth, with and without the eye's outer ring), sadness, anger, fear, surprise, disgust and contempt, and the one-sided ones the sided pulls make possible, a wink, one brow lifted alone, a one-sided sneer and a smirk, and for each a table of every pull that fires, the main ones and the ones that go with them, which is where the ancillary pass the user asked for is done; (4) strength: each expression drawn at a quarter, a half and full, the pulls coming in at different rates and not all in step, so a slight smile is not a small copy of a broad one; (5) how one pose goes to the next: which part leads (the eyes before the mouth in a real smile), the stagger, a blink on a large change, by the laws of `docs/motion.md`; (6) that a pose holds on any face: each drawn on the plain person and on two faces at far ends of the measures, and the shapes that mean something on an animal (ears back, lip lifted, nostrils flared) on the horse, the cow and the mouse; (7) the talking passage, cued on narration words, each sound leaning into the next, once plain and once under an expression. Review: a sheet of the mouth shapes, a sheet of the expressions at three strengths, the three faces, and the passage.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.

@@ -126,65 +126,65 @@ kind = "orthographic"
 
 [data]
 human = [
-  { tooth = "upper incisors", n = 2, w = 1.55, h = 2.1, thick = 1.0, crown = 0, gap = 0 },
-  { tooth = "upper canines", n = 1, w = 1.5, h = 2.15, thick = 1.35, crown = 1, gap = 0 },
-  { tooth = "upper premolars", n = 2, w = 1.35, h = 1.6, thick = 1.6, crown = 2, gap = 0 },
-  { tooth = "upper molars", n = 2, w = 1.9, h = 1.4, thick = 1.9, crown = 2, gap = 0 },
-  { tooth = "lower incisors", n = 2, w = 1.15, h = 1.9, thick = 0.85, crown = 0, gap = 0 },
-  { tooth = "lower canines", n = 1, w = 1.4, h = 2.1, thick = 1.3, crown = 1, gap = 0 },
-  { tooth = "lower premolars", n = 2, w = 1.4, h = 1.6, thick = 1.55, crown = 2, gap = 0 },
-  { tooth = "lower molars", n = 2, w = 1.95, h = 1.4, thick = 1.9, crown = 2, gap = 0 },
+  { tooth = "upper incisors", n = 2, w = 1.75, h = 2.1, thick = 1.0, crown = 0, gap = 0, grow = -0.22 },
+  { tooth = "upper canines", n = 1, w = 1.5, h = 2.15, thick = 1.35, crown = 1, gap = 0, grow = 0 },
+  { tooth = "upper premolars", n = 2, w = 1.35, h = 1.6, thick = 1.6, crown = 2, gap = 0, grow = 0 },
+  { tooth = "upper molars", n = 2, w = 1.9, h = 1.4, thick = 1.9, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower incisors", n = 2, w = 1.1, h = 1.9, thick = 0.85, crown = 0, gap = 0, grow = 0.1 },
+  { tooth = "lower canines", n = 1, w = 1.4, h = 2.1, thick = 1.3, crown = 1, gap = 0, grow = 0 },
+  { tooth = "lower premolars", n = 2, w = 1.4, h = 1.6, thick = 1.55, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower molars", n = 2, w = 1.95, h = 1.4, thick = 1.9, crown = 2, gap = 0, grow = 0 },
 ]
 horse = [
-  { tooth = "upper incisors", n = 3, w = 1.4, h = 1.6, thick = 1.3, crown = 0, gap = 2 },
-  { tooth = "upper canines", n = 1, w = 0.7, h = 0.8, thick = 0.7, crown = 1, gap = 6 },
-  { tooth = "upper premolars", n = 3, w = 2.6, h = 1.4, thick = 2.4, crown = 2, gap = 0 },
-  { tooth = "upper molars", n = 3, w = 2.5, h = 1.4, thick = 2.4, crown = 2, gap = 0 },
-  { tooth = "lower incisors", n = 3, w = 1.3, h = 1.6, thick = 1.2, crown = 0, gap = 2 },
-  { tooth = "lower canines", n = 1, w = 0.7, h = 0.8, thick = 0.7, crown = 1, gap = 6.5 },
-  { tooth = "lower premolars", n = 3, w = 2.6, h = 1.4, thick = 2.0, crown = 2, gap = 0 },
-  { tooth = "lower molars", n = 3, w = 2.5, h = 1.4, thick = 2.0, crown = 2, gap = 0 },
+  { tooth = "upper incisors", n = 3, w = 1.4, h = 1.6, thick = 1.3, crown = 0, gap = 2, grow = 0 },
+  { tooth = "upper canines", n = 1, w = 0.7, h = 0.8, thick = 0.7, crown = 1, gap = 6, grow = 0 },
+  { tooth = "upper premolars", n = 3, w = 2.6, h = 1.4, thick = 2.4, crown = 2, gap = 0, grow = 0 },
+  { tooth = "upper molars", n = 3, w = 2.5, h = 1.4, thick = 2.4, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower incisors", n = 3, w = 1.3, h = 1.6, thick = 1.2, crown = 0, gap = 2, grow = 0 },
+  { tooth = "lower canines", n = 1, w = 0.7, h = 0.8, thick = 0.7, crown = 1, gap = 6.5, grow = 0 },
+  { tooth = "lower premolars", n = 3, w = 2.6, h = 1.4, thick = 2.0, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower molars", n = 3, w = 2.5, h = 1.4, thick = 2.0, crown = 2, gap = 0, grow = 0 },
 ]
 cow = [
-  { tooth = "upper incisors", n = 0, w = 1, h = 1.2, thick = 1, crown = 0, gap = 4 },
-  { tooth = "upper canines", n = 0, w = 1, h = 1.2, thick = 1, crown = 1, gap = 5.5 },
-  { tooth = "upper premolars", n = 3, w = 2.1, h = 1.2, thick = 2.2, crown = 2, gap = 0 },
-  { tooth = "upper molars", n = 3, w = 2.8, h = 1.2, thick = 2.4, crown = 2, gap = 0 },
-  { tooth = "lower incisors", n = 4, w = 0.95, h = 1.3, thick = 0.8, crown = 0, gap = 0.5 },
-  { tooth = "lower canines", n = 0, w = 1, h = 1.2, thick = 1, crown = 1, gap = 6 },
-  { tooth = "lower premolars", n = 3, w = 1.9, h = 1.2, thick = 1.8, crown = 2, gap = 0 },
-  { tooth = "lower molars", n = 3, w = 2.8, h = 1.2, thick = 2.0, crown = 2, gap = 0 },
+  { tooth = "upper incisors", n = 0, w = 1, h = 1.2, thick = 1, crown = 0, gap = 4, grow = 0 },
+  { tooth = "upper canines", n = 0, w = 1, h = 1.2, thick = 1, crown = 1, gap = 5.5, grow = 0 },
+  { tooth = "upper premolars", n = 3, w = 2.1, h = 1.2, thick = 2.2, crown = 2, gap = 0, grow = 0 },
+  { tooth = "upper molars", n = 3, w = 2.8, h = 1.2, thick = 2.4, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower incisors", n = 4, w = 0.95, h = 1.3, thick = 0.8, crown = 0, gap = 0.5, grow = 0 },
+  { tooth = "lower canines", n = 0, w = 1, h = 1.2, thick = 1, crown = 1, gap = 6, grow = 0 },
+  { tooth = "lower premolars", n = 3, w = 1.9, h = 1.2, thick = 1.8, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower molars", n = 3, w = 2.8, h = 1.2, thick = 2.0, crown = 2, gap = 0, grow = 0 },
 ]
 mouse = [
-  { tooth = "upper incisors", n = 1, w = 1.3, h = 3, thick = 1.7, crown = 0, gap = 7 },
-  { tooth = "upper canines", n = 0, w = 1, h = 1, thick = 1, crown = 1, gap = 0 },
-  { tooth = "upper premolars", n = 0, w = 1, h = 1, thick = 1, crown = 2, gap = 0 },
-  { tooth = "upper molars", n = 3, w = 1.5, h = 0.8, thick = 1.5, crown = 2, gap = 0 },
-  { tooth = "lower incisors", n = 1, w = 1.1, h = 3.2, thick = 1.5, crown = 0, gap = 6.5 },
-  { tooth = "lower canines", n = 0, w = 1, h = 1, thick = 1, crown = 1, gap = 0 },
-  { tooth = "lower premolars", n = 0, w = 1, h = 1, thick = 1, crown = 2, gap = 0 },
-  { tooth = "lower molars", n = 3, w = 1.5, h = 0.8, thick = 1.5, crown = 2, gap = 0 },
+  { tooth = "upper incisors", n = 1, w = 1.3, h = 3, thick = 1.7, crown = 0, gap = 7, grow = 0 },
+  { tooth = "upper canines", n = 0, w = 1, h = 1, thick = 1, crown = 1, gap = 0, grow = 0 },
+  { tooth = "upper premolars", n = 0, w = 1, h = 1, thick = 1, crown = 2, gap = 0, grow = 0 },
+  { tooth = "upper molars", n = 3, w = 1.5, h = 0.8, thick = 1.5, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower incisors", n = 1, w = 1.1, h = 3.2, thick = 1.5, crown = 0, gap = 6.5, grow = 0 },
+  { tooth = "lower canines", n = 0, w = 1, h = 1, thick = 1, crown = 1, gap = 0, grow = 0 },
+  { tooth = "lower premolars", n = 0, w = 1, h = 1, thick = 1, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower molars", n = 3, w = 1.5, h = 0.8, thick = 1.5, crown = 2, gap = 0, grow = 0 },
 ]
 
 dog = [
-  { tooth = "upper incisors", n = 3, w = 0.8, h = 1.0, thick = 0.8, crown = 0, gap = 0 },
-  { tooth = "upper canines", n = 1, w = 1.5, h = 3.2, thick = 1.5, crown = 1, gap = 1 },
-  { tooth = "upper premolars", n = 4, w = 1.6, h = 1.3, thick = 0.9, crown = 1, gap = 0.5 },
-  { tooth = "upper molars", n = 2, w = 1.7, h = 1.0, thick = 1.9, crown = 2, gap = 0 },
-  { tooth = "lower incisors", n = 3, w = 0.7, h = 0.9, thick = 0.7, crown = 0, gap = 0 },
-  { tooth = "lower canines", n = 1, w = 1.4, h = 3.0, thick = 1.4, crown = 1, gap = 0.3 },
-  { tooth = "lower premolars", n = 4, w = 1.5, h = 1.2, thick = 0.9, crown = 1, gap = 1 },
-  { tooth = "lower molars", n = 3, w = 1.8, h = 1.2, thick = 1.1, crown = 2, gap = 0 },
+  { tooth = "upper incisors", n = 3, w = 0.75, h = 1.5, thick = 0.8, crown = 0, gap = 1.3, grow = 0.15 },
+  { tooth = "upper canines", n = 1, w = 1.5, h = 3.4, thick = 1.3, crown = 3, gap = 0.5, grow = 0 },
+  { tooth = "upper premolars", n = 4, w = 0.8, h = 1.1, thick = 0.8, crown = 4, gap = 0, grow = 0.6 },
+  { tooth = "upper molars", n = 2, w = 1.6, h = 1.0, thick = 1.9, crown = 2, gap = 0, grow = -0.35 },
+  { tooth = "lower incisors", n = 3, w = 0.65, h = 1.3, thick = 0.7, crown = 0, gap = 0.1, grow = 0.15 },
+  { tooth = "lower canines", n = 1, w = 1.35, h = 2.3, thick = 1.2, crown = 3, gap = 1.5, grow = 0 },
+  { tooth = "lower premolars", n = 4, w = 0.8, h = 1.05, thick = 0.75, crown = 4, gap = 0, grow = 0.4 },
+  { tooth = "lower molars", n = 3, w = 2.5, h = 1.5, thick = 1.1, crown = 4, gap = 0, grow = -0.33 },
 ]
 cat = [
-  { tooth = "upper incisors", n = 3, w = 0.55, h = 0.7, thick = 0.55, crown = 0, gap = 0 },
-  { tooth = "upper canines", n = 1, w = 1.5, h = 3.4, thick = 1.5, crown = 1, gap = 0.5 },
-  { tooth = "upper premolars", n = 3, w = 1.9, h = 1.5, thick = 1.0, crown = 1, gap = 1 },
-  { tooth = "upper molars", n = 1, w = 0.8, h = 0.6, thick = 1.2, crown = 2, gap = 0 },
-  { tooth = "lower incisors", n = 3, w = 0.5, h = 0.6, thick = 0.5, crown = 0, gap = 0 },
-  { tooth = "lower canines", n = 1, w = 1.4, h = 3.0, thick = 1.4, crown = 1, gap = 0.2 },
-  { tooth = "lower premolars", n = 2, w = 1.8, h = 1.4, thick = 1.0, crown = 1, gap = 1.5 },
-  { tooth = "lower molars", n = 1, w = 2.2, h = 1.6, thick = 1.1, crown = 2, gap = 0 },
+  { tooth = "upper incisors", n = 3, w = 0.5, h = 1.2, thick = 0.5, crown = 0, gap = 0.9, grow = 0.1 },
+  { tooth = "upper canines", n = 1, w = 1.4, h = 3.4, thick = 1.3, crown = 3, gap = 0.6, grow = 0 },
+  { tooth = "upper premolars", n = 3, w = 0.6, h = 0.9, thick = 0.8, crown = 4, gap = 0, grow = 1.2 },
+  { tooth = "upper molars", n = 1, w = 0.6, h = 0.6, thick = 1.0, crown = 2, gap = 0, grow = 0 },
+  { tooth = "lower incisors", n = 3, w = 0.45, h = 1.0, thick = 0.45, crown = 0, gap = 0.1, grow = 0.1 },
+  { tooth = "lower canines", n = 1, w = 1.2, h = 2.0, thick = 1.1, crown = 3, gap = 1.6, grow = 0 },
+  { tooth = "lower premolars", n = 2, w = 1.3, h = 1.4, thick = 0.9, crown = 4, gap = 0, grow = 0.25 },
+  { tooth = "lower molars", n = 1, w = 2.0, h = 1.5, thick = 1.0, crown = 4, gap = 0, grow = 0 },
 ]
 
 # Each casting gives its jaw's own measures: `jaw_open`, how far it opens, degrees; `jaw_swing`, how far it
@@ -224,10 +224,15 @@ with = { dentition = "mouse", eye_size = 0.85, brow_out = 1.1, iris = 0.97, iris
 # and comma nostrils has heads of its own to be judged on. A dog of middling build: a long muzzle under a stop, a
 # crest down its braincase and wide arches. A cat: a short face under a round braincase, large orbits that face
 # forward, and arches nearly as wide as the skull is long. Our own round numbers, checked by eye.
+# Cast again on a flesh eater's own bone (2026-12-11): they were first made from the mouse's table and kept its
+# wire arches and its gnawer's jaw. Each now has plate arches on a shelf out from the braincase (`arch_h`,
+# `arch_root`), the jaw's joint low at the tooth row under a tall coronoid blade (`ramus`, `coronoid`,
+# `coronoid_w`, `coronoid_back`), a hook at the jaw's angle (`angular`), bullae (`bulla`), an open socket
+# (`orbit_open`), and the dog a spur behind its orbit (`orbit_spur`) where the cat has a thin bar.
 [template.dog]
 cast-member = "skull"
-with = { dentition = "dog", eye_proud = -0.02, brow_out = 1.1, brow_round = 50, iris = 0.74, iris_color = "#7a4a22", eye_white = "#e6dccb", pupil = 0.26, lid = 0.5, lid_peak = 4, eye_corner = 0.12, third_lid = 0.12, chin_w = 0, brain_round = 2.3, orbit_dark = 1.1, mouth = 0.8, nose_dome = 1, nose_turn = 0, nose_at = 1, nose_root_at = 0.85, nose_tip = 0.035, nose_deep = 0.055, nose_w = 0.13, nose_tip_w = 0.1, nostril = 0.03, nostril_hook = 0.6, nostril_long = 1.8, nose_cleft = 0.006, nose_pad = 1, ear = 0.3, ear_w = 0.17, ear_low = 0.05, ear_rise = 0.1, ear_in = 0.05, ear_bend = 130, ear_bend_at = 0.5, ear_lean = 16, ear_back = 10, ear_face = 30, ear_roll = 0.3, ear_tip = 0.8, ear_rim = 0.16, ear_deep = 0.45, ear_fold = 0, ear_bowl = 0.2, ear_flap = 0, ear_lobe = 0.4, ear_curl = 0, lip_upper = 1, lip_lower = 0.75, lip_roll = 0, lip_bow = 0, lip_groove = 0, lip_taper = 0.8, lip_tubercle = 0, lip_pair = 0, lip_over = 0.006, lip_stand = 0, lip_above = 0.05, lip_below = 0.02, lip_split = 0.6, lip_pad = 0.6, lip_hang = 0.8, lip_color = "#3a3033", eye_open = 1, lid_low = 0.7, eye_tilt = 0, eye_len = 1, ear_swing = 35, tongue_l = 0.95, tongue_w = 0.8, tongue_t = 0.05, tongue_body = 0.5, tongue_tip = 0.5, tongue_reach = 0.25, lip_h = 0.02, lip_t = 0.01, jaw_open = 40, jaw_swing = 2, jaw_glide = 0.01, brain_l = 0.48, brain_w = 0.3, brain_h = 0.27, brain_peak = 0.5, brain_fwd = -0.02, brain_up = -0.03, brain_tilt = 0, nape = 0.9, mastoid = 0.01, crest = 0.012, nuchal = 0.015, muzzle = 0.52, muzzle_drop = 16, face_w = 0.32, taper = 1, roof_w = 0.5, roof_w_tip = 0.5, row_w = 0.9, vault = 0.2, flat = 0.35, tip_d = 0.08, nasal = 0.75, nose_h = 0, nose_open = 0.11, brow = 0.01, orbit = 0.085, orbit_at = 0.2, orbit_turn = 62, orbit_deep = 0.04, orbit_bar = 0, orbit_open = 0, arch_flare = 0.09, arch_drop = 0.02, arch_t = 0.026, palate_l = 0.5, palate_drop = 5, palate_w = 0.24, tip_w = 0.13, arch_u = 1, joint_back = 0.2, joint_drop = 0.13, joint_w = 0.42, ramus = 0.2, ramus_w = 0.18, jaw_lean = 8, coronoid = 0.1, jaw_d = 0.06, jaw_w = 0.36, chin = 0, chin_slope = 45, cheek = 0.04, cheek_l = 0.1, cheek_wall = 1, snout_open = 0.55, snout_notch = 0.3, waist = 0.4 }
+with = { dentition = "dog", eye_proud = -0.02, brow_out = 1.1, brow_round = 50, iris = 0.74, iris_color = "#7a4a22", eye_white = "#e6dccb", pupil = 0.26, lid = 0.5, lid_peak = 4, eye_corner = 0.12, third_lid = 0.12, chin_w = 0, brain_round = 2.3, orbit_dark = 1.1, mouth = 0.8, nose_dome = 1, nose_turn = 0, nose_at = 1, nose_root_at = 0.85, nose_tip = 0.035, nose_deep = 0.055, nose_w = 0.13, nose_tip_w = 0.1, nostril = 0.03, nostril_hook = 0.6, nostril_long = 1.8, nose_cleft = 0.006, nose_pad = 1, ear = 0.3, ear_w = 0.17, ear_low = 0.05, ear_rise = 0.1, ear_in = 0.05, ear_bend = 130, ear_bend_at = 0.5, ear_lean = 16, ear_back = 10, ear_face = 30, ear_roll = 0.3, ear_tip = 0.8, ear_rim = 0.16, ear_deep = 0.45, ear_fold = 0, ear_bowl = 0.2, ear_flap = 0, ear_lobe = 0.4, ear_curl = 0, lip_upper = 1, lip_lower = 0.75, lip_roll = 0, lip_bow = 0, lip_groove = 0, lip_taper = 0.8, lip_tubercle = 0, lip_pair = 0, lip_over = 0.006, lip_stand = 0, lip_above = 0.05, lip_below = 0.02, lip_split = 0.6, lip_pad = 0.6, lip_hang = 0.8, lip_color = "#3a3033", eye_open = 1, lid_low = 0.7, eye_tilt = 0, eye_len = 1, ear_swing = 35, tongue_l = 0.95, tongue_w = 0.8, tongue_t = 0.05, tongue_body = 0.5, tongue_tip = 0.5, tongue_reach = 0.25, lip_h = 0.02, lip_t = 0.01, jaw_open = 40, jaw_swing = 2, jaw_glide = 0.01, brain_l = 0.5, brain_w = 0.3, brain_h = 0.27, brain_peak = 0.5, brain_fwd = 0, brain_up = -0.05, brain_tilt = 0, nape = 0.9, mastoid = 0.01, crest = 0.02, nuchal = 0.02, muzzle = 0.52, muzzle_drop = 22, face_w = 0.32, taper = 1, roof_w = 0.5, roof_w_tip = 0.5, row_w = 0.9, vault = 0.2, flat = 0.35, tip_d = 0.08, nasal = 0.75, nose_h = 0, nose_open = 0.11, brow = 0.02, orbit = 0.075, orbit_at = 0.15, orbit_turn = 72, orbit_deep = 0.04, orbit_bar = 0, orbit_open = 1, arch_flare = 0.08, arch_drop = 0.02, arch_t = 0.022, palate_l = 0.5, palate_drop = 3, palate_w = 0.27, tip_w = 0.15, arch_u = 1, joint_back = 0.24, joint_drop = 0.17, joint_w = 0.42, ramus = 0.12, ramus_w = 0.26, jaw_lean = 8, coronoid = 0.15, jaw_d = 0.085, jaw_w = 0.36, chin = 0, chin_slope = 45, cheek = 0.04, cheek_l = 0.1, cheek_wall = 1, snout_open = 0.55, snout_notch = 0.3, waist = 0.4, arch_h = 2.6, arch_root = 0.035, coronoid_w = 3, coronoid_back = 0.05, angular = 0.035, bulla = 0.03, orbit_spur = 0.4 }
 
 [template.cat]
 cast-member = "skull"
-with = { dentition = "cat", eye_size = 0.8, eye_proud = -0.05, brow_out = 1.1, iris = 0.92, iris_color = "#b9a53a", pupil = 0.3, pupil_long = -0.88, pupil_square = -0.5, lid = 0.5, lid_peak = 0, eye_corner = 0.1, third_lid = 0.1, chin_w = 0, brain_round = 2.3, orbit_dark = 1.1, mouth = 0.7, nose_dome = 1, nose_turn = 0, nose_at = 0.97, nose_root_at = 0.85, nose_tip = 0.03, nose_deep = 0.045, nose_w = 0.09, nose_tip_w = 0.13, nostril = 0.022, nostril_hook = 0.5, nose_cleft = 0.005, nose_pad = 1, pad = "#c9878c", ear = 0.28, ear_w = 0.24, ear_low = 0.05, ear_rise = 0.13, ear_peak = 0.3, ear_lean = 16, ear_back = 8, ear_face = 25, ear_roll = 0.25, ear_tip = 1, ear_rim = 0.16, ear_deep = 0.45, ear_fold = 0, ear_bowl = 0.3, ear_flap = 0, ear_lobe = 0.4, ear_curl = 0, lip_upper = 1, lip_lower = 0.75, lip_roll = 0, lip_bow = 0, lip_groove = 0, lip_taper = 0.8, lip_tubercle = 0, lip_pair = 0, lip_over = 0.004, lip_stand = 0, lip_above = 0.045, lip_below = 0.02, lip_split = 1, lip_pad = 1.1, lip_hang = 0.15, lip_color = "#5a4044", eye_open = 1, lid_low = 0.7, eye_tilt = 0, eye_len = 1, ear_swing = 40, tongue_l = 0.9, tongue_w = 0.8, tongue_t = 0.06, tongue_body = 0.5, tongue_tip = 0.5, tongue_reach = 0.15, chin_pad = 0.3, lip_h = 0.018, lip_t = 0.009, jaw_open = 45, jaw_swing = 1, jaw_glide = 0.005, brain_l = 0.66, brain_w = 0.52, brain_h = 0.44, brain_peak = 0.5, brain_fwd = -0.02, brain_up = -0.1, brain_tilt = 0, nape = 0.8, mastoid = 0.01, muzzle = 0.3, muzzle_drop = 36, face_w = 0.5, taper = 0.9, roof_w = 0.55, roof_w_tip = 0.5, row_w = 0.9, vault = 0.2, flat = 0.3, tip_d = 0.09, nasal = 0.6, nose_h = 0, nose_open = 0.13, brow = 0, orbit = 0.11, orbit_at = 0.2, orbit_turn = 50, orbit_deep = 0.05, orbit_bar = 1, orbit_open = 0, holes = false, arch_flare = 0.14, arch_drop = 0.02, arch_t = 0.03, palate_l = 0.36, palate_drop = 4, palate_w = 0.34, tip_w = 0.16, arch_u = 1, joint_back = 0.24, joint_drop = 0.22, joint_w = 0.56, ramus = 0.2, ramus_w = 0.2, jaw_lean = 8, coronoid = 0.1, jaw_d = 0.07, jaw_w = 0.5, chin = 0, chin_slope = 40, cheek = 0.05, cheek_l = 0.08, cheek_wall = 1, snout_open = 0.6, snout_notch = 0.4, waist = 0.4 }
+with = { dentition = "cat", eye_size = 0.8, eye_proud = 0, brow_out = 1.1, iris = 0.92, iris_color = "#b9a53a", pupil = 0.3, pupil_long = -0.88, pupil_square = -0.5, lid = 0.5, lid_peak = 0, eye_corner = 0.1, third_lid = 0.1, chin_w = 0, brain_round = 2.3, orbit_dark = 1.1, mouth = 0.7, nose_dome = 1, nose_turn = 0, nose_at = 0.97, nose_root_at = 0.85, nose_tip = 0.03, nose_deep = 0.045, nose_w = 0.09, nose_tip_w = 0.13, nostril = 0.022, nostril_hook = 0.5, nose_cleft = 0.005, nose_pad = 1, pad = "#c9878c", ear = 0.28, ear_w = 0.24, ear_low = 0.05, ear_rise = 0.13, ear_peak = 0.3, ear_lean = 16, ear_back = 8, ear_face = 25, ear_roll = 0.25, ear_tip = 1, ear_rim = 0.16, ear_deep = 0.45, ear_fold = 0, ear_bowl = 0.3, ear_flap = 0, ear_lobe = 0.4, ear_curl = 0, lip_upper = 1, lip_lower = 0.75, lip_roll = 0, lip_bow = 0, lip_groove = 0, lip_taper = 0.8, lip_tubercle = 0, lip_pair = 0, lip_over = 0.004, lip_stand = 0, lip_above = 0.045, lip_below = 0.02, lip_split = 1, lip_pad = 1.1, lip_hang = 0.15, lip_color = "#5a4044", eye_open = 1, lid_low = 0.7, eye_tilt = 0, eye_len = 1, ear_swing = 40, tongue_l = 0.9, tongue_w = 0.8, tongue_t = 0.06, tongue_body = 0.5, tongue_tip = 0.5, tongue_reach = 0.15, chin_pad = 0.3, lip_h = 0.018, lip_t = 0.009, jaw_open = 45, jaw_swing = 1, jaw_glide = 0.005, brain_l = 0.5, brain_w = 0.5, brain_h = 0.42, brain_peak = 0.5, brain_fwd = -0.02, brain_up = -0.1, brain_tilt = 0, nape = 0.8, mastoid = 0.01, muzzle = 0.3, muzzle_drop = 36, face_w = 0.5, taper = 0.9, roof_w = 0.55, roof_w_tip = 0.5, row_w = 0.9, vault = 0.2, flat = 0.3, tip_d = 0.09, nasal = 0.6, nose_h = 0, nose_open = 0.13, brow = 0, orbit = 0.11, orbit_at = 0.2, orbit_turn = 50, orbit_deep = 0.05, orbit_bar = 0.7, orbit_open = 1, holes = false, arch_flare = 0.1, arch_drop = 0.02, arch_t = 0.024, palate_l = 0.36, palate_drop = 4, palate_w = 0.34, tip_w = 0.16, arch_u = 1, joint_back = 0.3, joint_drop = 0.22, joint_w = 0.56, ramus = 0.11, ramus_w = 0.24, jaw_lean = 8, coronoid = 0.17, jaw_d = 0.08, jaw_w = 0.5, chin = 0, chin_slope = 40, cheek = 0.05, cheek_l = 0.08, cheek_wall = 1, snout_open = 0.6, snout_notch = 0.4, waist = 0.4, arch_h = 2.6, arch_root = 0.035, coronoid_w = 2.6, coronoid_back = 0.04, angular = 0.03, bulla = 0.045, crest = 0.006, nuchal = 0.012 }
