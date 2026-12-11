@@ -287,6 +287,9 @@ fn jgt(d, m, tp, pr, pl) = 57.2958 * U * jgl(d, m, tp, pr, pl) / glr
 let kmr = mix('$muscle', '#4b1a38', 0.4)
 let kmf = mix('$muscle', '#ffd21f', 0.3)
 fn kmc(a) = mix(kmr, kmf, clamp(a, 0, 1))
+# The ear's three are thin and pale, and one of them lies on the temporalis: a paler red at rest tells it apart.
+let kma = mix(kmr, '$bone', 0.38)
+fn kac(a) = mix(kma, kmf, clamp(a, 0, 1))
 # A muscle that crosses to the jaw has three points: `O`, where it rises from the skull; `I`, where it ends on the
 # jaw; and `H`, its hold, the point of it that goes with the jaw. Above the hold it is drawn out; below, it rides.
 # THE MASSETER: from the cheekbone's arch down and back to the outside of the jaw's angle.
@@ -575,15 +578,20 @@ fn ea(k, oc, fr, co, lp, pc) = if k == 0 then [0, 0, 0] else if k < 5 then (if k
 fn eq(k, oc, fr, co, lp, pc) = ea(k, oc, fr, co, lp, pc) - ea(k - 1, oc, fr, co, lp, pc)
 # ---- THE TONGUE, on the jaw's floor inside the lower teeth's arch: from its root under the palate's back to a tip
 # `tongue_l` of the arch's length forward. `tgm` is a point of its middle line `g` of the way back from the lower
-# front teeth and `o` below their gum line; `tgw` its width there.
+# front teeth and `o` below their gum line; `tgw` its width there. Its blade is `tgt` thick and its body, behind
+# its middle, `tgB`; its underside lies `tgf` below the gum line, on the mouth's floor, so a thicker tongue stands
+# higher and no lower.
 let tgl = las * Lp
 fn tgm(g, o) = kTl + g * tgl * pd + o * pn
 fn tgw(g) = max(0.03 * U, ($tongue_w) * 2 * las * ax(g) - 0.5 * lsc * dq(6))
 let tg0 = 1 - ($tongue_l)
+let tgt = U * ($tongue_t)
+let tgB = tgt * (1 + ($tongue_body))
+let tgf = 0.02 * U
 let tgR = tgm(0.98, 0.03 * U)
-let tgM = tgm(mix(tg0, 0.98, 0.5), 0 - 0.03 * U)
-let tgT = tgm(mix(tg0, 0.98, 0.18), 0 - 0.04 * U)
-let tgE = tgm(tg0, 0 - 0.04 * U)
+let tgM = tgm(mix(tg0, 0.98, 0.5), tgf - 0.5 * mix(tgB, tgt, 0.45))
+let tgT = tgm(mix(tg0, 0.98, 0.25), tgf - 0.5 * tgt)
+let tgE = tgm(tg0, tgf - 0.4 * tgt)
 # It comes out (`tongue_out`) by two slides, one behind its middle and one behind its tip, each a turn about a
 # joint far under it, and curls up (`tongue_up`) at its middle and its tip. It humps (`tongue_hump`) by a turn
 # up at its root and a larger one down at its middle, which leaves its middle high and its tip where it was.
@@ -650,7 +658,7 @@ fn nzNn(s) = sin(128) * [s, 0, 0] + cos(128) * nzF1
 fn nzNc(s) = nzAk + 0.58 * nzLe * nzd1 + 0.74 * nzra(1, 128) * nzNn(s)
 fn nzNd(s) = unit(cos($nostril_turn) * nzd1 + sin($nostril_turn) * [s, 0, 0])
 let nzNl = 0.5 * min(nzn * ($nostril_long), 0.6 * nzLe)
-fn nzNs(s, di, na) = s * nzn * (0.3 * di - 0.25 * na) * [1, 0, 0]
+fn nzNs(s, di, na, la) = s * nzn * (0.3 * di - 0.25 * na + 0.12 * la) * [1, 0, 0] - 0.24 * nzLe * la * nzd0
 # THE NOSE'S MUSCLES. The FLARER (`dilator_naris`) rises from the face beside the wing and ends on it; the PINCHER
 # (`nasalis`) is one sheet over the bridge from the face on one side to the face on the other; the LIFTER OF WING
 # AND LIP (`levator_alae`) rises beside the nose's root, inside the orbit, and ends on the wing, lifting the upper
@@ -701,7 +709,7 @@ fn auPO(s) = auB(auO(s) + [0, 0.05 * bl, 0 - 0.13 * bl], s, 0.008 * U)
 let aux = if ($muscles) > 1 then (if ($ears) > 0 then 0 else 1) else 1
 # Where the three end on the plate, a little up it from its root: 1 on its front edge, 2 on its back face higher
 # up, 3 on its rear edge. The plate carries these, so a muscle's end goes with the ear.
-fn auE(s, k) = auO(s) + (if k == 2 then 0.3 else 0.12) * auL * auD(s) + (if k == 1 then 0.25 else if k == 3 then 0 - 0.25 else 0) * auW * [0, 0, 1] - (if k == 2 then 0.5 else 0.3) * auT * auF(s)
+fn auE(s, k) = auO(s) + (if k == 2 then 0.6 else 0.12) * auL * auD(s) + (if k == 1 then 0.25 else if k == 3 then 0 - 0.25 else 0) * auW * [0, 0, 1] - (if k == 2 then 0.5 else 0.3) * auT * auF(s)
 
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
@@ -965,8 +973,8 @@ procerus = 0
 # round the top and down the back, from none (0) to a person's (1).
 # How far the whole stands off the head is `ear_face`: at 90 it lies along the head, at 68 it stands 22° off it.
 ears = 1
-ear = 0.27
-ear_w = 0.16
+ear = 0.34
+ear_w = 0.2
 ear_low = 0.26
 ear_rise = 0
 ear_lean = 22
@@ -993,14 +1001,18 @@ lid_color = ""
 look_side = 0
 look_up = 0
 # THE TONGUE, drawn with the face's muscles or alone by `tongue`: `tongue_l`, how much of the lower arch's length
-# it fills from its root; `tongue_w`, its width as a share of the arch's; `tongue_t`, its thickness, and
-# `tongue_reach`, how far it can be put out, shares of the skull's length; its color, the muscle's own made pale
+# it fills from its root; `tongue_w`, its width as a share of the arch's; `tongue_t`, its blade's thickness, a
+# share of the skull's length; `tongue_body`, how much thicker its body is behind its middle than its blade, 0 for
+# a tongue of one thickness; `tongue_tip`, its tip from broad and round (0) to narrow and pointed (1); and
+# `tongue_reach`, how far it can be put out, a share of the skull's length; its color, the muscle's own made pale
 # while it is empty. Its three pulls: `tongue_out` puts it out past the teeth, `tongue_up` curls its tip up, and
 # `tongue_hump` lifts its middle toward the palate with its tip left low.
 tongue = 0
-tongue_l = 0.86
-tongue_w = 0.74
-tongue_t = 0.065
+tongue_l = 0.92
+tongue_w = 0.84
+tongue_t = 0.09
+tongue_body = 0.6
+tongue_tip = 0.3
 tongue_reach = 0.14
 tongue_color = ""
 tongue_out = 0
@@ -1742,12 +1754,47 @@ joint = "= er(6)"
 [group.nostril-part-r]
 in = "skull"
 joint = "= nzNc(1) - [0, 0, tR]"
-frame.turn = "= txy(nzNs(1, $dilator_naris, $nasalis))"
+frame.turn = "= txy(nzNs(1, $dilator_naris, $nasalis, $levator_alae))"
 
 [group.nostril-part-l]
 in = "skull"
 joint = "= nzNc(0 - 1) - [0, 0, tR]"
-frame.turn = "= txy(nzNs(0 - 1, $dilator_naris, $nasalis))"
+frame.turn = "= txy(nzNs(0 - 1, $dilator_naris, $nasalis, $levator_alae))"
+
+# The lifter of wing and lip: its rise, its middle on the nose's side, and its end, which goes with the wing.
+[group.la-o-r]
+in = "skull"
+joint = "= nzLO(1)"
+
+[group.la-m-r]
+in = "la-o-r"
+joint = "= nzS(0.5, 110, 1, 1.5)"
+
+[group.la-p-r]
+in = "la-m-r"
+joint = "= nzS(0.93, 84, 1, 1.12) - [0, 0, tR]"
+frame.turn = "= txy(nzNs(1, $dilator_naris, $nasalis, $levator_alae))"
+
+[group.la-e-r]
+in = "la-p-r"
+joint = "= nzS(0.93, 84, 1, 1.12)"
+
+[group.la-o-l]
+in = "skull"
+joint = "= nzLO(0 - 1)"
+
+[group.la-m-l]
+in = "la-o-l"
+joint = "= nzS(0.5, 110, 0 - 1, 1.5)"
+
+[group.la-p-l]
+in = "la-m-l"
+joint = "= nzS(0.93, 84, 0 - 1, 1.12) - [0, 0, tR]"
+frame.turn = "= txy(nzNs(0 - 1, $dilator_naris, $nasalis, $levator_alae))"
+
+[group.la-e-l]
+in = "la-p-l"
+joint = "= nzS(0.93, 84, 0 - 1, 1.12)"
 
 [group.au-a-o-r]
 in = "skull"
@@ -1821,7 +1868,7 @@ frame.turn = "= tgs(0.4, $tongue_out)"
 [group.tongue-mid]
 in = "tongue-slide"
 joint = "= p3(tgM, 0)"
-frame.turn = "= [28 * ($tongue_hump) - 16 * ($tongue_up) - 8 * ($tongue_out), 0, 0]"
+frame.turn = "= [28 * ($tongue_hump) - 22 * ($tongue_up) - 8 * ($tongue_out), 0, 0]"
 
 [group.tongue-slide-tip]
 in = "tongue-mid"
@@ -1831,7 +1878,7 @@ frame.turn = "= tgs(0.6, $tongue_out)"
 [group.tongue-tip]
 in = "tongue-slide-tip"
 joint = "= p3(tgT, 0)"
-frame.turn = "= [0 - 48 * ($tongue_up), 0, 0]"
+frame.turn = "= [0 - 70 * ($tongue_up), 0, 0]"
 
 # The overlay's sheet stands clear of the bone on the side a profile turned 90 shows, so no landmark is hidden
 # behind the near half of the skull. The lens is orthographic, so each dot still lies over its landmark.
@@ -3077,6 +3124,20 @@ rise = "= U * ($nose_wing)"
 frame.rise = "= nzwr($s, $dilator_naris, $nasalis, $levator_alae)"
 lip = "= 0.3 * nzh"
 
+# A wing goes with its nostril: the stretch of the form's side that holds it is carried by the nostril's part, so
+# the wing stands out as it is flared, comes in as it is pinched and travels up the nose in a sneer.
+[[shape]]
+id = "nose-wing-carried-$n"
+in = "skull"
+each = "$sides"
+kind = "region"
+hide = "= nzx"
+over = "nose"
+address = "= [mix(nzfk, 1, 0.12), $s * 104]"
+d = "= ell(0.5 * nzh, 0.6 * nzLe, 0, 0)"
+lip = "= 0.3 * nzh"
+carrier = "nostril-part-$n"
+
 # A nostril is a dark ovoid half sunk in the tip's underside, in a part of its own so that it slides out with its
 # wing as the wing is flared and in as it is pinched. (Flat art laid on the nose would be lifted again in every
 # frame a wing moves: see the skull brief's [F22].)
@@ -3173,7 +3234,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nzx"
-axis = "= [nzLO($s), nzS(0.5, 110, $s, 1.5), nzS(0.93, 84, $s, 1.12)]"
+axis = ["la-o-$n", "la-m-$n", "la-e-$n"]
 front = "= [$s * 0.5, 0, 0] + 0.8 * fOut"
 around = 12
 steps = 5
@@ -3477,8 +3538,8 @@ rings = [
   { at = 0.92, size = "= [0.028 * U, 0.01 * U]" },
   { at = 1, size = [0, 0] },
 ]
-color = "= kmr"
-frame.color = "= kmc($auricular_a)"
+color = "= kma"
+frame.color = "= kac($auricular_a)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3500,8 +3561,8 @@ rings = [
   { at = 0.92, size = "= [0.035 * U, 0.01 * U]" },
   { at = 1, size = [0, 0] },
 ]
-color = "= kmr"
-frame.color = "= kmc($auricular_s)"
+color = "= kma"
+frame.color = "= kac($auricular_s)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3523,8 +3584,8 @@ rings = [
   { at = 0.92, size = "= [0.028 * U, 0.01 * U]" },
   { at = 1, size = [0, 0] },
 ]
-color = "= kmr"
-frame.color = "= kmc($auricular_p)"
+color = "= kma"
+frame.color = "= kac($auricular_p)"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
@@ -3540,12 +3601,13 @@ front = [0, 1, 0]
 around = 20
 steps = 6
 rings = [
-  { at = 0, size = "= [0.6 * tgw(0.98), 0.5 * U * ($tongue_t)]" },
-  { at = 0.12, size = "= [tgw(0.9), U * ($tongue_t)]" },
-  { at = 0.5, size = "= [tgw(mix(tg0, 0.98, 0.5)), U * ($tongue_t)]" },
-  { at = 0.78, size = "= [tgw(mix(tg0, 0.98, 0.2)), 0.7 * U * ($tongue_t)]" },
-  { at = 0.93, size = "= [0.95 * tgw(tg0), 0.4 * U * ($tongue_t)]" },
-  { at = 0.985, size = "= [0.62 * tgw(tg0), 0.26 * U * ($tongue_t)]" },
+  { at = 0, size = "= [0.6 * tgw(0.98), 0.55 * tgB]" },
+  { at = 0.12, size = "= [tgw(0.9), 0.9 * tgB]" },
+  { at = 0.3, size = "= [tgw(mix(tg0, 0.98, 0.7)), tgB]" },
+  { at = 0.5, size = "= [tgw(mix(tg0, 0.98, 0.5)), mix(tgB, tgt, 0.45)]" },
+  { at = 0.78, size = "= [tgw(mix(tg0, 0.98, 0.2)), tgt]" },
+  { at = 0.93, size = "= [mix(1, 0.75, $tongue_tip) * tgw(tg0), 0.7 * tgt]" },
+  { at = 0.985, size = "= [mix(0.7, 0.35, $tongue_tip) * tgw(tg0), 0.42 * tgt]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kto"
@@ -3564,7 +3626,7 @@ hide = "= not"
 over = "tongue"
 address = [0.6, 0]
 d = "= ell(0.02 * U, 0.42 * tgl * ($tongue_l), 0, 0)"
-rise = "= 0 - 0.3 * U * ($tongue_t)"
+rise = "= 0 - 0.22 * tgt"
 lip = "= 0.012 * U"
 
 [[shape]]
