@@ -708,7 +708,7 @@ let lyw = angle([x(eKl), 0 - z(eKl)])
 let eyk = ($eye_open)
 let eyt = ($eye_tilt)
 # Each lid's cap is rolled about the way the eye looks before it turns: both by `eye_tilt`, and apart by `lid_peak`.
-fn lidR(a, s, r) = turning([0, s * lyw, 0]) * turning([0, 0, 0 - s * r]) * turning([a, 0, 0]) * turning([0, 0, s * r]) * turning([0, 0 - s * lyw, 0])
+fn lidR(a, s, r) = turning([0, s * lyw, 0]) * turning([0, 0, s * ($eye_roll)]) * turning([0, 0, 0 - s * r]) * turning([a, 0, 0]) * turning([0, 0, s * r]) * turning([0, 0 - s * lyw, 0])
 
 let lur = 57.2958 * ($lid) * qor / lR
 let llr = 57.2958 * ($lid_low) * qor / lR
@@ -827,7 +827,7 @@ fn ppsh(v, oc) = if oc > 0.85 then [0.001, 0.001] else v
 # THE INNER CORNER: the way from the eye's middle to where the lids meet on the inner side (`cnD`), and there a
 # small pink body, `eye_corner` of the opening's half length across, which rounds that corner as a person's is.
 let cnL = clamp($eye_len, 0.3, 1)
-let cnI = unit(-1 * cos(eyt) * eKl - sin(eyt) * eKv)
+let cnI = unit(-1 * cos(eyt + ($eye_roll)) * eKl - sin(eyt + ($eye_roll)) * eKv)
 let cnD = cnL * cnI + lqk * eK
 let cnR = max(0.001, ($eye_corner)) * cnL * lR
 let cnC = eC + (lR - 0.35 * cnR) * unit(cnD)
@@ -950,7 +950,8 @@ let nzlk = smooth(0.1, 1, nzdm)
 let nzlw = (0.9 - 0.3 * nzlk) * (0.5 * 0.67 * nzw + 0.5 * U * ($nose_wing))
 let nzlx = mix(nzw, 0.9 * nzwf, nzlk) - nzlw
 fn nzhb(g) = if g < nzhm then sin(90 * g / nzhm) else sin(90 + 90 * (g - nzhm) / (1 - nzhm))
-fn nzhh(g) = mix(nzh0, nzh, g) + ($nose_line) * 0.22 * nzh * nzhb(g)
+fn nzhh(g) = nzhl(g) + nzfS * (1 - g) * smooth(0.8, 1, g)
+fn nzhl(g) = mix(nzh0, nzh, g) + ($nose_line) * 0.22 * nzh * nzhb(g)
 fn nzwt(g) = 0.5 * U * mix(0.55 * ($nose_root_w), ($nose_tip_w), g) * (1 - (1 - ($nose_ridge)) * sin(180 * g))
 fn nzwb(g) = max(mix(0.5 * U * ($nose_root_w), nzwf, pow(g, mix(2.8, 1.6, nzdm))), nzwo * smooth(0.25, 0.65, g))
 fn nzc(g) = if g < nzga then mix(0.4 * nzh0, nzca, g / nzga) else if g < nzgb then mix(nzca, nzcb, (g - nzga) / (nzgb - nzga)) else mix(nzcb, nzhk, (g - nzgb) / (1 - nzgb))
@@ -970,6 +971,9 @@ fn nzra(g, a) = nzsr(a, nzwt(g), nzwb(g), nzzt(g), nzzb(g), nzpp(g)) * (1 + nzbk
 # THE END's rings, `x` of the way along its stretch: the tip rounds over (or with `nose_point` runs to a point)
 # while, on a flat end, the foot keeps its width and its reach, so the end is a plane under the tip.
 fn nzeq(x) = mix(sqrt(1 - x * x), 1 - pow(x, 1.6), clamp($nose_point, 0, 1))
+# THE FAIRING (`nose_fair`): `nzfS` is how fast the bridge's back is still climbing where it reaches the tip, and
+# `nzhh` eases that climb out over the bridge's last fifth, so the back arrives level with the tip's own start.
+let nzfS = clamp($nose_fair, 0, 2) * max(0, (nzhl(1) - nzhl(0.98)) / 0.02)
 fn nzea(x, a) = nzsr(a, mix(0.4 + 0.6 * nzeq(x), nzeq(x), nzdm) * nzwt(1), mix(1 - 0.5 * (1 - nzeq(x)), nzeq(x), nzdm) * nzwb(1), nzeq(x) * (nzhh(1) - nzc(1)), mix(1 - 0.3 * (1 - nzeq(x)), nzeq(x), nzdm) * nzzb(1), nzpp(1))
 fn nzre(x) = list(k, 48, nzea(x, 7.5 * k) * (1 + nzbk * nzby(7.5 * k, nzwt(1), nzwb(1), nzzt(1), nzzb(1))))
 fn nzrg(g, q) = list(k, 48, q * nzra(g, 7.5 * k))
@@ -1391,6 +1395,10 @@ eye_open = 0.88
 lid_low = 0.42
 eye_tilt = 5
 eye_len = 0.95
+# `eye_roll` (#muscle-people), degrees: both lids and the inner corner rolled together about the way the eye looks, so
+# the line between the corners tilts by it, outer corner up. `eye_tilt` only tilts the line the lids turn about, which
+# moves the corners by a small share of how far a lid has turned; a measured slant of the eye is set here. 0 is none.
+eye_roll = 0
 # THE EYE'S PARTS (#muscle-features 7), each plain at the value that draws a person's: `eye_size`, the ball's
 # radius, a share of the orbit's; `iris`, the iris's radius, a share of the ball's, so 0.9 leaves no white; `pupil`,
 # the pupil's size, a share of the ball's radius, and its form, plain at a round one: `pupil_long` (-1 an upright
@@ -1513,6 +1521,11 @@ nostril_turn = 25
 nose_deep = 0.025
 nose_dome = 0.1
 nose_point = 0
+# `nose_fair` (#muscle-people): how far the bridge's back is eased level where it reaches the tip, 0 to 2. The
+# end starts along the face, so a straight or scooped bridge that is still climbing where it reaches the tip meets
+# it at a corner, which a loft draws as a lip; at 1 the climb is eased out over the bridge's last fifth. 0 is
+# the bridge as it was.
+nose_fair = 0
 nose_hump_at = 0.5
 nose_ridge = 1
 nose_crook = 0
