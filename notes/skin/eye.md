@@ -136,7 +136,7 @@ Thirteen forms. The first eight are everyone's; 9 to 11 are there by a measure; 
 **3. The lower lid's crease.** 
 - *Runs:* under the lower lid, roughly level with its edge, about 5 to 7 mm below it at the middle. The one figure read whole is indirect: a surgeon's cut 6 to 7 mm below the edge is said to follow a crease there.
 - *Made by:* the lower edge of the small plate, where the lower lid's own retracting sheet joins. No source read says so in as many words.
-- *Depth:* faint: a change of slope, a fine line on an older lid. By `lid_low_crease`.
+- *Depth:* faint: a change of slope, the same on everyone, with no measure of its own. A fine line on an older lid is C2's.
 
 **4. The groove under the bag, in two stretches.**
 - *Inner stretch (the tear trough):* from the inner corner, down and outward along the rim to under the middle of the pupil, about 20 mm long. Here the ring's muscle rises straight from the bone of the rim, by a short stiff band that starts just under the inner corner's fastening; there is almost no fat under the skin, none under the muscle below the line, and the skin is thin, so it reads as a dark, sunk line even on a young face. It is where the lid's loose tissue meets the cheek's denser tissue.
@@ -156,7 +156,7 @@ The eye already has its measures of shape and place from the bone and muscle sta
 
 **Carried, set by earlier stages** (`reels/props/skull.toml`, plain person's value in brackets): `lid` (0.36), `lid_low` (0.42), `eye_open` (0.88), `eye_tilt` (5), `eye_roll` (0), `eye_len` (0.95), `lid_peak` (12), `eye_corner` (0.14), `eye_size` (0.7), `iris` (0.46), `eye_up` (0), `eye_apart` (0), `eye_proud` (0), `third_lid` (0); and the bone's `orbit`, `orbit_turn`, `orbit_deep`, `orbit_rim`, `brow`. From the head, a person's own: `own_lid`, `own_lid_low`, `own_eye_open`, `own_eye_roll`, `own_eye_size`, `own_iris`, `own_eye_up`.
 
-**The skin's own.** Three were named by the method notes (`lid_full`, `lid_crease`, `lid_fold`) and keep their names. Six are new. Heights are in iris widths, because the iris is close to one size in everyone (about 12 mm) and is the ruler the people's eyes were already measured by.
+**The skin's own.** Three were named by the method notes (`lid_full`, `lid_crease`, `lid_fold`) and keep their names. Five are new. Heights are in iris widths, because the iris is close to one size in everyone (about 12 mm) and is the ruler the people's eyes were already measured by.
 
 | Measure | What it changes | Range | Plain person | Moves |
 |---|---|---|---|---|
@@ -168,7 +168,6 @@ The eye already has its measures of shape and place from the bone and muscle sta
 | `lid_fold` | the fold over the inner corner: the share of the corner's pink body it covers | 0 to 1 | 0 | form 10 |
 | `lid_bag` | the bulge under the lower lid | 0 to 1 | 0.15 | form 7 |
 | `lid_groove` | the groove under the bag: depth of the inner stretch, with the outer stretch following at half | 0 to 1 | 0.25 | line 4 |
-| `lid_low_crease` | the lower lid's crease, from none to a clear line | 0 to 1 | 0.2 | line 3 |
 
 Types as places in the range, as examples only:
 
@@ -210,7 +209,6 @@ The iris is the ruler: every height is read as a share of the iris's width in th
 | `lid_fold` | F | the pink body's width, and how much of it the fold covers | covered share | a head turned even a little toward that eye; small pictures |
 | `lid_bag` | P, or F under top light | how far the bulge stands before the line from the lower lid's edge to the groove | depth over iris width | a smile (the cheek pushes up and fills it); tiredness on the day; a low camera |
 | `lid_groove` | F under top light, three-quarter | the groove's shadow from the inner corner: its length toward the pupil's line, and how dark | length over the opening's length; depth by eye against the range's ends | flat light; retouching; a smile |
-| `lid_low_crease` | F | whether a line shows 5 to 6 mm under the lower edge | 0 to 1 by eye | a smile deepens it |
 
 What spoils every reading: a lens too near (under about 1.5 m the nearer forms swell), a head turned more than about 5 degrees for a front row, any expression, and retouching. A measure that no picture shows cleanly is left at the plain value and the table says "blank", as Monroe's eye tilt was.
 
@@ -275,7 +273,7 @@ How each form is made. A ring of a loft is an ellipse (`size = [w, h]`), so the 
 Beyond the build step's shape in `notes/skin-run.md`:
 
 - **Views.** Front first and largest: one eye at 600 px across the opening, on the skull with its ring, lids and brow muscles showing round it, then both eyes with the nose's root between. Then three-quarter, profile, and from above (the view that shows the inner corner's dip and how far the ball stands before the rim). Each also with the eye shut, so the crease and the fold are seen unfolded.
-- **The variants sheet.** Each of the nine measures low and high alone. Then the six places in the range of section 5 by name. Then two pairs that must not be confused: a fold from `lid_hood` against one from `lid_full`, and no crease against a crease wholly hidden.
+- **The variants sheet.** Each of the eight measures low and high alone. Then the six places in the range of section 5 by name. Then two pairs that must not be confused: a fold from `lid_hood` against one from `lid_full`, and no crease against a crease wholly hidden.
 - **The test from the front.** With the bone and muscle round it and nothing else of the face, a person shown the sheet says "an eye" and can say which of two neighbors is hooded, which has no crease and which has bags, with no caption. A lid that reads as a visor, a goggle or a hole in a mask fails, whatever its numbers.
 - **Numbers.** The skin over the rim within 1 mm of 7 mm above and 6.5 below, read by a `cut`. The crease's height and the strip showing, on the plain person, within 5% of the values of section 5. No lid plate or eyeball outside the skin anywhere but the opening, by pixel. Jobs's rows within 5%. `./check-looks` unchanged.
 - **The creatures.** Each of the five with its own values from section 6, close up, beside the same eye with the person's values, so that it is seen that the measures and not a second rule make the difference.
@@ -316,7 +314,7 @@ Ten of these were fetched by the user as copies and read whole on 2026-12-12; th
 **Not used, by its own terms.** EyeWiki, the American Academy of Ophthalmology's wiki. Its terms forbid putting its content into an AI program. Two of its pages were read once before that term was seen. On the user's word of 2026-12-12 its terms are respected: the three facts that rested on it alone (the inner fold's kinds, its grading by thirds, and the count of fat pads under the lower lid) are struck from this sheet, the measure `lid_fold_low` went with the first, and it is not to be read again in this work.
 
 
-**Looked for twice and not found.** These are not guessed at in the sheet:
+**Looked for twice and not found.** These are not guessed at in the sheet. On the user's word of 2026-12-12 they are no longer looked for: each is measured on photographs, and on the skull where the skull has it, which is accuracy enough for this work.
 
 - *How far the upper and lower rims stand ahead of or behind the cornea, on a healthy adult, in mm.* The forensic papers that measure it (Stephan and Davidson 2008; Stephan, Huang and Davidson 2009; Guyomarc'h and others 2012) sit behind publishers' walls, and their public abstract pages gave no numbers to a fetch. Search summaries of them say about 4 mm from the cornea's front back to the line joining the two rims' middles, and the eyeball 1 to 2 mm above and outward of the orbit's middle; those figures are unconfirmed and are not used. The one paper read whole that measures the same line is of swollen eyes. The skull's own eyeball and rim are measured instead: B1 reads how far `eyeball-$n` stands ahead of the line from the upper rim to the lower by a `cut`, and the sheet shows the number.
 - *The distance from the lower lid's edge down to the groove, and the bag's size, in mm.* A search summary gives 8 to 12 mm in a young adult and 15 to 18 later for the outer stretch; no paper read whole states it. The border is placed on the rim, which is where every paper read puts the groove, and B1 rules the distance on photographs.
@@ -325,11 +323,15 @@ Ten of these were fetched by the user as copies and read whole on 2026-12-12; th
 
 ## 12. Open questions
 
-Answered on 2026-12-12: the level of detail is "a great start"; EyeWiki's terms are respected (section 11); the horse's hollow goes to R2; every engine gap is to be plugged before the rules are called complete (section 9's two briefs).
+None open. Answered on 2026-12-12:
 
-1. **Nine skin measures for the eye, six of them new: keep all, or cut?** Deferred until the papers were read. They are read, and the recommendation is eight: cut `lid_low_crease`. No paper read treats the lower lid's crease as something that differs from person to person; it is a faint change of slope on everyone and C2's to deepen. Keep `lid_hood_out`: no paper measures it, but the fold's lean is plain on photographs and is half of what tells one hooded lid from another. The other seven each stand on a thing the papers describe apart: the fat (`lid_full`), the crease's height, its inner end (parallel or tapered), the strip showing, the inner fold, the bag, the groove.
-2. **The inner fold that starts from the lower lid.** The papers name it as a fourth, rare kind. The sheet gives it no measure, which leaves `lid_fold_low` cut. Say if a person on the list needs it.
-3. **The two briefs.** `briefs/skin-blink-cost-brief.md` and `briefs/skin-hood-roll-brief.md` are written and recorded, not committed. B1 waits on both.
-4. **The three facts still unsourced** (above). The sheet now measures the skull and the photographs in their place. Say if that is enough, or if the forensic papers should be fetched.
+- The level of detail is "a great start".
+- EyeWiki's terms are respected (section 11).
+- The horse's hollow goes to R2.
+- Every engine gap is plugged before the rules are called complete: section 9's two briefs, which B1 waits on.
+- Eight skin measures, five of them new. `lid_low_crease` is cut: no paper read treats the lower lid's crease as differing from person to person. `lid_hood_out` is kept.
+- The inner fold that starts from the lower lid has no measure.
+- What no source gave is measured on photographs. Published figures are not needed: within a couple of percent of what a larger measured series would give is enough.
+
 
 

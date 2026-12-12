@@ -93,7 +93,7 @@ The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The
 | Step | Title | State | Waits on |
 |---|---|---|---|
 | K0 | Clear the ground | done 2026-12-12: W1 backed out on the user's word | |
-| R1 | The eye's rules (the pattern for every rule sheet) | review 2026-12-12: `notes/skin/eye.md` in its third round, the fetched papers read whole and the means tried on a whole eye; waits on the user's word on the measures and on what stays unsourced | K0 |
+| R1 | The eye's rules (the pattern for every rule sheet) | done 2026-12-12, on the user's word: `notes/skin/eye.md`, eight skin measures, two engine briefs that B1 waits on | K0 |
 | B1 | The eye, built | blocked 2026-12-12 on two engine gaps: `briefs/skin-blink-cost-brief.md`, `briefs/skin-hood-roll-brief.md` | R1 |
 | R2 | The brow, forehead and temple: rules | open | B1 |
 | B2 | The brow, forehead and temple, built | open | R2 |
