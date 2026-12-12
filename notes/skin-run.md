@@ -92,8 +92,8 @@ The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The
 
 | Step | Title | State | Waits on |
 |---|---|---|---|
-| K0 | Clear the ground | open | |
-| R1 | The eye's rules (the pattern for every rule sheet) | open | K0 |
+| K0 | Clear the ground | done 2026-12-12: W1 backed out on the user's word | |
+| R1 | The eye's rules (the pattern for every rule sheet) | review 2026-12-12: `notes/skin/eye.md` written, waits on the user's word on its level of detail | K0 |
 | B1 | The eye, built | open | R1 |
 | R2 | The brow, forehead and temple: rules | open | B1 |
 | B2 | The brow, forehead and temple, built | open | R2 |
@@ -147,6 +147,8 @@ Every build works in `reels/props/skull.toml` unless it says otherwise, behind p
 
 - **Make:** nothing new. Decide with the user what of W1 stays in `reels/props/skull.toml`, which is uncommitted: the wrapped `skin` loft, the two fat pads, the `hide` and `opacity` formulas on every wrapped mesh, and `reels/skin-wrap*.liven` with their case in `Scripts/make-pose-sheets.sh`. The recommendation is to back all of it out, as A1 was, so that B1 starts from the committed skull; the record stays in the method notes.
 - **Bar:** the tree holds no skin that was rejected. `./check-looks` passes. The user has said what was kept.
+
+**Done on 2026-12-12.** The user committed W1's work with the rewritten run sheet (`263037fa`) and asked for it backed out. `reels/props/skull.toml` and `Scripts/make-pose-sheets.sh` are again what they were before W1 (the skull the same bytes as `63340f0e`), and `reels/skin-wrap.liven` and `reels/skin-wrap-through.liven` are removed. Nothing of W1 is kept in the tree; its record is in the method notes. `./check-looks`: 90 looks, 0 differ.
 
 ### R1. The eye's rules (the pattern)
 

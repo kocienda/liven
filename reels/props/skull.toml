@@ -625,7 +625,6 @@ let nkY = nkH + 0.3 * (nkS - nkH)
 fn nkv(k) = p3(nkB + k * nkL * nkD + 0.05 * U * sin(180 * k) * nkF, 0)
 fn nkA(s) = p3(nkS - 0.5 * U * nkF - 0.06 * U * nkD, s * 0.78 * U * ($neck_w) / 0.6)
 fn nkM(s) = p3(nkS - 0.12 * U * nkF - 0.02 * U * nkD, s * 0.36 * U * ($neck_w) / 0.6)
-let sko = if ($skin) > 0 then 1 else 0
 let nonk = if ($neck) > 0 then 0 else 1
 let nonm = if ($neck) > 0 then (if ($muscles) > 0 then 0 else 1) else 1
 # A skin point's bead by its hold: held, held loosely, free.
@@ -795,7 +794,7 @@ fn ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, p
 fn eq(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) = ea(k, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc) - ea(k - 1, ocR, ocD, obR, obD, frR, frD, fiR, fiD, foR, foD, coR, coD, lpR, lpD, pc)
 # THE EYE ON THE BARE BONE (#muscle-features 7): `eye_bare` draws the ball, its lids, its corner and a line along
 # the brow's three points with no muscle, to judge the eye's shape by.
-let nofe = if sko > 0 then 0 else if ($muscles) > 1 then 0 else if ($eye_bare) > 0 then 0 else 1
+let nofe = if ($muscles) > 1 then 0 else if ($eye_bare) > 0 then 0 else 1
 # THE MOUTH ON THE BARE BONE (#muscle-features 8): `mouth_bare` draws the two lips, and what else is the mouth's own,
 # with no muscle round them, so a lip's shape is judged with nothing over it.
 let nofm = if ($muscles) > 1 then 0 else if ($mouth_bare) > 0 then 0 else 1
@@ -1034,7 +1033,7 @@ fn nzLO(s) = orS(186, 1.55, 0.014 * U, s)
 let nzG = fS(clamp(uo + qor * ocu(orD(105, 1.42)), 0.7 * u0, 0.2 * un), 0, 0.012 * U, 1)
 # How far the upper lip is lifted: by its own lifter and, less, by the wing's.
 fn lvs(lv, la) = clamp(lv + 0.7 * la, 0, 1.2)
-let kca = if ($skin) == 1 then '$skin_color' else if '$cartilage' == '' then mix('$bone', '#8fb7cf', 0.45) else '$cartilage'
+let kca = if '$cartilage' == '' then mix('$bone', '#8fb7cf', 0.45) else '$cartilage'
 let kpad = if ($nose_pad) > 0 then mix(kca, '$pad', clamp($nose_pad, 0, 1)) else kca
 # A nostril's dark, deeper on a pad so that it shows there.
 let knos = if ($nose_pad) > 0 then mix(khole, '#0b0908', 0.75 * clamp($nose_pad, 0, 1)) else khole
@@ -1086,7 +1085,7 @@ fn auPO(s) = auB(auO(s) + [0, 0.05 * bl, 0 - 0.13 * bl], s, 0.008 * U)
 let aux = if ($muscles) > 1 then (if ($ears) > 0 then 0 else 1) else 1
 # THE EARS ON THE BARE BONE (#muscle-features 9): `ear_bare` draws the two plates with no muscle on them or
 # round them, to judge an ear's shape by.
-let auy = if sko > 0 then 1 - ($skin_ears) else if ($ear_bare) > 0 then 0 else aux
+let auy = if ($ear_bare) > 0 then 0 else aux
 # Where the three end on the plate, a little up it from its root: 1 on its front edge, 2 on its back face higher
 # up, 3 on its rear edge. The plate carries these, so a muscle's end goes with the ear.
 fn auE(s, k) = auO(s) + (if k == 2 then (if ($ear_bend) == 0 then 0.6 else clamp(auB0 - ($ear_low), 0.15, 0.6)) else 0.12) * auL * auD(s) + (if k == 1 then 0.25 else if k == 3 then 0 - 0.25 else 0) * auW * [0, 0, 1] - (if k == 2 then 0.5 else 0.3) * auT * auF(s)
@@ -1111,68 +1110,13 @@ fn skg(k) = list(j, 24, skR(k, 15 * j))
 fn sks(k) = [0, sU * skZ[k]]
 fn ska(k) = (skY[k] + 114) / 208
 # A height as a share of the skin's axis, and the mouth's line.
-fn skh(yy) = skal([0, sU * yy, 0.3 * U])
+fn skh(yy) = (yy + 114) / 208
 let skM = skh(-70.8)
 fn skp(v) = r2(sU * v)
 # The jaw's region: the lower face from just under the lower lip, out past the corners, up the cheeks to the
 # joint's height and round under the chin, flat about the mouth's middle.
 let skJaw = join('M ', skp(-34), ' ', skp(4), ' L ', skp(34), ' ', skp(4), ' L ', skp(60), ' ', skp(-2), ' L ', skp(110), ' ', skp(-30), ' L ', skp(150), ' ', skp(-45), ' L ', skp(150), ' ', skp(60), ' L ', skp(-150), ' ', skp(60), ' L ', skp(-150), ' ', skp(-45), ' L ', skp(-110), ' ', skp(-30), ' L ', skp(-60), ' ', skp(-2), ' Z')
 fn skLip(s) = join('M ', skp(-22), ' 0 L ', skp(22), ' 0 L ', skp(20), ' ', skp(14 * s), ' L ', skp(-20), ' ', skp(14 * s), ' Z')
-# THE WRAP (#skin, W1). The skin takes its rings from the skull's own meshes, each grown by the tissue's depth over
-# it. `skm` is a mm of a skull 180 long; `skd(mm)` a depth in px, times `skin_grow`, which at 0 lays the skin on
-# the meshes themselves. The axis runs from the neck column's foot to the crown, each end on its pole: the line
-# leaves what it wraps at both, so each end is that bone point moved out by the depth over it.
-let skm = U / 180
-# With the skin on, every mesh it wraps is in the movie whatever the switches that draw it say, since a wrap
-# reads only meshes the movie holds: under an opaque skin a wrapped mesh is not drawn (opacity 0), and under a
-# faded one it is drawn as its own switch says.
-fn skd(mm) = ($skin_grow) * mm * skm
-let skAt = p3(lmk(5), 0)
-let skAb = nkv(1)
-let skAm = nkv(0.45)
-let skAu = unit(skAt - skAm)
-let skA0 = skAb - skd(skdK) * unit(skAm - skAb)
-let skA1 = skAt + skd(5.5) * skAu
-# THE DEPTHS, mm of tissue over each kind of mesh. Over bare bone it is the looked-up depth at that bone's sites;
-# over a muscle, a feature or a pad it is what lies over that, the skin and its fat, since the mesh is itself
-# part of the depth.
-let skdB = 5.5
-let skdF = 5
-let skdJ = 10.5
-let skdC = 6.5
-let skdR = 6
-let skdT = 3
-let skdM = 6
-let skdQ = 1
-let skdN = 0.5
-let skdK = 5
-# The upper lip's own: it is drawn thin before the teeth, and takes the rest of the looked-up 12 mm here.
-let skdL = 4
-# Over a fat pad, the skin alone.
-let skdP = 2
-# THE FAT PADS, real meshes under the skin, at a plain person's middle and scaled by `cheek_full` and `jaw_full`
-# (S2 gives them their range). The cheek's lies on the cheek's muscle between the cheekbone and the jaw's edge,
-# before the chewing muscle; the jaw's lies over the chewing muscle from the arch down past the jaw's angle.
-fn fpC(s) = mix(buM(s), maH(s), 0.3)
-let fpCr = (0.5 + ($cheek_full)) * 0.06 * U
-fn fpJ0(s) = maO(s) + [0, 0.02 * U, 0]
-fn fpJ1(s) = p3(kG, s * gx) + [0, 0 - 0.03 * U, 0]
-let fpJr = (0.5 + ($jaw_full)) * 0.058 * U
-let kfat = '#e8c66a'
-# The neck's cut: the skin ends on a plane square to the neck, `skin_neck` of the way down its column.
-let skCn = [0, y(nkD), x(nkD)]
-let skCa = dot(nkv($skin_neck), skCn)
-# A point's share along the skin's axis, and its degrees round it from the front, our right positive.
-let skL0 = dist(skA0, skAm)
-let skL1 = dist(skAm, skA1)
-fn skal(p) = clamp((skL0 + dot(p - skAm, skAu)) / (skL0 + skL1), 0.001, 0.999)
-fn skq(p) = p - skAm - dot(p - skAm, skAu) * skAu
-fn skar(p) = angle([z(skq(p)), x(skq(p))])
-fn skad(p) = [skal(p), skar(p)]
-# Where the lips meet at the middle, and each eye's opening: between its two lid edges, as long as the lids' slit.
-let skMm = mst(0.5, 0, hs, 1)
-fn skEy(s) = mx(eC + lR * eG + [0, lR * sin(0.5 * eyk * (lur - llr)), 0], s)
-let skEh = 0.5 * lR * (sin(eyk * lur) + sin(eyk * llr))
 
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
@@ -1454,17 +1398,6 @@ skin = 0
 skin_color = "#d9a07e"
 # A check laid on the skin by its address, so how the skin stretches is seen; the skin's own color leaves it plain.
 skin_check = "#d9a07e"
-# THE WRAP's own: `skin_grow` the share of each looked-up depth the skin stands off its meshes (0 lies on them);
-# `skin_bridge` the radius, mm, of the ball rolled over them to span the hollows (0 spans none).
-skin_grow = 1
-skin_bridge = 3
-# How full the cheek's pad and the pad over the chewing muscle are, 0 to 1, a plain person's at the middle; how
-# far down the neck's column the skin is cut off; and whether the ears are drawn with the skin (0 leaves them
-# out, for ruling the head's width).
-cheek_full = 0.5
-jaw_full = 0.5
-skin_neck = 0.85
-skin_ears = 1
 risorius = 0
 platysma = 0
 # A SIDE'S OWN PULL. Every two-sided pull has `<pull>_r` and `<pull>_l` beside it, our right's and our left's, 0
@@ -2850,8 +2783,7 @@ id = "braincase"
 hollow = "= U * ($hollow)"
 inside = "= khole"
 in = "skull-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [p3([bz0, by0], 0), p3([bz0 + bl, by0], 0)]"
 around = 48
@@ -2988,8 +2920,7 @@ meld = "= 0.09 * U"
 into = "braincase"
 inside = "= khole"
 in = "skull-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [p3(u0 * fu, 0), p3(u1 * fu, 0)]"
 cut = "= scn"
@@ -3235,8 +3166,7 @@ smooth = "$soft"
 [[shape]]
 id = "arch"
 in = "skull-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [zq($s, 0), zq($s, 0.2), zq($s, 0.4), zq($s, 0.6), zq($s, 0.8), zq($s, 1)]"
@@ -3259,8 +3189,7 @@ id = "malar"
 in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then (if ($malar) > 0 then 0 else 1) else (if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1"
 axis = "= [zm($s, 0), zm($s, 0.25), zm($s, 0.5), zm($s, 0.75), zm($s, 1)]"
 front = "= mx(on, $s)"
 around = 16
@@ -3283,8 +3212,7 @@ id = "malar-up"
 in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then (if ($malar) > 0 then 0 else 1) else (if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1"
 axis = "= [zmu($s, 0), zmu($s, 0.25), zmu($s, 0.5), zmu($s, 0.75), zmu($s, 1)]"
 front = "= mx(on, $s)"
 around = 16
@@ -3308,8 +3236,7 @@ id = "malar-root"
 in = "skull-bone"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then (if ($malar) > 0 then 0 else 1) else (if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else if ($malar) > 0 then 0 else 1"
 axis = "= [zmd($s, 0), zmd($s, 0.25), zmd($s, 0.5), zmd($s, 0.75), zmd($s, 1)]"
 front = "= mx(on, $s)"
 around = 16
@@ -3395,8 +3322,7 @@ smooth = "$soft"
 [[shape]]
 id = "jaw-body"
 in = "jaw-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [jcx(1, 1) + [0.03 * U, 0, 0], jcx(1, 1), jcx(1, 0.82), jcx(1, 0.64), jcx(1, 0.44), jcx(1, 0.22), jcx(1, 0), jcx(-1, 0.22), jcx(-1, 0.44), jcx(-1, 0.64), jcx(-1, 0.82), jcx(-1, 1), jcx(-1, 1) - [0.03 * U, 0, 0]]"
 around = 16
@@ -3424,8 +3350,7 @@ smooth = "$soft"
 [[shape]]
 id = "ramus"
 in = "jaw-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [pj(rfc, $s * gx), pj([x(rfc), y(rtc)], $s * gx)]"
@@ -3448,8 +3373,7 @@ smooth = "$soft"
 [[shape]]
 id = "condyle"
 in = "jaw-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= [pj(kJ + [0.2 * rw, 0 - 0.1 * U], $s * (jx - 0.01 * U)), pj(kJ + [0, 0.005 * U], $s * jx)]"
@@ -3469,8 +3393,7 @@ smooth = "$soft"
 [[shape]]
 id = "coronoid"
 in = "jaw-bone"
-hide = "= if sko > 0 then 0 else (if ($teeth_only) > 0 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($teeth_only) > 0 then 1 else 0) else 0) else 1"
+hide = "= if ($teeth_only) > 0 then 1 else 0"
 each = "$sides"
 kind = "mesh"
 axis = "= if ($coronoid_back) == 0 then [pj(kJ + [0.62 * rw, 0 - 0.085 * U], $s * (jx - 0.01 * U)), pj(kJ + [0.85 * rw, U * ($coronoid) - 0.02 * U], $s * (jx - 0.02 * U))] else [pj(kJ + [0.62 * rw, 0 - 0.085 * U], $s * (jx - 0.01 * U)), pj(kJ + [0.74 * rw - 0.3 * U * ($coronoid_back), 0.5 * U * ($coronoid) - 0.05 * U], $s * (jx - 0.015 * U)), pj(kJ + [0.85 * rw - U * ($coronoid_back), U * ($coronoid) - 0.02 * U], $s * (jx - 0.02 * U))]"
@@ -3535,8 +3458,7 @@ id = "masseter-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1) else 0) else 1"
+hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1"
 axis = ["masseter-o-$n", "masseter-h-$n", "= maI($s)"]
 around = 20
 steps = 5
@@ -3597,8 +3519,7 @@ id = "temporalis-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1) else 0) else 1"
+hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1"
 axis = ["temporalis-o-$n", "temporalis-h-$n", "= teI($s)"]
 around = 16
 steps = 5
@@ -3691,8 +3612,7 @@ id = "temporalis-ray-$n-$k"
 in = "skull-bone"
 each = "$rays"
 kind = "mesh"
-hide = "= if sko > 0 then (if ($fan_rays) > 0 then 0 else 1) else (if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 0 else 1) else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 0 else 1) else 1) else 0) else 1"
+hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 0 else 1) else 1"
 axis = "= [tfy($s, $k, 0), tfy($s, $k, 0.25), tfy($s, $k, 0.5), tfy($s, $k, 0.75), tfy($s, $k, 1)]"
 front = "= unit(tfP($s, mix(tff, tfe(tfu($k)), 0.5), 1) - tfP($s, mix(tff, tfe(tfu($k)), 0.5), 0))"
 around = 12
@@ -3716,8 +3636,7 @@ id = "digastric-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (if ($muscles) > 0 then 0 else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($muscles) > 0 then 0 else 1) else 0) else 1"
+hide = "= if ($muscles) > 0 then 0 else 1"
 axis = ["digastric-o-$n", "digastric-h-$n", "= diI($s)"]
 around = 16
 steps = 6
@@ -3768,8 +3687,7 @@ smooth = "$soft"
 id = "lip-upper-body"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then (if ($lip_above) > 0 then 0 else 1) else (if ($lip_above) > 0 then nofm else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($lip_above) > 0 then nofm else 1) else 0) else 1"
+hide = "= if ($lip_above) > 0 then nofm else 1"
 axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-aim", "lip-ue-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 28
@@ -3810,8 +3728,7 @@ smooth = "$soft"
 id = "lip-lower-body"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then (if ($lip_below) > 0 then 0 else 1) else (if ($lip_below) > 0 then nofm else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($lip_below) > 0 then nofm else 1) else 0) else 1"
+hide = "= if ($lip_below) > 0 then nofm else 1"
 axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq-l-aim", "lip-le-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 20
@@ -3852,8 +3769,7 @@ smooth = "$soft"
 id = "lip-upper"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nofm) else 0) else 1"
+hide = "= nofm"
 axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-aim", "lip-ue-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 24
@@ -3893,8 +3809,7 @@ smooth = "$soft"
 id = "lip-lower"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nofm) else 0) else 1"
+hide = "= nofm"
 axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq-l-aim", "lip-le-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 24
@@ -4035,8 +3950,7 @@ id = "zygomatic-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["zygomatic-o-$n", "corner-$n", "= mC($s) + 0.02 * U * unit(mC($s) - zyO($s))"]
 front = "= [$s * 0.6, 0, 0.8]"
 around = 12
@@ -4059,8 +3973,7 @@ id = "levator-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["levator-o-$n", "lip-uq-$n", "= mUq($s) + 0.006 * U * unit(mUq($s) - leO($s))"]
 around = 12
 steps = 5
@@ -4082,8 +3995,7 @@ id = "buccinator-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["buccinator-o-$n", "buccinator-m-$n", "corner-$n", "= mC($s) + [0, 0, 0.012 * U]"]
 front = [0, 1, 0]
 around = 12
@@ -4106,8 +4018,7 @@ id = "depressor-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["depressor-o-$n", "lip-le-$n", "= mLe($s) + 0.012 * U * unit(mLe($s) - dpO($s))"]
 front = "= cross(unit(mLe($s) - dpO($s)), unit(daO($s) - dlO($s)))"
 around = 12
@@ -4130,8 +4041,7 @@ id = "mentalis-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["mentalis-o-$n", "chin-pad-$n", "= meP($s) + 0.02 * U * unit(meP($s) - meO($s))"]
 around = 12
 steps = 5
@@ -4154,8 +4064,7 @@ id = "risorius-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["risorius-o-$n", "risorius-m-$n", "corner-$n", "= mC($s) + [0, 0, 0.014 * U]"]
 front = "= [$s, 0, 0.2]"
 around = 12
@@ -4179,8 +4088,7 @@ id = "platysma-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["platysma-o-$n", "corner-$n", "= mC($s) + 0.014 * U * unit(mC($s) - pyO($s))"]
 front = "= [$s, 0, 0.3]"
 around = 12
@@ -4204,8 +4112,7 @@ id = "eye-ring-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = "= [rgP(0, $s), rgP(30, $s), rgP(60, $s), rgP(90, $s), rgP(120, $s), rgP(150, $s), rgP(180, $s), rgP(210, $s), rgP(240, $s), rgP(270, $s), rgP(300, $s), rgP(330, $s), rgP(360, $s), rgP(390, $s)]"
 front = "= mx(en, $s)"
 around = 12
@@ -4227,8 +4134,7 @@ smooth = "$soft"
 id = "lid-upper-r"
 in = "lidcap-u-r"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofe)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nofe) else 0) else 1"
+hide = "= nofe"
 axis = "= [mx(lR * eKv, 1), mx(-1 * lss * lR * eKv, 1)]"
 front = "= mx(eK, 1)"
 around = 48
@@ -4288,8 +4194,7 @@ smooth = "$soft"
 id = "lid-lower-r"
 in = "lidcap-l-r"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofe)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nofe) else 0) else 1"
+hide = "= nofe"
 axis = "= [mx(-1 * lRl * eKv, 1), mx(lss * lRl * eKv, 1)]"
 front = "= mx(eK, 1)"
 around = 48
@@ -4352,8 +4257,7 @@ smooth = "$soft"
 id = "lid-upper-l"
 in = "lidcap-u-l"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofe)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nofe) else 0) else 1"
+hide = "= nofe"
 axis = "= [mx(lR * eKv, -1), mx(-1 * lss * lR * eKv, -1)]"
 front = "= mx(eK, -1)"
 around = 48
@@ -4413,8 +4317,7 @@ smooth = "$soft"
 id = "lid-lower-l"
 in = "lidcap-l-l"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofe)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nofe) else 0) else 1"
+hide = "= nofe"
 axis = "= [mx(-1 * lRl * eKv, -1), mx(lss * lRl * eKv, -1)]"
 front = "= mx(eK, -1)"
 around = 48
@@ -4474,7 +4377,7 @@ smooth = "$soft"
 id = "eyeball-r"
 in = "eye-r"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofe)"
+hide = "= nofe"
 axis = "= [mx(-1 * eR * eGv, 1), mx(eR * eGv, 1)]"
 front = "= mx(eG, 1)"
 around = 24
@@ -4536,7 +4439,7 @@ frame.scale = "= pps2(($pupil_wide) + ($pupil_wide_r))"
 id = "eyeball-l"
 in = "eye-l"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nofe)"
+hide = "= nofe"
 axis = "= [mx(-1 * eR * eGv, -1), mx(eR * eGv, -1)]"
 front = "= mx(eG, -1)"
 around = 24
@@ -4825,8 +4728,7 @@ id = "frontalis-m-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["frontalis-m-o-$n", "frontalis-m-m-$n", "brow-m-$n", "= brM($s) - [0, 0.02 * U, 0]"]
 front = "= unit(frM(3, $s) - skWc)"
 around = 12
@@ -4873,8 +4775,7 @@ id = "frontalis-i-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["frontalis-i-o-$n", "frontalis-i-m-$n", "brow-i-$n", "= brI($s) - [0, 0.02 * U, 0]"]
 front = "= unit(frM(1, $s) - skWc)"
 around = 12
@@ -4897,8 +4798,7 @@ id = "frontalis-e-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["frontalis-e-o-$n", "frontalis-e-m-$n", "brow-e-$n", "= brE($s) - [0, 0.02 * U, 0]"]
 front = "= unit(frM(2, $s) - skWc)"
 around = 12
@@ -4921,8 +4821,7 @@ id = "corrugator-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nof)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nof) else 0) else 1"
+hide = "= nof"
 axis = ["corrugator-o-$n", "brow-i-$n", "= brI($s) + 0.02 * U * unit(brI($s) - coO($s))"]
 front = [0, 0.3, 1]
 around = 12
@@ -4945,8 +4844,7 @@ smooth = "$soft"
 id = "nose"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nzx)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nzx) else 0) else 1"
+hide = "= nzx"
 axis = "= [nzA0, nzAa, nzAb, nzAk, nzA1]"
 front = "= nzF0"
 around = 48
@@ -5022,8 +4920,7 @@ smooth = "$soft"
 id = "nose-lobe-r"
 in = "nostril-part-r"
 kind = "mesh"
-hide = "= if sko > 0 then (if nzdm > 0.98 then 1 else 0) else (if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0) else 0) else 1"
+hide = "= if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0"
 axis = "= [nzlB(1) - nzNc(1) + [0, 0, tR], nzlT(1) - nzNc(1) + [0, 0, tR]]"
 front = "= nzF0"
 around = 16
@@ -5045,8 +4942,7 @@ smooth = "$soft"
 id = "nose-lobe-l"
 in = "nostril-part-l"
 kind = "mesh"
-hide = "= if sko > 0 then (if nzdm > 0.98 then 1 else 0) else (if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0) else 0) else 1"
+hide = "= if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0"
 axis = "= [nzlB(0 - 1) - nzNc(0 - 1) + [0, 0, tR], nzlT(0 - 1) - nzNc(0 - 1) + [0, 0, tR]]"
 front = "= nzF0"
 around = 16
@@ -5128,8 +5024,7 @@ id = "dilator-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nzm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nzm) else 0) else 1"
+hide = "= nzm"
 axis = "= [nzDO($s), nzS(0.97, 100, $s, 1.12)]"
 front = "= [$s * 0.6, 0, 0] + 0.6 * fOut"
 around = 12
@@ -5151,8 +5046,7 @@ smooth = "$soft"
 id = "nasalis"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nzm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nzm) else 0) else 1"
+hide = "= nzm"
 axis = "= [nzNO(1), nzS(0.62, 100, 1, 1.25), nzS(0.62, 62, 1, 1.2), nzS(0.62, 25, 1, 1.15), nzS(0.62, 0, 1, 1.1), nzS(0.62, 25, 0 - 1, 1.15), nzS(0.62, 62, 0 - 1, 1.2), nzS(0.62, 100, 0 - 1, 1.25), nzNO(0 - 1)]"
 front = "= nzd0"
 around = 12
@@ -5175,8 +5069,7 @@ id = "levator-alae-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nzm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nzm) else 0) else 1"
+hide = "= nzm"
 axis = ["la-o-$n", "la-m-$n", "la-e-$n"]
 front = "= [$s * 0.5, 0, 0] + 0.8 * fOut"
 around = 12
@@ -5198,8 +5091,7 @@ smooth = "$soft"
 id = "procerus"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nzm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nzm) else 0) else 1"
+hide = "= nzm"
 axis = "= [fS(min(0.85, ($nose_root_at) + 0.12) * un, 0, U * ($nose_h) + 0.006 * U, 1), fS(0.3 * min(0.85, ($nose_root_at) + 0.12) * un, 0, U * ($nose_h) + 0.006 * U, 1), nzG]"
 front = "= fOut"
 around = 12
@@ -5615,8 +5507,7 @@ frame.rise = "= tgn($tongue_out, $tongue_up, $tongue_hump)"
 id = "neck-column"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nonk)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nonk) else 0) else 1"
+hide = "= nonk"
 axis = "= [nkv(0), nkv(0.25), nkv(0.5), nkv(0.75), nkv(1)]"
 around = 16
 steps = 6
@@ -5641,8 +5532,7 @@ smooth = "$soft"
 id = "hyoid"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nonk)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nonk) else 0) else 1"
+hide = "= nonk"
 axis = "= [p3(nkH - 0.03 * U * nkF, 0.1 * U), p3(nkH, 0.06 * U), p3(nkH + 0.012 * U * nkF, 0), p3(nkH, 0 - 0.06 * U), p3(nkH - 0.03 * U * nkF, 0 - 0.1 * U)]"
 around = 12
 steps = 4
@@ -5661,8 +5551,7 @@ smooth = "$soft"
 id = "larynx"
 in = "skull"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nonk)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nonk) else 0) else 1"
+hide = "= nonk"
 axis = "= [p3(nkH + 0.12 * (nkS - nkH), 0), p3(nkY, 0), p3(nkH + 0.62 * (nkS - nkH) - 0.03 * U * nkF, 0), p3(nkS - 0.07 * U * nkF, 0)]"
 front = [0, 0, 1]
 around = 16
@@ -5725,8 +5614,7 @@ id = "trapezius-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nonm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nonm) else 0) else 1"
+hide = "= nonm"
 axis = "= [mx(bP(0.1, 28), $s), p3(nkB + 0.5 * nkL * nkD - 0.13 * U * nkF, $s * 0.16 * U), p3(nkC - 0.1 * U * nkF, $s * 0.3 * U), nkA($s) - [0, 0, 0.02 * U]]"
 front = "= [$s, 0, 0 - 0.6]"
 around = 12
@@ -5749,8 +5637,7 @@ id = "sternomastoid-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nonm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nonm) else 0) else 1"
+hide = "= nonm"
 axis = "= [mx(bP(0.3, 56), $s) - [0, 0.01 * U, 0], p3(nkB + 0.45 * nkL * nkD + 0.2 * U * nkF, $s * 0.27 * U * ($neck_w) / 0.6), p3(nkS + 0.02 * U * nkF, $s * 0.06 * U)]"
 front = "= [$s, 0, 0.5]"
 around = 14
@@ -5773,8 +5660,7 @@ id = "neck-strap-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (nonm)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (nonm) else 0) else 1"
+hide = "= nonm"
 axis = "= [p3(nkH - 0.005 * U * nkF, $s * 0.035 * U), p3(nkY + 0.065 * U * nkF, $s * 0.045 * U), p3(nkS + 0.005 * U * nkF, $s * 0.035 * U)]"
 front = [0, 0, 1]
 around = 10
@@ -5798,8 +5684,7 @@ id = "platysma-neck-$n"
 in = "skull"
 each = "$sides"
 kind = "mesh"
-hide = "= if sko > 0 then 0 else (if ($neck) > 0 then nof else 1)"
-opacity = "= if sko > 0 then (if ($skin) > 1 then 1 - (if ($neck) > 0 then nof else 1) else 0) else 1"
+hide = "= if ($neck) > 0 then nof else 1"
 axis = ["= nkM($s) + [0, 0, 0.04 * U]", "= p3(nkH + 0.25 * (nkS - nkH) + 0.02 * U * nkF, $s * 0.3 * U * ($neck_w) / 0.6)", "platysma-o-$n"]
 front = "= [$s, 0, 0.3]"
 around = 12
@@ -5817,57 +5702,6 @@ tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 
-# ==== THE FAT PADS (#skin, W1), real meshes the skin is wrapped over, drawn only under a faded skin ===================
-
-# The cheek's pad, a side.
-[[shape]]
-id = "fat-cheek-$n"
-in = "skull"
-each = "$sides"
-kind = "mesh"
-hide = "= if sko > 0 then 0 else 1"
-opacity = "= if ($skin) > 1 then 1 else 0"
-axis = "= [fpC($s) + [0, 0.13 * U, 0], fpC($s) - [0, 0.13 * U, 0]]"
-around = 24
-steps = 4
-rings = [
-  { at = 0, size = [0, 0] },
-  { at = 0.067, size = "= [fpCr, fpCr]" },
-  { at = 0.25, size = "= [1.732 * fpCr, 1.732 * fpCr]" },
-  { at = 0.5, size = "= [2 * fpCr, 2 * fpCr]" },
-  { at = 0.75, size = "= [1.732 * fpCr, 1.732 * fpCr]" },
-  { at = 0.933, size = "= [fpCr, fpCr]" },
-  { at = 1, size = [0, 0] },
-]
-color = "= kfat"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
-# The pad over the chewing muscle, a side, from the arch down past the jaw's angle.
-[[shape]]
-id = "fat-jaw-$n"
-in = "skull"
-each = "$sides"
-kind = "mesh"
-hide = "= if sko > 0 then 0 else 1"
-opacity = "= if ($skin) > 1 then 1 else 0"
-axis = "= [fpJ0($s), fpJ1($s)]"
-around = 24
-steps = 4
-rings = [
-  { at = 0, size = [0, 0] },
-  { at = 0.1, size = "= [1.1 * fpJr, 1.1 * fpJr]" },
-  { at = 0.35, size = "= [2 * fpJr, 2 * fpJr]" },
-  { at = 0.7, size = "= [2 * fpJr, 2 * fpJr]" },
-  { at = 0.92, size = "= [1.3 * fpJr, 1.3 * fpJr]" },
-  { at = 1, size = [0, 0] },
-]
-color = "= kfat"
-tones = "$tones"
-lit = "$lit"
-smooth = "$soft"
-
 # ==== THE SKIN (#skin, phase 1), drawn by `skin` =======================================================================
 # One loft, and regions of it each carried by a part a muscle moves. A bare skin: no nose, no lips, no lids.
 
@@ -5876,159 +5710,26 @@ id = "skin"
 in = "skull"
 kind = "mesh"
 hide = "= if ($skin) > 0 then 0 else 1"
-axis = "= [skA0, skAm, skA1]"
-front = [0, 0, 1]
-around = 256
-stations = 128
-bridge = "= ($skin_bridge) * skm"
-wrap = [
-  # the bone
-  { mesh = "braincase", depth = "= skd(skdB)" },
-  { mesh = "face", depth = "= skd(skdF)" },
-  { mesh = "jaw-body", depth = "= skd(skdJ)" },
-  { mesh = "arch-1", depth = "= skd(skdC)" },
-  { mesh = "arch-2", depth = "= skd(skdC)" },
-  { mesh = "malar-1", depth = "= skd(skdC)" },
-  { mesh = "malar-2", depth = "= skd(skdC)" },
-  { mesh = "malar-up-1", depth = "= skd(skdC)" },
-  { mesh = "malar-up-2", depth = "= skd(skdC)" },
-  { mesh = "malar-root-1", depth = "= skd(skdC)" },
-  { mesh = "malar-root-2", depth = "= skd(skdC)" },
-  { mesh = "ramus-1", depth = "= skd(skdR)" },
-  { mesh = "ramus-2", depth = "= skd(skdR)" },
-  { mesh = "condyle-1", depth = "= skd(skdR)" },
-  { mesh = "condyle-2", depth = "= skd(skdR)" },
-  { mesh = "coronoid-1", depth = "= skd(skdR)" },
-  { mesh = "coronoid-2", depth = "= skd(skdR)" },
-  # the teeth a person has
-  { mesh = "tooth-upper-1", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-2", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-5", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-9", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-10", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-13", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-14", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-17", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-18", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-21", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-25", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-26", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-29", depth = "= skd(skdT)" },
-  { mesh = "tooth-upper-30", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-1", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-2", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-5", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-9", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-10", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-13", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-14", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-17", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-18", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-21", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-25", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-26", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-29", depth = "= skd(skdT)" },
-  { mesh = "tooth-lower-30", depth = "= skd(skdT)" },
-  # the jaw's muscles
-  { mesh = "masseter-r-1", depth = "= skd(skdM)" },
-  { mesh = "masseter-l-2", depth = "= skd(skdM)" },
-  { mesh = "temporalis-r-1", depth = "= skd(skdM)" },
-  { mesh = "temporalis-l-2", depth = "= skd(skdM)" },
-  { mesh = "digastric-r-1", depth = "= skd(skdM)" },
-  { mesh = "digastric-l-2", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-1-1", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-2-2", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-3-3", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-4-4", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-5-5", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-6-6", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-7-7", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-8-8", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-9-9", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-10-10", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-11-11", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-12-12", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-13-13", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-r-14-14", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-1-15", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-2-16", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-3-17", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-4-18", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-5-19", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-6-20", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-7-21", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-8-22", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-9-23", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-10-24", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-11-25", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-12-26", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-13-27", depth = "= skd(skdM)" },
-  { mesh = "temporalis-ray-l-14-28", depth = "= skd(skdM)" },
-  # the face's muscles
-  { mesh = "buccinator-r-1", depth = "= skd(skdQ)" },
-  { mesh = "buccinator-l-2", depth = "= skd(skdQ)" },
-  { mesh = "zygomatic-r-1", depth = "= skd(skdQ)" },
-  { mesh = "zygomatic-l-2", depth = "= skd(skdQ)" },
-  { mesh = "levator-r-1", depth = "= skd(skdQ)" },
-  { mesh = "levator-l-2", depth = "= skd(skdQ)" },
-  { mesh = "depressor-r-1", depth = "= skd(skdQ)" },
-  { mesh = "depressor-l-2", depth = "= skd(skdQ)" },
-  { mesh = "mentalis-r-1", depth = "= skd(skdQ)" },
-  { mesh = "mentalis-l-2", depth = "= skd(skdQ)" },
-  { mesh = "risorius-r-1", depth = "= skd(skdQ)" },
-  { mesh = "risorius-l-2", depth = "= skd(skdQ)" },
-  { mesh = "platysma-r-1", depth = "= skd(skdQ)" },
-  { mesh = "platysma-l-2", depth = "= skd(skdQ)" },
-  { mesh = "eye-ring-r-1", depth = "= skd(skdQ)" },
-  { mesh = "eye-ring-l-2", depth = "= skd(skdQ)" },
-  { mesh = "frontalis-i-r-1", depth = "= skd(skdQ)" },
-  { mesh = "frontalis-i-l-2", depth = "= skd(skdQ)" },
-  { mesh = "frontalis-m-r-1", depth = "= skd(skdQ)" },
-  { mesh = "frontalis-m-l-2", depth = "= skd(skdQ)" },
-  { mesh = "frontalis-e-r-1", depth = "= skd(skdQ)" },
-  { mesh = "frontalis-e-l-2", depth = "= skd(skdQ)" },
-  { mesh = "corrugator-r-1", depth = "= skd(skdQ)" },
-  { mesh = "corrugator-l-2", depth = "= skd(skdQ)" },
-  { mesh = "levator-alae-r-1", depth = "= skd(skdQ)" },
-  { mesh = "levator-alae-l-2", depth = "= skd(skdQ)" },
-  { mesh = "dilator-r-1", depth = "= skd(skdQ)" },
-  { mesh = "dilator-l-2", depth = "= skd(skdQ)" },
-  { mesh = "nasalis", depth = "= skd(skdQ)" },
-  { mesh = "procerus", depth = "= skd(skdQ)" },
-  # the features, measured from photographs, at a thin depth
-  { mesh = "nose", depth = "= skd(skdN)" },
-  { mesh = "nose-lobe-r", depth = "= skd(skdN)" },
-  { mesh = "nose-lobe-l", depth = "= skd(skdN)" },
-  { mesh = "lip-upper-body", depth = "= skd(skdL)" },
-  { mesh = "lip-lower-body", depth = "= skd(skdN)" },
-  { mesh = "lip-upper", depth = "= skd(skdL)" },
-  { mesh = "lip-lower", depth = "= skd(skdN)" },
-  { mesh = "lid-upper-r", depth = "= skd(skdN)" },
-  { mesh = "lid-lower-r", depth = "= skd(skdN)" },
-  { mesh = "lid-upper-l", depth = "= skd(skdN)" },
-  { mesh = "lid-lower-l", depth = "= skd(skdN)" },
-  { mesh = "eyeball-r", depth = "= skd(skdN)" },
-  { mesh = "eyeball-l", depth = "= skd(skdN)" },
-  # the neck
-  { mesh = "neck-column", depth = "= skd(skdK)" },
-  { mesh = "hyoid", depth = "= skd(skdK)" },
-  { mesh = "larynx", depth = "= skd(skdK)" },
-  { mesh = "trapezius-r-1", depth = "= skd(skdK)" },
-  { mesh = "trapezius-l-2", depth = "= skd(skdK)" },
-  { mesh = "sternomastoid-r-1", depth = "= skd(skdK)" },
-  { mesh = "sternomastoid-l-2", depth = "= skd(skdK)" },
-  { mesh = "neck-strap-r-1", depth = "= skd(skdK)" },
-  { mesh = "neck-strap-l-2", depth = "= skd(skdK)" },
-  { mesh = "platysma-neck-r-1", depth = "= skd(skdK)" },
-  { mesh = "platysma-neck-l-2", depth = "= skd(skdK)" },
-  # the fat pads
-  { mesh = "fat-cheek-r-1", depth = "= skd(skdP)" },
-  { mesh = "fat-cheek-l-2", depth = "= skd(skdP)" },
-  { mesh = "fat-jaw-r-1", depth = "= skd(skdP)" },
-  { mesh = "fat-jaw-l-2", depth = "= skd(skdP)" },
+axis = "= [[0, 0 - 114 * sU, 0], [0, 94 * sU, 0]]"
+around = 64
+steps = 6
+rings = [
+  { at = 0, size = [0, 0], shift = "= sks(0)" },
+  { at = "= ska(1)", radii = "= skg(1)", shift = "= sks(1)" },
+  { at = "= ska(2)", radii = "= skg(2)", shift = "= sks(2)" },
+  { at = "= ska(3)", radii = "= skg(3)", shift = "= sks(3)" },
+  { at = "= ska(4)", radii = "= skg(4)", shift = "= sks(4)" },
+  { at = "= ska(5)", radii = "= skg(5)", shift = "= sks(5)" },
+  { at = "= ska(6)", radii = "= skg(6)", shift = "= sks(6)" },
+  { at = "= ska(7)", radii = "= skg(7)", shift = "= sks(7)" },
+  { at = "= ska(8)", radii = "= skg(8)", shift = "= sks(8)" },
+  { at = "= ska(9)", radii = "= skg(9)", shift = "= sks(9)" },
+  { at = "= ska(10)", radii = "= skg(10)", shift = "= sks(10)" },
+  { at = "= ska(11)", radii = "= skg(11)", shift = "= sks(11)" },
+  { at = "= ska(12)", radii = "= skg(12)", shift = "= sks(12)" },
+  { at = "= ska(13)", radii = "= skg(13)", shift = "= sks(13)" },
+  { at = 1, size = [0, 0], shift = "= sks(14)" },
 ]
-cut = "= skCn"
-cut_at = "= skCa"
 color = "$skin_color"
 pattern = { kind = "checks", count = 20, color = "$skin_check" }
 opacity = "= if ($skin) > 1 then 0.45 else 1"
@@ -6044,9 +5745,9 @@ in = "skull"
 kind = "relief"
 hide = "= if ($skin) > 0 then 0 else 1"
 over = "skin"
-address = "= skad(skMm)"
-d = "= join('M ', r2(0 - dist(mC(1), skMm)), ' 0 L ', r2(dist(mC(1), skMm)), ' 0')"
-width = "= 0.8 * sU"
+address = "= [skM, 0]"
+d = "= join('M ', skp(-30), ' 0 L ', skp(30), ' 0')"
+width = "= 3 * sU"
 rise = "= 0 - 1.5 * sU"
 lip = "= 0.8 * sU"
 open = true
@@ -6230,8 +5931,8 @@ in = "skull"
 kind = "relief"
 hide = "= if ($skin) > 0 then 0 else 1"
 over = "skin"
-address = "= skad(skEy(1))"
-d = "= ell(cnL * lR, skEh, 0, 0)"
+address = "= [skh(-6), 21.3]"
+d = "= ell(15 * sU, 7 * sU, 0, 0)"
 rise = "= 0 - 1.5 * sU"
 lip = "= 0.8 * sU"
 open = true
@@ -6289,8 +5990,8 @@ in = "skull"
 kind = "relief"
 hide = "= if ($skin) > 0 then 0 else 1"
 over = "skin"
-address = "= skad(skEy(-1))"
-d = "= ell(cnL * lR, skEh, 0, 0)"
+address = "= [skh(-6), -21.3]"
+d = "= ell(15 * sU, 7 * sU, 0, 0)"
 rise = "= 0 - 1.5 * sU"
 lip = "= 0.8 * sU"
 open = true
