@@ -284,4 +284,19 @@ final class ParamsInTimeTests: XCTestCase {
             XCTAssertTrue(s.actors.allSatisfy { $0.paramUse == nil }, name)
         }
     }
+
+    /// A moving param's formula is worked out once a frame for its use, however many formulas read it, in a movie
+    /// that reads no other moment as well as in one that does. Its `fn` takes a word, so nothing else keeps it.
+    func testAFormulaParamIsWorkedOutOnceAFrame() throws {
+        let reader = "\n[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = [4, 4]\nframe = { at = \"= [$yaw, $yaw]\" }\n"
+        let member = "[params]\nyaw = 0\n" + String(repeating: reader, count: 12)
+        let movie = head + "bingo = \"\"\"\nfn slow(w, x) = if w == 'a' then x * 2 else x\n\"\"\"\n"
+            + "\n[[shape]]\ncast-member = \"many\"\nid = \"a\"\nat = [200, 200]\nwith = { yaw = \"= slow('a', t)\" }\n"
+        let at = try write(movie, props: ["many": member])
+        let (_, rows) = try BingoProfile.during { try loadDrawing(scene: at) }
+        let calls = try XCTUnwrap(rows.first { $0.name == "fn slow" || $0.name == "slow" }).calls
+        // 91 frames and twelve shapes that each read it twice: once a frame is about 91, once a read 2,184.
+        XCTAssertGreaterThanOrEqual(calls, 91)
+        XCTAssertLessThan(calls, 91 * 3, "the param's formula was worked out \(calls) times over 91 frames")
+    }
 }

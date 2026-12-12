@@ -1736,13 +1736,14 @@ public enum Bingo {
         /// (`Bingo.givesWord`).
         mutating func sameKind(_ taken: Value, other: Expression, at offset: Int) throws {
             if case .word = taken {
-                if Bingo.givesNumber(other, scope.program) {
+                // Asked first with no program, which can only say yes more often, so the scope's is read rarely.
+                if Bingo.givesNumber(other, nil), Bingo.givesNumber(other, scope.program) {
                     let kind = if case .point = other.kind { "a point" } else { "a number" }
                     throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives a word, the other \(kind)")
                 }
                 return
             }
-            if Bingo.givesWord(other, scope.program) {
+            if Bingo.givesWord(other, nil), Bingo.givesWord(other, scope.program) {
                 throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives \(taken.kind), the other a word")
             }
         }
@@ -2445,13 +2446,13 @@ public enum Bingo {
 
     /// Whether `e` is written in the shape of a word: a quoted literal, a call to the built-in `join`, or an `if`
     /// with such a branch. Read without working anything out, for the `if` whose taken branch is not a word.
-    static func givesWord(_ e: Expression, _ program: Program) -> Bool {
+    static func givesWord(_ e: Expression, _ program: Program?) -> Bool {
         switch e.kind {
         case .quoted: return true
         case .reserved(let r): return r == .lightSky
         case .call(let callee, let args):
             let f = callee.name
-            guard program.functions[f] == nil else { return false }
+            guard program?.functions[f] == nil else { return false }
             if f == "join" || f == "format" || f == "shade" { return true }
             return f == "mix" && args.count == 3 && (givesWord(args[0], program) || givesWord(args[1], program))
         case .choose(_, let a, let b): return givesWord(a, program) || givesWord(b, program)
@@ -2463,14 +2464,14 @@ public enum Bingo {
     /// arithmetic, a negation, a comparison, a `sum`, a reader or a built-in that gives a number, or an `if` with such
     /// a branch. Read without working anything out, for the `if` whose taken branch is a word. It errs one way only:
     /// `mix`, `item`, `column`, a name and a file's own `fn` may give either kind, and are never judged a number.
-    static func givesNumber(_ e: Expression, _ program: Program) -> Bool {
+    static func givesNumber(_ e: Expression, _ program: Program?) -> Bool {
         switch e.kind {
         case .number, .negate, .point, .list, .binary, .compare, .total, .gather: return true
         case .index: return false
         case .moment(_, _, let body): return givesNumber(body, program)
         case .call(let callee, _):
             let f = callee.name
-            if program.functions[f] != nil { return false }
+            if program?.functions[f] != nil { return false }
             if readers.contains(f) || outlineReaders.contains(f) || pairReaders.contains(f) { return true }
             if ["vel", "world_vel", "count", "total", "most", "least", "ease", "shot_length", "material", "jaunt", "hang", "trip_time", "squash", "stretch", "accel", "carry", "rolled", "impact"].contains(f) { return true }
             if ["join", "format", "mix", "shade", "item", "column"].contains(f) { return false }

@@ -1,21 +1,30 @@
 #!/bin/zsh
-# Make the poses' sheets (#muscle-poses): Scripts/make-pose-sheets.sh [shapes] [expressions] [sided] [together] [faces] [animals]
+# Make the poses' sheets (#muscle-poses): Scripts/make-pose-sheets.sh [shapes] [expressions] [sided] [together] [faces] [animals] [cheeks]
 #
 # A pose of the skull is two layers of pulls that add, a mouth shape and an expression at a strength
 # (`reels/skull-poses.liven`, which holds every table), and these sheets are what the poses are judged by. Every
 # cell is a casting of `reels/skull-castings.liven` under its muscles, each pull handed its formula
 # `posed('<pull>', '<shape>', '<expression>', <strength>)` and nothing else moved.
 #
-#   shapes       the ten mouth shapes of speech and the mouth at rest: the mouth from the front, three-quarter
+#   shapes       the seventeen mouth shapes of speech and the mouth at rest: the mouth from the front, three-quarter
 #                and the side, then the whole face.
 #   expressions  the eight expressions, each at a quarter, a half and full, from the front and three-quarter.
 #   sided        the one-sided ones (a wink, one brow, a sneer, a smirk, contempt) the same way.
 #   together     speech under an expression: six mouth shapes plain and under a smile, sadness and anger.
 #   faces        that a pose holds on any face: the plain person and two faces at far ends of the measures,
 #                each at rest, in four expressions and two mouth shapes.
-#   animals      the horse, the cow, the mouse, the dog and the cat: at rest, alert, in threat, pained and easy.
+#   animals      the horse, the cow, the mouse, the dog and the cat: at rest, alert, in threat, pained, easy,
+#                pleading (the inner brow alone) and drowsy (the third lid across).
+#   cheeks       the cheeks blown out, drawn in and one blown out, each at a quarter, a half and full.
+#   lips         the ring's three ways: pursed, funneled and tucked in over the teeth, each at a quarter, a half
+#                and full, the mouth from the front and the side.
+#   neck         the neck (`neck = 1`) from the front, three-quarter, the side and behind, at rest and in fear,
+#                and the skull with no neck asked for.
+#   skin         the 37 points a skin is checked at, on bare bone: at rest, in a smile, in surprise and in `ah`.
+#                Blue is held to bone, amber held loosely, green free. Their numbers are
+#                `reels/skull-pose-points.txt` (Scripts/make-pose-points.sh).
 #
-# With no argument all six are made, as `reels/out/skull-pose-<name>.png`. The talking passage is a movie of its
+# With no argument all ten are made, as `reels/out/skull-pose-<name>.png`. The talking passage is a movie of its
 # own, `reels/skull-talk.liven`.
 #
 # THE CHECKLIST a sheet is judged by. The pass ends when every line holds, or on a named blocker.
@@ -36,6 +45,22 @@
 #  10. The passage's mouth shuts on every m, b and p, each shape lands on its word, the eyes lead the mouth
 #      into an expression, and a blink covers a large change.
 #  11. Nothing drawn before changes: the seven bone sheets, `./check-tests`, `./check-looks`, the people's sheet.
+#  12. The second round's shapes read apart from their neighbors: `w` is tighter than `oo` and pushed forward; `ch` is
+#      flared forward with the teeth shown; `r` is round with no teeth; `k` is open with the tongue's back up; `t` is `l` nearer
+#      shut; `ih` stands between `eh` and `ee`; `uh` is slack.
+#  13. A puffed cheek stands out past the face's side from the front, a sucked-in one falls inside it, and a
+#      one-sided puff leaves the other side at rest.
+#  14. The pupil is wider in fear than at rest and narrower in anger; on the cat it goes from a slit toward a
+#      round. The third lid crosses from the inner corner under the two lids, and at rest nothing of it shows.
+#  15. No dark dot shows on a shut eye at the whole face's size.
+#  16. Funneled lips stand forward and flared, apart from pursed ones, which are small and tight; tucked lips
+#      roll in and cover the teeth's edges. Each reads from the side at a half.
+#  17. The neck reads from every side: the column behind, the two straps from behind the ear to the breastbone,
+#      the collarbones, the hyoid and larynx in front. With `neck` at 0 nothing of it is drawn.
+#  18. A held point stands where it stood in every pose, but one held to the jaw, which goes with the jaw; a
+#      free point goes with its lip, lid, cheek or nostril. Every point shows from the front or three-quarter.
+#  19. Each of the six people's skulls wears a pose by the same pulls (`reels/skull-people-poses.liven`), and
+#      at rest draws as it did.
 #
 # A mesh is not cut by a `clip`, so a close-up is a movie of its own whose frame is the window, seen by a camera
 # set far back behind a long lens. Nothing this writes is kept in the repository.
@@ -57,7 +82,8 @@ pulls=(digastric masseter temporalis orbicularis_oris lip_press buccinator bucci
   frontalis_l frontalis_inner frontalis_outer frontalis_outer_r frontalis_outer_l corrugator corrugator_r
   corrugator_l levator_palpebrae levator_palpebrae_r levator_palpebrae_l dilator_naris nasalis nasalis_r
   nasalis_l levator_alae levator_alae_r levator_alae_l procerus auricular_a auricular_s auricular_p tongue_out
-  tongue_up tongue_hump look_side look_up)
+  tongue_up tongue_hump look_side look_up nictitans pupil_wide cheek_puff cheek_puff_r cheek_puff_l lip_funnel
+  lip_tuck)
 
 # THE VIEWS, each `turn:right:down:across:shape:expression:strength`: a turn, where the window's middle stands
 # from the casting's place (skull lengths), how many skull lengths the window is across, and the pose.
@@ -65,9 +91,13 @@ mf='0, 0, 0:0:0.28:0.4'; mq='0, -40, 0:-0.3:0.28:0.4'; ms='0, -90, 0:-0.47:0.28:
 ff='0, 0, 0:0:0.05:0.95'; fq='0, -40, 0:-0.18:0.05:0.95'; hq='0, -40, 0:0:0:1.2'
 shp() { print "$mf:$1::0;$mq:$1::0;$ms:$1::0;$ff:$1::0" }
 exs() { print "$ff::$1:0.25;$fq::$1:0.25;$ff::$1:0.5;$fq::$1:0.5;$ff::$1:1;$fq::$1:1" }
+che() { print "$ff::$1:0.25;$hq::$1:0.25;$ff::$1:0.5;$hq::$1:0.5;$ff::$1:1;$hq::$1:1" }
+lps() { print "$mf::$1:0.25;$ms::$1:0.25;$mf::$1:0.5;$ms::$1:0.5;$mf::$1:1;$ms::$1:1" }
+nk() { print "0, 0, 0:0:0.75:1.5::$1:1;0, -40, 0:0:0.75:1.5::$1:1;0, -90, 0:0:0.75:1.5::$1:1;0, -150, 0:0:0.75:1.5::$1:1" }
+sk() { print "0, 0, 0:0:0.08:1.2:$1:$2:1;0, -40, 0:0:0.08:1.2:$1:$2:1;0, -90, 0:0:0.08:1.2:$1:$2:1" }
 tog() { print "${ff}:shut:${1}:${2};${ff}:ah:${1}:${2};${ff}:ee:${1}:${2};${ff}:oo:${1}:${2};${ff}:f:${1}:${2};${ff}:th:${1}:${2}" }
 fac="${ff}:::0;${ff}::smile:1;${ff}::sad:1;${ff}::angry:1;${ff}::surprised:1;${ff}:ee::0;${ff}:oo::0"
-ani() { print "$1:::0;$1::alert:1;$1::threat:1;$1::pained:1;$1::easy:1" }
+ani() { print "$1:::0;$1::alert:1;$1::threat:1;$1::pained:1;$1::easy:1;$1::plead:1;$1::drowsy:1" }
 aq='0, -40, 0:0.12:0:1.4'; am='0, -40, 0:0.2:0:1.3'; ad='0, -40, 0:0.05:0:1.2'; ac='0, -40, 0:0.1:0:1.9'
 
 # THE ROWS, each `label|casting|measures|views`.
@@ -76,13 +106,20 @@ rows[shapes]="at rest|human||$(shp '')
 shut: m b p|human||$(shp shut)
 ah|human||$(shp ah)
 eh|human||$(shp eh)
+ih|human||$(shp ih)
 ee|human||$(shp ee)
 oh|human||$(shp oh)
 oo|human||$(shp oo)
+w|human||$(shp w)
+r|human||$(shp r)
+uh|human||$(shp uh)
 f v|human||$(shp f)
 l|human||$(shp l)
 th|human||$(shp th)
-teeth: s z t d|human||$(shp teeth)"
+t d n|human||$(shp t)
+teeth: s z|human||$(shp teeth)
+ch j sh|human||$(shp ch)
+k g|human||$(shp k)"
 rows[expressions]="smile|human||$(exs smile)
 polite smile|human||$(exs polite)
 sad|human||$(exs sad)
@@ -107,9 +144,22 @@ cow|cow||$(ani $aq)
 mouse|mouse||$(ani $am)
 dog|dog||$(ani $ad)
 cat|cat||$(ani $ac)"
-sheets=("$@"); (( ${#sheets} )) || sheets=(shapes expressions sided together faces animals)
+rows[cheeks]="puffed|human||$(che puff)
+sucked in|human||$(che suck)
+one side|human||$(che puffside)"
+rows[lips]="pursed|human||$(lps purse)
+funneled|human||$(lps funnel)
+tucked|human||$(lps tuck)"
+rows[neck]="at rest|human|neck = 1|$(nk '')
+in fear|human|neck = 1|$(nk afraid)
+no neck asked|human||$(nk '')"
+rows[skin]="at rest|human|skin_points = 1, muscles = 0|$(sk '' '')
+smile|human|skin_points = 1, muscles = 0|$(sk '' smile)
+surprised|human|skin_points = 1, muscles = 0|$(sk '' surprised)
+ah|human|skin_points = 1, muscles = 0|$(sk ah '')"
+sheets=("$@"); (( ${#sheets} )) || sheets=(shapes expressions sided together faces animals cheeks lips neck skin)
 for name in $sheets; do
-  [[ -n ${rows[$name]} ]] || { echo "make-pose-sheets: no sheet named $name (shapes, expressions, sided, together, faces, animals)" >&2; exit 1; }
+  [[ -n ${rows[$name]} ]] || { echo "make-pose-sheets: no sheet named $name (shapes, expressions, sided, together, faces, animals, cheeks, lips, neck, skin)" >&2; exit 1; }
   d=reels/out/pose-sheets/$name; rm -rf $d; mkdir -p $d
   lines=("${(@f)rows[$name]}")
   f1=("${(@s:|:)lines[1]}"); vv=("${(@s:;:)f1[4]}"); cols=${#vv}; L=250; T=44
@@ -129,6 +179,7 @@ for name in $sheets; do
       if (( j == 0 )); then
         head="$a[5]"; [[ -n $a[6] && $name != together ]] && head="$k"; [[ $name == faces || $name == animals ]] && head="${a[6]:-${a[5]:-at rest}}"
         [[ $name == shapes ]] && head=${${(s:,:):-"the mouth,three-quarter,the side,the face"}[i+1]}
+        [[ $name == neck || $name == skin ]] && head=${${(s:,:):-"the front,three-quarter,the side,behind"}[i+1]}
         print "[[shape]]\nkind = \"text\"\nshadow = false\nfont = \"IBMPlexSans-Medm\"\ncolor = \"cream\"\nsize = 24\nat = [$(( L + i*(C+5) + C/2 )), $(( T/2 + 6 ))]\ntext = \"$head\"" >> $sheet
       fi
       i=$((i+1))

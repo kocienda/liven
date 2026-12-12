@@ -72,6 +72,16 @@ final class FrameLetMemo {
     }
 
     var values: [Key: Bingo.Value] = [:]
+
+    /// A moving param's value in the pass, by its scene and the key `MomentMemo` keeps it by.
+    struct ParamKey: Hashable {
+        let scene: ObjectIdentifier
+        let key: MomentMemo.ParamKey
+    }
+
+    /// Each moving param's value in the pass (`Scene.paramValue`), for a scene with no `MomentMemo`: a function of
+    /// the use, the name and the time within a pass, as a time-reading `let` is.
+    var params: [ParamKey: Bingo.Value] = [:]
     /// Every token a key was made from, held for the pass so none is freed and its identifier given to another.
     private var tokens: [ObjectIdentifier: FrameLets] = [:]
     /// The stamps of the `let`s of the formula being worked out now, its scene's time and its own (`LetStamps`):

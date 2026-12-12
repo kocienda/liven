@@ -605,7 +605,7 @@ extension Scene {
     func rigValue(_ kept: Bingo.Kept, _ rig: UseRig, at t: Double, strict: Bool) throws -> Bingo.Value {
         let a = groups[rig.use]
         let param: ((Bingo.Symbol) throws -> Bingo.Value)? = kept.params.isEmpty || paramTracks[rig.use] == nil ? nil : { symbol in
-            try self.paramValue(use: rig.use, String(symbol.text.dropFirst()), at: t, strict: strict)
+            try self.paramValue(use: rig.use, symbol: symbol, at: t, strict: strict)
         }
         do {
             return try kept.evaluate(t: ownTime(a, t), pose: nil, read: { try self.rigRead($0, kept, rig, at: t, moment: false) }, strict: strict,

@@ -62,10 +62,11 @@ struct ParamTrack {
 }
 
 extension MomentMemo {
-    /// A moving param's value in a pass: by its use's group, its name, the exact time and strictness.
+    /// A moving param's value in a pass: by its use's group, its name as a formula reads it, the symbol `$name`,
+    /// the exact time and strictness.
     struct ParamKey: Hashable {
         let use: Int
-        let name: String
+        let name: Bingo.Symbol
         let t: UInt64
         let strict: Bool
     }
@@ -76,12 +77,23 @@ extension Scene {
     /// out at the time things directly inside the use run on, its readers reading as the use stands. Kept for the
     /// pass, so a param read by every shape of a use is worked out once a frame; outside a pass nothing is kept.
     func paramValue(use: Int, _ name: String, at t: Double, strict: Bool) throws -> Bingo.Value {
+        try paramValue(use: use, symbol: Bingo.Symbol("$" + name), at: t, strict: strict)
+    }
+
+    /// `paramValue` by the symbol a formula reads the param as, `$name`: what is kept is asked before anything of
+    /// the param is looked up, so a read after the pass's first makes no text and copies no track.
+    func paramValue(use: Int, symbol: Bingo.Symbol, at t: Double, strict: Bool) throws -> Bingo.Value {
+        let memo = MomentMemo.current
+        let key = MomentMemo.ParamKey(use: use, name: symbol, t: t.bitPattern, strict: strict)
+        if let known = memo?.params[key] { return known }
+        // A scene that reads no other moment has no `MomentMemo`; its frame's own memo keeps the value instead.
+        let frame = memo == nil ? FrameLetMemo.current : nil
+        let frameKey = FrameLetMemo.ParamKey(scene: ObjectIdentifier(self), key: key)
+        if let known = frame?.params[frameKey] { return known }
+        let name = String(symbol.text.dropFirst())
         guard let track = paramTracks[use]?[name] else {
             throw LivenError("`$\(name)` is no param `\(groups[use].name)` moves in time")
         }
-        let memo = MomentMemo.current
-        let key = MomentMemo.ParamKey(use: use, name: name, t: t.bitPattern, strict: strict)
-        if let known = memo?.params[key] { return known }
         let value: Bingo.Value
         if let kept = track.formula {
             let parent = groups[use].parent
@@ -100,6 +112,7 @@ extension Scene {
             value = track.value(at: innerTime(use, t))
         }
         memo?.params[key] = value
+        frame?.params[frameKey] = value
         return value
     }
 
@@ -107,7 +120,7 @@ extension Scene {
     /// thing in no use whose params move.
     func paramResolver(for a: Actor, at t: Double, strict: Bool) -> ((Bingo.Symbol) throws -> Bingo.Value)? {
         guard let use = a.paramUse else { return nil }
-        return { symbol in try self.paramValue(use: use, String(symbol.text.dropFirst()), at: t, strict: strict) }
+        return { symbol in try self.paramValue(use: use, symbol: symbol, at: t, strict: strict) }
     }
 
     public func paramReading(_ name: String, of use: String, at t: Double) -> [Double]? {

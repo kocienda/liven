@@ -1042,6 +1042,93 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      `#muscle-people` hands the head's skull its pulls. A small dark dot shows where a shut eye's lids meet at
      small sizes. THE COST: a use hands 58 pulls formulas of `t`, and the passage's four heads take about two
      minutes to load before the first frame; a finding for the engine, not worked here.
+     **THE SECOND ROUND** (2026-12-11, on the user's review of the first; uncommitted when written).
+     *The person's cheekbone:* `malar = 0.025` is the skull's default by the user's word, and each creature's
+     casting writes `malar = 0`. With the default set back to 0 the seven bone sheets and the people's sheet draw
+     byte for byte as at `038fd603`, so the cheekbone is the only change of look, and it changes all eight.
+     *Ten mouth shapes were too few.* Looked up: a hand-animation chart has nine or ten; the set face trackers
+     share has fifteen (silence, p/b/m, f/v, th, t/d, k/g, ch/j/sh, s/z, n/l, r and five vowels); a production
+     lip-sync model has twenty and sets each sound on two dials, how far the jaw works and how far the lips do.
+     Added seven: `ih`, `uh`, `w`, `r`, `ch`, `k` and `t` (t, d, n), `teeth` now s and z alone, seventeen and
+     rest; and the two dials, `dial(p, jaw, lip)` and `said`, which leave the tongue and the lips' seal alone.
+     *Three pulls, each plain at 0, in the skull:* `pupil_wide` (-1 to 1), a `frame.scale` on the pupil's
+     outline, a slit rounding as it opens; `nictitans` (0 to 1) for a creature whose `third_lid_sweeps` is above
+     0, a second cap in a part that turns about the ball's middle, resting on the ball's back and drawn only
+     while pulled, which crosses from the inner corner under the lids; and `cheek_puff` (-1 to 1, with a side's
+     own), the cheek wall's middle point slid out or in under a part that slides it and one that undoes it. On
+     bare muscle a puffed cheek is a strap bowed out past the jaw, not a balloon: the volume is `#skin`'s.
+     *Poses:* `plead` (a dog's inner brow alone), `drowsy` and `flick` (the third lid), `puff`, `suck` and
+     `puffside`; and the pupil joins fear, surprise, alertness and a smile (wider) and anger and threat
+     (narrower). A new sheet, `cheeks`; `animals` gains two columns; the checklist gains lines 12 to 15.
+     *The dark dot* was the iris and pupil showing through a shut lid, whose cap is too coarse at a small size
+     to hide a mark that close under it: each is drawn as nothing once its lid's pull passes 0.85 (`ppsh`).
+     *THE COST, answered without the engine.* `liven timing --load --bingo-calls` showed the two minutes were
+     all Bingo: each pull's formula was worked some 45 times a frame (every part's formula reads about thirty
+     pulls and a moving param's value is not shared between them), and each time walked the line's 42 sounds.
+     Now the passage finds the sound it is in once a frame, and each pull is a `let` of the movie handed to the
+     param, which is kept for the frame: 207 million calls became 1.1 million and the load fell from 121 s to
+     7 s, the render of the whole passage 22 s. The whole-module release build measures the same as the
+     incremental one (7.3 s against 7.1 s), since both are optimized. What is left of the 7 s is the sweep of
+     four moving skulls, which is the engine's; a moving param's value kept once a pass would have made the
+     first form fast too, and is the finding to hand on.
+     *For `#skin`, not built:* the lips cannot roll in over the teeth or funnel apart from pursing (one ring
+     does both); nothing says where skin is held to bone and where it slides; no pose table gives the points a
+     skin would be checked at by number; the neck stops at the jaw's edge; and the people still cannot wear a
+     pose.
+     **THE THIRD ROUND** (2026-12-11, on the user's word that the five things above must be built, that the
+     engine be made faster, and that the passage be watched; uncommitted when written).
+     *The engine* (`Sources/` opened for this alone). Three causes, each found in a sample of the load. A moving
+     param's value was kept only where a movie reads another moment, so every formula that read a pull worked
+     it out again: `Scene.paramValue` now keeps it in the frame's `FrameLetMemo` too, keyed by the param's
+     symbol, and asks before it makes any text. `Bingo.Context.sameKind` copied the whole program at every
+     `if`: it asks first with no program. `Shade.named` sorted every role of the palette on each `frame.color`:
+     it looks only at the roles that have a shade. The passage loads in 1.2 s (7.1 s before; processor 8.5 s
+     from 76 s) and the first round's form, each pull a formula handed straight to the param, in 2.9 s (121 s
+     before). `ParamsInTimeTests.testAFormulaParamIsWorkedOutOnceAFrame` holds the keep, and fails with it
+     withheld; 4,507 tests green; 88 looks, none differ.
+     *The lips' other two ways.* `lip_funnel` pushes the lips forward and flares them apart; `lip_tuck` rolls
+     them in over the teeth's edges; both plain at 0, both the ring's (looked up: the funneler, the pucker and
+     the lip suck are three actions of orbicularis oris, and a suck usually comes with the jaw a little
+     dropped). Each lip point's slide gains `fa(k, funnel, tuck)` and the two lip reliefs rise or sink by
+     `lfr`. Poses `funnel`, `tuck` and, for the sheet alone, `purse`; `w`, `r` and `ch` now use the funnel,
+     and `k` was opened, after each of the second round's seven was studied close up: `w` had read as `oo`,
+     `r` showed teeth, `k` read as `l`, and `ch` was not flared.
+     *Where skin is held and where it slides* is a table in the skull's params: HELD at the nose's bridge, the
+     orbit's outer rim, the cheekbone's lower edge, the ear's root and the jaw's front edge under the mouth's
+     corner; HELD LOOSELY at the crown, the three brow points, the chin and its pads and the jaw's angle; FREE
+     at the lips' eight points and two corners, the cheek's middle, the four lid edges and the nostril wings.
+     Looked up: the ties run from bone to the skin's underside; the ones at the cheekbone, the orbit's rim and
+     the jaw's front are agreed to be true ties to bone, and the ones over the jaw muscle are disputed, so
+     none is claimed there. `skin_points = 1` draws the 37 as beads, blue, amber and green.
+     *The points by number.* `Scripts/make-pose-points.sh` writes `reels/skull-pose-points.txt`: each of the
+     37 points' place, and its move from rest, at rest, in the seventeen mouth shapes and in seventeen
+     expressions, in px of a skull 1000 tall. It draws nothing: one `liven bingo --eval` of the parts' joints
+     a pose. A point held to the jaw goes with the jaw, so its move is the jaw's.
+     *The neck* (`neck = 1`, with `neck_len`, `neck_w`, `neck_lean`, `neck_deep`): the column, the hyoid, the
+     larynx, the breastbone's top, the collarbones, the strap from behind the ear to the breastbone and the
+     collarbone, the trapezius, the straps under the hyoid, and the platysma carried down from the jaw's edge
+     over the collarbone. Nothing of it is drawn at 0. It does not bend, a creature has no numbers for it, and
+     the head does not turn on it.
+     *The people wear a pose.* `reels/props/head.toml` was closed to this thread; it was opened for one
+     hand-through, 62 pulls as params at 0 passed to the skull by name beside the jaw's five it already
+     passed. The people's sheet draws byte for byte as before. `reels/skull-people-poses.liven` draws the six
+     in a smile, in surprise and in `oo`. Only the muscles and soft points move: nothing laid on a head
+     follows a pull yet.
+     *The passage, watched.* Every one of its 247 frames was read in a close-up of the mouth, plain beside
+     smiling. Plain, every m, b and p seals and each shape lands. Under the smile the lips had only met, a
+     strip of upper teeth showing on the p of "pull" and both m's: a shape that seals now presses the lips
+     harder and lifts the lower one on the chin's muscle by as much as the expression lifts (`lift`,
+     `layered`), and the smile's corners give way a little more (0.45, from 0.3). Seen and left: for two
+     frames at the widest of "smile" the lower lip's sides fold into a V; and tucked lips at full show a ragged
+     sliver along their line.
+     *The four pulls of the second round, asked after:* all four are built. The puffed and sucked cheek is the
+     one skin needs, since it is the only pull that changes the face's volume. The pupil costs one scale and
+     carries fear and anger. The third lid is for creatures alone, and a person never draws it. The dog's
+     inner brow is a pose over a pull that was there, and costs nothing. Each is 0 at rest and draws nothing.
+     Sheets `lips`, `neck` and `skin`; checklist lines 16 to 19.
+     *Sources, facts only:* a review of the face's retaining ligaments (PubMed 23855010); the action-unit list
+     of the Facial Action Coding System; StatPearls on the sternocleidomastoid (NBK532881) and the platysma
+     (NBK545294).
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
    The engine matter under `#muscle-fast`, a change of color alone lifting art over a shell again, stays a finding in [F18] and is not worked here.
 5. `#skin` **One surface over bone and muscle,** with a fullness from lean to heavy. The nose, lips and lids are reliefs on it, the nose's tip and the ears melded locks, the eyes in the orbits, the teeth the bone's.

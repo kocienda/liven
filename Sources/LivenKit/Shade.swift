@@ -50,12 +50,27 @@ enum Shade {
     static func named(_ color: String, hex: String, style: Style) throws -> String? {
         if !color.hasPrefix("#"), style.has("\(color)-shade") { return try style.hex("\(color)-shade") }
         let six = String(hex.lowercased().prefix(7))
-        let roles = Set(style.palette.keys).union(Style.underlay.keys).sorted()
-        for role in roles where !role.hasSuffix("-shade") && style.has("\(role)-shade") {
+        // The roles with a shade, by name: each `<role>-shade` the palette or the underlay names whose `<role>` one
+        // of them names too. Found from the few shades, never by sorting every role, since a formula's color asks
+        // this in every frame.
+        var roles = underlayShaded.filter { style.palette[$0 + "-shade"] == nil && (style.palette[$0] != nil || Style.underlay[$0] != nil) }
+        for name in style.palette.keys where name.hasSuffix("-shade") {
+            let role = String(name.dropLast(6))
+            if !role.hasSuffix("-shade"), style.palette[role] != nil || Style.underlay[role] != nil { roles.append(role) }
+        }
+        roles.sort()
+        for role in roles {
             guard let h = try? style.hex(role), h.lowercased().prefix(7) == six else { continue }
             return try style.hex("\(role)-shade")
         }
         return nil
+    }
+
+    /// The roles the underlay names a shade for, less any that is itself a shade.
+    private static let underlayShaded: [String] = Style.underlay.keys.compactMap { name -> String? in
+        guard name.hasSuffix("-shade") else { return nil }
+        let role = String(name.dropLast(6))
+        return role.hasSuffix("-shade") ? nil : role
     }
 
     /// The distance between two hex colors in OKLab, for tests and fits.

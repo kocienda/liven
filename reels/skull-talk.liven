@@ -17,21 +17,160 @@ fps = 30
 end = 8.2
 
 bingo = """
+# THE DIALS: how far the jaw and the lips work as the line is said, 1 as the shapes are written.
+let jaw_dial = 1
+let lip_dial = 1
 fn sp(a, b, k, m) = a + (b - a) * (k + 0.3) / m
-let sS = ['', '', 'shut', 'ah', 'ee', 'shut', 'oh', 'teeth', 'shut', 'oo', 'f', 'shut', 'ah', 'ee', 'shut', 'ah', 'teeth', 'l', '', '', 'f', 'ee', 'l', 'th', 'eh', 'shut', 'oo', 'l', '', 'th', 'eh', 'teeth', 'teeth', 'shut', 'ah', 'ee', 'l', 'f', 'oh', 'shut', 'ee', '', '']
+let sS = ['', '', 'shut', 'ah', 'ee', 'shut', 'oh', 'teeth', 'shut', 'oo', 'f', 'shut', 'ah', 'ee', 'shut', 'uh', 'teeth', 'l', '', '', 'f', 'ee', 'l', 'th', 'uh', 'shut', 'oo', 'l', '', 'th', 'eh', 't', 'teeth', 'shut', 'ah', 'ee', 'l', 'f', 'oh', 'shut', 'ee', '', '']
 let sT = [-1, wMy - 0.12, wMy, sp(wMy, wBones, 1, 3), sp(wMy, wBones, 2, 3), wBones, sp(wBones, wMove, 1, 3), sp(wBones, wMove, 2, 3), wMove, sp(wMove, wBy, 1, 3), sp(wMove, wBy, 2, 3), wBy, sp(wBy, wMuscle, 1, 3), sp(wBy, wMuscle, 2, 3), wMuscle, sp(wMuscle, eOne, 1, 4), sp(wMuscle, eOne, 2, 4), sp(wMuscle, eOne, 3, 4), eOne + 0.12, wFeel - 0.12, wFeel, sp(wFeel, wThe, 1, 3), sp(wFeel, wThe, 2, 3), wThe, sp(wThe, wPull, 1, 2), wPull, sp(wPull, ePull, 1, 3), sp(wPull, ePull, 2, 3), ePull + 0.1, wThen, sp(wThen, wSmile, 1, 3), sp(wThen, wSmile, 2, 3), wSmile, sp(wSmile, wFor, 1, 5), sp(wSmile, wFor, 2, 5), sp(wSmile, wFor, 3, 5), sp(wSmile, wFor, 4, 5), wFor, sp(wFor, wMe, 1, 2), wMe, sp(wMe, eTwo, 1, 2), eTwo + 0.15, 99]
-# between two sounds' moments, the mix of the two
-fn segA(p, j, tt) = if tt >= sT[j] then (if tt < sT[j + 1] then mix(shape(p, sS[j]), shape(p, sS[j + 1]), smooth(sT[j], sT[j + 1], tt)) else 0) else 0
-fn segS(j, tt) = if tt >= sT[j] then (if tt < sT[j + 1] then mix(seal(sS[j]), seal(sS[j + 1]), smooth(sT[j], sT[j + 1], tt)) else 0) else 0
-fn talkA(p, tt) = sum(j, 42, segA(p, j, tt))
-fn talkS(tt) = sum(j, 42, segS(j, tt))
+# WHERE THE LINE IS NOW, worked out once a frame: `sj` the sound before this moment, `sa` and `sb` the shapes
+# before and after it, `sk` how far from one to the other, `nowSeal` how far the mouth is sealed.
+let sj = sum(j, 42, if t >= sT[j] then (if t < sT[j + 1] then j else 0) else 0)
+let sa = sS[sj]
+let sb = sS[sj + 1]
+let sk = smooth(sT[sj], sT[sj + 1], t)
+let nowSeal = mix(seal(sa), seal(sb), sk)
 # THE BLINKS: one in the first sentence, one between the two as the smile comes, one as it widens
-fn blink(tt) = gauss(tt - (wBy + 0.1), 0.06) + gauss(tt - (eOne + 0.3), 0.06) + gauss(tt - (wSmile - 0.05), 0.06)
+let nowBlink = gauss(t - (wBy + 0.1), 0.06) + gauss(t - (eOne + 0.3), 0.06) + gauss(t - (wSmile - 0.05), 0.06)
 # THE SMILE'S STRENGTH: a slight one comes on between the sentences, and it broadens on the word
 fn strength(tt) = 0.45 * smooth(eOne - 0.1, eOne + 0.6, tt) + 0.55 * smooth(wSmile - 0.1, wSmile + 0.45, tt)
-fn plain(p, tt) = held(p, talkA(p, tt) + pk(p, 'orbicularis_oculi', blink(tt)))
-fn happy(p, tt) = layered(p, talkA(p, tt) + pk(p, 'orbicularis_oculi', blink(tt)), talkS(tt), 'smile', strength(tt + lead(p)))
+# between two sounds' moments, the mix of the two, by the dials
+fn talkNow(p) = dial(p, jaw_dial, lip_dial) * mix(shape(p, sa), shape(p, sb), sk) + pk(p, 'orbicularis_oculi', nowBlink)
+fn plain(p) = held(p, talkNow(p))
+fn happy(p) = layered(p, talkNow(p), nowSeal, 'smile', strength(t + lead(p)))
 fn line(tt) = if tt < eOne + 0.4 then 'My bones move by muscle.' else 'Feel the pull, then smile for me.'
+# EACH PULL'S VALUE NOW, a `let` apiece so it is worked out once a frame for all four heads (`p_` plain, `h_`
+# under the smile).
+let p_digastric = plain('digastric')
+let p_masseter = plain('masseter')
+let p_temporalis = plain('temporalis')
+let p_orbicularis_oris = plain('orbicularis_oris')
+let p_lip_press = plain('lip_press')
+let p_buccinator = plain('buccinator')
+let p_buccinator_r = plain('buccinator_r')
+let p_buccinator_l = plain('buccinator_l')
+let p_zygomatic = plain('zygomatic')
+let p_zygomatic_r = plain('zygomatic_r')
+let p_zygomatic_l = plain('zygomatic_l')
+let p_levator = plain('levator')
+let p_levator_r = plain('levator_r')
+let p_levator_l = plain('levator_l')
+let p_depressor_anguli = plain('depressor_anguli')
+let p_depressor_anguli_r = plain('depressor_anguli_r')
+let p_depressor_anguli_l = plain('depressor_anguli_l')
+let p_depressor_labii = plain('depressor_labii')
+let p_mentalis = plain('mentalis')
+let p_risorius = plain('risorius')
+let p_risorius_r = plain('risorius_r')
+let p_risorius_l = plain('risorius_l')
+let p_platysma = plain('platysma')
+let p_orbicularis_oculi = plain('orbicularis_oculi')
+let p_orbicularis_oculi_r = plain('orbicularis_oculi_r')
+let p_orbicularis_oculi_l = plain('orbicularis_oculi_l')
+let p_orbicularis_orbital = plain('orbicularis_orbital')
+let p_orbicularis_orbital_r = plain('orbicularis_orbital_r')
+let p_orbicularis_orbital_l = plain('orbicularis_orbital_l')
+let p_frontalis = plain('frontalis')
+let p_frontalis_r = plain('frontalis_r')
+let p_frontalis_l = plain('frontalis_l')
+let p_frontalis_inner = plain('frontalis_inner')
+let p_frontalis_outer = plain('frontalis_outer')
+let p_frontalis_outer_r = plain('frontalis_outer_r')
+let p_frontalis_outer_l = plain('frontalis_outer_l')
+let p_corrugator = plain('corrugator')
+let p_corrugator_r = plain('corrugator_r')
+let p_corrugator_l = plain('corrugator_l')
+let p_levator_palpebrae = plain('levator_palpebrae')
+let p_levator_palpebrae_r = plain('levator_palpebrae_r')
+let p_levator_palpebrae_l = plain('levator_palpebrae_l')
+let p_dilator_naris = plain('dilator_naris')
+let p_nasalis = plain('nasalis')
+let p_nasalis_r = plain('nasalis_r')
+let p_nasalis_l = plain('nasalis_l')
+let p_levator_alae = plain('levator_alae')
+let p_levator_alae_r = plain('levator_alae_r')
+let p_levator_alae_l = plain('levator_alae_l')
+let p_procerus = plain('procerus')
+let p_auricular_a = plain('auricular_a')
+let p_auricular_s = plain('auricular_s')
+let p_auricular_p = plain('auricular_p')
+let p_tongue_out = plain('tongue_out')
+let p_tongue_up = plain('tongue_up')
+let p_tongue_hump = plain('tongue_hump')
+let p_look_side = plain('look_side')
+let p_look_up = plain('look_up')
+let p_nictitans = plain('nictitans')
+let p_pupil_wide = plain('pupil_wide')
+let p_cheek_puff = plain('cheek_puff')
+let p_cheek_puff_r = plain('cheek_puff_r')
+let p_cheek_puff_l = plain('cheek_puff_l')
+let p_lip_funnel = plain('lip_funnel')
+let p_lip_tuck = plain('lip_tuck')
+let h_digastric = happy('digastric')
+let h_masseter = happy('masseter')
+let h_temporalis = happy('temporalis')
+let h_orbicularis_oris = happy('orbicularis_oris')
+let h_lip_press = happy('lip_press')
+let h_buccinator = happy('buccinator')
+let h_buccinator_r = happy('buccinator_r')
+let h_buccinator_l = happy('buccinator_l')
+let h_zygomatic = happy('zygomatic')
+let h_zygomatic_r = happy('zygomatic_r')
+let h_zygomatic_l = happy('zygomatic_l')
+let h_levator = happy('levator')
+let h_levator_r = happy('levator_r')
+let h_levator_l = happy('levator_l')
+let h_depressor_anguli = happy('depressor_anguli')
+let h_depressor_anguli_r = happy('depressor_anguli_r')
+let h_depressor_anguli_l = happy('depressor_anguli_l')
+let h_depressor_labii = happy('depressor_labii')
+let h_mentalis = happy('mentalis')
+let h_risorius = happy('risorius')
+let h_risorius_r = happy('risorius_r')
+let h_risorius_l = happy('risorius_l')
+let h_platysma = happy('platysma')
+let h_orbicularis_oculi = happy('orbicularis_oculi')
+let h_orbicularis_oculi_r = happy('orbicularis_oculi_r')
+let h_orbicularis_oculi_l = happy('orbicularis_oculi_l')
+let h_orbicularis_orbital = happy('orbicularis_orbital')
+let h_orbicularis_orbital_r = happy('orbicularis_orbital_r')
+let h_orbicularis_orbital_l = happy('orbicularis_orbital_l')
+let h_frontalis = happy('frontalis')
+let h_frontalis_r = happy('frontalis_r')
+let h_frontalis_l = happy('frontalis_l')
+let h_frontalis_inner = happy('frontalis_inner')
+let h_frontalis_outer = happy('frontalis_outer')
+let h_frontalis_outer_r = happy('frontalis_outer_r')
+let h_frontalis_outer_l = happy('frontalis_outer_l')
+let h_corrugator = happy('corrugator')
+let h_corrugator_r = happy('corrugator_r')
+let h_corrugator_l = happy('corrugator_l')
+let h_levator_palpebrae = happy('levator_palpebrae')
+let h_levator_palpebrae_r = happy('levator_palpebrae_r')
+let h_levator_palpebrae_l = happy('levator_palpebrae_l')
+let h_dilator_naris = happy('dilator_naris')
+let h_nasalis = happy('nasalis')
+let h_nasalis_r = happy('nasalis_r')
+let h_nasalis_l = happy('nasalis_l')
+let h_levator_alae = happy('levator_alae')
+let h_levator_alae_r = happy('levator_alae_r')
+let h_levator_alae_l = happy('levator_alae_l')
+let h_procerus = happy('procerus')
+let h_auricular_a = happy('auricular_a')
+let h_auricular_s = happy('auricular_s')
+let h_auricular_p = happy('auricular_p')
+let h_tongue_out = happy('tongue_out')
+let h_tongue_up = happy('tongue_up')
+let h_tongue_hump = happy('tongue_hump')
+let h_look_side = happy('look_side')
+let h_look_up = happy('look_up')
+let h_nictitans = happy('nictitans')
+let h_pupil_wide = happy('pupil_wide')
+let h_cheek_puff = happy('cheek_puff')
+let h_cheek_puff_r = happy('cheek_puff_r')
+let h_cheek_puff_l = happy('cheek_puff_l')
+let h_lip_funnel = happy('lip_funnel')
+let h_lip_tuck = happy('lip_tuck')
 """
 
 [narration]
@@ -58,12 +197,12 @@ eTwo = { cue = "for me", on = "me", edge = "end" }
 [template.plain]
 like = "human"
 size = 430
-with = { muscles = 2, bare = -1, digastric = "= plain('digastric', t)", masseter = "= plain('masseter', t)", temporalis = "= plain('temporalis', t)", orbicularis_oris = "= plain('orbicularis_oris', t)", lip_press = "= plain('lip_press', t)", buccinator = "= plain('buccinator', t)", buccinator_r = "= plain('buccinator_r', t)", buccinator_l = "= plain('buccinator_l', t)", zygomatic = "= plain('zygomatic', t)", zygomatic_r = "= plain('zygomatic_r', t)", zygomatic_l = "= plain('zygomatic_l', t)", levator = "= plain('levator', t)", levator_r = "= plain('levator_r', t)", levator_l = "= plain('levator_l', t)", depressor_anguli = "= plain('depressor_anguli', t)", depressor_anguli_r = "= plain('depressor_anguli_r', t)", depressor_anguli_l = "= plain('depressor_anguli_l', t)", depressor_labii = "= plain('depressor_labii', t)", mentalis = "= plain('mentalis', t)", risorius = "= plain('risorius', t)", risorius_r = "= plain('risorius_r', t)", risorius_l = "= plain('risorius_l', t)", platysma = "= plain('platysma', t)", orbicularis_oculi = "= plain('orbicularis_oculi', t)", orbicularis_oculi_r = "= plain('orbicularis_oculi_r', t)", orbicularis_oculi_l = "= plain('orbicularis_oculi_l', t)", orbicularis_orbital = "= plain('orbicularis_orbital', t)", orbicularis_orbital_r = "= plain('orbicularis_orbital_r', t)", orbicularis_orbital_l = "= plain('orbicularis_orbital_l', t)", frontalis = "= plain('frontalis', t)", frontalis_r = "= plain('frontalis_r', t)", frontalis_l = "= plain('frontalis_l', t)", frontalis_inner = "= plain('frontalis_inner', t)", frontalis_outer = "= plain('frontalis_outer', t)", frontalis_outer_r = "= plain('frontalis_outer_r', t)", frontalis_outer_l = "= plain('frontalis_outer_l', t)", corrugator = "= plain('corrugator', t)", corrugator_r = "= plain('corrugator_r', t)", corrugator_l = "= plain('corrugator_l', t)", levator_palpebrae = "= plain('levator_palpebrae', t)", levator_palpebrae_r = "= plain('levator_palpebrae_r', t)", levator_palpebrae_l = "= plain('levator_palpebrae_l', t)", dilator_naris = "= plain('dilator_naris', t)", nasalis = "= plain('nasalis', t)", nasalis_r = "= plain('nasalis_r', t)", nasalis_l = "= plain('nasalis_l', t)", levator_alae = "= plain('levator_alae', t)", levator_alae_r = "= plain('levator_alae_r', t)", levator_alae_l = "= plain('levator_alae_l', t)", procerus = "= plain('procerus', t)", auricular_a = "= plain('auricular_a', t)", auricular_s = "= plain('auricular_s', t)", auricular_p = "= plain('auricular_p', t)", tongue_out = "= plain('tongue_out', t)", tongue_up = "= plain('tongue_up', t)", tongue_hump = "= plain('tongue_hump', t)", look_side = "= plain('look_side', t)", look_up = "= plain('look_up', t)" }
+with = { muscles = 2, bare = -1, digastric = "= p_digastric", masseter = "= p_masseter", temporalis = "= p_temporalis", orbicularis_oris = "= p_orbicularis_oris", lip_press = "= p_lip_press", buccinator = "= p_buccinator", buccinator_r = "= p_buccinator_r", buccinator_l = "= p_buccinator_l", zygomatic = "= p_zygomatic", zygomatic_r = "= p_zygomatic_r", zygomatic_l = "= p_zygomatic_l", levator = "= p_levator", levator_r = "= p_levator_r", levator_l = "= p_levator_l", depressor_anguli = "= p_depressor_anguli", depressor_anguli_r = "= p_depressor_anguli_r", depressor_anguli_l = "= p_depressor_anguli_l", depressor_labii = "= p_depressor_labii", mentalis = "= p_mentalis", risorius = "= p_risorius", risorius_r = "= p_risorius_r", risorius_l = "= p_risorius_l", platysma = "= p_platysma", orbicularis_oculi = "= p_orbicularis_oculi", orbicularis_oculi_r = "= p_orbicularis_oculi_r", orbicularis_oculi_l = "= p_orbicularis_oculi_l", orbicularis_orbital = "= p_orbicularis_orbital", orbicularis_orbital_r = "= p_orbicularis_orbital_r", orbicularis_orbital_l = "= p_orbicularis_orbital_l", frontalis = "= p_frontalis", frontalis_r = "= p_frontalis_r", frontalis_l = "= p_frontalis_l", frontalis_inner = "= p_frontalis_inner", frontalis_outer = "= p_frontalis_outer", frontalis_outer_r = "= p_frontalis_outer_r", frontalis_outer_l = "= p_frontalis_outer_l", corrugator = "= p_corrugator", corrugator_r = "= p_corrugator_r", corrugator_l = "= p_corrugator_l", levator_palpebrae = "= p_levator_palpebrae", levator_palpebrae_r = "= p_levator_palpebrae_r", levator_palpebrae_l = "= p_levator_palpebrae_l", dilator_naris = "= p_dilator_naris", nasalis = "= p_nasalis", nasalis_r = "= p_nasalis_r", nasalis_l = "= p_nasalis_l", levator_alae = "= p_levator_alae", levator_alae_r = "= p_levator_alae_r", levator_alae_l = "= p_levator_alae_l", procerus = "= p_procerus", auricular_a = "= p_auricular_a", auricular_s = "= p_auricular_s", auricular_p = "= p_auricular_p", tongue_out = "= p_tongue_out", tongue_up = "= p_tongue_up", tongue_hump = "= p_tongue_hump", look_side = "= p_look_side", look_up = "= p_look_up", nictitans = "= p_nictitans", pupil_wide = "= p_pupil_wide", cheek_puff = "= p_cheek_puff", cheek_puff_r = "= p_cheek_puff_r", cheek_puff_l = "= p_cheek_puff_l", lip_funnel = "= p_lip_funnel", lip_tuck = "= p_lip_tuck" }
 
 [template.happy]
 like = "human"
 size = 430
-with = { muscles = 2, bare = -1, digastric = "= happy('digastric', t)", masseter = "= happy('masseter', t)", temporalis = "= happy('temporalis', t)", orbicularis_oris = "= happy('orbicularis_oris', t)", lip_press = "= happy('lip_press', t)", buccinator = "= happy('buccinator', t)", buccinator_r = "= happy('buccinator_r', t)", buccinator_l = "= happy('buccinator_l', t)", zygomatic = "= happy('zygomatic', t)", zygomatic_r = "= happy('zygomatic_r', t)", zygomatic_l = "= happy('zygomatic_l', t)", levator = "= happy('levator', t)", levator_r = "= happy('levator_r', t)", levator_l = "= happy('levator_l', t)", depressor_anguli = "= happy('depressor_anguli', t)", depressor_anguli_r = "= happy('depressor_anguli_r', t)", depressor_anguli_l = "= happy('depressor_anguli_l', t)", depressor_labii = "= happy('depressor_labii', t)", mentalis = "= happy('mentalis', t)", risorius = "= happy('risorius', t)", risorius_r = "= happy('risorius_r', t)", risorius_l = "= happy('risorius_l', t)", platysma = "= happy('platysma', t)", orbicularis_oculi = "= happy('orbicularis_oculi', t)", orbicularis_oculi_r = "= happy('orbicularis_oculi_r', t)", orbicularis_oculi_l = "= happy('orbicularis_oculi_l', t)", orbicularis_orbital = "= happy('orbicularis_orbital', t)", orbicularis_orbital_r = "= happy('orbicularis_orbital_r', t)", orbicularis_orbital_l = "= happy('orbicularis_orbital_l', t)", frontalis = "= happy('frontalis', t)", frontalis_r = "= happy('frontalis_r', t)", frontalis_l = "= happy('frontalis_l', t)", frontalis_inner = "= happy('frontalis_inner', t)", frontalis_outer = "= happy('frontalis_outer', t)", frontalis_outer_r = "= happy('frontalis_outer_r', t)", frontalis_outer_l = "= happy('frontalis_outer_l', t)", corrugator = "= happy('corrugator', t)", corrugator_r = "= happy('corrugator_r', t)", corrugator_l = "= happy('corrugator_l', t)", levator_palpebrae = "= happy('levator_palpebrae', t)", levator_palpebrae_r = "= happy('levator_palpebrae_r', t)", levator_palpebrae_l = "= happy('levator_palpebrae_l', t)", dilator_naris = "= happy('dilator_naris', t)", nasalis = "= happy('nasalis', t)", nasalis_r = "= happy('nasalis_r', t)", nasalis_l = "= happy('nasalis_l', t)", levator_alae = "= happy('levator_alae', t)", levator_alae_r = "= happy('levator_alae_r', t)", levator_alae_l = "= happy('levator_alae_l', t)", procerus = "= happy('procerus', t)", auricular_a = "= happy('auricular_a', t)", auricular_s = "= happy('auricular_s', t)", auricular_p = "= happy('auricular_p', t)", tongue_out = "= happy('tongue_out', t)", tongue_up = "= happy('tongue_up', t)", tongue_hump = "= happy('tongue_hump', t)", look_side = "= happy('look_side', t)", look_up = "= happy('look_up', t)" }
+with = { muscles = 2, bare = -1, digastric = "= h_digastric", masseter = "= h_masseter", temporalis = "= h_temporalis", orbicularis_oris = "= h_orbicularis_oris", lip_press = "= h_lip_press", buccinator = "= h_buccinator", buccinator_r = "= h_buccinator_r", buccinator_l = "= h_buccinator_l", zygomatic = "= h_zygomatic", zygomatic_r = "= h_zygomatic_r", zygomatic_l = "= h_zygomatic_l", levator = "= h_levator", levator_r = "= h_levator_r", levator_l = "= h_levator_l", depressor_anguli = "= h_depressor_anguli", depressor_anguli_r = "= h_depressor_anguli_r", depressor_anguli_l = "= h_depressor_anguli_l", depressor_labii = "= h_depressor_labii", mentalis = "= h_mentalis", risorius = "= h_risorius", risorius_r = "= h_risorius_r", risorius_l = "= h_risorius_l", platysma = "= h_platysma", orbicularis_oculi = "= h_orbicularis_oculi", orbicularis_oculi_r = "= h_orbicularis_oculi_r", orbicularis_oculi_l = "= h_orbicularis_oculi_l", orbicularis_orbital = "= h_orbicularis_orbital", orbicularis_orbital_r = "= h_orbicularis_orbital_r", orbicularis_orbital_l = "= h_orbicularis_orbital_l", frontalis = "= h_frontalis", frontalis_r = "= h_frontalis_r", frontalis_l = "= h_frontalis_l", frontalis_inner = "= h_frontalis_inner", frontalis_outer = "= h_frontalis_outer", frontalis_outer_r = "= h_frontalis_outer_r", frontalis_outer_l = "= h_frontalis_outer_l", corrugator = "= h_corrugator", corrugator_r = "= h_corrugator_r", corrugator_l = "= h_corrugator_l", levator_palpebrae = "= h_levator_palpebrae", levator_palpebrae_r = "= h_levator_palpebrae_r", levator_palpebrae_l = "= h_levator_palpebrae_l", dilator_naris = "= h_dilator_naris", nasalis = "= h_nasalis", nasalis_r = "= h_nasalis_r", nasalis_l = "= h_nasalis_l", levator_alae = "= h_levator_alae", levator_alae_r = "= h_levator_alae_r", levator_alae_l = "= h_levator_alae_l", procerus = "= h_procerus", auricular_a = "= h_auricular_a", auricular_s = "= h_auricular_s", auricular_p = "= h_auricular_p", tongue_out = "= h_tongue_out", tongue_up = "= h_tongue_up", tongue_hump = "= h_tongue_hump", look_side = "= h_look_side", look_up = "= h_look_up", nictitans = "= h_nictitans", pupil_wide = "= h_pupil_wide", cheek_puff = "= h_cheek_puff", cheek_puff_r = "= h_cheek_puff_r", cheek_puff_l = "= h_cheek_puff_l", lip_funnel = "= h_lip_funnel", lip_tuck = "= h_lip_tuck" }
 
 [[shape]]
 like = "plain"

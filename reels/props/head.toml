@@ -1248,6 +1248,71 @@ cast_far = 1
 # teeth are the bone's and are always there, behind the skin. `bone` as the flat rig writes it, `hood`, draws the
 # bone in `bone_color`; any other color given as `bone` is the bone's.
 muscles = 0
+# THE FACE PULLS (#muscle-poses, third round): each is the skull's own pull of the same name, at rest at 0 and
+# handed to the skull as given, so a person wears a pose of `reels/skull-poses.liven` as a bare skull does. They
+# move the skull's muscles alone: the skin and the features laid on it do not follow them yet (#skin).
+orbicularis_oris = 0
+lip_press = 0
+lip_funnel = 0
+lip_tuck = 0
+buccinator = 0
+buccinator_r = 0
+buccinator_l = 0
+zygomatic = 0
+zygomatic_r = 0
+zygomatic_l = 0
+levator = 0
+levator_r = 0
+levator_l = 0
+depressor_anguli = 0
+depressor_anguli_r = 0
+depressor_anguli_l = 0
+depressor_labii = 0
+mentalis = 0
+risorius = 0
+risorius_r = 0
+risorius_l = 0
+platysma = 0
+orbicularis_oculi = 0
+orbicularis_oculi_r = 0
+orbicularis_oculi_l = 0
+orbicularis_orbital = 0
+orbicularis_orbital_r = 0
+orbicularis_orbital_l = 0
+frontalis = 0
+frontalis_r = 0
+frontalis_l = 0
+frontalis_inner = 0
+frontalis_outer = 0
+frontalis_outer_r = 0
+frontalis_outer_l = 0
+corrugator = 0
+corrugator_r = 0
+corrugator_l = 0
+levator_palpebrae = 0
+levator_palpebrae_r = 0
+levator_palpebrae_l = 0
+dilator_naris = 0
+nasalis = 0
+nasalis_r = 0
+nasalis_l = 0
+levator_alae = 0
+levator_alae_r = 0
+levator_alae_l = 0
+procerus = 0
+auricular_a = 0
+auricular_s = 0
+auricular_p = 0
+tongue_out = 0
+tongue_up = 0
+tongue_hump = 0
+look_side = 0
+look_up = 0
+nictitans = 0
+pupil_wide = 0
+cheek_puff = 0
+cheek_puff_r = 0
+cheek_puff_l = 0
 bone_color = "#e9e0cb"
 tooth = "#f7f2e4"
 # THE JAW'S MUSCLES' PULLS, each 0 to 1, handed to the skull, whose jaw they move (reels/props/skull.toml, THE
@@ -2447,4 +2512,4 @@ id = "cranium"
 in = "bone"
 cast-member = "skull"
 hide = "= if ($bones) > 0 then 0 else 1"
-with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", muscles = "$muscles", digastric = "$digastric", masseter = "$masseter", temporalis = "$temporalis", pterygoid_r = "$pterygoid_r", pterygoid_l = "$pterygoid_l" }
+with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", muscles = "$muscles", digastric = "$digastric", masseter = "$masseter", temporalis = "$temporalis", pterygoid_r = "$pterygoid_r", pterygoid_l = "$pterygoid_l", orbicularis_oris = "$orbicularis_oris", lip_press = "$lip_press", lip_funnel = "$lip_funnel", lip_tuck = "$lip_tuck", buccinator = "$buccinator", buccinator_r = "$buccinator_r", buccinator_l = "$buccinator_l", zygomatic = "$zygomatic", zygomatic_r = "$zygomatic_r", zygomatic_l = "$zygomatic_l", levator = "$levator", levator_r = "$levator_r", levator_l = "$levator_l", depressor_anguli = "$depressor_anguli", depressor_anguli_r = "$depressor_anguli_r", depressor_anguli_l = "$depressor_anguli_l", depressor_labii = "$depressor_labii", mentalis = "$mentalis", risorius = "$risorius", risorius_r = "$risorius_r", risorius_l = "$risorius_l", platysma = "$platysma", orbicularis_oculi = "$orbicularis_oculi", orbicularis_oculi_r = "$orbicularis_oculi_r", orbicularis_oculi_l = "$orbicularis_oculi_l", orbicularis_orbital = "$orbicularis_orbital", orbicularis_orbital_r = "$orbicularis_orbital_r", orbicularis_orbital_l = "$orbicularis_orbital_l", frontalis = "$frontalis", frontalis_r = "$frontalis_r", frontalis_l = "$frontalis_l", frontalis_inner = "$frontalis_inner", frontalis_outer = "$frontalis_outer", frontalis_outer_r = "$frontalis_outer_r", frontalis_outer_l = "$frontalis_outer_l", corrugator = "$corrugator", corrugator_r = "$corrugator_r", corrugator_l = "$corrugator_l", levator_palpebrae = "$levator_palpebrae", levator_palpebrae_r = "$levator_palpebrae_r", levator_palpebrae_l = "$levator_palpebrae_l", dilator_naris = "$dilator_naris", nasalis = "$nasalis", nasalis_r = "$nasalis_r", nasalis_l = "$nasalis_l", levator_alae = "$levator_alae", levator_alae_r = "$levator_alae_r", levator_alae_l = "$levator_alae_l", procerus = "$procerus", auricular_a = "$auricular_a", auricular_s = "$auricular_s", auricular_p = "$auricular_p", tongue_out = "$tongue_out", tongue_up = "$tongue_up", tongue_hump = "$tongue_hump", look_side = "$look_side", look_up = "$look_up", nictitans = "$nictitans", pupil_wide = "$pupil_wide", cheek_puff = "$cheek_puff", cheek_puff_r = "$cheek_puff_r", cheek_puff_l = "$cheek_puff_l" }
