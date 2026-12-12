@@ -94,7 +94,7 @@ The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The
 |---|---|---|---|
 | K0 | Clear the ground | done 2026-12-12: W1 backed out on the user's word | |
 | R1 | The eye's rules (the pattern for every rule sheet) | done 2026-12-12, on the user's word: `notes/skin/eye.md`, eight skin measures, two engine briefs that B1 waits on | K0 |
-| B1 | The eye, built | blocked 2026-12-12 on two engine gaps: `briefs/skin-blink-cost-brief.md`, `briefs/skin-hood-roll-brief.md` | R1 |
+| B1 | The eye, built | blocked 2026-12-12 on the hood's means. Both engine briefs landed; the blink's cost is closed; the hood roll's engine work landed and drew no hood. Waits on a hood trial on the skull's orbit (`notes/skin/eye.md`, sections 9 and 10) and whatever brief it calls for | R1 |
 | R2 | The brow, forehead and temple: rules | open | B1 |
 | B2 | The brow, forehead and temple, built | open | R2 |
 | R3 | The nose's rules | open | B2 |
