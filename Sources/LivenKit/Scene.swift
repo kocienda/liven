@@ -470,6 +470,8 @@ public final class Scene: Drawing {
     /// Each host one of whose reliefs a `frame.rise` moves, by shape index, with its reliefs in the order its loft's
     /// spec holds them (`risingReliefs`).
     private(set) var risingHosts: [Int: [Int]] = [:]
+    /// Each mesh that wraps others, by shape index, with the meshes it wraps (`Scene.wrapSources`).
+    private(set) var wrapSources: [Int: [Int]] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
     /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
     public private(set) var leftOut: [String: String] = [:]
@@ -831,7 +833,9 @@ public final class Scene: Drawing {
         try Scene.checkMeshMasks(actors: actors, groups: groups, here: { "`\(shapeRest[$0].table.path)`" })
         let bentMeshes = try Scene.bentMeshes(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
         let carriedMeshes = try Scene.carriedRegions(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
-        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: { shapeRest[$0].table })
+        self.wrapSources = try Scene.wrapSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
+        self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: { shapeRest[$0].table },
+                                                   wraps: wrapSources, useRigs: useRigs)
         self.risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces)
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
@@ -944,7 +948,8 @@ public final class Scene: Drawing {
         // A shell whose region is built by `op` is made now its art can be posed, and what grows from it with it.
         let regions = try shellRegions(table: table)
         if !regions.isEmpty {
-            rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: table, regions: regions)
+            rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: table, regions: regions,
+                                                  wraps: wrapSources, useRigs: useRigs)
             risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces, regions: regions)
         }
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.

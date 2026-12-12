@@ -2183,7 +2183,9 @@ said of a mesh here holds of both but where a slab is named. A third mesh
 lies on a lofted one and is made from it: a lock grown from its surface, or
 a shell raised off a region of it ("A shell", below); and a relief is no
 mesh of its own but a region of a lofted mesh's own surface stood out or
-sunk in ("A relief", below).
+sunk in ("A relief", below). A lofted mesh may also take its rings from
+other meshes of its member in place of writing them, a skin over a skull
+("A mesh wrapped over others", below).
 
 A lofted mesh runs along an `axis` of two or more points in its part's
 space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
@@ -2749,6 +2751,81 @@ axis = [[0, -10, 0], "upper", "lower", "hand", [0, 230, 0]]
 rings = [{ at = 0, size = [0, 0] }, { at = 0.05, size = [34, 34] }, { at = 0.95, size = [24, 24] }, { at = 1, size = [0, 0] }]
 blend = 0.4
 color = "orange"
+```
+
+**A mesh wrapped over others.** A lofted mesh may write `wrap` in place of
+`rings`: its rings are then worked out from other meshes of its member, so
+a skin lies over a skull and its muscles as they are made rather than over
+a guess at them. `wrap` is a list of one or more `{ mesh = "<id>", depth =
+<px> }`, a lone table taken as a list of one: `mesh` names a mesh's `id` in
+any part of the same use, and `depth`, 0 or more, is how far the skin
+stands off that mesh, measured square to its surface, so a skin 4 px off a
+slope is 4 px off it and not 4 px along a ray that meets it slantwise.
+`bridge` (px, 0 by default) is the radius of a ball rolled over the
+outside of what is wrapped: where the ball touches the grown surface the
+skin lies on it, and a hollow narrower than the ball is spanned, so a
+crease between two meshes, the hollow at a temple, is closed over at that
+radius and never sunk into; the skin is never inside the grown surface.
+`stations` (4 to 128, 32 by default) is how many rings stand along the
+axis, closer toward its ends as round a pole of a sphere, and `around` (8 to
+256, 128 by default for a wrap) is how many rays each ring casts and the
+loft's own floor round it; `steps` is 2 by default. It keeps `axis`,
+`front`, `hollow`, the cuts, `pattern`, `inside`, the paint keys and
+`press`, and is refused `rings`, `over`, `address`, `meld`, `into`,
+`blend`, `d`, `thick` and `rule`, and an `axis` that names a part. `bridge`
+and `stations` on a mesh with no `wrap` are refused.
+
+Each ring is cast from the axis outward, square to it as a written ring
+stands: along each ray the farthest point of every wrapped mesh grown by
+its depth is the skin there, then the bridge closes it. Each end of the
+axis is judged by its pole, the farthest point of the grown meshes along
+the line the axis leaves by. Where there is one, the end must stand on it,
+within 1 px either way, and closes there at a point; one that stands
+inside or past it is refused, naming how far off it is and the pole's point
+in the mesh's part's space, so the end is written there. A pole moves with
+the depth, so where the depth is a param the axis's ends are written as
+formulas of it, as `"= [0, 100 + $depth, 0]"`. Where there is no pole, a
+neck the axis leaves through, the end is an open ring of what it wraps. A
+ray that meets nothing takes the radius between its ring's nearest rays
+that do, and more than 5% of a wrap's rays meeting nothing is refused,
+naming the first: the axis has left the meshes it wraps.
+
+What may be wrapped is a mesh lofted from rings, bent or not, a lock or
+not, with its reliefs, cuts and carried regions; a shell; and a slab,
+each read as made, finely enough to stand within a quarter px of itself.
+Its triangles are read as they are, so a hole through a wrapped mesh, an
+open relief or a cut, lets its rays through to whatever lies within and
+reads as a dent in the skin; a bridge wider than the hole spans it, or the
+wrap names a mesh without the hole. A form, a relief or a region is not a
+mesh to wrap (a relief or a region is part of its host, which is named
+instead), and a name that is no mesh's `id` in the member, a mesh a `hide`
+leaves out, the wrapped mesh itself, another wrap and anything grown from
+one are each refused, naming the entry. A mesh's `into` may not name a
+wrapped mesh yet.
+
+A wrap is made once, when the movie is read, from its meshes at rest:
+every part standing at its joint with no turn, so a part's `turn`, its
+`frame.turn`, its reaches and its looks are poses and none of them moves
+the skin, and a part turned at the movie's start is wrapped where it stands
+unturned. It is made after every mesh it wraps and before what lies on it,
+so its own reliefs, carried regions, shells, locks and art are made on it as
+on any lofted mesh, and it is kept by what it wraps as placed and by its
+own measures, so uses that wrap the same meshes the same way share one.
+Once made it is an ordinary lofted mesh, sampled for the size it is drawn
+at. It has no widest ring of its own, so its material presses it by
+nothing; a written `press` works as on any mesh.
+
+```toml
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = ["= [0, -110 - $depth, 0]", "= [0, 100 + $depth, 0]"]   # each end on its pole
+wrap = [ { mesh = "upper", depth = "$depth" }, { mesh = "lower", depth = "$depth" } ]
+bridge = 30
+stations = 49
+around = 128
+color = "skin"
 ```
 
 **Routes.** A route is a path a use of a member in depth rides by one

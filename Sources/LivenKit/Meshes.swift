@@ -60,6 +60,10 @@ struct MeshShape: Form {
     /// For a lock grown from a mesh lofted from rings: px from its foot over which its painted normals are blended
     /// toward its host's, so its tone steps across the join as the host's does. 0 for none.
     let meld: Double
+    /// For a mesh that wraps others: its sources, bridge and stations, and the spec it is lofted by once the scene
+    /// has worked its rings out from its sources (`Scene.rootedMeshes`). Its `loft` is nil and its `mesh` empty until
+    /// then, and its `girth` 0.
+    private(set) var wrap: Wrapping? = nil
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -71,6 +75,9 @@ struct MeshShape: Form {
     }
 
     init(_ t: Table, _ env: Env) throws {
+        // A wrap's refusals come first, so a key it does not take is named as the wrap's before any other reading
+        // of the mesh trips on it; `Scene.checkMesh` holds them too.
+        try Self.checkWrap(t)
         if Self.writesShell(t) {
             let read = try Self.readShell(t)
             shell = read.keys
@@ -168,10 +175,17 @@ struct MeshShape: Form {
             throw LivenError("\(t.here("blend")): `blend` spreads the turn of a mesh bent through parts at each joint, and this axis names no part")
         }
         let axis = points.map { if case .at(let p) = $0 { p } else { Point3.origin } }
-        guard let ringList = t.values["rings"] as? [Any] else {
+        // A wrap takes its rings from the meshes it wraps, worked out by the scene once they are lofted.
+        let wrapped = t.has("wrap") ? try Wrapping.read(t) : nil
+        let ringList: [Any]
+        if wrapped != nil {
+            ringList = []
+        } else if let list = t.values["rings"] as? [Any] {
+            ringList = list
+        } else {
             throw LivenError(t.has("rings") ? "\(t.here("rings")) is a list of rings, each `{ at, size }` or `{ at, radii }`" : "`\(t.path)` needs `rings`, a list of rings, each `{ at, size }` or `{ at, radii }`")
         }
-        let stations = try ringList.enumerated().map { k, v -> LoftSpec.Station in
+        let stations = wrapped != nil ? Wrapping.placeholder : try ringList.enumerated().map { k, v -> LoftSpec.Station in
             guard let values = v as? [String: Any] else { throw LivenError("`\(t.path).rings[\(k)]` is a ring, `{ at, size }` or `{ at, radii }`") }
             let r = Table(values, path: "\(t.path).rings[\(k)]")
             try r.only(["at", "size", "radii", "shift"])
@@ -197,7 +211,10 @@ struct MeshShape: Form {
             guard d == d.rounded(), abs(d) < 1e6 else { throw LivenError("\(t.here(key)) is a whole number") }
             return Int(d)
         }
-        let around = try whole("around", 32), steps = try whole("steps", 8)
+        let around = try whole("around", wrapped == nil ? 32 : Wrapping.defaultAround), steps = try whole("steps", wrapped == nil ? 8 : Wrapping.defaultSteps)
+        if wrapped != nil, !Wrapping.aroundRange.contains(around) {
+            throw LivenError("\(t.here("around")) is how many rays a wrap casts round each ring, a whole number from \(Wrapping.aroundRange.lowerBound) to \(Wrapping.aroundRange.upperBound)")
+        }
         // A lock: grown from an address on another mesh of its part, its axis written in the root's frame from there.
         over = try t.string("over")
         switch (over, t.has("address")) {
@@ -235,7 +252,7 @@ struct MeshShape: Form {
         (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
         press = try Self.pressing(t)
         pressWritten = t.has("press")
-        girth = stations.map { s -> Double in
+        girth = wrapped != nil ? 0 : stations.map { s -> Double in
             switch s.ring {
             case .ellipse(let w, let d): max(w, d)
             case .radii(let r): 2 * (r.max() ?? 0)
@@ -311,6 +328,13 @@ struct MeshShape: Form {
         }
         thick = nil
         place = nil
+        if let wrapped {
+            wrap = Wrapping(sources: wrapped.sources, bridge: wrapped.bridge, stations: wrapped.stations, spec: spec)
+            bend = nil
+            loft = nil
+            mesh = SurfaceMesh(positions: [], normals: [], indices: [])
+            return
+        }
         if !named.isEmpty {
             let blend = try t.number("blend") ?? 1
             guard blend > 0, blend <= 1 else {
@@ -488,6 +512,7 @@ extension Scene {
 
     /// Refuses, when the shape is read, what a mesh does not take.
     static func checkMesh(_ t: Table) throws {
+        try MeshShape.checkWrap(t)
         let shell = MeshShape.writesShell(t), slab = t.has("d") && !shell
         for key in formRefused + meshRefused where t.has(key) && !(slab && slabKeys.contains(key)) && !(shell && (key == "edge" || key == "op")) {
             throw LivenError("\(t.here(key)): a `mesh` is drawn by its surface where its part stands, and takes no `\(key)`")
@@ -718,7 +743,7 @@ extension Scene {
                 throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the lock's own part: a mesh grows from a mesh of its part")
             }
             let hostMesh = actors[host].shape as? MeshShape
-            let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil } ?? false
+            let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil || $0.wrap != nil } ?? false
             if let relief {
                 guard lofted, hostMesh?.shell == nil, !(actors[host].shape is ReliefShape), !(actors[host].shape is RegionShape) else {
                     let what = hostMesh?.shell != nil ? "a shell" : hostMesh?.thick != nil ? "a mesh extruded from a path `d`" : "a `\(actors[host].kind)`"
@@ -783,8 +808,12 @@ extension Scene {
     /// shell's height, so it starts at the shell's surface. A shell whose region is built by `op` is made from
     /// `regions`, and waits, with whatever grows from it, where that holds none for it: the scene builds the regions
     /// once it can pose their art (`shellRegions`), and makes these again.
+    ///
+    /// A mesh that wraps others is made after every mesh it reads: the meshes neither a wrap nor grown from one are
+    /// made first, then each wrap from its `wraps` sources (`Scene.wrapped`), then the wraps' own reliefs, regions,
+    /// shells and locks as any loft's are. A wrap one of whose sources waits waits with it.
     static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], carried: [Int: Carried] = [:], table: (Int) -> Table,
-                             regions: [Int: CGPath] = [:]) throws -> [Int: Rooted] {
+                             regions: [Int: CGPath] = [:], wraps: [Int: [Int]] = [:], useRigs: [Int: UseRig] = [:]) throws -> [Int: Rooted] {
         let locks = places.keys.filter { places[$0]?.root != nil }.sorted { (rootDepth($0, places), $0) < (rootDepth($1, places), $1) }
         var out = bent
         for (n, c) in carried where out[n] != nil { out[n]!.carried = c }
@@ -803,84 +832,99 @@ extension Scene {
             if let made = out[host] { base = made } else if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { base = Rooted(loft: loft, mesh: mesh.mesh) } else { return }
             out[host] = try relieved(host, base)
         }
-        // The hosts grown from nothing are relieved across the cores, each a loft of its own that reads no other;
-        // the first refusal in host order is the one thrown, as one thread would have thrown it.
-        let hosts: [(n: Int, base: Rooted)] = relievable.sorted().compactMap { host in
-            guard places[host]?.root == nil else { return nil }
-            if let made = out[host] { return (host, made) }
-            if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { return (host, Rooted(loft: loft, mesh: mesh.mesh)) }
-            return nil
-        }
-        let relievedHosts = Cores.each(hosts.count, workers: Cores.workers) { k in
-            Result { try relieved(hosts[k].n, hosts[k].base) }
-        }
-        for (k, made) in relievedHosts.enumerated() { out[hosts[k].n] = try made.get() }
-        // Meshes shaded into one they cross, each from the other as lofted before either is shaded, so two that
-        // name each other meet in one tone.
-        var joined: [Int: Rooted] = [:]
-        for n in places.keys.sorted() {
-            guard let mesh = actors[n].shape as? MeshShape, let name = mesh.into else { continue }
-            let t = table(n)
-            func named(_ m: Int, _ name: String) -> Bool {
-                guard let id = table(m).values["id"] as? String else { return false }
-                return id == name || id.hasSuffix("/" + name)
+        // One pass over the meshes `member` holds: hosts relieved, meshes shaded into one they cross, locks grown.
+        func rootedPass(_ member: (Int) -> Bool) throws {
+            // The hosts grown from nothing are relieved across the cores, each a loft of its own that reads no other;
+            // the first refusal in host order is the one thrown, as one thread would have thrown it.
+            let hosts: [(n: Int, base: Rooted)] = relievable.sorted().compactMap { host in
+                guard member(host), places[host]?.root == nil else { return nil }
+                if let made = out[host] { return (host, made) }
+                if let mesh = actors[host].shape as? MeshShape, let loft = mesh.loft { return (host, Rooted(loft: loft, mesh: mesh.mesh)) }
+                return nil
             }
-            let found = places.keys.sorted().first { m in
-                m != n && actors[m].parent == actors[n].parent && places[m]?.over == nil && places[m]?.root == nil && named(m, name)
+            let relievedHosts = Cores.each(hosts.count, workers: Cores.workers) { k in
+                Result { try relieved(hosts[k].n, hosts[k].base) }
             }
-            guard let m = found, let other = actors[m].shape as? MeshShape, other.thick == nil, other.shell == nil, let otherLoft = out[m]?.loft ?? other.loft else {
-                throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part")
-            }
-            guard out[m]?.bent == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which bends through parts: a mesh is not shaded into one that bends yet") }
-            guard out[m]?.carried == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which carries regions: a mesh is not shaded into one that carries regions yet") }
-            guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }) else { continue }
-            let mutual = other.into.map { own in named(n, own) } ?? false
-            var spec = base.loft.spec
-            spec.joins = [LoftSpec.Join(reach: mesh.meld, share: mutual ? 0.5 : 1, host: otherLoft)]
-            do {
-                let (loft, surface) = try SurfaceCache.shared.mesh(for: spec)
-                joined[n] = Rooted(loft: loft, mesh: surface, carried: base.carried)
-            } catch {
-                throw LivenError("\(t.here("into")): shaded into `\(name)`, \(error)")
-            }
-        }
-        for (n, made) in joined { out[n] = made }
-        for n in locks {
-            if actors[n].shape is ReliefShape || actors[n].shape is RegionShape { continue }
-            let lock = actors[n].shape as! MeshShape, host = places[n]!.root!
-            if var keys = lock.shell {
-                if !keys.of.isEmpty {
-                    guard let region = regions[n] else { continue }
-                    keys.path = region
+            for (k, made) in relievedHosts.enumerated() { out[hosts[k].n] = try made.get() }
+            // Meshes shaded into one they cross, each from the other as lofted before either is shaded, so two that
+            // name each other meet in one tone.
+            var joined: [Int: Rooted] = [:]
+            for n in places.keys.sorted() where member(n) {
+                guard let mesh = actors[n].shape as? MeshShape, let name = mesh.into else { continue }
+                let t = table(n)
+                func named(_ m: Int, _ name: String) -> Bool {
+                    guard let id = table(m).values["id"] as? String else { return false }
+                    return id == name || id.hasSuffix("/" + name)
                 }
-                guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address else { continue }
+                let found = places.keys.sorted().first { m in
+                    m != n && actors[m].parent == actors[n].parent && places[m]?.over == nil && places[m]?.root == nil && named(m, name)
+                }
+                if let m = found, wraps[m] != nil {
+                    throw LivenError("\(t.here("into")) names `\(name)`, a mesh that wraps others: a mesh is not shaded into a wrapped mesh yet")
+                }
+                guard let m = found, let other = actors[m].shape as? MeshShape, other.thick == nil, other.shell == nil, let otherLoft = out[m]?.loft ?? other.loft else {
+                    throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part")
+                }
+                guard out[m]?.bent == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which bends through parts: a mesh is not shaded into one that bends yet") }
+                guard out[m]?.carried == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which carries regions: a mesh is not shaded into one that carries regions yet") }
+                guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }) else { continue }
+                let mutual = other.into.map { own in named(n, own) } ?? false
+                var spec = base.loft.spec
+                spec.joins = [LoftSpec.Join(reach: mesh.meld, share: mutual ? 0.5 : 1, host: otherLoft)]
                 do {
-                    out[n] = try shellRooted(keys, at: address, on: hostLoft, bent: out[host]?.bent, carried: out[host]?.carried)
+                    let (loft, surface) = try SurfaceCache.shared.mesh(for: spec)
+                    joined[n] = Rooted(loft: loft, mesh: surface, carried: base.carried)
                 } catch {
-                    throw LivenError("\(table(n).here(WrittenRegion.key(table(n)))): \(error)")
+                    throw LivenError("\(t.here("into")): shaded into `\(name)`, \(error)")
                 }
-                continue
             }
-            // A lock on a shell that waits for its region waits with it.
-            if (actors[host].shape as? MeshShape)?.shell != nil, out[host] == nil { continue }
-            guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address, let own = lock.loft else { continue }
-            var spec = own.spec.rooted(on: hostLoft, at: address)
-            if let shell = out[host]?.shell {
-                if lock.meld > 0 {
-                    throw LivenError("\(table(n).here("meld")): a mesh grown from a shell is not shaded into it yet; `meld` shades a mesh grown from a mesh lofted from rings")
+            for (n, made) in joined { out[n] = made }
+            for n in locks where member(n) {
+                if actors[n].shape is ReliefShape || actors[n].shape is RegionShape { continue }
+                let lock = actors[n].shape as! MeshShape, host = places[n]!.root!
+                if var keys = lock.shell {
+                    if !keys.of.isEmpty {
+                        guard let region = regions[n] else { continue }
+                        keys.path = region
+                    }
+                    guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address else { continue }
+                    do {
+                        out[n] = try shellRooted(keys, at: address, on: hostLoft, bent: out[host]?.bent, carried: out[host]?.carried)
+                    } catch {
+                        throw LivenError("\(table(n).here(WrittenRegion.key(table(n)))): \(error)")
+                    }
+                    continue
                 }
-                let off = hostLoft.pointAndNormal(at: address).1 * shell.height(at: address)
-                spec.axis = spec.axis.map { Point3($0.vector + off) }
+                // A lock on a shell that waits for its region waits with it.
+                if (actors[host].shape as? MeshShape)?.shell != nil, out[host] == nil { continue }
+                guard let hostLoft = out[host]?.loft ?? (actors[host].shape as? MeshShape)?.loft, let address = lock.address, let own = lock.loft else { continue }
+                var spec = own.spec.rooted(on: hostLoft, at: address)
+                if let shell = out[host]?.shell {
+                    if lock.meld > 0 {
+                        throw LivenError("\(table(n).here("meld")): a mesh grown from a shell is not shaded into it yet; `meld` shades a mesh grown from a mesh lofted from rings")
+                    }
+                    let off = hostLoft.pointAndNormal(at: address).1 * shell.height(at: address)
+                    spec.axis = spec.axis.map { Point3($0.vector + off) }
+                }
+                if lock.meld > 0 { spec.meld = LoftSpec.Meld(reach: lock.meld, address: address, host: hostLoft) }
+                do {
+                    let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
+                    out[n] = Rooted(loft: loft, mesh: mesh, carried: carried[n])
+                } catch {
+                    throw LivenError("\(table(n).here("address")): grown from there, \(error)")
+                }
+                try relieve(n)
             }
-            if lock.meld > 0 { spec.meld = LoftSpec.Meld(reach: lock.meld, address: address, host: hostLoft) }
-            do {
-                let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
-                out[n] = Rooted(loft: loft, mesh: mesh, carried: carried[n])
-            } catch {
-                throw LivenError("\(table(n).here("address")): grown from there, \(error)")
-            }
-            try relieve(n)
         }
+        let family = wrapFamily(places: places, wraps: Set(wraps.keys))
+        try rootedPass({ !family.contains($0) })
+        guard !wraps.isEmpty else { return out }
+        for n in wraps.keys.sorted() {
+            if let made = try wrapped(n, sources: wraps[n]!, actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n], table: table) {
+                out[n] = made
+            }
+        }
+        try rootedPass(family.contains)
         return out
     }
 
@@ -932,24 +976,30 @@ extension Scene {
             }
             let base: Rooted
             if let rooted = rootedMeshes[n] { base = rooted } else if let loft = mesh.loft { base = Rooted(loft: loft, mesh: mesh.mesh) } else { return nil }
-            let tolerance = 0.25 / Double(max(step, 1))
-            let sampling = base.loft.sampling(within: tolerance)
-            // A surface with relief has its grid laid closer over each relief, within the same quarter px.
-            let within = base.loft.spec.reliefs.isEmpty ? 0 : tolerance
-            // The steps a stretch are written only where they differ, so an even sampling is the spec it always was.
-            let each = sampling.each.allSatisfy({ $0 == sampling.steps }) ? [] : sampling.each
-            guard sampling.around != base.loft.spec.around || sampling.steps != base.loft.spec.steps || each != base.loft.spec.stepsEach
-                || within != base.loft.spec.within else { return base }
-            var spec = base.loft.spec
-            spec.around = sampling.around
-            spec.steps = sampling.steps
-            spec.stepsEach = each
-            spec.within = within
-            guard let (loft, surface) = try? SurfaceCache.shared.mesh(for: spec) else { return base }
-            var sized = Rooted(loft: loft, mesh: surface, bent: base.bent, carried: base.carried)
-            if sized.bent != nil { (sized.bent!.spine, sized.bent!.reach) = Bent.spine(of: loft, mesh: surface) }
-            return sized
+            return Scene.sampled(base, tolerance: 0.25 / Double(max(step, 1)))
         }
+    }
+
+    /// A lofted mesh sampled to stand within `tolerance` px of its smooth surface: its written sampling a floor, and
+    /// its grid laid closer over each relief within the same tolerance. The base where it already stands within it,
+    /// or where the finer loft cannot be made.
+    static func sampled(_ base: Rooted, tolerance: Double) -> Rooted {
+        let sampling = base.loft.sampling(within: tolerance)
+        // A surface with relief has its grid laid closer over each relief, within the same tolerance.
+        let within = base.loft.spec.reliefs.isEmpty ? 0 : tolerance
+        // The steps a stretch are written only where they differ, so an even sampling is the spec it always was.
+        let each = sampling.each.allSatisfy({ $0 == sampling.steps }) ? [] : sampling.each
+        guard sampling.around != base.loft.spec.around || sampling.steps != base.loft.spec.steps || each != base.loft.spec.stepsEach
+            || within != base.loft.spec.within else { return base }
+        var spec = base.loft.spec
+        spec.around = sampling.around
+        spec.steps = sampling.steps
+        spec.stepsEach = each
+        spec.within = within
+        guard let (loft, surface) = try? SurfaceCache.shared.mesh(for: spec) else { return base }
+        var sized = Rooted(loft: loft, mesh: surface, bent: base.bent, carried: base.carried)
+        if sized.bent != nil { (sized.bent!.spine, sized.bent!.reach) = Bent.spine(of: loft, mesh: surface) }
+        return sized
     }
 
     /// Mesh `mesh` in part `part` of use `use` as it is drawn: its box on the picture from its bounds' eight corners,

@@ -1,0 +1,50 @@
+# The wrapped pair four times side by side, under one camera facing the frame and a side light: the sheet that says
+# whether a skin wrapped over two balls follows them by its depth and spans the crease between them by its bridge.
+# From the left: the skin on the balls themselves (depth 0, no bridge); 4 px off them with the crease left as the cover
+# has it; the defaults, 4 px off and bridged by a ball of 30 px; and the defaults again with the jaw turned open at 1 s,
+# the skin staying where it was wrapped at rest. `WrapFixtureTests` reads it, and the look `wrap-skin` draws it at 0.
+
+size = [1200, 360]
+fps = 2
+end = 2
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.4]
+
+[camera]
+
+# ---- on the balls: depth 0, no bridge
+[[shape]]
+cast-member = "wrap-pair"
+id = "bare"
+at = [150, 180]
+with = { depth = 0, bridge = 0 }
+
+# ---- 4 px off, no bridge
+[[shape]]
+cast-member = "wrap-pair"
+id = "grown"
+at = [450, 180]
+with = { depth = 4, bridge = 0 }
+
+# ---- the defaults: 4 px off, bridged by 30 px
+[[shape]]
+cast-member = "wrap-pair"
+id = "bridged"
+at = [750, 180]
+
+# ---- the defaults, the jaw turned open at 1 s
+[[shape]]
+cast-member = "wrap-pair"
+id = "opening"
+at = [1050, 180]
+
+[[go]]
+use = "opening"
+params = { open = 1 }
+at = 1
+dur = 0.5

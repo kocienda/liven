@@ -155,6 +155,22 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertNotNil(FieldValue.swells("") as Any?, "nothing typed removes the key")
     }
 
+    /// The meshes a mesh wraps are typed one a semicolon, each a mesh's name and its depth.
+    func testAWrapsSourcesAreTypedAndShown() throws {
+        let typed = "upper 4; lower 0; jaw 2.5"
+        let wraps = try XCTUnwrap(try XCTUnwrap(FieldValue.wraps(typed)))
+        XCTAssertEqual(FieldValue.wrapsText(wraps), typed)
+        let written = try XCTUnwrap(wraps as? [[(String, Any)]])
+        XCTAssertEqual(written.map { $0.map(\.0) }, [["mesh", "depth"], ["mesh", "depth"], ["mesh", "depth"]])
+        XCTAssertEqual(written.map { $0[0].1 as? String }, ["upper", "lower", "jaw"])
+        XCTAssertEqual(FieldValue.wrapsText([["mesh": "upper", "depth": 4]] as [Any]), "upper 4", "a file's tables show as typed")
+        XCTAssertNil(FieldValue.wraps("upper") as Any?, "a source is a name and a depth")
+        XCTAssertNil(FieldValue.wraps("upper -1") as Any?, "a depth is 0 or more")
+        XCTAssertNil(FieldValue.wraps("4 4") as Any?, "a source is named, not numbered")
+        XCTAssertNil(FieldValue.wraps("upper 4 6") as Any?, "a source is two words")
+        XCTAssertNotNil(FieldValue.wraps("") as Any?, "nothing typed removes the key")
+    }
+
     /// A mesh's rings are typed one a semicolon, an ellipse by two measures and a ring of radii by three or more,
     /// each with an optional shift, and read back as typed.
     func testAMeshsRingsAreReadAndWrittenAsTyped() throws {

@@ -187,6 +187,9 @@ import LivenKit
         case .swells:
             return [entry({ FieldValue.swellsText($0) }) { FieldValue.swells($0) }]
 
+        case .wraps:
+            return [entry({ FieldValue.wrapsText($0) }) { FieldValue.wraps($0) }]
+
         case .joins:
             return [entry({ FieldValue.joinsText($0) }) { FieldValue.joins($0) }]
 

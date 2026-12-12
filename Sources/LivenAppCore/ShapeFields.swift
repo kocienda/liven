@@ -47,6 +47,8 @@ public struct ShapeField {
         case pattern
         /// A shell's swells, each typed `x y rise reach`, apart by semicolons.
         case swells
+        /// The meshes a mesh wraps, each typed `mesh depth`, apart by semicolons.
+        case wraps
         /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
         case joins
         /// A list of things' names, as a boolean path's `of` is.
@@ -195,6 +197,10 @@ public enum ShapeFields {
             ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
             ShapeField("axis", "Axis", .points3),
             ShapeField("rings", "Rings", .rings),
+            // A mesh that wraps others takes its rings from them in place of `rings`.
+            ShapeField("wrap", "Wrap", .wraps),
+            ShapeField("bridge", "Bridge", .number(0...100000, step: 1, places: 1), fallback: "0"),
+            ShapeField("stations", "Stations", .number(4...128, step: 1, places: 0), fallback: "32"),
             ShapeField("around", "Around", .number(8...256, step: 1, places: 0), fallback: "32"),
             ShapeField("steps", "Steps", .number(1...64, step: 1, places: 0), fallback: "8"),
             ShapeField("blend", "Blend", .slider(0.01...1, step: 0.01, places: 2), fallback: "1"),
@@ -608,6 +614,37 @@ public enum FieldValue {
             out.append(swell)
         }
         guard (1...8).contains(out.count) else { return nil }
+        return .some(out)
+    }
+
+    /// The meshes a mesh wraps as the field shows them: each `mesh depth`, apart by semicolons; empty where the file
+    /// says none or says what the field cannot.
+    public static func wrapsText(_ value: Any?) -> String {
+        let items: [Any]
+        if let a = value as? [Any] { items = a } else if let one = value as? [String: Any] { items = [one] } else { return "" }
+        var out: [String] = []
+        for item in items {
+            let source: [String: Any]
+            if let d = item as? [String: Any] { source = d } else if let pairs = item as? [(String, Any)] { source = Dictionary(pairs, uniquingKeysWith: { a, _ in a }) } else { return "" }
+            guard source.count == 2, let mesh = source["mesh"] as? String, !mesh.isEmpty, !mesh.contains(where: \.isWhitespace),
+                  let depth = number(source["depth"]) else { return "" }
+            out.append("\(mesh) \(number(depth, places: 2))")
+        }
+        return out.joined(separator: "; ")
+    }
+
+    /// Typed wraps, as `wrapsText` shows them: one or more, each a mesh's name and a depth in px, 0 or more; nothing
+    /// removes the key; nil where it reads as none.
+    public static func wraps(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        var out: [Any] = []
+        for part in s.split(separator: ";") {
+            let typed = part.split(separator: " ")
+            guard typed.count == 2, Double(typed[0]) == nil, let depth = Double(typed[1]), depth.isFinite, depth >= 0 else { return nil }
+            let source: [(String, Any)] = [("mesh", String(typed[0])), ("depth", written([depth])[0])]
+            out.append(source)
+        }
         return .some(out)
     }
 

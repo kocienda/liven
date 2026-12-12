@@ -1224,6 +1224,13 @@ public struct Loft: Sendable {
         return (aroundWay, alongWay)
     }
 
+    /// The ring's frame at a share of the axis: its middle, the way across (radius `r` at angle `θ` from the front
+    /// stands `r·sin θ` this way) and the front (`r·cos θ` this way), exactly as the rings are laid.
+    package func ringFrame(along: Double) -> (center: SIMD3<Double>, across: SIMD3<Double>, front: SIMD3<Double>) {
+        let frame = axisFrame(along: along)
+        return (frame.center, simd_cross(frame.tangent, frame.front), frame.front)
+    }
+
     /// The axis at a share of its length: its point, its unit tangent and the ring frame's front there.
     private func axisFrame(along: Double) -> (center: SIMD3<Double>, tangent: SIMD3<Double>, front: SIMD3<Double>) {
         let target = min(max(along, 0), 1) * length

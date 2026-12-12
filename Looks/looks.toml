@@ -467,6 +467,13 @@ name = "carried-egg"
 movie = "../Tests/LivenKitTests/Fixtures/carried/egg.liven"
 at = 0
 
+# The wrapped pair four times: a translucent skin wrapped over two balls, on them, grown 4 px off them, and grown and
+# bridged over the crease between them, twice, the fixture `WrapFixtureTests` reads.
+[[look]]
+name = "wrap-skin"
+movie = "../Tests/LivenKitTests/Fixtures/wrap/wrap.liven"
+at = 0
+
 # The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
 # the fixture `ShellFixtureTests` reads.
 [[look]]

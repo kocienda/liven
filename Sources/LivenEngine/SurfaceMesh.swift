@@ -384,6 +384,9 @@ package final class SurfaceCache {
         var shell: ShellSpec
     }
     private var shells: [ShellKey: (shell: Shell, size: Int, used: UInt64)] = [:]
+    /// A wrap's rings, by its key, and the keys being worked out now.
+    private var wraps: [WrapKey: (result: Wrap.Result, size: Int, used: UInt64)] = [:]
+    private var makingWraps: Set<WrapKey> = []
     private var loftHeld = 0
     private var artHeld = 0
     private var tick: UInt64 = 0
@@ -601,14 +604,57 @@ package final class SurfaceCache {
         return shell
     }
 
+    /// A wrap's rings, worked out from `sources` the first time its key is asked for and shared after, a second
+    /// thread asking for a key being worked out waiting for the first's. A wrap that is refused is kept nowhere.
+    package func wrap(for key: WrapKey, sources: () -> [WrapSource]) throws -> Wrap.Result {
+        flight.lock()
+        while makingWraps.contains(key) { flight.wait() }
+        lock.lock()
+        tick += 1
+        if let kept = wraps[key] {
+            wraps[key]!.used = tick
+            lock.unlock()
+            flight.unlock()
+            return kept.result
+        }
+        lock.unlock()
+        makingWraps.insert(key)
+        flight.unlock()
+        defer {
+            flight.lock()
+            makingWraps.remove(key)
+            flight.broadcast()
+            flight.unlock()
+        }
+        let result = try Wrap.rings(axis: key.axis, front: key.front, stations: key.stations, around: key.around,
+                                    bridge: key.bridge, sources: sources())
+        let radii = result.stations.reduce(0) { total, station in
+            if case let .radii(r) = station.ring { return total + r.count }
+            return total
+        }
+        let size = radii * MemoryLayout<Double>.stride + result.stations.count * MemoryLayout<LoftSpec.Station>.stride
+            + MemoryLayout<WrapKey>.stride + key.sources.count * MemoryLayout<WrapKey.Source>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = wraps[key] { return kept.result }
+        guard size <= cap else { return result }
+        tick += 1
+        wraps[key] = (result, size, tick)
+        loftHeld += size
+        trim()
+        return result
+    }
+
     /// Past the cap, the least recently used of every kind go until the cache is an eighth under it; the one just
     /// stored, the most recent, goes last. Called with the lock held.
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
+            + wraps.map { ($0.value.used, .wrap($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -618,6 +664,7 @@ package final class SurfaceCache {
             case .slab(let spec): if let gone = slabs.removeValue(forKey: spec) { loftHeld -= gone.size }
             case .face(let key): if let gone = faces.removeValue(forKey: key) { artHeld -= gone.size }
             case .shell(let key): if let gone = shells.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .wrap(let key): if let gone = wraps.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }
     }

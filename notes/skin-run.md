@@ -48,7 +48,7 @@ The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The
 | E1 | Engine: 64 carriers on one surface | done: landed as `7b5e5c49` | |
 | S1 | The fit over bone and muscle | rejected 2026-12-12: a wrap, not a head. Replaced by A1; what it keeps is listed under S1 | E1 |
 | A1 | One whole bald head, rough | rejected 2026-12-12: a second bag. Backed out. Replaced by E2 and W1 (the resettle in the method notes) | E1 |
-| E2 | Engine: a loft wrapped over real meshes | open: brief first, then the user's arc | |
+| E2 | Engine: a loft wrapped over real meshes | done: landed by arc skin-wrap | |
 | W1 | One whole head by the wrap (the gate) | open | E2 |
 | A2 | The six, bald, against their photographs | open | W1 |
 | S2 | Fat, by place | open | A2 |
@@ -123,6 +123,12 @@ Nothing after this step runs until the user says this head reads as a person.
 ### E2. Engine: a loft wrapped over real meshes
 
 The brief is written first; the user runs its arc. No session step. A mesh lofted from rings may take its rings from a wrap of named meshes of its member at rest, each with a depth, with hollows bridged by a ball of a stated radius.
+
+Readings at landing, for W1:
+
+- **The cost on the skull.** A scratch copy of `reels/props/skull.toml` whose `skin` wraps 23 meshes, the braincase, the face, the jaw's body, both arches, malars, rami, condyles and coronoids, the first two upper and lower teeth, and both masseters, temporalis, digastrics and pterygoids, each at depth 4, with `bridge = 20`, `stations = 48` and `around = 256`, drawn at 640 px, against the unchanged copy, by `liven timing --load`: a cold load of 429 ms wall and 1,584 ms processor against 212 ms and 401 ms, so the wrap adds 217 ms of wall time, nearly all in `build` (271 ms against 52). A warm load takes the wrap from the cache and costs what the unchanged copy does. Each `each` copy is named by its suffix, `arch-1`, `masseter-r-1`; the axis's ends were written where the refusals named the poles, `[0, -49.2, 0]` and `[0, 96.63, 0]`.
+- **Is 256 round enough ([Q01]).** On the fixture's bridged skin (`Tests/LivenKitTests/Fixtures/wrap/`), worked again at 256 round, the largest stray of a chord between two neighboring columns from the cover cast at the chord's middle is 0.064 px; it was 0.103 px while the fixture's ridge tapered over 8 px. Around the ring 256 is ample on a skin like this one; a nose's wing on a head is W1's to read.
+- **Along the axis.** A feature sharper than the space between stations sags between them: the fixture's ridge with an 8 px taper, rings about 6.5 px apart, left the skin's mesh 0.30 px inside the cover at the ridge's corner, measured square to the skin. At a 14 px taper it is within 0.25 px. A head whose landmarks are sharper than its stations' spacing wants more `stations` there, up to 128.
 
 ### W1. One whole head by the wrap (the gate)
 

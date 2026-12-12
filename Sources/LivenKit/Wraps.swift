@@ -1,0 +1,208 @@
+import Foundation
+import LivenEngine
+import simd
+
+extension MeshShape {
+    /// A mesh lofted from rings that takes its rings from a wrap of other meshes of its member: each source grown by
+    /// its depth square to its surface, the outermost surface found along each ring's rays and hollows narrower than
+    /// `bridge` spanned. The scene works its rings out once its sources are lofted (`Scene.rootedMeshes`); until then
+    /// its `spec` holds the axis, front, around, steps, hollow and cuts with two placeholder stations.
+    struct Wrapping {
+        struct Source: Equatable {
+            let mesh: String
+            let depth: Double
+        }
+        let sources: [Source]
+        let bridge: Double
+        let stations: Int
+        let spec: LoftSpec
+
+        static let stationsRange = 4 ... 128
+        static let aroundRange = 8 ... 256
+        static let defaultStations = 32
+        static let defaultAround = 128
+        static let defaultSteps = 2
+
+        /// The two stations a wrap's spec stands on until its rings are worked out.
+        static let placeholder = [LoftSpec.Station(at: 0, ring: .ellipse(w: 1, d: 1)),
+                                  LoftSpec.Station(at: 1, ring: .ellipse(w: 1, d: 1))]
+
+        /// The keys a wrap writes in place of `rings`: its sources, its bridge and its count of stations.
+        struct Written {
+            let sources: [Source]
+            let bridge: Double
+            let stations: Int
+        }
+
+        /// Reads `wrap`, `bridge` and `stations`, refusing what a wrap does not take.
+        static func read(_ t: Table) throws -> Written {
+            let raw: [Any]
+            if let list = t.values["wrap"] as? [Any] { raw = list } else if let one = t.values["wrap"] as? [String: Any] { raw = [one] } else {
+                throw LivenError("\(t.here("wrap")) is a list of the meshes this one wraps, each `{ mesh = \"<id>\", depth = <px> }`")
+            }
+            guard !raw.isEmpty else {
+                throw LivenError("\(t.here("wrap")) names no mesh: give one or more `{ mesh = \"<id>\", depth = <px> }`")
+            }
+            let sources = try raw.enumerated().map { k, v -> Source in
+                let path = "\(t.path).wrap[\(k)]"
+                guard let values = v as? [String: Any] else {
+                    throw LivenError("`\(path)` is a mesh this one wraps, `{ mesh = \"<id>\", depth = <px> }`")
+                }
+                let e = Table(values, path: path)
+                try e.only(["mesh", "depth"])
+                let mesh = try e.require("mesh", try e.string("mesh"))
+                let depth = try e.require("depth", try e.number("depth"))
+                guard depth >= 0, depth.isFinite else {
+                    throw LivenError("\(e.here("depth")) is how far, px, the skin stands off `\(mesh)` square to its surface, 0 or more")
+                }
+                return Source(mesh: mesh, depth: depth)
+            }
+            let bridge = try t.number("bridge") ?? 0
+            guard bridge >= 0, bridge.isFinite else {
+                throw LivenError("\(t.here("bridge")) is the radius, px, of the ball rolled over what it wraps to span its hollows, 0 or more")
+            }
+            var stations = defaultStations
+            if let d = try t.number("stations") {
+                guard d == d.rounded(), stationsRange.contains(Int(exactly: d) ?? 0) else {
+                    throw LivenError("\(t.here("stations")) is how many rings a wrap stands along its axis, a whole number from \(stationsRange.lowerBound) to \(stationsRange.upperBound)")
+                }
+                stations = Int(d)
+            }
+            return Written(sources: sources, bridge: bridge, stations: stations)
+        }
+    }
+
+    /// The keys a wrapped mesh may not write beside `wrap`: a wrap is lofted from no rings, grows from no host, is
+    /// shaded into none, does not bend and is not extruded.
+    static let wrapRefused = ["rings", "over", "address", "meld", "into", "blend", "d", "thick", "rule"]
+
+    /// Refuses, when the shape is read, what a wrapped mesh does not take, and a wrap's keys on a mesh with no `wrap`.
+    static func checkWrap(_ t: Table) throws {
+        guard t.has("wrap") else {
+            for key in ["bridge", "stations"] where t.has(key) {
+                throw LivenError("\(t.here(key)): `\(key)` goes with `wrap`, the meshes a mesh wraps, and this mesh wraps none")
+            }
+            return
+        }
+        for key in wrapRefused where t.has(key) {
+            throw LivenError("\(t.here(key)): a mesh that wraps others takes its rings from them, so it takes no `\(key)`")
+        }
+        if let axis = t.values["axis"] as? [Any], let k = axis.firstIndex(where: { $0 is String }) {
+            throw LivenError("`\(t.path).axis[\(k)]`: a mesh that wraps others does not bend through parts, so its axis is points of three numbers, `[x, y, z]`, in its part's space")
+        }
+    }
+}
+
+extension Scene {
+    /// Each mesh that wraps others, by shape index, with the meshes it wraps in the order written: each the mesh of
+    /// its own use whose `id` its entry names. A name that is no mesh of the use, the wrap itself, another wrap or
+    /// anything grown from one, a relief or a region, and a mesh a `hide` left out are refused, each naming the wrap's
+    /// entry and the name at fault.
+    static func wrapSources(actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table, leftOut: [String: String]) throws -> [Int: [Int]] {
+        var out: [Int: [Int]] = [:]
+        let wraps = places.keys.sorted().filter { (actors[$0].shape as? MeshShape)?.wrap != nil }
+        guard !wraps.isEmpty else { return out }
+        func name(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
+        func id(_ n: Int) -> String? { table(n).values["id"] as? String }
+        let family = wrapFamily(places: places, wraps: Set(wraps))
+        for n in wraps {
+            let wrap = (actors[n].shape as! MeshShape).wrap!, t = table(n), use = places[n]!.use
+            out[n] = try wrap.sources.enumerated().map { k, source -> Int in
+                let at = "`\(t.path).wrap[\(k)].mesh`"
+                let found = places.keys.sorted().first { m in
+                    guard places[m]?.over == nil, places[m]?.use == use, let mine = id(m) else { return false }
+                    return mine == source.mesh || mine.hasSuffix("/" + source.mesh)
+                }
+                guard let m = found else {
+                    // A mesh a `hide` left out is named in the use's own scope.
+                    let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
+                    if let why = scope.flatMap({ leftOut["\($0)/\(source.mesh)"] }) ?? leftOut[source.mesh] {
+                        throw LivenError("\(at) names `\(source.mesh)`, which is left out of the movie (\(why)): a wrap reads only meshes the movie holds")
+                    }
+                    throw LivenError("\(at) names `\(source.mesh)`, which is no mesh's `id` in this member")
+                }
+                if actors[m].shape is ReliefShape || actors[m].shape is RegionShape {
+                    let host = places[m]?.root.map(name) ?? "the mesh it lies on"
+                    throw LivenError("\(at) names `\(source.mesh)`, a \(actors[m].shape is ReliefShape ? "relief" : "region"), part of another mesh's surface: name its host, \(host), which is wrapped with it")
+                }
+                guard actors[m].shape is MeshShape else {
+                    throw LivenError("\(at) names `\(source.mesh)`, a `\(actors[m].kind)`: a wrap wraps meshes")
+                }
+                if family.contains(m) {
+                    var chain = [m], up = places[m]?.root
+                    while let h = up, !chain.contains(h), chain.count <= rootChain + 1 { chain.append(h); up = places[h]?.root }
+                    let what = m == n ? "the wrap itself" : chain.count == 1 ? "a mesh that wraps others" : "grown from a mesh that wraps others, \(chain.map(name).joined(separator: " → "))"
+                    throw LivenError("\(at) names `\(source.mesh)`, \(what): a wrap is made from meshes that are made before it, and no mesh that wraps others is")
+                }
+                return m
+            }
+        }
+        return out
+    }
+
+    /// The meshes made after the wraps: each wrap and everything whose root chain reaches one, its reliefs, regions,
+    /// shells and locks among them.
+    static func wrapFamily(places: [Int: FormPlace], wraps: Set<Int>) -> Set<Int> {
+        guard !wraps.isEmpty else { return [] }
+        return Set(places.keys.filter { n in
+            var at: Int? = n, steps = 0
+            while let h = at, steps <= rootChain + 1 {
+                if wraps.contains(h) { return true }
+                at = places[h]?.root
+                steps += 1
+            }
+            return false
+        })
+    }
+
+    /// Wrap `n` lofted from its sources as they rest: each source's surface sampled within `Wrap.tolerance`, placed in
+    /// the wrap's part space by the member's skeleton at rest, its rings worked out (kept by `SurfaceCache` for every
+    /// load whose numbers are the same) and the wrap lofted through them. Nil while a source waits to be made, a shell
+    /// built by `op` and what grows from it, which the scene makes once it can pose their art.
+    static func wrapped(_ n: Int, sources: [Int], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], out: [Int: Rooted],
+                        carried: Carried?, table: (Int) -> Table) throws -> Rooted? {
+        guard let wrap = (actors[n].shape as? MeshShape)?.wrap,
+              let placed = wrapPlaced(n, sources: sources, actors: actors, places: places, useRigs: useRigs, out: out) else { return nil }
+        let t = table(n)
+        let key = WrapKey(axis: wrap.spec.axis, front: wrap.spec.front, stations: wrap.stations, around: wrap.spec.around,
+                          bridge: wrap.bridge, sources: placed)
+        var spec = wrap.spec
+        do {
+            spec.stations = try SurfaceCache.shared.wrap(for: key) { placed }.stations
+            let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
+            return Rooted(loft: loft, mesh: mesh, carried: carried)
+        } catch {
+            throw LivenError("\(t.here("wrap")): \(error)")
+        }
+    }
+
+    /// Wrap `n`'s sources as it reads them: each surface sampled within `Wrap.tolerance` and placed in the wrap's part
+    /// space by the member's skeleton at rest, with its depth. Nil while a source waits to be made.
+    static func wrapPlaced(_ n: Int, sources: [Int], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
+                           out: [Int: Rooted]) -> [WrapSource]? {
+        guard let wrap = (actors[n].shape as? MeshShape)?.wrap, let place = places[n] else { return nil }
+        let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
+        let intoPart = rest.flatMap { place.part < $0.count ? $0[place.part].inverse : nil } ?? .identity
+        var placed: [WrapSource] = []
+        for (k, m) in sources.enumerated() {
+            guard let mesh = actors[m].shape as? MeshShape, let at = places[m] else { return nil }
+            let surface: SurfaceMesh
+            var slab = Transform3.identity
+            if let made = out[m] {
+                surface = mesh.shell != nil ? made.mesh : sampled(made, tolerance: Wrap.tolerance).mesh
+            } else if mesh.shell != nil || at.root != nil {
+                return nil
+            } else if let loft = mesh.loft {
+                surface = sampled(Rooted(loft: loft, mesh: mesh.mesh), tolerance: Wrap.tolerance).mesh
+            } else if mesh.thick != nil {
+                surface = mesh.mesh
+                slab = mesh.place ?? .identity
+            } else {
+                return nil
+            }
+            let partRest = rest.flatMap { at.part < $0.count ? $0[at.part] : nil } ?? .identity
+            placed.append(WrapSource(mesh: surface, place: (intoPart * partRest * slab).matrix, depth: wrap.sources[k].depth))
+        }
+        return placed
+    }
+}
