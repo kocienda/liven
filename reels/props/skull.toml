@@ -1095,6 +1095,8 @@ fn auE(s, k) = auO(s) + (if k == 2 then (if ($ear_bend) == 0 then 0.6 else clamp
 # `skB` behind it, `skZ` where its middle stands along z, and `skNf` and `skNb` how square its front and its back
 # are. The numbers are px of a skull 200 long, from the member's origin, and are A PLAIN PERSON'S ALONE: phase 2
 # works them from the landmarks. Heights run from under the chin (-114) to over the crown (94).
+# The braincase's middle, which the forehead's strips face out from so they lie on the bone and not on edge.
+let skWc = p3([bz0 + 0.6 * bl, by0], 0)
 let sU = 0.005 * U
 let skY = [-114, -112, -106, -100, -85, -69, -49, -27, -4, 20, 45, 68, 84, 91, 94]
 let skZ = [55, 52, 50, 48, 45, 40, 20, 0, -3, -4, -6, -6, -6, -6, -6]
@@ -4728,6 +4730,7 @@ each = "$sides"
 kind = "mesh"
 hide = "= nof"
 axis = ["frontalis-m-o-$n", "frontalis-m-m-$n", "brow-m-$n", "= brM($s) - [0, 0.02 * U, 0]"]
+front = "= unit(frM(3, $s) - skWc)"
 around = 12
 steps = 6
 rings = [
@@ -4774,6 +4777,7 @@ each = "$sides"
 kind = "mesh"
 hide = "= nof"
 axis = ["frontalis-i-o-$n", "frontalis-i-m-$n", "brow-i-$n", "= brI($s) - [0, 0.02 * U, 0]"]
+front = "= unit(frM(1, $s) - skWc)"
 around = 12
 steps = 6
 rings = [
@@ -4796,6 +4800,7 @@ each = "$sides"
 kind = "mesh"
 hide = "= nof"
 axis = ["frontalis-e-o-$n", "frontalis-e-m-$n", "brow-e-$n", "= brE($s) - [0, 0.02 * U, 0]"]
+front = "= unit(frM(2, $s) - skWc)"
 around = 12
 steps = 6
 rings = [

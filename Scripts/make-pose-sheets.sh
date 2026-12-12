@@ -232,9 +232,16 @@ rows[people-expressions]=$(ppl "$(pex $ff)")
 rows[people-quarter]=$(ppl "$(pex $pq)")
 PF=${POSE_PF:-5.1}; PD=${POSE_PD:-0.6}
 captioned=(parts split blocks sides people-shapes people-expressions people-quarter)
-all=(shapes expressions sided together faces animals cheeks lips neck skin more sides parts split blocks people-shapes people-expressions people-quarter)
+all=(shapes expressions sided together faces animals cheeks lips neck skin more sides parts split blocks people-shapes people-expressions people-quarter skin-fit)
 sheets=("$@"); (( ${#sheets} )) || sheets=($all)
 for name in $sheets; do
+  # The skin's fit (#skin, S1): three movies kept whole in reels/, drawn as they stand.
+  if [[ $name == skin-fit ]]; then
+    for m in skin-fit skin-fit-through skin-fit-plain; do
+      $liven still reels/$m.liven --styles reels/styles --props reels/props --at 0 --out reels/out/$m.png 2>&1 | tail -1 | cut -c1-300
+    done
+    continue
+  fi
   [[ -n ${rows[$name]} ]] || { echo "make-pose-sheets: no sheet named $name ($all)" >&2; exit 1; }
   d=reels/out/pose-sheets/$name; rm -rf $d; mkdir -p $d
   C=${POSE_CELL:-400}; [[ $name == people-* ]] && C=${POSE_CELL:-320}

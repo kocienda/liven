@@ -1,0 +1,110 @@
+# THE SKIN'S FIT ON A PLAIN PERSON (#skin, S1 of notes/skin-run.md): the bare skull's own skin from the front, the
+# three-quarter, the side and behind. Top, over the bone and the jaw's muscles; middle, with the face's own muscles
+# too, where the nose, the lids and the ears stand through because they are later steps'; bottom, faded.
+# Drawn to reels/out/skin-fit-plain.png by `Scripts/make-pose-sheets.sh skin-fit`.
+
+refer = "skull-castings.liven"
+size = [1840, 1560]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+lens = 400
+at = [920, 780, 20444]
+
+[[shape]]
+like = "human"
+id = "p0-0"
+size = 330
+at = [230, 250]
+turn = [0, 0, 0]
+with = { skin = 1, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p0-1"
+size = 330
+at = [690, 250]
+turn = [0, -50, 0]
+with = { skin = 1, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p0-2"
+size = 330
+at = [1150, 250]
+turn = [0, -90, 0]
+with = { skin = 1, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p0-3"
+size = 330
+at = [1610, 250]
+turn = [0, -140, 0]
+with = { skin = 1, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p1-0"
+size = 330
+at = [230, 770]
+turn = [0, 0, 0]
+with = { skin = 1, muscles = 2 }
+
+[[shape]]
+like = "human"
+id = "p1-1"
+size = 330
+at = [690, 770]
+turn = [0, -50, 0]
+with = { skin = 1, muscles = 2 }
+
+[[shape]]
+like = "human"
+id = "p1-2"
+size = 330
+at = [1150, 770]
+turn = [0, -90, 0]
+with = { skin = 1, muscles = 2 }
+
+[[shape]]
+like = "human"
+id = "p1-3"
+size = 330
+at = [1610, 770]
+turn = [0, -140, 0]
+with = { skin = 1, muscles = 2 }
+
+[[shape]]
+like = "human"
+id = "p2-0"
+size = 330
+at = [230, 1290]
+turn = [0, 0, 0]
+with = { skin = 2, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p2-1"
+size = 330
+at = [690, 1290]
+turn = [0, -50, 0]
+with = { skin = 2, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p2-2"
+size = 330
+at = [1150, 1290]
+turn = [0, -90, 0]
+with = { skin = 2, muscles = 1 }
+
+[[shape]]
+like = "human"
+id = "p2-3"
+size = 330
+at = [1610, 1290]
+turn = [0, -140, 0]
+with = { skin = 2, muscles = 1 }
