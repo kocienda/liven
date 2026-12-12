@@ -212,6 +212,7 @@ extension Scene {
         drawn.surface?.bones = under.bones
         drawn.surface?.press = under.press
         drawn.surface?.step = under.step
+        drawn.surface?.host = [under.mesh]
         return drawn
     }
 }

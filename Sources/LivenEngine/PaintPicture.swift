@@ -569,7 +569,8 @@ final class PaintPicture {
         }
         if paint.art {
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, host: paint.host)
+            if !paint.host.isEmpty { draw.surface?.hostCarriers = moving.flatMap { $0.carriers.isEmpty ? nil : $0.carrierRows } }
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
@@ -821,9 +822,9 @@ final class PaintPicture {
     /// surfaces, those that paint solid, writing their depth, go first, since the depth buffer settles them whatever
     /// their order and what is laid over them is tested against them, and those under one row are one draw of their
     /// meshes joined (`SurfaceJoins`). The rest keep their order, and a run of them under one row is one draw. A bent
-    /// surface is a draw of its own, joined with none. A group holding any flat mark is left as it is. A picture
-    /// painted from nothing and a warm one join alike, so the two are the same draws; the surfaces of resting things
-    /// are the same meshes in every picture, joined once.
+    /// surface is a draw of its own, joined with none, and art is joined only with art on its own host. A group
+    /// holding any flat mark is left as it is. A picture painted from nothing and a warm one join alike, so the two
+    /// are the same draws; the surfaces of resting things are the same meshes in every picture, joined once.
     func joinSurfaces(from start: Int) {
         let count = body.draws.count - start
         guard count > 1 else { return }
@@ -835,7 +836,7 @@ final class PaintPicture {
         /// Whether two draws paint alike but for their meshes.
         func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
             guard a.surface!.bones == nil, b.surface!.bones == nil, a.surface!.carriers == nil, b.surface!.carriers == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
-                  a.surface!.depthOnly == b.surface!.depthOnly else { return false }
+                  a.surface!.depthOnly == b.surface!.depthOnly, a.surface!.host.map(\.id) == b.surface!.host.map(\.id) else { return false }
             var x = a.surface!.row, y = b.surface!.row
             return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
         }
@@ -1054,7 +1055,21 @@ final class PaintPicture {
         let bounds = CGRect(x: 0, y: 0, width: w * by, height: h * by)
         let whole = MTLScissorRect(x: 0, y: 0, width: w * by, height: h * by)
         var mode: MetalPainter.Draw.Mode?, page: Int?, drawn = 0, reading: Bool?
+        // The art whose surface's mark stands in the stencil, with the scissor it was set under: a run of art on one
+        // surface shares one mark, taken back when the run ends.
+        var marked: (draw: MetalPainter.Draw, scissor: MTLScissorRect)?
+        func unmark() throws {
+            guard let m = marked else { return }
+            encoder.setScissorRect(m.scissor)
+            try encodeHost(of: m.draw.surface!, stencil: m.draw.stencil, clearing: true, in: encoder, shaded: shaded)
+            marked = nil
+        }
         for draw in draws {
+            if let m = marked, !Self.sharesMark(m.draw, draw) {
+                try unmark()
+                mode = nil
+                reading = nil
+            }
             // The store's vertices and rows, or the picture's own.
             if draw.surface == nil, reading != draw.kept {
                 guard let from = draw.kept ? kept.map({ ($0.vertices, $0.slots) }) : own else { continue }
@@ -1078,7 +1093,11 @@ final class PaintPicture {
                     encoder.setFragmentTexture(p >= 0 ? clips[p] : rest[-p - 1], index: 2)
                     page = p
                 }
-                try encode(surface, mode: draw.mode, stencil: draw.stencil, in: encoder, deep: deep, shaded: shaded)
+                if draw.mode == .onSurface, !surface.host.isEmpty, marked == nil {
+                    try encodeHost(of: surface, stencil: draw.stencil, clearing: false, in: encoder, shaded: shaded)
+                    marked = (draw, scissor)
+                }
+                try encode(surface, mode: draw.mode, stencil: draw.stencil, in: encoder, deep: deep, shaded: shaded, marked: marked != nil)
                 drawn += 1
                 // The next ordinary draw binds its own pipeline, state and buffers.
                 mode = nil
@@ -1122,13 +1141,42 @@ final class PaintPicture {
             encoder.drawPrimitives(type: .triangle, vertexStart: draw.first, vertexCount: draw.count)
             drawn += 1
         }
+        try unmark()
         return drawn
+    }
+
+    /// Whether `next` is art painted under the mark `first` set: art on the same surfaces, placed, bent, carried,
+    /// pressed and clipped as `first` is, under the same count and scissor.
+    static func sharesMark(_ first: MetalPainter.Draw, _ next: MetalPainter.Draw) -> Bool {
+        guard let a = first.surface, let b = next.surface, next.mode == .onSurface, !b.host.isEmpty, first.stencil == next.stencil,
+              first.scissor == next.scissor, first.page == next.page, a.host.map(\.id) == b.host.map(\.id), a.bones == b.bones,
+              a.hostCarriers == b.hostCarriers else { return false }
+        var x = a.hostRow, y = b.hostRow
+        return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
+    }
+
+    /// The surfaces art lies on drawn again by the art's own row, in no color and writing no depth: where they stand
+    /// no farther than what has written depth, setting their mark, or with `clearing` wherever the mark is, taking
+    /// it back. Each is drawn by the vertex function it was painted by, so it lands on the depth it wrote.
+    func encodeHost(of art: MetalPainter.Draw.Surface, stencil: UInt32, clearing: Bool, in encoder: MTLRenderCommandEncoder, shaded: Bool) throws {
+        let state = clearing ? painter.hostStencils.clear : painter.hostStencils.mark
+        for host in art.host {
+            let surface = MetalPainter.Draw.Surface(mesh: host, row: art.hostRow, depthOnly: true, bones: art.bones, carriers: host.carried == nil ? nil : art.hostCarriers)
+            try encode(surface, state: state, bias: false, stencil: stencil | MetalPainter.hostBit, in: encoder, shaded: shaded)
+        }
     }
 
     /// One surface's draw: its pipeline, its state, its buffers and its row, and art laid on a surface drawn a
     /// sliver nearer than it stands, so the two never round to one depth.
-    func encode(_ surface: MetalPainter.Draw.Surface, mode: MetalPainter.Draw.Mode, stencil: UInt32, in encoder: MTLRenderCommandEncoder, deep: Bool, shaded: Bool = false) throws {
-        guard let state = painter.stencils[MetalPainter.DepthKey(mode: mode, deep: deep)] else { return }
+    /// `marked` says the mark of the surface it lies on stands in the stencil, and it is drawn only where that is.
+    func encode(_ surface: MetalPainter.Draw.Surface, mode: MetalPainter.Draw.Mode, stencil: UInt32, in encoder: MTLRenderCommandEncoder, deep: Bool, shaded: Bool = false, marked: Bool = false) throws {
+        guard let state = marked ? painter.hostStencils.art : painter.stencils[MetalPainter.DepthKey(mode: mode, deep: deep)] else { return }
+        try encode(surface, state: state, bias: mode == .onSurface && surface.row.flags & PaintSurfaceRow.art != 0,
+                   stencil: marked ? stencil | MetalPainter.hostBit : stencil, in: encoder, shaded: shaded)
+    }
+
+    /// A surface drawn under a depth and stencil state, with `bias` a sliver nearer than it stands.
+    func encode(_ surface: MetalPainter.Draw.Surface, state: MTLDepthStencilState, bias: Bool, stencil: UInt32, in encoder: MTLRenderCommandEncoder, shaded: Bool) throws {
         let buffers = try surface.mesh.buffers(on: device)
         let shares = surface.carriers == nil ? nil : try surface.mesh.carriedBuffer(on: device)
         if shares != nil {
@@ -1149,7 +1197,7 @@ final class PaintPicture {
             encoder.setRenderPipelineState(surface.depthOnly ? painter.surfaceDepth : painter.surfacePaint)
         }
         encoder.setDepthStencilState(state)
-        if mode == .onSurface, surface.row.flags & PaintSurfaceRow.art != 0 {
+        if bias {
             encoder.setDepthBias(MetalPainter.depthBias, slopeScale: MetalPainter.depthSlopeBias, clamp: 0)
         } else {
             encoder.setDepthBias(0, slopeScale: 0, clamp: 0)

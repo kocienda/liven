@@ -2283,6 +2283,18 @@ own color takes the mesh's very tones, so a lid or a cheek in the skull's
 color is not seen as a patch, and art in another color takes that color's
 tones, worked out under the light as a mesh's are; the default is untoned,
 as an eye or a mouth wants.
+
+Art is painted only where the surface it lies on is the nearest surface.
+Whatever stands in front of that surface there, a shell, a lock, another
+mesh or the mesh's own near side, hides the art as it hides the surface,
+at every drawn size, at every heading, at any depth in the scene and
+however little the cover stands off, so an iris under a lid needs no gap
+made for it and no lift written to keep it down. Art over a shell lies on
+the shell, and is seen where the shell or the mesh under it is nearest. A
+faded cover painted after the art shows the art through it, as it shows
+the surface. The rule cuts art at its surface's outline too: art written
+to hang past the edge of a slab or the limb of a loft is painted up to the
+edge and no further.
 Over a lofted mesh a mark is refused `side` and a gradient, and `address` over anything
 but a lofted mesh is refused. Art over a mesh takes `clip` and `op` among art over
 the same mesh at the same address: the outlines are combined and cut in

@@ -1,0 +1,161 @@
+# The covered ball at four sizes and four headings in a very deep world, a speck standing 40,000 px behind the frame, under a camera facing the frame and a light straight on, so the
+# ball, its disc and its cap are each one flat color. A row is a size, the ball 300, 150, 60 and 20 px across; a
+# column is a heading, the use turned about y by 0, 40, 65 and 80 degrees, which carries the disc from facing the
+# viewer to the ball's edge, where its surface is steepest. Every use says the size it is drawn at as `drawn`, so
+# its `gap` is px of the picture: here the cap stands 3 px off the ball, far enough that none of the disc shows and near
+# enough that the cap still reaches over the disc on the smallest ball's edge. `CoveredArtTests` reads it, and writes
+# each use's `gap`, `capped` and `fade` again to draw it at others.
+
+size = [1440, 720]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+# ---- the speck that makes the world deep: the camera's far limit is four times its reach
+[[shape]]
+kind = "disc"
+id = "speck"
+at = [720, 360]
+size = [40, 40]
+color = "#f7ecd7"
+depth = -40000
+
+# ---- 300 px across
+[[shape]]
+cast-member = "covered-ball"
+id = "s300-h0"
+at = [180, 180]
+size = 300
+turn = [0, 0, 0]
+with = { drawn = 300, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s300-h40"
+at = [540, 180]
+size = 300
+turn = [0, 40, 0]
+with = { drawn = 300, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s300-h65"
+at = [900, 180]
+size = 300
+turn = [0, 65, 0]
+with = { drawn = 300, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s300-h80"
+at = [1260, 180]
+size = 300
+turn = [0, 80, 0]
+with = { drawn = 300, gap = 3, capped = 1, fade = 1 }
+
+# ---- 150 px across
+[[shape]]
+cast-member = "covered-ball"
+id = "s150-h0"
+at = [180, 460]
+size = 150
+turn = [0, 0, 0]
+with = { drawn = 150, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s150-h40"
+at = [540, 460]
+size = 150
+turn = [0, 40, 0]
+with = { drawn = 150, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s150-h65"
+at = [900, 460]
+size = 150
+turn = [0, 65, 0]
+with = { drawn = 150, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s150-h80"
+at = [1260, 460]
+size = 150
+turn = [0, 80, 0]
+with = { drawn = 150, gap = 3, capped = 1, fade = 1 }
+
+# ---- 60 px across
+[[shape]]
+cast-member = "covered-ball"
+id = "s60-h0"
+at = [180, 600]
+size = 60
+turn = [0, 0, 0]
+with = { drawn = 60, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s60-h40"
+at = [540, 600]
+size = 60
+turn = [0, 40, 0]
+with = { drawn = 60, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s60-h65"
+at = [900, 600]
+size = 60
+turn = [0, 65, 0]
+with = { drawn = 60, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s60-h80"
+at = [1260, 600]
+size = 60
+turn = [0, 80, 0]
+with = { drawn = 60, gap = 3, capped = 1, fade = 1 }
+
+# ---- 20 px across
+[[shape]]
+cast-member = "covered-ball"
+id = "s20-h0"
+at = [180, 686]
+size = 20
+turn = [0, 0, 0]
+with = { drawn = 20, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s20-h40"
+at = [540, 686]
+size = 20
+turn = [0, 40, 0]
+with = { drawn = 20, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s20-h65"
+at = [900, 686]
+size = 20
+turn = [0, 65, 0]
+with = { drawn = 20, gap = 3, capped = 1, fade = 1 }
+
+[[shape]]
+cast-member = "covered-ball"
+id = "s20-h80"
+at = [1260, 686]
+size = 20
+turn = [0, 80, 0]
+with = { drawn = 20, gap = 3, capped = 1, fade = 1 }

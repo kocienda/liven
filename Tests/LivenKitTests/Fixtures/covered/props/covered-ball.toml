@@ -1,0 +1,102 @@
+about = "a ball in depth with a disc of art on its front and a cap over the disc, a part of the same ball made a little larger"
+category = "things"
+height = 200
+
+# THE COVERED BALL. The fixture of art under a cover: one ball lofted from rings, a disc of flat art laid on its
+# front, and over the disc a cap that stands a chosen distance off the ball. Art shows only where the surface it
+# lies on is itself the nearest surface, so with the cap there none of the disc is seen, however close the cap
+# stands. `CoveredArtTests` reads it.
+#
+# SPACE. The member's own: x to the ball's left, y up, z out of its front, px at 200 tall. The one part, `body`,
+# stands at the origin, the ball's middle; a use's `turn` turns it.
+#
+# THE BALL is 200 px across, its rings at even steps of 15 degrees from its foot. THE DISC lies at its front,
+# `[0.5, 0]`, 60 px across, so it reaches about 17 degrees from the front's middle.
+#
+# THE CAP is the ball again, every length times `k`, cut by a plane so that only what stands within `reach` degrees
+# of its front's middle is left. Being the ball's own rings scaled about its middle, it is sampled as the ball is and
+# stands outside it everywhere, by `off` px at its middle, whatever `off` is. It holds the whole disc under it.
+#
+# PARAMS. `gap` is how far the cap stands off the ball in px of the picture where a use draws the member `drawn` px
+# tall, which the use says beside its `size`; `capped` 0 leaves the cap out; `fade` is the cap's opacity.
+#
+# COLORS. Written as hex, far apart, and flat under a light straight on (`lit = 1`), so a test tells them apart by
+# pixel: the ball pale, the disc blue, the cap red.
+
+bingo = """
+let R = 100
+let off = ($gap) * 200 / ($drawn)
+let k = (R + off) / R
+let reach = 50
+"""
+
+[params]
+drawn = 200
+gap = 20
+capped = 1
+fade = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "ball"
+kind = "mesh"
+axis = [[0, -100, 0], [0, 100, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.01704, size = [51.764, 51.764] },
+  { at = 0.06699, size = [100, 100] },
+  { at = 0.14645, size = [141.421, 141.421] },
+  { at = 0.25, size = [173.205, 173.205] },
+  { at = 0.37059, size = [193.185, 193.185] },
+  { at = 0.5, size = [200, 200] },
+  { at = 0.62941, size = [193.185, 193.185] },
+  { at = 0.75, size = [173.205, 173.205] },
+  { at = 0.85355, size = [141.421, 141.421] },
+  { at = 0.93301, size = [100, 100] },
+  { at = 0.98296, size = [51.764, 51.764] },
+  { at = 1, size = [0, 0] },
+]
+color = "#f7ecd7"
+lit = 1
+
+# ---- the art: a disc on the ball's front
+[[shape]]
+in = "body"
+id = "disc"
+kind = "disc"
+over = "ball"
+address = [0.5, 0]
+at = [0, 0]
+size = [60, 60]
+color = "#0018ff"
+
+# ---- the cap: the ball times `k`, cut to what stands within `reach` degrees of its front's middle
+[[shape]]
+in = "body"
+id = "cap"
+kind = "mesh"
+hide = "= 1 - $capped"
+axis = "= [[0, 0 - k * R, 0], [0, k * R, 0]]"
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.01704, size = "= [k * 51.764, k * 51.764]" },
+  { at = 0.06699, size = "= [k * 100, k * 100]" },
+  { at = 0.14645, size = "= [k * 141.421, k * 141.421]" },
+  { at = 0.25, size = "= [k * 173.205, k * 173.205]" },
+  { at = 0.37059, size = "= [k * 193.185, k * 193.185]" },
+  { at = 0.5, size = "= [k * 200, k * 200]" },
+  { at = 0.62941, size = "= [k * 193.185, k * 193.185]" },
+  { at = 0.75, size = "= [k * 173.205, k * 173.205]" },
+  { at = 0.85355, size = "= [k * 141.421, k * 141.421]" },
+  { at = 0.93301, size = "= [k * 100, k * 100]" },
+  { at = 0.98296, size = "= [k * 51.764, k * 51.764]" },
+  { at = 1, size = [0, 0] },
+]
+cut = [0, 0, -1]
+cut_at = "= 0 - k * R * cos(reach)"
+color = "#e2262c"
+opacity = "$fade"
+lit = 1

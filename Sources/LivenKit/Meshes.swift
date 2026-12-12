@@ -1105,6 +1105,8 @@ extension Scene {
         // Pressed with its mesh against the same floor: it stands in its mesh's space, so the floor's row is its own.
         drawn.surface?.press = surface.press
         drawn.surface?.step = surface.step
+        // The surfaces it lies on, as this frame paints them: its mesh's, and over a shell the shell's host's too.
+        drawn.surface?.host = [surface.mesh] + surface.host
         if toned {
             drawn.surface?.smooth = surface.smooth
             drawn.surface?.shine = surface.shine
@@ -1209,6 +1211,7 @@ extension Scene {
                 let spare = max(0, deeper.count - (own - 2))
                 if surface.art { paint.deeper = Array(deeper.dropLast(spare)) } else { paint.hollow = spare }
             }
+            if surface.art { paint.host = surface.host }
             return .surface(mesh, paint)
         }
         var ops: [PaintOp] = []

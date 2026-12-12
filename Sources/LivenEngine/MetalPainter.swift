@@ -93,11 +93,17 @@ package final class MetalPainter {
     let carriedDepth: MTLRenderPipelineState
     /// What the depth and the stencil are asked and told for each kind of draw, in a pass that tests depth or not.
     let stencils: [DepthKey: MTLDepthStencilState]
+    /// What the depth and the stencil are asked and told around art laid on a surface (`Draw.Surface.host`): the
+    /// surface drawn again where it is the nearest, setting its mark; the art, drawn where the mark is; and the
+    /// surface once more, taking the mark back.
+    let hostStencils: (mark: MTLDepthStencilState, art: MTLDepthStencilState, clear: MTLDepthStencilState)
     /// The format of the main pass's and the layer pages' depth and stencil, one texture.
     package static let depthStencilFormat = MTLPixelFormat.depth32Float_stencil8
-    /// The stencil's bits that count the masks a mark is drawn inside, and the one that says a hard shadow has
-    /// darkened a sample since it was last painted.
-    static let clipBits: UInt32 = 0x7F
+    /// The stencil's bits that count the masks a mark is drawn inside, the one that marks where the surface art
+    /// lies on is the nearest (`Draw.Surface.host`), and the one that says a hard shadow has darkened a sample
+    /// since it was last painted.
+    static let clipBits: UInt32 = 0x3F
+    static let hostBit: UInt32 = 0x40
     static let shadowBit: UInt32 = 0x80
     /// The most masks one mark may be drawn inside: what the count's bits hold.
     package static let clipMost = Int(clipBits)
@@ -323,17 +329,20 @@ package final class MetalPainter {
         // surface settles by depth in every pass, flat or not: it writes its depth as it paints, and art laid on it
         // is drawn where it stands no farther, writing none.
         //
-        // The count keeps the stencil's seven low bits (`clipBits`), and its top bit (`shadowBit`) says a hard
+        // The count keeps the stencil's six low bits (`clipBits`), and its top bit (`shadowBit`) says a hard
         // shadow has darkened the sample since anything was last painted there: a shadow is drawn only where the bit
         // is clear and sets it, and anything that paints clears it, so overlapping shadows darken a sample once and a
         // shadow falling across a shape painted before its caster still shows.
+        //
+        // The bit between them (`hostBit`) is the mark of the surface art lies on. No state here reads it or
+        // writes it: each asks of the count alone, or of the count and the shadow's bit, and writes inside those.
         //
         // A soft shadow has no edge a bit can hold, so it is counted by amount: it touches neither the stencil nor
         // the picture, and takes the larger of itself and what is there in the shadows' own target (`Shaded`),
         // which anything painted clears by as much as it covers and which is laid on the picture as it is reduced.
         var states: [DepthKey: MTLDepthStencilState] = [:]
         let modes: [(Draw.Mode, MTLStencilOperation, read: UInt32, write: UInt32)] = [
-            (.paint, .zero, Self.clipBits, Self.shadowBit), (.cast, .invert, 0xFF, Self.shadowBit), (.soft, .keep, Self.clipBits, 0), (.light, .keep, Self.clipBits, 0),
+            (.paint, .zero, Self.clipBits, Self.shadowBit), (.cast, .invert, Self.clipBits | Self.shadowBit, Self.shadowBit), (.soft, .keep, Self.clipBits, 0), (.light, .keep, Self.clipBits, 0),
             (.push, .incrementClamp, Self.clipBits, Self.clipBits), (.pop, .decrementClamp, Self.clipBits, Self.clipBits),
             (.depth, .keep, Self.clipBits, 0), (.solid, .zero, Self.clipBits, Self.shadowBit), (.onSurface, .zero, Self.clipBits, Self.shadowBit),
         ]
@@ -356,6 +365,29 @@ package final class MetalPainter {
             }
         }
         stencils = states
+        // Art is painted only where the surface it lies on is the nearest. That surface is drawn again, writing no
+        // color and no depth, where it stands no farther than what has written depth, which is where it wrote the
+        // depth itself, and sets its mark there (`hostBit`); the art is drawn where the mark is, by depth as it
+        // always was, so inside the mark it still loses to its own surface's far side; and the surface is drawn
+        // once more, wherever its mark is, to take it back. Each asks of the count as any draw does, with a
+        // reference that carries the mark's bit.
+        func hostState(_ passed: MTLStencilOperation, read: UInt32, write: UInt32, depth: MTLCompareFunction) throws -> MTLDepthStencilState {
+            let face = MTLStencilDescriptor()
+            face.stencilCompareFunction = .equal
+            face.depthStencilPassOperation = passed
+            face.readMask = read
+            face.writeMask = write
+            let d = MTLDepthStencilDescriptor()
+            d.frontFaceStencil = face
+            d.backFaceStencil = face
+            d.depthCompareFunction = depth
+            d.isDepthWriteEnabled = false
+            guard let state = device.makeDepthStencilState(descriptor: d) else { throw LivenError("the GPU painter could not make its stencil states") }
+            return state
+        }
+        hostStencils = (mark: try hostState(.replace, read: Self.clipBits, write: Self.hostBit, depth: .greaterEqual),
+                        art: try hostState(.zero, read: Self.clipBits | Self.hostBit, write: Self.shadowBit, depth: .greaterEqual),
+                        clear: try hostState(.zero, read: Self.clipBits | Self.hostBit, write: Self.hostBit, depth: .always))
         let sampler = MTLSamplerDescriptor()
         sampler.minFilter = .nearest
         sampler.magFilter = .nearest
@@ -660,6 +692,30 @@ package final class MetalPainter {
             /// The places its carried regions ride, a row each, read with the shares its mesh keeps; nil for a
             /// surface that carries none, or whose mesh keeps no shares.
             package var carriers: [PaintSurfaceCarrier]? = nil
+            /// For art, the surfaces it lies on (`SurfacePaint.host`), each drawn by this draw's own row; empty for
+            /// a surface that is no art.
+            package var host: [SurfaceMesh] = []
+            /// For art, the places the carried regions of the surfaces it lies on ride, whether or not its own mesh
+            /// keeps shares of them; nil where they carry none.
+            package var hostCarriers: [PaintSurfaceCarrier]? = nil
+
+            /// The row the surfaces art lies on are drawn again by, to mark where they are the nearest: what places
+            /// a vertex and what leaves a sample out, as the art's own row has them, and no paint.
+            var hostRow: PaintSurfaceRow {
+                var h = PaintSurfaceRow()
+                h.place = row.place
+                h.flags = row.flags & (PaintSurfaceRow.flat | PaintSurfaceRow.clipped)
+                h.depthScale = row.depthScale
+                h.depthOffset = row.depthOffset
+                h.press = row.press
+                h.pressBand = row.pressBand
+                h.pressShare = row.pressShare
+                h.floor = row.floor
+                h.cut = row.cut
+                h.clip = row.clip
+                h.clipAt = row.clipAt
+                return h
+            }
         }
     }
 

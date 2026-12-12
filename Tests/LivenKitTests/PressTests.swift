@@ -286,6 +286,11 @@ final class PressTests: XCTestCase {
         // Art stands in its mesh's space: the floor's row and the give are its mesh's own.
         let dot = try drawn(s, "dot")
         XCTAssertEqual(dot.surface?.press, press)
+        // And the tire drawn again to mark where its art may be painted is pressed as it was painted: the mark
+        // changes no pixel of the art.
+        let moved = try ArtHostTests.markMoves(try s.plan(at: 0, scale: 1, ground: true))
+        XCTAssertGreaterThan(moved.art, 0)
+        XCTAssertEqual(moved.pixels, 0, "pixels the mark changes on a pressed mesh")
         // A mesh grown from it stands in its own, and gives what its host does against the same floor.
         let stud = try drawn(s, "stud"), studPress = try XCTUnwrap(stud.surface?.press)
         XCTAssertEqual(studPress.give, press.give, accuracy: 1e-12)

@@ -166,7 +166,8 @@ final class ShadowStackTests: XCTestCase {
         var record = PaintTiming.Picture()
         XCTAssertNoThrow(try MetalPainter.shared.paint(clipped(MetalPainter.clipMost), store: PaintStore(), timing: &record))
         XCTAssertThrowsError(try MetalPainter.shared.paint(clipped(MetalPainter.clipMost + 1), store: PaintStore(), timing: &record)) {
-            XCTAssertTrue("\($0)".contains("at most 127"), "\($0)")
+            // The count holds six bits: the seventh is the mark of the surface art lies on.
+            XCTAssertTrue("\($0)".contains("at most 63"), "\($0)")
         }
     }
 }

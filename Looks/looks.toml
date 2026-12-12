@@ -488,6 +488,13 @@ name = "tubes-nested"
 movie = "../Tests/LivenKitTests/Fixtures/tubes/nested.liven"
 at = 0
 
+# A ball with a disc of art on it and a cap 3 px off it over the disc, at four sizes and four headings under a
+# camera: the cap whole and none of the disc seen through it, the fixture `CoveredArtTests` counts the pixels of.
+[[look]]
+name = "covered-art"
+movie = "../Tests/LivenKitTests/Fixtures/covered/camera.liven"
+at = 0
+
 # The Light reel's tones passage, the egg turned 180° under a side light: two tones on the left and five stepped on
 # the right, each tone a step deeper than the one before, with the passage's title, keys and labels.
 [[look]]

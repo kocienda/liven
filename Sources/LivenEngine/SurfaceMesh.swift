@@ -239,6 +239,10 @@ public struct SurfacePaint {
     /// Flat art laid on another surface: painted over that surface, writing no depth, in its color alone or, with a
     /// shade, stepped by the light as the surface it lies on is.
     package var art: Bool
+    /// For art, the surfaces it lies on, which the painter marks it by: its mesh's, and over a shell the shell's and
+    /// the shell's host's, their union. Each is placed, bent, carried and pressed as the art's own row is. Empty for
+    /// a surface that is no art.
+    package var host: [SurfaceMesh] = []
     /// The surface's own space to the world, by whose inverse transpose its normals reach the world.
     package var toWorld: Transform3
     /// The unit way toward the light in the world.

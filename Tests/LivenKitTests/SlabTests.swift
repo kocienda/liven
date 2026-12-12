@@ -150,6 +150,11 @@ final class SlabTests: XCTestCase {
         for heading in [0, 45, 315] {
             XCTAssertFalse(dark(try markMiddle(s, heading: heading, back: true)), "heading \(heading): the back mark is hidden")
         }
+        // The slab drawn again to mark where its art may be painted lands on the depth it wrote: with nothing over
+        // its marks, marking them changes no pixel inside the slab's outline.
+        let moved = try ArtHostTests.markMoves(try s.plan(at: 0, scale: 1, ground: true))
+        XCTAssertGreaterThan(moved.art, 0)
+        XCTAssertEqual(moved.pixels, 0, "pixels the mark changes on a slab's faces")
     }
 
     func testASlabStandsInItsPartByAtAndSide() throws {

@@ -341,6 +341,9 @@ extension Scene {
             var hollow: Int? = nil
             /// The step of the size it is drawn at (`Scene.drawnStep`), which everything cut for it is cut by.
             var step = 1
+            /// For art, the surfaces it lies on, as they are painted in this frame (`SurfacePaint.host`); for a shell,
+            /// its host's, which art over the shell lies on too. Empty for any other surface.
+            var host: [SurfaceMesh] = []
         }
     }
 
