@@ -969,6 +969,62 @@ let sk_chin_point = dpt
 # brow and the teeth.
 let sk_skull = sk_U * (max(sk_brain_fwd, sk_muzzle * cos(sk_muzzle_drop)) - (sk_brain_fwd - 1))
 let kbone = if '$bone' == 'hood' then '$bone_color' else '$bone'
+# THE FEATURES THE SKULL WEARS (#muscle-people): the skull's soft measures, each worked from the flat rig's own
+# measure of the same feature, so that a casting's skull wears that casting's eyes, brows, nose, lips, ears and
+# cheeks. Each is the skull's own default at the head's defaults, exactly: a number moves by its difference from
+# the head's default, and a word gives the default where it is the head's default word. So a head cast with none
+# of these draws the skull it drew before.
+# THE EYES: how far open the lids rest, by the eye's shape and by `eyes_state = "sleepy"`; the slit's length; and
+# its tilt, the shape's slant and the casting's own.
+fn sfopen(sh) = if sh == 'almond' then 0.76 else if sh == 'wide' then 0.98 else if sh == 'narrow' then 0.66 else 0.88
+fn sflen(sh) = if sh == 'almond' then 1.02 else if sh == 'wide' then 0.9 else if sh == 'narrow' then 1 else 0.95
+fn sfheavy(st, am) = if st == 'sleepy' then 0.45 * am else 0
+let sf_eye_open = sfopen(eye_shape_x) * (1 - sfheavy('$eyes_state', ($eyes_amount)))
+let sf_eye_len = sflen(eye_shape_x)
+let sf_eye_tilt = 5 + 0.8 * (slant(eye_shape_x) + eye_slant_x)
+# THE BROWS: lifted by the flat brow's height and lowered by a ridge, in orbit radii; arched, and their outer end
+# hung or lifted, by the brow's shape.
+fn sfarch(sh) = if sh == 'arched' then 0.5 else if sh == 'straight' then 0.04 else if sh == 'heavy' then 0.1 else 0.2
+fn sftilt(sh) = if sh == 'arched' then 5 else if sh == 'heavy' then -4 else 0
+fn sfpeak(sh) = if sh == 'arched' then 0.35 else 0
+let sf_brow_up = 1.5 * brow_y_x / (0.52 * eye_x) - 0.12 * ridge_x - 0.15 * brnear(brow_shape_x)
+let sf_brow_arch = sfarch(brow_shape_x)
+let sf_brow_tilt = sftilt(brow_shape_x)
+let sf_brow_peak = sfpeak(brow_shape_x)
+# THE NOSE: its tip stands where the bone puts it (the flat rig's `nose_l` lengthens a nose up its bridge, which
+# the nasal bones already take, and never carries the tip down over the lip); how far the tip stands off, by the profile's
+# `nose_out` and the nose's size; its widths by the flat nose's; its back's line by the profile's arch and the
+# bridge; and its end's turn by the profile's tip.
+fn sfnat(sh) = if sh == 'button' then -0.05 else 0
+fn sfnline(sh) = if sh == 'hook' then 0.4 else 0
+let sf_nose_at = 0.5 + sfnat(nose_shape_x)
+let sf_nose_tip = (0.15 + 0.7 * (($nose_out) - 0.075)) * (0.6 + 0.4 * nose_x)
+let sf_nose_w = 0.19 * (0.4 + 0.6 * nose_x * nose_w_x)
+let sf_nostril = 0.045 * (0.5 + 0.5 * nose_w_x)
+let sf_nose_root_w = 0.085 * (0.6 + 0.4 * nose_w_x) * (1 + 0.15 * bridge_x)
+let sf_nose_line = clamp(($nose_arch) + 0.25 * bridge_x + sfnline(nose_shape_x), -1, 1)
+let sf_nose_tip_w = (0.065 + 1.2 * (($nose_bulb) - 0.02)) * (0.6 + 0.4 * nose_w_x)
+let sf_nose_turn = 6 + 12 * max(0, ($nose_tip)) + 4 * min(0, ($nose_tip))
+# THE MOUTH: how far round the teeth's arch its corners stand, by the mouth's width; each lip's fullness by the
+# lips' kind and the casting's own upper and lower lip; and the band's height by the lip line's weight.
+fn sflip(sh) = if sh == 'thin' then 0.62 else if sh == 'full' then 1.22 else 1
+let sf_mouth = clamp(0.39 + 0.035 * (mouth_w_x * lipw(lips_x) - 10), 0.26, 0.56)
+let sf_lip_h = 0.021 * (0.8 + 0.2 * lip_w_x)
+let sf_lip_upper = max(0.3, 0.9 * sflip(lips_x) + 0.45 * lip_up_x)
+let sf_lip_lower = max(0.4, 1.2 * sflip(lips_x) + 0.4 * lip_low_x)
+# THE EARS: their size by the flat ear's, how far they stand off the head by `ear_out`, and their height.
+let sf_ears = if earsz('$ears') == 0 then 0 else 1
+let sf_ear = 0.34 * (1 + 0.6 * (ear_x * max(1, earsz('$ears')) - 1))
+let sf_ear_w = 0.2 * (1 + 0.45 * (ear_x * max(1, earsz('$ears')) - 1))
+let sf_ear_face = clamp(68 - 20 * ear_out_x, 40, 90)
+let sf_ear_rise = 0.02 * ($ear_y)
+# THE CHEEKS AND THE CHIN'S PAD: the cheekbone's body by the profile's cheek, set lower by a low flat cheekbone;
+# and the jaw's muscle, the cheek's wall and the chin's pad by `full`, lean to full.
+let sf_malar = max(0, 0.025 + 0.9 * (($cheek_z) - 0.023))
+let sf_malar_drop = 0.25 * (cheek_y_x - 0.33)
+let sf_masseter_bulk = clamp(1 + 0.45 * full_x, 0.5, 1.6)
+let sf_buccinator_w = clamp(1 + 0.3 * full_x, 0.6, 1.4)
+let sf_chin_pad = clamp(1 + 0.5 * full_x, 0.5, 1.6)
 """
 
 [params]
@@ -2512,4 +2568,4 @@ id = "cranium"
 in = "bone"
 cast-member = "skull"
 hide = "= if ($bones) > 0 then 0 else 1"
-with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", muscles = "$muscles", digastric = "$digastric", masseter = "$masseter", temporalis = "$temporalis", pterygoid_r = "$pterygoid_r", pterygoid_l = "$pterygoid_l", orbicularis_oris = "$orbicularis_oris", lip_press = "$lip_press", lip_funnel = "$lip_funnel", lip_tuck = "$lip_tuck", buccinator = "$buccinator", buccinator_r = "$buccinator_r", buccinator_l = "$buccinator_l", zygomatic = "$zygomatic", zygomatic_r = "$zygomatic_r", zygomatic_l = "$zygomatic_l", levator = "$levator", levator_r = "$levator_r", levator_l = "$levator_l", depressor_anguli = "$depressor_anguli", depressor_anguli_r = "$depressor_anguli_r", depressor_anguli_l = "$depressor_anguli_l", depressor_labii = "$depressor_labii", mentalis = "$mentalis", risorius = "$risorius", risorius_r = "$risorius_r", risorius_l = "$risorius_l", platysma = "$platysma", orbicularis_oculi = "$orbicularis_oculi", orbicularis_oculi_r = "$orbicularis_oculi_r", orbicularis_oculi_l = "$orbicularis_oculi_l", orbicularis_orbital = "$orbicularis_orbital", orbicularis_orbital_r = "$orbicularis_orbital_r", orbicularis_orbital_l = "$orbicularis_orbital_l", frontalis = "$frontalis", frontalis_r = "$frontalis_r", frontalis_l = "$frontalis_l", frontalis_inner = "$frontalis_inner", frontalis_outer = "$frontalis_outer", frontalis_outer_r = "$frontalis_outer_r", frontalis_outer_l = "$frontalis_outer_l", corrugator = "$corrugator", corrugator_r = "$corrugator_r", corrugator_l = "$corrugator_l", levator_palpebrae = "$levator_palpebrae", levator_palpebrae_r = "$levator_palpebrae_r", levator_palpebrae_l = "$levator_palpebrae_l", dilator_naris = "$dilator_naris", nasalis = "$nasalis", nasalis_r = "$nasalis_r", nasalis_l = "$nasalis_l", levator_alae = "$levator_alae", levator_alae_r = "$levator_alae_r", levator_alae_l = "$levator_alae_l", procerus = "$procerus", auricular_a = "$auricular_a", auricular_s = "$auricular_s", auricular_p = "$auricular_p", tongue_out = "$tongue_out", tongue_up = "$tongue_up", tongue_hump = "$tongue_hump", look_side = "$look_side", look_up = "$look_up", nictitans = "$nictitans", pupil_wide = "$pupil_wide", cheek_puff = "$cheek_puff", cheek_puff_r = "$cheek_puff_r", cheek_puff_l = "$cheek_puff_l" }
+with = { root = 1, roof_w = 0.66, roof_w_tip = 0.7, flat = 0.18, skull = "= sk_skull", brain_w = "= sk_brain_w", brain_h = "= sk_brain_h", brain_up = "= sk_brain_up", brain_fwd = "= sk_brain_fwd", brain_tilt = "= sk_brain_tilt", brain_peak = "= sk_brain_peak", brain_round = "= sk_brain_round", muzzle = "= sk_muzzle", muzzle_drop = "= sk_muzzle_drop", face_w = "= sk_face_w", brow = "= sk_brow", nasal = "= sk_nasal", nose_h = "= sk_nose_h", nose_open = "= sk_nose_open", orbit = "= sk_orbit", orbit_at = "= sk_orbit_at", orbit_turn = "= sk_orbit_turn", orbit_deep = "= sk_orbit_deep", orbit_dark = "= sk_orbit_dark", arch_flare = "= sk_arch_flare", palate_w = "= sk_palate_w", palate_l = "= sk_palate_l", tip_w = "= 0.72 * sk_palate_w", joint_back = "= sk_joint_back", joint_drop = "= sk_joint_drop", joint_w = "= sk_joint_w", ramus = "= sk_ramus", jaw_lean = "= sk_jaw_lean", jaw_w = "= sk_jaw_w", jaw_d = "= sk_jaw_d", chin = "= sk_chin", chin_w = "= sk_chin_w", chin_point = "= sk_chin_point", bone = "= kbone", tooth = "$tooth", lit = "$lit", soft = "$soft", muscles = "$muscles", digastric = "$digastric", masseter = "$masseter", temporalis = "$temporalis", pterygoid_r = "$pterygoid_r", pterygoid_l = "$pterygoid_l", orbicularis_oris = "$orbicularis_oris", lip_press = "$lip_press", lip_funnel = "$lip_funnel", lip_tuck = "$lip_tuck", buccinator = "$buccinator", buccinator_r = "$buccinator_r", buccinator_l = "$buccinator_l", zygomatic = "$zygomatic", zygomatic_r = "$zygomatic_r", zygomatic_l = "$zygomatic_l", levator = "$levator", levator_r = "$levator_r", levator_l = "$levator_l", depressor_anguli = "$depressor_anguli", depressor_anguli_r = "$depressor_anguli_r", depressor_anguli_l = "$depressor_anguli_l", depressor_labii = "$depressor_labii", mentalis = "$mentalis", risorius = "$risorius", risorius_r = "$risorius_r", risorius_l = "$risorius_l", platysma = "$platysma", orbicularis_oculi = "$orbicularis_oculi", orbicularis_oculi_r = "$orbicularis_oculi_r", orbicularis_oculi_l = "$orbicularis_oculi_l", orbicularis_orbital = "$orbicularis_orbital", orbicularis_orbital_r = "$orbicularis_orbital_r", orbicularis_orbital_l = "$orbicularis_orbital_l", frontalis = "$frontalis", frontalis_r = "$frontalis_r", frontalis_l = "$frontalis_l", frontalis_inner = "$frontalis_inner", frontalis_outer = "$frontalis_outer", frontalis_outer_r = "$frontalis_outer_r", frontalis_outer_l = "$frontalis_outer_l", corrugator = "$corrugator", corrugator_r = "$corrugator_r", corrugator_l = "$corrugator_l", levator_palpebrae = "$levator_palpebrae", levator_palpebrae_r = "$levator_palpebrae_r", levator_palpebrae_l = "$levator_palpebrae_l", dilator_naris = "$dilator_naris", nasalis = "$nasalis", nasalis_r = "$nasalis_r", nasalis_l = "$nasalis_l", levator_alae = "$levator_alae", levator_alae_r = "$levator_alae_r", levator_alae_l = "$levator_alae_l", procerus = "$procerus", auricular_a = "$auricular_a", auricular_s = "$auricular_s", auricular_p = "$auricular_p", tongue_out = "$tongue_out", tongue_up = "$tongue_up", tongue_hump = "$tongue_hump", look_side = "= ($look_side) + 0.7 * ($look_x)", eye_open = "= sf_eye_open", eye_len = "= sf_eye_len", eye_tilt = "= sf_eye_tilt", brow_up = "= sf_brow_up", brow_arch = "= sf_brow_arch", brow_tilt = "= sf_brow_tilt", brow_peak = "= sf_brow_peak", nose_at = "= sf_nose_at", nose_tip = "= sf_nose_tip", nose_w = "= sf_nose_w", nostril = "= sf_nostril", nose_root_w = "= sf_nose_root_w", nose_line = "= sf_nose_line", nose_tip_w = "= sf_nose_tip_w", nose_turn = "= sf_nose_turn", mouth = "= sf_mouth", lip_h = "= sf_lip_h", lip_upper = "= sf_lip_upper", lip_lower = "= sf_lip_lower", ears = "= sf_ears", ear = "= sf_ear", ear_w = "= sf_ear_w", ear_face = "= sf_ear_face", ear_rise = "= sf_ear_rise", malar = "= sf_malar", malar_drop = "= sf_malar_drop", masseter_bulk = "= sf_masseter_bulk", buccinator_w = "= sf_buccinator_w", chin_pad = "= sf_chin_pad", look_up = "$look_up", nictitans = "$nictitans", pupil_wide = "$pupil_wide", cheek_puff = "$cheek_puff", cheek_puff_r = "$cheek_puff_r", cheek_puff_l = "$cheek_puff_l" }

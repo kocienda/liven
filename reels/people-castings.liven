@@ -47,7 +47,7 @@ with = { head = 44, head_w = 34.5, forehead = 0, cheek = 0.93, cheek_y = 0.36, j
 # PROPOSED: a woman of about twenty-four, as painted c. 1503
 [template.mona]
 cast-member = "individual"
-with = { head = 47, head_w = 33, forehead = 5.5, temple = 1, cheek = 0.94, cheek_y = 0.3, jaw_w = 0.72, jaw_y = 0.15, chin = 22, chin_point = 0, full = 0.4, age = 0.1, eye = 7.2, eye_gap = 0.24, eye_y = 0.4, look_x = 0.5, eye_shape = "narrow", eyes = "#5a3f28", eyes_state = "sleepy", eyes_amount = 0.6, eye_deep = 0.2, brows = "#e3c08f", brow = 0.8, nose_shape = "long", nose = 1, nose_l = 1.35, nose_w = 0.8, bridge = 0.5, mouth_w = 7.6, mouth_y = 0.19, lips = "line", lip_up = 0.2, lip_low = 0.3, ears = "small", hairdo = "long", hair = "#3a2616", skin = "#e3c08f", neck = 10, neck_w = 12, shoulder = 21, chest = 20, top = "#3b4030", collar = "crew", mood = "none", mouth_state = "smile", mouth_amount = 0.55 }
+with = { head = 45, head_w = 34.5, forehead = 1.5, temple = 1, cheek = 0.94, cheek_y = 0.3, jaw_w = 0.72, jaw_y = 0.15, chin = 22, chin_point = 0, full = 0.4, age = 0.1, eye = 7.2, eye_gap = 0.24, eye_y = 0.43, look_x = 0.5, eye_shape = "narrow", eyes = "#5a3f28", eyes_state = "sleepy", eyes_amount = 0.6, eye_deep = 0.2, brows = "#e3c08f", brow = 0.8, nose_shape = "long", nose = 1, nose_l = 1.35, nose_w = 0.8, bridge = 0.5, mouth_w = 7.6, mouth_y = 0.19, lips = "line", lip_up = 0.2, lip_low = 0.3, ears = "small", hairdo = "long", hair = "#3a2616", skin = "#e3c08f", neck = 10, neck_w = 12, shoulder = 21, chest = 20, top = "#3b4030", collar = "crew", mood = "none", mouth_state = "smile", mouth_amount = 0.55 }
 
 # THE HEAD'S SIDE for each, on the head in depth: the profile's landmarks, the hairline, the neck and the yoke,
 # under rung C of round 1's light.
@@ -79,7 +79,7 @@ with = { tones = 3, lit = 0.55, skin = "kahlo-skin", skin_shade = "kahlo-skin-sh
 [template.mona-d]
 like = "mona"
 cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "mona-skin", skin_shade = "mona-skin-shade", fore_z = 0.475, fore_round = 0.03, brow_z = 0.44, root_z = 0.43, nose_out = 0.13, nose_bulb = 0.022, nose_tip = -0.25, nose_arch = 0, lip_z = 0.44, lip_set = 0.5, lip_up_z = 0, lip_low_z = 0.006, chin_z = 0.385, chin_ball = 0.03, throat_z = 0.22, jaw_z = 0.04, occ_z = 0.41, cheek_z = 0.03, hl_c = 0.62, hl_r = 0.6, hl_t = 0.3, burn = 0, hair_rise = 0.9, extras = "veil", adam = 0, yoke_slope = 0.75, yoke = "bare", neckline = 4.5, dress = "#2f3326" }
+with = { tones = 3, lit = 0.55, skin = "mona-skin", skin_shade = "mona-skin-shade", fore_z = 0.475, fore_round = 0.03, brow_z = 0.44, root_z = 0.43, nose_out = 0.13, nose_bulb = 0.022, nose_tip = -0.25, nose_arch = 0, lip_z = 0.44, lip_set = 0.5, lip_up_z = 0, lip_low_z = 0.006, chin_z = 0.385, chin_ball = 0.03, throat_z = 0.22, jaw_z = 0.04, occ_z = 0.41, cheek_z = 0.03, hl_c = 0.78, hl_r = 0.74, hl_t = 0.3, burn = 0, hair_rise = 0.9, extras = "veil", adam = 0, yoke_slope = 0.75, yoke = "bare", neckline = 4.5, dress = "#2f3326" }
 
 # THE BONE of each: the head's own skull, cast by the head from the measures above, with the skin left out.
 [template.jobs-bone]
@@ -102,9 +102,10 @@ with = { bones = 1, flesh = 0, hairdo = "bald" }
 like = "kahlo-d"
 with = { bones = 1, flesh = 0, hairdo = "bald" }
 
+# Her small closed smile is one of her three, so her skull rests in it: the corners drawn up a little.
 [template.mona-bone]
 like = "mona-d"
-with = { bones = 1, flesh = 0, hairdo = "bald" }
+with = { bones = 1, flesh = 0, hairdo = "bald", zygomatic = 0.3 }
 
 # THE BONE UNDER THE SKIN of each: the same skull with the bare skin over it, faded, and the features left out.
 [template.jobs-through]
