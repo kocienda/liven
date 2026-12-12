@@ -1,6 +1,20 @@
 # The `#skin` run sheet
 
-This is the one place that says what `#skin` still has to do, in what order, and where it stands. The detail of what was found and decided stays in `notes/liven-method.md`, under `#skin`; this file is only the order of work.
+This is the one place that says what `#skin` still has to do, in what order, and where it stands. The detail of what was found and decided stays in `notes/liven-method.md`, under `#skin`; each part's rules are its rule sheet under `notes/skin/`; this file is only the order of work.
+
+**Rewritten on 2026-12-12 with the user, after three whole-head rounds (S1, A1, W1) were each rejected as a bag over the head.** The record of those rounds is at the foot of this file and in the method notes.
+
+## The method
+
+The skull and the muscles went well because each bone and each muscle was built as one named part: its own rules, its own measures and ranges, its own catalog across people and creatures, ruled against references, on its own sheet, judged before the next part began. The skin is built the same way.
+
+1. **The skin is broken into parts, like the bones.** Ten parts, listed below. Each has borders it shares with its neighbors, and each border is a named line placed from the skull.
+2. **Each part gets a rule sheet before anything of it is drawn.** A file under `notes/skin/`, written to the template in `notes/skin/README.md`: what the part anchors to on the skull and muscles we have, its forms, its creases and lines, its measures and their ranges, what it does on each creature, how each measure is read off a photograph, and how the muscles under it move it.
+3. **Each part is built in a step of its own, with its own sheet and its own gate.** The part is drawn on the skull and muscles, front view first, on the plain person, across its measures' range, on the creatures, and on Jobs ruled against photographs.
+4. **Photograph fitting is part of every build.** A measure is not finished until it has been read off a photograph and the drawn part ruled against it.
+5. **The whole head comes last.** It is the assembly of parts that have each passed. No whole head is drawn before then.
+
+**One rule never covers two parts.** A rule that is applied to the whole head (an offset, an envelope, a padding, a wrap, an oval through points) is how each of the three rejected rounds was made. A session that finds itself writing one is to stop and say so.
 
 ## How to use it
 
@@ -8,67 +22,112 @@ One prompt runs every step:
 
 > Do the next open step of `notes/skin-run.md`.
 
-To run a particular step, name it: "Do step S3 of `notes/skin-run.md`."
+To run a particular step, name it: "Do step B3 of `notes/skin-run.md`."
 
-**Every step ends the same way**, and a session that does a step must end so:
+There are two kinds of step for a part, and they close differently.
 
-1. **Look at:** the sheets it drew, by path, most important first. No more than four.
-2. **Against the bar:** each line of the step's bar, passed or not, in a few words.
+**A rules step (R)** writes one rule sheet and draws nothing. It closes with:
+
+1. **Read:** the rule sheet's path.
+2. **The measures:** the sheet's table of measures, each with its range and how it is read off a photograph.
 3. **Yours to answer:** at most four numbered questions, each answerable in a word or a sentence.
 4. **Next:** the next open step's name and title, and its prompt as a `tugprompt` offer.
 
-**A step that cannot be judged by looking is not a step.** From A1 on, the first sheet of every step is a whole head, before the step and after it, side by side, in three views, and where a person is drawn, beside the ruled photograph. A bar is about what the head looks like and measures as; "it covers" or "it follows" alone is never a bar.
+**A build step (B)** builds the part its rule sheet describes and closes with:
 
-Then it marks the step in the table below: `done` when the bar is met, `review` when it waits on the user's answers. The user's answers come back to the same session; fixes are made in the same step, and the step is `done` only on the user's word. A change to the order, or a new step, is written into this file in the same turn.
+1. **Look at:** the sheets it drew, by path, most important first. No more than four.
+2. **Against the bar:** each line of the step's bar, passed or not, in a few words.
+3. **The fitting:** the table of Jobs's measures for this part, each read off a photograph and ruled on the drawing.
+4. **Yours to answer:** at most four numbered questions.
+5. **Next:** the next step's prompt as a `tugprompt` offer, only if the writer's own reading is that the part passes.
+
+**How a close is honest.** A bar line is "passed" only when it is met in full; anything else is "not passed", with the number. A sheet that does not read as the part it draws is said so in the first sentence. A step whose sheet fails offers no next step: it stops, says what failed and why, and waits. A step is `done` only on the user's word.
+
+Then the session marks the step in the table below: `review` when it waits on the user, `done` on the user's word. The user's answers come back to the same session; fixes are made in the same step. A change to the order, or a new step, is written into this file in the same turn. A change to a part's rules is written into its rule sheet in the same turn.
 
 ## Rules every step works under
 
 The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The ones that decide most:
 
-- A modeled person is judged against photographs and ruled numbers, never by eye alone. Photographs are looked at in `/tmp` only; none is kept in the tree.
+- **Front view first.** The front is the view all three rejected rounds failed in. Every build's first sheet leads with it.
+- **A part is drawn on the skull and muscles it sits on**, with the bone and muscle around it showing, so that its anchors can be seen. No whole head of skin is drawn before W2.
+- **The skin is built from the skull and musculature we have.** Each part's rules read the real bone and muscle of this head: landmarks, edges and surfaces already in `reels/props/skull.toml`. No number is written for a person; a person is the measures.
+- **Creases and lines are forms, not paint added later.** Each belongs to one part's rule sheet, with where it runs, what it is tied to and how deep it is.
+- **Every rule is a rig.** Each form is set by named measures with ranges, a plain person at the default, and the same measures carry the part to a dog, a cat, a horse, a cow and a mouse. Where a creature needs a form a person does not have, the rule sheet says so and names it.
+- A modeled person is judged against photographs and ruled numbers, never by eye alone. Photographs are looked at in `/tmp` only, each license read first; none is kept in the tree.
 - Facts are looked up, not remembered, and kept only as our own words and round numbers. Check a license before keeping anything. Nothing of the user's or the project's goes into a search.
 - An engine gap is never worked round in the model. It is written as a brief (`/tugplug:brief`), the step is marked `blocked`, and the step's close names the `/arc` line.
 - The skull's defaults draw what they drew before: a new param's default changes nothing. `./check-looks` holds it.
 - `jobs` and `lincoln` keep their approved flat values. Never push a mark of illness, age or race; accuracy is not a push. A person is set by continuous measures, never a type.
 - Commits are the user's. Say which files changed.
-- Nothing approved is redrawn from scratch: the skull, its musculature and the six people's ruled measures are the base. The old head (`reels/props/head.toml`) is the surface this work replaces and retires in Z1; it is never the skin.
-- The skin is one surface over bone, muscle and fat, read from the real meshes. A stand-in for a mesh is a workaround of an engine gap and is not written.
+- Nothing approved is redrawn from scratch: the skull, its musculature and the six people's ruled measures are the base. The measures already taken from photographs for the nose, the lips and the lids are carried into their parts' rule sheets. The old head (`reels/props/head.toml`) is the surface this work replaces and retires in Z1; it is never the skin.
 
 ## Assumed until the user says otherwise
 
+- Each part is two steps, its rules and then its build, so that pictures come steadily. All ten rule sheets are not written before the first build.
+- The first rule sheet (R1, the eye) is the pattern. The user judges its level of detail before any other is written.
+- The parts are joined early, not only at the end: J1 joins the first three as one surface, so that a problem in joining is found on three parts and not on ten.
+- How a part is made in the engine (a loft, reliefs, shells, locks, pads as real meshes, carried regions) is settled in that part's rule sheet, under "Means", and proved in its build. What E1 and E2 landed is there to be used where a part's rules call for it and nowhere else.
+- The creatures on every build's sheet are the five the skull already casts in `reels/skull-castings.liven`: horse, cow, mouse, dog and cat.
 - Hair is built as solid masses with no strands, as Neomod builds everything. The trial (H0) settles its edge.
 - Age is not one dial for a modeled person. Each thing age does (sag, creases, gray, thinning) is its own measure; `age` may set them together for an invented person.
-- The work runs as rounds judged on sheets. Briefs and arcs are for engine gaps alone.
-- A plain neck stump is drawn under every head from A1 on, because a head with no neck cannot be read. It is a stand-in; the neck's own work is still later.
+- Briefs and arcs are for engine gaps alone.
+
+## The parts
+
+| # | Part | Holds | Rule sheet |
+|---|---|---|---|
+| 1 | Eye | the socket's hollow, the upper lid and its fold, the lower lid and the bag under it, both corners | `notes/skin/eye.md` |
+| 2 | Brow, forehead and temple | the brow's ridge of skin, the forehead, the temple's hollow, the lines of each | `notes/skin/brow.md` |
+| 3 | Nose | the root, the bridge, the tip, the wings, the nostrils, the crease behind the wing | `notes/skin/nose.md` |
+| 4 | Cheek | the apple, the hollow under the cheekbone, the fold from the nose's wing to the mouth's corner | `notes/skin/cheek.md` |
+| 5 | Mouth | both lips, the corners, the groove under the nose | `notes/skin/mouth.md` |
+| 6 | Chin | the chin's pad and the fold under the lower lip | `notes/skin/chin.md` |
+| 7 | Jaw | the jaw's line, the jowl, under the chin | `notes/skin/jaw.md` |
+| 8 | Ear | the ear and its join to the head | `notes/skin/ear.md` |
+| 9 | Vault | the scalp over the braincase, to the nape | `notes/skin/vault.md` |
+| 10 | Neck | the neck's column and its join under the jaw and at the nape | `notes/skin/neck.md` |
 
 ## The steps
 
 | Step | Title | State | Waits on |
 |---|---|---|---|
-| E1 | Engine: 64 carriers on one surface | done: landed as `7b5e5c49` | |
-| S1 | The fit over bone and muscle | rejected 2026-12-12: a wrap, not a head. Replaced by A1; what it keeps is listed under S1 | E1 |
-| A1 | One whole bald head, rough | rejected 2026-12-12: a second bag. Backed out. Replaced by E2 and W1 (the resettle in the method notes) | E1 |
-| E2 | Engine: a loft wrapped over real meshes | done: landed by arc skin-wrap | |
-| W1 | One whole head by the wrap (the gate) | open | E2 |
-| A2 | The six, bald, against their photographs | open | W1 |
-| S2 | Fat, by place | open | A2 |
-| H0 | Hair's means, a trial | open | A2 |
-| S3 | The nose | open | S2 |
-| S4 | The lips | open | S3 |
-| S5 | The lids | open | S4 |
-| S6 | The ears | open | S5 |
-| S7 | Motion: the mouth and jaw | open | S6 |
-| S8 | Motion: the eyes and brows | open | S7 |
-| S9 | Folds a pull makes, a trial | open | S8 |
-| C1 | Skin tone and its zones | open | S8 |
-| C2 | Creases at rest | open | S9, C1 |
+| K0 | Clear the ground | open | |
+| R1 | The eye's rules (the pattern for every rule sheet) | open | K0 |
+| B1 | The eye, built | open | R1 |
+| R2 | The brow, forehead and temple: rules | open | B1 |
+| B2 | The brow, forehead and temple, built | open | R2 |
+| R3 | The nose's rules | open | B2 |
+| B3 | The nose, built | open | R3 |
+| J1 | Three parts joined: eye, brow and nose as one surface | open | B3 |
+| R4 | The cheek's rules | open | J1 |
+| B4 | The cheek, built | open | R4 |
+| R5 | The mouth's rules | open | B4 |
+| B5 | The mouth, built | open | R5 |
+| R6 | The chin's rules | open | B5 |
+| B6 | The chin, built | open | R6 |
+| R7 | The jaw's rules | open | B6 |
+| B7 | The jaw, built | open | R7 |
+| R8 | The ear's rules | open | B7 |
+| B8 | The ear, built | open | R8 |
+| R9 | The vault's and the neck's rules | open | B8 |
+| B9 | The vault and the neck, built | open | R9 |
+| W2 | The whole head, assembled (the gate) | open | B9 |
+| A2 | The six, bald, against their photographs | open | W2 |
+| A3 | The five creatures, whole | open | W2 |
+| M1 | Motion: the mouth and jaw | open | A2 |
+| M2 | Motion: the eyes and brows | open | M1 |
+| M3 | Folds a pull makes | open | M2 |
+| C1 | Skin tone and its zones | open | A2 |
+| C2 | What age adds | open | M3, C1 |
 | C3 | Marks and paint | open | C1 |
-| H1 | The scalp: hairline and coverage | open | H0, S6 |
+| H0 | Hair's means, a trial | open | A2 |
+| H1 | The scalp: hairline and coverage | open | H0 |
 | H2 | The scalp: mass, length and curl | open | H1 |
 | H3 | The scalp: gathered pieces | open | H2 |
-| H4 | The brows' body | open | H0, S8 |
+| H4 | The brows' body | open | H0, M2 |
 | H5 | The lashes | open | H4 |
-| H6 | Facial hair | open | H0, S7 |
+| H6 | Facial hair | open | H0, M1 |
 | H7 | Hair's color and gray | open | H3, H6 |
 | P1 | Jobs | open | C3, H7 |
 | P2 | Lincoln | open | P1 |
@@ -78,130 +137,97 @@ The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The
 | P6 | Mona Lisa | open | P5 |
 | Z1 | Closing | open | P6 |
 
-States: `open`, `review` (drawn, waiting on the user), `blocked` (waiting on an engine arc, named), `done`.
+States: `open`, `review` (waiting on the user), `blocked` (waiting on an engine arc, named), `done`.
 
 ## What each step is
 
-Every step works in `reels/props/skull.toml` unless it says otherwise, draws its sheets into `reels/out/`, and adds its sheet to `Scripts/make-pose-sheets.sh` where the sheet is one to keep.
+Every build works in `reels/props/skull.toml` unless it says otherwise, behind params whose defaults draw nothing new, draws its sheets into `reels/out/`, and adds each sheet worth keeping to `Scripts/make-pose-sheets.sh`.
 
-### E1. Engine: 64 carriers on one surface
+### K0. Clear the ground
 
-The user runs `/arc skin-carriers @briefs/skin-carriers-brief.md`. No session step.
+- **Make:** nothing new. Decide with the user what of W1 stays in `reels/props/skull.toml`, which is uncommitted: the wrapped `skin` loft, the two fat pads, the `hide` and `opacity` formulas on every wrapped mesh, and `reels/skin-wrap*.liven` with their case in `Scripts/make-pose-sheets.sh`. The recommendation is to back all of it out, as A1 was, so that B1 starts from the committed skull; the record stays in the method notes.
+- **Bar:** the tree holds no skin that was rejected. `./check-looks` passes. The user has said what was kept.
 
-### S1. The fit over bone and muscle
+### R1. The eye's rules (the pattern)
 
-- **Make:** the skin's rings worked out from the skull's landmarks plus a tissue depth at each site, with the muscles under it, in place of the trial's hand-written `sk` tables. Look the depths up.
-- **Sheets:** the six people and a plain person, bald, front, three-quarter and profile; the same with the skin faded over bone and muscle.
-- **Bar:** nothing of bone or muscle stands outside the skin on any of them. The skin follows each casting's bone measures with no number written for that person. The outline, zoomed, has no step, kink or seam.
+- **Make:** `notes/skin/eye.md`, in full, to the template in `notes/skin/README.md`. Look up what the template asks: where the lids' skin is tied to the orbit's rim, the upper lid's fold and what makes a hooded, a creased and a single lid, the lower lid's bag and the groove under it, the corners and the fold over the inner corner, how deep the eye sits under the brow, and what each of the five creatures does differently. Carry forward the lids' measures already taken from photographs and the measures the method notes hand to the skin (`lid_full`, `lid_crease`, `lid_fold`). Draw nothing.
+- **Bar:** every section of the template is answered for the eye, with its sources. Each measure has a range and a way to read it off a photograph. The user says the level of detail is right; if it is, this sheet is the pattern for the rest, and anything the user changes in it is changed in the template in the same turn.
 
-**Rejected by the user on 2026-12-12** ("a bag over the head"). What went wrong, so it is not done again:
+### B1 to B9. A part, built
 
-- *The method.* The skin was built as padding round every bone and every muscle, joined. Skin does not do that: it bridges the temple and the hollow under the cheekbone, it does not hug them. Padding gave lumps that no tuning removes.
-- *The bar.* "Nothing of muscle stands outside" made it worse: the muscles are schematic and wide, so covering them all blew the lower face out. And no line of the bar asked whether it looked like a head.
-- *The order.* Five steps stood before the first sheet with a nose, lips, lids, ears or a neck on it, so none of them could be judged.
+Each build step is the same shape. Its rule sheet says what is particular to it, under "The build's sheets and bar".
 
-**Kept from it:** the looked-up depths and their source (method notes); the head's `skull_skin` param; the sheet `skin-fit` in `Scripts/make-pose-sheets.sh`; the forehead strips turned to lie on the bone; the field `skG`, cut down to the bone alone, as A1's number check that no bone stands outside the skin. **Dropped:** the padded surface and its `skfZ`, `skfJ`, `skfN` solids.
-
-### A1. One whole bald head, rough (the gate)
-
-Nothing after this step runs until the user says this head reads as a person.
-
-- **Make:** on the plain person and on Jobs.
-  1. *The surface, by pegs.* The way a face is built up over a skull by hand: about 30 pegs, each a bone landmark of this head plus the looked-up depth there, and a smooth surface through them. The surface is a few smooth curves (the middle line from nape over the crown to under the chin, and outlines across at the brow, the cheekbone, the mouth and the jaw's angle), each written `through` its pegs, so it is smooth between pegs by construction and bridges the hollows. No number is written for a person.
-  2. *Every feature, rough, at once:* nose, lips, lids, ears, each placed and sized from the bone by a rule that is looked up (what the nose's opening and spine say of the nose, the teeth of the mouth's width, and so on), and a neck stump. Rough means right place and size, plain form.
-  3. *Muscles do not shape the skin.* Where a schematic muscle stands outside a skin that is right at its pegs, that is noted as the muscle's fault and the muscle is left out of the picture; the skin is not grown to cover it.
-- **Sheets:** (1) the plain person, bald, front, three-quarter and profile, large; (2) Jobs the same, beside his ruled photographs; (3) both with the skin faded over the bone, the pegs marked.
+- **Make:** the part, as its rule sheet's forms, lines and measures, anchored as the sheet says, on the plain person. Then the same rules on the five creatures by their measures. Then Jobs: each of the part's measures read off photographs and set.
+- **Sheets:** (1) the part on the plain person, on the skull and muscles, front, three-quarter and profile, large, front first; (2) each measure low and high; (3) the part on the five creatures; (4) Jobs's part beside his ruled photographs (the photograph side in `/tmp` only).
 - **Bar:**
-  - It reads as a human head in all three views, with no explaining. The user's call, and the gate.
-  - The plain person's ruled proportions (looked up: eye line, nose base, mouth, chin, ear, head's width to height, profile's stand-offs) are within 5%.
-  - Jobs's ruled front and profile are within 5% of his photographs on the same measures.
-  - At every peg the skin stands at its depth within 1 mm, and no bone stands outside, by number.
-  - The outline, zoomed, is one smooth line: no lump, pinch, step or seam.
+  - It reads as that part of a living face from the front, with no explaining. The user's call, and the gate.
+  - Each crease and line of the rule sheet shows where the sheet says it runs.
+  - Each measure reads alone, low and high, and breaks nothing at either end.
+  - On each creature the part reads as that creature's.
+  - Jobs's ruled rows for this part are within 5% of his photographs.
+  - The part's borders stand on the lines its rule sheet names, ready for its neighbors.
+  - The skull's defaults draw what they drew: `./check-looks`.
 
-**Rejected by the user on 2026-12-12** ("We just threw a 2nd bag over the top of this person's head") and backed out. Item 3 above, "Muscles do not shape the skin", was wrong: the skin is one surface over bone and muscle. The ovals through named points were a second workaround of the gap S1 worked round, that nothing in a member reads another surface. The record is in the method notes.
+A build that needs to change its rule sheet changes it in the same turn and says so in its close.
 
-### E2. Engine: a loft wrapped over real meshes
+### R2 to R9. A part's rules
 
-The brief is written first; the user runs its arc. No session step. A mesh lofted from rings may take its rings from a wrap of named meshes of its member at rest, each with a depth, with hollows bridged by a ball of a stated radius.
+Each is R1's shape for its part, to the template, drawing nothing. Each names the borders it shares with parts already built and takes those lines as they stand. What each must look up, beyond the template:
 
-Readings at landing, for W1:
+- **R2, brow, forehead and temple:** the skin's depth over the brow ridge and the forehead; the temple's hollow and what bounds it; the forehead's lines and the lines between the brows, at rest; a creature's brow.
+- **R3, nose:** what the nose's opening, its bones and the spine under it say of the nose's length, width and tip; the wing and the crease behind it; the nostril's shape; the measures already taken from photographs; a creature's nose pad and nostril.
+- **R4, cheek:** where the cheek's fat sits and what ties the skin down round it; the apple; the hollow under the cheekbone; the fold from the nose's wing to the mouth's corner; the measures `cheek_full`, `cheek_apple` and `cheek_fold`; a creature's cheek, and a grazer's long one.
+- **R5, mouth:** what the teeth and the jaw say of the mouth's width and the lips' height; each lip's fullness, the bow, the red's edge, the corners, the groove under the nose; the measures already taken from photographs; a creature's lips and a split upper lip.
+- **R6, chin:** the chin's pad over the bone, the fold under the lower lip, a cleft; a creature's chin, where there is one.
+- **R7, jaw:** the skin along the jaw's line, the chewing muscle under it, the jowl (`jowl`) and what holds it, under the chin to the neck; a creature's jaw.
+- **R8, ear:** the ear's place against the brow and the nose's base, its height, tilt, stand-off and lobe, and its join to the head; each creature's ear, which differs most of all.
+- **R9, vault and neck:** the scalp's depth over the braincase; the nape; the neck's column, the muscles that show in it, the larynx, and its joins under the jaw and behind the ear; a creature's neck.
 
-- **The cost on the skull.** A scratch copy of `reels/props/skull.toml` whose `skin` wraps 23 meshes, the braincase, the face, the jaw's body, both arches, malars, rami, condyles and coronoids, the first two upper and lower teeth, and both masseters, temporalis, digastrics and pterygoids, each at depth 4, with `bridge = 20`, `stations = 48` and `around = 256`, drawn at 640 px, against the unchanged copy, by `liven timing --load`: a cold load of 429 ms wall and 1,584 ms processor against 212 ms and 401 ms, so the wrap adds 217 ms of wall time, nearly all in `build` (271 ms against 52). A warm load takes the wrap from the cache and costs what the unchanged copy does. Each `each` copy is named by its suffix, `arch-1`, `masseter-r-1`; the axis's ends were written where the refusals named the poles, `[0, -49.2, 0]` and `[0, 96.63, 0]`.
-- **Is 256 round enough ([Q01]).** On the fixture's bridged skin (`Tests/LivenKitTests/Fixtures/wrap/`), worked again at 256 round, the largest stray of a chord between two neighboring columns from the cover cast at the chord's middle is 0.064 px; it was 0.103 px while the fixture's ridge tapered over 8 px. Around the ring 256 is ample on a skin like this one; a nose's wing on a head is W1's to read.
-- **Along the axis.** A feature sharper than the space between stations sags between them: the fixture's ridge with an 8 px taper, rings about 6.5 px apart, left the skin's mesh 0.30 px inside the cover at the ridge's corner, measured square to the skin. At a 14 px taper it is within 0.25 px. A head whose landmarks are sharper than its stations' spacing wants more `stations` there, up to 128.
+### J1. Three parts joined
 
-### W1. One whole head by the wrap (the gate)
+- **Make:** the eye, the brow and the nose, already passed, joined as one surface along the borders their rule sheets name. This step exists to find a problem in joining while there are three parts and not ten.
+- **Sheets:** the middle of the face on the plain person and on Jobs, front, three-quarter and profile; each border zoomed.
+- **Bar:** no seam, step or gap on any border, in any view. Nothing of the three parts looks different from its own build's sheet. Whatever was learned about joining is written into the template, for the parts still to come. If the parts cannot be joined with what the engine has, that is a brief, and the step is `blocked`.
 
-Nothing after this step runs until the user says this head reads as a person.
+### W2. The whole head, assembled (the gate)
 
-- **Make:** on the plain person and on Jobs, in `reels/props/skull.toml` behind `skin`. The `skin` loft wrapped over the bone, the teeth, the muscles that have bulk, fat pads at a plain person's middle, and the measured nose, lips and lids at a thin depth, each with its looked-up tissue depth; the mouth's slit, the eyes' openings and the nostrils as reliefs; the nose tip's underside and the ears as melded locks; a neck. What the skin wholly covers is not drawn under it. No number is written for a person.
-- **Sheets:** (1) the plain person, bald, front, three-quarter and profile, large; (2) Jobs the same, beside his ruled photographs; (3) both with the skin faded over bone, muscle and fat; (4) the outline of each, zoomed.
+- **Make:** nothing new. The ten parts joined, on the plain person and on Jobs.
+- **Sheets:** (1) the plain person, bald, front, three-quarter and profile, large; (2) Jobs the same, beside his ruled photographs; (3) both with the skin faded over bone and muscle; (4) the outline of each, zoomed.
 - **Bar:**
-  - At depth 0 with no bridging, the skin's outline is the muscled skull's, by pixel.
-  - Depth at about 20 landmarks is within 1 mm of the looked-up depth, by number.
-  - It reads as a human head in all three views, with no explaining. The user's call, and the gate.
+  - It reads as a living person's head in all three views, with no explaining. The user's call.
   - Jobs's ruled front and profile rows are within 5% of his photographs.
-  - Each of nose, lips and lids either reads through the wrap or is named for rebuilding as reliefs in S3 to S5. A muscle that ridges the skin is named and mended as a muscle.
+  - No border between parts shows.
+  - Nothing of bone or muscle stands outside the skin, by number.
 
 ### A2. The six, bald, against their photographs
 
-- **Make:** nothing new. The same means on all six. Each miss is named with the later step that owns it (fat, nose, lips, lids, ears) and its size, so those steps run largest miss first.
-- **Sheets:** the six, bald, front and profile, each beside its ruled photograph; a table of misses.
-- **Bar:** all six read as different people's heads. The table of misses is complete, and the order of S2 to S6 is confirmed or changed here.
+- **Make:** each of the other five people's measures for every part, read off photographs as each rule sheet says.
+- **Sheets:** the six, bald, front and profile, each beside its ruled photograph; a table of misses by part.
+- **Bar:** all six read as different people's heads. Each ruled row within 5%. Each miss is named with the part whose rules it calls into question, and those rule sheets are mended.
 
-### S2. Fat, by place
+### A3. The five creatures, whole
 
-- **Make:** fat as pads under the skin, real meshes the wrap covers (the user's word, 2026-12-12): one overall fullness and a pad for each place fat sits: cheek, the cheek's apple, jowl, under the chin, upper lid, lower lid, temple. W1 draws them at a plain person's middle; this step gives them their range. Carry forward the measures already named in the method notes (`cheek_full`, `cheek_apple`, `jowl`, `cheek_fold`, `lid_full`). Look up where fat sits and how it fills and empties.
-- **Sheets:** a plain person from lean to heavy in five steps, three views; each place alone, low and high.
-- **Bar:** lean shows the cheekbone and the temple. Heavy softens the jaw's line and moves no bone landmark. Each place reads alone.
+- **Make:** nothing new beyond what each part's build drew on the creatures: the ten parts joined on the horse, the cow, the mouse, the dog and the cat.
+- **Sheets:** each creature, front, three-quarter and profile, beside a ruled photograph of its kind.
+- **Bar:** each reads as that creature, alive. Each form a creature needed that a person does not have is in its part's rule sheet.
 
-### H0. Hair's means, a trial
+### M1. Motion: the mouth and jaw
 
-- **Make:** nothing to keep. Three cases on the fitted bald head: a cropped cap on the scalp, one brow, and a beard on a jaw that moves. Each tried as a shell, as melded locks and as toned art.
-- **Sheets:** the three cases by the three means, front and turned; the beard with the jaw open and swung; each at 240 and 64 px.
-- **Bar:** a recommendation of which means serves which length, how the hairline's edge is drawn, how direction shows without strands, what each costs a frame, and whether any meets the crossing limit. Any engine gap is a brief.
-
-### S3. The nose
-
-- **Make:** A1's rough nose refined, as reliefs with a melded tip: root, bridge, tip, wings, nostrils, by measures.
-- **Sheets:** a variants sheet (each measure low and high); the six people in profile and front, ruled.
-- **Bar:** each person's profile within 5% of the photograph's ruled proportions. The join to the face has no seam.
-
-### S4. The lips
-
-- **Make:** A1's rough lips refined, at rest: fullness of each, the bow, the width, the groove above and the groove below.
-- **Sheets:** variants; the six people front and profile, ruled.
-- **Bar:** lips surround the mouth's opening whole. Within 5% on the six.
-
-### S5. The lids
-
-- **Make:** A1's rough lids refined: upper and lower lids at rest with `lid_crease`, `lid_fold` and `lid_full`, on the eye's settled measures.
-- **Sheets:** the eye rows of `Scripts/make-eye-types.sh` on skin; the six people's eyes, zoomed.
-- **Bar:** any casting takes any amount of each measure. No gap between lid and eye in any view.
-
-### S6. The ears
-
-- **Make:** A1's rough ears refined, as melded locks: height, tilt, stand-off, lobe.
-- **Sheets:** variants; the six people front and profile.
-- **Bar:** the ear stands between brow and nose base where the photograph has it, within 5%. No seam at its foot.
-
-### S7. Motion: the mouth and jaw
-
-- **Make:** the mouth's regions as overlapping bands on all the lip's parts, the corners, the cheeks, the chin's pads and the nostrils' wings.
+- **Make:** what the mouth's, the chin's, the cheek's and the jaw's rule sheets say under "Motion", built: the muscles under those parts moving their forms and their lines.
 - **Sheets:** every mouth shape and every expression that moves the mouth, front and turned; each side alone.
 - **Bar:** the opening ends at its corners. Lips stay whole when pressed, tucked, rolled in or pulled down. A lowered corner stays joined to the lower lip. No tent, no tear, at any strength.
 
-### S8. Motion: the eyes and brows
+### M2. Motion: the eyes and brows
 
-- **Make:** the lids' and brows' regions as bands, the lower lids among them.
+- **Make:** what the eye's and the brow's rule sheets say under "Motion", built.
 - **Sheets:** blink, wink, squint, each brow raised and lowered, each side alone, front and turned; every expression.
 - **Bar:** a lid shuts fully. A raised brow does not ridge. One side moves alone.
 
-### S9. Folds a pull makes, a trial
+### M3. Folds a pull makes
 
-- **Make:** nothing to keep. The cheek's mound in a smile, the fold from nose to corner, the brow's lines and the lines at the eye's corner, each tried as form and as toned art that widens with the pull.
-- **Sheets:** each fold both ways, at rest, half and full, at 240 and 64 px; the cost of each a frame.
-- **Bar:** a recommendation of one way, with its cost. Any engine gap is a brief. Then it is built.
+- **Make:** the folds that are not there at rest: the cheek's mound in a smile, the deepening of the fold from nose to corner, the brow's lines and the lines at the eye's corner under a pull. Each rule sheet names its own; this step builds them.
+- **Sheets:** each fold at rest, half and full, at 240 and 64 px; the cost of each a frame.
+- **Bar:** each fold grows from the line its rule sheet names and returns to it. Any engine gap is a brief.
 
 ### C1. Skin tone and its zones
 
@@ -209,10 +235,10 @@ Nothing after this step runs until the user says this head reads as a person.
 - **Sheets:** a tone ramp on one head; lips light to deep; the cheek zone on and off, at 240 and 64 px.
 - **Bar:** every tone keeps its three stepped shades readable. The user says whether zones beyond the lips belong in Neomod.
 
-### C2. Creases at rest
+### C2. What age adds
 
-- **Make:** the creases every face has (lid crease, the fold beside the nose, the groove under the lower lip) and the ones age adds, each its own measure, built the way S9 settled.
-- **Sheets:** each crease low and high; one head young to old with every other measure held.
+- **Make:** each part's creases already stand at rest by its rules. This step adds what age does to them and to the pads, each its own measure: deeper lines, sag at the lids, the cheek and the jowl.
+- **Sheets:** each measure low and high; one head young to old with every other measure held.
 - **Bar:** each reads alone. None shows below the size the manner sheds it at.
 
 ### C3. Marks and paint
@@ -220,6 +246,12 @@ Nothing after this step runs until the user says this head reads as a person.
 - **Make:** a mark as a place on the skin by address, a size, a color and whether it is raised; a freckle field as a density; lip paint, eye paint and a matte or shining finish.
 - **Sheets:** each mark kind; a mark riding a smile; paint on and off.
 - **Bar:** a mark stays on its place of skin through every expression.
+
+### H0. Hair's means, a trial
+
+- **Make:** nothing to keep. Three cases on the assembled bald head: a cropped cap on the scalp, one brow, and a beard on a jaw that moves. Each tried as a shell, as melded locks and as toned art.
+- **Sheets:** the three cases by the three means, front and turned; the beard with the jaw open and swung; each at 240 and 64 px.
+- **Bar:** a recommendation of which means serves which length, how the hairline's edge is drawn, how direction shows without strands, what each costs a frame, and whether any meets the crossing limit. Any engine gap is a brief.
 
 ### H1. The scalp: hairline and coverage
 
@@ -243,7 +275,7 @@ Nothing after this step runs until the user says this head reads as a person.
 
 - **Make:** the brow's body on its settled line, by the recorded measures (`brow_len`, `brow_head`, `brow_body`, `brow_tail`, `brow_gap`, `brow_lie`, `brow_dense`, `brow_color`, `brow_tuft`).
 - **Sheets:** the brow rows of `Scripts/make-eye-types.sh`, plus thick, thin, tapered, joined, sparse and an animal's tuft; brows raised and lowered.
-- **Bar:** the brow rides its regions. Kahlo's joined brow can be built.
+- **Bar:** the brow rides its skin. Kahlo's joined brow can be built.
 
 ### H5. The lashes
 
@@ -267,11 +299,35 @@ Nothing after this step runs until the user says this head reads as a person.
 
 One person a step, in `reels/people-castings.liven`.
 
-- **Make:** that person's skin, complexion and hair measures, from photographs found for the step. Where no color photograph exists (Lincoln, Mona Lisa), tone comes from written description, looked up, and the notes say it is less certain.
+- **Make:** that person's complexion and hair measures, and a last ruling of every part's measures, from photographs found for the step. Where no color photograph exists (Lincoln, Mona Lisa), tone comes from written description, looked up, and the notes say it is less certain.
 - **Sheets:** the person front, three-quarter and profile at 240 px and at 64 px; the ruled comparison.
 - **Bar:** every ruled proportion within 5%. The whole outline, zoomed, clean. The caricature tests in the method notes passed.
 
 ### Z1. Closing
 
-- **Make:** the old head's flat surface retired or put behind a param; the means handed to the animals; performance read; `./check-looks` and `./check-tests` green; the notebook, the method notes and a reel.
+- **Make:** the old head's flat surface retired or put behind a param; performance read; `./check-looks` and `./check-tests` green; the notebook, the method notes and a reel.
 - **Bar:** the user closes `#skin`.
+
+## What came before, and why it is not done again
+
+Three rounds each drew one whole head by one rule, and each was rejected by the user on 2026-12-12 as a bag over the head. The full record is in `notes/liven-method.md` under `#skin`.
+
+| Step | What it was | Why it failed |
+|---|---|---|
+| E1 | Engine: 64 carriers on one surface | done: landed as `7b5e5c49` |
+| S1 | The fit over bone and muscle: padding round every bone and muscle, joined | Skin does not hug every hollow. No line of the bar asked whether it looked like a head |
+| A1 | One whole bald head, rough: ovals through about 30 pegs, with rough features | "We just threw a 2nd bag over the top of this person's head." Backed out |
+| E2 | Engine: a loft wrapped over real meshes | done: landed by arc skin-wrap |
+| W1 | One whole head by the wrap: the outer envelope of about 140 meshes, each at a depth | "A complete horror show", a third bag. The muscles are a diagram of pulls, not the bulk of a face, and an envelope fills every hollow a face is made of. Its close also reported a failed gate as a draft |
+
+What all three share: the whole head in one step, by one rule, with the features and the creases left for later. The steps this file once listed after them (A2, S2 to S9) are replaced by the parts above.
+
+**Kept from them, for a part's rules to use where they call for it:** the looked-up tissue depths and their source (method notes, under S1); the head's `skull_skin` param; the forehead strips turned to lie on the bone; E1's carried regions and E2's wrap in the engine.
+
+**E2's readings at landing**, kept for any part that wraps:
+
+- **The cost on the skull.** A scratch copy of `reels/props/skull.toml` whose `skin` wraps 23 meshes, each at depth 4, with `bridge = 20`, `stations = 48` and `around = 256`, drawn at 640 px, against the unchanged copy, by `liven timing --load`: a cold load of 429 ms wall and 1,584 ms processor against 212 ms and 401 ms, nearly all in `build`. A warm load takes the wrap from the cache. Each `each` copy is named by its suffix, `arch-1`, `masseter-r-1`.
+- **Is 256 round enough.** On the fixture's bridged skin, at 256 round, the largest stray of a chord between two neighboring columns from the cover is 0.064 px.
+- **Along the axis.** A feature sharper than the space between stations sags between them. A head whose landmarks are sharper than its stations' spacing wants more `stations` there, up to 128.
+
+**W1's readings**, kept for the same reason: a wrap's axis end must stand on the cover's pole, so a straight axis never ends open and a neck is ended by a `cut`; a wrap refuses a source with `hide`, and a source at `opacity = 0` draws nothing and hides nothing; W1's full wrap cost a cold load 1,570 ms against 388.
