@@ -1,0 +1,20 @@
+# The blink egg blinking once a second, close: the member at 6.7 times its written size, so its host is drawn at step 8,
+# near the vertex cap. In every frame inside a blink the two lids' carriers turn and the crease's and the fold's rises
+# fall or come back, and nothing else of the surface changes. It is the measure of what such a frame costs.
+
+size = [1920, 1080]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "blink-egg"
+id = "blinker"
+at = [960, 640]
+size = 1600
+with = { shut = "= 0.5 - 0.5 * cos(t * 6.283)" }

@@ -967,9 +967,10 @@ public struct Loft: Sendable {
         }
         // An open relief's hole, cut out of the grid before the ends are capped.
         let opens = reliefs.filter(\.open)
+        var laid = Laid(count: 0, cut: !spec.cuts.isEmpty)
         if !opens.isEmpty {
             let shaped = self
-            indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
+            (indices, laid.opening) = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
                                   past: { _, a in
                                       let at = SurfaceAddress(Double(a.x), Double(a.y))
                                       return opens.reduce(-Double.infinity) { max($0, $1.past(at: at)) }
@@ -988,6 +989,7 @@ public struct Loft: Sendable {
             let along = Float(alongs[end])
             // The ring, closed on a copy of its first vertex at 360°, then a middle a triangle.
             let base = UInt32(positions.count)
+            if end == 0 { laid.startRing = Int(base) } else { laid.endRing = Int(base) }
             for c in 0 ... around {
                 positions.append(SIMD3<Float>(grid[end * around + c % around]))
                 normals.append(n)
@@ -1022,8 +1024,12 @@ public struct Loft: Sendable {
                 past = { p, _ in Double(min(simd_dot(p - at, facing), simd_dot(p - at2, facing2))) }
             }
             indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
-                                  past: past, on: nil, thick: { _ in thick })
+                                  past: past, on: nil, thick: { _ in thick }).indices
         }
+        laid.count = positions.count
+        riseReaches.lock.lock()
+        riseReaches.laid = laid
+        riseReaches.lock.unlock()
         return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses), carried: carriedShares(addresses))
     }
 
@@ -1053,11 +1059,13 @@ public struct Loft: Sendable {
     /// rim again, and again that deep under the surface, joined by a strip that faces the hole.
     private static func opened(_ indices: [UInt32], positions: inout [SIMD3<Float>], normals: inout [SIMD3<Float>], addresses: inout [SIMD2<Float>],
                                past: (SIMD3<Float>, SIMD2<Float>) -> Double, on: ((SurfaceAddress) -> (SIMD3<Float>, SIMD3<Float>))?,
-                               thick: (SIMD2<Float>) -> Double) -> [UInt32] {
+                               thick: (SIMD2<Float>) -> Double) -> (indices: [UInt32], opening: Laid.Opening) {
         var pasts: [UInt32: Double] = [:]
         for i in Set(indices) { pasts[i] = past(positions[Int(i)], addresses[Int(i)]) }
-        // Each stretch of the rim, and a way from it toward what was left out.
-        var rim: [(a: UInt32, b: UInt32, toward: SIMD3<Float>)] = []
+        // Each stretch of the rim, with the corner of its triangle that says which way is toward what was left out.
+        var rim: [Laid.Stretch] = []
+        let firstCrossing = positions.count
+        var crossed: [SurfaceAddress] = []
         var crossings: [UInt64: UInt32] = [:]
         // The vertex where the rim crosses the edge from `a`, kept, to `b`, left out.
         func crossing(_ a: UInt32, _ b: UInt32) -> UInt32 {
@@ -1079,6 +1087,7 @@ public struct Loft: Sendable {
                 normals.append(simd_length(n) > 1e-6 ? simd_normalize(n) : normals[Int(a)])
             }
             addresses.append(SIMD2<Float>(Float(at.along), Float(at.around)))
+            crossed.append(at)
             crossings[key] = made
             return made
         }
@@ -1096,45 +1105,38 @@ public struct Loft: Sendable {
                 while pasts[v[0]]! > 0 { v = [v[1], v[2], v[0]] }
                 let first = crossing(v[0], v[1]), second = crossing(v[0], v[2])
                 out += [v[0], first, second]
-                rim.append((first, second, (positions[Int(first)] + positions[Int(second)]) / 2 - positions[Int(v[0])]))
+                rim.append(Laid.Stretch(a: first, b: second, corner: v[0], sign: 1))
             } else if count == 1 {
                 // One corner left out: turned to the back, and the rest kept as two triangles.
                 while !(pasts[v[2]]! > 0) { v = [v[1], v[2], v[0]] }
                 let far = crossing(v[1], v[2]), near = crossing(v[0], v[2])
                 out += [v[0], v[1], far, v[0], far, near]
-                rim.append((far, near, positions[Int(v[2])] - (positions[Int(far)] + positions[Int(near)]) / 2))
+                rim.append(Laid.Stretch(a: far, b: near, corner: v[2], sign: -1))
             }
         }
+        var opening = Laid.Opening(rim: firstCrossing ..< positions.count, addresses: crossed, stretches: rim)
         // The wall: each rim vertex again facing the hole, and again under the surface.
-        var lean: [UInt32: SIMD3<Float>] = [:]
         var beside: [UInt32: [UInt32]] = [:]
-        for stretch in rim {
-            lean[stretch.a, default: .zero] += stretch.toward
-            lean[stretch.b, default: .zero] += stretch.toward
+        var meeting: [UInt32: [Int]] = [:]
+        for (s, stretch) in rim.enumerated() {
             beside[stretch.a, default: []].append(stretch.b)
             beside[stretch.b, default: []].append(stretch.a)
+            meeting[stretch.a, default: []].append(s)
+            meeting[stretch.b, default: []].append(s)
         }
         var walls: [UInt32: (top: UInt32, foot: UInt32, facing: SIMD3<Float>)] = [:]
-        for v in lean.keys.sorted() {
+        for v in meeting.keys.sorted() {
             let depth = Float(thick(addresses[Int(v)]))
             guard depth > 0 else { continue }
             let n = normals[Int(v)]
-            // The wall faces square to the rim's own run there, the way that leans toward the hole; a rim vertex
-            // with one neighbor, or two that stand together, faces the way it leans.
-            var flat = lean[v]! - simd_dot(lean[v]!, n) * n
-            let near = beside[v] ?? []
-            if near.count == 2 {
-                let run = positions[Int(near[1])] - positions[Int(near[0])]
-                let square = simd_cross(n, run)
-                if simd_length(square) > 1e-9 { flat = simd_dot(square, flat) >= 0 ? square : -square }
-            }
-            guard simd_length(flat) > 1e-9 else { continue }
-            let facing = simd_normalize(flat)
+            let wall = Laid.Wall(rim: v, top: UInt32(positions.count), depth: depth, beside: beside[v] ?? [], stretches: meeting[v]!)
+            guard let facing = opening.facing(of: wall, positions: positions, normals: normals) else { continue }
             let top = UInt32(positions.count)
             positions += [positions[Int(v)], positions[Int(v)] - n * depth]
             normals += [facing, facing]
             addresses += [addresses[Int(v)], addresses[Int(v)]]
             walls[v] = (top, top + 1, facing)
+            opening.walls.append(wall)
         }
         for stretch in rim {
             guard let a = walls[stretch.a], let b = walls[stretch.b] else { continue }
@@ -1145,7 +1147,7 @@ public struct Loft: Sendable {
                 out += [a.top, b.foot, b.top, a.top, a.foot, b.foot]
             }
         }
-        return out
+        return (out, opening)
     }
 
     // MARK: The smooth functions
@@ -1396,18 +1398,141 @@ final class RiseReaches: @unchecked Sendable {
     /// vertices and their weights. Emptied past `mostCells` arts, since art whose outline moves is new in every frame.
     var cells: [UInt64: [(vertices: SIMD3<Int32>, weights: SIMD3<Float>)]] = [:]
     static let mostCells = 256
+    /// How `mesh()` laid this surface's vertices past its grid's own, kept each time it is made.
+    var laid: Loft.Laid?
+    /// By relief, what it reaches of an opening's rim, a `Reach` whose vertices are the mesh's own, and the walls of
+    /// the opening it moves, by their place among the opening's.
+    var rims: [Int: (reach: Reach, walls: [Int])] = [:]
+    /// The written surface at each of an opening's rim vertices, in their order: its point and its two ways.
+    var rimWritten: [(point: SIMD3<Double>, around: SIMD3<Double>, along: SIMD3<Double>)]?
 }
 
 extension Loft {
+    // MARK: How a mesh is laid
+
+    /// Where `mesh()` put the vertices that are not the grid's own or its seam's, which follow the grid in every mesh:
+    /// an opening's rim and walls, then each open end's cap ring. `risen(_:mesh:)` reads it to stand a mesh again
+    /// without making it again.
+    struct Laid {
+        /// The mesh's vertices in all.
+        var count: Int
+        /// Whether a plane cut the mesh: its rim stands where the grid's places put it, so it is made again whole.
+        var cut: Bool
+        /// The first vertex of the cap ring at each end that does not close at a point.
+        var startRing: Int?
+        var endRing: Int?
+        var opening: Opening?
+
+        /// One stretch of an opening's rim, between two rim vertices, and the corner of the triangle it was cut from
+        /// that says which way the hole lies: away from the corner where `sign` is 1, and toward it where -1.
+        struct Stretch {
+            var a: UInt32
+            var b: UInt32
+            var corner: UInt32
+            var sign: Float
+        }
+
+        /// The wall under one rim vertex: the rim vertex again at `top`, and at `top + 1` that deep under the surface,
+        /// with the rim vertices beside it and the stretches that meet at it, each in the rim's order.
+        struct Wall {
+            var rim: UInt32
+            var top: UInt32
+            var depth: Float
+            var beside: [UInt32]
+            var stretches: [Int]
+        }
+
+        /// What open reliefs added to a mesh: the rim's vertices, each on the smooth surface at its address, the
+        /// rim's stretches and its walls. Which triangles a hole leaves out is by address alone, so no rise moves
+        /// the rim along the surface; a rise moves it with the surface.
+        struct Opening {
+            var rim: Range<Int>
+            var addresses: [SurfaceAddress]
+            var stretches: [Stretch]
+            var walls: [Wall] = []
+
+            /// The way a wall faces: square to the rim's own run there, the way that leans toward the hole; a rim
+            /// vertex with one neighbor, or two that stand together, faces the way it leans. Nil where it leans no way.
+            func facing(of wall: Wall, positions: [SIMD3<Float>], normals: [SIMD3<Float>]) -> SIMD3<Float>? {
+                let n = normals[Int(wall.rim)]
+                var lean = SIMD3<Float>.zero
+                for s in wall.stretches {
+                    let stretch = stretches[s]
+                    lean += stretch.sign * ((positions[Int(stretch.a)] + positions[Int(stretch.b)]) / 2 - positions[Int(stretch.corner)])
+                }
+                var flat = lean - simd_dot(lean, n) * n
+                if wall.beside.count == 2 {
+                    let run = positions[Int(wall.beside[1])] - positions[Int(wall.beside[0])]
+                    let square = simd_cross(n, run)
+                    if simd_length(square) > 1e-9 { flat = simd_dot(square, flat) >= 0 ? square : -square }
+                }
+                guard simd_length(flat) > 1e-9 else { return nil }
+                return simd_normalize(flat)
+            }
+        }
+    }
+
+    /// How this surface's mesh is laid, as `mesh()` last recorded it, the mesh made once to learn it where it has not
+    /// been made from this surface.
+    private func laid() -> Laid? {
+        riseReaches.lock.lock()
+        let known = riseReaches.laid
+        riseReaches.lock.unlock()
+        if let known { return known }
+        _ = mesh()
+        riseReaches.lock.lock()
+        defer { riseReaches.lock.unlock() }
+        return riseReaches.laid
+    }
+
     // MARK: A relief's rise in a frame
+
+    /// What changed rises move, summed over the reliefs that changed: each vertex once, in the order first reached,
+    /// with how far it moves along `up`, the ringed normal, and how far its two ways turn.
+    private struct Moved {
+        var vertices: [Int] = []
+        var delta: [Double] = []
+        var up: [SIMD3<Double>] = []
+        var around: [SIMD3<Double>] = []
+        var along: [SIMD3<Double>] = []
+    }
+
+    /// The reaches of the reliefs that changed, each with its change, summed by vertex. The vertices are `count` in
+    /// all from `first`. Only what is reached is laid out, so a frame's cost is what its rises reach.
+    private static func summed(_ reaches: [(reach: RiseReaches.Reach, by: Double)], from first: Int, count: Int) -> Moved {
+        var moved = Moved()
+        guard reaches.contains(where: { !$0.reach.vertices.isEmpty }) else { return moved }
+        var slots = [Int32](repeating: -1, count: count)
+        for (reach, by) in reaches {
+            for (j, i) in reach.vertices.enumerated() {
+                var slot = Int(slots[i - first])
+                if slot < 0 {
+                    slot = moved.vertices.count
+                    slots[i - first] = Int32(slot)
+                    moved.vertices.append(i)
+                    moved.delta.append(0)
+                    moved.up.append(reach.normals[j])
+                    moved.around.append(.zero)
+                    moved.along.append(.zero)
+                }
+                moved.delta[slot] += reach.shares[j] * by
+                moved.up[slot] = reach.normals[j]
+                moved.around[slot] += reach.aroundWays[j] * by
+                moved.along[slot] += reach.alongWays[j] * by
+            }
+        }
+        return moved
+    }
 
     /// The surface with its reliefs standing at `rises`, one a relief in the spec's order, and its mesh made from
     /// `base`, this surface's own: each vertex a changed rise reaches stood again along the ringed surface's normal by
     /// the share of the change the relief's edge gives there, and its normal worked again from its two ways as they now
     /// stand, which are the ways `normal(at:)` would measure on the surface lofted at these rises, so a rise that comes
-    /// back to the written one paints as the written surface does; every other vertex is `base`'s. Its smooth
-    /// functions read the new rises, so art lifted onto it lies on it. The lip a relief's edge falls over is the
-    /// written one. Nil where every rise is the one it stands at.
+    /// back to the written one paints as the written surface does; every other vertex is `base`'s. An opening's rim is
+    /// stood again the same way where a changed rise reaches it, and its walls with it; the hole's cut, the indices,
+    /// the addresses and the carried shares are by address alone and are `base`'s. Its smooth functions read the new
+    /// rises, so art lifted onto it lies on it. The lip a relief's edge falls over is the written one. Nil where
+    /// every rise is the one it stands at.
     package func risen(_ rises: [Double], mesh base: SurfaceMesh) -> (loft: Loft, mesh: SurfaceMesh)? {
         guard rises.count == reliefs.count else { return nil }
         let changed = rises.indices.filter { rises[$0].isFinite && rises[$0] != reliefs[$0].rise }
@@ -1417,31 +1542,14 @@ extension Loft {
         var out = self
         out.riseReaches = RiseReaches()
         out.written = written ?? (grid, riseReaches)
-        var delta = [Double](repeating: 0, count: count)
-        var up = [SIMD3<Double>](repeating: .zero, count: count)
-        var turnAround = [SIMD3<Double>](repeating: .zero, count: count)
-        var turnAlong = [SIMD3<Double>](repeating: .zero, count: count)
-        var touched = [Bool](repeating: false, count: count)
-        var reached: [Int] = []
         for k in changed {
-            let reach = riseReach(of: k)
-            let by = rises[k] - reliefs[k].rise
             out.reliefs[k].rise = rises[k]
             out.spec.reliefs[k].rise = rises[k]
-            for (j, i) in reach.vertices.enumerated() {
-                if !touched[i] {
-                    touched[i] = true
-                    reached.append(i)
-                }
-                delta[i] += reach.shares[j] * by
-                up[i] = reach.normals[j]
-                turnAround[i] += reach.aroundWays[j] * by
-                turnAlong[i] += reach.alongWays[j] * by
-            }
         }
+        let moved = Self.summed(changed.map { (riseReach(of: $0), rises[$0] - reliefs[$0].rise) }, from: 0, count: count)
         var lo = bounds.min.vector, hi = bounds.max.vector
-        for i in reached where delta[i] != 0 {
-            let p = grid[i] + delta[i] * up[i]
+        for (j, i) in moved.vertices.enumerated() where moved.delta[j] != 0 {
+            let p = grid[i] + moved.delta[j] * moved.up[j]
             out.grid[i] = p
             lo = simd_min(lo, p)
             hi = simd_max(hi, p)
@@ -1449,20 +1557,19 @@ extension Loft {
         out.bounds = Box3(Point3(lo), Point3(hi))
         // A row that closes at a point keeps the axis's normal; where the two ways meet in no normal, it is worked as
         // `normal(at:)` works it.
-        for i in reached {
+        let ways = writtenWays(of: moved.vertices)
+        for (j, i) in moved.vertices.enumerated() {
             let r = i / around
             guard !(r == 0 && closedStart), !(r == rows - 1 && closedEnd) else { continue }
-            let written = writtenWays(of: i)
-            let n = simd_cross(written.around + turnAround[i], written.along + turnAlong[i])
+            let n = simd_cross(ways[j].around + moved.around[j], ways[j].along + moved.along[j])
             out.gridNormals[i] = simd_length(n) > 1e-12 ? simd_normalize(n) : out.normal(at: SurfaceAddress(alongs[r], columns[i % around])).vector
         }
         // `base`'s vertices with these laid over them: a grid vertex, its copy at 360° for the first column, and its
-        // copy in an open end's cap ring. A mesh not laid as `mesh()` lays this grid is made again whole.
-        let capRing = 2 * around + 1
-        let startRing = count + rows, endRing = startRing + (closedStart ? 0 : capRing)
-        guard base.positions.count == endRing + (closedEnd ? 0 : capRing) else { return (out, out.mesh()) }
+        // copy in an open end's cap ring. A mesh a plane cut, or one not laid as `mesh()` lays this grid, is made
+        // again whole.
+        guard let laid = laid(), !laid.cut, laid.count == base.positions.count, count + rows <= laid.count else { return (out, out.mesh()) }
         var positions = base.positions, normals = base.normals
-        for i in reached {
+        for i in moved.vertices {
             let r = i / around, c = i % around
             let p = SIMD3<Float>(out.grid[i]), n = SIMD3<Float>(out.gridNormals[i])
             positions[i] = p
@@ -1471,31 +1578,105 @@ extension Loft {
                 positions[count + r] = p
                 normals[count + r] = n
             }
-            if r == 0, !closedStart {
-                positions[startRing + c] = p
-                if c == 0 { positions[startRing + around] = p }
+            if r == 0, let ring = laid.startRing {
+                positions[ring + c] = p
+                if c == 0 { positions[ring + around] = p }
             }
-            if r == rows - 1, !closedEnd {
-                positions[endRing + c] = p
-                if c == 0 { positions[endRing + around] = p }
+            if r == rows - 1, let ring = laid.endRing {
+                positions[ring + c] = p
+                if c == 0 { positions[ring + around] = p }
             }
+        }
+        if let opening = laid.opening, !opening.rim.isEmpty {
+            standRim(opening, changed: changed, rises: rises, risen: out, positions: &positions, normals: &normals)
         }
         return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses), carried: base.carried))
     }
 
-    /// The two ways `differences(at:)` measures this surface by at grid vertex `i`, kept.
-    private func writtenWays(of i: Int) -> (around: SIMD3<Double>, along: SIMD3<Double>) {
+    /// An opening's rim and walls stood again in `positions` and `normals`, a mesh's with its grid already stood: each
+    /// rim vertex a changed rise reaches moved and turned as a grid vertex is, and each wall that hangs from such a
+    /// vertex, or from a stretch of the rim one of whose ends or whose corner moved, laid again from the rim as it
+    /// now stands. `risen` is the surface at the new rises.
+    private func standRim(_ opening: Laid.Opening, changed: [Int], rises: [Double], risen: Loft, positions: inout [SIMD3<Float>], normals: inout [SIMD3<Float>]) {
+        let first = opening.rim.lowerBound
+        let reaches = changed.map { rimReach(of: $0, opening) }
+        let moved = Self.summed(zip(changed, reaches).map { ($1.reach, rises[$0] - reliefs[$0].rise) }, from: first, count: opening.rim.count)
+        if !moved.vertices.isEmpty {
+            let written = rimWritten(opening)
+            for (j, v) in moved.vertices.enumerated() {
+                let was = written[v - first], a = opening.addresses[v - first]
+                positions[v] = SIMD3<Float>(was.point + moved.delta[j] * moved.up[j])
+                let n = simd_cross(was.around + moved.around[j], was.along + moved.along[j])
+                let closes = (a.along <= 0 && closedStart) || (a.along >= 1 && closedEnd)
+                normals[v] = SIMD3<Float>(!closes && simd_length(n) > 1e-12 ? simd_normalize(n) : risen.normal(at: a).vector)
+            }
+        }
+        var stood = Set<Int>()
+        for reach in reaches {
+            for w in reach.walls where stood.insert(w).inserted {
+                let wall = opening.walls[w]
+                guard let facing = opening.facing(of: wall, positions: positions, normals: normals) else { continue }
+                let rim = Int(wall.rim), top = Int(wall.top)
+                positions[top] = positions[rim]
+                positions[top + 1] = positions[rim] - normals[rim] * wall.depth
+                normals[top] = facing
+                normals[top + 1] = facing
+            }
+        }
+    }
+
+    /// The two ways `differences(at:)` measures this surface by at each of these grid vertices, kept.
+    private func writtenWays(of vertices: [Int]) -> [(around: SIMD3<Double>, along: SIMD3<Double>)] {
+        var out = [(around: SIMD3<Double>, along: SIMD3<Double>)](repeating: (.zero, .zero), count: vertices.count)
+        var missing: [Int] = []
         riseReaches.lock.lock()
-        if let known = riseReaches.ways[i] {
+        for (j, i) in vertices.enumerated() {
+            if let known = riseReaches.ways[i] { out[j] = known } else { missing.append(j) }
+        }
+        riseReaches.lock.unlock()
+        guard !missing.isEmpty else { return out }
+        for j in missing {
+            let i = vertices[j]
+            out[j] = differences(at: SurfaceAddress(alongs[i / columns.count], columns[i % columns.count]))
+        }
+        riseReaches.lock.lock()
+        defer { riseReaches.lock.unlock() }
+        for j in missing { riseReaches.ways[vertices[j]] = out[j] }
+        return out
+    }
+
+    /// The written surface's point and two ways at each of an opening's rim vertices, kept.
+    private func rimWritten(_ opening: Laid.Opening) -> [(point: SIMD3<Double>, around: SIMD3<Double>, along: SIMD3<Double>)] {
+        riseReaches.lock.lock()
+        if let known = riseReaches.rimWritten, known.count == opening.addresses.count {
             riseReaches.lock.unlock()
             return known
         }
         riseReaches.lock.unlock()
-        let ways = differences(at: SurfaceAddress(alongs[i / columns.count], columns[i % columns.count]))
+        let made = opening.addresses.map { a -> (point: SIMD3<Double>, around: SIMD3<Double>, along: SIMD3<Double>) in
+            let ways = differences(at: SurfaceAddress(min(max(a.along, 0), 1), a.around))
+            return (position(at: a), ways.around, ways.along)
+        }
         riseReaches.lock.lock()
         defer { riseReaches.lock.unlock() }
-        riseReaches.ways[i] = ways
-        return ways
+        riseReaches.rimWritten = made
+        return made
+    }
+
+    /// What a px of `relief`'s rise does at an address: its share there, the ringed normal, and the two ways it turns
+    /// the surface by, across the steps `differences(at:)` measures. Nil where neither the address nor those steps
+    /// reach it.
+    private func reach(of relief: SurfaceHeight, at a: SurfaceAddress) -> (share: Double, normal: SIMD3<Double>, around: SIMD3<Double>, along: SIMD3<Double>)? {
+        let hd = 1e-3, hs = 1e-5
+        func lifted(_ a: SurfaceAddress) -> SIMD3<Double> {
+            let share = relief.riseShare(at: a)
+            return share == 0 ? .zero : share * ringedNormal(at: a)
+        }
+        let low = max(a.along - hs, 0), high = min(a.along + hs, 1)
+        let steps = [SurfaceAddress(a.along, a.around + hd), SurfaceAddress(a.along, a.around - hd), SurfaceAddress(high, a.around), SurfaceAddress(low, a.around)]
+        let share = relief.riseShare(at: a)
+        guard share != 0 || steps.contains(where: { relief.riseShare(at: $0) != 0 }) else { return nil }
+        return (share, ringedNormal(at: a), (lifted(steps[0]) - lifted(steps[1])) / (2 * hd), (lifted(steps[2]) - lifted(steps[3])) / (high - low))
     }
 
     /// What relief `k` reaches of the grid: each vertex where it stands, or where the steps `differences(at:)` measures
@@ -1510,23 +1691,14 @@ extension Loft {
         riseReaches.lock.unlock()
         var reach = RiseReaches.Reach()
         let around = columns.count, relief = reliefs[k]
-        let hd = 1e-3, hs = 1e-5
-        func lifted(_ a: SurfaceAddress) -> SIMD3<Double> {
-            let share = relief.riseShare(at: a)
-            return share == 0 ? .zero : share * ringedNormal(at: a)
-        }
         for (r, along) in alongs.enumerated() {
             for c in 0 ..< around {
-                let a = SurfaceAddress(along, columns[c])
-                let low = max(along - hs, 0), high = min(along + hs, 1)
-                let steps = [SurfaceAddress(along, a.around + hd), SurfaceAddress(along, a.around - hd), SurfaceAddress(high, a.around), SurfaceAddress(low, a.around)]
-                let share = relief.riseShare(at: a)
-                guard share != 0 || steps.contains(where: { relief.riseShare(at: $0) != 0 }) else { continue }
+                guard let at = self.reach(of: relief, at: SurfaceAddress(along, columns[c])) else { continue }
                 reach.vertices.append(r * around + c)
-                reach.shares.append(share)
-                reach.normals.append(ringedNormal(at: a))
-                reach.aroundWays.append((lifted(steps[0]) - lifted(steps[1])) / (2 * hd))
-                reach.alongWays.append((lifted(steps[2]) - lifted(steps[3])) / (high - low))
+                reach.shares.append(at.share)
+                reach.normals.append(at.normal)
+                reach.aroundWays.append(at.around)
+                reach.alongWays.append(at.along)
             }
         }
         riseReaches.lock.lock()
@@ -1534,6 +1706,49 @@ extension Loft {
         if let known = riseReaches.kept[k] { return known }
         riseReaches.kept[k] = reach
         return reach
+    }
+
+    /// What relief `k` reaches of an opening: the rim vertices it moves or turns, as `riseReach(of:)` gives the grid's,
+    /// and the walls that hang from a stretch of the rim one of whose ends or whose corner it reaches.
+    private func rimReach(of k: Int, _ opening: Laid.Opening) -> (reach: RiseReaches.Reach, walls: [Int]) {
+        riseReaches.lock.lock()
+        if let known = riseReaches.rims[k] {
+            riseReaches.lock.unlock()
+            return known
+        }
+        riseReaches.lock.unlock()
+        var reach = RiseReaches.Reach()
+        let relief = reliefs[k], first = opening.rim.lowerBound
+        for (j, a) in opening.addresses.enumerated() {
+            guard let at = self.reach(of: relief, at: a) else { continue }
+            reach.vertices.append(first + j)
+            reach.shares.append(at.share)
+            reach.normals.append(at.normal)
+            reach.aroundWays.append(at.around)
+            reach.alongWays.append(at.along)
+        }
+        var walls: [Int] = []
+        if !opening.walls.isEmpty {
+            let rows = alongs.count, around = columns.count, count = rows * around
+            let grid = Set(riseReach(of: k).vertices), rim = Set(reach.vertices)
+            // A corner is a grid vertex or its copy at 360°; an end is a rim vertex.
+            func reached(_ v: UInt32) -> Bool {
+                var i = Int(v)
+                if i >= count, i < count + rows { i = (i - count) * around }
+                return i < count ? grid.contains(i) : rim.contains(i)
+            }
+            walls = opening.walls.indices.filter { w in
+                opening.walls[w].stretches.contains { s in
+                    let stretch = opening.stretches[s]
+                    return reached(stretch.a) || reached(stretch.b) || reached(stretch.corner)
+                }
+            }
+        }
+        riseReaches.lock.lock()
+        defer { riseReaches.lock.unlock() }
+        if let known = riseReaches.rims[k] { return known }
+        riseReaches.rims[k] = (reach, walls)
+        return (reach, walls)
     }
 }
 

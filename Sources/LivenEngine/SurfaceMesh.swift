@@ -64,7 +64,20 @@ public final class SurfaceMesh {
         self.normals = normals
         self.addresses = addresses ?? Array(repeating: .zero, count: positions.count)
         self.indices = indices
-        bounds = Box3(holding: positions.map { Point3(Double($0.x), Double($0.y), Double($0.z)) }) ?? Box3(.origin, .origin)
+        // The least box holding every vertex, found in one pass with nothing laid out: a surface stood again for a
+        // frame is made here in every frame.
+        if var lo = positions.first {
+            var hi = lo
+            positions.withUnsafeBufferPointer { all in
+                for p in all {
+                    lo = simd_min(lo, p)
+                    hi = simd_max(hi, p)
+                }
+            }
+            bounds = Box3(Point3(Double(lo.x), Double(lo.y), Double(lo.z)), Point3(Double(hi.x), Double(hi.y), Double(hi.z)))
+        } else {
+            bounds = Box3(.origin, .origin)
+        }
         Self.counter.lock.lock()
         Self.counter.next += 1
         id = Self.counter.next

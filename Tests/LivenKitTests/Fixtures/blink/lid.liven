@@ -1,0 +1,61 @@
+# The blink egg's lid open, half shut and shut, front above and three-quarters below. Shut, the lid lies flat: the
+# crease is gone and the fold over it stands no higher than the lid.
+
+size = [1800, 1200]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.2, 1, 0.5]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "blink-egg"
+id = "open"
+at = [300, 300]
+size = 900
+with = { shut = 0 }
+
+[[shape]]
+cast-member = "blink-egg"
+id = "open-three"
+at = [300, 900]
+size = 900
+turn = [0, 40, 0]
+with = { shut = 0 }
+
+[[shape]]
+cast-member = "blink-egg"
+id = "half"
+at = [900, 300]
+size = 900
+with = { shut = 0.5 }
+
+[[shape]]
+cast-member = "blink-egg"
+id = "half-three"
+at = [900, 900]
+size = 900
+turn = [0, 40, 0]
+with = { shut = 0.5 }
+
+[[shape]]
+cast-member = "blink-egg"
+id = "shut"
+at = [1500, 300]
+size = 900
+with = { shut = 1 }
+
+[[shape]]
+cast-member = "blink-egg"
+id = "shut-three"
+at = [1500, 900]
+size = 900
+turn = [0, 40, 0]
+with = { shut = 1 }

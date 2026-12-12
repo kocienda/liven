@@ -266,6 +266,50 @@ final class CarriedRegionTests: XCTestCase {
         XCTAssertEqual(risen.restood(art: art).carried, art.carried)
     }
 
+    /// A surface with a hole through it and a region carried across the hole, stood again at other rises, is the mesh
+    /// made whole at those rises, vertex for vertex: the grid, the hole's rim where a rise reaches it and the walls
+    /// under that rim. The hole's cut, the indices, the addresses and the shares are the written mesh's own, and a
+    /// vertex no changed rise reaches is the written mesh's to the bit.
+    func testARisenOpenedCarriedSurfaceIsTheMeshMadeWholeAtThoseRises() throws {
+        var hole = slit()
+        hole.thick = 1.5
+        // A bump across the slit's middle, which reaches its rim, and one round the back, which reaches nothing of it.
+        let bump = ReliefSpec(address: SurfaceAddress(0.5, 0), region: ReliefSpec.area(square(8)), rise: 3, edge: .round, lip: 3, tolerance: 0.1)
+        let back = ReliefSpec(address: SurfaceAddress(0.5, 180), region: ReliefSpec.area(square(8)), rise: 2, edge: .round, lip: 3, tolerance: 0.1)
+        let loft = try cylinder([hole, bump, back], carried: [region(square(30), lip: 10, seam: 0)])
+        let base = loft.mesh()
+        let grid = loft.gridSize.around * loft.gridSize.along
+        XCTAssertGreaterThan(base.positions.count, grid + loft.gridSize.along + 2 * (2 * loft.gridSize.around + 1), "the hole adds a rim and walls to the mesh")
+        for rises in [[-2, 0.5, 2], [-2, 6, 2], [-2, 0, 0], [-5, 1, 2]] {
+            let (risen, mesh) = try XCTUnwrap(loft.risen(rises, mesh: base), "\(rises)")
+            let whole = risen.mesh()
+            XCTAssertEqual(mesh.positions.count, whole.positions.count, "\(rises)")
+            XCTAssertEqual(mesh.indices, whole.indices, "\(rises)")
+            XCTAssertEqual(mesh.indices, base.indices, "\(rises)")
+            XCTAssertEqual(mesh.addresses, base.addresses, "\(rises)")
+            XCTAssertEqual(mesh.carried, base.carried, "\(rises)")
+            XCTAssertEqual(mesh.carried, whole.carried, "\(rises)")
+            var worst = 0.0, worstNormal = 1.0, moved = 0, movedPastGrid = 0
+            for i in mesh.positions.indices {
+                worst = max(worst, Double(simd_distance(mesh.positions[i], whole.positions[i])))
+                worstNormal = min(worstNormal, Double(simd_dot(mesh.normals[i], whole.normals[i])))
+                guard mesh.positions[i] != base.positions[i] || mesh.normals[i] != base.normals[i] else { continue }
+                moved += 1
+                if i >= grid + loft.gridSize.along { movedPastGrid += 1 }
+            }
+            XCTAssertLessThan(worst, 1e-3, "\(rises)")
+            XCTAssertGreaterThan(worstNormal, 0.9999, "\(rises)")
+            XCTAssertGreaterThan(moved, 20, "\(rises)")
+            XCTAssertLessThan(moved, mesh.positions.count / 2, "\(rises): what no rise reaches is the written mesh's")
+            // The bump stands across the slit, so its rise, like the slit's own, moves rim and wall.
+            XCTAssertGreaterThan(movedPastGrid, 4, "\(rises)")
+        }
+        // The back's rise alone: the rim and the walls are the written mesh's to the bit.
+        let (_, behind) = try XCTUnwrap(loft.risen([-2, 3, 5], mesh: base))
+        XCTAssertEqual(Array(behind.positions[(grid + loft.gridSize.along)...]), Array(base.positions[(grid + loft.gridSize.along)...]))
+        XCTAssertNotEqual(behind.positions, base.positions)
+    }
+
     /// A region that tapers or rounds needs a lip, and its seam must name an open relief of its own surface.
     func testWhatARegionRefuses() {
         XCTAssertThrowsError(try cylinder(carried: [region(square(30), lip: 0)])) { XCTAssertTrue("\($0)".contains("lip"), "\($0)") }
