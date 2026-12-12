@@ -1090,6 +1090,32 @@ let auy = if ($ear_bare) > 0 then 0 else aux
 # up, 3 on its rear edge. The plate carries these, so a muscle's end goes with the ear.
 fn auE(s, k) = auO(s) + (if k == 2 then (if ($ear_bend) == 0 then 0.6 else clamp(auB0 - ($ear_low), 0.15, 0.6)) else 0.12) * auL * auD(s) + (if k == 1 then 0.25 else if k == 3 then 0 - 0.25 else 0) * auW * [0, 0, 1] - (if k == 2 then 0.5 else 0.3) * auT * auF(s)
 
+# ---- THE SKIN (#skin, phase 1: the means, on a bare skin). ONE LOFT on an upright axis, a ring a height, each ring
+# an outline round the head at that height: `skW` its half width, `skF` how far it reaches before its middle and
+# `skB` behind it, `skZ` where its middle stands along z, and `skNf` and `skNb` how square its front and its back
+# are. The numbers are px of a skull 200 long, from the member's origin, and are A PLAIN PERSON'S ALONE: phase 2
+# works them from the landmarks. Heights run from under the chin (-114) to over the crown (94).
+let sU = 0.005 * U
+let skY = [-114, -112, -106, -100, -85, -69, -49, -27, -4, 20, 45, 68, 84, 91, 94]
+let skZ = [55, 52, 50, 48, 45, 40, 20, 0, -3, -4, -6, -6, -6, -6, -6]
+let skF = [0, 44, 52, 54, 56, 60, 83, 100, 99, 109, 100, 82, 55, 28, 0]
+let skB = [0, 40, 46, 50, 50, 70, 85, 92, 97, 97, 92, 80, 55, 28, 0]
+let skW = [0, 30, 52, 62, 62, 64, 66, 68, 71, 72, 70, 60, 40, 21, 0]
+let skNf = [2, 2, 1.8, 1.7, 1.7, 1.7, 1.8, 2.6, 3, 3.8, 2.6, 2.2, 2, 2, 2]
+let skNb = [2, 3, 4, 5, 4, 3, 2.5, 2.2, 2.2, 2.2, 2.2, 2.2, 2, 2, 2]
+fn skR(k, a) = sU * (if cos(a) >= 0 then superellipse(a, skW[k], skF[k], skNf[k]) else superellipse(a, skW[k], skB[k], skNb[k]))
+fn skg(k) = list(j, 24, skR(k, 15 * j))
+fn sks(k) = [0, sU * skZ[k]]
+fn ska(k) = (skY[k] + 114) / 208
+# A height as a share of the skin's axis, and the mouth's line.
+fn skh(yy) = (yy + 114) / 208
+let skM = skh(-70.8)
+fn skp(v) = r2(sU * v)
+# The jaw's region: the lower face from just under the lower lip, out past the corners, up the cheeks to the
+# joint's height and round under the chin, flat about the mouth's middle.
+let skJaw = join('M ', skp(-34), ' ', skp(4), ' L ', skp(34), ' ', skp(4), ' L ', skp(60), ' ', skp(-2), ' L ', skp(110), ' ', skp(-30), ' L ', skp(150), ' ', skp(-45), ' L ', skp(150), ' ', skp(60), ' L ', skp(-150), ' ', skp(60), ' L ', skp(-150), ' ', skp(-45), ' L ', skp(-110), ' ', skp(-30), ' L ', skp(-60), ' ', skp(-2), ' Z')
+fn skLip(s) = join('M ', skp(-22), ' 0 L ', skp(22), ' 0 L ', skp(20), ' ', skp(14 * s), ' L ', skp(-20), ' ', skp(14 * s), ' Z')
+
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
 fn lmn(k) = if k == 0 then 'N' else if k == 1 then 'T' else if k == 2 then 'M' else if k == 3 then 'back' else if k == 4 then 'front' else if k == 5 then 'crown' else if k == 6 then 'spine' else if k == 7 then 'J' else if k == 8 then 'G' else if k == 9 then 'C' else 'Tl'
@@ -1365,6 +1391,11 @@ neck_deep = 0.46
 #     wings. Skin there goes wherever its soft point goes, and slides over what is under it.
 # Each point's place in every pose, by number, is `reels/skull-pose-points.txt` (Scripts/make-pose-points.sh).
 skin_points = 0
+# THE SKIN (#skin, phase 1): 0 none, 1 drawn, 2 drawn faded so what is under it shows. `skin_color` its color.
+skin = 0
+skin_color = "#d9a07e"
+# A check laid on the skin by its address, so how the skin stretches is seen; the skin's own color leaves it plain.
+skin_check = "#d9a07e"
 risorius = 0
 platysma = 0
 # A SIDE'S OWN PULL. Every two-sided pull has `<pull>_r` and `<pull>_l` beside it, our right's and our left's, 0
@@ -5665,6 +5696,313 @@ frame.color = "= kmc(sdp($s, $platysma, $platysma_r, $platysma_l))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
+
+# ==== THE SKIN (#skin, phase 1), drawn by `skin` =======================================================================
+# One loft, and regions of it each carried by a part a muscle moves. A bare skin: no nose, no lips, no lids.
+
+[[shape]]
+id = "skin"
+in = "skull"
+kind = "mesh"
+hide = "= if ($skin) > 0 then 0 else 1"
+axis = "= [[0, 0 - 114 * sU, 0], [0, 94 * sU, 0]]"
+around = 64
+steps = 6
+rings = [
+  { at = 0, size = [0, 0], shift = "= sks(0)" },
+  { at = "= ska(1)", radii = "= skg(1)", shift = "= sks(1)" },
+  { at = "= ska(2)", radii = "= skg(2)", shift = "= sks(2)" },
+  { at = "= ska(3)", radii = "= skg(3)", shift = "= sks(3)" },
+  { at = "= ska(4)", radii = "= skg(4)", shift = "= sks(4)" },
+  { at = "= ska(5)", radii = "= skg(5)", shift = "= sks(5)" },
+  { at = "= ska(6)", radii = "= skg(6)", shift = "= sks(6)" },
+  { at = "= ska(7)", radii = "= skg(7)", shift = "= sks(7)" },
+  { at = "= ska(8)", radii = "= skg(8)", shift = "= sks(8)" },
+  { at = "= ska(9)", radii = "= skg(9)", shift = "= sks(9)" },
+  { at = "= ska(10)", radii = "= skg(10)", shift = "= sks(10)" },
+  { at = "= ska(11)", radii = "= skg(11)", shift = "= sks(11)" },
+  { at = "= ska(12)", radii = "= skg(12)", shift = "= sks(12)" },
+  { at = "= ska(13)", radii = "= skg(13)", shift = "= sks(13)" },
+  { at = 1, size = [0, 0], shift = "= sks(14)" },
+]
+color = "$skin_color"
+pattern = { kind = "checks", count = 20, color = "$skin_check" }
+opacity = "= if ($skin) > 1 then 0.45 else 1"
+tones = 3
+lit = "$lit"
+smooth = "$soft"
+inside = "#5a2a2c"
+
+# The mouth: a slit across the front.
+[[shape]]
+id = "skin-mouth"
+in = "skull"
+kind = "relief"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skM, 0]"
+d = "= join('M ', skp(-30), ' 0 L ', skp(30), ' 0')"
+width = "= 3 * sU"
+rise = "= 0 - 1.5 * sU"
+lip = "= 0.8 * sU"
+open = true
+rim = "= 1.5 * sU"
+
+[[shape]]
+id = "skin-jaw"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skM, 0]"
+d = "= skJaw"
+lip = "= 12 * sU"
+carrier = "jaw"
+
+[[shape]]
+id = "skin-lip-u"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skM, 0]"
+d = "= skLip(-1)"
+lip = "= 8 * sU"
+carrier = "lip-u"
+seam = "skin-mouth"
+
+[[shape]]
+id = "skin-lip-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skM, 0]"
+d = "= skLip(1)"
+lip = "= 8 * sU"
+carrier = "lip-l"
+seam = "skin-mouth"
+
+[[shape]]
+id = "skin-corner-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skM, 0]"
+d = "= ell(16 * sU, 14 * sU, 30 * sU, 0)"
+lip = "= 11 * sU"
+carrier = "corner-r"
+seam = "skin-mouth"
+
+[[shape]]
+id = "skin-corner-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skM, 0]"
+d = "= ell(16 * sU, 14 * sU, 0 - 30 * sU, 0)"
+lip = "= 11 * sU"
+carrier = "corner-l"
+seam = "skin-mouth"
+
+[[shape]]
+id = "skin-cheek-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-68.3), 56.8]"
+d = "= ell(22 * sU, 22 * sU, 0, 0)"
+lip = "= 18 * sU"
+carrier = "buccinator-m-r"
+
+[[shape]]
+id = "skin-cheek-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-68.3), -56.8]"
+d = "= ell(22 * sU, 22 * sU, 0, 0)"
+lip = "= 18 * sU"
+carrier = "buccinator-m-l"
+
+[[shape]]
+id = "skin-brow-i-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(18.2), 12.3]"
+d = "= ell(18 * sU, 17 * sU, 0, 0)"
+lip = "= 16 * sU"
+carrier = "brow-i-r"
+
+[[shape]]
+id = "skin-brow-i-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(18.2), -12.3]"
+d = "= ell(18 * sU, 17 * sU, 0, 0)"
+lip = "= 16 * sU"
+carrier = "brow-i-l"
+
+[[shape]]
+id = "skin-brow-e-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(20.1), 29.6]"
+d = "= ell(18 * sU, 17 * sU, 0, 0)"
+lip = "= 16 * sU"
+carrier = "brow-e-r"
+
+[[shape]]
+id = "skin-brow-e-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(20.1), -29.6]"
+d = "= ell(18 * sU, 17 * sU, 0, 0)"
+lip = "= 16 * sU"
+carrier = "brow-e-l"
+
+# What is HELD: skin tied to the bone under it, as a region whose carrier does not move, so that where a held place
+# and a pulled one meet the skin is shared between them and not dragged whole.
+[[shape]]
+id = "skin-hold-bridge"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(14.5), 0]"
+d = "= ell(10 * sU, 10 * sU, 0, 0)"
+lip = "= 8 * sU"
+carrier = "skin-bridge"
+
+[[shape]]
+id = "skin-hold-orbit-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-4), 35.4]"
+d = "= ell(11 * sU, 11 * sU, 0, 0)"
+lip = "= 9 * sU"
+carrier = "skin-bridge"
+
+[[shape]]
+id = "skin-hold-cheekbone-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-27.1), 36.8]"
+d = "= ell(13 * sU, 12 * sU, 0, 0)"
+lip = "= 10 * sU"
+carrier = "skin-bridge"
+
+[[shape]]
+id = "skin-brow-m-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(23.2), 20.7]"
+d = "= ell(18 * sU, 17 * sU, 0, 0)"
+lip = "= 16 * sU"
+carrier = "brow-m-r"
+
+# The eye's opening, and the upper lid: the skin over it, which turns with the lid about the eye's middle.
+[[shape]]
+id = "skin-eye-r"
+in = "skull"
+kind = "relief"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-6), 21.3]"
+d = "= ell(15 * sU, 7 * sU, 0, 0)"
+rise = "= 0 - 1.5 * sU"
+lip = "= 0.8 * sU"
+open = true
+rim = "= 1.5 * sU"
+
+[[shape]]
+id = "skin-lid-u-r"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-6), 21.3]"
+d = "= join('M ', skp(-19), ' ', skp(2), ' L ', skp(19), ' ', skp(2), ' L ', skp(16), ' ', skp(-17), ' L ', skp(-16), ' ', skp(-17), ' Z')"
+lip = "= 6 * sU"
+carrier = "lidcap-u-r"
+seam = "skin-eye-r"
+
+[[shape]]
+id = "skin-hold-orbit-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-4), -35.4]"
+d = "= ell(11 * sU, 11 * sU, 0, 0)"
+lip = "= 9 * sU"
+carrier = "skin-bridge"
+
+[[shape]]
+id = "skin-hold-cheekbone-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-27.1), -36.8]"
+d = "= ell(13 * sU, 12 * sU, 0, 0)"
+lip = "= 10 * sU"
+carrier = "skin-bridge"
+
+[[shape]]
+id = "skin-brow-m-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(23.2), -20.7]"
+d = "= ell(18 * sU, 17 * sU, 0, 0)"
+lip = "= 16 * sU"
+carrier = "brow-m-l"
+
+# The eye's opening, and the upper lid: the skin over it, which turns with the lid about the eye's middle.
+[[shape]]
+id = "skin-eye-l"
+in = "skull"
+kind = "relief"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-6), -21.3]"
+d = "= ell(15 * sU, 7 * sU, 0, 0)"
+rise = "= 0 - 1.5 * sU"
+lip = "= 0.8 * sU"
+open = true
+rim = "= 1.5 * sU"
+
+[[shape]]
+id = "skin-lid-u-l"
+in = "skull"
+kind = "region"
+hide = "= if ($skin) > 0 then 0 else 1"
+over = "skin"
+address = "= [skh(-6), -21.3]"
+d = "= join('M ', skp(-19), ' ', skp(2), ' L ', skp(19), ' ', skp(2), ' L ', skp(16), ' ', skp(-17), ' L ', skp(-16), ' ', skp(-17), ' Z')"
+lip = "= 6 * sU"
+carrier = "lidcap-u-l"
+seam = "skin-eye-l"
 
 # ==== THE SKIN POINTS, drawn by `skin_points` (third round) ===========================================================
 # A bead at each point a skin is checked at, in the part that carries the point, colored by how firmly skin is
