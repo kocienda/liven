@@ -1,0 +1,23 @@
+# The hood egg blinking once a second, from the front: the lid's part turns down and back, and the hood's part with it
+# by its share, in every frame. `HoodFixtureTests` reads the two parts' turns down its time.
+
+size = [900, 900]
+fps = 10
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.2, 1, 0.5]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "hood-egg"
+id = "blinker"
+at = [450, 450]
+size = 900
+with = { shut = "= 0.5 - 0.5 * cos(t * 360)" }

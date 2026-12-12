@@ -1,5 +1,6 @@
 import XCTest
 import CoreGraphics
+import simd
 import LivenEngine
 @testable import LivenKit
 
@@ -141,7 +142,7 @@ final class CarriedRegionShapeTests: XCTestCase {
             d = "M -5 -5 L 5 -5 L 5 5 L -5 5 Z"
             rise = 2
             """), says: ".seam`", "names `bump`, a relief that is not open")
-        // It never moves, and nothing is laid over it or shaded into its host.
+        // It never moves, and nothing is laid over it.
         assertRefused(with("lip = 4", as: "lip = 4\nframe.at = \"= [0, 0]\""), says: ".frame`", "takes no `frame`")
         assertRefused(with("lip = 4", as: "lip = 4\ncolor = \"#ffffff\""), says: ".color`", "is not a key here")
         assertRefused(with("""
@@ -155,18 +156,49 @@ final class CarriedRegionShapeTests: XCTestCase {
             size = [6, 6]
             color = "#ffffff"
             """), says: ".over`", "names `chin`, a region", "lay the mark over that mesh")
-        assertRefused(with("""
+    }
+
+    /// A bar out through the region on the tube's front, shaded into the tube or, with `into` empty, not.
+    func bar(_ into: String) -> String {
+        """
 
             [[shape]]
             in = "body"
             id = "bar"
             kind = "mesh"
-            axis = [[-30, 0, 0], [30, 0, 0]]
+            axis = [[0, -10, 8], [0, -10, 34]]
             rings = [{ at = 0, size = [8, 8] }, { at = 1, size = [8, 8] }]
-            into = "tube"
-            meld = 4
+            \(into)
             color = "#2244cc"
-            """), says: ".into`", "which carries regions")
+
+            """
+    }
+
+    /// A mesh is shaded into a host that carries regions, the join worked against the host as written, at rest:
+    /// it loads, its normals near the crossing are blended toward the host's, and the host still carries.
+    func testAMeshIsShadedIntoAHostThatCarriesRegions() throws {
+        func made(_ into: String) throws -> (bar: Scene.Rooted, tube: Scene.Rooted) {
+            let s = try scene(member: with(bar(into)))
+            guard case .shape(let bar)? = s.named["it/bar"], case .shape(let tube)? = s.named["it/tube"] else { throw LivenError("no bar") }
+            let plain = (s.actors[bar].shape as? MeshShape).flatMap { m in m.loft.map { Scene.Rooted(loft: $0, mesh: m.mesh) } }
+            return (try XCTUnwrap(s.rootedMeshes[bar] ?? plain), try XCTUnwrap(s.rootedMeshes[tube]))
+        }
+        let shaded = try made("into = \"tube\"\nmeld = 4"), plain = try made("")
+        XCTAssertEqual(shaded.bar.loft.spec.joins.map(\.share), [1])
+        XCTAssertNil(shaded.bar.carried, "the joined mesh carries nothing of its own")
+        XCTAssertNotNil(shaded.tube.carried, "the host still carries its region")
+        XCTAssertEqual(shaded.tube.mesh.normals, plain.tube.mesh.normals, "a one-way join leaves the host as it was")
+        // The same grid, with the normals within the reach of the crossing (z = 20 on the tube's front) turned.
+        XCTAssertEqual(shaded.bar.mesh.positions, plain.bar.mesh.positions)
+        var near = 0, turned = 0, far = 0
+        for (k, p) in shaded.bar.mesh.positions.enumerated() {
+            let differs = simd_distance(shaded.bar.mesh.normals[k], plain.bar.mesh.normals[k]) > 0.05
+            if abs(p.z - 20) < 2, p.z > 20 { near += 1; if differs { turned += 1 } }
+            if p.z > 28, differs { far += 1 }
+        }
+        XCTAssertGreaterThan(near, 0)
+        XCTAssertGreaterThan(turned, near / 4, "normals just outside the crossing are blended toward the host's")
+        XCTAssertEqual(far, 0, "past the reach the bar's normals are its own")
     }
 
     /// A mesh carries regions by at most `SurfaceBones.mostCarriers` parts, and one more is refused naming the host.

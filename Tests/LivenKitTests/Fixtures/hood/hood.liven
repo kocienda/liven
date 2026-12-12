@@ -1,0 +1,90 @@
+# The hood egg's lid at rest, half shut and shut, left to right, seen from the front above, from 35 degrees below in
+# the middle and in profile at the bottom. The sheet shows the roll shaded into the skin and coming down with the lid
+# by its share as the lid shuts. It shows no hood: the roll is a thin fold from the front, unseen from below and a
+# small bump in profile. `HoodFixtureTests` reads it.
+
+size = [2400, 2400]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.2, 1, 0.5]
+
+[camera]
+kind = "orthographic"
+
+# ---- from the front
+[[shape]]
+cast-member = "hood-egg"
+id = "rest"
+at = [400, 400]
+size = 780
+with = { shut = 0 }
+
+[[shape]]
+cast-member = "hood-egg"
+id = "half"
+at = [1200, 400]
+size = 780
+with = { shut = 0.5 }
+
+[[shape]]
+cast-member = "hood-egg"
+id = "shut"
+at = [2000, 400]
+size = 780
+with = { shut = 1 }
+
+# ---- from 35 degrees below
+[[shape]]
+cast-member = "hood-egg"
+id = "rest-below"
+at = [400, 1200]
+size = 780
+turn = [-35, 0, 0]
+with = { shut = 0 }
+
+[[shape]]
+cast-member = "hood-egg"
+id = "half-below"
+at = [1200, 1200]
+size = 780
+turn = [-35, 0, 0]
+with = { shut = 0.5 }
+
+[[shape]]
+cast-member = "hood-egg"
+id = "shut-below"
+at = [2000, 1200]
+size = 780
+turn = [-35, 0, 0]
+with = { shut = 1 }
+
+# ---- in profile
+[[shape]]
+cast-member = "hood-egg"
+id = "rest-profile"
+at = [400, 2000]
+size = 780
+turn = [0, 90, 0]
+with = { shut = 0 }
+
+[[shape]]
+cast-member = "hood-egg"
+id = "half-profile"
+at = [1200, 2000]
+size = 780
+turn = [0, 90, 0]
+with = { shut = 0.5 }
+
+[[shape]]
+cast-member = "hood-egg"
+id = "shut-profile"
+at = [2000, 2000]
+size = 780
+turn = [0, 90, 0]
+with = { shut = 1 }

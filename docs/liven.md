@@ -2323,13 +2323,28 @@ takes 6. It is worked once, when the lock is lofted; 0, the default, leaves
 the join as it was, and a lock grown from a shell, a shell and a slab are
 refused it.
 
-Two meshes of one part that cross, neither grown from the other, meet at a
-crease too. `into`, the `id` of the other mesh, with `meld`, shades this one
-into that one where they cross: within `meld` px of the other's surface each
-of its normals is blended toward the other's at the nearest place, wholly
-where the two meet and to nothing at the reach. Named one way, this mesh
-takes the other's tone whole; where each names the other, each goes halfway.
-Both are lofted from rings and neither bends through parts.
+Two meshes that cross, neither grown from the other, meet at a crease too.
+`into`, the `id` of the other mesh, with `meld`, shades this one into that
+one where they cross: within `meld` px of the other's surface each of its
+normals is blended toward the other's at the nearest place, wholly where the
+two meet and to nothing at the reach. Named one way, this mesh takes the
+other's tone whole; where each names the other, each goes halfway. Both are
+lofted from rings and neither bends through parts.
+
+The other mesh is one of this mesh's own part or of a part above it, the
+nearest first: a roll of skin in a part of its own is shaded `into` the head
+its part hangs from. A mesh in a part below is found only where it names
+this one back, so two meshes across parts that name each other meet halfway
+as two of one part do. The other may carry regions, a head whose lids its
+parts carry. The join is worked once, at rest: the other's surface is read
+where it stands with every part at its joint and no turn, and the blended
+normals then turn with this mesh's part, so a part turned a few degrees
+shades as it did at rest, and one turned far from where it rested keeps the
+rest pose's tone. The distance is measured to the other's surface as it
+stands, relief and all, so a relief sunk under the crossing hands its walls'
+tones to this mesh: keep one out from under it. `meld` is best kept under
+how far this mesh stands proud of the other, since one shaded over more than
+its own height takes the other's tone whole and is no longer seen.
 
 A lofted mesh's degrees round are counted from the way its `front` faces,
 `[x, y, z]` in its part's space, toward the viewer unless written: a mesh

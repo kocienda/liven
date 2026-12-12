@@ -1,0 +1,148 @@
+about = "an egg in depth with one hooded eye that blinks: an opening in its surface, two lids a part each carries, and a roll of skin over the upper lid that follows it down by a share"
+category = "things"
+height = 240
+
+# THE HOOD EGG. The fixture of a hooded lid, on the blink egg's host: one loft, the egg, with an open relief for the
+# eye's opening, two regions of it for the lids, each carried by a part of its own through the opening as its `seam`.
+# A fold made as a relief is a height along the surface's normal and overhangs
+# nothing, so the hood is a mesh of its own: `roll`, a short loft closed at both ends on a straight axis across the
+# upper lid, a little proud of the skin. It stands in a part of its own, `hood`, hinged where the lids are and
+# turning by `follow` of the upper lid's turn, so it comes down with the lid as the eye shuts and does not stay
+# behind as a ridge. At this size, 2 to 3 px proud, it does not read as a hood: from the front it draws as a thin
+# fold with a dark under edge, from below it is not seen, and in profile it is a small bump. The fixture holds the
+# join and the part's turn, not the look of a hooded lid.
+#
+# SPACE. The member's own: x to the egg's left, y up, z out of its front, px at 240 tall. Four parts: `head` at the
+# origin, and in it `lid`, `lidlow` and `hood`, all hinged at the eyeball's center. A relief and a region are flat
+# about their address as art is: x px around and y px down the axis.
+
+[params]
+# How far the lids are shut, 0 open to 1 shut.
+shut = 0
+# The share of the upper lid's turn the hood's part turns by.
+follow = 0.4
+
+[group.head]
+joint = [0, 0, 0]
+
+# The upper lid, turning down about the eyeball's center as it shuts.
+[group.lid]
+in = "head"
+joint = [0, 11, 56]
+frame.turn = "= [26 * $shut, 0, 0]"
+
+# The lower lid, turning up a little to meet it.
+[group.lidlow]
+in = "head"
+joint = [0, 11, 56]
+frame.turn = "= [-5 * $shut, 0, 0]"
+
+# The hood's part, following the upper lid down by a share of its turn.
+[group.hood]
+in = "head"
+joint = [0, 11, 56]
+frame.turn = "= [26 * $follow * $shut, 0, 0]"
+
+# The eyeball, seen through the opening.
+[[shape]]
+in = "head"
+id = "ball"
+kind = "mesh"
+axis = [[0, -13, 56], [0, 35, 56]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.07, size = [24.5, 24.5] },
+  { at = 0.25, size = [41.6, 41.6] },
+  { at = 0.5, size = [48, 48] },
+  { at = 0.75, size = [41.6, 41.6] },
+  { at = 0.93, size = [24.5, 24.5] },
+  { at = 1, size = [0, 0] },
+]
+color = "#fbfaf4"
+lit = 0.55
+
+# The host: everything below is part of this one surface.
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "#d9a07e"
+lit = 0.55
+tones = 4
+inside = "#7a3a30"
+
+# The eye's opening, a hole through the surface with a rim.
+[[shape]]
+in = "head"
+id = "slit"
+kind = "relief"
+over = "egg"
+address = [0.55, 0]
+d = "M -22 1 C -12 -13 8 -14 22 -2 C 10 6 -10 7 -22 1 Z"
+rise = -1
+lip = 1
+open = true
+rim = 1.5
+
+# The upper lid's skin, going with `lid`, its lower edge the opening's upper edge.
+[[shape]]
+in = "head"
+id = "lid-skin"
+kind = "region"
+over = "egg"
+address = [0.55, 0]
+d = "M -26 2 C -10 -2 10 -3 26 -1 L 24 -9 C 10 -22 -10 -22 -24 -7 Z"
+lip = 6
+carrier = "lid"
+seam = "slit"
+
+# The lower lid's skin, going with `lidlow`.
+[[shape]]
+in = "head"
+id = "lid-low-skin"
+kind = "region"
+over = "egg"
+address = [0.55, 0]
+d = "M -26 0 C -10 -3 10 -4 26 -3 L 24 5 C 10 13 -10 14 -24 8 Z"
+lip = 5
+carrier = "lidlow"
+seam = "slit"
+
+# The hood: a roll of skin across the upper lid, 7 by 9 px at its middle against the 48 px ball. Its
+# axis is written in its part's space, from the hinge: 13 px above the eyeball's center and 23 px in front of it, so
+# its middle stands a little proud of the skin and its two ends tuck into it. It is shaded `into` the egg, a host
+# that carries the lids and stands in the part above the hood's, over `meld` px of where the two cross, the join
+# worked at rest: the roll's ends take the skin's tone and its under side keeps its own.
+# The egg has no crease under the roll: the roll's under edge is the fold a hooded lid shows, and a relief sunk under
+# it would hand its walls' tones to the roll, since a mesh is shaded into its host's surface as it stands there.
+[[shape]]
+in = "hood"
+id = "roll"
+kind = "mesh"
+axis = [[-22, 13, 23], [22, 13, 23]]
+steps = 44
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.08, size = [4, 5] },
+  { at = 0.3, size = [6.5, 8.3] },
+  { at = 0.5, size = [7, 9] },
+  { at = 0.7, size = [6.5, 8.3] },
+  { at = 0.92, size = [4, 5] },
+  { at = 1, size = [0, 0] },
+]
+color = "#d9a07e"
+lit = 0.55
+tones = 4
+meld = 2
+into = "egg"

@@ -91,6 +91,78 @@ final class OpenReliefTests: XCTestCase {
         XCTAssertEqual(simd_distance(joined.point(at: near).vector, plain.point(at: near).vector), 0, accuracy: 1e-12)
     }
 
+    /// A join is measured to the other's surface, not to its vertices: a host whose grid is laid wider than the
+    /// reach still shades the bar where the bar meets it between its vertices.
+    func testAJoinMeetsAWideGridBetweenItsVertices() throws {
+        // Twelve columns round a radius of 50 and rows 25 apart: vertices about 26 px apart, a reach of 6.
+        let host = try Loft(LoftSpec(axis: [Point3(0, 0, 0), Point3(0, 100, 0)],
+                                     stations: [LoftSpec.Station(at: 0, ring: .ellipse(w: 100, d: 100)), LoftSpec.Station(at: 1, ring: .ellipse(w: 100, d: 100))],
+                                     around: 12, steps: 4))
+        func bar(reach: Double) throws -> SurfaceMesh {
+            var spec = LoftSpec(axis: [Point3(-70, 62, 0), Point3(70, 62, 0)],
+                                stations: [LoftSpec.Station(at: 0, ring: .ellipse(w: 40, d: 40)), LoftSpec.Station(at: 1, ring: .ellipse(w: 40, d: 40))],
+                                around: 24, steps: 64)
+            spec.joins = [LoftSpec.Join(reach: reach, share: 1, host: host)]
+            return try Loft(spec).mesh()
+        }
+        let joined = try bar(reach: 6), plain = try bar(reach: 0), corners = host.mesh().positions
+        var between = 0
+        for k in joined.normals.indices where simd_distance(joined.normals[k], plain.normals[k]) > 0.05 {
+            let nearest = corners.map { simd_distance($0, joined.positions[k]) }.min() ?? 0
+            if nearest > 6 { between += 1 }
+        }
+        XCTAssertGreaterThan(between, 20, "normals turn where the bar stands farther than the reach from every vertex of the host")
+    }
+
+    /// A join through a placement is the join with the other surface written where the placement puts it: a host
+    /// lofted about the origin and placed by a move and a turn shades the bar as the same host written moved and
+    /// turned does.
+    func testAJoinThroughAPlacementIsTheJoinWithItsHostWrittenMoved() throws {
+        func host(axis: [Point3]) throws -> Loft {
+            try Loft(LoftSpec(axis: axis,
+                              stations: [LoftSpec.Station(at: 0, ring: .ellipse(w: 100, d: 100)), LoftSpec.Station(at: 1, ring: .ellipse(w: 100, d: 100))],
+                              around: 96, steps: 64))
+        }
+        func bar(_ join: LoftSpec.Join) throws -> SurfaceMesh {
+            var spec = LoftSpec(axis: [Point3(-200, 50, 0), Point3(200, 50, 0)],
+                                stations: [LoftSpec.Station(at: 0, ring: .ellipse(w: 40, d: 40)), LoftSpec.Station(at: 1, ring: .ellipse(w: 40, d: 40))],
+                                around: 24, steps: 64)
+            spec.joins = [join]
+            return try Loft(spec).mesh()
+        }
+        // Moved alone: the host written 30 right, 20 down and 10 nearer, and the host at the origin placed there.
+        let move = Transform3.move(Direction3(30, -20, 10))
+        let written = try bar(LoftSpec.Join(reach: 12, share: 1, host: try host(axis: [Point3(30, -20, 10), Point3(30, 80, 10)])))
+        let placed = try bar(LoftSpec.Join(reach: 12, share: 1, host: try host(axis: [Point3(0, 0, 0), Point3(0, 100, 0)]), place: move))
+        let plain = try bar(LoftSpec.Join(reach: 0, share: 1, host: try host(axis: [Point3(0, 0, 0), Point3(0, 100, 0)])))
+        XCTAssertEqual(written.normals.count, placed.normals.count)
+        var most: Float = 0, turned = 0
+        for k in written.normals.indices {
+            most = max(most, simd_distance(written.normals[k], placed.normals[k]))
+            if simd_distance(placed.normals[k], plain.normals[k]) > 0.05 { turned += 1 }
+        }
+        XCTAssertLessThan(most, 1e-5, "placed, the host shades the bar as it does written there")
+        XCTAssertGreaterThan(turned, 0, "and the join does turn normals")
+        // No point moves, and the identity is the join it was.
+        XCTAssertEqual(placed.positions, plain.positions)
+        let host0 = try host(axis: [Point3(0, 0, 0), Point3(0, 100, 0)])
+        XCTAssertEqual(LoftSpec.Join(reach: 12, share: 1, host: host0), LoftSpec.Join(reach: 12, share: 1, host: host0, place: .identity))
+        XCTAssertEqual(LoftSpec.Join(reach: 12, share: 1, host: host0).hashValue, LoftSpec.Join(reach: 12, share: 1, host: host0, place: .identity).hashValue)
+        XCTAssertNotEqual(LoftSpec.Join(reach: 12, share: 1, host: host0), LoftSpec.Join(reach: 12, share: 1, host: host0, place: move))
+        // Turned a quarter about x and moved, the host runs along z through the bar, as one written along z does.
+        // The two grids start their rings at different places round, so the blend agrees within the grid's step.
+        let quarter = Transform3(turn: Turn3(about: Direction3(1, 0, 0), by: .pi / 2), move: Direction3(0, 50, -50))
+        let lying = try bar(LoftSpec.Join(reach: 12, share: 1, host: host0, place: quarter))
+        let along = try bar(LoftSpec.Join(reach: 12, share: 1, host: try host(axis: [Point3(0, 50, -50), Point3(0, 50, 50)])))
+        var apart: Float = 0, leaned = 0
+        for k in lying.normals.indices {
+            apart = max(apart, simd_distance(lying.normals[k], along.normals[k]))
+            if simd_distance(lying.normals[k], plain.normals[k]) > 0.05 { leaned += 1 }
+        }
+        XCTAssertLessThan(apart, 0.05, "turned, its normals turn with it")
+        XCTAssertGreaterThan(leaned, 0)
+    }
+
     func testAHalfShareLeansLessThanAWholeOne() throws {
         let host = try cylinder(around: 96, steps: 64)
         let near = SurfaceAddress((51.0 + 200) / 400, 0)

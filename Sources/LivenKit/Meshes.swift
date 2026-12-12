@@ -856,21 +856,45 @@ extension Scene {
                     guard let id = table(m).values["id"] as? String else { return false }
                     return id == name || id.hasSuffix("/" + name)
                 }
-                let found = places.keys.sorted().first { m in
-                    m != n && actors[m].parent == actors[n].parent && places[m]?.over == nil && places[m]?.root == nil && named(m, name)
+                // Its host: a mesh of its own part, then of the parts above it in its use's skeleton, nearest
+                // first, then one in a part below that names this mesh back, so two across parts may meet halfway.
+                let own = places[n]!
+                let joints = useRigs[own.use]?.skeleton.joints ?? []
+                var above: [Int] = []
+                var up = own.part < joints.count ? joints[own.part].parent : nil
+                while let p = up, !above.contains(p) { above.append(p); up = joints[p].parent }
+                let candidates = places.keys.sorted().filter { m in
+                    m != n && places[m]?.use == own.use && places[m]?.over == nil && places[m]?.root == nil && named(m, name)
                 }
+                func below(_ m: Int) -> Bool {
+                    var p = places[m].flatMap { $0.part < joints.count ? joints[$0.part].parent : nil }
+                    var steps = 0
+                    while let q = p, steps <= joints.count { if q == own.part { return true }; p = joints[q].parent; steps += 1 }
+                    return false
+                }
+                let found = candidates.first { actors[$0].parent == actors[n].parent }
+                    ?? above.lazy.compactMap { part in candidates.first { places[$0]?.part == part && actors[$0].parent != actors[n].parent } }.first
+                    ?? candidates.first { m in below(m) && ((actors[m].shape as? MeshShape)?.into.map { named(n, $0) } ?? false) }
                 if let m = found, wraps[m] != nil {
                     throw LivenError("\(t.here("into")) names `\(name)`, a mesh that wraps others: a mesh is not shaded into a wrapped mesh yet")
                 }
                 guard let m = found, let other = actors[m].shape as? MeshShape, other.thick == nil, other.shell == nil, let otherLoft = out[m]?.loft ?? other.loft else {
-                    throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part")
+                    throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part or a part above it")
                 }
                 guard out[m]?.bent == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which bends through parts: a mesh is not shaded into one that bends yet") }
-                guard out[m]?.carried == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which carries regions: a mesh is not shaded into one that carries regions yet") }
+                // A host that carries regions is joined as it stands written, at rest: where this mesh crosses a
+                // carried region the blended normals are the rest pose's.
                 guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }) else { continue }
                 let mutual = other.into.map { own in named(n, own) } ?? false
                 var spec = base.loft.spec
-                spec.joins = [LoftSpec.Join(reach: mesh.meld, share: mutual ? 0.5 : 1, host: otherLoft)]
+                // A host in another part is joined at rest: placed into this mesh's part space by the member's
+                // skeleton with every turn none, as a wrap's sources are.
+                var place = Transform3.identity
+                if let theirs = places[m], theirs.part != own.part, let rig = useRigs[own.use] {
+                    let rest = rig.skeleton.worlds(root: .identity, turns: [])
+                    if own.part < rest.count, theirs.part < rest.count, let into = rest[own.part].inverse { place = into * rest[theirs.part] }
+                }
+                spec.joins = [LoftSpec.Join(reach: mesh.meld, share: mutual ? 0.5 : 1, host: otherLoft, place: place)]
                 do {
                     let (loft, surface) = try SurfaceCache.shared.mesh(for: spec)
                     joined[n] = Rooted(loft: loft, mesh: surface, carried: base.carried)

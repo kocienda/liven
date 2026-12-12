@@ -94,15 +94,27 @@ public struct LoftSpec: Hashable, Sendable {
     /// A surface shaded into another where the two cross: each painted normal within `reach` px of the other's
     /// surface is blended toward the other's normal at its nearest place, by `share` where the two meet and not at
     /// all at the reach. Two surfaces each joined to the other by a half meet in one tone. Its shape is unchanged.
+    /// `place` carries the other surface from the space it was lofted in into this one's, the identity where the
+    /// two share a space, as two meshes of one part do.
     public struct Join: Hashable, Sendable {
         public var reach: Double
         public var share: Double
         public var host: MeldHost
+        public var place: Transform3
 
-        public init(reach: Double, share: Double, host: Loft) {
+        public init(reach: Double, share: Double, host: Loft, place: Transform3 = .identity) {
             self.reach = reach
             self.share = share
             self.host = MeldHost(host)
+            self.place = place
+        }
+
+        public func hash(into hasher: inout Hasher) {
+            hasher.combine(reach)
+            hasher.combine(share)
+            hasher.combine(host)
+            let m = place.matrix
+            for column in [m.columns.0, m.columns.1, m.columns.2, m.columns.3] { hasher.combine(column) }
         }
     }
 
@@ -376,6 +388,19 @@ public struct Loft: Sendable {
         let host = join.host.loft
         let rows = host.alongs.count, around = host.columns.count
         guard rows > 1, around > 2, host.grid.count == rows * around else { return normals }
+        // The other surface as it stands in this one's space: its own grid where the two share one.
+        let hostGrid: [SIMD3<Double>], hostNormals: [SIMD3<Double>], hostBounds: Box3
+        if join.place == .identity {
+            (hostGrid, hostNormals, hostBounds) = (host.grid, host.gridNormals, host.bounds)
+        } else {
+            let place = join.place
+            hostGrid = host.grid.map { place.moved(Point3($0)).vector }
+            hostNormals = host.gridNormals.map { n in
+                let turned = place.applied(to: Direction3(n)).vector, length = simd_length(turned)
+                return length > 1e-12 ? turned / length : n
+            }
+            hostBounds = Box3(holding: hostGrid.map { Point3($0) }) ?? host.bounds
+        }
         let stepR = max(1, rows / 48), stepC = max(1, around / 48)
         // Whether a point stands inside this surface: found in the ring whose plane it lies nearest, by whether it
         // stands nearer that ring's middle than the ring does the same way out.
@@ -403,43 +428,79 @@ public struct Loft: Sendable {
             }
             return far < simd_length(grid[row * ownAround + best] - middles[row])
         }
-        let buried = host.grid.map(holds)
+        let buried = hostGrid.map(holds)
         var coarse: [(r: Int, c: Int)] = []
         for r in stride(from: 0, to: rows, by: stepR) { for c in stride(from: 0, to: around, by: stepC) where !buried[r * around + c] { coarse.append((r, c)) } }
         guard !coarse.isEmpty else { return normals }
         let reach = SIMD3<Double>(repeating: join.reach)
-        let lo = host.bounds.min.vector - reach, hi = host.bounds.max.vector + reach
+        let lo = hostBounds.min.vector - reach, hi = hostBounds.max.vector + reach
         let own = grid
         return Loft.across(own.count) { i in
             let p = own[i]
             guard p.x >= lo.x, p.y >= lo.y, p.z >= lo.z, p.x <= hi.x, p.y <= hi.y, p.z <= hi.z else { return normals[i] }
             var best = (r: 0, c: 0), least = Double.infinity
             for at in coarse {
-                let d = simd_distance_squared(host.grid[at.r * around + at.c], p)
+                let d = simd_distance_squared(hostGrid[at.r * around + at.c], p)
                 if d < least { (best, least) = (at, d) }
             }
             // Its normal there is the normals about the nearest vertex, each weighed by how near it stands, so the
             // blend does not step from one of its vertices to the next.
             var window: [(k: Int, d: Double)] = []
-            for r in max(best.r - 2 * stepR, 0) ... min(best.r + 2 * stepR, rows - 1) {
+            let first = max(best.r - 2 * stepR, 0), last = min(best.r + 2 * stepR, rows - 1)
+            for r in first ... last {
                 for dc in -2 * stepC ... 2 * stepC {
                     let k = r * around + (best.c + dc + around) % around
                     guard !buried[k] else { continue }
-                    let d = simd_distance_squared(host.grid[k], p)
+                    let d = simd_distance_squared(hostGrid[k], p)
                     window.append((k, d))
                     if d < least { least = d }
                 }
             }
-            let s = least.squareRoot() / join.reach
+            // How far it stands from the other is measured to the other's surface, the triangles between its
+            // vertices, so a grid laid wider than the reach is met between its vertices as at them.
+            var near = least
+            for r in first ..< last {
+                for dc in -2 * stepC ..< 2 * stepC {
+                    let c0 = (best.c + dc + around) % around, c1 = (c0 + 1) % around
+                    let k00 = r * around + c0, k01 = r * around + c1, k10 = k00 + around, k11 = k01 + around
+                    for (a, b, c) in [(k00, k01, k11), (k00, k11, k10)] where !(buried[a] && buried[b] && buried[c]) {
+                        near = min(near, simd_distance_squared(Loft.nearest(to: p, on: hostGrid[a], hostGrid[b], hostGrid[c]), p))
+                    }
+                }
+            }
+            let s = near.squareRoot() / join.reach
             guard s < 1 else { return normals[i] }
             let w = join.share * (1 - s * s * (3 - 2 * s))
             let soft = join.reach * join.reach / 4
             var theirs = SIMD3<Double>.zero
-            for (k, d) in window { theirs += exp(-(d - least) / soft) * host.gridNormals[k] }
+            for (k, d) in window { theirs += exp(-(d - least) / soft) * hostNormals[k] }
             guard simd_length(theirs) > 1e-12 else { return normals[i] }
             let blended = (1 - w) * normals[i] + w * simd_normalize(theirs)
             return simd_length(blended) > 1e-12 ? simd_normalize(blended) : normals[i]
         }
+    }
+
+    /// The point of the triangle `a`, `b`, `c` nearest `p`: inside it, on an edge or at a corner.
+    static func nearest(to p: SIMD3<Double>, on a: SIMD3<Double>, _ b: SIMD3<Double>, _ c: SIMD3<Double>) -> SIMD3<Double> {
+        let ab = b - a, ac = c - a, ap = p - a
+        let d1 = simd_dot(ab, ap), d2 = simd_dot(ac, ap)
+        if d1 <= 0, d2 <= 0 { return a }
+        let bp = p - b, d3 = simd_dot(ab, bp), d4 = simd_dot(ac, bp)
+        if d3 >= 0, d4 <= d3 { return b }
+        let vc = d1 * d4 - d3 * d2
+        if vc <= 0, d1 >= 0, d3 <= 0 { return d1 - d3 > 1e-18 ? a + d1 / (d1 - d3) * ab : a }
+        let cp = p - c, d5 = simd_dot(ab, cp), d6 = simd_dot(ac, cp)
+        if d6 >= 0, d5 <= d6 { return c }
+        let vb = d5 * d2 - d1 * d6
+        if vb <= 0, d2 >= 0, d6 <= 0 { return d2 - d6 > 1e-18 ? a + d2 / (d2 - d6) * ac : a }
+        let va = d3 * d6 - d5 * d4
+        if va <= 0, d4 - d3 >= 0, d5 - d6 >= 0 {
+            let along = (d4 - d3) + (d5 - d6)
+            return along > 1e-18 ? b + (d4 - d3) / along * (c - b) : b
+        }
+        let all = va + vb + vc
+        guard all > 1e-18 else { return a }
+        return a + vb / all * ab + vc / all * ac
     }
 
     /// `body(i)` for each `i` below `count`, in order, worked across the cores in runs where there are enough to be
