@@ -1129,6 +1129,46 @@ Agreed with the user on 2026-12-10, in the session that built the skull, with th
      *Sources, facts only:* a review of the face's retaining ligaments (PubMed 23855010); the action-unit list
      of the Facial Action Coding System; StatPearls on the sternocleidomastoid (NBK532881) and the platysma
      (NBK545294).
+     **THE FIFTH ROUND, 2026-12-11 and 12, asked by the user before `#skin`:** nothing that prevents natural
+     expression may stand; no expression blocks another; each side of the face reacts alone, the eyes, the
+     brows and the mouth's corners above all; and the thin coverage is built out.
+     *Nothing blocks.* A lid's lifter gives way to the ring as the ring shuts (`lpy` in the skull), so a wink
+     or a blink shuts whole under surprise and fear. The jaw is settled in the pose layer (`gives`, `jawOf`,
+     `laid`): a clench gives way by as much as the mouth shape opens, so "ah" opens under anger, and a seal
+     still seals under a lift. Sheet `blocks`.
+     *Each side alone.* Every two-sided pull has `_r` and `_l` (26 of them; the head hands 24 more through),
+     and each eye its own gaze, pupil and third lid. `sideOf`, `whole`, `mirrored` and `splits` read a pull's
+     side; `faced(p, s, e, kr, kl)` wears one expression at a strength a side, `worn` two expressions with a
+     strength a side each, `exprFlip` an expression mirrored, and a pull's own name is an expression of that
+     pull alone. A sided pull leads as its shared one does. Sheets `parts`, `sides` and `split`.
+     *Coverage.* Eight expressions more: laugh, wince, pout, blink, squint, doubt, think and cross (33 named in
+     all, the animals' among them), sheet `more`. `th` is set apart from `l` and `t`: the tongue over the lower teeth, the tip up
+     behind the upper, the teeth near shut. The six people are drawn in every mouth shape and every
+     expression, front and three-quarter (`people-shapes`, `people-expressions`, `people-quarter`), which
+     found a thin lower lip's body too short to cover the lower teeth (`lBl` now reaches as far down as a
+     full lip's) and Lincoln's too short in a pursed mouth (his `own_lip_below`, 0.06, the user's to accept).
+     *Sources, facts only, looked up:* pain's face is brows lowered, the eye's ring tightened, the nose
+     wrinkled or upper lip lifted and the eyes shut; laughter is the cheek lifter and the corner puller with
+     the lips parted and the jaw dropped; a blink closes about 40 to 47% faster than it opens. Pout and doubt
+     are our own, no source found.
+     **THE EYE THROUGH THE LID WAS THE ENGINE'S, NOT THE MODEL'S.** Three times this round a mark stood on a
+     lowered lid, and three guards were written into the skull (`crn` flattening the cornea, `irsh` hiding
+     the iris, `ppsq` squeezing the pupil, beside the older `ppsh`). On the six people the iris still came
+     through, by drawn size and by person, and the cause was the painter: art on a surface was drawn with a
+     depth bias toward the viewer, one term growing with the surface's slope and one with the depth of the
+     whole scene, so it beat a lid standing a px or two off the ball. The user: "Why are we hacking this?
+     This should be something built into the engine." The arc `art-on-its-surface`
+     (`briefs/art-on-its-surface-brief.md`) made the rule the engine's: art is painted only where the surface
+     it lies on is itself the nearest surface, at any size. With it joined, all four guards were taken out of
+     the skull and every sheet and the talking passage drawn again: no mark on any lid, and a lowered lid now
+     cuts the iris and pupil as a lid does. **The lesson for `#skin`:** a mark showing through a cover is
+     never answered in the model. And the limit the arc does not lift: two solid surfaces closer than their
+     own cut (a quarter px each) cross, so what a skin wholly covers is not drawn under it.
+     *Left for `#skin`:* wrinkles and folds, the cheek's volume in a smile, the lower lip's sides folding to
+     a V at the widest smile and the tucked lips' sliver (both lip-skin matters), and anything laid on the
+     head following a pull. *Still open:* no real take for the passage; the lips' ring, `procerus` and the
+     jaw are middle pulls with no sides; the neck; `pout` and `doubt` read weakly; `reels/skull-people-poses.liven`
+     still draws three poses and is superseded by the people's sheets.
    - `#muscle-people` **The six people** ([F18] 7). Pass-through params in `reels/props/head.toml` for the face's pulls and the tongue, and for the features' measures and offsets (2026-12-10: the head hands the skull its bone measures and none of the soft ones; the flat rig's `eye_shape`, `eye_slant`, `eye_gap` and the like are what they are mapped from), defaults at zero and every earlier sheet unchanged; then the full review movies and the people's sheet, rendered once. Review: those, and `./check-looks`.
      **THE STUDY BEFORE THE HAND-THROUGH, opened by the user on 2026-12-11:** before the head hands its measures on, take the six people back to photographs of them (the Mona Lisa to the painting), find what is distinctive in each, carry it into the rig's measures and push it. The aim is a caricature and not a likeness of any one photograph, and the step is to say what it means to be depicted as a MODELED PERSON in Neomod; what it says is what this stage's output is judged by. **A modeled person, the user's term of 2026-12-11, is any real person a casting is made from, by photographs the user has the right to use: one of the six, the user, or anyone the user has permission to bring in. Being well known is no part of it,** so no test may lean on the viewer already knowing the face: a casting is judged against its own photographs. `reels/props/head.toml` is open for the thread and the people's sheet changes on purpose (the user, the same day).
      *What was looked at.* Photographs on Wikimedia Commons, each checked for its license and kept nowhere in the tree: Lincoln by Gardner (1863) and Berger (1864, the profile), King in the NARA portrait and the World-Telegram one (1964), Monroe in three studio pictures of 1953, Kahlo by her father (1932) and by Frissell (1937), the Louvre's Mona Lisa, and Jobs at a 2010 keynote. Written descriptions were looked up beside them: Lincoln's deep-set eyes under heavy brows, hollow cheeks under prominent cheekbones, large ears standing far out and a full lower lip, and the uneven halves of his face found on his life masks; Monroe known by the mole beside her mouth; Kahlo by her joined brows.

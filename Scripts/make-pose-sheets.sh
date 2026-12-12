@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Make the poses' sheets (#muscle-poses): Scripts/make-pose-sheets.sh [shapes] [expressions] [sided] [together] [faces] [animals] [cheeks]
+# Make the poses' sheets (#muscle-poses): Scripts/make-pose-sheets.sh [<sheet>…], the sheets named below
 #
 # A pose of the skull is two layers of pulls that add, a mouth shape and an expression at a strength
 # (`reels/skull-poses.liven`, which holds every table), and these sheets are what the poses are judged by. Every
@@ -23,8 +23,19 @@
 #   skin         the 37 points a skin is checked at, on bare bone: at rest, in a smile, in surprise and in `ah`.
 #                Blue is held to bone, amber held loosely, green free. Their numbers are
 #                `reels/skull-pose-points.txt` (Scripts/make-pose-points.sh).
+#   more         the fifth round's expressions: laugh, wince, pout, doubt, think and squint, as `expressions` is.
+#   sides        an expression on one side of the face at a time: on both, on the picture's right alone and on
+#                its left alone, and two different ones a side (`worn`).
+#   parts        each two-sided pull of the lids, the brows and the mouth's corners alone on one side, the other
+#                at rest.
+#   split        two expressions at once, one a side, and one over another.
+#   blocks       that nothing blocks anything: a wink and a blink under surprise and fear, `ah` under anger, a
+#                clench under a laugh, each beside its parts.
+#   people-shapes, people-expressions, people-quarter
+#                the six people of `reels/people-castings.liven` as bone under muscle: every mouth shape from the
+#                front, every expression from the front, and every expression from three-quarter. A cell is 320 px.
 #
-# With no argument all ten are made, as `reels/out/skull-pose-<name>.png`. The talking passage is a movie of its
+# With no argument all eighteen are made, as `reels/out/skull-pose-<name>.png`. The talking passage is a movie of its
 # own, `reels/skull-talk.liven`.
 #
 # THE CHECKLIST a sheet is judged by. The pass ends when every line holds, or on a named blocker.
@@ -52,7 +63,7 @@
 #      one-sided puff leaves the other side at rest.
 #  14. The pupil is wider in fear than at rest and narrower in anger; on the cat it goes from a slit toward a
 #      round. The third lid crosses from the inner corner under the two lids, and at rest nothing of it shows.
-#  15. No dark dot shows on a shut eye at the whole face's size.
+#  15. Nothing of the eye shows on a lid: no dot on a shut eye, no iris on a lowered lid, at any size a cell is drawn. The painter keeps this (art is painted only where its own surface is nearest), and the skull holds no guard for it.
 #  16. Funneled lips stand forward and flared, apart from pursed ones, which are small and tight; tucked lips
 #      roll in and cover the teeth's edges. Each reads from the side at a half.
 #  17. The neck reads from every side: the column behind, the two straps from behind the ear to the breastbone,
@@ -61,6 +72,12 @@
 #      free point goes with its lip, lid, cheek or nostril. Every point shows from the front or three-quarter.
 #  19. Each of the six people's skulls wears a pose by the same pulls (`reels/skull-people-poses.liven`), and
 #      at rest draws as it did.
+#  20. Nothing blocks anything: a lid shuts whole under any brow or lid lifter, the jaw opens under any
+#      expression that clenches it and clenches where the mouth shape leaves it shut, and a seal still seals.
+#  21. Each side reacts alone: any lid, brow or mouth-corner pull, and any whole expression, on one side with
+#      the other at rest or in a different expression, and each eye its own gaze, pupil and third lid.
+#  22. Each of the six people takes every mouth shape and every expression, the teeth covered where the lips
+#      close over them, from the front and three-quarter.
 #
 # A mesh is not cut by a `clip`, so a close-up is a movie of its own whose frame is the window, seen by a camera
 # set far back behind a long lens. Nothing this writes is kept in the repository.
