@@ -1,0 +1,422 @@
+# THE SIX PEOPLE'S SKULLS, MOVING (#muscle-people): each person's skull, wearing its own muscles and features, from
+# the front and three-quarter, goes from rest to a smile and back, then to surprise and back. It is the proof that
+# a pull moved in time reaches the skull a head holds: each go names the head and gives the held skull's pulls
+# under its `id`, `params = { cranium = { ... } }`. (A `with` formula of `t` on the head is refused: a held use's
+# `with` is worked out once.) Rendered to reels/out/skull-people-move.mp4.
+
+refer = "people-castings.liven"
+size = [2760, 900]
+fps = 30
+end = 6
+
+
+[data]
+people = [
+  { who = "jobs", name = "Jobs", col = 0 },
+  { who = "lincoln", name = "Lincoln", col = 1 },
+  { who = "king", name = "King", col = 2 },
+  { who = "monroe", name = "Monroe", col = 3 },
+  { who = "kahlo", name = "Kahlo", col = 4 },
+  { who = "mona", name = "Mona Lisa", col = 5 },
+]
+
+[[shape]]
+kind = "text"
+at = [1380, 70]
+text = "Six people's skulls: rest, a smile, rest, surprise, rest"
+font = "IBM Plex Sans Condensed"
+size = 54
+color = "cream"
+
+[[shape]]
+each = "people"
+kind = "text"
+at = "= [330 + 430 * $col, 150]"
+text = "$name"
+font = "IBM Plex Sans Condensed"
+size = 40
+color = "cream"
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-front"
+with = { muscles = 2 }
+at = [330, 540]
+size = 1340
+
+
+[[go]]
+use = "jobs-front"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "jobs-front"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "jobs-front"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "jobs-front"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "jobs-bone"
+id = "jobs-quarter"
+with = { muscles = 2 }
+at = [330, 870]
+size = 1340
+turn = [0, 40, 0]
+
+[[go]]
+use = "jobs-quarter"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "jobs-quarter"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "jobs-quarter"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "jobs-quarter"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-front"
+with = { muscles = 2 }
+at = [760, 540]
+size = 1340
+
+
+[[go]]
+use = "lincoln-front"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "lincoln-front"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "lincoln-front"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "lincoln-front"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "lincoln-bone"
+id = "lincoln-quarter"
+with = { muscles = 2 }
+at = [760, 870]
+size = 1340
+turn = [0, 40, 0]
+
+[[go]]
+use = "lincoln-quarter"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "lincoln-quarter"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "lincoln-quarter"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "lincoln-quarter"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "king-bone"
+id = "king-front"
+with = { muscles = 2 }
+at = [1190, 540]
+size = 1340
+
+
+[[go]]
+use = "king-front"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "king-front"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "king-front"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "king-front"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "king-bone"
+id = "king-quarter"
+with = { muscles = 2 }
+at = [1190, 870]
+size = 1340
+turn = [0, 40, 0]
+
+[[go]]
+use = "king-quarter"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "king-quarter"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "king-quarter"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "king-quarter"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-front"
+with = { muscles = 2 }
+at = [1620, 540]
+size = 1340
+
+
+[[go]]
+use = "monroe-front"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "monroe-front"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "monroe-front"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "monroe-front"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "monroe-bone"
+id = "monroe-quarter"
+with = { muscles = 2 }
+at = [1620, 870]
+size = 1340
+turn = [0, 40, 0]
+
+[[go]]
+use = "monroe-quarter"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "monroe-quarter"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "monroe-quarter"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "monroe-quarter"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-front"
+with = { muscles = 2 }
+at = [2050, 540]
+size = 1340
+
+
+[[go]]
+use = "kahlo-front"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "kahlo-front"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "kahlo-front"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "kahlo-front"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "kahlo-bone"
+id = "kahlo-quarter"
+with = { muscles = 2 }
+at = [2050, 870]
+size = 1340
+turn = [0, 40, 0]
+
+[[go]]
+use = "kahlo-quarter"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "kahlo-quarter"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "kahlo-quarter"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "kahlo-quarter"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "mona-bone"
+id = "mona-front"
+with = { muscles = 2 }
+at = [2480, 540]
+size = 1340
+
+
+[[go]]
+use = "mona-front"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "mona-front"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0.12, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "mona-front"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "mona-front"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
+
+[[shape]]
+like = "mona-bone"
+id = "mona-quarter"
+with = { muscles = 2 }
+at = [2480, 870]
+size = 1340
+turn = [0, 40, 0]
+
+[[go]]
+use = "mona-quarter"
+at = 0.6
+dur = 0.5
+params = { cranium = { zygomatic = 0.85, orbicularis_orbital = 0.35 } }
+
+[[go]]
+use = "mona-quarter"
+at = 2
+dur = 0.5
+params = { cranium = { zygomatic = 0.12, orbicularis_orbital = 0 } }
+
+[[go]]
+use = "mona-quarter"
+at = 3.2
+dur = 0.4
+params = { cranium = { digastric = 0.5, frontalis = 0.9, levator_palpebrae = 0.7 } }
+
+[[go]]
+use = "mona-quarter"
+at = 4.6
+dur = 0.5
+params = { cranium = { digastric = 0, frontalis = 0, levator_palpebrae = 0 } }
