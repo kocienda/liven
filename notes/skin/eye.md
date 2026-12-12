@@ -49,7 +49,7 @@ Everything the part reads. All are in `reels/props/skull.toml` today unless the 
 | The upper lid's lifter | `lpO(s)`; mesh `lid-lifter-$n`; pull `levator_palpebrae` | what makes the crease: the line its sheet reaches the skin on (section 4, line 1) |
 | The brow's three points | `brI(s)`, `brM(s)`, `brE(s)`; `er(5)` to `er(10)` | where the fold above the eye is hung from, and what lifts it (section 8) |
 | The frowner and the one between the brows | meshes `corrugator-$n`, `procerus` | named for motion only |
-| The trial's pieces | `skin-eye-r`, `skin-lid-u-r`, `skin-hold-orbit-r` and their left twins | proof that an open relief, a carried region with a seam and a held region do this job (section 9); their numbers are not kept |
+| The trial's pieces | `skin-eye-r`, `skin-lid-u-r`, `skin-hold-orbit-r` and their left twins | the first use of an open relief, a carried region with a seam and a held region for this job (section 9); their numbers are not kept |
 | Skin's depth over the rim | none; **to add** as `let`s, with one mm written `U / 180` (the trial's `sU` is the skin's own scale and is not this): 7 mm over the orbit, 6.5 under it | the borders' `h` |
 
 ## 3. Forms
@@ -93,9 +93,9 @@ Thirteen forms. The first eight are everyone's; 9 to 11 are there by a measure; 
 - *Meets:* the bag below it along the lower lid's crease, softly.
 
 **7. The bag under the lower lid.** A soft bulge between the lower lid's crease and the groove on the rim. Flat on a young lean face, never quite absent; it is the fat of the orbit's floor showing through.
-- *Under it:* three pads of fat side by side (inner, middle, outer) behind the thin sheet that closes the orbit below. Where that sheet is weak the fat comes forward.
+- *Under it:* the fat of the orbit's floor, behind the thin sheet that closes the orbit below. Where that sheet is weak the fat comes forward. How many pads it lies in, and where they part, is to be confirmed from a source the user is fetching.
 - *Where:* between line 3 and line 4, widest under the pupil.
-- *Size:* set by `lid_bag`. The middle pad shows first, because the tie along the rim under it is weakest at its middle.
+- *Size:* set by `lid_bag`. It shows first under the pupil, because the tie along the rim under it is weakest at its middle.
 - *Meets:* the groove under it (line 4) as its lower limit: the bag ends where the skin is tied to bone, which is why it is a bag and not a slope.
 
 **8. The inner corner.** A small rounded lake where the lids meet toward the nose, holding a pink body (`eye-corner-$n`) and beside it a small crescent of membrane, which is all a person has of a third lid.
@@ -110,8 +110,7 @@ Thirteen forms. The first eight are everyone's; 9 to 11 are there by a measure; 
 
 **10. The fold over the inner corner** (by `lid_fold`; none on the plain person). Skin of the upper lid that runs down across the inner corner toward the lower lid and covers some of the pink body.
 - *What makes it:* skin slack across a low bridge between the eyes, with a fuller ring of muscle and fat round the eye. It is common in small children of every people before the bridge grows, and stays in many adults, most often in East, Southeast, Central and North Asia, among peoples of the Pacific and the Americas, and some of Africa and northern Europe.
-- *Its kinds, by where it is strongest:* on the upper lid (the usual one); on both lids; from the brow down; on the lower lid, rising (rare, and medical). The rule sheet builds the first two as one measure and a second measure for which lid it favors; the last is left out.
-- *Size:* graded by how much of the pink body it covers: under a third, about a half, most or all.
+- *Size:* by `lid_fold`, our own measure from the method notes: the share of the pink body it covers.
 - *Meets:* the upper lid's fold or crease above, as one line continuing; the lower lid softly.
 
 **11. The upper lid with no crease** (by `lid_crease` at 0). Not a separate form but what forms 2 to 4 become when line 1 is absent: one smooth, full surface from the rim to the lashes, the lashes pointing more downward under its weight. Written as its own entry because it must be drawn on purpose, not arrived at by accident.
@@ -154,7 +153,7 @@ The eye already has its measures of shape and place from the bone and muscle sta
 
 **Carried, set by earlier stages** (`reels/props/skull.toml`, plain person's value in brackets): `lid` (0.36), `lid_low` (0.42), `eye_open` (0.88), `eye_tilt` (5), `eye_roll` (0), `eye_len` (0.95), `lid_peak` (12), `eye_corner` (0.14), `eye_size` (0.7), `iris` (0.46), `eye_up` (0), `eye_apart` (0), `eye_proud` (0), `third_lid` (0); and the bone's `orbit`, `orbit_turn`, `orbit_deep`, `orbit_rim`, `brow`. From the head, a person's own: `own_lid`, `own_lid_low`, `own_eye_open`, `own_eye_roll`, `own_eye_size`, `own_iris`, `own_eye_up`.
 
-**The skin's own.** Three were named by the method notes (`lid_full`, `lid_crease`, `lid_fold`) and keep their names. Seven are new. Heights are in iris widths, because the iris is close to one size in everyone (about 12 mm) and is the ruler the people's eyes were already measured by.
+**The skin's own.** Three were named by the method notes (`lid_full`, `lid_crease`, `lid_fold`) and keep their names. Six are new. Heights are in iris widths, because the iris is close to one size in everyone (about 12 mm) and is the ruler the people's eyes were already measured by.
 
 | Measure | What it changes | Range | Plain person | Moves |
 |---|---|---|---|---|
@@ -164,7 +163,6 @@ The eye already has its measures of shape and place from the bone and muscle sta
 | `lid_hood` | how far the fold hangs below the crease, as a share of the crease's height: 0 no fold, the crease bare; 1 the fold at the lashes | 0 to 1.2 | 0.7 (a strip of about 2 mm of lid showing) | form 3, line 2 |
 | `lid_hood_out` | the fold's lean: how much farther it hangs at its outer end than its inner | -0.5 to 1 | 0.1 | form 3, line 7 |
 | `lid_fold` | the fold over the inner corner: the share of the corner's pink body it covers | 0 to 1 | 0 | form 10 |
-| `lid_fold_low` | which lid the inner fold favors: 0 the upper lid's alone, 1 as strong on the lower | 0 to 1 | 0 | form 10 |
 | `lid_bag` | the bulge under the lower lid | 0 to 1 | 0.15 | form 7 |
 | `lid_groove` | the groove under the bag: depth of the inner stretch, with the outer stretch following at half | 0 to 1 | 0.25 | line 4 |
 | `lid_low_crease` | the lower lid's crease, from none to a clear line | 0 to 1 | 0.2 | line 3 |
@@ -207,7 +205,6 @@ The iris is the ruler: every height is read as a share of the iris's width in th
 | `lid_full` | P first, then F under side light | in P, how far the skin between rim and crease stands behind or before the straight line from the brow's front to the lid's edge; in F, whether the rim's underside throws a shadow | depth over iris width, set against the range's ends | flat front light hides it entirely; a brow held up empties it |
 | `lid_crease_in` | F | the crease's height above the lashes at a quarter of the opening from the inner corner, against its height at the middle | the ratio | an inner fold over it |
 | `lid_fold` | F | the pink body's width, and how much of it the fold covers | covered share | a head turned even a little toward that eye; small pictures |
-| `lid_fold_low` | F | where the fold's lower end dies out: on the upper lid, at the corner, or on the lower lid | 0, 0.5 or 1, and between | the same |
 | `lid_bag` | P, or F under top light | how far the bulge stands before the line from the lower lid's edge to the groove | depth over iris width | a smile (the cheek pushes up and fills it); tiredness on the day; a low camera |
 | `lid_groove` | F under top light, three-quarter | the groove's shadow from the inner corner: its length toward the pupil's line, and how dark | length over the opening's length; depth by eye against the range's ends | flat light; retouching; a smile |
 | `lid_low_crease` | F | whether a line shows 5 to 6 mm under the lower edge | 0 to 1 by eye | a smile deepens it |
@@ -235,33 +232,36 @@ Held and free, as the skull's own `skin_points` already say: the orbit's outer r
 
 ## 9. Means
 
-How each form is made, with what the engine has today. A ring of a loft is an ellipse (`size = [w, h]`), so the detail of this part is carried by reliefs, shells and regions on a plain host, not by the rings.
+How each form is made, with what the engine has today. A ring of a loft is an ellipse (`size = [w, h]`), so the detail of this part is carried by reliefs and regions on a plain host, not by the rings. The means below were tried on 2026-12-12 on a scratch member in `/tmp` (one eye on an egg, nothing in the tree), and what that trial found is written in.
 
-- **The host.** One loft a side, `eye-skin-$n`, in the head's still part: a shallow dish over the orbit whose axis runs along the lids' frame `eK` through `eC`, its rings ellipses in the rim's plane that grow from the opening out to the border ring at `orS(a, 1.04 to 1.15, …)`. At its outer ring it lies on the bone at the looked-up depth, and it runs a little past the border as a skirt, so that a neighbor can cross it and be shaded into it by `into` and `meld` (J1 proves this).
-- **The opening.** An open relief (`open = true`, with a `rim`) written `through` points that are formulas of the lids' own edges and the two corners, as the trial's `skin-eye-r` did with an ellipse. The lid plates and the eyeball show through it.
-- **The upper lid's platform and the lower lid.** Carried regions (`kind = "region"`) with `carrier = "lidcap-u-$n"` and `"lidcap-l-$n"` and `seam` the opening's relief, as the trial's `skin-lid-u-r`. So the skin on a lid turns with the lid and a blink lofts nothing again.
-- **The crease (line 1), the lower crease (line 3), the groove (line 4).** Each a relief written as an open line with a `width`, a negative `rise` and `edge = "taper"`, its points formulas of the measures. The crease's relief is inside the upper lid's carried region, so it travels with the lid.
-- **The upper hollow or roll (form 2) and the bag (form 7).** Reliefs over a region, with a signed `rise` from the measure and `swell`s for where each is fullest: negative for a hollow, positive for a roll or a bag.
-- **The fold over the crease (form 3) and the inner corner's fold (form 10).** Shells on the host (`edge = "round"`, with a `lip`), which stand off the surface and so can hide what is under their edge. Their regions are written `through` points by the measures.
-- **The pads as real meshes.** None in this part. The fat here is thin and is shown by reliefs; a separate mesh under the skin would be the envelope method again.
-- **Borders.** The host's outer ring and skirt, on bone, as above.
+- **The host.** One loft a side, `eye-skin-$n`, in the head's still part: a rounded body with an upright axis (along `eKv`) standing behind the eye, its front face the skin and its back taken off by a `cut`. Its rings' sizes give the profile from brow to cheek, and its axis may bend. The eye's part of it is a patch on its side at an address of real width, never at a pole. It lies on the bone at the looked-up depth along the border, and runs a little past the border as a skirt, so that a neighbor can cross it and be shaded into it by `into` and `meld` (J1 proves this). A shallow dish about the gaze, which this sheet first proposed, is dropped: it would put the opening at a pole, where a relief cannot be addressed.
+- **Written open.** The host is written with the eye open at rest, the pose people are measured in, and a blink carries the upper lid down. The trial showed why: a region carried toward skin that stays put crushes the skin between, the reliefs in it break up, and the surface turns inside out in spots. Carried away from it, the skin between stretches cleanly.
+- **The opening.** An open relief (`open = true`, with a `rim`) over a closed region written `through` points that are formulas of the lids' own edges and the two corners. The lid plates and the eyeball show through it.
+- **The upper lid's platform and the lower lid.** Carried regions (`kind = "region"`) with `carrier = "lidcap-u-$n"` and `"lidcap-l-$n"` and `seam` the opening's relief. In the trial a region turned 26 degrees about the ball's middle shut an almond opening to a sliver, with no tear.
+- **The crease (line 1), the lower crease (line 3), the groove (line 4).** Each a relief written as an open line with a `width` and a negative `rise`, its points formulas of the measures. The crease's `frame.rise` eases it out as the lid shuts.
+- **The fold over the crease (form 3), the upper hollow or roll (form 2), the bag (form 7), the inner corner's fold (form 10).** Reliefs over regions, with a signed `rise` from the measure and `swell`s for where each is fullest. The fold has `edge = "round"` on its lower side and a `frame.rise` that flattens it as the lid shuts. In the trial a fold and a crease written so read as a lid's from the front and from three-quarters, and went flat with the blink.
+- **No shell.** A shell's rise cannot move in time, and a shell stays where the written surface put it when a relief under it moves. The fold is a relief for that reason.
+- **No pads as meshes.** The fat here is thin and is shown by reliefs; a separate mesh under the skin would be the envelope method again.
+- **Borders.** The host's skirt, on bone, as above.
 
-**Named as possible gaps, to be proved or cleared in B1's first hour, before any measure is tuned:**
+**The three gaps this sheet first named, and where each stands after the trial:**
 
-1. *An overhang.* A relief moves a surface along its normal and cannot fold it back under itself; the fold over the crease is an overhang. A shell with a round edge may read as one from the front and fail in profile. If it fails, that is a brief (a shell's free edge that curls under, or a loft whose rings may fold), and B1 is `blocked`.
-2. *A shell that must unfold as a region carries the surface under it.* In a blink the fold is drawn out flat. A shell's `rise` has no `frame` key as a relief's has. If the fold cannot be made to flatten with the lid, that is a brief.
-3. *A host on a dish.* A loft whose rings must be ellipses may not follow an almond opening and a round rim at once without the opening's relief doing all the work. If the dish cannot be made to lie on the bone at the border within 1 mm all round, the means is wrong and the sheet is changed, not the tolerance.
+1. *A shell that must unfold in a blink.* Cleared: no shell is used. Moving reliefs on a carried region do the job with what the engine has.
+2. *A host on a dish.* Cleared: the host is a cut body with an upright axis, as the trial's was.
+3. *An overhang.* Not an engine gap as far as the trial went, and still to be judged. A relief cannot fold a surface back under itself, so a fold drawn this way never truly hides the lid under it. From the front that makes no difference: a hooded lid is a fold whose edge stands at the lashes. It can only show from below and in the profile's outline, on a heavy hood. B1 draws exactly that case first. If it reads wrong there, that is a brief (a surface that may fold under itself), and B1 is `blocked`.
+
+**What the trial did not show:** the lower lid, either corner, a real skull under the host, the host lying on bone within 1 mm at the border, or the cost a frame of two moving reliefs an eye. It was one crude eye; it proves the means run, not that the eye reads.
 
 ## 10. The build's sheets and bar
 
 Beyond the build step's shape in `notes/skin-run.md`:
 
 - **Views.** Front first and largest: one eye at 600 px across the opening, on the skull with its ring, lids and brow muscles showing round it, then both eyes with the nose's root between. Then three-quarter, profile, and from above (the view that shows the inner corner's dip and how far the ball stands before the rim). Each also with the eye shut, so the crease and the fold are seen unfolded.
-- **The variants sheet.** Each of the ten measures low and high alone. Then the six places in the range of section 5 by name. Then two pairs that must not be confused: a fold from `lid_hood` against one from `lid_full`, and no crease against a crease wholly hidden.
+- **The variants sheet.** Each of the nine measures low and high alone. Then the six places in the range of section 5 by name. Then two pairs that must not be confused: a fold from `lid_hood` against one from `lid_full`, and no crease against a crease wholly hidden.
 - **The test from the front.** With the bone and muscle round it and nothing else of the face, a person shown the sheet says "an eye" and can say which of two neighbors is hooded, which has no crease and which has bags, with no caption. A lid that reads as a visor, a goggle or a hole in a mask fails, whatever its numbers.
 - **Numbers.** The skin over the rim within 1 mm of 7 mm above and 6.5 below, read by a `cut`. The crease's height and the strip showing, on the plain person, within 5% of the values of section 5. No lid plate or eyeball outside the skin anywhere but the opening, by pixel. Jobs's rows within 5%. `./check-looks` unchanged.
 - **The creatures.** Each of the five with its own values from section 6, close up, beside the same eye with the person's values, so that it is seen that the measures and not a second rule make the difference.
-- **The first hour.** The three gaps of section 9 are tried on a scratch copy before anything else, and the close says of each whether it held.
+- **The first hour.** The heavy hood of section 9's third gap is drawn first, from below and in profile, on a scratch copy, and the close says whether it held.
 
 ## 11. Sources
 
@@ -275,7 +275,6 @@ Facts only were taken, each put in our own words and round numbers. No text, tab
 | A cadaver study of the upper plate (Surg Radiol Anat, doi 10.1007/s00276-018-2064-7), through its summary | publisher's copyright; facts only | 10.6 mm at the middle |
 | Cartwright and others, as tabled in a later open paper (PMC5665901) | per article, not confirmed | the crease's height and the strip of lid showing, by sex |
 | Wong and others, "The tear trough ligament", and Haddock and others, "The tear trough and lid/cheek junction" (PubMed abstracts 22634656, 19337101) | abstracts; facts only | the two stretches of the groove and what ties each |
-| EyeWiki pages on the tear trough and on folds at the inner corner | the Academy's copyright; its terms forbid copying and forbid putting its text into an AI program. Read once through a fetch before that term was seen; nothing of its wording is kept, and every fact used from it is also in another source listed here except the grading of the inner fold by thirds of the pink body, which is a bare fact | the three fat pads; the grading; the fold's kinds |
 | A study of the outer corner's band (PubMed 10630937) and a review (PMC3566239), through summaries | abstract; per article | the outer corner's height above the inner, measured; where its band fastens |
 | Reviews of exophthalmometry (PMC6683962, PMC4336939 and others), through summaries | per article | the cornea stands about 15 to 17 mm ahead of the orbit's outer rim on average, 10 to 20 in health, a little more in men; how the eye's set against the upper and lower rims is judged in profile |
 | Wikipedia: Eyelid, Epicanthic fold, Equine vision, Nictitating membrane, Whisker | CC BY-SA 4.0; facts only, no wording | who has the inner fold and what goes with it; the horse's lid and eye; third lids; a rodent's feeler hairs above the eye |
@@ -285,6 +284,8 @@ Facts only were taken, each put in our own words and round numbers. No text, tab
 | A histology of the cow's lid (one small study) | not confirmed | lashes on both of a cow's lids |
 | Kaminski and others, "Evolution of facial muscle anatomy in dogs", PNAS 2019 (PMC6642381) | open access; per article | the dog's inner brow muscle |
 | The project's own earlier research under `#muscle-features` (7) and the people's rulings in `notes/liven-method.md` | ours | the opening's size, where the lids rest on the iris, the six people's tilts and openings, each creature's catalog |
+
+**Not used, by its own terms.** EyeWiki, the American Academy of Ophthalmology's wiki. Its terms forbid putting its content into an AI program. Two of its pages were read once before that term was seen. On the user's word of 2026-12-12 its terms are respected: the three facts that rested on it alone (the inner fold's kinds, its grading by thirds, and the count of fat pads under the lower lid) are struck from this sheet, the measure `lid_fold_low` went with the first, and it is not to be read again in this work.
 
 **Looked for and not found.** These are not guessed at in the sheet:
 
@@ -299,7 +300,8 @@ Each is to be read off photographs in B1 where it matters, or looked for again t
 
 ## 12. Open questions
 
-1. **Is this the right level of detail for a rule sheet?** If it is too much or too little, say where, and the template changes with it.
-2. **Ten skin measures for the eye, seven of them new: keep all, or cut?** The ones most easily folded into another are `lid_hood_out`, `lid_fold_low` and `lid_low_crease`.
-3. **The EyeWiki pages:** their terms forbid use by an AI program, and that was seen only after one read. Nothing of their wording is kept. Do you want the two facts that rest on them alone (the inner fold's grading by thirds, and its four kinds) struck from the sheet?
-4. **The horse's hollow above the eye goes to the temple's sheet (R2), not this one.** Agreed?
+Answered on 2026-12-12: the level of detail is "a great start"; EyeWiki's terms are respected (section 11); the horse's hollow goes to R2.
+
+1. **Nine skin measures for the eye, six of them new: keep all, or cut?** The ones most easily folded into another are `lid_hood_out` and `lid_low_crease`.
+2. **The sources read only through summaries** (section 11) are to be read whole from the copies the user fetches, and this sheet corrected from them, before R1 closes.
+

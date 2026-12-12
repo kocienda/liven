@@ -49,6 +49,8 @@ Which muscles under the part move which of its forms and lines, in which directi
 
 ### 9. Means
 
+Two things learned on the eye's trial, which hold for every part. A part that moves is written in the pose where its skin is most gathered, so that motion only stretches skin: a region carried toward skin that stays put crushes it. And a part's patch stands on the side of its host at an address of real width, never at a host's pole, where nothing can be addressed.
+
 How each form and line is made in the engine: which are surface, which are relief, which are a shell or a lock, which are real meshes under the skin, and how the part's borders are left so that its neighbors join it. Anything the engine cannot do is named as a gap, for a brief.
 
 ### 10. The build's sheets and bar
