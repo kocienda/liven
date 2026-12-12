@@ -69,6 +69,49 @@ final class CarriedRegionTests: XCTestCase {
         XCTAssertNoThrow(try SurfaceBones(joints: [], carriers: Array(many.dropLast())))
     }
 
+    /// A surface carried by more than sixteen parts moves a point with the very carrier its share names, the first,
+    /// the seventeenth and the last alike, and hands the painter a row for every one, each its own.
+    func testACarrierPastTheSixteenthCarries() throws {
+        let count = SurfaceBones.mostCarriers
+        XCTAssertGreaterThan(count, 16)
+        // Each carrier moves and turns by its own amount, so no two carry a point to one place.
+        let places = (0 ..< count).map { k in
+            SurfaceBones.Place(turn: Turn3(about: .near, by: Double(k + 1) * .pi / 180), move: Direction3(Double(k + 1) * 3, Double(k) * -2, 5))
+        }
+        let bones = try SurfaceBones(joints: [], carriers: places)
+        let p = Point3(30, 12, 4)
+        for k in [0, 15, 16, 17, 23, count - 1] {
+            let whole = bones.carried(p, along: 0.4, shares: shares((1, UInt8(k))))
+            assertNear(whole, places[k].applied(to: p), 1e-12, "the point wholly with carrier \(k)")
+            for other in 0 ..< count where other != k {
+                XCTAssertGreaterThan(whole.distance(to: places[other].applied(to: p)), 1, "carrier \(k) is not carrier \(other)")
+            }
+        }
+        // Two carriers past the sixteenth pull by their shares and the pulls add.
+        let d20 = places[20].applied(to: p).vector - p.vector, d40 = places[40].applied(to: p).vector - p.vector
+        let mixed = bones.carried(p, along: 0.4, shares: shares((0.25, 20), (0.5, 40)))
+        XCTAssertLessThanOrEqual(simd_distance(mixed.vector - p.vector, 0.25 * d20 + 0.5 * d40), 1e-9)
+        // A lock riding wholly with a late carrier takes that carrier's place.
+        let ride = bones.place(at: 0.4, shares: shares((1, 33)), foot: p)
+        assertNear(ride.applied(to: Point3(3, 4, 5)), places[33].applied(to: Point3(3, 4, 5)), 1e-9, "a rider of carrier 33")
+        // The painter's rows: one a carrier, in order, 2 KB at the most.
+        let rows = bones.carrierRows
+        XCTAssertEqual(rows.count, count)
+        XCTAssertLessThanOrEqual(MemoryLayout<PaintSurfaceCarrier>.stride * rows.count, 4096, "what `setVertexBytes` takes")
+        for k in 0 ..< count {
+            XCTAssertEqual(rows[k].move, SIMD4(Float(k + 1) * 3, Float(k) * -2, 5, 0), "row \(k) is carrier \(k)'s")
+        }
+    }
+
+    /// A region whose carrier is past the sixteenth gives its vertices shares that name that carrier.
+    func testARegionOfALateCarrierNamesIt() throws {
+        let late = SurfaceBones.mostCarriers - 1
+        let loft = try cylinder(carried: [region(square(30), carrier: late)])
+        let s = try XCTUnwrap(loft.carriedShares([address(loft, 0, 0)])?.first)
+        XCTAssertEqual(s.share[0], 1)
+        XCTAssertEqual(Int(s.index[0]), late)
+    }
+
     /// A thing riding the surface whole is set where the surface carries its foot, under a unit turn between the
     /// places it blends.
     func testALockRidesItsFootExactly() throws {

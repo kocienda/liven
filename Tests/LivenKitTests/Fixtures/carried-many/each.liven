@@ -1,0 +1,24 @@
+# The carried panel, one frame a carrier: frame 0 is the panel at rest, frames 1 to 24 each move one of its 24
+# carriers alone, `c00` to `c23` in order and each by its own angle, and frame 25 moves all 24 at once. The panel's
+# `step` is read in each frame, so the surface is lofted once and only its carriers' places change.
+# `CarriedManyTests` draws every frame and holds that each one's patch moves and nothing else does.
+
+size = [420, 340]
+fps = 10
+end = 2.5
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0.4, 0.5, 1]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "carried-panel"
+id = "panel"
+at = [210, 170]
+with = { step = "= floor(t * 10 + 0.5) - 1" }

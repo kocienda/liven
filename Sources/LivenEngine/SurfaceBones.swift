@@ -71,7 +71,9 @@ public struct SurfaceBones: Equatable, Sendable {
     /// The most joints one surface bends by.
     public static let most = 16
     /// The most carriers one surface carries regions by.
-    public static let mostCarriers = 16
+    /// 64 rows of 32 bytes are 2 KB, which the painter hands whole by `setVertexBytes`, under its 4 KB; a vertex's share
+    /// names its carrier by a byte.
+    public static let mostCarriers = 64
     /// What a place is read as rest within.
     static let restTolerance = 1e-9
 

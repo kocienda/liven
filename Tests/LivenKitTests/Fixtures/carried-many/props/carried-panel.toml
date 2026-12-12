@@ -1,0 +1,653 @@
+about = "a panel in depth whose skin is carried by 24 parts: one surface, 24 patches of it in four rows of six, each going with a part of its own"
+category = "things"
+height = 260
+
+# THE CARRIED PANEL. The fixture of a surface carried by more parts than sixteen: one loft, a wide flat panel, with 24
+# regions over its front in four rows of six, none touching another, each carried by a part of its own, `c00` to
+# `c23`, and a dot of art laid on each so that a patch that moves is seen to move. Every carrier hinges at one point far
+# below the panel and turns about z, toward or away from the viewer's right, so a patch it carries slides across the
+# picture by about 10 px and nothing else of the panel moves.
+#
+# `step` chooses what moves when the member is read or, given a formula of `t`, in each frame: -1 nothing, 0 to 23
+# that carrier alone, by its own angle, and 24 every carrier at once, each by its own.
+# `CarriedManyTests` reads it.
+#
+# SPACE. The member's own: y up, z out of its front, px at 260 tall. A region is flat about its address as art is: x px
+# around and y px down the axis. Row r is written about `[0.2 + 0.2 r, 0]` and column c stands 50 c - 125 px around.
+
+[params]
+step = -1
+
+[group.body]
+joint = [0, 0, 0]
+
+# ---- the carriers, row by row from the axis's start
+[group.c00]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.6 * (($step == 0) + ($step == 24))]"
+
+[group.c01]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.7 * (($step == 1) + ($step == 24))]"
+
+[group.c02]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.8 * (($step == 2) + ($step == 24))]"
+
+[group.c03]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.9 * (($step == 3) + ($step == 24))]"
+
+[group.c04]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.6 * (($step == 4) + ($step == 24))]"
+
+[group.c05]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.7 * (($step == 5) + ($step == 24))]"
+
+[group.c06]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.8 * (($step == 6) + ($step == 24))]"
+
+[group.c07]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.9 * (($step == 7) + ($step == 24))]"
+
+[group.c08]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.6 * (($step == 8) + ($step == 24))]"
+
+[group.c09]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.7 * (($step == 9) + ($step == 24))]"
+
+[group.c10]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.8 * (($step == 10) + ($step == 24))]"
+
+[group.c11]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.9 * (($step == 11) + ($step == 24))]"
+
+[group.c12]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.6 * (($step == 12) + ($step == 24))]"
+
+[group.c13]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.7 * (($step == 13) + ($step == 24))]"
+
+[group.c14]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.8 * (($step == 14) + ($step == 24))]"
+
+[group.c15]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.9 * (($step == 15) + ($step == 24))]"
+
+[group.c16]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.6 * (($step == 16) + ($step == 24))]"
+
+[group.c17]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.7 * (($step == 17) + ($step == 24))]"
+
+[group.c18]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.8 * (($step == 18) + ($step == 24))]"
+
+[group.c19]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.9 * (($step == 19) + ($step == 24))]"
+
+[group.c20]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.6 * (($step == 20) + ($step == 24))]"
+
+[group.c21]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.7 * (($step == 21) + ($step == 24))]"
+
+[group.c22]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, 0.8 * (($step == 22) + ($step == 24))]"
+
+[group.c23]
+in = "body"
+joint = [0, -600, 0]
+frame.turn = "= [0, 0, -0.9 * (($step == 23) + ($step == 24))]"
+
+# ---- the panel: one loft, wide and shallow, closed at both ends, its grid written close, about 6 px a cell, so each
+# region's whole middle holds vertices of the mesh as lofted
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = [[0, -130, 0], [0, 130, 0]]
+around = 128
+steps = 40
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.03, size = [330, 70] },
+  { at = 0.97, size = [330, 70] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 0.55
+
+# ---- the regions: a square 44 px across each, whole past 8 px inside its edge, 6 px clear of its neighbors
+
+# row 0
+[[shape]]
+in = "body"
+id = "r00"
+kind = "region"
+over = "skin"
+address = [0.2, 0]
+d = "M -147 -22 L -103 -22 L -103 22 L -147 22 Z"
+lip = 8
+carrier = "c00"
+
+[[shape]]
+in = "body"
+id = "r01"
+kind = "region"
+over = "skin"
+address = [0.2, 0]
+d = "M -97 -22 L -53 -22 L -53 22 L -97 22 Z"
+lip = 8
+carrier = "c01"
+
+[[shape]]
+in = "body"
+id = "r02"
+kind = "region"
+over = "skin"
+address = [0.2, 0]
+d = "M -47 -22 L -3 -22 L -3 22 L -47 22 Z"
+lip = 8
+carrier = "c02"
+
+[[shape]]
+in = "body"
+id = "r03"
+kind = "region"
+over = "skin"
+address = [0.2, 0]
+d = "M 3 -22 L 47 -22 L 47 22 L 3 22 Z"
+lip = 8
+carrier = "c03"
+
+[[shape]]
+in = "body"
+id = "r04"
+kind = "region"
+over = "skin"
+address = [0.2, 0]
+d = "M 53 -22 L 97 -22 L 97 22 L 53 22 Z"
+lip = 8
+carrier = "c04"
+
+[[shape]]
+in = "body"
+id = "r05"
+kind = "region"
+over = "skin"
+address = [0.2, 0]
+d = "M 103 -22 L 147 -22 L 147 22 L 103 22 Z"
+lip = 8
+carrier = "c05"
+
+# row 1
+[[shape]]
+in = "body"
+id = "r06"
+kind = "region"
+over = "skin"
+address = [0.4, 0]
+d = "M -147 -22 L -103 -22 L -103 22 L -147 22 Z"
+lip = 8
+carrier = "c06"
+
+[[shape]]
+in = "body"
+id = "r07"
+kind = "region"
+over = "skin"
+address = [0.4, 0]
+d = "M -97 -22 L -53 -22 L -53 22 L -97 22 Z"
+lip = 8
+carrier = "c07"
+
+[[shape]]
+in = "body"
+id = "r08"
+kind = "region"
+over = "skin"
+address = [0.4, 0]
+d = "M -47 -22 L -3 -22 L -3 22 L -47 22 Z"
+lip = 8
+carrier = "c08"
+
+[[shape]]
+in = "body"
+id = "r09"
+kind = "region"
+over = "skin"
+address = [0.4, 0]
+d = "M 3 -22 L 47 -22 L 47 22 L 3 22 Z"
+lip = 8
+carrier = "c09"
+
+[[shape]]
+in = "body"
+id = "r10"
+kind = "region"
+over = "skin"
+address = [0.4, 0]
+d = "M 53 -22 L 97 -22 L 97 22 L 53 22 Z"
+lip = 8
+carrier = "c10"
+
+[[shape]]
+in = "body"
+id = "r11"
+kind = "region"
+over = "skin"
+address = [0.4, 0]
+d = "M 103 -22 L 147 -22 L 147 22 L 103 22 Z"
+lip = 8
+carrier = "c11"
+
+# row 2
+[[shape]]
+in = "body"
+id = "r12"
+kind = "region"
+over = "skin"
+address = [0.6, 0]
+d = "M -147 -22 L -103 -22 L -103 22 L -147 22 Z"
+lip = 8
+carrier = "c12"
+
+[[shape]]
+in = "body"
+id = "r13"
+kind = "region"
+over = "skin"
+address = [0.6, 0]
+d = "M -97 -22 L -53 -22 L -53 22 L -97 22 Z"
+lip = 8
+carrier = "c13"
+
+[[shape]]
+in = "body"
+id = "r14"
+kind = "region"
+over = "skin"
+address = [0.6, 0]
+d = "M -47 -22 L -3 -22 L -3 22 L -47 22 Z"
+lip = 8
+carrier = "c14"
+
+[[shape]]
+in = "body"
+id = "r15"
+kind = "region"
+over = "skin"
+address = [0.6, 0]
+d = "M 3 -22 L 47 -22 L 47 22 L 3 22 Z"
+lip = 8
+carrier = "c15"
+
+[[shape]]
+in = "body"
+id = "r16"
+kind = "region"
+over = "skin"
+address = [0.6, 0]
+d = "M 53 -22 L 97 -22 L 97 22 L 53 22 Z"
+lip = 8
+carrier = "c16"
+
+[[shape]]
+in = "body"
+id = "r17"
+kind = "region"
+over = "skin"
+address = [0.6, 0]
+d = "M 103 -22 L 147 -22 L 147 22 L 103 22 Z"
+lip = 8
+carrier = "c17"
+
+# row 3
+[[shape]]
+in = "body"
+id = "r18"
+kind = "region"
+over = "skin"
+address = [0.8, 0]
+d = "M -147 -22 L -103 -22 L -103 22 L -147 22 Z"
+lip = 8
+carrier = "c18"
+
+[[shape]]
+in = "body"
+id = "r19"
+kind = "region"
+over = "skin"
+address = [0.8, 0]
+d = "M -97 -22 L -53 -22 L -53 22 L -97 22 Z"
+lip = 8
+carrier = "c19"
+
+[[shape]]
+in = "body"
+id = "r20"
+kind = "region"
+over = "skin"
+address = [0.8, 0]
+d = "M -47 -22 L -3 -22 L -3 22 L -47 22 Z"
+lip = 8
+carrier = "c20"
+
+[[shape]]
+in = "body"
+id = "r21"
+kind = "region"
+over = "skin"
+address = [0.8, 0]
+d = "M 3 -22 L 47 -22 L 47 22 L 3 22 Z"
+lip = 8
+carrier = "c21"
+
+[[shape]]
+in = "body"
+id = "r22"
+kind = "region"
+over = "skin"
+address = [0.8, 0]
+d = "M 53 -22 L 97 -22 L 97 22 L 53 22 Z"
+lip = 8
+carrier = "c22"
+
+[[shape]]
+in = "body"
+id = "r23"
+kind = "region"
+over = "skin"
+address = [0.8, 0]
+d = "M 103 -22 L 147 -22 L 147 22 L 103 22 Z"
+lip = 8
+carrier = "c23"
+
+# ---- the dots: one at the middle of each region, where the skin goes wholly with that region's carrier
+
+# row 0
+[[shape]]
+in = "body"
+id = "d00"
+kind = "disc"
+over = "skin"
+address = [0.2, 0]
+at = [-125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d01"
+kind = "disc"
+over = "skin"
+address = [0.2, 0]
+at = [-75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d02"
+kind = "disc"
+over = "skin"
+address = [0.2, 0]
+at = [-25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d03"
+kind = "disc"
+over = "skin"
+address = [0.2, 0]
+at = [25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d04"
+kind = "disc"
+over = "skin"
+address = [0.2, 0]
+at = [75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d05"
+kind = "disc"
+over = "skin"
+address = [0.2, 0]
+at = [125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+# row 1
+[[shape]]
+in = "body"
+id = "d06"
+kind = "disc"
+over = "skin"
+address = [0.4, 0]
+at = [-125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d07"
+kind = "disc"
+over = "skin"
+address = [0.4, 0]
+at = [-75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d08"
+kind = "disc"
+over = "skin"
+address = [0.4, 0]
+at = [-25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d09"
+kind = "disc"
+over = "skin"
+address = [0.4, 0]
+at = [25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d10"
+kind = "disc"
+over = "skin"
+address = [0.4, 0]
+at = [75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d11"
+kind = "disc"
+over = "skin"
+address = [0.4, 0]
+at = [125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+# row 2
+[[shape]]
+in = "body"
+id = "d12"
+kind = "disc"
+over = "skin"
+address = [0.6, 0]
+at = [-125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d13"
+kind = "disc"
+over = "skin"
+address = [0.6, 0]
+at = [-75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d14"
+kind = "disc"
+over = "skin"
+address = [0.6, 0]
+at = [-25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d15"
+kind = "disc"
+over = "skin"
+address = [0.6, 0]
+at = [25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d16"
+kind = "disc"
+over = "skin"
+address = [0.6, 0]
+at = [75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d17"
+kind = "disc"
+over = "skin"
+address = [0.6, 0]
+at = [125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+# row 3
+[[shape]]
+in = "body"
+id = "d18"
+kind = "disc"
+over = "skin"
+address = [0.8, 0]
+at = [-125, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d19"
+kind = "disc"
+over = "skin"
+address = [0.8, 0]
+at = [-75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d20"
+kind = "disc"
+over = "skin"
+address = [0.8, 0]
+at = [-25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d21"
+kind = "disc"
+over = "skin"
+address = [0.8, 0]
+at = [25, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d22"
+kind = "disc"
+over = "skin"
+address = [0.8, 0]
+at = [75, 0]
+size = [12, 12]
+color = "#b0402c"
+
+[[shape]]
+in = "body"
+id = "d23"
+kind = "disc"
+over = "skin"
+address = [0.8, 0]
+at = [125, 0]
+size = [12, 12]
+color = "#b0402c"

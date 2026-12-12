@@ -2610,7 +2610,7 @@ place is the mix of its carriers' places by those shares, the rest of it
 going with the mesh's own bend: where two regions of different carriers
 overlap, the point goes partly with each, their pulls added, and where two
 of one carrier overlap it takes the larger. A point is carried by at most
-four carriers, the four with the largest shares, and a mesh by at most 16.
+four carriers, the four with the largest shares, and a mesh by at most 64.
 
 `seam` names an open relief over the same host, a slit or a hole, whose hole
 the region's edge may run through: the edge across the hole is no edge, so
