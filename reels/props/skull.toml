@@ -431,8 +431,11 @@ fn llH(a) = [lla(lsx(a)) - 0.5 * (llB(lsx(a)) - llT(lsx(a))), 0]
 # A LIP'S BODY: `lip_above` and `lip_below` are how far it reaches past the red lip at the middle, and `lbp` its
 # share of that along the lip. It lies on the teeth's faces behind the red lip's front, so the red lip stands
 # proud of it; `lip_pad` swells the upper one a side of the middle, a whisker pad, and a split lip parts it.
+# A THIN LOWER LIP'S BODY REACHES AS FAR DOWN AS A FULL ONE'S (#muscle-poses, fourth round): the red lip is thinner
+# and the body under it longer by as much, so the lower teeth and their gums stay covered. At a `lip_lower` of 1.2
+# or more nothing changes.
 let lAb = U * ($lip_above)
-let lBl = U * ($lip_below)
+let lBl = U * ($lip_below) + 2.7 * lh * max(0, 1.2 - ($lip_lower))
 fn lbp(x) = (1 - 0.55 * x * x) * (1 - 0.28 * clamp((x - 0.12) / 0.3, 0, 1)) * (1 - 0.6 * lec(x))
 fn lbq(x) = pow(max(0.0001, 1 - x * x), 0.6)
 fn lbd(x) = 1.2 * lo * mix(1, ltp(x), 0.4)
@@ -736,7 +739,11 @@ fn lidU(a, s) = lidR(a, s, eyt + ($lid_peak) * lpl / max(0.001, lpu + lpl))
 fn lidL(a, s) = lidR(a, s, eyt - ($lid_peak) * lpu / max(0.001, lpu + lpl))
 # The ring's OUTER part (`ob`, #muscle-features 5) narrows the eye: it brings the upper lid down a little and the
 # lower lid nearly half the way up. A smile (`zy`) pushes the lower lid up too, by the cheek under it.
-fn luA(oc, lp, ob) = min(22, (eyk * lur + 22) * clamp(oc, 0, 1) - eyk * lur + 0.15 * eyk * lur * ob) - 20 * lp - lsd
+# THE LIFTER GIVES WAY TO THE RING (`lpy`, #muscle-poses, fourth round): a lid that is lifted, as in surprise or
+# fear, still shuts whole in a blink or a wink, so the lifter's pull counts by the share the ring has not shut,
+# and is held to what a lid can take. No pose blocks an eye's shutting.
+fn lpy(oc, lp) = clamp(lp, 0, 1.2) * (1 - clamp(oc, 0, 1))
+fn luA(oc, lp, ob) = min(22, (eyk * lur + 22) * clamp(oc, 0, 1) - eyk * lur + 0.15 * eyk * lur * ob) - 20 * lpy(oc, lp) - lsd
 fn llA(oc, ob, zy) = 14 + (eyk * llr - 14) * (1 - clamp(oc + 0.45 * ob + 0.22 * zy, 0, 1)) + lsd
 # The lids hang inside the socket's opening, behind its rim, so the bone hides all of a lid but what crosses the
 # opening. The upper lid's edge rests `lid` of a radius above the orbit's middle; the ring round the eye
@@ -778,8 +785,8 @@ fn lpO(s) = orP(90, 0.7, 0 - 1.1 * qor, s)
 # `lp` the upper lid's lifter. `pc`, the one between the brows (`procerus`), draws both inner points down and a
 # little together.
 fn er(k) = if k == 1 then luP(1) else if k == 2 then llP(1) else if k == 3 then luP(-1) else if k == 4 then llP(-1) else if k == 5 then brI(1) else if k == 6 then brE(1) else if k == 7 then brI(-1) else if k == 8 then brE(-1) else if k == 9 then brM(1) else brM(-1)
-fn eaU(s, oc, ob, lp) = (0.3 * qor * lp - (($lid) + 0.42) * qor * oc - 0.08 * qor * ob) * mx(eU, s)
-fn eaL(s, oc, ob) = (0.3 * qor * oc + 0.16 * qor * ob) * mx(eU, s)
+fn eaU(s, oc, ob, lp) = (0.3 * qor * lpy(oc, lp) - (($lid) + 0.42) * qor * clamp(oc, 0, 1) - 0.08 * qor * ob) * mx(eU, s)
+fn eaL(s, oc, ob) = (0.3 * qor * clamp(oc, 0, 1) + 0.16 * qor * ob) * mx(eU, s)
 fn eaI(s, fi, co, pc) = (0.055 * U * fi - 0.018 * U * co - 0.022 * U * pc) * mx(eU, s) - (0.04 * U * co + 0.012 * U * pc) * mx(eL, s)
 fn eaM(s, fm, co, ob) = (0.055 * U * fm - 0.012 * U * co - 0.006 * U * ob) * mx(eU, s) - (0.026 * U * co + 0.003 * U * ob) * mx(eL, s)
 fn eaE(s, fo, co, ob) = (0.055 * U * fo - 0.006 * U * co - 0.012 * U * ob) * mx(eU, s) - (0.012 * U * co + 0.006 * U * ob) * mx(eL, s)
@@ -824,6 +831,17 @@ fn pps2(w) = [ppkl(w) * pow(cos(ppt), 2) + ppks(w) * pow(sin(ppt), 2), ppkl(w) *
 # Under a shut lid the pupil and the iris are each drawn as nothing (`oc`, the lid's pull): a small eye's lid is too coarse a cap to
 # hide a dark mark that close under it, and a dot showed where the lids meet.
 fn ppsh(v, oc) = if oc > 0.85 then [0.001, 0.001] else v
+# THE CORNEA GOES FLAT UNDER A LID (`crn`): its dome is as high as a lid's cap stands off the ball, and stood through
+# a lid that had come down over it, a blue or a dark bump on the lid in a laugh and for a frame of every blink. So
+# its rise falls away as the upper lid's edge comes down to the eye's middle, and is its own again once the lid is
+# 14 degrees above it. At rest, and in every pose with the eye open, nothing changes.
+fn crn(oc, lp, ob, lu) = max(0.001, max(0.001, ($cornea)) * eR * clamp((0 - luA(oc, lp, ob) - lsd - lu - 4) / 10, 0, 1))
+# The iris is drawn as nothing once the two lids have met (`irsh`), whichever pulls brought them together.
+fn irsh(oc, lp, ob, zy) = if oc > 0.85 then [0.001, 0.001] else if llA(oc, ob, zy) - luA(oc, lp, ob) - 2 * lsd < 1 then [0.001, 0.001] else [1, 1]
+# THE PUPIL KEEPS INSIDE THE LIDS (`ppsq`, #muscle-poses, fourth round): between open and shut, as the eyes narrow
+# in a laugh or a wince, the pupil is no taller than the opening the two lids leave over it, so no dark mark
+# stands on a lid. `r` is the pupil's half height, px, and `lu` how far up the eye looks, degrees.
+fn ppsq(v, r, oc, lp, ob, zy, lu) = if oc > 0.85 then [0.001, 0.001] else [x(v), max(0.001, min(y(v), 0.9 * min(0 - luA(oc, lp, ob) - lsd - lu, llA(oc, ob, zy) - lsd + lu) * eR / (57.2958 * max(0.001, r))))]
 # THE INNER CORNER: the way from the eye's middle to where the lids meet on the inner side (`cnD`), and there a
 # small pink body, `eye_corner` of the opening's half length across, which rounds that corner as a person's is.
 let cnL = clamp($eye_len, 0.3, 1)
@@ -1623,6 +1641,18 @@ iris_color = ""
 lid_color = ""
 look_side = 0
 look_up = 0
+# EACH EYE'S OWN (#muscle-poses, fourth round), added to the pull both share as every two-sided pull's is: where
+# one eye looks beside the other (`look_side_r` and `look_side_l`, `look_up_r` and `look_up_l`, degrees: eyes that
+# cross, or one that wanders), its pupil (`pupil_wide_r`, `pupil_wide_l`) and its third lid (`nictitans_r`,
+# `nictitans_l`).
+look_side_r = 0
+look_side_l = 0
+look_up_r = 0
+look_up_l = 0
+pupil_wide_r = 0
+pupil_wide_l = 0
+nictitans_r = 0
+nictitans_l = 0
 # THE TONGUE, drawn with the face's muscles or alone by `tongue`: `tongue_l`, how much of the lower arch's length
 # it fills from its root; `tongue_w`, its width as a share of the arch's; `tongue_t`, its blade's thickness, a
 # share of the skull's length; `tongue_body`, how much thicker its body is behind its middle than its blade, 0 for
@@ -2274,7 +2304,7 @@ joint = "= qr(10)"
 [group.eye-r]
 in = "skull"
 joint = "= mx(eC, 1)"
-frame.turn = "= [0 - ($look_up), ($look_side), 0]"
+frame.turn = "= [0 - ($look_up) - ($look_up_r), ($look_side) + ($look_side_r), 0]"
 
 [group.lidcap-u-r]
 in = "skull"
@@ -2299,18 +2329,18 @@ frame.turn = "= lidL(llA(($orbicularis_oculi) + ($orbicularis_oculi_l), ($orbicu
 [group.eye-l]
 in = "skull"
 joint = "= mx(eC, -1)"
-frame.turn = "= [0 - ($look_up), ($look_side), 0]"
+frame.turn = "= [0 - ($look_up) - ($look_up_l), ($look_side) + ($look_side_l), 0]"
 
 # The third lid's sweep: a part a side that turns about the ball's middle by `nictitans`.
 [group.nict-r]
 in = "skull"
 joint = "= mx(eC, 1)"
-frame.turn = "= nT($nictitans, 1)"
+frame.turn = "= nT(($nictitans) + ($nictitans_r), 1)"
 
 [group.nict-l]
 in = "skull"
 joint = "= mx(eC, -1)"
-frame.turn = "= nT($nictitans, -1)"
+frame.turn = "= nT(($nictitans) + ($nictitans_l), -1)"
 
 # ---- THE EYE'S AND THE BROW'S PARTS, a second chain under the skull: where each lid hangs from and each brow
 # muscle rises, and then the six soft points, each under its two sliding parts.
@@ -4360,6 +4390,7 @@ d = "= ell(1.08 * ($iris) * eR, 1.08 * ($iris) * eR, 0, 0)"
 edge = "taper"
 lip = "= ($iris) * eR"
 rise = "= max(0.001, ($cornea)) * eR"
+frame.rise = "= crn(($orbicularis_oculi) + ($orbicularis_oculi_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($look_up) + ($look_up_r))"
 [[shape]]
 in = "eye-r"
 kind = "path"
@@ -4371,7 +4402,7 @@ at = [0, 0]
 size = [600, 600]
 d = "= ell(($iris) * eR, ($iris) * eR, 300, 300)"
 color = "= kir"
-frame.scale = "= ppsh([1, 1], ($orbicularis_oculi) + ($orbicularis_oculi_r))"
+frame.scale = "= irsh(($orbicularis_oculi) + ($orbicularis_oculi_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($zygomatic) + ($zygomatic_r))"
 
 [[shape]]
 in = "eye-r"
@@ -4385,7 +4416,7 @@ size = [600, 600]
 through = [["= ppX(0, 1)", "= ppY(0)"], ["= ppX(1, 1)", "= ppY(1)"], ["= ppX(2, 1)", "= ppY(2)"], ["= ppX(3, 1)", "= ppY(3)"], ["= ppX(4, 1)", "= ppY(4)"], ["= ppX(5, 1)", "= ppY(5)"], ["= ppX(6, 1)", "= ppY(6)"], ["= ppX(7, 1)", "= ppY(7)"], ["= ppX(8, 1)", "= ppY(8)"], ["= ppX(9, 1)", "= ppY(9)"], ["= ppX(10, 1)", "= ppY(10)"], ["= ppX(11, 1)", "= ppY(11)"], ["= ppX(12, 1)", "= ppY(12)"], ["= ppX(13, 1)", "= ppY(13)"], ["= ppX(14, 1)", "= ppY(14)"], ["= ppX(15, 1)", "= ppY(15)"], ["= ppX(16, 1)", "= ppY(16)"], ["= ppX(17, 1)", "= ppY(17)"], ["= ppX(18, 1)", "= ppY(18)"], ["= ppX(19, 1)", "= ppY(19)"], ["= ppX(20, 1)", "= ppY(20)"], ["= ppX(21, 1)", "= ppY(21)"], ["= ppX(22, 1)", "= ppY(22)"], ["= ppX(23, 1)", "= ppY(23)"], ["= ppX(24, 1)", "= ppY(24)"], ["= ppX(25, 1)", "= ppY(25)"], ["= ppX(26, 1)", "= ppY(26)"], ["= ppX(27, 1)", "= ppY(27)"], ["= ppX(28, 1)", "= ppY(28)"], ["= ppX(29, 1)", "= ppY(29)"], ["= ppX(30, 1)", "= ppY(30)"], ["= ppX(31, 1)", "= ppY(31)"], ["= ppX(32, 1)", "= ppY(32)"], ["= ppX(33, 1)", "= ppY(33)"], ["= ppX(34, 1)", "= ppY(34)"], ["= ppX(35, 1)", "= ppY(35)"], ]
 joins = "smooth"
 color = "= kpu"
-frame.scale = "= ppsh(pps2($pupil_wide), ($orbicularis_oculi) + ($orbicularis_oculi_r))"
+frame.scale = "= ppsq(pps2(($pupil_wide) + ($pupil_wide_r)), ppb, ($orbicularis_oculi) + ($orbicularis_oculi_r), ($levator_palpebrae) + ($levator_palpebrae_r), ($orbicularis_orbital) + ($orbicularis_orbital_r), ($zygomatic) + ($zygomatic_r), ($look_up) + ($look_up_r))"
 
 [[shape]]
 id = "eyeball-l"
@@ -4423,6 +4454,7 @@ d = "= ell(1.08 * ($iris) * eR, 1.08 * ($iris) * eR, 0, 0)"
 edge = "taper"
 lip = "= ($iris) * eR"
 rise = "= max(0.001, ($cornea)) * eR"
+frame.rise = "= crn(($orbicularis_oculi) + ($orbicularis_oculi_l), ($levator_palpebrae) + ($levator_palpebrae_l), ($orbicularis_orbital) + ($orbicularis_orbital_l), ($look_up) + ($look_up_l))"
 [[shape]]
 in = "eye-l"
 kind = "path"
@@ -4434,7 +4466,7 @@ at = [0, 0]
 size = [600, 600]
 d = "= ell(($iris) * eR, ($iris) * eR, 300, 300)"
 color = "= kir"
-frame.scale = "= ppsh([1, 1], ($orbicularis_oculi) + ($orbicularis_oculi_l))"
+frame.scale = "= irsh(($orbicularis_oculi) + ($orbicularis_oculi_l), ($levator_palpebrae) + ($levator_palpebrae_l), ($orbicularis_orbital) + ($orbicularis_orbital_l), ($zygomatic) + ($zygomatic_l))"
 
 [[shape]]
 in = "eye-l"
@@ -4448,7 +4480,7 @@ size = [600, 600]
 through = [["= ppX(0, -1)", "= ppY(0)"], ["= ppX(1, -1)", "= ppY(1)"], ["= ppX(2, -1)", "= ppY(2)"], ["= ppX(3, -1)", "= ppY(3)"], ["= ppX(4, -1)", "= ppY(4)"], ["= ppX(5, -1)", "= ppY(5)"], ["= ppX(6, -1)", "= ppY(6)"], ["= ppX(7, -1)", "= ppY(7)"], ["= ppX(8, -1)", "= ppY(8)"], ["= ppX(9, -1)", "= ppY(9)"], ["= ppX(10, -1)", "= ppY(10)"], ["= ppX(11, -1)", "= ppY(11)"], ["= ppX(12, -1)", "= ppY(12)"], ["= ppX(13, -1)", "= ppY(13)"], ["= ppX(14, -1)", "= ppY(14)"], ["= ppX(15, -1)", "= ppY(15)"], ["= ppX(16, -1)", "= ppY(16)"], ["= ppX(17, -1)", "= ppY(17)"], ["= ppX(18, -1)", "= ppY(18)"], ["= ppX(19, -1)", "= ppY(19)"], ["= ppX(20, -1)", "= ppY(20)"], ["= ppX(21, -1)", "= ppY(21)"], ["= ppX(22, -1)", "= ppY(22)"], ["= ppX(23, -1)", "= ppY(23)"], ["= ppX(24, -1)", "= ppY(24)"], ["= ppX(25, -1)", "= ppY(25)"], ["= ppX(26, -1)", "= ppY(26)"], ["= ppX(27, -1)", "= ppY(27)"], ["= ppX(28, -1)", "= ppY(28)"], ["= ppX(29, -1)", "= ppY(29)"], ["= ppX(30, -1)", "= ppY(30)"], ["= ppX(31, -1)", "= ppY(31)"], ["= ppX(32, -1)", "= ppY(32)"], ["= ppX(33, -1)", "= ppY(33)"], ["= ppX(34, -1)", "= ppY(34)"], ["= ppX(35, -1)", "= ppY(35)"], ]
 joins = "smooth"
 color = "= kpu"
-frame.scale = "= ppsh(pps2($pupil_wide), ($orbicularis_oculi) + ($orbicularis_oculi_l))"
+frame.scale = "= ppsq(pps2(($pupil_wide) + ($pupil_wide_l)), ppb, ($orbicularis_oculi) + ($orbicularis_oculi_l), ($levator_palpebrae) + ($levator_palpebrae_l), ($orbicularis_orbital) + ($orbicularis_orbital_l), ($zygomatic) + ($zygomatic_l), ($look_up) + ($look_up_l))"
 
 # The inner corner's pink body, and the third lid, a cap from that corner across the ball under the two lids.
 [[shape]]

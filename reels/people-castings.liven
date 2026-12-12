@@ -59,7 +59,7 @@ with = { tones = 3, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shad
 [template.lincoln-d]
 like = "lincoln"
 cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "lincoln-skin", skin_shade = "lincoln-skin-shade", fore_z = 0.4, brow_z = 0.485, root_z = 0.4, own_eye_open = 0.58, own_eye_roll = 8.5, own_ear_rise = -0.075, own_nose_at = 0.58, own_nose_tip = 0.175, own_nose_fair = 1.4, own_nose_turn = -20, own_nose_tip_w = 0.125, own_nose_root_at = 0.6, own_nose_open = 0.155, nose_out = 0.185, nose_bulb = 0.025, nose_tip = -0.5, nose_arch = -0.2, lip_z = 0.44, lip_set = -0.6, lip_up_z = -0.01, lip_low_z = 0.03, chin_z = 0.47, chin_ball = 0.04, throat_z = 0.13, jaw_z = 0, occ_z = 0.43, occ_y = 0.56, cheek_z = 0.045, hl_c = 0.5, hl_r = 0.5, hl_t = 0.28, burn = 1, hair_rise = 1.4, hair_top = 2.2, hair_back = 1, beard_neck = 150, adam = 0.9, yoke_slope = 0.5 }
+with = { tones = 3, lit = 0.55, skin = "lincoln-skin", skin_shade = "lincoln-skin-shade", fore_z = 0.4, brow_z = 0.485, root_z = 0.4, own_eye_open = 0.58, own_lip_below = 0.06, own_eye_roll = 8.5, own_ear_rise = -0.075, own_nose_at = 0.58, own_nose_tip = 0.175, own_nose_fair = 1.4, own_nose_turn = -20, own_nose_tip_w = 0.125, own_nose_root_at = 0.6, own_nose_open = 0.155, nose_out = 0.185, nose_bulb = 0.025, nose_tip = -0.5, nose_arch = -0.2, lip_z = 0.44, lip_set = -0.6, lip_up_z = -0.01, lip_low_z = 0.03, chin_z = 0.47, chin_ball = 0.04, throat_z = 0.13, jaw_z = 0, occ_z = 0.43, occ_y = 0.56, cheek_z = 0.045, hl_c = 0.5, hl_r = 0.5, hl_t = 0.28, burn = 1, hair_rise = 1.4, hair_top = 2.2, hair_back = 1, beard_neck = 150, adam = 0.9, yoke_slope = 0.5 }
 
 [template.king-d]
 like = "king"

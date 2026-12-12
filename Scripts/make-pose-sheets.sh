@@ -75,15 +75,30 @@ C=${POSE_CELL:-400}   # a cell's side, px
 J=8                   # stills drawn at once
 
 # THE PULLS a pose is handed to, every one the skull has but the jaw's two wing muscles.
-pulls=(digastric masseter temporalis orbicularis_oris lip_press buccinator buccinator_r buccinator_l zygomatic
-  zygomatic_r zygomatic_l levator levator_r levator_l depressor_anguli depressor_anguli_r depressor_anguli_l
-  depressor_labii mentalis risorius risorius_r risorius_l platysma orbicularis_oculi orbicularis_oculi_r
-  orbicularis_oculi_l orbicularis_orbital orbicularis_orbital_r orbicularis_orbital_l frontalis frontalis_r
-  frontalis_l frontalis_inner frontalis_outer frontalis_outer_r frontalis_outer_l corrugator corrugator_r
-  corrugator_l levator_palpebrae levator_palpebrae_r levator_palpebrae_l dilator_naris nasalis nasalis_r
-  nasalis_l levator_alae levator_alae_r levator_alae_l procerus auricular_a auricular_s auricular_p tongue_out
-  tongue_up tongue_hump look_side look_up nictitans pupil_wide cheek_puff cheek_puff_r cheek_puff_l lip_funnel
-  lip_tuck)
+pulls=(digastric masseter temporalis orbicularis_oris lip_press lip_funnel lip_tuck procerus tongue_out tongue_up
+  tongue_hump)
+# The two-sided ones, each handed three times: the pull both sides share and each side's own.
+for p in buccinator zygomatic levator depressor_anguli depressor_labii mentalis risorius platysma orbicularis_oculi \
+  orbicularis_orbital frontalis frontalis_inner frontalis_outer corrugator levator_palpebrae dilator_naris nasalis \
+  levator_alae auricular_a auricular_s auricular_p cheek_puff nictitans look_side look_up pupil_wide; do
+  pulls+=($p ${p}_r ${p}_l)
+done
+
+# A CELL'S FORMULA for the pull `@P`: `posed` for a plain expression. An expression written `a+b` is two at once,
+# and `a~R` or `a~L` is one worn on our right or our left alone, each through `worn`.
+frm() {
+  if [[ $2 == *[+~]* ]]; then
+    local a=() x n
+    for x in "${(@s:+:)2}"; do
+      n=${x%%\~*}
+      case $x in *\~R) a+=("'$n', $3, 0");; *\~L) a+=("'$n', 0, $3");; *) a+=("'$n', $3, $3");; esac
+    done
+    (( ${#a} < 2 )) && a+=("'', 0, 0")
+    print -r "worn('@P', '$1', $a[1], $a[2])"
+  else
+    print -r "posed('@P', '$1', '$2', $3)"
+  fi
+}
 
 # THE VIEWS, each `turn:right:down:across:shape:expression:strength`: a turn, where the window's middle stands
 # from the casting's place (skull lengths), how many skull lengths the window is across, and the pose.
@@ -157,10 +172,55 @@ rows[skin]="at rest|human|skin_points = 1, muscles = 0|$(sk '' '')
 smile|human|skin_points = 1, muscles = 0|$(sk '' smile)
 surprised|human|skin_points = 1, muscles = 0|$(sk '' surprised)
 ah|human|skin_points = 1, muscles = 0|$(sk ah '')"
-sheets=("$@"); (( ${#sheets} )) || sheets=(shapes expressions sided together faces animals cheeks lips neck skin)
+# THE FOURTH ROUND'S SHEETS.
+rows[more]="laugh|human||$(exs laugh)
+wince|human||$(exs wince)
+pout|human||$(exs pout)
+doubt|human||$(exs doubt)
+think|human||$(exs think)
+squint|human||$(exs squint)"
+sd() { print "$ff::$1~R:1;$fq::$1~R:1;$ff::$1~L:1;$fq::$1~L:1" }
+rows[sides]="smile|human||$(sd smile)
+sad|human||$(sd sad)
+angry|human||$(sd angry)
+afraid|human||$(sd afraid)
+surprised|human||$(sd surprised)
+disgusted|human||$(sd disgusted)
+laugh|human||$(sd laugh)
+wince|human||$(sd wince)"
+pt() { local v=() x; for x in "$@"; do v+=("$ff::$x:1"); done; print "${(j:;:)v}" }
+rows[parts]="the lids|human||$(pt orbicularis_oculi~R orbicularis_oculi~L levator_palpebrae~R levator_palpebrae~L orbicularis_orbital~R orbicularis_oculi~R+levator_palpebrae~L)
+the brows|human||$(pt frontalis~R frontalis~L frontalis_inner~R frontalis_outer~L corrugator~R frontalis~R+corrugator~L)
+the corners|human||$(pt zygomatic~R zygomatic~L depressor_anguli~R risorius~L buccinator~R zygomatic~R+depressor_anguli~L)
+the lips, the nose, the look|human||$(pt levator~R depressor_labii~L mentalis~R levator_alae~L cross platysma~R)"
+rows[split]="one a side|human||$(pt smile~R+sad~L surprised~R+angry~L blink~R+surprised~L laugh~R+wince~L afraid~R+disgusted~L polite~R+sneer~L)
+two at once|human||$(pt smile+wink surprised+blink sad+brow angry+sneer afraid+cross laugh+squint)"
+bl() { print "${ff}::$1+blink:1;${ff}::$1+wink:1;${ff}::$1+brow:1;${ff}:shut:$1:1;${ff}:ah:$1:1;${ff}:oo:$1:1;${ff}:f:$1:1" }
+rows[blocks]="smile|human||$(bl smile)
+sad|human||$(bl sad)
+angry|human||$(bl angry)
+afraid|human||$(bl afraid)
+surprised|human||$(bl surprised)
+disgusted|human||$(bl disgusted)
+laugh|human||$(bl laugh)
+wince|human||$(bl wince)"
+# THE SIX PEOPLE in every mouth shape and every expression. A person's skull is cast by its head, whose size is
+# the head's and whose place is its neck's foot, so its window is set by `PF` and `PD` beside a bare skull's.
+pm='0, 0, 0:0:0.2:0.62'; pq='0, -40, 0:-0.14:0.05:0.95'
+psh() { local v=() x; for x in '' shut ah eh ih ee oh oo w r uh f l th t teeth ch k; do v+=("$pm:$x::0"); done; print "${(j:;:)v}" }
+pex() { local v=() x; for x in smile polite sad angry afraid surprised disgusted laugh wince pout contempt wink brow sneer smirk squint doubt think; do v+=("$1::$x:1"); done; print "${(j:;:)v}" }
+ppl() { local who; for who in jobs lincoln king monroe kahlo mona; do print "$who|$who-bone||$1"; done }
+rows[people-shapes]=$(ppl "$(psh)")
+rows[people-expressions]=$(ppl "$(pex $ff)")
+rows[people-quarter]=$(ppl "$(pex $pq)")
+PF=${POSE_PF:-5.1}; PD=${POSE_PD:-0.6}
+captioned=(parts split blocks sides people-shapes people-expressions people-quarter)
+all=(shapes expressions sided together faces animals cheeks lips neck skin more sides parts split blocks people-shapes people-expressions people-quarter)
+sheets=("$@"); (( ${#sheets} )) || sheets=($all)
 for name in $sheets; do
-  [[ -n ${rows[$name]} ]] || { echo "make-pose-sheets: no sheet named $name (shapes, expressions, sided, together, faces, animals, cheeks, lips, neck, skin)" >&2; exit 1; }
+  [[ -n ${rows[$name]} ]] || { echo "make-pose-sheets: no sheet named $name ($all)" >&2; exit 1; }
   d=reels/out/pose-sheets/$name; rm -rf $d; mkdir -p $d
+  C=${POSE_CELL:-400}; [[ $name == people-* ]] && C=${POSE_CELL:-320}
   lines=("${(@f)rows[$name]}")
   f1=("${(@s:|:)lines[1]}"); vv=("${(@s:;:)f1[4]}"); cols=${#vv}; L=250; T=44
   sheet=$d/sheet.liven
@@ -171,12 +231,19 @@ for name in $sheets; do
     for v in "${(@s:;:)f[4]}"; do
       a=("${(@s.:.)v}"); S=$(( C / a[4] )); k=${a[7]:-0}
       w="muscles = 2, bare = -1"; [[ -n $f[3] ]] && w="$w, $f[3]"
-      for p in $pulls; do w="$w, $p = \"= posed('$p', '$a[5]', '$a[6]', $k)\""; done
-      print "refer = \"$root/reels/skull-poses.liven\"\nsize = [$C, $C]\nfps = 30\nend = 1\n[camera]\nkind = \"orthographic\"\nlens = 400\nat = [$(( C/2.0 )), $(( C/2.0 )), $(( C*400/36.0 ))]\n[[shape]]\nlike = \"$f[2]\"\nsize = $S\nat = [$(( C/2.0 - a[2]*S )), $(( C/2.0 - a[3]*S ))]\nturn = [$a[1]]\nwith = { $w }" > $d/$j-$i.liven
+      fm=$(frm "$a[5]" "$a[6]" $k)
+      for p in $pulls; do w="$w, $p = \"= ${fm//@P/$p}\""; done
+      ref="\"$root/reels/skull-poses.liven\""; ax=$(( C/2.0 - a[2]*S )); ay=$(( C/2.0 - a[3]*S ))
+      if [[ $f[2] == *-bone ]]; then
+        w="muscles = 2"; for p in $pulls; do w="$w, $p = \"= ${fm//@P/$p}\""; done
+        ref="[\"$root/reels/people-castings.liven\", \"$root/reels/skull-poses.liven\"]"; ay=$(( ay + PD*S )); S=$(( S*PF ))
+      fi
+      print "refer = $ref\nsize = [$C, $C]\nfps = 30\nend = 1\n[camera]\nkind = \"orthographic\"\nlens = 400\nat = [$(( C/2.0 )), $(( C/2.0 )), $(( C*400/36.0 ))]\n[[shape]]\nlike = \"$f[2]\"\nsize = $S\nat = [$ax, $ay]\nturn = [$a[1]]\nwith = { $w }" > $d/$j-$i.liven
       ( $liven still $d/$j-$i.liven --styles reels/styles --props reels/props --at 0 --out $d/$j-$i.png >/dev/null 2>$d/$j-$i.err || { print "$f[1], view $i:"; cut -c1-400 $d/$j-$i.err } ) &
       while (( ${#jobstates} >= J )); do sleep 0.2; done
       print "[[shape]]\nkind = \"picture\"\npath = \"$j-$i.png\"\nshadow = false\nat = [$(( L + i*(C+5) + C/2 )), $(( T + 10 + j*(C+10) + C/2 ))]\nsize = [$C, $C]" >> $sheet
-      if (( j == 0 )); then
+      (( ${captioned[(Ie)$name]} )) && print "[[shape]]\nkind = \"rect\"\nshadow = false\ncolor = \"#15181c\"\nat = [$(( L + i*(C+5) + C/2 )), $(( T + 10 + j*(C+10) + C - 13 ))]\nsize = [$C, 26]\n[[shape]]\nkind = \"text\"\nshadow = false\nfont = \"IBMPlexSans-Medm\"\ncolor = \"cream\"\nsize = 17\nat = [$(( L + i*(C+5) + C/2 )), $(( T + 10 + j*(C+10) + C - 14 ))]\ntext = \"${a[5]:+$a[5] }${a[6]//\~/ }\"" >> $sheet
+      if (( j == 0 )) && ! (( ${captioned[(Ie)$name]} )); then
         head="$a[5]"; [[ -n $a[6] && $name != together ]] && head="$k"; [[ $name == faces || $name == animals ]] && head="${a[6]:-${a[5]:-at rest}}"
         [[ $name == shapes ]] && head=${${(s:,:):-"the mouth,three-quarter,the side,the face"}[i+1]}
         [[ $name == neck || $name == skin ]] && head=${${(s:,:):-"the front,three-quarter,the side,behind"}[i+1]}
