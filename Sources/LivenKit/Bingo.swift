@@ -2118,7 +2118,17 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: Bingo.listRead("`\(said)`", nil))
             }
             let want = f == "item" ? 2 : 1
-            guard args.count == want, let (list, said) = try list(args[0]) else {
+            let named = args.count == want ? try list(args[0]) : nil
+            if named == nil, want == 1, let worked = try? value(args[0]) {
+                // A list worked out of two or three numbers is a point, as `[a, b]` written out is: read as its numbers.
+                switch worked {
+                case .list(let values): return try workedListCall(f, values, signature: signature, at: offset)
+                case .point(let x, let y): return try workedListCall(f, [.number(x), .number(y)], signature: signature, at: offset)
+                case .point3(let x, let y, let z): return try workedListCall(f, [.number(x), .number(y), .number(z)], signature: signature, at: offset)
+                default: break
+                }
+            }
+            guard let (list, said) = named else {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a list's name, as `\(f)(team\(f == "item" ? ", 0" : ""))`, or `column(team, 'score')`")
             }
             func numbers() throws -> [Double] {
@@ -2153,6 +2163,23 @@ public enum Bingo {
                 guard !n.isEmpty else { throw Failure(offset: offset, expected: "`\(signature)`: `\(said)` is empty, so it has no \(f == "most" ? "greatest" : "least")") }
                 return .number(f == "most" ? n.max()! : n.min()!)
             }
+        }
+
+        /// `count`, `total`, `most` and `least` of a list worked out, as `most(list(k, 24, depth(k)))`, or held by a
+        /// `let`: read as a data list of numbers is, so a formula takes the greatest of a search with no list's name.
+        func workedListCall(_ f: String, _ values: [Value], signature: String, at offset: Int) throws -> Value {
+            if f == "count" { return .number(Double(values.count)) }
+            let numbers: [Double] = try values.map {
+                guard case .number(let x) = $0 else {
+                    throw Failure(offset: offset, expected: "`\(signature)` takes a list of numbers: the list worked out holds \($0.kind)")
+                }
+                return x
+            }
+            if f == "total" { return .number(numbers.reduce(0, +)) }
+            guard !numbers.isEmpty else {
+                throw Failure(offset: offset, expected: "`\(signature)`: the list worked out is empty, so it has no \(f == "most" ? "greatest" : "least")")
+            }
+            return .number(f == "most" ? numbers.max()! : numbers.min()!)
         }
 
         /// `ease('name', f)`: the named curve's value at `f`, held from 0 to 1 as an act's time is. Its first value is

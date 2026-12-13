@@ -137,9 +137,10 @@ extension Bingo.Program {
                 if functions[f] != nil {
                     fnKeeps = keeps(fnNamed: f)
                 } else if Bingo.listFunctions.contains(f) {
-                    // A list is fixed for its scope, so what reads one keeps where its other values do. `column`
-                    // called for a value gives none.
-                    guard f != "column", let first = args.first, listArgument(first, bound: bound) else { return false }
+                    // A list is fixed for its scope, so what reads one keeps where its other values do; a list
+                    // worked out keeps where its own formula does. `column` called for a value gives none.
+                    guard f != "column", let first = args.first,
+                          listArgument(first, bound: bound) || keeps(first, bound: bound) else { return false }
                     return args.dropFirst().allSatisfy { keeps($0, bound: bound) }
                 } else if Bingo.outlineReaders.contains(f) || Bingo.pairReaders.contains(f) || Bingo.strikeReaders.contains(f) || ["vel", "world_vel", "stretch", "accel", "carry", "rolled", "hang", "spread", "stagger", "grid"].contains(f) {
                     return false

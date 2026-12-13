@@ -4489,7 +4489,7 @@ A group copied over a list copies everything `in` it with each row, and those th
 
 #### The list functions
 
-A formula reads a list by its name through six functions, and nowhere else: a list is never a value, so `team + 1` or a bare `team` is refused with what takes one. A list argument is a data name, a `column(…)` call, or a `let` whose body is one of those. A field's name is quoted, as a curve's is in `ease`.
+A formula reads a list by its name through six functions, and nowhere else: a list is never a value, so `team + 1` or a bare `team` is refused with what takes one. A list argument is a data name, a `column(…)` call, or a `let` whose body is one of those. `count`, `total`, `most` and `least` also take a list worked out, `list(k, count, formula)`, a `fn` that gives one, or a `let` that holds one, so `= most(list(k, 24, reach(k)))` is the greatest of a search with no data behind it; two or three numbers worked out are a point, as written out, and are read as their numbers. A field's name is quoted, as a curve's is in `ease`.
 
 | Function | Gives | Refused |
 |---|---|---|

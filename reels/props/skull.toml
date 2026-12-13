@@ -690,18 +690,19 @@ let eSb = unit(eG + 0.5 * clamp((0.766 - egc) / 0.2, 0, 1) * (en - eG))
 let eK = unit(eG + clamp((0.766 - egc) / 0.2, 0, 1) * (en - eG))
 let eKv = unit([0, 1, 0] - y(eK) * eK)
 let eKl = unit(cross(eKv, eK))
-let eC = eO - (if ($orbit_open) > 0 then 0.5 else 0.05) * qor * eSb + erk * U * (($eye_up) * eGv + ($eye_apart) * eGl) + U * ($eye_proud) * eG
+# A drawn eye (`nofe` 0) is seated by the bone: on the corner line and stood out until its corners clear the bone
+# (`pseb` and `psst`, THE EYE IN SKIN below). A skull that draws no eye keeps the seat it had, back from the rim
+# along the way the eye looks, and never works out the grid of bone the clearance reads.
+let eC = if nofe > 0 then eO - (if ($orbit_open) > 0 then 0.5 else 0.05) * qor * eSb + erk * U * (($eye_up) * eGv + ($eye_apart) * eGl) + U * ($eye_proud) * eG else pseb + psst * eK
 # THE LIDS. `lR` is the ball a lid is a cap of; `lidT` the turn of a lid's part by `a` degrees about the level
 # line across the eye, on the side `s`, which brings an upper lid's edge down and a lower lid's with it. The
 # upper lid rests `lid` of an orbit's radius above the eye's middle, is lifted by its lifter and shut by the ring;
 # the lower rests well below and rises to meet it.
-# The lower lid's ball is a hair larger, so past the corners, where the two caps overlap, one lies cleanly over
-# the other: the lower, whose shade is the one the ball's underside there should have.
-let lRl = 1.015 * lR
-# A lid is not muscle but a pale plate the ring's thin inner part lies on: its color `kli`, the muscle's made pale
-# while `lid_color` is empty, warmed a little as the ring shuts it.
+# One lid's ball is a hair larger, so past the corners, where the two caps overlap, one lies cleanly over the
+# other: the upper, by `epover` (THE EYE IN SKIN below), so the upper lid laps the lower along the shut line.
+# `kli` is the pale plate the eye's corner piece and third lid are mixed from: the muscle's made pale while
+# `lid_color` is empty. The lids themselves are skin (THE EYE IN SKIN below).
 let kli = if '$lid_color' == '' then mix('$muscle', '#f4dccb', 0.72) else '$lid_color'
-fn klc(a) = mix(kli, kmf, 0.35 * clamp(a, 0, 1))
 let lyw = angle([x(eKl), 0 - z(eKl)])
 # AN EYE'S OWN SHAPE (#muscle-features). The line the lids turn about is tilted by `eye_tilt`, so the outer corner
 # stands higher. The lids rest `eye_open` of the way open, the upper `lur` degrees above the level line and the
@@ -720,7 +721,6 @@ let lqm = 0.5 * eyk * (lur + llr)
 let lsd = if lqk > 0.001 then angle([1 - lqk * cos(lqm), lqk * sin(lqm)]) else 0
 let lss = sin(lsd)
 fn lcr(f) = 2 * sqrt(max(0, lR * lR - pow(lR - f * lR * (1 + lss), 2)))
-fn lcl(f) = 1.015 * lcr(f)
 # A lid's rings stand at even steps of angle from its pole, `lcf(k)` the `k`th of forty-two, so the cap is round
 # between them and its shade runs true. Fourteen left a ripple in the slope between rings that stepped the shade's
 # line where it ran along them; and a loft's slope at its open end is the last stretch's chord, whose shade runs
@@ -1122,6 +1122,132 @@ fn skLip(s) = join('M ', skp(-22), ' 0 L ', skp(22), ' 0 L ', skp(20), ' ', skp(
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
 fn lmn(k) = if k == 0 then 'N' else if k == 1 then 'T' else if k == 2 then 'M' else if k == 3 then 'back' else if k == 4 then 'front' else if k == 5 then 'crown' else if k == 6 then 'spine' else if k == 7 then 'J' else if k == 8 then 'G' else if k == 9 then 'C' else 'Tl'
 fn lma(k) = [x(lmk(k)) - oz, oy - y(lmk(k))]
+
+# ---- THE EYE IN SKIN (`notes/skin/eye.md` sections 5 and 9). The eye is three plain pieces: the eyeball, two lids
+# that turn over it, and still skin round them. The lids are caps of skin: the skin's color in three tones, softened
+# by `epsoft` sU, an edge wall `eprim` sU deep where a plane cuts each cap's open end, and that wall toned a step
+# deeper. `epover` 1 puts the upper lid's ball outside the lower's, so the upper laps over the lower along the shut
+# line and past the corners; 0 the lower outside.
+let pU = if ($epover) > 0 then 1.015 else 1
+let pL = if ($epover) > 0 then 1 else 1.015
+# Each cap is cut a hair inside its open end, so its wall stands at the edge: `pcut` px along the axis's way out.
+let pcut = lss * lR - 0.004 * lR
+# The lash line on the upper lid's edge, from corner to corner: `plx` its half-length round the edge, flat px, the
+# corner's angle round the edge and `eplx` degrees past it, where it ends in a point; `plt` where its taper starts.
+let pre = 0.5 * pU * lcr(1)
+let plx = pre * 0.01745 * (($eplx) + angle([sqrt(max(0, 1 - pow(min(1, ($eye_len) * lR / pre), 2))), min(1, ($eye_len) * lR / pre)]))
+let plt = 0.75 * plx
+fn plash(w) = join('M ', 1200 - plx, ' 1200 L ', 1200 - plt, ' ', 1200 - w, ' L ', 1200 + plt, ' ', 1200 - w, ' L ', 1200 + plx, ' 1200 L ', 1200 + plt, ' ', 1200 + w, ' L ', 1200 - plt, ' ', 1200 + w, ' Z')
+# THE STILL SKIN: one sheet from the lids' ball at rest out to the orbital rim, worked at rest so it never moves.
+# `psmm` is a millimetre of the plain person's.
+let psmm = U / 180
+# THE CORNER LINE: the eye's frame from the bone. `ecO` and `ecI` are the orbital rim's outer and inner corners,
+# where the still skin's outer ring stands, and `pseb` the eye's middle on the line through them, at its middle,
+# moved only by the casting's own `eye_up`, `eye_apart` and `eye_proud`. The lids face `eK`, the skull's own.
+let pseb = 0.5 * (ecO + ecI) + erk * U * (($eye_up) * eGv + ($eye_apart) * eGl) + U * ($eye_proud) * eG
+# THE SEAT FROM THE BONE AT THE CORNERS (the clearance step): the eye stands out along the way the lids face just far
+# enough that each corner, where the lids' ends and the still skin's edge meet on the lids' ball, stands in front of
+# the bone, with no number of the plain person's in it. The bone is the face's surface about the orbit with the
+# orbit's relief sunk in it and the rim's relief stood out on it, sampled on a 30 by 30 grid 1.3 orbit radii each way
+# (`psbn`). The eye is seen up to `psba` degrees off the way the lids face (the outer three-quarter view, 40), so each
+# corner is stood in front of every sample within that cone about its line of sight, widened by the corner's own
+# reach, `psbr` of the lids' ball's radius: a sample counts by how far it stands ahead less what the cone allows at
+# its distance aside past that reach. `psst` is how far the eye stands out from `pseb`, and `eC` is `pseb + psst * eK`.
+fn psdirc(r) = unit(psbp(unit(psm(r)), psh(r)))
+let pscI = pseb + psrI * psdirc(0.5)
+let pscO = pseb + psrI * psdirc(0)
+let psbD = min(U * ($orbit_deep), 0.12 * qor)
+fn psbh(x, y) = (if ($orbit_open) > 0 then -1 * psbD * clamp((qor - qor * sqrt(pow(x / qor, 2) + pow(y / (0.92 * qor), 2))) / (0.24 * qor), 0, 1) else 0) + U * ($orbit_rim) * clamp(1 - abs(sqrt(pow(x / (1.15 * qor), 2) + pow(y / (1.06 * qor), 2)) - 1) * 1.1 / 0.275, 0, 1)
+fn psbq(p, x, y) = p + psbh(x, y) * unit(p - fC(uo + x))
+fn psbp3(x, y) = psbq(fP(uo + x, ot + y * oda / qor), x, y)
+fn psbat(k) = psbp3(qor * (2.6 * floor(k / 30) / 29 - 1.3), qor * (2.6 * mod(k, 30) / 29 - 1.3))
+fn psbon(b, c) = dot(b - c, eK) - max(0, dist(b - c, dot(b - c, eK) * eK) - ($psbr) * lR) * cos($psba) / sin($psba)
+# A `let` that can be kept is worked out once a use whether or not anything reads it, so a skull that draws no eye
+# (`nofe` 1) takes one sample here and one place round the sheet's edges below, not the 900 and the 97 a drawn eye takes.
+fn psbk(b) = max(psbon(b, pscI), psbon(b, pscO))
+let psbn = list(k, if nofe > 0 then 1 else 900, psbk(psbat(k)))
+let psst = ($psseat) * max(0, most(psbn))
+# The skin's inner edge round the lids' ball at rest: along the upper lid's edge from the outer corner to the inner
+# (`pspU`) and back along the lower's (`pspL`), `psm(r)` going once round as `r` runs 0 to 1, the outer corner at 0
+# and the inner at 0.5.
+let psnU = turned(lidU(luA(0, 0, 0), 1), eKv)
+let psnL = turned(lidL(llA(0, 0, 0), 1), eKv)
+let psd = dot(psnU, psnL)
+let psX0 = unit(cross(psnU, psnL))
+let psX = (if dot(psX0, eKl) > 0 then 1 else -1) * psX0
+let psbase = (lss / (1 - psd)) * (psnL - psnU)
+let pscc = sqrt(max(0, 1 - 2 * lss * lss / (1 - psd)))
+let psqO = psbase + pscc * psX
+let psqI = psbase - pscc * psX
+let psg = unit(psbase)
+fn pswr(a) = if a > 180 then a - 360 else if a < -180 then a + 360 else a
+let pse1U = unit(eK - dot(eK, psnU) * psnU)
+let pse2U = cross(psnU, pse1U)
+let psUO = pswr(angle([dot(psqO, pse1U), dot(psqO, pse2U)]))
+let psUI0 = pswr(angle([dot(cnD, pse1U), dot(cnD, pse2U)]))
+let psUI = psUI0 - ($psci) * (if psUI0 > psUO then 1 else -1)
+let psck = cos(lsd)
+fn pspU(f) = -1 * lss * psnU + psck * (cos(psUO + (psUI - psUO) * f) * pse1U + sin(psUO + (psUI - psUO) * f) * pse2U)
+let pse1L = unit(eK - dot(eK, psnL) * psnL)
+let pse2L = cross(psnL, pse1L)
+let psLO = pswr(angle([dot(psqO, pse1L), dot(psqO, pse2L)]))
+let psLI0 = pswr(angle([dot(cnD, pse1L), dot(cnD, pse2L)]))
+let psLI = psLI0 + ($psci) * (if psLO > psLI0 then 1 else -1)
+fn pspL(f) = lss * psnL + psck * (cos(psLI + (psLO - psLI) * f) * pse1L + sin(psLI + (psLO - psLI) * f) * pse2L)
+fn psm(r) = if r < 0.5 then pspU(2 * r) else pspL(2 * r - 1)
+let psrI = 1.015 * lR + ($pst) * psmm
+# THE FOLD: the still skin's edge over the upper lid. `lid_crease` is the crease's height above the lashes,
+# c = 12 x crease x b mm, b the iris's width over 12 mm; `lid_hood` how low the edge hangs, the strip of lid the front
+# sees e = (1 - hood) x 0.7 x c mm, and past a hood of 1 the edge below the lashes by 5 x (hood - 1) x b mm. The edge's
+# height round the ball at the lid's middle, `psuF` mm over the lid's edge at rest, is worked so the front sees e; what it
+# adds to the edge's resting height `psu` falls off toward the corners by the power `psq`, so the corners keep their close.
+let psb = 2 * ($iris) * eR / (12 * psmm)
+let psc = 12 * ($lid_crease) * psb
+let pse = if ($lid_hood) <= 1 then (1 - ($lid_hood)) * 0.7 * psc else -5 * (($lid_hood) - 1) * psb
+let psyl = dot(unit(psm(0.25)), [0, 1, 0])
+fn psas(s) = angle([sqrt(max(0, 1 - s * s)), s])
+let pst1 = psas(clamp(psyl + pse * psmm / psrI, -1, 1))
+let psuF = psrI * (pst1 - psas(psyl)) / (57.2958 * psmm) - ($psc0) + ($psfix)
+fn psh(r) = (($psc0) + (if r < 0.5 then ($psu) else ($psl)) * pow(abs(sin(360 * r)), $psp) + (if r < 0.5 then psuF - ($psu) else 0) * pow(abs(sin(360 * r)), $psq)) * psmm
+fn psbp(m, h) = cos(57.2958 * h / psrI) * m + sin(57.2958 * h / psrI) * unit(dot(m, psg) * m - psg)
+# THE EDGE TUCKED: where the skin's inner edge runs out toward a pole of the lids' ball the sheet would meet the ball
+# end on, and its stand-off would show as a sliver seen past the ball. There the edge goes under the lids' ball, which
+# both lids cover at their poles however they turn; and so it does all along the lower lid, by `pslow`, since the skin
+# below a real eye runs into its lid and only the upper lid keeps the fold's standing edge. At the corner itself the
+# edge goes deeper (`pscd` of the ball's radius), so the sheet comes out of the ball on a round line clear of the
+# point, and the weight is eased at both ends so the edge's depth has no kink for the sheet to crease on.
+fn pstl(d) = clamp((abs(dot(d, eKl)) - 0.85) / 0.1, 0, 1)
+fn pstc(d) = pstl(d)
+fn pstk(r, d) = psrI - ($pstuck) * ((psrI - 0.985 * lR) * max(min(1, ($pstq) * pstc(d)), if r > 0.5 then ($pslow) else 0) + ($pscd) * lR * pstc(d))
+fn psin(r) = eC + pstk(r, psdirc(r)) * psdirc(r)
+# The sheet's outer edge goes into the bone by `psol` of the skull's unit, so its underside is never seen at the rim;
+# the corner line reads the rim's corners where they stand, `psrimp`.
+fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * max(0, sin(360 * r)), 1)
+fn psrimp(r) = orS(360 * r, $psor, 0.01 * U + U * ($orbit_rim), 1)
+let ecO = psrimp(0)
+let ecI = psrimp(0.5)
+# The sheet's two edges worked out once a use at 96 places round, the surface's own `around`, and read between them,
+# so the surface's samples do not work the rim and the edge out again at every station.
+let psRI = list(k, if nofe > 0 then 1 else 97, psin(k / 96))
+let psRO = list(k, if nofe > 0 then 1 else 97, psout(k / 96))
+fn psinS(r) = (1 - fract(96 * r)) * psRI[min(96, floor(96 * r))] + fract(96 * r) * psRI[min(96, floor(96 * r) + 1)]
+fn psoutS(r) = (1 - fract(96 * r)) * psRO[min(96, floor(96 * r))] + fract(96 * r) * psRO[min(96, floor(96 * r) + 1)]
+fn psdir(r, a) = unit((1 - a) * unit(psinS(r) - eC) + a * unit(psoutS(r) - eC))
+# The sheet's bulge between its edges is no more than `psbw` of its own width there, so a sheet a millimetre wide at
+# a creature's corner does not balloon and fold over itself.
+fn psrad(r, a) = (1 - a) * dist(psinS(r), eC) + a * dist(psoutS(r), eC) + min(($psbulge) * psmm, ($psbw) * dist(psinS(r), psoutS(r))) * sin(180 * a)
+fn psfw(r, a) = ($psfwd) * sin(180 * a) * psmm
+# The hold capped: with `pscap` 1 a point is held forward along the eye's facing no farther than its own line's inner
+# edge stands, so the sheet never rises in front of its edge into a funnel opening forward, whose inside is its back.
+fn psbs(r, a) = eC + psrad(r, a) * psdir(r, a)
+fn psfwc(r, a, f) = if ($pscap) > 0 then min(f, max(0, dot(psinS(r) - psbs(r, a), eK))) else f
+fn stillskin(round, along) = psbs(1 - round, pow(along, $psease)) + psfwc(1 - round, pow(along, $psease), psfw(1 - round, along)) * eK
+# The left eye's still skin, the right's mirrored, its way round turned back so its outside stays out.
+fn stillskinl(round, along) = mx(stillskin(1 - round, along), -1)
+# THE LINES BELOW THE EYE and THE FOLD's line, as toned art on the still skin: `pslen(r)` is the sheet's length across
+# at `r`, mm; each line is a band `w` px wide and `l` px long that ends in points.
+fn pslen(r) = max(0.001, dist(psin(r), psout(r)) / psmm)
+fn psline(l, w) = join('M ', 1200 - 0.5 * l, ' 1200 C ', 1200 - 0.25 * l, ' ', 1200 - w, ' ', 1200 + 0.25 * l, ' ', 1200 - w, ' ', 1200 + 0.5 * l, ' 1200 C ', 1200 + 0.25 * l, ' ', 1200 + w, ' ', 1200 - 0.25 * l, ' ', 1200 + w, ' ', 1200 - 0.5 * l, ' 1200 Z')
 """
 
 [params]
@@ -1540,6 +1666,73 @@ nose = 1
 nose_bare = 0
 # `eye_bare` draws the eye on the bare bone the same way: the ball, its lids and corner, and the brow's line.
 eye_bare = 0
+# THE EYE IN SKIN (`notes/skin/eye.md` sections 5 and 9): the lids are caps of skin and `eye_skin` draws the still
+# skin round them, from the lids' ball out to the orbital rim, with its lines; 0 draws the lids alone. The eye is
+# drawn where `eye_bare` or `muscles = 2` draws it.
+eye_skin = 1
+# The lids: `epsoft` their soften and `eprim` their edge's depth, sU each; `epover` 1 the upper lid outside the lower.
+epsoft = 3
+eprim = 2.4
+epover = 1
+# The lash line's width on the upper lid, sU, and its color; how far past the corner it runs before it ends in a
+# point, degrees round the edge.
+eplw = 1
+eplc = "#3b2622"
+eplx = 15
+# The fold's two measures: `lid_crease` the crease's height above the lashes and `lid_hood` how low the still skin's
+# edge hangs over the lid, with the meanings of `notes/skin/eye.md`; the plain eye is 0.6 and 0.6. `psfix` a
+# correction to the fold's edge height, mm, for what the worked height misses from the front.
+lid_crease = 0.6
+lid_hood = 0.6
+psfix = 0.75
+# The lines below the eye: the lower crease's place out from the skin's edge and its half-width, mm, and how dark
+# (0 the skin, 1 `pslk`); the groove's place in from the rim, its half-width, mm, and how dark, by `lid_groove`.
+pslc = 6
+pslw = 0.35
+psld = 0.25
+psgo = 3
+psgw = 0.7
+lid_groove = 0.25
+pslk = "#5a3428"
+# The fold over the upper lid: its line's half-width at the edge and the shade's above it, mm, the line's length, mm,
+# and how dark the line is (0 the skin, 1 `pslk`; the shade half as dark).
+fdw = 0.35
+fds = 1.2
+fdl = 26
+fdd = 0.6
+# The still skin's shape, mm of the plain person's where a length: `pst` its thickness over the lids' ball at its
+# inner edge; its edge's height round the ball, `psc0` everywhere, `psu` more over the upper lid and `psl` over the
+# lower, rising from the corners by the power `psp`, and the fold's added height falling off by `psq`; `psbulge` and
+# `psbw` how far the sheet bulges between its edges, at most and as a share of its width; `psease` how it is spaced
+# from its inner edge out; `psrim` its edge wall's depth; `psfwd` how far it is held forward along the eye's facing,
+# capped by `pscap`; `psor` where its outer edge stands, orbit radii, and `psol` how far into the bone, shares of the
+# skull's unit; `psci` the corners drawn in, degrees round the lids' ball.
+pst = 0.5
+psc0 = -0.5
+psu = 2
+psq = 6
+psl = 0.8
+psp = 0.7
+psbulge = 1
+psbw = 0.08
+psease = 1
+psrim = 1.2
+psfwd = 8
+pscap = 1
+psor = 1.04
+psol = 0.01
+psci = 0
+# The seat from the bone: `psseat` 1 stands the eye out until its corners clear the bone seen up to `psba` degrees
+# off the lids' facing, each corner widened by `psbr` of the lids' ball's radius.
+psseat = 1
+psba = 40
+psbr = 0.25
+# The edge tucked under the lids' ball: `pstuck` 1 tucks it, at the corners by `pstq` and all along the lower lid by
+# `pslow`, and at the corner's point `pscd` of the ball's radius deeper.
+pstuck = 1
+pstq = 1
+pslow = 0.8
+pscd = 0.06
 mouth_bare = 0
 ear_bare = 0
 nose_at = 0.5
@@ -1582,7 +1775,7 @@ pad = "#4b4447"
 # `ear_face`.
 nose_slide = 0
 eye_up = 0
-eye_apart = 0
+eye_apart = 0.01
 eye_proud = 0
 mouth_slide = 0
 mouth_out = 0
@@ -4135,120 +4328,128 @@ id = "lid-upper-r"
 in = "lidcap-u-r"
 kind = "mesh"
 hide = "= nofe"
-axis = "= [mx(lR * eKv, 1), mx(-1 * lss * lR * eKv, 1)]"
+axis = "= [mx(pU * lR * eKv, 1), mx(-1 * lss * pU * lR * eKv, 1)]"
 front = "= mx(eK, 1)"
 around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = "= lcf(1)", size = "= [lcr(lcf(1)), lcr(lcf(1))]" },
-  { at = "= lcf(2)", size = "= [lcr(lcf(2)), lcr(lcf(2))]" },
-  { at = "= lcf(3)", size = "= [lcr(lcf(3)), lcr(lcf(3))]" },
-  { at = "= lcf(4)", size = "= [lcr(lcf(4)), lcr(lcf(4))]" },
-  { at = "= lcf(5)", size = "= [lcr(lcf(5)), lcr(lcf(5))]" },
-  { at = "= lcf(6)", size = "= [lcr(lcf(6)), lcr(lcf(6))]" },
-  { at = "= lcf(7)", size = "= [lcr(lcf(7)), lcr(lcf(7))]" },
-  { at = "= lcf(8)", size = "= [lcr(lcf(8)), lcr(lcf(8))]" },
-  { at = "= lcf(9)", size = "= [lcr(lcf(9)), lcr(lcf(9))]" },
-  { at = "= lcf(10)", size = "= [lcr(lcf(10)), lcr(lcf(10))]" },
-  { at = "= lcf(11)", size = "= [lcr(lcf(11)), lcr(lcf(11))]" },
-  { at = "= lcf(12)", size = "= [lcr(lcf(12)), lcr(lcf(12))]" },
-  { at = "= lcf(13)", size = "= [lcr(lcf(13)), lcr(lcf(13))]" },
-  { at = "= lcf(14)", size = "= [lcr(lcf(14)), lcr(lcf(14))]" },
-  { at = "= lcf(15)", size = "= [lcr(lcf(15)), lcr(lcf(15))]" },
-  { at = "= lcf(16)", size = "= [lcr(lcf(16)), lcr(lcf(16))]" },
-  { at = "= lcf(17)", size = "= [lcr(lcf(17)), lcr(lcf(17))]" },
-  { at = "= lcf(18)", size = "= [lcr(lcf(18)), lcr(lcf(18))]" },
-  { at = "= lcf(19)", size = "= [lcr(lcf(19)), lcr(lcf(19))]" },
-  { at = "= lcf(20)", size = "= [lcr(lcf(20)), lcr(lcf(20))]" },
-  { at = "= lcf(21)", size = "= [lcr(lcf(21)), lcr(lcf(21))]" },
-  { at = "= lcf(22)", size = "= [lcr(lcf(22)), lcr(lcf(22))]" },
-  { at = "= lcf(23)", size = "= [lcr(lcf(23)), lcr(lcf(23))]" },
-  { at = "= lcf(24)", size = "= [lcr(lcf(24)), lcr(lcf(24))]" },
-  { at = "= lcf(25)", size = "= [lcr(lcf(25)), lcr(lcf(25))]" },
-  { at = "= lcf(26)", size = "= [lcr(lcf(26)), lcr(lcf(26))]" },
-  { at = "= lcf(27)", size = "= [lcr(lcf(27)), lcr(lcf(27))]" },
-  { at = "= lcf(28)", size = "= [lcr(lcf(28)), lcr(lcf(28))]" },
-  { at = "= lcf(29)", size = "= [lcr(lcf(29)), lcr(lcf(29))]" },
-  { at = "= lcf(30)", size = "= [lcr(lcf(30)), lcr(lcf(30))]" },
-  { at = "= lcf(31)", size = "= [lcr(lcf(31)), lcr(lcf(31))]" },
-  { at = "= lcf(32)", size = "= [lcr(lcf(32)), lcr(lcf(32))]" },
-  { at = "= lcf(33)", size = "= [lcr(lcf(33)), lcr(lcf(33))]" },
-  { at = "= lcf(34)", size = "= [lcr(lcf(34)), lcr(lcf(34))]" },
-  { at = "= lcf(35)", size = "= [lcr(lcf(35)), lcr(lcf(35))]" },
-  { at = "= lcf(36)", size = "= [lcr(lcf(36)), lcr(lcf(36))]" },
-  { at = "= lcf(37)", size = "= [lcr(lcf(37)), lcr(lcf(37))]" },
-  { at = "= lcf(38)", size = "= [lcr(lcf(38)), lcr(lcf(38))]" },
-  { at = "= lcf(39)", size = "= [lcr(lcf(39)), lcr(lcf(39))]" },
-  { at = "= lcf(40)", size = "= [lcr(lcf(40)), lcr(lcf(40))]" },
-  { at = "= lcf(41)", size = "= [lcr(lcf(41)), lcr(lcf(41))]" },
-  { at = 1, size = "= [lcr(1), lcr(1)]" },
+  { at = "= lcf(1)", size = "= [pU * lcr(lcf(1)), pU * lcr(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [pU * lcr(lcf(2)), pU * lcr(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [pU * lcr(lcf(3)), pU * lcr(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [pU * lcr(lcf(4)), pU * lcr(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [pU * lcr(lcf(5)), pU * lcr(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [pU * lcr(lcf(6)), pU * lcr(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [pU * lcr(lcf(7)), pU * lcr(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [pU * lcr(lcf(8)), pU * lcr(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [pU * lcr(lcf(9)), pU * lcr(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [pU * lcr(lcf(10)), pU * lcr(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [pU * lcr(lcf(11)), pU * lcr(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [pU * lcr(lcf(12)), pU * lcr(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [pU * lcr(lcf(13)), pU * lcr(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [pU * lcr(lcf(14)), pU * lcr(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [pU * lcr(lcf(15)), pU * lcr(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [pU * lcr(lcf(16)), pU * lcr(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [pU * lcr(lcf(17)), pU * lcr(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [pU * lcr(lcf(18)), pU * lcr(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [pU * lcr(lcf(19)), pU * lcr(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [pU * lcr(lcf(20)), pU * lcr(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [pU * lcr(lcf(21)), pU * lcr(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [pU * lcr(lcf(22)), pU * lcr(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [pU * lcr(lcf(23)), pU * lcr(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [pU * lcr(lcf(24)), pU * lcr(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [pU * lcr(lcf(25)), pU * lcr(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [pU * lcr(lcf(26)), pU * lcr(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [pU * lcr(lcf(27)), pU * lcr(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [pU * lcr(lcf(28)), pU * lcr(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [pU * lcr(lcf(29)), pU * lcr(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [pU * lcr(lcf(30)), pU * lcr(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [pU * lcr(lcf(31)), pU * lcr(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [pU * lcr(lcf(32)), pU * lcr(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [pU * lcr(lcf(33)), pU * lcr(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [pU * lcr(lcf(34)), pU * lcr(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [pU * lcr(lcf(35)), pU * lcr(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [pU * lcr(lcf(36)), pU * lcr(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [pU * lcr(lcf(37)), pU * lcr(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [pU * lcr(lcf(38)), pU * lcr(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [pU * lcr(lcf(39)), pU * lcr(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [pU * lcr(lcf(40)), pU * lcr(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [pU * lcr(lcf(41)), pU * lcr(lcf(41))]" },
+  { at = 1, size = "= [pU * lcr(1), pU * lcr(1)]" },
 ]
-color = "= kli"
-frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_r))"
-tones = "$tones"
+color = "$skin_color"
+tones = 3
 lit = "$lit"
 smooth = "$soft"
+soften = "= ($epsoft) * sU"
+cut = "= mx(-1 * eKv, 1)"
+cut_at = "= pcut * pU"
+rim = "= ($eprim) * sU"
+hollow = "= ($eprim) * sU"
 
 [[shape]]
 id = "lid-lower-r"
 in = "lidcap-l-r"
 kind = "mesh"
 hide = "= nofe"
-axis = "= [mx(-1 * lRl * eKv, 1), mx(lss * lRl * eKv, 1)]"
+axis = "= [mx(-1 * pL * lR * eKv, 1), mx(lss * pL * lR * eKv, 1)]"
 front = "= mx(eK, 1)"
 around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = "= lcf(1)", size = "= [lcl(lcf(1)), lcl(lcf(1))]" },
-  { at = "= lcf(2)", size = "= [lcl(lcf(2)), lcl(lcf(2))]" },
-  { at = "= lcf(3)", size = "= [lcl(lcf(3)), lcl(lcf(3))]" },
-  { at = "= lcf(4)", size = "= [lcl(lcf(4)), lcl(lcf(4))]" },
-  { at = "= lcf(5)", size = "= [lcl(lcf(5)), lcl(lcf(5))]" },
-  { at = "= lcf(6)", size = "= [lcl(lcf(6)), lcl(lcf(6))]" },
-  { at = "= lcf(7)", size = "= [lcl(lcf(7)), lcl(lcf(7))]" },
-  { at = "= lcf(8)", size = "= [lcl(lcf(8)), lcl(lcf(8))]" },
-  { at = "= lcf(9)", size = "= [lcl(lcf(9)), lcl(lcf(9))]" },
-  { at = "= lcf(10)", size = "= [lcl(lcf(10)), lcl(lcf(10))]" },
-  { at = "= lcf(11)", size = "= [lcl(lcf(11)), lcl(lcf(11))]" },
-  { at = "= lcf(12)", size = "= [lcl(lcf(12)), lcl(lcf(12))]" },
-  { at = "= lcf(13)", size = "= [lcl(lcf(13)), lcl(lcf(13))]" },
-  { at = "= lcf(14)", size = "= [lcl(lcf(14)), lcl(lcf(14))]" },
-  { at = "= lcf(15)", size = "= [lcl(lcf(15)), lcl(lcf(15))]" },
-  { at = "= lcf(16)", size = "= [lcl(lcf(16)), lcl(lcf(16))]" },
-  { at = "= lcf(17)", size = "= [lcl(lcf(17)), lcl(lcf(17))]" },
-  { at = "= lcf(18)", size = "= [lcl(lcf(18)), lcl(lcf(18))]" },
-  { at = "= lcf(19)", size = "= [lcl(lcf(19)), lcl(lcf(19))]" },
-  { at = "= lcf(20)", size = "= [lcl(lcf(20)), lcl(lcf(20))]" },
-  { at = "= lcf(21)", size = "= [lcl(lcf(21)), lcl(lcf(21))]" },
-  { at = "= lcf(22)", size = "= [lcl(lcf(22)), lcl(lcf(22))]" },
-  { at = "= lcf(23)", size = "= [lcl(lcf(23)), lcl(lcf(23))]" },
-  { at = "= lcf(24)", size = "= [lcl(lcf(24)), lcl(lcf(24))]" },
-  { at = "= lcf(25)", size = "= [lcl(lcf(25)), lcl(lcf(25))]" },
-  { at = "= lcf(26)", size = "= [lcl(lcf(26)), lcl(lcf(26))]" },
-  { at = "= lcf(27)", size = "= [lcl(lcf(27)), lcl(lcf(27))]" },
-  { at = "= lcf(28)", size = "= [lcl(lcf(28)), lcl(lcf(28))]" },
-  { at = "= lcf(29)", size = "= [lcl(lcf(29)), lcl(lcf(29))]" },
-  { at = "= lcf(30)", size = "= [lcl(lcf(30)), lcl(lcf(30))]" },
-  { at = "= lcf(31)", size = "= [lcl(lcf(31)), lcl(lcf(31))]" },
-  { at = "= lcf(32)", size = "= [lcl(lcf(32)), lcl(lcf(32))]" },
-  { at = "= lcf(33)", size = "= [lcl(lcf(33)), lcl(lcf(33))]" },
-  { at = "= lcf(34)", size = "= [lcl(lcf(34)), lcl(lcf(34))]" },
-  { at = "= lcf(35)", size = "= [lcl(lcf(35)), lcl(lcf(35))]" },
-  { at = "= lcf(36)", size = "= [lcl(lcf(36)), lcl(lcf(36))]" },
-  { at = "= lcf(37)", size = "= [lcl(lcf(37)), lcl(lcf(37))]" },
-  { at = "= lcf(38)", size = "= [lcl(lcf(38)), lcl(lcf(38))]" },
-  { at = "= lcf(39)", size = "= [lcl(lcf(39)), lcl(lcf(39))]" },
-  { at = "= lcf(40)", size = "= [lcl(lcf(40)), lcl(lcf(40))]" },
-  { at = "= lcf(41)", size = "= [lcl(lcf(41)), lcl(lcf(41))]" },
-  { at = 1, size = "= [lcl(1), lcl(1)]" },
+  { at = "= lcf(1)", size = "= [pL * lcr(lcf(1)), pL * lcr(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [pL * lcr(lcf(2)), pL * lcr(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [pL * lcr(lcf(3)), pL * lcr(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [pL * lcr(lcf(4)), pL * lcr(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [pL * lcr(lcf(5)), pL * lcr(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [pL * lcr(lcf(6)), pL * lcr(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [pL * lcr(lcf(7)), pL * lcr(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [pL * lcr(lcf(8)), pL * lcr(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [pL * lcr(lcf(9)), pL * lcr(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [pL * lcr(lcf(10)), pL * lcr(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [pL * lcr(lcf(11)), pL * lcr(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [pL * lcr(lcf(12)), pL * lcr(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [pL * lcr(lcf(13)), pL * lcr(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [pL * lcr(lcf(14)), pL * lcr(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [pL * lcr(lcf(15)), pL * lcr(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [pL * lcr(lcf(16)), pL * lcr(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [pL * lcr(lcf(17)), pL * lcr(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [pL * lcr(lcf(18)), pL * lcr(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [pL * lcr(lcf(19)), pL * lcr(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [pL * lcr(lcf(20)), pL * lcr(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [pL * lcr(lcf(21)), pL * lcr(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [pL * lcr(lcf(22)), pL * lcr(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [pL * lcr(lcf(23)), pL * lcr(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [pL * lcr(lcf(24)), pL * lcr(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [pL * lcr(lcf(25)), pL * lcr(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [pL * lcr(lcf(26)), pL * lcr(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [pL * lcr(lcf(27)), pL * lcr(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [pL * lcr(lcf(28)), pL * lcr(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [pL * lcr(lcf(29)), pL * lcr(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [pL * lcr(lcf(30)), pL * lcr(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [pL * lcr(lcf(31)), pL * lcr(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [pL * lcr(lcf(32)), pL * lcr(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [pL * lcr(lcf(33)), pL * lcr(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [pL * lcr(lcf(34)), pL * lcr(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [pL * lcr(lcf(35)), pL * lcr(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [pL * lcr(lcf(36)), pL * lcr(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [pL * lcr(lcf(37)), pL * lcr(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [pL * lcr(lcf(38)), pL * lcr(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [pL * lcr(lcf(39)), pL * lcr(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [pL * lcr(lcf(40)), pL * lcr(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [pL * lcr(lcf(41)), pL * lcr(lcf(41))]" },
+  { at = 1, size = "= [pL * lcr(1), pL * lcr(1)]" },
 ]
-color = "= kli"
-frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_r))"
-tones = "$tones"
+color = "$skin_color"
+tones = 3
 lit = "$lit"
 smooth = "$soft"
+soften = "= ($epsoft) * sU"
+cut = "= mx(eKv, 1)"
+cut_at = "= pcut * pL"
+rim = "= ($eprim) * sU"
+hollow = "= ($eprim) * sU"
 
 # A LID is a cap of a ball a little larger than the eye's, in a part that turns about the eye's middle on the
 # level line across it: the upper lid's pole stands up and the lower's down, and each turns to bring its edge
@@ -4258,120 +4459,128 @@ id = "lid-upper-l"
 in = "lidcap-u-l"
 kind = "mesh"
 hide = "= nofe"
-axis = "= [mx(lR * eKv, -1), mx(-1 * lss * lR * eKv, -1)]"
+axis = "= [mx(pU * lR * eKv, -1), mx(-1 * lss * pU * lR * eKv, -1)]"
 front = "= mx(eK, -1)"
 around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = "= lcf(1)", size = "= [lcr(lcf(1)), lcr(lcf(1))]" },
-  { at = "= lcf(2)", size = "= [lcr(lcf(2)), lcr(lcf(2))]" },
-  { at = "= lcf(3)", size = "= [lcr(lcf(3)), lcr(lcf(3))]" },
-  { at = "= lcf(4)", size = "= [lcr(lcf(4)), lcr(lcf(4))]" },
-  { at = "= lcf(5)", size = "= [lcr(lcf(5)), lcr(lcf(5))]" },
-  { at = "= lcf(6)", size = "= [lcr(lcf(6)), lcr(lcf(6))]" },
-  { at = "= lcf(7)", size = "= [lcr(lcf(7)), lcr(lcf(7))]" },
-  { at = "= lcf(8)", size = "= [lcr(lcf(8)), lcr(lcf(8))]" },
-  { at = "= lcf(9)", size = "= [lcr(lcf(9)), lcr(lcf(9))]" },
-  { at = "= lcf(10)", size = "= [lcr(lcf(10)), lcr(lcf(10))]" },
-  { at = "= lcf(11)", size = "= [lcr(lcf(11)), lcr(lcf(11))]" },
-  { at = "= lcf(12)", size = "= [lcr(lcf(12)), lcr(lcf(12))]" },
-  { at = "= lcf(13)", size = "= [lcr(lcf(13)), lcr(lcf(13))]" },
-  { at = "= lcf(14)", size = "= [lcr(lcf(14)), lcr(lcf(14))]" },
-  { at = "= lcf(15)", size = "= [lcr(lcf(15)), lcr(lcf(15))]" },
-  { at = "= lcf(16)", size = "= [lcr(lcf(16)), lcr(lcf(16))]" },
-  { at = "= lcf(17)", size = "= [lcr(lcf(17)), lcr(lcf(17))]" },
-  { at = "= lcf(18)", size = "= [lcr(lcf(18)), lcr(lcf(18))]" },
-  { at = "= lcf(19)", size = "= [lcr(lcf(19)), lcr(lcf(19))]" },
-  { at = "= lcf(20)", size = "= [lcr(lcf(20)), lcr(lcf(20))]" },
-  { at = "= lcf(21)", size = "= [lcr(lcf(21)), lcr(lcf(21))]" },
-  { at = "= lcf(22)", size = "= [lcr(lcf(22)), lcr(lcf(22))]" },
-  { at = "= lcf(23)", size = "= [lcr(lcf(23)), lcr(lcf(23))]" },
-  { at = "= lcf(24)", size = "= [lcr(lcf(24)), lcr(lcf(24))]" },
-  { at = "= lcf(25)", size = "= [lcr(lcf(25)), lcr(lcf(25))]" },
-  { at = "= lcf(26)", size = "= [lcr(lcf(26)), lcr(lcf(26))]" },
-  { at = "= lcf(27)", size = "= [lcr(lcf(27)), lcr(lcf(27))]" },
-  { at = "= lcf(28)", size = "= [lcr(lcf(28)), lcr(lcf(28))]" },
-  { at = "= lcf(29)", size = "= [lcr(lcf(29)), lcr(lcf(29))]" },
-  { at = "= lcf(30)", size = "= [lcr(lcf(30)), lcr(lcf(30))]" },
-  { at = "= lcf(31)", size = "= [lcr(lcf(31)), lcr(lcf(31))]" },
-  { at = "= lcf(32)", size = "= [lcr(lcf(32)), lcr(lcf(32))]" },
-  { at = "= lcf(33)", size = "= [lcr(lcf(33)), lcr(lcf(33))]" },
-  { at = "= lcf(34)", size = "= [lcr(lcf(34)), lcr(lcf(34))]" },
-  { at = "= lcf(35)", size = "= [lcr(lcf(35)), lcr(lcf(35))]" },
-  { at = "= lcf(36)", size = "= [lcr(lcf(36)), lcr(lcf(36))]" },
-  { at = "= lcf(37)", size = "= [lcr(lcf(37)), lcr(lcf(37))]" },
-  { at = "= lcf(38)", size = "= [lcr(lcf(38)), lcr(lcf(38))]" },
-  { at = "= lcf(39)", size = "= [lcr(lcf(39)), lcr(lcf(39))]" },
-  { at = "= lcf(40)", size = "= [lcr(lcf(40)), lcr(lcf(40))]" },
-  { at = "= lcf(41)", size = "= [lcr(lcf(41)), lcr(lcf(41))]" },
-  { at = 1, size = "= [lcr(1), lcr(1)]" },
+  { at = "= lcf(1)", size = "= [pU * lcr(lcf(1)), pU * lcr(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [pU * lcr(lcf(2)), pU * lcr(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [pU * lcr(lcf(3)), pU * lcr(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [pU * lcr(lcf(4)), pU * lcr(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [pU * lcr(lcf(5)), pU * lcr(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [pU * lcr(lcf(6)), pU * lcr(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [pU * lcr(lcf(7)), pU * lcr(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [pU * lcr(lcf(8)), pU * lcr(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [pU * lcr(lcf(9)), pU * lcr(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [pU * lcr(lcf(10)), pU * lcr(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [pU * lcr(lcf(11)), pU * lcr(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [pU * lcr(lcf(12)), pU * lcr(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [pU * lcr(lcf(13)), pU * lcr(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [pU * lcr(lcf(14)), pU * lcr(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [pU * lcr(lcf(15)), pU * lcr(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [pU * lcr(lcf(16)), pU * lcr(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [pU * lcr(lcf(17)), pU * lcr(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [pU * lcr(lcf(18)), pU * lcr(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [pU * lcr(lcf(19)), pU * lcr(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [pU * lcr(lcf(20)), pU * lcr(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [pU * lcr(lcf(21)), pU * lcr(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [pU * lcr(lcf(22)), pU * lcr(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [pU * lcr(lcf(23)), pU * lcr(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [pU * lcr(lcf(24)), pU * lcr(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [pU * lcr(lcf(25)), pU * lcr(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [pU * lcr(lcf(26)), pU * lcr(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [pU * lcr(lcf(27)), pU * lcr(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [pU * lcr(lcf(28)), pU * lcr(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [pU * lcr(lcf(29)), pU * lcr(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [pU * lcr(lcf(30)), pU * lcr(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [pU * lcr(lcf(31)), pU * lcr(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [pU * lcr(lcf(32)), pU * lcr(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [pU * lcr(lcf(33)), pU * lcr(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [pU * lcr(lcf(34)), pU * lcr(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [pU * lcr(lcf(35)), pU * lcr(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [pU * lcr(lcf(36)), pU * lcr(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [pU * lcr(lcf(37)), pU * lcr(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [pU * lcr(lcf(38)), pU * lcr(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [pU * lcr(lcf(39)), pU * lcr(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [pU * lcr(lcf(40)), pU * lcr(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [pU * lcr(lcf(41)), pU * lcr(lcf(41))]" },
+  { at = 1, size = "= [pU * lcr(1), pU * lcr(1)]" },
 ]
-color = "= kli"
-frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_l))"
-tones = "$tones"
+color = "$skin_color"
+tones = 3
 lit = "$lit"
 smooth = "$soft"
+soften = "= ($epsoft) * sU"
+cut = "= mx(-1 * eKv, -1)"
+cut_at = "= pcut * pU"
+rim = "= ($eprim) * sU"
+hollow = "= ($eprim) * sU"
 
 [[shape]]
 id = "lid-lower-l"
 in = "lidcap-l-l"
 kind = "mesh"
 hide = "= nofe"
-axis = "= [mx(-1 * lRl * eKv, -1), mx(lss * lRl * eKv, -1)]"
+axis = "= [mx(-1 * pL * lR * eKv, -1), mx(lss * pL * lR * eKv, -1)]"
 front = "= mx(eK, -1)"
 around = 48
 steps = 2
 rings = [
   { at = 0, size = [0, 0] },
-  { at = "= lcf(1)", size = "= [lcl(lcf(1)), lcl(lcf(1))]" },
-  { at = "= lcf(2)", size = "= [lcl(lcf(2)), lcl(lcf(2))]" },
-  { at = "= lcf(3)", size = "= [lcl(lcf(3)), lcl(lcf(3))]" },
-  { at = "= lcf(4)", size = "= [lcl(lcf(4)), lcl(lcf(4))]" },
-  { at = "= lcf(5)", size = "= [lcl(lcf(5)), lcl(lcf(5))]" },
-  { at = "= lcf(6)", size = "= [lcl(lcf(6)), lcl(lcf(6))]" },
-  { at = "= lcf(7)", size = "= [lcl(lcf(7)), lcl(lcf(7))]" },
-  { at = "= lcf(8)", size = "= [lcl(lcf(8)), lcl(lcf(8))]" },
-  { at = "= lcf(9)", size = "= [lcl(lcf(9)), lcl(lcf(9))]" },
-  { at = "= lcf(10)", size = "= [lcl(lcf(10)), lcl(lcf(10))]" },
-  { at = "= lcf(11)", size = "= [lcl(lcf(11)), lcl(lcf(11))]" },
-  { at = "= lcf(12)", size = "= [lcl(lcf(12)), lcl(lcf(12))]" },
-  { at = "= lcf(13)", size = "= [lcl(lcf(13)), lcl(lcf(13))]" },
-  { at = "= lcf(14)", size = "= [lcl(lcf(14)), lcl(lcf(14))]" },
-  { at = "= lcf(15)", size = "= [lcl(lcf(15)), lcl(lcf(15))]" },
-  { at = "= lcf(16)", size = "= [lcl(lcf(16)), lcl(lcf(16))]" },
-  { at = "= lcf(17)", size = "= [lcl(lcf(17)), lcl(lcf(17))]" },
-  { at = "= lcf(18)", size = "= [lcl(lcf(18)), lcl(lcf(18))]" },
-  { at = "= lcf(19)", size = "= [lcl(lcf(19)), lcl(lcf(19))]" },
-  { at = "= lcf(20)", size = "= [lcl(lcf(20)), lcl(lcf(20))]" },
-  { at = "= lcf(21)", size = "= [lcl(lcf(21)), lcl(lcf(21))]" },
-  { at = "= lcf(22)", size = "= [lcl(lcf(22)), lcl(lcf(22))]" },
-  { at = "= lcf(23)", size = "= [lcl(lcf(23)), lcl(lcf(23))]" },
-  { at = "= lcf(24)", size = "= [lcl(lcf(24)), lcl(lcf(24))]" },
-  { at = "= lcf(25)", size = "= [lcl(lcf(25)), lcl(lcf(25))]" },
-  { at = "= lcf(26)", size = "= [lcl(lcf(26)), lcl(lcf(26))]" },
-  { at = "= lcf(27)", size = "= [lcl(lcf(27)), lcl(lcf(27))]" },
-  { at = "= lcf(28)", size = "= [lcl(lcf(28)), lcl(lcf(28))]" },
-  { at = "= lcf(29)", size = "= [lcl(lcf(29)), lcl(lcf(29))]" },
-  { at = "= lcf(30)", size = "= [lcl(lcf(30)), lcl(lcf(30))]" },
-  { at = "= lcf(31)", size = "= [lcl(lcf(31)), lcl(lcf(31))]" },
-  { at = "= lcf(32)", size = "= [lcl(lcf(32)), lcl(lcf(32))]" },
-  { at = "= lcf(33)", size = "= [lcl(lcf(33)), lcl(lcf(33))]" },
-  { at = "= lcf(34)", size = "= [lcl(lcf(34)), lcl(lcf(34))]" },
-  { at = "= lcf(35)", size = "= [lcl(lcf(35)), lcl(lcf(35))]" },
-  { at = "= lcf(36)", size = "= [lcl(lcf(36)), lcl(lcf(36))]" },
-  { at = "= lcf(37)", size = "= [lcl(lcf(37)), lcl(lcf(37))]" },
-  { at = "= lcf(38)", size = "= [lcl(lcf(38)), lcl(lcf(38))]" },
-  { at = "= lcf(39)", size = "= [lcl(lcf(39)), lcl(lcf(39))]" },
-  { at = "= lcf(40)", size = "= [lcl(lcf(40)), lcl(lcf(40))]" },
-  { at = "= lcf(41)", size = "= [lcl(lcf(41)), lcl(lcf(41))]" },
-  { at = 1, size = "= [lcl(1), lcl(1)]" },
+  { at = "= lcf(1)", size = "= [pL * lcr(lcf(1)), pL * lcr(lcf(1))]" },
+  { at = "= lcf(2)", size = "= [pL * lcr(lcf(2)), pL * lcr(lcf(2))]" },
+  { at = "= lcf(3)", size = "= [pL * lcr(lcf(3)), pL * lcr(lcf(3))]" },
+  { at = "= lcf(4)", size = "= [pL * lcr(lcf(4)), pL * lcr(lcf(4))]" },
+  { at = "= lcf(5)", size = "= [pL * lcr(lcf(5)), pL * lcr(lcf(5))]" },
+  { at = "= lcf(6)", size = "= [pL * lcr(lcf(6)), pL * lcr(lcf(6))]" },
+  { at = "= lcf(7)", size = "= [pL * lcr(lcf(7)), pL * lcr(lcf(7))]" },
+  { at = "= lcf(8)", size = "= [pL * lcr(lcf(8)), pL * lcr(lcf(8))]" },
+  { at = "= lcf(9)", size = "= [pL * lcr(lcf(9)), pL * lcr(lcf(9))]" },
+  { at = "= lcf(10)", size = "= [pL * lcr(lcf(10)), pL * lcr(lcf(10))]" },
+  { at = "= lcf(11)", size = "= [pL * lcr(lcf(11)), pL * lcr(lcf(11))]" },
+  { at = "= lcf(12)", size = "= [pL * lcr(lcf(12)), pL * lcr(lcf(12))]" },
+  { at = "= lcf(13)", size = "= [pL * lcr(lcf(13)), pL * lcr(lcf(13))]" },
+  { at = "= lcf(14)", size = "= [pL * lcr(lcf(14)), pL * lcr(lcf(14))]" },
+  { at = "= lcf(15)", size = "= [pL * lcr(lcf(15)), pL * lcr(lcf(15))]" },
+  { at = "= lcf(16)", size = "= [pL * lcr(lcf(16)), pL * lcr(lcf(16))]" },
+  { at = "= lcf(17)", size = "= [pL * lcr(lcf(17)), pL * lcr(lcf(17))]" },
+  { at = "= lcf(18)", size = "= [pL * lcr(lcf(18)), pL * lcr(lcf(18))]" },
+  { at = "= lcf(19)", size = "= [pL * lcr(lcf(19)), pL * lcr(lcf(19))]" },
+  { at = "= lcf(20)", size = "= [pL * lcr(lcf(20)), pL * lcr(lcf(20))]" },
+  { at = "= lcf(21)", size = "= [pL * lcr(lcf(21)), pL * lcr(lcf(21))]" },
+  { at = "= lcf(22)", size = "= [pL * lcr(lcf(22)), pL * lcr(lcf(22))]" },
+  { at = "= lcf(23)", size = "= [pL * lcr(lcf(23)), pL * lcr(lcf(23))]" },
+  { at = "= lcf(24)", size = "= [pL * lcr(lcf(24)), pL * lcr(lcf(24))]" },
+  { at = "= lcf(25)", size = "= [pL * lcr(lcf(25)), pL * lcr(lcf(25))]" },
+  { at = "= lcf(26)", size = "= [pL * lcr(lcf(26)), pL * lcr(lcf(26))]" },
+  { at = "= lcf(27)", size = "= [pL * lcr(lcf(27)), pL * lcr(lcf(27))]" },
+  { at = "= lcf(28)", size = "= [pL * lcr(lcf(28)), pL * lcr(lcf(28))]" },
+  { at = "= lcf(29)", size = "= [pL * lcr(lcf(29)), pL * lcr(lcf(29))]" },
+  { at = "= lcf(30)", size = "= [pL * lcr(lcf(30)), pL * lcr(lcf(30))]" },
+  { at = "= lcf(31)", size = "= [pL * lcr(lcf(31)), pL * lcr(lcf(31))]" },
+  { at = "= lcf(32)", size = "= [pL * lcr(lcf(32)), pL * lcr(lcf(32))]" },
+  { at = "= lcf(33)", size = "= [pL * lcr(lcf(33)), pL * lcr(lcf(33))]" },
+  { at = "= lcf(34)", size = "= [pL * lcr(lcf(34)), pL * lcr(lcf(34))]" },
+  { at = "= lcf(35)", size = "= [pL * lcr(lcf(35)), pL * lcr(lcf(35))]" },
+  { at = "= lcf(36)", size = "= [pL * lcr(lcf(36)), pL * lcr(lcf(36))]" },
+  { at = "= lcf(37)", size = "= [pL * lcr(lcf(37)), pL * lcr(lcf(37))]" },
+  { at = "= lcf(38)", size = "= [pL * lcr(lcf(38)), pL * lcr(lcf(38))]" },
+  { at = "= lcf(39)", size = "= [pL * lcr(lcf(39)), pL * lcr(lcf(39))]" },
+  { at = "= lcf(40)", size = "= [pL * lcr(lcf(40)), pL * lcr(lcf(40))]" },
+  { at = "= lcf(41)", size = "= [pL * lcr(lcf(41)), pL * lcr(lcf(41))]" },
+  { at = 1, size = "= [pL * lcr(1), pL * lcr(1)]" },
 ]
-color = "= kli"
-frame.color = "= klc(($orbicularis_oculi) + ($orbicularis_oculi_l))"
-tones = "$tones"
+color = "$skin_color"
+tones = 3
 lit = "$lit"
 smooth = "$soft"
+soften = "= ($epsoft) * sU"
+cut = "= mx(eKv, -1)"
+cut_at = "= pcut * pL"
+rim = "= ($eprim) * sU"
+hollow = "= ($eprim) * sU"
 
 [[shape]]
 id = "eyeball-r"
@@ -6728,3 +6937,211 @@ at = "= lma(i)"
 size = "= 0.11 * U"
 z = 1000
 with = { name = "= lmn(i)" }
+
+# ==== THE EYE IN SKIN: the lash lines, the still skin and its lines (`notes/skin/eye.md` sections 5 and 9) ===========
+
+# The lash line on each upper lid's edge, from corner to corner.
+[[shape]]
+id = "lash-u-r"
+in = "lidcap-u-r"
+kind = "path"
+hide = "= nofe"
+over = "lid-upper-r"
+address = [1, 0]
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= plash(($eplw) * sU)"
+color = "$eplc"
+
+[[shape]]
+id = "lash-u-l"
+in = "lidcap-u-l"
+kind = "path"
+hide = "= nofe"
+over = "lid-upper-l"
+address = [1, 0]
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= plash(($eplw) * sU)"
+color = "$eplc"
+
+# THE STILL SKIN, one sheet a side from the lids' ball out to the orbital rim. It does not move.
+[[shape]]
+id = "still-skin-r"
+in = "skull"
+kind = "mesh"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+surface = "stillskin"
+around = 96
+stations = 16
+rim = "= ($psrim) * psmm"
+hollow = "= ($psrim) * psmm"
+color = "$skin_color"
+inside = "#7a3a30"
+tones = 3
+lit = "$lit"
+smooth = "$soft"
+soften = "= ($epsoft) * sU"
+
+[[shape]]
+id = "still-skin-l"
+in = "skull"
+kind = "mesh"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+surface = "stillskinl"
+around = 96
+stations = 16
+rim = "= ($psrim) * psmm"
+hollow = "= ($psrim) * psmm"
+color = "$skin_color"
+inside = "#7a3a30"
+tones = 3
+lit = "$lit"
+smooth = "$soft"
+soften = "= ($epsoft) * sU"
+
+# The lower lid's crease and the groove under the bag, toned art on the still skin. The left sheet runs round the
+# other way, so each of its lines stands at 360 degrees less the right's.
+[[shape]]
+id = "lower-crease-r"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-r"
+address = "= [($pslc) / pslen(0.75), 90]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(24 * psmm, ($pslw) * psmm)"
+color = "= mix('$skin_color', '$pslk', $psld)"
+toned = true
+
+[[shape]]
+id = "lower-crease-l"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-l"
+address = "= [($pslc) / pslen(0.75), 270]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(24 * psmm, ($pslw) * psmm)"
+color = "= mix('$skin_color', '$pslk', $psld)"
+toned = true
+
+[[shape]]
+id = "groove-in-r"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-r"
+address = "= [1 - ($psgo) / pslen(0.62), 137]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(18 * psmm, ($psgw) * psmm)"
+color = "= mix('$skin_color', '$pslk', 1.4 * ($lid_groove))"
+toned = true
+
+[[shape]]
+id = "groove-in-l"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-l"
+address = "= [1 - ($psgo) / pslen(0.62), 223]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(18 * psmm, ($psgw) * psmm)"
+color = "= mix('$skin_color', '$pslk', 1.4 * ($lid_groove))"
+toned = true
+
+[[shape]]
+id = "groove-out-r"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-r"
+address = "= [1 - ($psgo) / pslen(0.85), 54]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(16 * psmm, 0.5 * ($psgw) * psmm)"
+color = "= mix('$skin_color', '$pslk', 0.7 * ($lid_groove))"
+toned = true
+
+[[shape]]
+id = "groove-out-l"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-l"
+address = "= [1 - ($psgo) / pslen(0.85), 306]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(16 * psmm, 0.5 * ($psgw) * psmm)"
+color = "= mix('$skin_color', '$pslk', 0.7 * ($lid_groove))"
+toned = true
+
+# THE FOLD: the still skin's edge over the upper lid, drawn as the fold's line at the edge and its shade above it,
+# since the sheet and the lid are one color and the edge alone draws nothing from the front.
+[[shape]]
+id = "fold-shade-r"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-r"
+address = "= [($fds) / pslen(0.25), 270]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(($fdl) * psmm, ($fds) * psmm)"
+color = "= mix('$skin_color', '$pslk', 0.5 * ($fdd))"
+toned = true
+
+[[shape]]
+id = "fold-shade-l"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-l"
+address = "= [($fds) / pslen(0.25), 90]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(($fdl) * psmm, ($fds) * psmm)"
+color = "= mix('$skin_color', '$pslk', 0.5 * ($fdd))"
+toned = true
+
+[[shape]]
+id = "fold-line-r"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-r"
+address = "= [($fdw) / pslen(0.25), 270]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(0.9 * ($fdl) * psmm, ($fdw) * psmm)"
+color = "= mix('$skin_color', '$pslk', $fdd)"
+toned = true
+
+[[shape]]
+id = "fold-line-l"
+in = "skull"
+kind = "path"
+hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
+over = "still-skin-l"
+address = "= [($fdw) / pslen(0.25), 90]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(0.9 * ($fdl) * psmm, ($fdw) * psmm)"
+color = "= mix('$skin_color', '$pslk', $fdd)"
+toned = true

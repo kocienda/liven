@@ -65,6 +65,23 @@ final class BingoMathTests: XCTestCase {
         XCTAssertEqual(try value("= rings(2)", scope), .list([.number(0), .number(30), .number(60), .number(90)]), "the index beside a `fn`'s parameter")
     }
 
+    /// A list worked out by `list` is read by the list functions as a data list is, so a formula can take the
+    /// greatest of a search without a list's name.
+    func testTheListFunctionsReadAListWorkedOut() throws {
+        XCTAssertEqual(try value("= most(list(k, 7, (k - 3) * (k - 3)))"), .number(9))
+        XCTAssertEqual(try value("= least(list(k, 7, (k - 3) * (k - 3)))"), .number(0))
+        XCTAssertEqual(try value("= total(list(k, 5, k))"), .number(10))
+        XCTAssertEqual(try value("= count(list(k, 6, k))"), .number(6))
+        // Two or three numbers worked out are a point, as written out; the list functions read its numbers.
+        XCTAssertEqual(try value("= most(list(k, 3, 2 * k))"), .number(4))
+        XCTAssertEqual(try value("= total(list(k, 2, k + 1))"), .number(3))
+        XCTAssertEqual(try value("= count(list(k, 3, k))"), .number(3))
+        let scope = try Bingo.Scope(program: Bingo.Program(parsing: "let found = list(k, 4, 10 - k)\nlet top = most(found)"))
+        XCTAssertEqual(try value("= top", scope), .number(10), "a list held by a `let` is read by its name")
+        XCTAssertEqual(refusal("= most(list(k, 2, [k, k]))"), "`most(list)` takes a list of numbers: the list worked out holds a point")
+        XCTAssertEqual(refusal("= most(list(k, 0, k))"), "`most(list)`: the list worked out is empty, so it has no greatest")
+    }
+
     func testListRefusesWhatItCannotBe() throws {
         XCTAssertEqual(refusal("= list(k, 1001, k)"), "a whole number from 0 to 1,000 for `list`'s count, not 1001")
         XCTAssertEqual(refusal("= list(k, 2.5, k)"), "a whole number from 0 to 1,000 for `list`'s count, not 2.5")

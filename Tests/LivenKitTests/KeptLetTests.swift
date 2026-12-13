@@ -182,6 +182,19 @@ final class KeptLetTests: XCTestCase {
         XCTAssertFalse(try program().keepable(beats: [], frame: true).contains("late"), "a name that is no beat")
     }
 
+    /// A list function of a worked-out list keeps where the list does: the list is a kept `let`'s value, fixed for
+    /// the scope as a list read by its name is, so what reads it is worked out once and not at every read.
+    func testAListFunctionOfAKeptListIsKept() throws {
+        let program = try Bingo.Program(parsing: "let pts = list(k, 3, 2 * k)\nlet top = most(pts)\nlet past = top + 1\nlet moving = most(list(k, 2, t))\n", reserved: [], source: nil)
+        let names = program.keepable(beats: [], frame: false)
+        XCTAssertEqual(Set(names), ["pts", "top", "past"])
+        XCTAssertLessThan(try XCTUnwrap(names.firstIndex(of: "pts")), try XCTUnwrap(names.firstIndex(of: "top")))
+        let kept = Bingo.Scope(program: program, beats: [:], frame: nil).keepingLets()
+        XCTAssertEqual(Set(kept.kept.keys.map(\.text)), ["pts", "top", "past"])
+        XCTAssertEqual(kept.kept[Bingo.Symbol("past")], .number(5))
+        XCTAssertEqual(try Bingo.evaluate("= past", in: Bingo.Scope(program: program, beats: [:], frame: nil)), .number(5))
+    }
+
     func testAKeptLetGivesWhatItsBodyGives() throws {
         let before = Bingo.Scope(program: try program(), beats: ["drop": 2], frame: (800, 600))
         let after = before.keepingLets()

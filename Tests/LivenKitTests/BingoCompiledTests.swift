@@ -151,6 +151,7 @@ final class BingoCompiledTests: XCTestCase {
     fn tot(a) = sum(k, 4, a * k)
     fn ring(a) = list(k, 5, a + k)
     fn nest(a) = sum(j, 3, sum(k, j + 1, a * k + j))
+    fn top(a) = most(list(k, 4, a * k))
     """
 
     func testEveryKindOfExpression() throws {
@@ -200,6 +201,20 @@ final class BingoCompiledTests: XCTestCase {
                 }
             }
             XCTAssertGreaterThan(ranFlat, 0, "\(text) never ran flat")
+        }
+        // A list function of a list worked out in the formula, which may read the time or a `fn`'s parameter: the
+        // flat program is never given it as a constant fixed when the file is read, so wherever it runs flat it gives
+        // the tree's value at every moment, and otherwise it yields.
+        for text in ["= most(list(k, 4, k * t))", "= least(list(k, 3, k - t))", "= total(ring(t))", "= count(list(k, 3, t))",
+                     "= top(t)", "= sum(j, 3, most(list(k, 2, j * k * t)))"] {
+            let (kept, link) = try kept(text, Self.block)
+            guard let routine = link else { continue }
+            for t in [0.0, 0.37, 1.5, 2.25] {
+                let tree = try kept.evaluate(t: t, pose: .number(0.5), place: nil, read: Bingo.Compiled.noRead, strict: true)
+                if let got = routine.run(kept, t: t, pose: .number(0.5), place: nil, strict: true, use: -1, param: nil) {
+                    XCTAssertEqual(Self.bits(got), Self.bits(tree), "\(text) at \(t)")
+                }
+            }
         }
         // `-$p` against a literal: a moving param's value read through the frame, negated, is the literal's negation.
         let (minus, link) = try kept("= -$p * 2", "", live: ["p"])
