@@ -1081,6 +1081,7 @@ public struct Loft: Sendable {
                                       return opens.reduce(-Double.infinity) { max($0, $1.past(at: at)) }
                                   },
                                   on: { at in (SIMD3<Float>(shaped.position(at: at)), SIMD3<Float>(shaped.normal(at: at).vector)) },
+                                  out: { a in SIMD3<Float>(shaped.ringedNormal(at: SurfaceAddress(Double(a.x), Double(a.y)))) },
                                   thick: { a in
                                       let at = SurfaceAddress(Double(a.x), Double(a.y))
                                       return opens.max { $0.past(at: at) < $1.past(at: at) }?.thick ?? 0
@@ -1129,13 +1130,13 @@ public struct Loft: Sendable {
                 past = { p, _ in Double(min(simd_dot(p - at, facing), simd_dot(p - at2, facing2))) }
             }
             indices = Self.opened(indices, positions: &positions, normals: &normals, addresses: &addresses,
-                                  past: past, on: nil, thick: { _ in thick }).indices
+                                  past: past, on: nil, out: nil, thick: { _ in thick }).indices
         }
         laid.count = positions.count
         riseReaches.lock.lock()
         riseReaches.laid = laid
         riseReaches.lock.unlock()
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses), carried: carriedShares(addresses))
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses, walls: laid.opening?.walls ?? []), carried: carriedShares(addresses))
     }
 
     /// The widest cell any triangle of the grid spans, in degrees round and shares along: the coarse columns' and
@@ -1152,18 +1153,27 @@ public struct Loft: Sendable {
 
     /// How far each vertex of a mesh of this surface stands below the surface the rings alone give, along that
     /// surface's normal at the vertex's address, in the spec's `hollow`s: a sunk relief's floor and fall, and the wall
-    /// under a hole's rim. A vertex of an open end's cap is at 0. Nil where the spec tones no hollow.
-    private func sunk(_ positions: [SIMD3<Float>], _ addresses: [SIMD2<Float>]) -> [Float]? {
+    /// under a hole's rim. A wall is counted from its own rim: its top one hollow deep at least, so the whole of it
+    /// is toned past the light's own tones, and its foot as deep as the wall below that, so a wall under skin a
+    /// relief raises is sunk as one under level skin is. A vertex of an open end's cap is at 0. Nil where the spec
+    /// tones no hollow.
+    private func sunk(_ positions: [SIMD3<Float>], _ addresses: [SIMD2<Float>], walls: [Laid.Wall]) -> [Float]? {
         guard spec.hollow > 0, !reliefs.isEmpty else { return nil }
         let first = Float(alongs.first ?? 0), last = Float(alongs.last ?? 1), hollow = spec.hollow, shaped = self
         let openStart = !closedStart, openEnd = !closedEnd
-        return Loft.across(positions.count) { i in
+        var out = Loft.across(positions.count) { i in
             let a = addresses[i]
             if (openStart && a.x <= first) || (openEnd && a.x >= last) { return .zero }
             let at = SurfaceAddress(Double(a.x), Double(a.y))
             let below = simd_dot(shaped.ringedPosition(at: at) - SIMD3<Double>(positions[i]), shaped.ringedNormal(at: at))
             return SIMD3(max(below, 0) / hollow, 0, 0)
         }.map { Float($0.x) }
+        for wall in walls where Int(wall.top) + 1 < out.count {
+            let top = Int(wall.top)
+            out[top] = max(out[top], 1)
+            out[top + 1] = max(out[top + 1], out[top] + wall.depth / Float(hollow))
+        }
+        return out
     }
 
     /// `indices`, the grid's triangles, less what open reliefs leave out: a triangle wholly past a hole's rim dropped,
@@ -1173,10 +1183,12 @@ public struct Loft: Sendable {
     /// `past` says how far past the rim a vertex stands, by its place and its address, above 0 where it is left out.
     /// A crossing stands on the smooth surface at its address where `on` gives it, and else on the straight edge it
     /// cuts, where `past` is a plane's. Where `thick` gives a rim vertex a depth above 0 the rim is given a wall: the
-    /// rim again, and again that deep under the surface, joined by a strip that faces the hole.
+    /// rim again, and again that deep under the surface, joined by a strip that faces the hole. A wall hangs against
+    /// the way `out` gives at its rim vertex's address, the way out of the surface the rings alone give, so no
+    /// relief's fall across the rim leans it; with no `out`, against the rim vertex's own normal.
     private static func opened(_ indices: [UInt32], positions: inout [SIMD3<Float>], normals: inout [SIMD3<Float>], addresses: inout [SIMD2<Float>],
                                past: (SIMD3<Float>, SIMD2<Float>) -> Double, on: ((SurfaceAddress) -> (SIMD3<Float>, SIMD3<Float>))?,
-                               thick: (SIMD2<Float>) -> Double) -> (indices: [UInt32], opening: Laid.Opening) {
+                               out hang: ((SIMD2<Float>) -> SIMD3<Float>)?, thick: (SIMD2<Float>) -> Double) -> (indices: [UInt32], opening: Laid.Opening) {
         var pasts: [UInt32: Double] = [:]
         for i in Set(indices) { pasts[i] = past(positions[Int(i)], addresses[Int(i)]) }
         // Each stretch of the rim, with the corner of its triangle that says which way is toward what was left out.
@@ -1232,21 +1244,36 @@ public struct Loft: Sendable {
             }
         }
         var opening = Laid.Opening(rim: firstCrossing ..< positions.count, addresses: crossed, stretches: rim)
+        // The grid holds its seam twice, at 0° and at 360°, so a rim that crosses the seam has a vertex on each copy
+        // of it, at one place. The two are one end of the rim's run there, and stand over one wall.
+        var ends = Set<UInt32>()
+        for stretch in rim { ends.formUnion([stretch.a, stretch.b]) }
+        let atZero = ends.filter { addresses[Int($0)].y == 0 }.sorted()
+        var twin: [UInt32: UInt32] = [:]
+        for v in ends.sorted() where addresses[Int(v)].y == 360 {
+            let along = addresses[Int(v)].x
+            guard let nearest = atZero.min(by: { abs(addresses[Int($0)].x - along) < abs(addresses[Int($1)].x - along) }),
+                  abs(addresses[Int(nearest)].x - along) <= 1e-5 else { continue }
+            twin[v] = nearest
+        }
+        func one(_ v: UInt32) -> UInt32 { twin[v] ?? v }
         // The wall: each rim vertex again facing the hole, and again under the surface.
         var beside: [UInt32: [UInt32]] = [:]
         var meeting: [UInt32: [Int]] = [:]
         for (s, stretch) in rim.enumerated() {
-            beside[stretch.a, default: []].append(stretch.b)
-            beside[stretch.b, default: []].append(stretch.a)
-            meeting[stretch.a, default: []].append(s)
-            meeting[stretch.b, default: []].append(s)
+            let a = one(stretch.a), b = one(stretch.b)
+            beside[a, default: []].append(b)
+            beside[b, default: []].append(a)
+            meeting[a, default: []].append(s)
+            meeting[b, default: []].append(s)
         }
         var walls: [UInt32: (top: UInt32, foot: UInt32, facing: SIMD3<Float>)] = [:]
         for v in meeting.keys.sorted() {
             let depth = Float(thick(addresses[Int(v)]))
             guard depth > 0 else { continue }
-            let n = normals[Int(v)]
-            let wall = Laid.Wall(rim: v, top: UInt32(positions.count), depth: depth, beside: beside[v] ?? [], stretches: meeting[v]!)
+            let way = hang.map { simd_normalize($0(addresses[Int(v)])) }
+            let n = way ?? normals[Int(v)]
+            let wall = Laid.Wall(rim: v, top: UInt32(positions.count), depth: depth, out: way, beside: beside[v] ?? [], stretches: meeting[v]!)
             guard let facing = opening.facing(of: wall, positions: positions, normals: normals) else { continue }
             let top = UInt32(positions.count)
             positions += [positions[Int(v)], positions[Int(v)] - n * depth]
@@ -1256,7 +1283,7 @@ public struct Loft: Sendable {
             opening.walls.append(wall)
         }
         for stretch in rim {
-            guard let a = walls[stretch.a], let b = walls[stretch.b] else { continue }
+            guard let a = walls[one(stretch.a)], let b = walls[one(stretch.b)] else { continue }
             let face = simd_cross(positions[Int(b.top)] - positions[Int(a.top)], positions[Int(b.foot)] - positions[Int(a.top)])
             if simd_dot(face, a.facing + b.facing) >= 0 {
                 out += [a.top, b.top, b.foot, a.top, b.foot, a.foot]
@@ -1747,11 +1774,16 @@ extension Loft {
         }
 
         /// The wall under one rim vertex: the rim vertex again at `top`, and at `top + 1` that deep under the surface,
-        /// with the rim vertices beside it and the stretches that meet at it, each in the rim's order.
+        /// with the rim vertices beside it and the stretches that meet at it, each in the rim's order. Where the rim
+        /// crosses the grid's seam it has a vertex at 0° and one at 360°, at one place: the wall is the first's, and
+        /// the stretches that end on either meet at it.
         struct Wall {
             var rim: UInt32
             var top: UInt32
             var depth: Float
+            /// The way out of the surface the wall hangs against, where that is not its rim vertex's own normal: a
+            /// hole's wall hangs against the ringed surface's normal, which no rise turns.
+            var out: SIMD3<Float>?
             var beside: [UInt32]
             var stretches: [Int]
         }
@@ -1768,7 +1800,7 @@ extension Loft {
             /// The way a wall faces: square to the rim's own run there, the way that leans toward the hole; a rim
             /// vertex with one neighbor, or two that stand together, faces the way it leans. Nil where it leans no way.
             func facing(of wall: Wall, positions: [SIMD3<Float>], normals: [SIMD3<Float>]) -> SIMD3<Float>? {
-                let n = normals[Int(wall.rim)]
+                let n = wall.out ?? normals[Int(wall.rim)]
                 var lean = SIMD3<Float>.zero
                 for s in wall.stretches {
                     let stretch = stretches[s]
@@ -1910,7 +1942,7 @@ extension Loft {
         if let opening = laid.opening, !opening.rim.isEmpty {
             standRim(opening, crease: laid.crease, changed: changed, rises: rises, risen: out, positions: &positions, normals: &normals)
         }
-        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses), carried: base.carried))
+        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? []), carried: base.carried))
     }
 
     /// An opening's rim and walls stood again in `positions` and `normals`, a mesh's with its grid already stood: each
@@ -1929,7 +1961,7 @@ extension Loft {
                 guard let facing = opening.facing(of: wall, positions: positions, normals: normals) else { continue }
                 let rim = Int(wall.rim), top = Int(wall.top)
                 positions[top] = positions[rim]
-                positions[top + 1] = positions[rim] - normals[rim] * wall.depth
+                positions[top + 1] = positions[rim] - (wall.out ?? normals[rim]) * wall.depth
                 normals[top] = facing
                 normals[top + 1] = facing
             }

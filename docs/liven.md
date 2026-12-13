@@ -2528,7 +2528,12 @@ a hole: lay nothing on the part left out.
 
 `rim`, px, gives a hole a wall: the mesh reads that thick at the hole, its
 rim turned in that deep and facing the hole, so the edge catches the light
-as bone's does. 0, the default, leaves a bare edge.
+as bone's does. 0, the default, leaves a bare edge. The wall runs the whole
+of the hole's edge and hangs straight in from the surface the mesh's rings
+give, whatever other relief lies over the edge. It is toned by the light as
+any face is, so where it turns toward the light it is painted in the
+surface's lit tone and reads as skin down to its foot: give the mesh a
+`hollow` where the wall should read as an under side all the way round.
 
 A mesh's `cut = [x, y, z]` cuts it by a plane square to that way, standing
 `cut_at` px along it from the part's origin (0): the mesh on the side the
@@ -2546,7 +2551,10 @@ opening is over the bone that carries its front teeth. Neither goes without
 `hollow`, px, tones what is sunk in a mesh: each point of it is painted a
 tone deeper for every `hollow` px it stands below the surface its rings
 alone give, a sunk relief's floor and fall and the wall under a hole's or a
-cut's rim. The deeper tones are the mesh's own, carried on past those the
+cut's rim. A hole's wall is counted from its own rim, its top one `hollow`
+deep at least and its foot the wall's depth below that, so the whole of a
+wall is toned deeper, under skin a relief raises as under level skin. The
+deeper tones are the mesh's own, carried on past those the
 light steps it through, by the one rule of shade, so they are found among
 the five a mesh may have: a mesh of `tones = 3` has two for its hollows, and
 one of five has none. Past the last tone there is no shine. 0, the default,

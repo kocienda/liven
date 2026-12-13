@@ -20,7 +20,7 @@ final class ReliefEdgeTests: XCTestCase {
 
     /// The movie `movie` of the fixture with its sprite drawn `size` px tall at `at`, and its `with` replaced where one
     /// is given, loaded from a copy in a temporary folder beside a copy of the member.
-    func loadSized(_ movie: String, size: Double = 3000, at: [Double]? = nil, with: String? = nil) throws -> Scene {
+    func loadSized(_ movie: String, size: Double = 3000, at: [Double]? = nil, with: String? = nil, turn: [Double]? = nil) throws -> Scene {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("relief-edges-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir.appendingPathComponent("props"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -31,6 +31,7 @@ final class ReliefEdgeTests: XCTestCase {
             if line == "size = 3000" { return "size = \(size)" }
             if let at, line.hasPrefix("at = ") { return "at = [\(at[0]), \(at[1])]" }
             if let with, line.hasPrefix("with = ") { return "with = \(with)" }
+            if let turn, line.hasPrefix("turn = ") { return "turn = [\(turn[0]), \(turn[1]), \(turn[2])]" }
             return line
         }
         try lines.joined(separator: "\n").write(to: dir.appendingPathComponent(movie), atomically: true, encoding: .utf8)
@@ -54,13 +55,18 @@ final class ReliefEdgeTests: XCTestCase {
     /// across either way and 200 up and down at 3,000 px, in step with the size drawn, held to the picture. At that
     /// reach the box holds the eye and its reliefs and none of the egg's outline, so every change in it is the fall's.
     func box(_ s: Scene, size: Double = 3000) throws -> CGRect {
-        let egg = try index(s, "x/egg")
-        let place = try XCTUnwrap(s.formPlaces[egg]), part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
-        let loft = try XCTUnwrap(s.rootedMeshes[egg]).loft
-        let seen = try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: SurfaceAddress(0.55, 0))))).point
+        let seen = try eye(s)
         let k = size / 3000, across = 250 * k, up = 200 * k
         let frame = CGRect(x: 0, y: 0, width: s.env.width, height: s.env.height)
         return CGRect(x: seen.x - across, y: seen.y - up, width: 2 * across, height: 2 * up).intersection(frame).integral
+    }
+
+    /// Where the egg's address `[0.55, 0]` is seen, in the picture or off it.
+    func eye(_ s: Scene) throws -> CGPoint {
+        let egg = try index(s, "x/egg")
+        let place = try XCTUnwrap(s.formPlaces[egg]), part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
+        let loft = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        return try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: SurfaceAddress(0.55, 0))))).point
     }
 
     /// The tone edges in `box`, column by column: a pixel is the host's when each channel is within 6 of the lit host
@@ -173,6 +179,171 @@ final class ReliefEdgeTests: XCTestCase {
         let count = try XCTUnwrap(s.sized(egg, step: 16)).mesh.positions.count
         XCTAssertGreaterThan(count, 78_281, "the crease adds vertices")
         XCTAssertLessThanOrEqual(Double(count), 1.1 * 78_281, "and few of them")
+    }
+
+    /// A taper relief pointed at both ends and narrower than twice its lip never comes to its full rise: its fall
+    /// meets itself along a ridge from point to point, and its slope is steepest partway up either side, so a tone
+    /// lies in a band along a side. The band is bounded above and below by one smooth curve at any size: the ridge
+    /// is creased into the grid as the free edge is, and where the band's upper edge leaves the ridge it turns
+    /// once, by less than the 1 px an edge may stray.
+    func testATonesEdgeAcrossAPointedReliefIsOneCurve() throws {
+        for size in [3000.0, 900.0] {
+            let edges = try residuals("pointed.liven", size: size)
+            XCTAssertEqual(edges.count, 2, "the dark tone's two edges at \(size) px")
+            for (k, edge) in edges.enumerated() {
+                XCTAssertLessThanOrEqual(edge, 1.0, "edge \(k) of the tone across the pointed relief at \(size) px")
+            }
+        }
+    }
+
+    // MARK: The wall
+
+    /// The eyeball in each column of `box`, its white or the gray of its shade, a light pixel with no color to it as
+    /// no tone of the skin is: its first and last row, nil where a column has none.
+    func ballSpans(_ b: LookBitmap, in box: CGRect) -> [(top: Int, bottom: Int)?] {
+        (Int(box.minX) ..< Int(box.maxX)).map { x in
+            let rows = (Int(box.minY) ..< Int(box.maxY)).filter { y in
+                let c = rgb(b, x, y)
+                return simd_reduce_min(c) >= 170 && simd_reduce_max(c) - simd_reduce_min(c) <= 16
+            }
+            return rows.first.map { ($0, rows.last!) }
+        }
+    }
+
+    /// `wall.liven` with the sprite turned `tilt` degrees about x and moved so the eye stands at the picture's middle.
+    func walled(tilt: Double, with: String) throws -> Scene {
+        let size = wallSize
+        let first = try loadSized("wall.liven", size: size, with: with, turn: [tilt, 0, 0])
+        let seen = try eye(first)
+        return try loadSized("wall.liven", size: size, at: [600 + 600 - seen.x, 1250 + 400 - seen.y], with: with, turn: [tilt, 0, 0])
+    }
+
+    /// The height the egg is drawn at to read its wall, px.
+    let wallSize = 3000.0
+
+    /// Half of what a wall 4 px deep covers of what stands behind it, seen 35 degrees off the surface, in the
+    /// picture's px: the least a column's wall may hide.
+    let wallLeast = Int(0.5 * 4 * 3000 / 240 * sin(35 * Double.pi / 180))
+
+    /// The band of the eyeball a hole's wall hides, column by column: `wall.liven` at `tilt` with the params `with`,
+    /// drawn with a rim of 4 and with none. For each column where the eyeball shows with no rim, `covered` is how many
+    /// px shorter it is with the rim on the wall's side, its upper end from below or the front and its lower from
+    /// above, the whole of it where it is gone, `lit` is whether any pixel of the column the rim changed is the lit
+    /// skin's tone, and `tone` is the color at the band's middle.
+    func wallBand(tilt: Double, with: String) throws -> [(x: Int, covered: Int, lit: Bool, tone: SIMD3<Int>)] {
+        let bare = try walled(tilt: tilt, with: "{ roll = 0, srim = 0, \(with) }")
+        let deep = try walled(tilt: tilt, with: "{ roll = 0, srim = 4, \(with) }")
+        let around = try box(bare, size: wallSize)
+        let a = try picture(bare), b = try picture(deep)
+        let host = rgb(a, Int(around.minX), Int(around.minY))
+        let open = ballSpans(a, in: around), shut = ballSpans(b, in: around)
+        var out: [(x: Int, covered: Int, lit: Bool, tone: SIMD3<Int>)] = []
+        for (c, span) in open.enumerated() {
+            guard let span else { continue }
+            let x = Int(around.minX) + c
+            let rows: Range<Int>
+            if let now = shut[c] {
+                rows = tilt <= 0 ? span.top ..< max(now.top, span.top) : min(now.bottom, span.bottom) + 1 ..< span.bottom + 1
+            } else {
+                rows = span.top ..< span.bottom + 1
+            }
+            // The wall stands where the rim changed the picture, which is more than the band where it hides the
+            // eyeball, since the eyeball's own outline may end short of the rim. The lit tone lies on it where two
+            // changed pixels, one above the other, are that tone; one alone is the rim's own blended edge.
+            let changed = (Int(around.minY) ..< Int(around.maxY)).filter { !near(rgb(a, x, $0), rgb(b, x, $0)) && near(rgb(b, x, $0), host) }
+            let lit = zip(changed, changed.dropFirst()).contains { $1 == $0 + 1 }
+            out.append((x, shut[c] == nil ? .max : rows.count, lit, rgb(b, x, (rows.lowerBound + rows.upperBound) / 2)))
+        }
+        return out
+    }
+
+    /// A hole's `rim` gives it a wall all round. Seen from below, the wall under the upper edge hides a band of the
+    /// eyeball along the whole of that edge, and seen from above the wall under the lower edge does: in every column
+    /// the white seen through the hole with a rim of 4 is shorter, on the wall's side, than with no rim, by half of
+    /// what a wall that deep covers at least, or gone.
+    func testAHolesWallRunsTheWholeOfItsEdge() throws {
+        for lip in ["sround = 1", "sround = 0"] {
+            for tilt in [-35.0, 35.0] {
+                let band = try wallBand(tilt: tilt, with: lip)
+                XCTAssertGreaterThan(band.count, 300, "the eyeball is seen through the hole, \(lip) at \(tilt)")
+                XCTAssertEqual(band.filter { $0.covered < wallLeast }.map(\.x), [], "columns where the wall hides too little of the eyeball, \(lip) at \(tilt)")
+            }
+        }
+    }
+
+    /// A wall is toned by the light as any face is, so where it turns far enough toward the light it takes the lit
+    /// tone, the skin's own, and a tone's edge is the one place it changes: the columns where the lit tone lies on
+    /// the wall are one run, and no column of the wall is a line of its own, toned unlike the wall 4 px to either
+    /// side where those two are alike. The rim crosses the grid's seam at the hole's middle, where it has a vertex on
+    /// each copy of the seam; the two stand over one wall, square to the rim as its neighbors are.
+    func testAWallsToneChangesOnlyAtAToneEdge() throws {
+        for lip in ["sround = 1", "sround = 0"] {
+            let band = try wallBand(tilt: -35, with: lip).filter { $0.covered >= wallLeast && $0.covered < .max }
+            let lit = band.filter(\.lit).map(\.x)
+            if let first = lit.first, let last = lit.last {
+                XCTAssertEqual(lit.count, last - first + 1, "the lit tone on the wall, \(lip): \(lit)")
+            }
+            XCTAssertEqual(toneLines(band), [], "columns of the wall toned unlike the wall to either side, \(lip)")
+        }
+    }
+
+    /// The columns of a wall's band that are a line of their own: toned unlike the wall 4 px to either side where
+    /// those two are alike.
+    func toneLines(_ band: [(x: Int, covered: Int, lit: Bool, tone: SIMD3<Int>)]) -> [Int] {
+        var lines: [Int] = []
+        for k in band.indices.dropFirst(4).dropLast(4) where band[k + 4].x - band[k - 4].x == 8 {
+            let here = band[k].tone, before = band[k - 4].tone, after = band[k + 4].tone
+            if near(before, after, within: 2), !near(here, before, within: 2) { lines.append(band[k].x) }
+        }
+        return lines
+    }
+
+    /// A wall under skin a second relief raises is the wall it is under level skin. With the fold raised 3 px over
+    /// the opening's upper edge, seen from below the wall hides a band of the eyeball along the whole of that edge,
+    /// the lit tone lies on it in one run and no column of it is a line of its own; seen from the front, where the
+    /// wall shows under the fold, its tone changes only at a tone's edge too.
+    func testAWallRunsTheWholeOfAnEdgeUnderRaisedSkin() throws {
+        for lip in ["sround = 1", "sround = 0"] {
+            let band = try wallBand(tilt: -35, with: "\(lip), fold = 1")
+            XCTAssertGreaterThan(band.count, 300, "the eyeball is seen through the hole, \(lip)")
+            XCTAssertEqual(band.filter { $0.covered < wallLeast }.map(\.x), [], "columns where the wall hides too little of the eyeball, \(lip)")
+            let walled = band.filter { $0.covered < .max }
+            let lit = walled.filter(\.lit).map(\.x)
+            if let first = lit.first, let last = lit.last {
+                XCTAssertEqual(lit.count, last - first + 1, "the lit tone on the wall, \(lip): \(lit)")
+            }
+            XCTAssertEqual(toneLines(walled), [], "columns of the wall toned unlike the wall to either side, \(lip)")
+            let front = try wallBand(tilt: 0, with: "\(lip), fold = 1").filter { $0.covered >= 4 && $0.covered < .max }
+            XCTAssertGreaterThan(front.count, 150, "the wall shows under the fold from the front, \(lip)")
+            XCTAssertEqual(toneLines(front), [], "columns of the wall toned unlike the wall to either side from the front, \(lip)")
+        }
+    }
+
+    /// A mesh's `hollow` counts a wall's depth from the wall's own rim, so under skin a relief raises above the
+    /// ringed surface a wall is toned as deep as one under level skin: with the fold over the opening's upper edge,
+    /// from below and from the front, no pixel of the band the wall hides is the lit skin's tone.
+    func testAHollowTonesAWallUnderRaisedSkin() throws {
+        for lip in ["sround = 1", "sround = 0"] {
+            for tilt in [-35.0, 0.0] {
+                let band = try wallBand(tilt: tilt, with: "\(lip), fold = 1, shollow = 1").filter { $0.covered < .max }
+                XCTAssertGreaterThan(band.count, 150, "the wall is seen, \(lip) at \(tilt)")
+                XCTAssertEqual(band.filter(\.lit).map(\.x), [], "columns where the lit skin's tone lies on the wall, \(lip) at \(tilt)")
+            }
+        }
+    }
+
+    /// A mesh's `hollow` tones its walls deeper than the light does, so a wall reads as the hole's under side along
+    /// the whole of its edge whatever way it faces: from below and from above, no pixel of the band the wall hides is
+    /// the lit skin's tone.
+    func testAHollowTonesAWallAlongTheWholeOfItsEdge() throws {
+        for lip in ["sround = 1", "sround = 0"] {
+            for tilt in [-35.0, 35.0] {
+                let band = try wallBand(tilt: tilt, with: "\(lip), shollow = 1")
+                XCTAssertGreaterThan(band.count, 300, "the eyeball is seen through the hole, \(lip) at \(tilt)")
+                XCTAssertEqual(band.filter { $0.covered < wallLeast }.map(\.x), [], "columns where the wall hides too little of the eyeball, \(lip) at \(tilt)")
+                XCTAssertEqual(band.filter(\.lit).map(\.x), [], "columns where the lit skin's tone lies on the wall, \(lip) at \(tilt)")
+            }
+        }
     }
 
     // MARK: The hole

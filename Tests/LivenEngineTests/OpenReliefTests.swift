@@ -220,6 +220,55 @@ final class OpenReliefTests: XCTestCase {
         XCTAssertLessThan(rimmed.map { hypot($0.x, $0.z) }.min() ?? 99, 45.5, "a cut's wall turns in from its rim")
     }
 
+    /// A hole's wall runs the whole of its rim: every stretch of the rim has a wall at each end and a strip of two
+    /// triangles between them that faces the hole, and every wall has a rim vertex to either side, so the rim is one
+    /// closed run, across the grid's seam at 0° too, which these holes lie on.
+    func testAHolesWallRunsItsWholeRim() throws {
+        let ellipse = CGPath(ellipseIn: CGRect(x: -22, y: -9, width: 44, height: 18), transform: nil)
+        var lens = ReliefSpec(address: SurfaceAddress(0.5, 0), region: ReliefSpec.area(ellipse), rise: -2, edge: .round, lip: 3, tolerance: 0.05, open: true)
+        lens.thick = 4
+        var square = hole(open: true)
+        square.thick = 4
+        for (name, relief) in [("a lens", lens), ("a square", square)] {
+            let loft = try cylinder([relief], around: 96, steps: 32)
+            let mesh = loft.mesh()
+            let opening = try XCTUnwrap(loft.laid()?.opening)
+            XCTAssertGreaterThan(opening.stretches.count, 20, name)
+            let walls = Dictionary(uniqueKeysWithValues: opening.walls.map { ($0.rim, $0) })
+            for wall in opening.walls {
+                XCTAssertEqual(Set(wall.beside).count, 2, "\(name): a wall with no rim vertex to one side, at \(mesh.addresses[Int(wall.rim)])")
+            }
+            // Each strip: the two triangles that join one stretch's walls.
+            var strips: [Set<UInt32>: Int] = [:]
+            for k in stride(from: 0, to: mesh.indices.count, by: 3) {
+                let corners = [mesh.indices[k], mesh.indices[k + 1], mesh.indices[k + 2]]
+                guard corners.allSatisfy({ Int($0) >= opening.rim.upperBound && Int($0) < opening.rim.upperBound + 2 * opening.walls.count }) else { continue }
+                let tops = Set(corners.map { ($0 - UInt32(opening.rim.upperBound)) / 2 * 2 + UInt32(opening.rim.upperBound) })
+                guard tops.count == 2 else { continue }
+                strips[tops, default: 0] += 1
+                let a = mesh.positions[Int(corners[0])], b = mesh.positions[Int(corners[1])], c = mesh.positions[Int(corners[2])]
+                let face = simd_cross(b - a, c - a)
+                XCTAssertGreaterThanOrEqual(simd_dot(face, corners.map { mesh.normals[Int($0)] }.reduce(.zero, +)), 0, "\(name): a strip wound from the hole")
+            }
+            // A rim vertex at 360° stands over the wall of its twin at 0°.
+            func wall(of v: UInt32) -> Loft.Laid.Wall? {
+                if let own = walls[v] { return own }
+                let a = mesh.addresses[Int(v)]
+                guard a.y == 360 else { return nil }
+                return opening.walls.first { mesh.addresses[Int($0.rim)].y == 0 && abs(mesh.addresses[Int($0.rim)].x - a.x) < 1e-5 }
+            }
+            for stretch in opening.stretches {
+                let a = try XCTUnwrap(wall(of: stretch.a), "\(name): a stretch with no wall at one end"), b = try XCTUnwrap(wall(of: stretch.b), "\(name): a stretch with no wall at the other")
+                XCTAssertEqual(strips[[a.top, b.top]], 2, "\(name): a stretch with no strip")
+            }
+            // Each wall faces into the hole: toward the hole's middle on the cylinder's axis side.
+            let middle = SIMD3<Float>(loft.point(at: SurfaceAddress(0.5, 0)).vector)
+            for wall in opening.walls {
+                XCTAssertGreaterThan(simd_dot(mesh.normals[Int(wall.top)], middle - mesh.positions[Int(wall.rim)]), 0, "\(name): a wall that faces from the hole")
+            }
+        }
+    }
+
     /// A grid laid closer over a relief is drawn close only in the cells the relief touches, and closed: every edge
     /// of it is shared by two triangles, so no crack opens between a close cell and a coarse one.
     func testAGridLaidOverReliefIsDrawnCloseOnlyOverItAndIsClosed() throws {

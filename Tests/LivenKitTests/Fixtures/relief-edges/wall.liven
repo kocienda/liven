@@ -1,0 +1,26 @@
+# The opening alone with a deep `rim`, turned so the camera looks up under its upper edge: the wall the rim gives the
+# hole stands down from the whole of that edge, between the skin and the eyeball. `ReliefEdgeTests` reads it beside
+# the same drawn with no rim, from below as written and from above, with a round lip and a taper one, toned by the
+# light alone and deeper by the egg's `hollow`.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rag-egg"
+id = "x"
+size = 3000
+at = [600, 1250]
+turn = [-35, 0, 0]
+with = { roll = 0, srim = 4 }
