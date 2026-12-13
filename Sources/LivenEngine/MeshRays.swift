@@ -32,6 +32,9 @@ package final class MeshRays: Sendable {
         var radius: Double
         /// Whether `nearestDistance` reads this element as a source triangle.
         var nearest: Bool
+        /// The triangle this element was made for, its place in the list the caster was given: for an edge or a
+        /// vertex several triangles share, the first of them.
+        var owner: Int32 = 0
 
         var box: (lo: SIMD3<Double>, hi: SIMD3<Double>) {
             switch kind {
@@ -87,24 +90,24 @@ package final class MeshRays: Sendable {
         for (i, (a, b, c)) in triangles.enumerated() {
             let d = depths[i]
             guard d > 0 else {
-                out.append(Element(kind: .triangle, a: a, b: b, c: c, radius: 0, nearest: true))
+                out.append(Element(kind: .triangle, a: a, b: b, c: c, radius: 0, nearest: true, owner: Int32(i)))
                 continue
             }
-            out.append(Element(kind: .bare, a: a, b: b, c: c, radius: 0, nearest: true))
+            out.append(Element(kind: .bare, a: a, b: b, c: c, radius: 0, nearest: true, owner: Int32(i)))
             let face = simd_cross(b - a, c - a)
             let area = simd_length(face)
             if area > 0 {
                 let n = face / area * d
-                out.append(Element(kind: .triangle, a: a + n, b: b + n, c: c + n, radius: 0, nearest: false))
-                out.append(Element(kind: .triangle, a: a - n, b: b - n, c: c - n, radius: 0, nearest: false))
+                out.append(Element(kind: .triangle, a: a + n, b: b + n, c: c + n, radius: 0, nearest: false, owner: Int32(i)))
+                out.append(Element(kind: .triangle, a: a - n, b: b - n, c: c - n, radius: 0, nearest: false, owner: Int32(i)))
             }
             for (p, q) in [(a, b), (b, c), (c, a)] where p != q {
                 if edges.insert(EdgeKey(p, q, d)).inserted {
-                    out.append(Element(kind: .capsule, a: p, b: q, c: .zero, radius: d, nearest: false))
+                    out.append(Element(kind: .capsule, a: p, b: q, c: .zero, radius: d, nearest: false, owner: Int32(i)))
                 }
             }
             for p in [a, b, c] where vertices.insert(VertexKey(p, d)).inserted {
-                out.append(Element(kind: .ball, a: p, b: .zero, c: .zero, radius: d, nearest: false))
+                out.append(Element(kind: .ball, a: p, b: .zero, c: .zero, radius: d, nearest: false, owner: Int32(i)))
             }
         }
         return out
@@ -189,6 +192,11 @@ package final class MeshRays: Sendable {
     /// How far along `ray` it last leaves the elements, no farther than `within`: the largest distance at which it
     /// crosses a triangle or leaves a ball or a capsule's wall. Nil where it meets nothing ahead of its origin.
     package func farthest(_ ray: Ray, within: Double = .infinity) -> Double? {
+        farthestHit(ray, within: within)?.distance
+    }
+
+    /// `farthest`'s distance with the triangle the element left there was made for, its place in the caster's list.
+    package func farthestHit(_ ray: Ray, within: Double = .infinity) -> (distance: Double, triangle: Int)? {
         guard !elements.isEmpty else { return nil }
         let top = lo + SIMD3<Double>(counts) * cell
         guard let span = ray.span(in: Box3(Point3(lo), Point3(top))) else { return nil }
@@ -214,13 +222,14 @@ package final class MeshRays: Sendable {
         while true {
             let cellLo = max(enter, next.max())
             let i = index.x + counts.x * (index.y + counts.y * index.z)
-            var best: Double?
+            var best: Double?, owner: Int32 = 0
             for n in Int(starts[i]) ..< Int(starts[i + 1]) {
-                guard let t = exit(elements[Int(items[n])], o, d), t <= within,
+                let e = elements[Int(items[n])]
+                guard let t = exit(e, o, d), t <= within,
                       t >= cellLo - slack, t <= hi + slack else { continue }
-                if best.map({ t > $0 }) ?? true { best = t }
+                if best.map({ t > $0 }) ?? true { best = t; owner = e.owner }
             }
-            if let best { return best }
+            if let best { return (best, Int(owner)) }
             guard cellLo > enter else { return nil }
             // Step back across the boundary met last walking forward, the largest of the three.
             var k = 0

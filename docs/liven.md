@@ -2816,7 +2816,15 @@ naming the first: the axis has left the meshes it wraps.
 What may be wrapped is a mesh lofted from rings, bent or not, a lock or
 not, with its reliefs, cuts and carried regions; a shell; and a slab,
 each read as made, finely enough to stand within a quarter px of itself.
-Its triangles are read as they are, so a hole through a wrapped mesh, an
+A mesh lofted from rings is read by its smooth surface: its triangles say
+where a ray leaves it, and the skin is then set on the mesh's own curve
+there, grown by the depth, so the skin's tones do not step with the
+facets of what it wraps. Where that cannot be done within half a px of the
+triangles' answer, at a crease such as a flat cap's corner, where a ray
+grazes the surface or where two wrapped meshes cross, the triangles'
+answer stands. A shell and a slab are read as triangles alone, so a skin
+over a shell may show the shell's facets in its tones when drawn very
+large. A hole is read from the triangles: a hole through a wrapped mesh, an
 open relief or a cut, lets its rays through to whatever lies within and
 reads as a dent in the skin; a bridge wider than the hole spans it, or the
 wrap names a mesh without the hole. A form, a relief or a region is not a

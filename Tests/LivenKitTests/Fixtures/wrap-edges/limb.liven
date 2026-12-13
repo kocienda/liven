@@ -1,0 +1,25 @@
+# The wrapped egg with no relief, turned 40 degrees, seen close at its right side: the lit tone's edge runs up the
+# picture toward the egg's limb, across nothing but the wrap's own surface. It should draw as one smooth curve, as the
+# loft under the skin draws it. `WrapEdgeTests` reads it, at this size and at 900 px.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "wrap-egg"
+id = "x"
+size = 3000
+at = [-236, -29]
+turn = [0, 40, 0]
+with = { point = 0 }

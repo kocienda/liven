@@ -2,11 +2,30 @@ import Foundation
 import simd
 
 /// One surface a wrap lies over: its triangles placed in the wrapped mesh's part space, and the depth of tissue the
-/// wrap stands off it, square to it.
+/// wrap stands off it, square to it. A source cut from a loft carries the loft too, so the wrap reads the smooth
+/// surface the triangles were cut from and not their flat faces.
 package struct WrapSource: Sendable {
     package var positions: [SIMD3<Double>]
     package var indices: [UInt32]
     package var depth: Double
+    /// The loft the triangles were cut from; nil for a source that is triangles alone.
+    package var smooth: Smooth?
+
+    /// A loft behind a source's triangles: the loft in its own space, the place that carries it into the wrap's part
+    /// space with its inverse, and each vertex's address on it.
+    package struct Smooth: Sendable {
+        package var loft: Loft
+        package var place: simd_double4x4
+        var into: simd_double4x4
+        package var addresses: [SIMD2<Float>]
+
+        package init(loft: Loft, place: simd_double4x4, addresses: [SIMD2<Float>]) {
+            self.loft = loft
+            self.place = place
+            into = place.inverse
+            self.addresses = addresses
+        }
+    }
 
     package init(positions: [SIMD3<Double>], indices: [UInt32], depth: Double) {
         self.positions = positions
@@ -14,14 +33,15 @@ package struct WrapSource: Sendable {
         self.depth = depth
     }
 
-    /// A surface's mesh as a source, its positions carried by `place`.
-    package init(mesh: SurfaceMesh, place: simd_double4x4 = matrix_identity_double4x4, depth: Double) {
+    /// A surface's mesh as a source, its positions carried by `place`; with `loft`, the loft `mesh` was cut from.
+    package init(mesh: SurfaceMesh, place: simd_double4x4 = matrix_identity_double4x4, depth: Double, loft: Loft? = nil) {
         positions = mesh.positions.map { p in
             let q = place * SIMD4(Double(p.x), Double(p.y), Double(p.z), 1)
             return SIMD3(q.x, q.y, q.z)
         }
         indices = mesh.indices
         self.depth = depth
+        smooth = loft.map { Smooth(loft: $0, place: place, addresses: mesh.addresses) }
     }
 }
 
@@ -38,6 +58,10 @@ package enum Wrap {
     package static let poleSlack = 1.0
     /// The most moves inward a ray of the closing makes.
     static let closingMoves = 64
+    /// The most moves a ray makes onto a source's smooth surface.
+    static let smoothMoves = 6
+    /// The least a ray may lean out of a smooth surface, the cosine between them, for its place there to be read.
+    static let smoothLean = 0.2
 
     package struct Result: Sendable, Equatable {
         /// The loft's stations: a closed end a point, every other ring its radii at even angles from the front.
@@ -102,10 +126,19 @@ package enum Wrap {
         }
         func ray(_ k: Int, _ j: Int) -> Ray { Ray(from: Point3(frames[k].center), along: Direction3(direction(k, j)))! }
 
+        // Each source's first triangle in the caster's list, which `caster` fills in the sources' order.
+        var firsts: [Int] = [], count = 0
+        for source in sources {
+            firsts.append(count)
+            count += source.indices.count / 3
+        }
         let cast = across(n * m) { i -> Double in
             let k = i / m
             guard !point[k] else { return 0 }
-            return cover.farthest(ray(k, i % m)) ?? .nan
+            let ray = ray(k, i % m)
+            guard let hit = cover.farthestHit(ray) else { return .nan }
+            let s = firsts.lastIndex { $0 <= hit.triangle } ?? 0
+            return smoothed(hit.distance, ray: ray, triangle: hit.triangle - firsts[s], of: sources[s]) ?? hit.distance
         }
         var radii = (0 ..< n).map { Array(cast[$0 * m ..< ($0 + 1) * m]) }
         let counted = point.filter { !$0 }.count * m
@@ -120,6 +153,44 @@ package enum Wrap {
             LoftSpec.Station(at: shares[k], ring: point[k] ? .ellipse(w: 0, d: 0) : .radii(radii[k]))
         }
         return Result(stations: stations, misses: missed, rays: counted)
+    }
+
+    /// Where `ray` leaves the smooth surface behind a source's triangle, stood off by the source's depth: the place
+    /// `cast` along the ray, where it leaves the triangle grown by the depth, moved along the ray until it stands the
+    /// depth from the loft the triangle was cut from, measured square to the loft at the address nearest it. Nil, so
+    /// the cast's answer stands, for a source with no loft behind it, where the ray leaves the surface at a graze,
+    /// where no such place is found, and where it is found farther from the cast's than the triangles stand from
+    /// their loft: at a crease, a wall, a pole, or where the depth is more than a hollow's own radius.
+    static func smoothed(_ cast: Double, ray: Ray, triangle: Int, of source: WrapSource) -> Double? {
+        guard let smooth = source.smooth, 3 * triangle < source.indices.count else { return nil }
+        let vertex = Int(source.indices[3 * triangle])
+        guard vertex < smooth.addresses.count else { return nil }
+        var address = SurfaceAddress(Double(smooth.addresses[vertex].x), Double(smooth.addresses[vertex].y))
+        let o = ray.origin.vector, d = ray.direction.vector
+        /// How far the place `t` along the ray stands from the depth off the loft, square to it, with the ray's
+        /// lean out of the surface and how far the place lies to the side of the address's normal.
+        func off(_ t: Double) -> (height: Double, lean: Double, aside: Double) {
+            let q = o + d * t
+            let local = smooth.into * SIMD4(q.x, q.y, q.z, 1)
+            address = smooth.loft.nearestAddress(to: SIMD3(local.x, local.y, local.z), from: address)
+            let (p, n) = smooth.loft.pointAndNormal(at: address)
+            let placed = smooth.place * SIMD4(p.x, p.y, p.z, 1), turned = smooth.place * SIMD4(n.x, n.y, n.z, 0)
+            let normal = simd_normalize(SIMD3(turned.x, turned.y, turned.z))
+            let away = q - SIMD3(placed.x, placed.y, placed.z)
+            let height = simd_dot(away, normal)
+            return (height - source.depth, simd_dot(d, normal), simd_length(away - normal * height))
+        }
+        var t = cast
+        for _ in 0 ..< smoothMoves {
+            let at = off(t)
+            guard at.lean > smoothLean, at.height.isFinite else { return nil }
+            t -= at.height / at.lean
+            guard abs(t - cast) * at.lean <= 2 * tolerance else { return nil }
+            if abs(at.height) < 1e-7 { break }
+        }
+        let at = off(t)
+        guard at.lean > smoothLean, abs(at.height) < 1e-4, at.aside < 0.05, t > 0 else { return nil }
+        return t
     }
 
     /// The pole of one end: where the cover is last left along the end's tangent, cast outward from a place `reach`
@@ -287,6 +358,9 @@ package struct WrapKey: Hashable, Sendable {
     package struct Source: Hashable, Sendable {
         var digest: SurfaceDigest
         var depth: Double
+        /// For a source read by its smooth surface, the loft's spec and where it is placed.
+        var smooth: LoftSpec?
+        var place: [Double] = []
     }
 
     var axis: [Point3]
@@ -302,6 +376,11 @@ package struct WrapKey: Hashable, Sendable {
         self.stations = stations
         self.around = around
         self.bridge = bridge
-        self.sources = sources.map { Source(digest: SurfaceDigest(positions: $0.positions, indices: $0.indices), depth: $0.depth) }
+        self.sources = sources.map { source in
+            let m = source.smooth?.place
+            return Source(digest: SurfaceDigest(positions: source.positions, indices: source.indices), depth: source.depth,
+                          smooth: source.smooth?.loft.spec,
+                          place: m.map { [$0.columns.0, $0.columns.1, $0.columns.2, $0.columns.3].flatMap { [$0.x, $0.y, $0.z, $0.w] } } ?? [])
+        }
     }
 }

@@ -1,0 +1,59 @@
+about = "the wrapped egg: the relief edges egg's loft under a skin wrapped 2 px off it, with a pointed relief over the skin (`WrapEdgeTests`)"
+category = "things"
+height = 240
+
+# THE WRAPPED EGG. The relief edges egg's own loft, here `core`, and `egg`, a mesh wrapped over it 2 px off, in the
+# egg's four tones. A wrap that close to one smooth loft should draw as the loft itself draws, so each of its tone
+# edges is held to what the loft's is: one smooth curve. `point` shows the relief edges egg's pointed taper relief over
+# the wrap, hidden unless set, so a tone's edge across a relief on a wrap is read too. `WrapEdgeTests` reads it.
+#
+# The skin's axis ends on its poles: the core's, 110 px either way, and the 2 px of depth.
+
+[params]
+point = 0
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "core"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "#d9a07e"
+lit = 0.55
+tones = 4
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -112, 0], [0, 112, 0]]
+wrap = [ { mesh = "core", depth = 2 } ]
+stations = 97
+around = 256
+color = "#d9a07e"
+lit = 0.55
+tones = 4
+
+[[shape]]
+in = "head"
+id = "point"
+kind = "relief"
+hide = "= if ($point) > 0 then 0 else 1"
+over = "egg"
+address = [0.55, 0]
+d = "M -30 0 C -10 -8 10 -8 30 0 C 10 8 -10 8 -30 0 Z"
+rise = 3
+edge = "taper"
+lip = 7

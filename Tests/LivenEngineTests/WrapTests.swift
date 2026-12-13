@@ -187,6 +187,48 @@ final class WrapTests: XCTestCase {
         }
     }
 
+    // MARK: A lofted source
+
+    /// A barrel lofted from three rings, capped flat at both ends, cut within `tolerance` px of its smooth surface.
+    func barrel(within tolerance: Double) throws -> (loft: Loft, mesh: SurfaceMesh) {
+        var spec = LoftSpec(axis: axis(-80, 80), stations: [LoftSpec.Station(at: 0, ring: .ellipse(w: 120, d: 120)),
+                                                            LoftSpec.Station(at: 0.5, ring: .ellipse(w: 200, d: 160)),
+                                                            LoftSpec.Station(at: 1, ring: .ellipse(w: 120, d: 120))])
+        let sampling = try Loft(spec).sampling(within: tolerance)
+        spec.around = sampling.around
+        spec.steps = sampling.steps
+        spec.stepsEach = sampling.each.allSatisfy { $0 == sampling.steps } ? [] : sampling.each
+        let loft = try Loft(spec)
+        return (loft, loft.mesh())
+    }
+
+    /// A source cut from a loft is read by the loft's smooth surface: its rings stand where the rings of the same
+    /// loft cut as finely as a loft is cut stand, and not on the flat faces of its own triangles, which a source with
+    /// no loft behind it is read by.
+    func testALoftedSourceIsReadByItsSmoothSurface() throws {
+        let coarse = try barrel(within: Wrap.tolerance), fine = try barrel(within: 0.002)
+        XCTAssertLessThan(coarse.mesh.indices.count * 8, fine.mesh.indices.count, "the coarse cut is much the coarser")
+        func rings(_ source: WrapSource) throws -> [[Double]] {
+            try Wrap.rings(axis: axis(-83, 83), front: .near, stations: 17, around: 96, bridge: 0, sources: [source]).stations.compactMap(radii)
+        }
+        func apart(_ a: [[Double]], _ b: [[Double]]) -> Double {
+            zip(a, b).reduce(0) { worst, rings in zip(rings.0, rings.1).reduce(worst) { max($0, abs($1.0 - $1.1)) } }
+        }
+        let truth = try rings(WrapSource(mesh: fine.mesh, depth: 3))
+        let flat = WrapSource(mesh: coarse.mesh, depth: 3), smooth = WrapSource(mesh: coarse.mesh, depth: 3, loft: coarse.loft)
+        XCTAssertEqual(truth.count, 15, "every ring between the two poles")
+        // The ring next to each pole leaves the barrel past its cap's corner, a crease, where the triangles' answer
+        // stands; every other ring leaves it through its wall.
+        func wall(_ r: [[Double]]) -> [[Double]] { Array(r[1 ..< r.count - 1]) }
+        let read = try rings(smooth)
+        XCTAssertGreaterThan(apart(wall(try rings(flat)), wall(truth)), 0.1, "read by its triangles, the coarse cut's flats show")
+        XCTAssertLessThan(apart(wall(read), wall(truth)), 0.02, "read by its loft, they do not")
+        XCTAssertLessThan(apart(read, truth), 0.3, "and past a crease the wrap is still on its cover")
+        // The two readings of one cut are two wraps.
+        XCTAssertNotEqual(WrapKey(axis: axis(-83, 83), front: .near, stations: 17, around: 96, bridge: 0, sources: [flat]),
+                          WrapKey(axis: axis(-83, 83), front: .near, stations: 17, around: 96, bridge: 0, sources: [smooth]))
+    }
+
     // MARK: The cache
 
     func testOneKeyIsWorkedOutOnce() throws {

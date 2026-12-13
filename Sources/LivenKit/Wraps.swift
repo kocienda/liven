@@ -187,13 +187,21 @@ extension Scene {
         for (k, m) in sources.enumerated() {
             guard let mesh = actors[m].shape as? MeshShape, let at = places[m] else { return nil }
             let surface: SurfaceMesh
+            // The loft behind the triangles, which the wrap reads a lofted source by.
+            var behind: Loft?
             var slab = Transform3.identity
             if let made = out[m] {
-                surface = mesh.shell != nil ? made.mesh : sampled(made, tolerance: Wrap.tolerance).mesh
+                if mesh.shell != nil {
+                    surface = made.mesh
+                } else {
+                    let read = sampled(made, tolerance: Wrap.tolerance)
+                    (surface, behind) = (read.mesh, read.loft)
+                }
             } else if mesh.shell != nil || at.root != nil {
                 return nil
             } else if let loft = mesh.loft {
-                surface = sampled(Rooted(loft: loft, mesh: mesh.mesh), tolerance: Wrap.tolerance).mesh
+                let read = sampled(Rooted(loft: loft, mesh: mesh.mesh), tolerance: Wrap.tolerance)
+                (surface, behind) = (read.mesh, read.loft)
             } else if mesh.thick != nil {
                 surface = mesh.mesh
                 slab = mesh.place ?? .identity
@@ -201,7 +209,7 @@ extension Scene {
                 return nil
             }
             let partRest = rest.flatMap { at.part < $0.count ? $0[at.part] : nil } ?? .identity
-            placed.append(WrapSource(mesh: surface, place: (intoPart * partRest * slab).matrix, depth: wrap.sources[k].depth))
+            placed.append(WrapSource(mesh: surface, place: (intoPart * partRest * slab).matrix, depth: wrap.sources[k].depth, loft: behind))
         }
         return placed
     }

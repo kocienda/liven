@@ -66,8 +66,13 @@ final class WrapFixtureTests: XCTestCase {
         let rooted = try XCTUnwrap(s.rootedMeshes[n])
         let placed = try XCTUnwrap(Scene.wrapPlaced(n, sources: try XCTUnwrap(s.wrapSources[n]), actors: s.actors, places: s.formPlaces,
                                                     useRigs: s.useRigs, out: s.rootedMeshes))
-        var bare = placed
-        for k in bare.indices { bare[k].depth = 0 }
+        // The sources bare: a source the wrap reads by its smooth surface cut again within a fiftieth of a px, so a
+        // distance to its triangles is a distance to the surface the skin was laid on.
+        let bare = try placed.map { source -> WrapSource in
+            guard let smooth = source.smooth else { return WrapSource(positions: source.positions, indices: source.indices, depth: 0) }
+            let fine = Scene.sampled(Scene.Rooted(loft: smooth.loft, mesh: try SurfaceCache.shared.mesh(for: smooth.loft.spec).1), tolerance: 0.02)
+            return WrapSource(mesh: fine.mesh, place: smooth.place, depth: 0)
+        }
         return Skin(loft: rooted.loft, mesh: rooted.mesh, placed: placed, cover: Wrap.caster(placed), bare: Wrap.caster(bare),
                     use: try XCTUnwrap(s.formPlaces[n]).use)
     }

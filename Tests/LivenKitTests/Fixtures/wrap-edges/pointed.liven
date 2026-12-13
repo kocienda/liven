@@ -1,0 +1,25 @@
+# The wrapped egg with its pointed relief, turned 40 degrees, as the relief edges egg's `pointed.liven` draws the
+# loft: a tone's edge crosses the relief's fall, and each edge should draw as one smooth curve, as it does on the loft.
+# `WrapEdgeTests` reads it, at this size and at 900 px.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "wrap-egg"
+id = "x"
+size = 3000
+at = [50, 700]
+turn = [0, 40, 0]
+with = { point = 1 }
