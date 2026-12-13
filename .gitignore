@@ -14,6 +14,8 @@ spikes/*/out/
 # A notebook's folios are drawn into its `out/`, never tracked (docs/folios.md).
 notebooks/out/
 notebooks/*/out/
+# Scratch work (trials, probes and the pictures they draw) lives in `scratch/`, never tracked and never in `/tmp`.
+scratch/
 .DS_Store
 Liven.app/
 xcuserdata/
