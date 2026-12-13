@@ -135,6 +135,7 @@ extension MeshShape {
             }
             spec.hollow = depth
         }
+        (spec.soften, spec.softenMap) = try softening(t)
         var farthest = 0.0
         for r in 0 ..< grid.points.count / around {
             let row = grid.points[r * around ..< (r + 1) * around]
@@ -295,10 +296,63 @@ extension BingoValues {
     /// A worked shape with its grid written onto it where it is a mesh written as a surface of rings in space,
     /// sampled where its function's scope is; any other shape as it was.
     static func surfaced(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> [String: Any] {
-        guard let grid = try surfaceGrid(values, at: place, in: scope) else { return values }
+        let grid = try surfaceGrid(values, at: place, in: scope), soften = try softenGrid(values, at: place, in: scope)
+        guard grid != nil || soften != nil else { return values }
         var out = values
-        out[MeshShape.gridKey] = grid
+        if let grid { out[MeshShape.gridKey] = grid }
+        if let soften { out[MeshShape.softenGridKey] = soften }
         return out
+    }
+
+    /// The map of a mesh whose `soften` names a `fn` of its member's `bingo` block, worked out in `scope`: that
+    /// function, `fn <name>(round, along)`, each a share from 0 to 1, giving the distance in px at each place, at
+    /// the places a surface of rings in space is written at or else `softenAround` round by `softenRows` along. Nil
+    /// for any other shape.
+    static func softenGrid(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> SoftenMap? {
+        guard values["kind"] as? String == "mesh", let name = values["soften"] as? String else { return nil }
+        let t = Table(values, path: place)
+        var around = MeshShape.softenAround, rows = MeshShape.softenRows
+        if values["surface"] is String {
+            around = try MeshShape.freeWhole(t, "around", MeshShape.freeDefaultAround, in: MeshShape.freeAround, what: "how many points are worked out round each ring")
+            rows = try MeshShape.freeWhole(t, "stations", MeshShape.freeDefaultStations, in: MeshShape.freeStations, what: "how many rings are worked out")
+        }
+        let what = "`soften` is a distance in px or the name of a `fn`, `fn <name>(round, along)`, each a share from 0 to 1, that gives the distance at each place"
+        let letters = name.unicodeScalars
+        guard let first = letters.first, !("0" ... "9").contains(first),
+              letters.allSatisfy({ $0 == "_" || ("a" ... "z").contains($0) || ("A" ... "Z").contains($0) || ("0" ... "9").contains($0) }) else {
+            throw LivenError("\(t.here("soften")) is `\(name)`: \(what)")
+        }
+        guard let function = scope.program.functions[name] else {
+            throw LivenError("\(t.here("soften")) is `\(name)`, which is no `fn` of its member's `bingo` block: \(what)")
+        }
+        guard function.params.count == 2 else {
+            throw LivenError("\(t.here("soften")) is `\(name)`, written `fn \(function.signature)`: \(what)")
+        }
+        var quiet = scope
+        quiet.keptToken = nil
+        let worked: Bingo.Value
+        do {
+            worked = try Bingo.evaluate("= list(softenrow, \(rows), list(softenspot, \(around), \(name)(softenspot / \(around), softenrow / (\(rows) - 1))))", in: quiet)
+        } catch {
+            throw LivenError("\(t.here("soften")) is `\(name)`: \(error)")
+        }
+        var distances: [Double] = []
+        distances.reserveCapacity(rows * around)
+        if case .list(let lines) = worked {
+            for line in lines {
+                guard case .list(let spots) = line else { continue }
+                for spot in spots {
+                    guard case .number(let d) = spot, d.isFinite, d >= 0 else {
+                        throw LivenError("\(t.here("soften")) is `\(name)`, which gives \(spot) at a place: it gives a distance in px there, a number of 0 or more")
+                    }
+                    distances.append(d)
+                }
+            }
+        }
+        guard let map = SoftenMap(rows: rows, around: around, distances: distances) else {
+            throw LivenError("\(t.here("soften")) is `\(name)`: it gives no distance at each of \(around) places round \(rows) rows; a distance is a number of 0 or more")
+        }
+        return map
     }
 
     /// What a surface's function gave that is no point in depth, in words.

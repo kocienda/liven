@@ -52,6 +52,16 @@ public struct LoftSpec: Hashable, Sendable {
     /// For a surface with relief whose hollows are toned: the depth, px, a point stands below the surface the rings
     /// give for each tone deeper it is painted (`SurfaceMesh.sunk`, `SurfacePaint.hollow`). 0 tones none.
     public var hollow: Double = 0
+    /// The distance, px, on the surface over which the normals it is painted with are smoothed, so a bump smaller
+    /// than it steps no tone (a mesh's `soften`). Its shape is unchanged. 0 paints the surface its own normals give,
+    /// exactly.
+    public var soften: Double = 0
+    /// In place of one distance, a distance at each place on the surface (a mesh's `soften` that names a `fn`): the
+    /// normals about a place are smoothed over the distance the map gives there, so a part of the surface may be
+    /// smoothed far and a line beside it left as it is. Nil smooths by `soften` alone.
+    public var softenMap: SoftenMap? = nil
+    /// Whether the surface is painted with smoothed normals at all.
+    public var softens: Bool { soften > 0 || softenMap != nil }
     /// The way the first ring's front is made square to the axis's tangent from.
     public var front: Direction3
     /// Raised and sunk parts of the surface's own skin, their heights added along the ringed surface's normal. A spec
@@ -159,6 +169,36 @@ public struct LoftSpec: Hashable, Sendable {
     }
 }
 
+/// A distance at each place on a surface, px: `rows` rows from the surface's start to its end, each of `around`
+/// places round it from its front, read between them by the address. Held by reference and equal by its numbers.
+public final class SoftenMap: Hashable, Sendable {
+    public let rows: Int, around: Int
+    /// Row `r`'s place `c` stands at `r * around + c`.
+    public let distances: [Double]
+
+    public init?(rows: Int, around: Int, distances: [Double]) {
+        guard rows >= 2, around >= 3, distances.count == rows * around, distances.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
+        (self.rows, self.around, self.distances) = (rows, around, distances)
+    }
+
+    /// The distance at the share `along` the surface and `degrees` round it.
+    public func distance(along: Double, degrees: Double) -> Double {
+        var turn = (degrees / 360).truncatingRemainder(dividingBy: 1)
+        if turn < 0 { turn += 1 }
+        let x = turn * Double(around), y = min(max(along, 0), 1) * Double(rows - 1)
+        let c = min(Int(x), around - 1), r = min(Int(y), rows - 2), fx = x - Double(c), fy = y - Double(r)
+        func at(_ r: Int, _ c: Int) -> Double { distances[r * around + c % around] }
+        return (1 - fy) * ((1 - fx) * at(r, c) + fx * at(r, c + 1)) + fy * ((1 - fx) * at(r + 1, c) + fx * at(r + 1, c + 1))
+    }
+
+    public static func == (a: SoftenMap, b: SoftenMap) -> Bool { a === b || (a.rows == b.rows && a.around == b.around && a.distances == b.distances) }
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(rows)
+        hasher.combine(around)
+        hasher.combine(distances)
+    }
+}
+
 /// The host a lock melds into, held by reference so a spec need not hold a spec, and equal by the host's spec alone:
 /// two equal hosts meld a lock alike.
 public final class MeldHost: Hashable, Sendable {
@@ -208,6 +248,10 @@ public struct Loft: Sendable {
     private var grid: [SIMD3<Double>]
     /// The normal at each of the grid's vertices, in the same order: what the mesh is painted with there.
     private var gridNormals: [SIMD3<Double>] = []
+    /// For a surface painted softened (`LoftSpec.soften`): the grid's own normals before they were smoothed, and the
+    /// smoothed ones before any meld or join, by which `risen` works the smoothing again; empty otherwise.
+    private var ownNormals: [SIMD3<Double>] = []
+    private var softNormals: [SIMD3<Double>] = []
     /// The grid's rows, shares along, and its columns, degrees round from 0: even, or laid closer over each relief.
     private(set) var alongs: [Double]
     private var columns: [Double]
@@ -432,8 +476,107 @@ public struct Loft: Sendable {
         finestStep = finest.isFinite ? finest : 0
         let addresses = gridAddresses, placed = self
         gridNormals = Loft.across(addresses.count) { placed.normal(at: addresses[$0]).vector }
+        // Softened before it is melded or joined: a meld and a join each blend toward another surface's normals by a
+        // share that is whole at the foot or the crossing, so worked last they still meet that surface exactly, where
+        // smoothing after them would pull the meeting line's normals back toward this surface's own.
+        if spec.softens {
+            ownNormals = gridNormals
+            softNormals = softened(gridNormals)
+            gridNormals = softNormals
+        }
         if let meld = spec.meld, meld.reach > 0 { gridNormals = melded(gridNormals, into: meld) }
         for join in spec.joins where join.reach > 0 && join.share > 0 { gridNormals = joined(gridNormals, with: join) }
+    }
+
+    // MARK: Softening the painted normals
+
+    /// `normals`, the grid's, each made the weighted mean of its neighbors' within the spec's `soften` px of it, so a
+    /// bump smaller than that turns no normal far enough to step a tone. The distance is measured on the grid, by
+    /// its own steps' lengths, first round each row and then along each column, never through space, so a part of
+    /// the surface folded back near a vertex is not mixed into it. Round, a row wraps and each neighbor counts once;
+    /// along, a column stops at an open end and is walked on across an end that closes at a point, into the column
+    /// half a turn round. A neighbor weighs by how near it stands, falling smoothly to nothing at the distance, and
+    /// by how nearly it faces the vertex's own way, one that faces a quarter turn or more away counting for nothing,
+    /// so a part thinner than the distance keeps its roundness. The mean is taken over the surface's length and not
+    /// its vertices: each step between two vertices counts by its length, the last cut where it passes the distance,
+    /// so rows laid close together, over a ring's bump or a relief, weigh no more than the stretch they cover.
+    private func softened(_ normals: [SIMD3<Double>]) -> [SIMD3<Double>] {
+        let rows = alongs.count, around = columns.count, count = rows * around
+        guard spec.softens, rows >= 2, around >= 3, grid.count == count, normals.count == count else { return normals }
+        let grid = self.grid
+        // The distance each vertex is smoothed over: the spec's one, or its map's where the vertex stands.
+        let reaches: [Double]
+        if let map = spec.softenMap {
+            let alongs = self.alongs, columns = self.columns
+            reaches = (0 ..< count).map { map.distance(along: alongs[$0 / around], degrees: columns[$0 % around]) }
+        } else {
+            reaches = [Double](repeating: spec.soften, count: count)
+        }
+        func weight(_ run: Double, _ reach: Double) -> Double {
+            let s = run / reach, k = 1 - s * s
+            return k * k
+        }
+        let most = (around - 1) / 2
+        let round = Loft.across(count) { i in
+            let first = i - i % around, c = i % around, own = normals[i], reach = reaches[i]
+            guard reach > 0 else { return own }
+            var sum = SIMD3<Double>(repeating: 0)
+            for k in 0 ..< 2 {
+                let way = k == 0 ? 1 : around - 1
+                var run = 0.0, at = c, last = own
+                for _ in 0 ..< most {
+                    let next = (at + way) % around
+                    let step = simd_distance(grid[first + at], grid[first + next])
+                    guard run + step < reach else {
+                        sum += (reach - run) / 2 * last
+                        break
+                    }
+                    run += step
+                    at = next
+                    let n = normals[first + at]
+                    let term = weight(run, reach) * max(0, simd_dot(own, n)) * n
+                    sum += step / 2 * (last + term)
+                    last = term
+                }
+            }
+            return simd_length(sum) > 1e-12 ? simd_normalize(sum) : own
+        }
+        // The column half a turn round from each, where a walk comes out across an end that closes at a point.
+        let opposite: [Int] = columns.map { degrees in
+            let (c, share) = column(holding: (degrees + 180).truncatingRemainder(dividingBy: 360))
+            return (share >= 0.5 ? c + 1 : c) % around
+        }
+        let closedStart = self.closedStart, closedEnd = self.closedEnd
+        return Loft.across(count) { i in
+            let own = round[i], reach = reaches[i]
+            guard reach > 0 else { return own }
+            var sum = SIMD3<Double>(repeating: 0)
+            for k in 0 ..< 2 {
+                var run = 0.0, row = i / around, col = i % around, step = k == 0 ? 1 : -1, crossed = false, last = own
+                while true {
+                    var nextRow = row + step, nextCol = col
+                    if nextRow < 0 || nextRow >= rows {
+                        guard !crossed, nextRow < 0 ? closedStart : closedEnd else { break }
+                        crossed = true
+                        step = -step
+                        nextCol = opposite[col]
+                        nextRow = row + step
+                    }
+                    let length = simd_distance(grid[row * around + col], grid[nextRow * around + nextCol])
+                    guard run + length < reach else {
+                        sum += (reach - run) / 2 * last
+                        break
+                    }
+                    run += length
+                    (row, col) = (nextRow, nextCol)
+                    let n = round[row * around + col]
+                    let term = weight(run, reach) * max(0, simd_dot(own, n)) * n
+                    sum += length / 2 * (last + term)
+                    last = term
+                }
+            }
+            return simd_length(sum) > 1e-12 ? simd_normalize(sum) : own
+        }
     }
 
     // MARK: Shading a surface into one it crosses
@@ -615,7 +758,7 @@ public struct Loft: Sendable {
     /// The bytes this loft holds besides its spec: its axis tables, its grid and the grid's normals.
     package var heldBytes: Int {
         let v = MemoryLayout<SIMD3<Double>>.stride
-        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count + freeMeans.count + freeNormals.count) * v + reliefs.reduce(0) { $0 + $1.heldBytes } + carriedHeights.reduce(0) { $0 + $1.heldBytes }
+        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count + ownNormals.count + softNormals.count + freeMeans.count + freeNormals.count) * v + reliefs.reduce(0) { $0 + $1.heldBytes } + carriedHeights.reduce(0) { $0 + $1.heldBytes }
             + samples.count * MemoryLayout<(u: Double, length: Double)>.stride + (alongs.count + columns.count) * MemoryLayout<Double>.stride
     }
 
@@ -1100,7 +1243,7 @@ public struct Loft: Sendable {
             }
         }
         var laid = Laid(count: 0, cut: !spec.cuts.isEmpty)
-        let shaped = self
+        let shaped = self, softens = spec.softens
         // Each taper relief's fall cut into the grid along its free edge and, unless its hole is cut there, the line
         // where it comes to its full rise: its slope bends at both, and a triangle that straddles a bend paints it a
         // cell off. The places it is cut are kept, so a rise stands them again.
@@ -1109,8 +1252,10 @@ public struct Loft: Sendable {
             let first = positions.count
             var made = Laid.Crease(range: first ..< first, addresses: [], ways: [])
             let blends = (spec.meld.map { $0.reach > 0 } ?? false) || spec.joins.contains { $0.reach > 0 && $0.share > 0 }
-            let on: (SurfaceAddress) -> (SIMD3<Float>, SIMD3<Float>) = { at in (SIMD3<Float>(shaped.position(at: at)), SIMD3<Float>(shaped.normal(at: at).vector)) }
-            let analytic: ((SurfaceAddress) -> SIMD3<Float>)? = blends ? { at in SIMD3<Float>(shaped.normal(at: at).vector) } : nil
+            // On a softened surface a crossing is painted as the grid about it is, meld and join and all: its own
+            // normal there would draw the crease the smoothing took away.
+            let on: (SurfaceAddress) -> (SIMD3<Float>, SIMD3<Float>) = { at in (SIMD3<Float>(shaped.position(at: at)), SIMD3<Float>((softens ? shaped.paintedNormal(at: at) : shaped.normal(at: at)).vector)) }
+            let analytic: ((SurfaceAddress) -> SIMD3<Float>)? = blends && !softens ? { at in SIMD3<Float>(shaped.normal(at: at).vector) } : nil
             let widest = widestCell()
             for relief in tapers {
                 // No triangle reaches farther than the grid's widest cell, so a place farther than that and the lip
@@ -1153,7 +1298,7 @@ public struct Loft: Sendable {
                                       let at = SurfaceAddress(Double(a.x), Double(a.y))
                                       return opens.reduce(-Double.infinity) { max($0, $1.past(at: at)) }
                                   },
-                                  on: { at in (SIMD3<Float>(shaped.position(at: at)), SIMD3<Float>(shaped.normal(at: at).vector)) },
+                                  on: { at in (SIMD3<Float>(shaped.position(at: at)), SIMD3<Float>((softens ? shaped.paintedNormal(at: at) : shaped.normal(at: at)).vector)) },
                                   out: { a in SIMD3<Float>(shaped.ringedNormal(at: SurfaceAddress(Double(a.x), Double(a.y)))) },
                                   thick: { a in
                                       let at = SurfaceAddress(Double(a.x), Double(a.y))
@@ -2003,11 +2148,23 @@ extension Loft {
         // A row that closes at a point keeps the axis's normal; where the two ways meet in no normal, it is worked as
         // `normal(at:)` works it.
         let ways = writtenWays(of: moved.vertices)
+        let softens = spec.softens && ownNormals.count == count && softNormals.count == count
         for (j, i) in moved.vertices.enumerated() {
             let r = i / around
             guard !(r == 0 && closedStart), !(r == rows - 1 && closedEnd) else { continue }
             let n = simd_cross(ways[j].around + moved.around[j], ways[j].along + moved.along[j])
-            out.gridNormals[i] = simd_length(n) > 1e-12 ? simd_normalize(n) : out.normal(at: SurfaceAddress(alongs[r], columns[i % around])).vector
+            let fresh = simd_length(n) > 1e-12 ? simd_normalize(n) : out.normal(at: SurfaceAddress(alongs[r], columns[i % around])).vector
+            if softens { out.ownNormals[i] = fresh } else { out.gridNormals[i] = fresh }
+        }
+        // A softened surface is smoothed again from its own normals as they now stand, on the grid as it now stands:
+        // a vertex no rise reaches within the distance has the neighbors and the steps it had, so it comes out the
+        // very normal it was and is kept, meld and join and all, and the rest take what a surface lofted at these
+        // rises would be painted with. Its mesh is made again whole, so what `mesh()` lays past the grid follows.
+        if softens {
+            let soft = out.softened(out.ownNormals)
+            for i in 0 ..< count where soft[i] != softNormals[i] { out.gridNormals[i] = soft[i] }
+            out.softNormals = soft
+            return (out, out.mesh())
         }
         // `base`'s vertices with these laid over them: a grid vertex, its copy at 360° for the first column, and its
         // copy in an open end's cap ring. A mesh a plane cut, or one not laid as `mesh()` lays this grid, is made

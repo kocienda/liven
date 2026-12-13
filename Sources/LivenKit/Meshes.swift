@@ -106,6 +106,9 @@ struct MeshShape: Form {
         }
         shell = nil
         if t.has("d") {
+            if t.has("soften") {
+                throw LivenError("\(t.here("soften")): `soften` smooths the tones of a mesh lofted on a grid; a `mesh` extruded from a path `d` is a slab, its edges creased by design, and takes none")
+            }
             for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend", "cut", "cut_at", "cut_and", "cut_and_at", "rim", "hollow"] where t.has(key) {
                 throw LivenError(key == "rings" || key == "axis"
                     ? "\(t.here(key)): a `mesh` is lofted from `rings` along an `axis` or extruded from a path `d` by `thick`, not both"
@@ -307,6 +310,7 @@ struct MeshShape: Form {
             hollow = depth
             spec.hollow = depth
         }
+        (spec.soften, spec.softenMap) = try Self.softening(t)
         // A plane the surface is cut by, what stands past it left out: an end left open on a slant.
         if t.has("cut") {
             guard let f = try? t.numbers("cut", count: [3]), f.allSatisfy(\.isFinite), f.contains(where: { $0 != 0 }) else {
@@ -405,6 +409,30 @@ struct MeshShape: Form {
         }
         return c
     }
+
+    /// A mesh's `soften`: the distance, px, on its own surface its tones are worked from normals smoothed over, 0
+    /// where it writes none. A mesh lofted on a grid takes it, from rings, bent through parts, wrapped, grown from
+    /// another or written as rings in space; a slab and a shell refuse it where they are read. Written as the name of
+    /// a `fn` of its member's `bingo` block it is a distance at each place, the map its member's read worked out and
+    /// wrote onto its table (`BingoValues.softenGrid`).
+    static func softening(_ t: Table) throws -> (distance: Double, map: SoftenMap?) {
+        if let name = t.values["soften"] as? String {
+            guard let map = t.values[softenGridKey] as? SoftenMap else {
+                throw LivenError("\(t.here("soften")) names `\(name)`: a distance at each place is given by a `fn` of a cast member's `bingo` block, `fn \(name)(round, along)`, so the mesh is a shape of a member in depth")
+            }
+            return (0, map)
+        }
+        let soften = try t.number("soften") ?? 0
+        guard soften >= 0, soften.isFinite else {
+            throw LivenError("\(t.here("soften")) is the distance, px, on the mesh's surface its tones are smoothed over, so a bump smaller than it steps no tone, 0 or more, or the name of a `fn name(round, along)` that gives it at each place")
+        }
+        return (soften, nil)
+    }
+
+    /// The build key a mesh's `soften` map is written under where it names a `fn`; no file writes it.
+    static let softenGridKey = "soften-grid"
+    /// The places a `soften` function is worked out at on a mesh lofted along an axis: round it, and rows along it.
+    static let softenAround = 64, softenRows = 65
 
     /// A mesh's `press`: how far it gives where it rests on its use's floor, in the floor's px, 0 where it writes none.
     static func pressing(_ t: Table) throws -> Double {

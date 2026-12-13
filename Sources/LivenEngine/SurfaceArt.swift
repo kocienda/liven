@@ -91,6 +91,19 @@ public enum SurfaceArt {
             for j in 0 ..< down {
                 for i in 0 ..< across { lattice.append(exactly(low + SIMD2(Double(i), Double(j)) * spacing)) }
             }
+            // A surface of rings may still turn faster than the lattice holds, as across a ridge a few px long
+            // written into its rings: the blend is checked at the middle of each cell the art's box touches, as a
+            // relieved surface's is, and where it strays each place is worked out exactly.
+            let allowed = tolerance * Relieved.checkedShare
+            check: for j in 1 ..< down - 2 {
+                for i in 1 ..< across - 2 {
+                    let q = low + SIMD2(Double(i) + 0.5, Double(j) + 0.5) * spacing
+                    if simd_distance(blend(lattice, across: across, down: down, low: low, spacing: spacing, at: q), exactly(q)) > allowed {
+                        lattice = []
+                        break check
+                    }
+                }
+            }
         }
         func blended(_ q: SIMD2<Double>) -> SIMD3<Double> { blend(lattice, across: across, down: down, low: low, spacing: spacing, at: q) }
         let relieved: Relieved? = shell == nil && !loft.spec.reliefs.isEmpty && !triangles.isEmpty && longest > 0

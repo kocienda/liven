@@ -1,0 +1,33 @@
+# The soften tube twice, 600 px tall, under a light from steeply above: at the left as written, `soften` 0, and at the
+# right with its tones worked from normals smoothed over 16 px. The ridge draws a band of the second tone at the left
+# and none at the right, and the swell's band stands where it stood. `SoftenFixtureTests` reads it.
+
+size = [800, 700]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0.9, 0.3]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "soft-tube"
+id = "plain"
+size = 600
+at = [200, 350]
+turn = [0, 0, 0]
+with = { soften = 0 }
+
+[[shape]]
+cast-member = "soft-tube"
+id = "soft"
+size = 600
+at = [600, 350]
+turn = [0, 0, 0]
+with = { soften = 16 }

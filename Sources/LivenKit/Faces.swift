@@ -198,7 +198,7 @@ extension CastMembers {
     /// A shape's keys that only the expansion writes, which no file may: the name a face's lid, brow or mouth bends
     /// by, and an eye's rank in its group, so a face moves under the hand its member's own features had; and the mark
     /// a use's label carries, which a contact shadow's box leaves out.
-    static let internalShapeKeys = ["wobble-seed", "wobble-rank", "label-of", "surface-grid"]
+    static let internalShapeKeys = ["wobble-seed", "wobble-rank", "label-of", "surface-grid", "soften-grid"]
 
     /// Whether a shape of the expanded movie is one a face made: a member's, though no file writes it.
     static func isFaceShape(_ shape: Table) -> Bool { shape.has("wobble-seed") || shape.has("wobble-rank") }

@@ -62,6 +62,9 @@ extension MeshShape {
         if t.has("blend") {
             throw LivenError("\(t.here("blend")): a shell bends with the mesh it lies on, by that mesh's `blend`, and takes none of its own")
         }
+        if t.has("soften") {
+            throw LivenError("\(t.here("soften")): `soften` smooths the tones of a mesh lofted on a grid, and a shell is cut from its region on no grid of its own: it takes none")
+        }
         if t.has("pattern") {
             throw LivenError("\(t.here("pattern")): a shell is painted in the tones of its one color, and takes no `pattern`")
         }

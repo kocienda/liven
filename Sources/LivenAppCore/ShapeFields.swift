@@ -228,6 +228,7 @@ public enum ShapeFields {
             ShapeField("rim", "Rim", .number(0...1000, step: 0.5, places: 1), fallback: "0"),
             ShapeField("inside", "Inside", .color),
             ShapeField("hollow", "Hollow", .number(0...1000, step: 0.5, places: 1), fallback: "0"),
+            ShapeField("soften", "Soften", .number(0...1000, step: 0.5, places: 1), fallback: "0"),
             // A mesh with `over`, `address` and a region is a shell, raised off the mesh it lies on.
             ShapeField("rise", "Rise", .number(0...100000, step: 1, places: 2)),
             ShapeField("lip", "Lip", .number(0...100000, step: 1, places: 2)),

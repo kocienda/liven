@@ -2233,6 +2233,43 @@ degrees the pattern slides round, 0 by default. The pattern is stepped in
 the mesh's tones as the mesh is, so a stripe in shade takes its color's
 shade.
 
+`soften`, a distance in px, works a mesh's tones from normals smoothed over
+that distance on its own surface, so a bump, a dent or a facet smaller than
+it steps no tone and an edge of tone runs as one clean line. Nothing of the
+mesh's shape moves: its outline, its depth and what it hides are the ones
+it had, and only the way each point is taken to face the light changes. The
+distance is the member's px, measured along the surface round and along and
+never through space, so the two sides of a fold are not mixed, and it scales
+with a use as `rim` and `hollow` do, so one number means one size of bump at
+any drawn size. 0, the default, and finite; a mesh that writes no `soften`
+is painted exactly as it was. It is taken by every mesh lofted on a grid:
+one from `rings`, one bent through joints, a `wrap`, a mesh written as rings
+in space and a lock grown from another mesh, whose `meld` and a mesh's
+`into` are worked after it. A slab, whose edges are creased by design, and
+a shell, which has no grid of its own, refuse it, and a relief and a region
+take it no more than any paint key. Toned art over a softened mesh takes the
+softened tone where it lies; a hollow's deeper tones and a hole's wall keep
+their own rule. A relief on a softened mesh loses the creased tone edges of
+its fall wherever the distance reaches them, and a line narrower than the
+distance, a crease 1 px wide under a `soften` of 4, is lost with the bumps.
+It clears what is smaller than the distance and nothing larger: a slope
+wider than it keeps its patch of tone, with a cleaner edge.
+
+`soften` may be a distance at each place instead of one for the whole mesh:
+`soften = "<name>"` names a `fn` of the member's `bingo` block,
+`fn <name>(round, along)`, each a share from 0 to 1, `round` the way round
+the mesh from its front and `along` from its first ring to its last, which
+gives the distance in px there, 0 or more. It is worked out once when the
+movie is read, at the places a mesh written as rings in space is written at
+and else at 64 round by 65 along, and blended between them. Each point is
+smoothed over its own distance, so a large one clears the patches of a
+broad stretch while a small one, or 0, beside it keeps a thin crease that a
+single distance would lose: a lower lid's crease 1 mm wide stands as one
+clean line under 1.5 mm while the skin about it is smoothed over 96. A
+function that gives anything but such a number at any place, a name that is
+no `fn` of two parameters, and a name on a mesh no cast member made are
+refused.
+
 **Press.** `press`, a distance in px, 0 by default and refused below 0, is
 how far a mesh gives where it rests on its use's `floor`. The mesh is
 lowered that far toward the floor and every point of it that would then be
