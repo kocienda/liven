@@ -1,0 +1,131 @@
+# The rings band at sixteen views under an orthographic camera, so each is the same member turned: a column a
+# heading, the use turned about y by -70, -50, -30, -10, 10, 30, 50 and 70 degrees, the upper row level and the lower
+# seen from 25 degrees below. The sheet says whether a mesh written as rings in space reads as one skin from the ball
+# to the bone: its fold stands over itself at every side view, its edge on the ball has a thickness, and no green of the
+# bone shows between the band and the ball. `RingsFixtureTests` reads it, and the look `rings-band` draws it at 0.
+
+size = [1520, 380]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm70"
+at = [95, 95]
+size = 160
+turn = [0, -70, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm50"
+at = [285, 95]
+size = 160
+turn = [0, -50, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm30"
+at = [475, 95]
+size = 160
+turn = [0, -30, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm10"
+at = [665, 95]
+size = 160
+turn = [0, -10, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "h10"
+at = [855, 95]
+size = 160
+turn = [0, 10, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "h30"
+at = [1045, 95]
+size = 160
+turn = [0, 30, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "h50"
+at = [1235, 95]
+size = 160
+turn = [0, 50, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "h70"
+at = [1425, 95]
+size = 160
+turn = [0, 70, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm70"
+at = [95, 285]
+size = 160
+turn = [-25, -70, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm50"
+at = [285, 285]
+size = 160
+turn = [-25, -50, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm30"
+at = [475, 285]
+size = 160
+turn = [-25, -30, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm10"
+at = [665, 285]
+size = 160
+turn = [-25, -10, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h10"
+at = [855, 285]
+size = 160
+turn = [-25, 10, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h30"
+at = [1045, 285]
+size = 160
+turn = [-25, 30, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h50"
+at = [1235, 285]
+size = 160
+turn = [-25, 50, 0]
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h70"
+at = [1425, 285]
+size = 160
+turn = [-25, 70, 0]

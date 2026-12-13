@@ -49,6 +49,9 @@ public struct ShapeField {
         case swells
         /// The meshes a mesh wraps, each typed `mesh depth`, apart by semicolons.
         case wraps
+        /// The rings a mesh of rings in space lands on other meshes, each typed `first` or `last`, then `mesh depth`
+        /// for each mesh, then `reach` and a share where it gives one, apart by semicolons.
+        case landings
         /// How a path passes each of its points: one join for all, or one for each, typed comma-separated.
         case joins
         /// A list of things' names, as a boolean path's `of` is.
@@ -201,6 +204,9 @@ public enum ShapeFields {
             ShapeField("wrap", "Wrap", .wraps),
             ShapeField("bridge", "Bridge", .number(0...100000, step: 1, places: 1), fallback: "0"),
             ShapeField("stations", "Stations", .number(4...128, step: 1, places: 0), fallback: "32"),
+            // A mesh of rings in space takes its rings from a function of its member's `bingo` block.
+            ShapeField("surface", "Surface", .word),
+            ShapeField("land", "Land", .landings),
             ShapeField("around", "Around", .number(8...256, step: 1, places: 0), fallback: "32"),
             ShapeField("steps", "Steps", .number(1...64, step: 1, places: 0), fallback: "8"),
             ShapeField("blend", "Blend", .slider(0.01...1, step: 0.01, places: 2), fallback: "1"),
@@ -644,6 +650,65 @@ public enum FieldValue {
             guard typed.count == 2, Double(typed[0]) == nil, let depth = Double(typed[1]), depth.isFinite, depth >= 0 else { return nil }
             let source: [(String, Any)] = [("mesh", String(typed[0])), ("depth", written([depth])[0])]
             out.append(source)
+        }
+        return .some(out)
+    }
+
+    /// The rings a mesh lands as the field shows them: each `first` or `last`, then `mesh depth` for each mesh it
+    /// is set down on, then `reach` and its share where it writes one, apart by semicolons; empty where the file
+    /// says none or says what the field cannot.
+    public static func landingsText(_ value: Any?) -> String {
+        func table(_ item: Any) -> [String: Any]? {
+            if let d = item as? [String: Any] { return d }
+            return (item as? [(String, Any)]).map { Dictionary($0, uniquingKeysWith: { a, _ in a }) }
+        }
+        guard let items = value as? [Any] else { return "" }
+        var out: [String] = []
+        for item in items {
+            guard let entry = table(item), let ring = entry["ring"] as? String, ring == "first" || ring == "last", let on = entry["on"] as? [Any], !on.isEmpty,
+                  entry.keys.allSatisfy({ ["ring", "on", "reach"].contains($0) }) else { return "" }
+            var words = [ring]
+            for one in on {
+                guard let source = table(one), source.count == 2, let mesh = source["mesh"] as? String, !mesh.isEmpty, !mesh.contains(where: \.isWhitespace),
+                      let depth = number(source["depth"]) else { return "" }
+                words += [mesh, number(depth, places: 2)]
+            }
+            if let written = entry["reach"] {
+                guard let reach = number(written) else { return "" }
+                words += ["reach", number(reach, places: 2)]
+            }
+            out.append(words.joined(separator: " "))
+        }
+        return out.joined(separator: "; ")
+    }
+
+    /// Typed landings, as `landingsText` shows them: one for the first ring, one for the last or both, each on one
+    /// or more meshes by name with a depth in px, 0 or more, and a `reach` more than 0 and at most 1 where it gives
+    /// one; nothing removes the key; nil where it reads as none.
+    public static func landings(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        var out: [Any] = [], rings: Set<String> = []
+        for part in s.split(separator: ";") {
+            var typed = part.split(separator: " ").map(String.init)
+            guard let ring = typed.first, ring == "first" || ring == "last", rings.insert(ring).inserted else { return nil }
+            typed.removeFirst()
+            var reach: Double?
+            if typed.count >= 4, typed[typed.count - 2] == "reach" {
+                guard let r = Double(typed[typed.count - 1]), r > 0, r <= 1 else { return nil }
+                reach = r
+                typed.removeLast(2)
+            }
+            guard !typed.isEmpty, typed.count % 2 == 0 else { return nil }
+            var on: [Any] = []
+            for k in stride(from: 0, to: typed.count, by: 2) {
+                guard Double(typed[k]) == nil, let depth = Double(typed[k + 1]), depth.isFinite, depth >= 0 else { return nil }
+                let source: [(String, Any)] = [("mesh", typed[k]), ("depth", written([depth])[0])]
+                on.append(source)
+            }
+            var entry: [(String, Any)] = [("ring", ring), ("on", on)]
+            if let reach { entry.append(("reach", written([reach])[0])) }
+            out.append(entry)
         }
         return .some(out)
     }

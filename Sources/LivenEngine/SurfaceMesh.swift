@@ -400,6 +400,9 @@ package final class SurfaceCache {
     /// A wrap's rings, by its key, and the keys being worked out now.
     private var wraps: [WrapKey: (result: Wrap.Result, size: Int, used: UInt64)] = [:]
     private var makingWraps: Set<WrapKey> = []
+    /// A landing's points, by its key, and the keys being worked out now.
+    private var landings: [LandingKey: (points: [SIMD3<Double>], size: Int, used: UInt64)] = [:]
+    private var makingLandings: Set<LandingKey> = []
     private var loftHeld = 0
     private var artHeld = 0
     private var tick: UInt64 = 0
@@ -446,6 +449,7 @@ package final class SurfaceCache {
     static func bytes(of spec: LoftSpec) -> Int {
         var n = MemoryLayout<LoftSpec>.stride + spec.axis.count * MemoryLayout<Point3>.stride + spec.stations.count * MemoryLayout<LoftSpec.Station>.stride
         for station in spec.stations { if case .radii(let r) = station.ring { n += r.count * MemoryLayout<Double>.stride } }
+        if let free = spec.free { n += free.points.points.count * MemoryLayout<SIMD3<Double>>.stride }
         for relief in spec.reliefs { n += relief.heldBytes }
         for region in spec.carried { n += region.heldBytes }
         return n
@@ -659,15 +663,53 @@ package final class SurfaceCache {
         return result
     }
 
+    /// A landing's points, worked out from `sources` the first time its key is asked for and shared after, a second
+    /// thread asking for a key being worked out waiting for the first's. A landing that is refused is kept nowhere.
+    package func landing(for key: LandingKey, sources: () -> [WrapSource]) throws -> [SIMD3<Double>] {
+        flight.lock()
+        while makingLandings.contains(key) { flight.wait() }
+        lock.lock()
+        tick += 1
+        if let kept = landings[key] {
+            landings[key]!.used = tick
+            lock.unlock()
+            flight.unlock()
+            return kept.points
+        }
+        lock.unlock()
+        makingLandings.insert(key)
+        flight.unlock()
+        defer {
+            flight.lock()
+            makingLandings.remove(key)
+            flight.broadcast()
+            flight.unlock()
+        }
+        let points = try Landing.landed(key.points, on: sources())
+        // The key holds the points as given, and the entry the points as landed.
+        let size = 2 * points.count * MemoryLayout<SIMD3<Double>>.stride
+            + MemoryLayout<LandingKey>.stride + key.sources.count * MemoryLayout<WrapKey.Source>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = landings[key] { return kept.points }
+        guard size <= cap else { return points }
+        tick += 1
+        landings[key] = (points, size, tick)
+        loftHeld += size
+        trim()
+        return points
+    }
+
     /// Past the cap, the least recently used of every kind go until the cache is an eighth under it; the one just
     /// stored, the most recent, goes last. Called with the lock held.
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
-            + wraps.map { ($0.value.used, .wrap($0.key)) }
+            + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -678,6 +720,7 @@ package final class SurfaceCache {
             case .face(let key): if let gone = faces.removeValue(forKey: key) { artHeld -= gone.size }
             case .shell(let key): if let gone = shells.removeValue(forKey: key) { loftHeld -= gone.size }
             case .wrap(let key): if let gone = wraps.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .landing(let key): if let gone = landings.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }
     }

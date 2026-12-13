@@ -155,6 +155,26 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertNotNil(FieldValue.swells("") as Any?, "nothing typed removes the key")
     }
 
+    /// The rings a mesh lands are typed one a semicolon: the ring, each mesh's name and depth, and a reach.
+    func testALandedRingIsTypedAndShown() throws {
+        let typed = "first ball 0; last bone 6 brow 2.5 reach 0.5"
+        let landings = try XCTUnwrap(try XCTUnwrap(FieldValue.landings(typed)))
+        XCTAssertEqual(FieldValue.landingsText(landings), typed)
+        let written = try XCTUnwrap(landings as? [[(String, Any)]])
+        XCTAssertEqual(written.map { $0.map(\.0) }, [["ring", "on"], ["ring", "on", "reach"]])
+        XCTAssertEqual(written.map { $0[0].1 as? String }, ["first", "last"])
+        XCTAssertEqual((written[1][1].1 as? [[(String, Any)]])?.map { $0[0].1 as? String }, ["bone", "brow"])
+        XCTAssertEqual(FieldValue.landingsText([["ring": "last", "on": [["mesh": "ball", "depth": 4]]]] as [Any]), "last ball 4", "a file's tables show as typed")
+        XCTAssertEqual(FieldValue.landingsText([["ring": "last", "on": [["mesh": "ball", "depth": "$gap"]]]] as [Any]), "", "a depth the field cannot say")
+        XCTAssertNil(FieldValue.landings("middle ball 4") as Any?, "an end ring")
+        XCTAssertNil(FieldValue.landings("last") as Any?, "landed on one mesh or more")
+        XCTAssertNil(FieldValue.landings("last ball") as Any?, "a mesh has a depth")
+        XCTAssertNil(FieldValue.landings("last ball -1") as Any?, "a depth is 0 or more")
+        XCTAssertNil(FieldValue.landings("last ball 4 reach 0") as Any?, "a reach is more than 0")
+        XCTAssertNil(FieldValue.landings("last ball 4; last bone 2") as Any?, "a ring is landed once")
+        XCTAssertNotNil(FieldValue.landings("") as Any?, "nothing typed removes the key")
+    }
+
     /// The meshes a mesh wraps are typed one a semicolon, each a mesh's name and its depth.
     func testAWrapsSourcesAreTypedAndShown() throws {
         let typed = "upper 4; lower 0; jaw 2.5"

@@ -79,7 +79,7 @@ extension MeshShape {
     /// Refuses, when the shape is read, what a wrapped mesh does not take, and a wrap's keys on a mesh with no `wrap`.
     static func checkWrap(_ t: Table) throws {
         guard t.has("wrap") else {
-            for key in ["bridge", "stations"] where t.has(key) {
+            for key in ["bridge", "stations"] where t.has(key) && !(key == "stations" && t.has("surface")) {
                 throw LivenError("\(t.here(key)): `\(key)` goes with `wrap`, the meshes a mesh wraps, and this mesh wraps none")
             }
             return
@@ -102,42 +102,64 @@ extension Scene {
         var out: [Int: [Int]] = [:]
         let wraps = places.keys.sorted().filter { (actors[$0].shape as? MeshShape)?.wrap != nil }
         guard !wraps.isEmpty else { return out }
-        func name(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
-        func id(_ n: Int) -> String? { table(n).values["id"] as? String }
         let family = wrapFamily(places: places, wraps: Set(wraps))
         for n in wraps {
-            let wrap = (actors[n].shape as! MeshShape).wrap!, t = table(n), use = places[n]!.use
+            let wrap = (actors[n].shape as! MeshShape).wrap!, t = table(n)
             out[n] = try wrap.sources.enumerated().map { k, source -> Int in
-                let at = "`\(t.path).wrap[\(k)].mesh`"
-                let found = places.keys.sorted().first { m in
-                    guard places[m]?.over == nil, places[m]?.use == use, let mine = id(m) else { return false }
-                    return mine == source.mesh || mine.hasSuffix("/" + source.mesh)
-                }
-                guard let m = found else {
-                    // A mesh a `hide` left out is named in the use's own scope.
-                    let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
-                    if let why = scope.flatMap({ leftOut["\($0)/\(source.mesh)"] }) ?? leftOut[source.mesh] {
-                        throw LivenError("\(at) names `\(source.mesh)`, which is left out of the movie (\(why)): a wrap reads only meshes the movie holds")
-                    }
-                    throw LivenError("\(at) names `\(source.mesh)`, which is no mesh's `id` in this member")
-                }
-                if actors[m].shape is ReliefShape || actors[m].shape is RegionShape {
-                    let host = places[m]?.root.map(name) ?? "the mesh it lies on"
-                    throw LivenError("\(at) names `\(source.mesh)`, a \(actors[m].shape is ReliefShape ? "relief" : "region"), part of another mesh's surface: name its host, \(host), which is wrapped with it")
-                }
-                guard actors[m].shape is MeshShape else {
-                    throw LivenError("\(at) names `\(source.mesh)`, a `\(actors[m].kind)`: a wrap wraps meshes")
-                }
-                if family.contains(m) {
-                    var chain = [m], up = places[m]?.root
-                    while let h = up, !chain.contains(h), chain.count <= rootChain + 1 { chain.append(h); up = places[h]?.root }
-                    let what = m == n ? "the wrap itself" : chain.count == 1 ? "a mesh that wraps others" : "grown from a mesh that wraps others, \(chain.map(name).joined(separator: " → "))"
-                    throw LivenError("\(at) names `\(source.mesh)`, \(what): a wrap is made from meshes that are made before it, and no mesh that wraps others is")
-                }
-                return m
+                try sourceMesh(source.mesh, at: "`\(t.path).wrap[\(k)].mesh`", of: n, lands: false, actors: actors, places: places, table: table,
+                               leftOut: leftOut, family: family)
             }
         }
         return out
+    }
+
+    /// The mesh of `n`'s own use whose `id` is `name`, as a source a wrap wraps or, with `lands`, one a ring is
+    /// landed on: a loft, a shell or a slab made before the wraps. A name that is no mesh of the use, the mesh
+    /// itself, a wrap or anything grown from one (`family`), a mesh of rings in space or anything grown from one, a
+    /// relief or a region, and a mesh a `hide` left out are refused, each naming `at`, the entry, and the name at fault.
+    static func sourceMesh(_ name: String, at: String, of n: Int, lands: Bool, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table,
+                           leftOut: [String: String], family: Set<Int>) throws -> Int {
+        func shown(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
+        func id(_ n: Int) -> String? { table(n).values["id"] as? String }
+        let use = places[n]!.use
+        let found = places.keys.sorted().first { m in
+            guard places[m]?.over == nil, places[m]?.use == use, let mine = id(m) else { return false }
+            return mine == name || mine.hasSuffix("/" + name)
+        }
+        guard let m = found else {
+            // A mesh a `hide` left out is named in the use's own scope.
+            let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
+            if let why = scope.flatMap({ leftOut["\($0)/\(name)"] }) ?? leftOut[name] {
+                throw LivenError("\(at) names `\(name)`, which is left out of the movie (\(why)): \(lands ? "a ring is landed only on meshes the movie holds" : "a wrap reads only meshes the movie holds")")
+            }
+            throw LivenError("\(at) names `\(name)`, which is no mesh's `id` in this member")
+        }
+        if actors[m].shape is ReliefShape || actors[m].shape is RegionShape {
+            let host = places[m]?.root.map(shown) ?? "the mesh it lies on"
+            throw LivenError("\(at) names `\(name)`, a \(actors[m].shape is ReliefShape ? "relief" : "region"), part of another mesh's surface: name its host, \(host), which is \(lands ? "landed on" : "wrapped") with it")
+        }
+        guard actors[m].shape is MeshShape else {
+            throw LivenError("\(at) names `\(name)`, a `\(actors[m].kind)`: \(lands ? "a ring is landed on meshes" : "a wrap wraps meshes")")
+        }
+        if lands, m == n {
+            throw LivenError("\(at) names `\(name)`, the mesh itself: a ring is landed on other meshes")
+        }
+        if family.contains(m) {
+            var chain = [m], up = places[m]?.root
+            while let h = up, !chain.contains(h), chain.count <= rootChain + 1 { chain.append(h); up = places[h]?.root }
+            let what = m == n ? "the wrap itself" : chain.count == 1 ? "a mesh that wraps others" : "grown from a mesh that wraps others, \(chain.map(shown).joined(separator: " → "))"
+            let made = lands ? "a ring is landed on meshes that are made before the wraps" : "a wrap is made from meshes that are made before it"
+            throw LivenError("\(at) names `\(name)`, \(what): \(made), and no mesh that wraps others is")
+        }
+        var up: Int? = m, steps = 0
+        while let h = up, steps <= rootChain + 1 {
+            if (actors[h].shape as? MeshShape)?.free != nil {
+                throw LivenError("\(at) names `\(name)`: a mesh of rings in space is made after the meshes it is landed on and is wrapped by none")
+            }
+            up = places[h]?.root
+            steps += 1
+        }
+        return m
     }
 
     /// The meshes made after the wraps: each wrap and everything whose root chain reaches one, its reliefs, regions,
@@ -162,7 +184,7 @@ extension Scene {
     static func wrapped(_ n: Int, sources: [Int], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], out: [Int: Rooted],
                         carried: Carried?, table: (Int) -> Table) throws -> Rooted? {
         guard let wrap = (actors[n].shape as? MeshShape)?.wrap,
-              let placed = wrapPlaced(n, sources: sources, actors: actors, places: places, useRigs: useRigs, out: out) else { return nil }
+              let placed = wrapPlaced(n, sources: sources, depths: wrap.sources.map(\.depth), actors: actors, places: places, useRigs: useRigs, out: out) else { return nil }
         let t = table(n)
         let key = WrapKey(axis: wrap.spec.axis, front: wrap.spec.front, stations: wrap.stations, around: wrap.spec.around,
                           bridge: wrap.bridge, sources: placed)
@@ -176,11 +198,12 @@ extension Scene {
         }
     }
 
-    /// Wrap `n`'s sources as it reads them: each surface sampled within `Wrap.tolerance` and placed in the wrap's part
-    /// space by the member's skeleton at rest, with its depth. Nil while a source waits to be made.
-    static func wrapPlaced(_ n: Int, sources: [Int], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
+    /// The `sources` of mesh `n`, a wrap or a mesh that lands a ring, as it reads them: each surface sampled within
+    /// `Wrap.tolerance` and placed in `n`'s part space by the member's skeleton at rest, with its depth of `depths`.
+    /// Nil while a source waits to be made.
+    static func wrapPlaced(_ n: Int, sources: [Int], depths: [Double], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
                            out: [Int: Rooted]) -> [WrapSource]? {
-        guard let wrap = (actors[n].shape as? MeshShape)?.wrap, let place = places[n] else { return nil }
+        guard let place = places[n], depths.count == sources.count else { return nil }
         let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
         let intoPart = rest.flatMap { place.part < $0.count ? $0[place.part].inverse : nil } ?? .identity
         var placed: [WrapSource] = []
@@ -209,7 +232,7 @@ extension Scene {
                 return nil
             }
             let partRest = rest.flatMap { at.part < $0.count ? $0[at.part] : nil } ?? .identity
-            placed.append(WrapSource(mesh: surface, place: (intoPart * partRest * slab).matrix, depth: wrap.sources[k].depth, loft: behind))
+            placed.append(WrapSource(mesh: surface, place: (intoPart * partRest * slab).matrix, depth: depths[k], loft: behind))
         }
         return placed
     }

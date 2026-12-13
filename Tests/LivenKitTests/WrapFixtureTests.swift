@@ -64,7 +64,8 @@ final class WrapFixtureTests: XCTestCase {
     static func skin(_ s: Scene, _ use: String) throws -> Skin {
         let n = try XCTUnwrap(s.actors.indices.first { s.named["\(use)/skin"] == .shape($0) }, use)
         let rooted = try XCTUnwrap(s.rootedMeshes[n])
-        let placed = try XCTUnwrap(Scene.wrapPlaced(n, sources: try XCTUnwrap(s.wrapSources[n]), actors: s.actors, places: s.formPlaces,
+        let depths = try XCTUnwrap((s.actors[n].shape as? MeshShape)?.wrap).sources.map(\.depth)
+        let placed = try XCTUnwrap(Scene.wrapPlaced(n, sources: try XCTUnwrap(s.wrapSources[n]), depths: depths, actors: s.actors, places: s.formPlaces,
                                                     useRigs: s.useRigs, out: s.rootedMeshes))
         // The sources bare: a source the wrap reads by its smooth surface cut again within a fiftieth of a px, so a
         // distance to its triangles is a distance to the surface the skin was laid on.

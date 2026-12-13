@@ -1,0 +1,130 @@
+about = "two balls that cross and a skirt of skin set down over both, its last ring running through the crease between them: a ring of a mesh of rings in space landed on two meshes at once"
+category = "things"
+height = 240
+
+# THE RINGS CREASE. The fixture of a ring landed on two meshes that cross, apart from the rings band so nothing of the
+# band's leans on it: `a`, a ball 120 across about the origin, and `b`, the same ball about [70, 0, 0], which cross in
+# a circle in the plane x = 35; and `skirt`, a short tube of eight rings standing over the two, widening as it comes
+# down, whose last ring is written 45 px out from the line x = 35, y = 0 all the way round and 62 px from the nearer
+# ball's center, so 2 px off that ball: it runs over `a`, down into the crease, over `b` and down into the crease
+# again. `land` sets every point of it 5 px off the nearest of the two and no nearer to the other. Over a ball that is
+# 3 px straight out. Near the plane x = 35 the place 5 px off the nearer ball is less than 5 px off the other, so there
+# a point is set on the line where the two covers meet, 5 px off both at once. A ring written clear of both covers
+# over the crease would not show that: its points would each go to the nearer ball's cover, either side of the line.
+# `RingsFixtureTests` reads it. It is no look.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall.
+
+bingo = """
+fn out(round) = 45 * abs(cos(360 * round)) - 35
+fn foot(round) = [35 + 45 * cos(360 * round), -45 * sin(360 * round), sqrt(62 * 62 - out(round) * out(round) - 45 * 45 * sin(360 * round) * sin(360 * round))]
+fn top(round) = [35 + 20 * cos(360 * round), -20 * sin(360 * round), 95]
+fn skirt(round, along) = top(round) + (foot(round) - top(round)) * along
+"""
+
+[group.body]
+joint = [0, 0, 0]
+
+# ---- the ball `a`: 120 across about [0, 0, 0]
+[[shape]]
+in = "body"
+id = "a"
+kind = "mesh"
+axis = [[0, -60, 0], [0, 60, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.002408, size = [11.7621, 11.7621] },
+  { at = 0.009607, size = [23.4108, 23.4108] },
+  { at = 0.021530, size = [34.8342, 34.8342] },
+  { at = 0.038060, size = [45.9220, 45.9220] },
+  { at = 0.059039, size = [56.5676, 56.5676] },
+  { at = 0.084265, size = [66.6684, 66.6684] },
+  { at = 0.113495, size = [76.1272, 76.1272] },
+  { at = 0.146447, size = [84.8528, 84.8528] },
+  { at = 0.182803, size = [92.7613, 92.7613] },
+  { at = 0.222215, size = [99.7764, 99.7764] },
+  { at = 0.264302, size = [105.8306, 105.8306] },
+  { at = 0.308658, size = [110.8655, 110.8655] },
+  { at = 0.354858, size = [114.8328, 114.8328] },
+  { at = 0.402455, size = [117.6942, 117.6942] },
+  { at = 0.450991, size = [119.4222, 119.4222] },
+  { at = 0.500000, size = [120.0000, 120.0000] },
+  { at = 0.549009, size = [119.4222, 119.4222] },
+  { at = 0.597545, size = [117.6942, 117.6942] },
+  { at = 0.645142, size = [114.8328, 114.8328] },
+  { at = 0.691342, size = [110.8655, 110.8655] },
+  { at = 0.735698, size = [105.8306, 105.8306] },
+  { at = 0.777785, size = [99.7764, 99.7764] },
+  { at = 0.817197, size = [92.7613, 92.7613] },
+  { at = 0.853553, size = [84.8528, 84.8528] },
+  { at = 0.886505, size = [76.1272, 76.1272] },
+  { at = 0.915735, size = [66.6684, 66.6684] },
+  { at = 0.940961, size = [56.5676, 56.5676] },
+  { at = 0.961940, size = [45.9220, 45.9220] },
+  { at = 0.978470, size = [34.8342, 34.8342] },
+  { at = 0.990393, size = [23.4108, 23.4108] },
+  { at = 0.997592, size = [11.7621, 11.7621] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#ece6d8"
+shade = "#b9b1a0"
+lit = 0.55
+
+# ---- the ball `b`: 120 across about [70, 0, 0]
+[[shape]]
+in = "body"
+id = "b"
+kind = "mesh"
+axis = [[70, -60, 0], [70, 60, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.002408, size = [11.7621, 11.7621] },
+  { at = 0.009607, size = [23.4108, 23.4108] },
+  { at = 0.021530, size = [34.8342, 34.8342] },
+  { at = 0.038060, size = [45.9220, 45.9220] },
+  { at = 0.059039, size = [56.5676, 56.5676] },
+  { at = 0.084265, size = [66.6684, 66.6684] },
+  { at = 0.113495, size = [76.1272, 76.1272] },
+  { at = 0.146447, size = [84.8528, 84.8528] },
+  { at = 0.182803, size = [92.7613, 92.7613] },
+  { at = 0.222215, size = [99.7764, 99.7764] },
+  { at = 0.264302, size = [105.8306, 105.8306] },
+  { at = 0.308658, size = [110.8655, 110.8655] },
+  { at = 0.354858, size = [114.8328, 114.8328] },
+  { at = 0.402455, size = [117.6942, 117.6942] },
+  { at = 0.450991, size = [119.4222, 119.4222] },
+  { at = 0.500000, size = [120.0000, 120.0000] },
+  { at = 0.549009, size = [119.4222, 119.4222] },
+  { at = 0.597545, size = [117.6942, 117.6942] },
+  { at = 0.645142, size = [114.8328, 114.8328] },
+  { at = 0.691342, size = [110.8655, 110.8655] },
+  { at = 0.735698, size = [105.8306, 105.8306] },
+  { at = 0.777785, size = [99.7764, 99.7764] },
+  { at = 0.817197, size = [92.7613, 92.7613] },
+  { at = 0.853553, size = [84.8528, 84.8528] },
+  { at = 0.886505, size = [76.1272, 76.1272] },
+  { at = 0.915735, size = [66.6684, 66.6684] },
+  { at = 0.940961, size = [56.5676, 56.5676] },
+  { at = 0.961940, size = [45.9220, 45.9220] },
+  { at = 0.978470, size = [34.8342, 34.8342] },
+  { at = 0.990393, size = [23.4108, 23.4108] },
+  { at = 0.997592, size = [11.7621, 11.7621] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#3fae5a"
+shade = "#2a7a3d"
+lit = 0.55
+
+# ---- the skirt: eight rings of 64 points, its last set down 5 px off both balls
+[[shape]]
+in = "body"
+id = "skirt"
+kind = "mesh"
+surface = "skirt"
+around = 64
+stations = 8
+color = "#e8c4a0"
+shade = "#b98a68"
+inside = "#7a4a3a"
+lit = 0.55
+land = [ { ring = "last", on = [ { mesh = "a", depth = 5 }, { mesh = "b", depth = 5 } ] } ]

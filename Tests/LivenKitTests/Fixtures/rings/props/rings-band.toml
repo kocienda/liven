@@ -1,0 +1,251 @@
+about = "a ball set in a bone and a band of skin from a loop on the ball out to a loop on the bone, folding back under itself on the way: a mesh written as rings in space"
+category = "things"
+height = 240
+
+# THE RINGS BAND. The fixture of a mesh written as rings in space: `ball`, a sphere, set in `bone`, a wide shallow
+# ellipsoid behind it, and `band`, one skin that starts on the ball, comes forward, runs out, tucks back under itself
+# and runs out again to end on the bone. Each of the band's rings is a loop round the z axis that is neither flat nor
+# round, so no axis could give it, and its fold stands over itself, which no relief and no wrap can make. Its first
+# ring is landed on the ball and its last on the bone, `depth` px off it. `RingsFixtureTests` reads it, and the look
+# `rings-band` draws it.
+#
+# SPACE. The member's own: x to its left (the picture's right while it faces the viewer), y up, z out of its front, px
+# at 240 tall. The ball is 80 across about the origin. The bone is 240 across and tall and 100 deep about [0, 0, -40],
+# so its front stands at z 10 behind the ball's middle and the ball's front half stands out of it.
+#
+# THE BAND. `band(round, along)` is a profile turned about the z axis: `prof_r(along)` px from the axis and
+# `prof_z(along)` up it, a smooth curve through six knots a fifth of the way apart,
+#
+#     from the axis   23   30   40   36   50   72
+#     z               33   44   46   38   30    8
+#
+# out from the ball, forward, back under itself (from the third knot to the fourth it comes 4 px nearer the axis while
+# it falls 8) and out to the bone. Each ring is stretched 1.2 across, and waved 4 px in z twice round, so none is flat.
+# It is wound clockwise seen from the front, which puts the way round crossed with the way along on the side that is
+# seen. As written the first ring stands near the ball and the last near the bone; `land` sets each down.
+#
+# ITS ADDRESSES. `[along, around]`: the share from the first ring to the last, and degrees round, 360 times `round`,
+# so 0 is the member's left, 90 its foot, 180 its right and 270 its top.
+
+bingo = """
+let knots_r = [23 + $gap, 30, 40, 36, 50, 72]
+let knots_z = [33, 44, 46, 38, 30, 8]
+fn knot(v, k) = v[clamp(k, 0, 5)]
+fn through(a, b, c, d, f) = b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+fn span(along) = min(4, floor(5 * along))
+fn curve(v, along) = through(knot(v, span(along) - 1), knot(v, span(along)), knot(v, span(along) + 1), knot(v, span(along) + 2), 5 * along - span(along))
+fn prof_r(along) = curve(knots_r, along)
+fn prof_z(along) = curve(knots_z, along)
+fn band(round, along) = [1.2 * prof_r(along) * cos(360 * round), -prof_r(along) * sin(360 * round), prof_z(along) + 4 * sin(720 * round)]
+"""
+
+[params]
+# How far the band's first ring stands off the ball, px. 0 sets it on the ball; more leaves a slit there, through
+# which the bone under the band is seen from the side.
+gap = 0
+# How far the band's last ring stands off the bone, px.
+depth = 6
+# 1 lays a relief, a hole, a carried region, a mark, a lock and a shell on the band; 0 leaves them out.
+extras = 0
+# How far the lid is turned, 0 to 1. A pose: the band is made with the lid at rest whatever this is.
+open = 0
+
+[group.eye]
+joint = [0, 0, 0]
+
+# The lid: hinged on the x axis through the ball's center, as a lid turns about its eye. It carries a region of the band.
+[group.lid]
+in = "eye"
+joint = [0, 0, 0]
+frame.turn = "= [20 * $open, 0, 0]"
+
+# ---- the ball: 80 across, its rings at the cosine shares of a circle
+[[shape]]
+in = "eye"
+id = "ball"
+kind = "mesh"
+axis = [[0, -40, 0], [0, 40, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.002408, size = [7.8414, 7.8414] },
+  { at = 0.009607, size = [15.6072, 15.6072] },
+  { at = 0.021530, size = [23.2228, 23.2228] },
+  { at = 0.038060, size = [30.6147, 30.6147] },
+  { at = 0.059039, size = [37.7117, 37.7117] },
+  { at = 0.084265, size = [44.4456, 44.4456] },
+  { at = 0.113495, size = [50.7515, 50.7515] },
+  { at = 0.146447, size = [56.5685, 56.5685] },
+  { at = 0.182803, size = [61.8408, 61.8408] },
+  { at = 0.222215, size = [66.5176, 66.5176] },
+  { at = 0.264302, size = [70.5537, 70.5537] },
+  { at = 0.308658, size = [73.9104, 73.9104] },
+  { at = 0.354858, size = [76.5552, 76.5552] },
+  { at = 0.402455, size = [78.4628, 78.4628] },
+  { at = 0.450991, size = [79.6148, 79.6148] },
+  { at = 0.500000, size = [80.0000, 80.0000] },
+  { at = 0.549009, size = [79.6148, 79.6148] },
+  { at = 0.597545, size = [78.4628, 78.4628] },
+  { at = 0.645142, size = [76.5552, 76.5552] },
+  { at = 0.691342, size = [73.9104, 73.9104] },
+  { at = 0.735698, size = [70.5537, 70.5537] },
+  { at = 0.777785, size = [66.5176, 66.5176] },
+  { at = 0.817197, size = [61.8408, 61.8408] },
+  { at = 0.853553, size = [56.5685, 56.5685] },
+  { at = 0.886505, size = [50.7515, 50.7515] },
+  { at = 0.915735, size = [44.4456, 44.4456] },
+  { at = 0.940961, size = [37.7117, 37.7117] },
+  { at = 0.961940, size = [30.6147, 30.6147] },
+  { at = 0.978470, size = [23.2228, 23.2228] },
+  { at = 0.990393, size = [15.6072, 15.6072] },
+  { at = 0.997592, size = [7.8414, 7.8414] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#ece6d8"
+shade = "#b9b1a0"
+lit = 0.55
+
+# ---- the bone: 240 across and tall, 100 deep, behind the ball, in a green nothing else of the member is painted in,
+# so a pixel of it is told from every other
+[[shape]]
+in = "eye"
+id = "bone"
+kind = "mesh"
+axis = [[0, -120, -40], [0, 120, -40]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.002408, size = [23.5241, 9.8017] },
+  { at = 0.009607, size = [46.8217, 19.5090] },
+  { at = 0.021530, size = [69.6683, 29.0285] },
+  { at = 0.038060, size = [91.8440, 38.2683] },
+  { at = 0.059039, size = [113.1352, 47.1397] },
+  { at = 0.084265, size = [133.3369, 55.5570] },
+  { at = 0.113495, size = [152.2544, 63.4393] },
+  { at = 0.146447, size = [169.7056, 70.7107] },
+  { at = 0.182803, size = [185.5225, 77.3010] },
+  { at = 0.222215, size = [199.5527, 83.1470] },
+  { at = 0.264302, size = [211.6611, 88.1921] },
+  { at = 0.308658, size = [221.7311, 92.3880] },
+  { at = 0.354858, size = [229.6657, 95.6940] },
+  { at = 0.402455, size = [235.3885, 98.0785] },
+  { at = 0.450991, size = [238.8443, 99.5185] },
+  { at = 0.500000, size = [240.0000, 100.0000] },
+  { at = 0.549009, size = [238.8443, 99.5185] },
+  { at = 0.597545, size = [235.3885, 98.0785] },
+  { at = 0.645142, size = [229.6657, 95.6940] },
+  { at = 0.691342, size = [221.7311, 92.3880] },
+  { at = 0.735698, size = [211.6611, 88.1921] },
+  { at = 0.777785, size = [199.5527, 83.1470] },
+  { at = 0.817197, size = [185.5225, 77.3010] },
+  { at = 0.853553, size = [169.7056, 70.7107] },
+  { at = 0.886505, size = [152.2544, 63.4393] },
+  { at = 0.915735, size = [133.3369, 55.5570] },
+  { at = 0.940961, size = [113.1352, 47.1397] },
+  { at = 0.961940, size = [91.8440, 38.2683] },
+  { at = 0.978470, size = [69.6683, 29.0285] },
+  { at = 0.990393, size = [46.8217, 19.5090] },
+  { at = 0.997592, size = [23.5241, 9.8017] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#3fae5a"
+shade = "#2a7a3d"
+lit = 0.55
+
+# ---- the band: 24 rings of 96 points, each open edge 2 px thick, its first ring set down on the ball and its last
+# `depth` px off the bone
+[[shape]]
+in = "eye"
+id = "band"
+kind = "mesh"
+surface = "band"
+around = 96
+stations = 24
+rim = 2
+hollow = 2
+tones = 3
+color = "#e8c4a0"
+shade = "#b98a68"
+inside = "#7a4a3a"
+lit = 0.55
+land = [
+  { ring = "first", on = [ { mesh = "ball", depth = "$gap" } ] },
+  { ring = "last", on = [ { mesh = "bone", depth = "$depth" } ] },
+]
+
+# ---- on the band, with `extras`: a ridge raised 2 px across its foot
+[[shape]]
+in = "eye"
+id = "ridge"
+kind = "relief"
+hide = "= 1 - $extras"
+over = "band"
+address = [0.25, 90]
+d = "M -10 0 L 10 0"
+width = 6
+rise = 2
+lip = 2
+
+# ---- a hole through it at its top, its edge 1.5 px thick
+[[shape]]
+in = "eye"
+id = "hole"
+kind = "relief"
+hide = "= 1 - $extras"
+over = "band"
+address = [0.3, 270]
+d = "M -5 -3 L 5 -3 L 5 3 L -5 3 Z"
+rise = -1
+lip = 1
+open = true
+rim = 1.5
+
+# ---- a strip of it at its left that the lid carries
+[[shape]]
+in = "eye"
+id = "flap"
+kind = "region"
+hide = "= 1 - $extras"
+over = "band"
+address = [0.2, 0]
+d = "M -9 0 L 9 0"
+width = 10
+lip = 2
+carrier = "lid"
+
+# ---- a mark laid on it at its right
+[[shape]]
+in = "eye"
+id = "dot"
+kind = "disc"
+hide = "= 1 - $extras"
+over = "band"
+address = [0.3, 180]
+at = [0, 0]
+size = [6, 6]
+color = "#b0402c"
+
+# ---- a lock grown from the underside of its fold
+[[shape]]
+in = "eye"
+id = "tuft"
+kind = "mesh"
+hide = "= 1 - $extras"
+over = "band"
+address = [0.5, 45]
+axis = [[0, 0, 0], [0, 0, 5]]
+rings = [{ at = 0, size = [4, 4] }, { at = 1, size = [0, 0] }]
+color = "#553311"
+
+# ---- a patch lying on its lower sheet
+[[shape]]
+in = "eye"
+id = "patch"
+kind = "mesh"
+hide = "= 1 - $extras"
+over = "band"
+address = [0.7, 135]
+d = "M -6 -4 L 6 -4 L 6 4 L -6 4 Z"
+rise = 1.5
+edge = "round"
+lip = 1.5
+color = "#2255cc"
+lit = 0.55

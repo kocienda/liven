@@ -190,6 +190,9 @@ import LivenKit
         case .wraps:
             return [entry({ FieldValue.wrapsText($0) }) { FieldValue.wraps($0) }]
 
+        case .landings:
+            return [entry({ FieldValue.landingsText($0) }) { FieldValue.landings($0) }]
+
         case .joins:
             return [entry({ FieldValue.joinsText($0) }) { FieldValue.joins($0) }]
 

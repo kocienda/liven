@@ -1,0 +1,33 @@
+# The rings band wearing what a lofted mesh carries, from the front and turned 40 degrees: a ridge of relief across its
+# foot, a hole through it at its top with an edge of its own, a strip at its left that the lid carries, a mark at its
+# right, a lock grown from the underside of its fold and a patch lying on its lower sheet. The sheet says whether each
+# stands on a surface that has no axis as it would on one that has. `RingsFixtureTests` reads it. It is no look.
+
+size = [760, 380]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rings-band"
+id = "front"
+at = [190, 190]
+size = 340
+with = { extras = 1 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "three"
+at = [570, 190]
+size = 340
+turn = [0, 40, 0]
+with = { extras = 1 }

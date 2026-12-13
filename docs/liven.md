@@ -2185,7 +2185,9 @@ a shell raised off a region of it ("A shell", below); and a relief is no
 mesh of its own but a region of a lofted mesh's own surface stood out or
 sunk in ("A relief", below). A lofted mesh may also take its rings from
 other meshes of its member in place of writing them, a skin over a skull
-("A mesh wrapped over others", below).
+("A mesh wrapped over others", below), or stand them anywhere in its part's
+space by a function, with no axis, a sheet that folds back over itself
+("A mesh of rings in space", below).
 
 A lofted mesh runs along an `axis` of two or more points in its part's
 space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
@@ -2857,6 +2859,124 @@ bridge = 30
 stations = 49
 around = 128
 color = "skin"
+```
+
+**A mesh of rings in space.** The third way to make a lofted mesh is to
+write `surface` in place of `rings` and `wrap`: its rings then stand
+wherever a function puts them, on no axis, so a ring need be neither flat
+nor round and the sheet may fold back and stand over itself, as a lid's
+skin tucks under its own fold, which no ring along an axis, no relief and
+no wrap can make. `surface` is the name of a `fn` of its member's `bingo`
+block, `fn <name>(round, along)`, which gives a point in depth, `[x, y, z]`
+in the mesh's part's space: `round` is the share of the way round a ring
+and `along` the share from the first ring to the last, each from 0 to 1.
+It is worked out once, when the member is read, at `around` places round
+(8 to 256, 64 by default) each of `stations` rings (2 to 128, 16 by
+default), ring `k` at `along = k / (stations - 1)`, and the surface passes
+through every one of those points, smooth round each ring and from each
+ring to the next; `steps` (1 to 64, 2 by default) is how many samples are
+drawn between two rings. The function reads its member's params, `let`s
+and other `fn`s as any formula of the block does, and is worked out that
+once alone: a mesh of rings in space stands still in its part. One
+that gives anything but a point in depth, or a point that is not finite,
+is refused, naming the ring and the place round where it first does, and
+a ring whose points all stand at one place is refused, since both ends
+are open.
+
+Which side is out is the author's to write: the way round a ring crossed
+with the way from one ring to the next points out of the surface. So a
+band whose rings run from the middle outward and whose outside faces the
+viewer is wound clockwise as the viewer sees it, `[r * cos(360 * round),
+-r * sin(360 * round), z]`; wound the other way it shows its `inside`
+color and is toned as a surface turned from the light. Both ends are
+open, with no cap, and the back of the sheet is seen through them and
+painted in `inside`. `rim` (px, 0 by default) gives each open edge a wall
+that deep, turned in from the edge against the surface's normal there, so
+the sheet reads as having thickness, toned by `hollow` as a hole's wall
+is.
+
+`land` sets an end ring down on other meshes of the member, so the skin
+starts on the ball or ends on the bone and not merely near it. It is a
+list of at most two entries, `{ ring = "first" | "last", on = [ { mesh =
+"<id>", depth = <px> }, … ], reach = <share> }`: `ring` says which end,
+`on` names one or more meshes by `id` in any part of the same use, each
+with the `depth`, 0 or more, the ring stands off it square to its surface,
+and a ring is landed once, on every mesh its `on` names. Each point of
+the ring is moved to the nearest place that stands its depth off one of
+those meshes and no nearer than its own depth to any other, so a point
+outside every cover lands on the nearer mesh; only a point whose nearest
+landing would stand inside another mesh's cover is moved to the line
+where the two covers meet, their crease. A point with no such place is
+refused, naming the ring, its degrees round and the two meshes. The
+function is therefore written to put the ring near where it should land,
+within a few px, and `land` makes it exact. The ring's move is not made
+alone, which would kink the sheet: each point's move is added to the
+rest of its column, all of it at the landed ring and less with the
+distance along, none from `reach` on (a share of the surface, more than 0
+and at most 1, 1 by default), so the sheet is carried smoothly and the
+other end, landed or not, stays where it is. What a ring may be landed
+on is what a wrap may wrap, a mesh lofted from rings, a shell or a slab,
+read at rest as a wrap reads it and by its smooth surface where it is
+lofted, and never a relief or a region (its host is named), a mesh a
+`hide` leaves out, the mesh itself, a wrap or another mesh of rings in
+space, nor anything grown from one. `land` on a mesh with no `surface`
+is refused.
+
+An address on it is `[along, around]`, as on any lofted mesh: the share
+from the first ring to the last, and degrees round, 360 times `round`.
+Once made it is an ordinary lofted mesh, sampled for the size it is drawn
+at: it hosts art, reliefs, open or not, carried regions, shells and
+locks, may be shaded `into` another mesh and be the one another is
+shaded into, and takes `hollow`, `pattern`, `inside`, the paint keys,
+`press` and `frame.press`, its material pressing it by its widest ring.
+What needs an axis it refuses, each with its reason: `rings`, `wrap` and
+`d`, since a mesh is made one way; `axis` and `front`, since its rings
+stand where its `surface` gives them; `blend`, since it bends through no
+parts; the cuts, since its ends are open already; `bridge`, which goes
+with `wrap`; `over` and `address`, since it grows from no mesh and lands
+a ring with `land`; and `thick` and `rule`, a slab's. It is wrapped by
+no wrap. The engine does not test the surface for crossing itself: a
+sheet that folds over itself without touching is what the kind is for,
+and rings that pass through one another paint as two sheets crossing,
+which is the author's to avoid.
+
+A band of skin from a loop on a ball out to a loop on the bone behind it,
+folding back under itself on the way. Its profile is a smooth curve
+through six knots, its distance from the z axis and its z, turned about
+that axis, stretched 1.2 across and waved 4 px in z twice round so that
+no ring is flat:
+
+```toml
+bingo = """
+let knots_r = [23 + $gap, 30, 40, 36, 50, 72]
+let knots_z = [33, 44, 46, 38, 30, 8]
+fn knot(v, k) = v[clamp(k, 0, 5)]
+fn through(a, b, c, d, f) = b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+fn span(along) = min(4, floor(5 * along))
+fn curve(v, along) = through(knot(v, span(along) - 1), knot(v, span(along)), knot(v, span(along) + 1), knot(v, span(along) + 2), 5 * along - span(along))
+fn prof_r(along) = curve(knots_r, along)
+fn prof_z(along) = curve(knots_z, along)
+fn band(round, along) = [1.2 * prof_r(along) * cos(360 * round), -prof_r(along) * sin(360 * round), prof_z(along) + 4 * sin(720 * round)]
+"""
+
+[[shape]]
+in = "eye"
+id = "band"
+kind = "mesh"
+surface = "band"
+around = 96
+stations = 24
+rim = 2                      # each open edge 2 px thick
+hollow = 2
+tones = 3
+color = "#e8c4a0"
+shade = "#b98a68"
+inside = "#7a4a3a"
+lit = 0.55
+land = [
+  { ring = "first", on = [ { mesh = "ball", depth = "$gap" } ] },    # starts on the ball
+  { ring = "last", on = [ { mesh = "bone", depth = "$depth" } ] },   # ends `depth` px off the bone
+]
 ```
 
 **Routes.** A route is a path a use of a member in depth rides by one

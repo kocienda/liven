@@ -328,6 +328,52 @@ package final class MeshRays: Sendable {
         return best <= r ? best : nil
     }
 
+    /// The point of the source triangles, bare, nearest `p`, with its triangle's place in the list the caster was
+    /// given and its distance; nil for a caster with no triangles. A caster made with depths answers over the same
+    /// triangles ungrown. Of two triangles equally near, the earlier in the list answers.
+    ///
+    /// The grid is searched outward from the cell holding `p`, a shell of cells at a time, and the search ends once
+    /// the nearest found is no farther than anything outside the cells searched can be.
+    package func nearest(to p: SIMD3<Double>) -> (point: SIMD3<Double>, triangle: Int, distance: Double)? {
+        guard !elements.isEmpty else { return nil }
+        let top = counts &- 1
+        let home = simd_clamp(SIMD3<Int>(floor((p - lo) / cell)), .zero, top)
+        var best = Double.infinity, point = SIMD3<Double>.zero, owner = Int32.max
+        func consider(_ i: Int) {
+            for n in Int(starts[i]) ..< Int(starts[i + 1]) {
+                let e = elements[Int(items[n])]
+                guard e.nearest else { continue }
+                let q = MeshRays.closest(to: p, e.a, e.b, e.c)
+                let d = simd_distance(p, q)
+                if d < best || (d == best && e.owner < owner) { best = d; point = q; owner = e.owner }
+            }
+        }
+        var r = 0
+        while true {
+            let a = simd_clamp(home &- r, .zero, top), b = simd_clamp(home &+ r, .zero, top)
+            for z in a.z ... b.z {
+                for y in a.y ... b.y {
+                    if abs(z - home.z) == r || abs(y - home.y) == r {
+                        for x in a.x ... b.x { consider(x + counts.x * (y + counts.y * z)) }
+                    } else {
+                        if home.x - r >= 0 { consider(home.x - r + counts.x * (y + counts.y * z)) }
+                        if r > 0, home.x + r <= top.x { consider(home.x + r + counts.x * (y + counts.y * z)) }
+                    }
+                }
+            }
+            // How near anything outside the cells searched can stand: the nearest face of their box that is not
+            // the grid's own, past which there is nothing.
+            var bound = Double.infinity
+            for k in 0 ..< 3 {
+                if a[k] > 0 { bound = min(bound, p[k] - (lo[k] + Double(a[k]) * cell)) }
+                if b[k] < top[k] { bound = min(bound, lo[k] + Double(b[k] + 1) * cell - p[k]) }
+            }
+            if best <= bound { break }
+            r += 1
+        }
+        return owner == .max ? nil : (point, Int(owner), best)
+    }
+
     /// The point of triangle `a`, `b`, `c` nearest `p` (Ericson, Real-Time Collision Detection, 5.1.5).
     static func closest(to p: SIMD3<Double>, _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ c: SIMD3<Double>) -> SIMD3<Double> {
         let ab = b - a, ac = c - a, ap = p - a

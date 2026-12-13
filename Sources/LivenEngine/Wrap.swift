@@ -361,6 +361,15 @@ package struct WrapKey: Hashable, Sendable {
         /// For a source read by its smooth surface, the loft's spec and where it is placed.
         var smooth: LoftSpec?
         var place: [Double] = []
+
+        /// A source as a key holds it.
+        init(_ source: WrapSource) {
+            let m = source.smooth?.place
+            digest = SurfaceDigest(positions: source.positions, indices: source.indices)
+            depth = source.depth
+            smooth = source.smooth?.loft.spec
+            place = m.map { [$0.columns.0, $0.columns.1, $0.columns.2, $0.columns.3].flatMap { [$0.x, $0.y, $0.z, $0.w] } } ?? []
+        }
     }
 
     var axis: [Point3]
@@ -376,11 +385,6 @@ package struct WrapKey: Hashable, Sendable {
         self.stations = stations
         self.around = around
         self.bridge = bridge
-        self.sources = sources.map { source in
-            let m = source.smooth?.place
-            return Source(digest: SurfaceDigest(positions: source.positions, indices: source.indices), depth: source.depth,
-                          smooth: source.smooth?.loft.spec,
-                          place: m.map { [$0.columns.0, $0.columns.1, $0.columns.2, $0.columns.3].flatMap { [$0.x, $0.y, $0.z, $0.w] } } ?? [])
-        }
+        self.sources = sources.map(Source.init)
     }
 }

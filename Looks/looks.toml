@@ -481,6 +481,14 @@ name = "wrap-skin"
 movie = "../Tests/LivenKitTests/Fixtures/wrap/wrap.liven"
 at = 0
 
+# The rings band at sixteen views: a mesh written as rings in space, one skin from a loop on a ball out to a loop on
+# the bone behind it, folding back under itself, each open edge with its thickness, the fixture `RingsFixtureTests`
+# reads.
+[[look]]
+name = "rings-band"
+movie = "../Tests/LivenKitTests/Fixtures/rings/band.liven"
+at = 0
+
 # The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
 # the fixture `ShellFixtureTests` reads.
 [[look]]

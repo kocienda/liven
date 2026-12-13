@@ -74,6 +74,8 @@ public enum SurfaceArt {
         // by a Catmull-Rom curve each way, which passes through every point it reads and strays from the surface by the
         // fourth power of the step: a hundredth of a px where a place costs three frames of the axis worked out. A
         // relief and a shell fall faster than any lattice holds, so over them each place is worked out exactly.
+        // So is each place of a surface of rings in space, which may fold in a few px, where no lattice holds, and
+        // whose point costs no frame of an axis.
         var low = SIMD2<Double>(repeating: .infinity), high = SIMD2<Double>(repeating: -.infinity)
         for p in triangles {
             low = simd_min(low, SIMD2<Double>(p))
@@ -84,7 +86,7 @@ public enum SurfaceArt {
         let across = triangles.isEmpty ? 0 : Int(((high.x - low.x) / spacing).rounded(.up)) + 3
         let down = triangles.isEmpty ? 0 : Int(((high.y - low.y) / spacing).rounded(.up)) + 3
         var lattice: [SIMD3<Double>] = []
-        if shell == nil, loft.spec.reliefs.isEmpty, longest > 0, across * down <= mostLattice {
+        if shell == nil, loft.spec.reliefs.isEmpty, loft.spec.free == nil, longest > 0, across * down <= mostLattice {
             lattice.reserveCapacity(across * down)
             for j in 0 ..< down {
                 for i in 0 ..< across { lattice.append(exactly(low + SIMD2(Double(i), Double(j)) * spacing)) }

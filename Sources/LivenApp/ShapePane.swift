@@ -330,6 +330,15 @@ import UniformTypeIdentifiers
             entry.setAccessibilityLabel(field.label)
             return [LabelRow(field.label, entry)]
 
+        case .landings:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.landingsText(ctx?.written(field.key)) },
+                                  placeholder: { "none" }, set: { [weak ctx] typed in
+                guard let landings = FieldValue.landings(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                ctx?.set(field, landings)
+            })
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .joins:
             let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.joinsText(ctx?.written(field.key)) },
                                   placeholder: { field.fallback ?? "none" }, set: { [weak ctx] typed in

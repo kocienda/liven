@@ -70,6 +70,9 @@ public struct LoftSpec: Hashable, Sendable {
     /// Regions of the surface's own skin its carriers carry, each vertex's shares of them worked out once when it is
     /// made. None makes the surface its rings and reliefs give, exactly.
     public var carried: [CarriedRegionSpec] = []
+    /// The surface given whole, as rings in space (`FreeLoft.swift`): where it is set the loft has no axis and no
+    /// stations, `axis` and `stations` are empty, and both its ends are open. Nil lofts the rings along the axis.
+    public var free: Free? = nil
 
     /// A plane through `at` in the space the loft is built in: the surface on the side `facing` looks to is left
     /// out, its rim on the plane, and given a wall `thick` px deep turned in from the rim where that is more than 0.
@@ -190,6 +193,11 @@ public struct Loft: Sendable {
     private let pointsAt: [SIMD3<Double>]
     /// Each span's three knot times past its first, which depend on the knots alone.
     private let spanTimes: [SIMD3<Double>]
+    /// Whether the surface is given as rings in space, with none of the axis's tables.
+    let isFree: Bool
+    /// For a surface of rings in space, each written ring's mean and its polygon's unit normal; empty otherwise.
+    let freeMeans: [SIMD3<Double>]
+    let freeNormals: [SIMD3<Double>]
     private let length: Double
     /// What a step of the axis is measured against: the axis's length or how far it stands from its space's origin,
     /// the larger, since a point's rounding grows with the second.
@@ -201,7 +209,7 @@ public struct Loft: Sendable {
     /// The normal at each of the grid's vertices, in the same order: what the mesh is painted with there.
     private var gridNormals: [SIMD3<Double>] = []
     /// The grid's rows, shares along, and its columns, degrees round from 0: even, or laid closer over each relief.
-    private var alongs: [Double]
+    private(set) var alongs: [Double]
     private var columns: [Double]
     /// The grid's size, columns round by rows along: a reading for `liven timing --surfaces`.
     package var gridSize: (around: Int, along: Int) { (columns.count, alongs.count) }
@@ -233,6 +241,13 @@ public struct Loft: Sendable {
 
     public init(_ spec: LoftSpec) throws {
         self.spec = spec
+        if let free = spec.free {
+            self = try Loft(spec, free: free)
+            return
+        }
+        isFree = false
+        freeMeans = []
+        freeNormals = []
         guard spec.axis.count >= 2 else { throw LivenError("a loft needs 2 or more axis points, and has \(spec.axis.count)") }
         guard spec.stations.count >= 2 else { throw LivenError("a loft needs 2 or more rings, and has \(spec.stations.count)") }
         guard spec.stations.first!.at == 0 else { throw LivenError("a loft's first ring must stand at 0, and stands at \(spec.stations.first!.at)") }
@@ -302,11 +317,54 @@ public struct Loft: Sendable {
         tangentsAt = tangents
         pointsAt = sampled
 
+        alongs = []
+        columns = []
+        grid = []
+        bounds = Box3(.origin, .origin)
+        finestStep = 0
+        try lay()
+    }
+
+    /// A surface of rings in space: its rings checked and their means and normals worked once, with no axis.
+    private init(_ spec: LoftSpec, free: LoftSpec.Free) throws {
+        self.spec = spec
+        let tables = try Self.freeTables(spec, free: free)
+        isFree = true
+        freeMeans = tables.means
+        freeNormals = tables.normals
+        knots = []
+        samples = []
+        fronts = []
+        tangentsAt = []
+        pointsAt = []
+        spanTimes = []
+        length = 1
+        reach = 1
+        closedStart = false
+        closedEnd = false
+        alongs = []
+        columns = []
+        grid = []
+        bounds = Box3(.origin, .origin)
+        finestStep = 0
+        try lay()
+    }
+
+    /// The share along at which each written ring stands: a station's own, or for a surface of rings in space ring
+    /// `k` of its rows at `k / (rows - 1)`.
+    var stationShares: [Double] {
+        guard let free = spec.free else { return spec.stations.map(\.at) }
+        return (0 ..< free.rows).map { Double($0) / Double(free.rows - 1) }
+    }
+
+    /// The grid, its reliefs and regions and its normals, made once the surface under them can be read.
+    private mutating func lay() throws {
         // The grid, sampled once for the bounds and the finest step.
+        let shares = stationShares
         var alongs: [Double] = []
-        for (i, (a, b)) in zip(spec.stations, spec.stations.dropFirst()).enumerated() {
+        for (i, (a, b)) in zip(shares, shares.dropFirst()).enumerated() {
             let steps = spec.stepsEach.isEmpty ? spec.steps : spec.stepsEach[i]
-            for k in 0 ..< steps { alongs.append(a.at + (b.at - a.at) * Double(k) / Double(steps)) }
+            for k in 0 ..< steps { alongs.append(a + (b - a) * Double(k) / Double(steps)) }
         }
         alongs.append(1)
         self.alongs = alongs
@@ -428,7 +486,7 @@ public struct Loft: Sendable {
             }
             return far < simd_length(grid[row * ownAround + best] - middles[row])
         }
-        let buried = hostGrid.map(holds)
+        let buried = isFree ? [Bool](repeating: false, count: hostGrid.count) : hostGrid.map(holds)
         var coarse: [(r: Int, c: Int)] = []
         for r in stride(from: 0, to: rows, by: stepR) { for c in stride(from: 0, to: around, by: stepC) where !buried[r * around + c] { coarse.append((r, c)) } }
         guard !coarse.isEmpty else { return normals }
@@ -557,7 +615,7 @@ public struct Loft: Sendable {
     /// The bytes this loft holds besides its spec: its axis tables, its grid and the grid's normals.
     package var heldBytes: Int {
         let v = MemoryLayout<SIMD3<Double>>.stride
-        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count) * v + reliefs.reduce(0) { $0 + $1.heldBytes } + carriedHeights.reduce(0) { $0 + $1.heldBytes }
+        return (knots.count + fronts.count + tangentsAt.count + pointsAt.count + grid.count + gridNormals.count + freeMeans.count + freeNormals.count) * v + reliefs.reduce(0) { $0 + $1.heldBytes } + carriedHeights.reduce(0) { $0 + $1.heldBytes }
             + samples.count * MemoryLayout<(u: Double, length: Double)>.stride + (alongs.count + columns.count) * MemoryLayout<Double>.stride
     }
 
@@ -586,7 +644,7 @@ public struct Loft: Sendable {
                              along[along.count - 1].step, round[round.count - 1].step))
             }
             let laidColumns = Self.laid(evenColumns, over: round, period: 360, keeping: [0])
-            let laidAlongs = Self.laid(evenAlongs, over: along, period: nil, keeping: spec.stations.map(\.at))
+            let laidAlongs = Self.laid(evenAlongs, over: along, period: nil, keeping: stationShares)
             let count = laidAlongs.count * laidColumns.count + (closedStart ? 0 : laidColumns.count + 1) + (closedEnd ? 0 : laidColumns.count + 1)
             if count <= Self.reliefVertexCap { return (laidColumns, laidAlongs, fine) }
             coarser *= max(1.05, (Double(count) / Double(Self.reliefVertexCap)).squareRoot())
@@ -667,8 +725,10 @@ public struct Loft: Sendable {
     /// grid its rings need, measured on the ringed surface; what its reliefs need is laid over it by the spec's
     /// `within`.
     package func sampling(within tolerance: Double) -> (around: Int, steps: Int, each: [Int]) {
-        let stretches = spec.stations.count - 1
+        let shares = stationShares
+        let stretches = shares.count - 1
         guard tolerance > 0 else { return (spec.around, spec.steps, [Int](repeating: spec.steps, count: stretches)) }
+        if isFree { return freeSampling(within: tolerance) }
         let rows = alongs.count, base = columns.count
         // The widest ring: the farthest a grid point stands from its row's middle.
         var widest = 0.0
@@ -681,17 +741,34 @@ public struct Loft: Sendable {
         let needed = Int((Double.pi * (widest / (2 * tolerance)).squareRoot()).rounded(.up))
         if needed > around { around = (needed + 3) / 4 * 4 }
         around = min(around, max(Self.aroundMost, spec.around))
-        // How far the middle of a chord between two rows stands from the surface, at eight places round: the ringed
-        // surface's, since what a relief needs is laid by `within` and eight places would only alias it.
+        var each = stretchSteps(within: tolerance, places: 8)
+        while vertices(around: around, steps: each) > Self.vertexCap {
+            if let most = each.max(), most > spec.steps {
+                each = each.map { $0 == most ? $0 - 1 : $0 }
+            } else if around > spec.around { around -= 4 } else { break }
+        }
+        return (max(around, spec.around), each.max() ?? spec.steps, each)
+    }
+
+    /// The steps each stretch between two stations needs for its rows' chords to stand within `tolerance` of the
+    /// surface, never below the spec's own and held to `stepsMost`: the spec's steps grown by the square root of how
+    /// far past the tolerance the middle of a chord between two of its rows stands from the surface, and then until
+    /// its chords hold as laid. Measured at `places` places round, evenly apart from 0°.
+    func stretchSteps(within tolerance: Double, places: Int) -> [Int] {
+        let shares = stationShares
+        let stretches = shares.count - 1
+        let rows = alongs.count
+        // How far the middle of a chord between two rows stands from the surface, at a few places round: the ringed
+        // surface's, since what a relief needs is laid by `within` and a few places would only alias it.
         let surface: (SurfaceAddress) -> SIMD3<Double> = !reliefs.isEmpty ? { self.ringedPosition(at: $0) } : { self.position(at: $0) }
         var strays = [Double](repeating: 0, count: stretches)
         var stretch = 0
         for r in 0 ..< rows - 1 {
             let a = alongs[r], b = alongs[r + 1]
             let middle = (a + b) / 2
-            while stretch + 1 < stretches, spec.stations[stretch + 1].at <= middle { stretch += 1 }
-            for k in 0 ..< 8 {
-                let angle = Double(k) * 45
+            while stretch + 1 < stretches, shares[stretch + 1] <= middle { stretch += 1 }
+            for k in 0 ..< places {
+                let angle = Double(k) * 360 / Double(places)
                 let chord = (surface(SurfaceAddress(a, angle)) + surface(SurfaceAddress(b, angle))) / 2
                 strays[stretch] = max(strays[stretch], simd_distance(chord, surface(SurfaceAddress(middle, angle))))
             }
@@ -704,12 +781,12 @@ public struct Loft: Sendable {
         // steps is measured again as it would be laid, and given more until its chords hold.
         let most = max(Self.stepsMost, spec.steps)
         for i in 0 ..< stretches where each[i] > spec.steps {
-            let from = spec.stations[i].at, to = spec.stations[i + 1].at
+            let from = shares[i], to = shares[i + 1]
             func holds(_ steps: Int) -> Bool {
                 for k in 0 ..< steps {
                     let a = from + (to - from) * Double(k) / Double(steps), b = from + (to - from) * Double(k + 1) / Double(steps)
-                    for j in 0 ..< 8 {
-                        let angle = Double(j) * 45
+                    for j in 0 ..< places {
+                        let angle = Double(j) * 360 / Double(places)
                         let chord = (surface(SurfaceAddress(a, angle)) + surface(SurfaceAddress(b, angle))) / 2
                         if simd_distance(chord, surface(SurfaceAddress((a + b) / 2, angle))) > tolerance { return false }
                     }
@@ -718,12 +795,7 @@ public struct Loft: Sendable {
             }
             while each[i] < most, !holds(each[i]) { each[i] = min(most, each[i] + max(1, each[i] / 12)) }
         }
-        while vertices(around: around, steps: each) > Self.vertexCap {
-            if let most = each.max(), most > spec.steps {
-                each = each.map { $0 == most ? $0 - 1 : $0 }
-            } else if around > spec.around { around -= 4 } else { break }
-        }
-        return (max(around, spec.around), each.max() ?? spec.steps, each)
+        return each
     }
 
     // MARK: Addresses
@@ -753,7 +825,7 @@ public struct Loft: Sendable {
     /// measures it between two. The normal differs from `normal(at:)`'s by about the step along, a hundred-thousandth.
     package func pointAndNormal(at a: SurfaceAddress) -> (point: SIMD3<Double>, normal: SIMD3<Double>) {
         // A surface with relief is no longer a ring placed on the axis's frame, so its point and normal are its own.
-        guard reliefs.isEmpty else { return (position(at: a), normal(at: a).vector) }
+        guard reliefs.isEmpty, !isFree else { return (position(at: a), normal(at: a).vector) }
         let along = min(max(a.along, 0), 1)
         let frame = axisFrame(along: along)
         let side = simd_cross(frame.tangent, frame.front)
@@ -889,6 +961,7 @@ public struct Loft: Sendable {
     /// The share of the axis's length from its start to its `k`th written point, 0 at the first and 1 at the last:
     /// where a vertex's `along` stands at that point.
     public func share(atAxisPoint k: Int) -> Double {
+        if isFree { return min(max(Double(k) / Double(freeMeans.count - 1), 0), 1) }
         let i = min(max(k, 0), spec.axis.count - 1) * Self.perSpan
         return min(max(samples[i].length / length, 0), 1)
     }
@@ -1087,7 +1160,13 @@ public struct Loft: Sendable {
                                       return opens.max { $0.past(at: at) < $1.past(at: at) }?.thick ?? 0
                                   })
         }
-        for (end, closed) in [(0, closedStart), (rows - 1, closedEnd)] where !closed {
+        // A surface of rings in space has no cap: each of its open edges has a wall where its spec gives a rim.
+        if let free = spec.free, free.rim > 0, rows > 1 {
+            let ends = [(alongs[0], alongs[1] - alongs[0]), (alongs[rows - 1], alongs[rows - 1] - alongs[rows - 2])]
+            laid.edgeWalls = edgeWalls(ends.map { (share: $0.0, near: min(1e-3, $0.1 / 2)) }, rim: free.rim, positions: &positions,
+                                       normals: &normals, addresses: &addresses, indices: &indices)
+        }
+        for (end, closed) in [(0, closedStart), (rows - 1, closedEnd)] where !closed && !isFree {
             let frame = axisFrame(along: alongs[end])
             let station = spec.stations[end == 0 ? 0 : spec.stations.count - 1]
             let middle = frame.center + station.shift.x * simd_cross(frame.tangent, frame.front) + station.shift.y * frame.front
@@ -1136,7 +1215,7 @@ public struct Loft: Sendable {
         riseReaches.lock.lock()
         riseReaches.laid = laid
         riseReaches.lock.unlock()
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses, walls: laid.opening?.walls ?? []), carried: carriedShares(addresses))
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: carriedShares(addresses))
     }
 
     /// The widest cell any triangle of the grid spans, in degrees round and shares along: the coarse columns' and
@@ -1155,12 +1234,13 @@ public struct Loft: Sendable {
     /// surface's normal at the vertex's address, in the spec's `hollow`s: a sunk relief's floor and fall, and the wall
     /// under a hole's rim. A wall is counted from its own rim: its top one hollow deep at least, so the whole of it
     /// is toned past the light's own tones, and its foot as deep as the wall below that, so a wall under skin a
-    /// relief raises is sunk as one under level skin is. A vertex of an open end's cap is at 0. Nil where the spec
-    /// tones no hollow.
-    private func sunk(_ positions: [SIMD3<Float>], _ addresses: [SIMD2<Float>], walls: [Laid.Wall]) -> [Float]? {
-        guard spec.hollow > 0, !reliefs.isEmpty else { return nil }
+    /// relief raises is sunk as one under level skin is. The wall under an open edge of a surface of rings in space
+    /// is counted the same way from its edge. A vertex of an open end's cap is at 0. Nil where the spec tones no
+    /// hollow, or has neither a relief nor an edge wall.
+    private func sunk(_ positions: [SIMD3<Float>], _ addresses: [SIMD2<Float>], walls: [Laid.Wall], edges: [Laid.EdgeWall]) -> [Float]? {
+        guard spec.hollow > 0, !reliefs.isEmpty || !edges.isEmpty else { return nil }
         let first = Float(alongs.first ?? 0), last = Float(alongs.last ?? 1), hollow = spec.hollow, shaped = self
-        let openStart = !closedStart, openEnd = !closedEnd
+        let openStart = !closedStart && !isFree, openEnd = !closedEnd && !isFree
         var out = Loft.across(positions.count) { i in
             let a = addresses[i]
             if (openStart && a.x <= first) || (openEnd && a.x >= last) { return .zero }
@@ -1172,6 +1252,12 @@ public struct Loft: Sendable {
             let top = Int(wall.top)
             out[top] = max(out[top], 1)
             out[top + 1] = max(out[top + 1], out[top] + wall.depth / Float(hollow))
+        }
+        for edge in edges where edge.foot + edge.count <= out.count {
+            for i in 0 ..< edge.count {
+                out[edge.top + i] = max(out[edge.top + i], 1)
+                out[edge.foot + i] = max(out[edge.foot + i], out[edge.top + i] + edge.depth / Float(hollow))
+            }
         }
         return out
     }
@@ -1498,6 +1584,7 @@ public struct Loft: Sendable {
 
     /// The point the rings alone give.
     package func ringedPosition(at a: SurfaceAddress) -> SIMD3<Double> {
+        if isFree { return freePosition(at: a) }
         let along = min(max(a.along, 0), 1)
         let frame = axisFrame(along: along)
         let offset = ringOffset(along: along, around: a.around)
@@ -1562,6 +1649,7 @@ public struct Loft: Sendable {
 
     /// The axis at a share of its length: its point, its unit tangent and the ring frame's front there.
     private func axisFrame(along: Double) -> (center: SIMD3<Double>, tangent: SIMD3<Double>, front: SIMD3<Double>) {
+        if isFree { return freeFrame(along: along) }
         let target = min(max(along, 0), 1) * length
         var lo = 0, hi = samples.count - 1
         while hi - lo > 1 {
@@ -1754,6 +1842,17 @@ extension Loft {
         var endRing: Int?
         var opening: Opening?
         var crease: Crease?
+        /// The wall under each open edge of a surface of rings in space that has one.
+        var edgeWalls: [EdgeWall] = []
+
+        /// The wall under one open edge: `count` vertices from `top`, the edge's own again in the order they were
+        /// laid with the first again at 360°, and as many from `foot`, each `depth` px under its top.
+        struct EdgeWall {
+            var top: Int
+            var foot: Int
+            var count: Int
+            var depth: Float
+        }
 
         /// The vertices the grid was cut by along each taper fall's free edge and full-rise line, each on the smooth
         /// surface at its address, as the rim's are.
@@ -1914,6 +2013,8 @@ extension Loft {
         // copy in an open end's cap ring. A mesh a plane cut, or one not laid as `mesh()` lays this grid, is made
         // again whole.
         guard let laid = laid(), !laid.cut, laid.count == base.positions.count, count + rows <= laid.count else { return (out, out.mesh()) }
+        // An edge wall hangs from its end row: where a rise moves that row, the mesh is made again whole.
+        if !laid.edgeWalls.isEmpty, moved.vertices.contains(where: { $0 < around || $0 >= count - around }) { return (out, out.mesh()) }
         var positions = base.positions, normals = base.normals
         for i in moved.vertices {
             let r = i / around, c = i % around
@@ -1942,7 +2043,7 @@ extension Loft {
         if let opening = laid.opening, !opening.rim.isEmpty {
             standRim(opening, crease: laid.crease, changed: changed, rises: rises, risen: out, positions: &positions, normals: &normals)
         }
-        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? []), carried: base.carried))
+        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: base.carried))
     }
 
     /// An opening's rim and walls stood again in `positions` and `normals`, a mesh's with its grid already stood: each

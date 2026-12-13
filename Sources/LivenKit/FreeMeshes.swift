@@ -1,0 +1,309 @@
+import Foundation
+import LivenEngine
+import simd
+
+extension MeshShape {
+    /// A mesh written as a surface of rings in space: `surface` names a Bingo `fn` of `(round, along)`, each a share
+    /// from 0 to 1, that gives a point in depth in the mesh's part's space, worked out once when its member is read
+    /// at `around` places round each of `stations` rings (`BingoValues.surfaceGrid`). Its rings stand where the
+    /// function gives them, on no axis, and both its ends are open.
+    struct FreeSurface {
+        /// The spec it is lofted by: its grid, the columns and steps it is drawn by, its rim and its hollow.
+        let spec: LoftSpec
+        /// Its `land` entries, each an end ring set down on other meshes, which the scene makes once those are made.
+        let landings: [Land]
+        /// Whether it writes `land`.
+        var lands: Bool { !landings.isEmpty }
+
+        /// One entry of `land`: an end ring, the meshes it is set down on with the depth it stands off each, and
+        /// the share of the surface from that ring over which its move dies away.
+        struct Land: Equatable {
+            let last: Bool
+            let sources: [Wrapping.Source]
+            let reach: Double
+
+            var ring: String { last ? "last" : "first" }
+        }
+    }
+
+    /// The build key a free mesh's grid is written at when its member is read, which no file writes.
+    static let gridKey = "surface-grid"
+    static let freeAround = 8 ... 256, freeStations = 2 ... 128, freeSteps = 1 ... 64
+    static let freeDefaultAround = 64, freeDefaultStations = 16, freeDefaultSteps = 2
+
+    /// A free mesh's whole number at `key`, held to `range`; `fallback` where it writes none.
+    static func freeWhole(_ t: Table, _ key: String, _ fallback: Int, in range: ClosedRange<Int>, what: String) throws -> Int {
+        guard t.has(key) else { return fallback }
+        guard let d = try? t.number(key), d == d.rounded(), let n = Int(exactly: d), range.contains(n) else {
+            throw LivenError("\(t.here(key)) is \(what), a whole number from \(range.lowerBound) to \(range.upperBound)")
+        }
+        return n
+    }
+
+    /// Refuses, when the shape is read, what a mesh of rings in space does not take, and `land` on a mesh that
+    /// writes no `surface`.
+    static func checkFree(_ t: Table) throws {
+        guard t.has("surface") else {
+            if t.has("land") {
+                throw LivenError("\(t.here("land")): `land` sets a ring of a mesh of rings in space down on other meshes, and this mesh writes no `surface`")
+            }
+            return
+        }
+        let reasons: [(keys: [String], why: String)] = [
+            (["rings", "wrap", "d"], "a mesh is made one way: from `rings` along an axis, by wrapping others, from a path `d`, or from a `surface` of rings in space"),
+            (["axis", "front"], "a mesh of rings in space has no axis: its rings stand where its `surface` gives them"),
+            (["blend"], "`blend` spreads the turn of a mesh bent through parts, and a mesh of rings in space bends through none"),
+            (["cut", "cut_at", "cut_and", "cut_and_at"], "its ends are open already; a mesh of rings in space is not cut by a plane"),
+            (["bridge"], "`bridge` goes with `wrap`, the meshes a mesh wraps, and a mesh of rings in space wraps none"),
+            (["over", "address"], "a mesh of rings in space grows from no mesh; land a ring on one with `land`"),
+            (["thick", "rule"], "`thick` and `rule` stand a mesh extruded from a path `d`; a mesh of rings in space takes neither"),
+        ]
+        for (keys, why) in reasons {
+            for key in keys where t.has(key) { throw LivenError("\(t.here(key)): \(why)") }
+        }
+    }
+
+    /// Reads `land`, a list of at most two entries, one an end ring: `{ ring = "first" | "last", on = [ { mesh =
+    /// "<id>", depth = <px> }, … ], reach = <share> }`. None where the mesh writes no `land`.
+    static func readLand(_ t: Table) throws -> [FreeSurface.Land] {
+        guard t.has("land") else { return [] }
+        let shape = "each `{ ring = \"first\" | \"last\", on = [ { mesh = \"<id>\", depth = <px> } ] }`"
+        guard let raw = t.values["land"] as? [Any], !raw.isEmpty else {
+            throw LivenError("\(t.here("land")) is a list of the rings this mesh sets down on other meshes, \(shape)")
+        }
+        var out: [FreeSurface.Land] = []
+        for (k, v) in raw.enumerated() {
+            let path = "\(t.path).land[\(k)]"
+            guard let values = v as? [String: Any] else {
+                throw LivenError("`\(path)` is a ring this mesh sets down on other meshes, `{ ring = \"first\" | \"last\", on = [ { mesh = \"<id>\", depth = <px> } ] }`")
+            }
+            let e = Table(values, path: path)
+            try e.only(["ring", "on", "reach"])
+            let ring = try e.require("ring", try e.string("ring"))
+            guard ring == "first" || ring == "last" else {
+                throw LivenError("\(e.here("ring")) is `\(ring)`: a ring that is landed is an end ring, \"first\" or \"last\"")
+            }
+            if let before = out.firstIndex(where: { $0.ring == ring }) {
+                throw LivenError("\(e.here("ring")) is \"\(ring)\", which `\(t.path).land[\(before)]` lands already: a ring is landed once, on every mesh its `on` names")
+            }
+            guard let on = e.values["on"] as? [Any], !on.isEmpty else {
+                throw LivenError("\(e.here("on")) is the meshes the ring is set down on, one or more `{ mesh = \"<id>\", depth = <px> }`")
+            }
+            let sources = try on.enumerated().map { j, w -> Wrapping.Source in
+                let at = "\(path).on[\(j)]"
+                guard let entry = w as? [String: Any] else {
+                    throw LivenError("`\(at)` is a mesh the ring is set down on, `{ mesh = \"<id>\", depth = <px> }`")
+                }
+                let s = Table(entry, path: at)
+                try s.only(["mesh", "depth"])
+                let mesh = try s.require("mesh", try s.string("mesh"))
+                let depth = try s.require("depth", try s.number("depth"))
+                guard depth >= 0, depth.isFinite else {
+                    throw LivenError("\(s.here("depth")) is how far, px, the ring stands off `\(mesh)` square to its surface, 0 or more")
+                }
+                return Wrapping.Source(mesh: mesh, depth: depth)
+            }
+            let reach = try e.number("reach") ?? 1
+            guard reach > 0, reach <= 1 else {
+                throw LivenError("\(e.here("reach")) is the share of the surface, from the landed ring, over which its move dies away, more than 0 and at most 1")
+            }
+            out.append(FreeSurface.Land(last: ring == "last", sources: sources, reach: reach))
+        }
+        return out
+    }
+
+    /// A free mesh's spec, from the grid its member's read wrote onto its table with its `around`, `steps`, `rim`
+    /// and `hollow`, and its girth: twice the farthest any point of the grid stands from its ring's mean.
+    static func readFree(_ t: Table) throws -> (spec: LoftSpec, girth: Double) {
+        guard let name = t.values["surface"] as? String else {
+            throw LivenError("\(t.here("surface")) is the name of a `fn` of its member's `bingo` block, `fn <name>(round, along)`, which gives each point of the surface as `[x, y, z]`")
+        }
+        guard let grid = t.values[gridKey] as? FreePoints else {
+            throw LivenError("\(t.here("surface")) names `\(name)`: a surface of rings in space is given by a `fn` of a cast member's `bingo` block, so the mesh is a shape of a member in depth")
+        }
+        let around = try freeWhole(t, "around", freeDefaultAround, in: freeAround, what: "how many points are worked out round each ring")
+        let steps = try freeWhole(t, "steps", freeDefaultSteps, in: freeSteps, what: "how many samples are drawn between two rings")
+        let rim = try t.number("rim") ?? 0
+        guard rim >= 0, rim.isFinite else {
+            throw LivenError("\(t.here("rim")) is how thick the mesh reads at each open edge, px, 0 or more")
+        }
+        var spec = LoftSpec(free: LoftSpec.Free(rows: grid.points.count / around, around: around, points: grid, rim: rim), steps: steps)
+        if t.has("hollow") {
+            let depth = try t.number("hollow") ?? 0
+            guard depth.isFinite, depth >= 0 else {
+                throw LivenError("\(t.here("hollow")) is the depth, px, a relief sunk in the mesh stands under its ringed surface for each tone deeper it is painted, 0 or more")
+            }
+            spec.hollow = depth
+        }
+        var farthest = 0.0
+        for r in 0 ..< grid.points.count / around {
+            let row = grid.points[r * around ..< (r + 1) * around]
+            let mean = row.reduce(SIMD3<Double>.zero, +) / Double(around)
+            for p in row { farthest = max(farthest, simd_length(p - mean)) }
+        }
+        return (spec, 2 * farthest)
+    }
+}
+
+extension Scene {
+    /// Each mesh that lands a ring, by shape index, with the meshes each of its `land` entries names in the order
+    /// written: each the mesh of its own use whose `id` the entry names, by a wrap's rules (`Scene.sourceMesh`).
+    static func landSources(actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table, leftOut: [String: String]) throws -> [Int: [[Int]]] {
+        var out: [Int: [[Int]]] = [:]
+        let landed = places.keys.sorted().filter { (actors[$0].shape as? MeshShape)?.free?.lands == true }
+        guard !landed.isEmpty else { return out }
+        let wraps = Set(places.keys.filter { (actors[$0].shape as? MeshShape)?.wrap != nil })
+        let family = wrapFamily(places: places, wraps: wraps)
+        for n in landed {
+            let free = (actors[n].shape as! MeshShape).free!, t = table(n)
+            out[n] = try free.landings.enumerated().map { k, land in
+                try land.sources.enumerated().map { j, source in
+                    try sourceMesh(source.mesh, at: "`\(t.path).land[\(k)].on[\(j)].mesh`", of: n, lands: true, actors: actors, places: places,
+                                   table: table, leftOut: leftOut, family: family)
+                }
+            }
+        }
+        return out
+    }
+
+    /// How much of a landed ring's move a row takes, `distance` in share of the surface from that ring: all of it
+    /// at the ring, none from `reach` on, eased between.
+    static func landWeight(distance: Double, reach: Double) -> Double {
+        let s = min(1, max(0, distance / reach))
+        return 1 - s * s * (3 - 2 * s)
+    }
+
+    /// Mesh `n`, written as a surface of rings in space, lofted with its landed rings set down: each `land` entry's
+    /// ring of the written grid landed on its `sources` as they rest (kept by `SurfaceCache` for every load whose
+    /// numbers are the same), and each point's move added to its column's other rows by `landWeight`. Nil while a
+    /// source waits to be made.
+    static func landed(_ n: Int, sources: [[Int]], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], out: [Int: Rooted],
+                       carried: Carried?, table: (Int) -> Table) throws -> Rooted? {
+        guard let surface = (actors[n].shape as? MeshShape)?.free, let free = surface.spec.free, sources.count == surface.landings.count else { return nil }
+        let t = table(n), written = free.points.points, rows = free.rows, around = free.around
+        var grid = written
+        for (k, land) in surface.landings.enumerated() {
+            guard let placed = wrapPlaced(n, sources: sources[k], depths: land.sources.map(\.depth), actors: actors, places: places, useRigs: useRigs,
+                                          out: out) else { return nil }
+            let ring = land.last ? rows - 1 : 0
+            let row = Array(written[ring * around ..< (ring + 1) * around])
+            let here = "`\(t.path).land[\(k)]`"
+            let set: [SIMD3<Double>]
+            do {
+                set = try SurfaceCache.shared.landing(for: LandingKey(points: row, sources: placed)) { placed }
+            } catch let refusal as Landing.Refusal {
+                let a = land.sources[refusal.first].mesh, b = land.sources[refusal.second].mesh
+                let degrees = CastMembers.written(360 * Double(refusal.point) / Double(around))
+                throw LivenError("\(here): ring \(land.ring) at \(degrees)° round stands in the crease of `\(a)` and `\(b)`, \(CastMembers.written((refusal.inside * 1000).rounded() / 1000)) px inside `\(b)`'s cover: move the ring or land it on one of them")
+            } catch {
+                throw LivenError("\(here): \(error)")
+            }
+            for r in 0 ..< rows {
+                let weight = landWeight(distance: Double(abs(r - ring)) / Double(rows - 1), reach: land.reach)
+                guard weight > 0 else { continue }
+                for c in 0 ..< around { grid[r * around + c] += weight * (set[c] - row[c]) }
+            }
+        }
+        var spec = surface.spec
+        spec.free?.points = FreePoints(grid)
+        do {
+            let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
+            return Rooted(loft: loft, mesh: mesh, carried: carried)
+        } catch {
+            throw LivenError("\(t.here("land")): once its rings are landed, \(error)")
+        }
+    }
+}
+
+extension BingoValues {
+    /// The grid of a mesh written as a surface of rings in space, worked out in `scope`, its member's use's own: for
+    /// a worked shape `values` whose `kind` is `mesh` and whose `surface` names a `fn`, that function at
+    /// `(c / around, r / (stations - 1))` for each of `around` places round each of `stations` rings, row by row.
+    /// Nil for any other shape. One formula works the whole grid out, in a copy of the scope that keeps no call by
+    /// its arguments, since nothing reads those answers again; the scope's kept `let`s still answer.
+    static func surfaceGrid(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> FreePoints? {
+        guard values["kind"] as? String == "mesh", let name = values["surface"] as? String else { return nil }
+        let t = Table(values, path: place)
+        let around = try MeshShape.freeWhole(t, "around", MeshShape.freeDefaultAround, in: MeshShape.freeAround, what: "how many points are worked out round each ring")
+        let stations = try MeshShape.freeWhole(t, "stations", MeshShape.freeDefaultStations, in: MeshShape.freeStations, what: "how many rings are worked out")
+        let letters = name.unicodeScalars
+        guard let first = letters.first, !("0" ... "9").contains(first),
+              letters.allSatisfy({ $0 == "_" || ("a" ... "z").contains($0) || ("A" ... "Z").contains($0) || ("0" ... "9").contains($0) }) else {
+            throw LivenError("\(t.here("surface")) is `\(name)`: `surface` is the name of a `fn`, `fn <name>(round, along)`, written as it stands")
+        }
+        guard let function = scope.program.functions[name] else {
+            throw LivenError("\(t.here("surface")) is `\(name)`, which is no `fn` of its member's `bingo` block: a surface of rings in space is given by `fn \(name)(round, along)`, each a share from 0 to 1, as a point `[x, y, z]`")
+        }
+        guard function.params.count == 2 else {
+            throw LivenError("\(t.here("surface")) is `\(name)`, written `fn \(function.signature)`: a surface is a `fn` of two numbers, `(round, along)`, each a share from 0 to 1")
+        }
+        var quiet = scope
+        quiet.keptToken = nil
+        func spot(_ c: String, _ r: String) -> String { "\(name)(\(c) / \(around), \(r) / (\(stations) - 1))" }
+        func refusal(_ why: String, ring: Int, round: Int) -> LivenError {
+            LivenError("\(t.here("surface")) is `\(name)`: at ring \(ring), place \(round) round, \(name)(\(CastMembers.written(Double(round) / Double(around))), \(CastMembers.written(Double(ring) / Double(stations - 1)))) \(why)")
+        }
+        /// The point a value is, or why it is none.
+        func point(_ v: Bingo.Value) -> Result<SIMD3<Double>, Kind> {
+            guard case .point3(let x, let y, let z) = v else {
+                switch v {
+                case .number: return .failure(Kind("a number"))
+                case .point: return .failure(Kind("a flat point of two numbers"))
+                case .word: return .failure(Kind("a word"))
+                case .list: return .failure(Kind("a list"))
+                default: return .failure(Kind("no point"))
+                }
+            }
+            guard x.isFinite, y.isFinite, z.isFinite else { return .failure(Kind("a point that is not finite")) }
+            return .success(SIMD3(x, y, z))
+        }
+        let worked: Bingo.Value
+        do {
+            worked = try Bingo.evaluate("= list(surfacerow, \(stations), list(surfacespot, \(around), \(spot("surfacespot", "surfacerow"))))", in: quiet)
+        } catch let failure as Bingo.Failure {
+            // The one formula says only that it failed: find the first place that does, a ring and then a place.
+            for r in 0 ..< stations {
+                guard (try? Bingo.evaluate("= list(surfacespot, \(around), \(spot("surfacespot", "\(r)")))", in: quiet)) == nil else { continue }
+                for c in 0 ..< around {
+                    do { _ = try Bingo.evaluate("= " + spot("\(c)", "\(r)"), in: quiet) } catch let inner as Bingo.Failure {
+                        throw refusal("fails: \(inner.expected)", ring: r, round: c)
+                    }
+                }
+            }
+            throw LivenError("\(t.here("surface")) is `\(name)`: \(failure)")
+        }
+        guard case .list(let rows) = worked, rows.count == stations else {
+            throw LivenError("\(t.here("surface")) is `\(name)`: it gives no grid of \(stations) rings")
+        }
+        var points: [SIMD3<Double>] = []
+        points.reserveCapacity(stations * around)
+        for (r, row) in rows.enumerated() {
+            guard case .list(let spots) = row, spots.count == around else {
+                // A ring worked out as one value: every place round it gave a number, which `list` made a point of.
+                throw refusal("gives a number where a surface gives a point in depth, `[x, y, z]`", ring: r, round: 0)
+            }
+            for (c, v) in spots.enumerated() {
+                switch point(v) {
+                case .success(let p): points.append(p)
+                case .failure(let kind): throw refusal("gives \(kind.words) where a surface gives a point in depth, `[x, y, z]`", ring: r, round: c)
+                }
+            }
+        }
+        return FreePoints(points)
+    }
+
+    /// A worked shape with its grid written onto it where it is a mesh written as a surface of rings in space,
+    /// sampled where its function's scope is; any other shape as it was.
+    static func surfaced(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> [String: Any] {
+        guard let grid = try surfaceGrid(values, at: place, in: scope) else { return values }
+        var out = values
+        out[MeshShape.gridKey] = grid
+        return out
+    }
+
+    /// What a surface's function gave that is no point in depth, in words.
+    private struct Kind: Error {
+        let words: String
+        init(_ words: String) { self.words = words }
+    }
+}

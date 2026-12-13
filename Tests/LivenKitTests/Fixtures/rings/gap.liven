@@ -1,0 +1,145 @@
+# The rings band with its first ring written and landed `gap` px off the ball, at the sixteen views of `band.liven`: the
+# slit that leaves between the band and the ball shows the green of the bone under the band from a side view, which is
+# what `RingsFixtureTests` counts to know its count of none in `band.liven` could fail. It is no look.
+
+size = [1520, 380]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm70"
+at = [95, 95]
+size = 160
+turn = [0, -70, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm50"
+at = [285, 95]
+size = 160
+turn = [0, -50, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm30"
+at = [475, 95]
+size = 160
+turn = [0, -30, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "hm10"
+at = [665, 95]
+size = 160
+turn = [0, -10, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "h10"
+at = [855, 95]
+size = 160
+turn = [0, 10, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "h30"
+at = [1045, 95]
+size = 160
+turn = [0, 30, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "h50"
+at = [1235, 95]
+size = 160
+turn = [0, 50, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "h70"
+at = [1425, 95]
+size = 160
+turn = [0, 70, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm70"
+at = [95, 285]
+size = 160
+turn = [-25, -70, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm50"
+at = [285, 285]
+size = 160
+turn = [-25, -50, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm30"
+at = [475, 285]
+size = 160
+turn = [-25, -30, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-hm10"
+at = [665, 285]
+size = 160
+turn = [-25, -10, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h10"
+at = [855, 285]
+size = 160
+turn = [-25, 10, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h30"
+at = [1045, 285]
+size = 160
+turn = [-25, 30, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h50"
+at = [1235, 285]
+size = 160
+turn = [-25, 50, 0]
+with = { gap = 6 }
+
+[[shape]]
+cast-member = "rings-band"
+id = "low-h70"
+at = [1425, 285]
+size = 160
+turn = [-25, 70, 0]
+with = { gap = 6 }

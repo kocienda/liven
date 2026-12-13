@@ -74,7 +74,7 @@ enum BingoValues {
             guard let s = v as? String, isExpression(s) else { return }
             throw LivenError("`\(at)` is `\(s)`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
         }
-        for key in ["id", "in", "on", "clip", "trace", "cast", "onto", "floor", "cast-member", "take"] { try refuse(values[key], "\(path).\(key)", key) }
+        for key in ["id", "in", "on", "clip", "trace", "cast", "onto", "floor", "cast-member", "take", "surface"] { try refuse(values[key], "\(path).\(key)", key) }
         if let of = values["of"] as? [Any] {
             for (i, v) in of.enumerated() { try refuse(v, "\(path).of[\(i)]", "of") }
         } else {

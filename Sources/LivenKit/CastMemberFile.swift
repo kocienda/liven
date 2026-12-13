@@ -1275,7 +1275,7 @@ enum CastMembers {
                     try BingoValues.keepClock(&d, at: place, in: inner)
                     try BingoValues.keepStep(&d, at: place, in: inner)
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
-                    made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))
+                    made.append((i, place, try BingoValues.surfaced(worked as! [String: Any], at: place, in: inner), w as? [String: Any] ?? [:], copy))
                 }
                 if made.count > BingoValues.tablesCap { throw LivenError("cast member `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
                 if let memoKey { memos.keep(made: Array(made[madeBefore...]), sources: Array(out.sources[sourcesBefore...]), for: memoKey) }

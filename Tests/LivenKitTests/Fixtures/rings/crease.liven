@@ -1,0 +1,29 @@
+# The rings crease from the front and turned 40 degrees: a skirt whose last ring is set down over two balls that cross,
+# running through the crease between them. `RingsFixtureTests` reads it. It is no look.
+
+size = [760, 380]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rings-crease"
+id = "front"
+at = [160, 190]
+size = 300
+
+[[shape]]
+cast-member = "rings-crease"
+id = "three"
+at = [540, 190]
+size = 300
+turn = [0, 40, 0]

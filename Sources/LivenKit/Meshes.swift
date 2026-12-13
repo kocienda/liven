@@ -64,6 +64,9 @@ struct MeshShape: Form {
     /// has worked its rings out from its sources (`Scene.rootedMeshes`). Its `loft` is nil and its `mesh` empty until
     /// then, and its `girth` 0.
     private(set) var wrap: Wrapping? = nil
+    /// For a mesh written as a surface of rings in space: the spec it is lofted by, and whether it lands a ring on
+    /// other meshes, in which case its `loft` is nil and its `mesh` empty until the scene has made those.
+    private(set) var free: FreeSurface? = nil
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -77,6 +80,7 @@ struct MeshShape: Form {
     init(_ t: Table, _ env: Env) throws {
         // A wrap's refusals come first, so a key it does not take is named as the wrap's before any other reading
         // of the mesh trips on it; `Scene.checkMesh` holds them too.
+        try Self.checkFree(t)
         try Self.checkWrap(t)
         if Self.writesShell(t) {
             let read = try Self.readShell(t)
@@ -150,6 +154,38 @@ struct MeshShape: Form {
         }
         for key in ["thick", "rule"] where t.has(key) {
             throw LivenError("\(t.here(key)): `\(key)` stands a `mesh` extruded from a path `d`; one lofted from `rings` takes none")
+        }
+        // A surface of rings in space: its rings stand where its function gave them, with no axis.
+        if t.has("surface") {
+            let read = try Self.readFree(t)
+            over = nil
+            address = nil
+            thick = nil
+            place = nil
+            bend = nil
+            (meld, into) = try Self.melding(t, grown: false, bends: false)
+            (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
+            press = try Self.pressing(t)
+            pressWritten = t.has("press")
+            girth = read.girth
+            (pattern, farPattern) = try Self.patterning(t, env, hasFar: tones.far != nil)
+            inside = try Self.insideColor(t, env)
+            hollow = read.spec.hollow
+            free = FreeSurface(spec: read.spec, landings: try Self.readLand(t))
+            // One that lands a ring is made by the scene once the meshes it lands on are.
+            if t.has("land") {
+                loft = nil
+                mesh = SurfaceMesh(positions: [], normals: [], indices: [])
+                return
+            }
+            do {
+                let (lofted, surface) = try SurfaceCache.shared.mesh(for: read.spec)
+                loft = lofted
+                mesh = surface
+            } catch {
+                throw LivenError("\(t.here("surface")): \(error)")
+            }
+            return
         }
         guard let raw = t.values["axis"] as? [Any] else {
             throw LivenError(t.has("axis") ? "\(t.here("axis")) is two or more points, each three numbers `[x, y, z]` or a part's name" : "`\(t.path)` needs `axis`, two or more points of three numbers, `[[x, y, z], …]`, in its part's space, or parts' names")
@@ -237,18 +273,7 @@ struct MeshShape: Form {
         if !named.isEmpty, over != nil {
             throw LivenError("\(t.here("axis")): a mesh grown from another rides its host whole, so its axis names no part")
         }
-        meld = try t.number("meld") ?? 0
-        guard meld >= 0, meld.isFinite else {
-            throw LivenError("\(t.here("meld")) is how far from its foot, px, a mesh grown from another is shaded into it, 0 or more")
-        }
-        into = try t.string("into")
-        if into != nil {
-            if over != nil { throw LivenError("\(t.here("into")): a mesh grown from another is shaded into that one by `meld` alone, and takes no `into`") }
-            if !named.isEmpty { throw LivenError("\(t.here("into")): a mesh that bends through parts is not shaded into one it crosses yet") }
-            guard meld > 0 else { throw LivenError("\(t.here("into")): give `meld`, how far from where the two cross, px, this mesh is shaded into that one") }
-        } else if over == nil, t.has("meld") {
-            throw LivenError("\(t.here("meld")): `meld` shades a mesh into the one it grows from or one it crosses, and this mesh grows from none and crosses none: give it `over` and `address`, or `into`")
-        }
+        (meld, into) = try Self.melding(t, grown: over != nil, bends: !named.isEmpty)
         (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
         press = try Self.pressing(t)
         pressWritten = t.has("press")
@@ -258,21 +283,8 @@ struct MeshShape: Form {
             case .radii(let r): 2 * (r.max() ?? 0)
             }
         }.max() ?? 0
-        let written = try Pattern.Written(t)
-        if let written {
-            guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {
-                throw LivenError("`\(t.path).pattern.color` is a color, a role or hex: a pattern is laid in flat tones of one color, and takes no gradient")
-            }
-        }
-        pattern = try written.map { Pattern(written: $0, ramp: try Self.fills(t, Self.patternRampKey, env.style)) }
-        let hasFar = tones.far != nil
-        farPattern = try written.flatMap { w in try Self.farFills(t, Self.patternRampKey, env.style, hasFar: hasFar).map { Pattern(written: w, ramp: $0) } }
-        if let word = try t.string("inside") {
-            guard case .color(let c) = try Fill.named(word, env.style, at: "`\(t.path).inside`") else {
-                throw LivenError("\(t.here("inside")) is the color the mesh's inside is painted, seen through a hole in it, a role or hex, and takes no gradient")
-            }
-            inside = c
-        }
+        (pattern, farPattern) = try Self.patterning(t, env, hasFar: tones.far != nil)
+        inside = try Self.insideColor(t, env)
         // The way its first ring's front is made square to the axis from: toward the viewer unless `front` says, which
         // an axis that runs toward the viewer needs, since no ring can face the way its axis runs.
         var front = Direction3.near
@@ -355,6 +367,43 @@ struct MeshShape: Form {
             let key = words.contains("axis") ? "axis" : words.contains("around") ? "around" : words.contains("steps") ? "steps" : "rings"
             throw LivenError("\(t.here(key)): \(words)")
         }
+    }
+
+    /// A mesh's `meld` and `into`, read with their refusals: `grown` for one grown from another by `over`, `bends`
+    /// for one whose axis names parts.
+    static func melding(_ t: Table, grown: Bool, bends: Bool) throws -> (meld: Double, into: String?) {
+        let meld = try t.number("meld") ?? 0
+        guard meld >= 0, meld.isFinite else {
+            throw LivenError("\(t.here("meld")) is how far from its foot, px, a mesh grown from another is shaded into it, 0 or more")
+        }
+        let into = try t.string("into")
+        if into != nil {
+            if grown { throw LivenError("\(t.here("into")): a mesh grown from another is shaded into that one by `meld` alone, and takes no `into`") }
+            if bends { throw LivenError("\(t.here("into")): a mesh that bends through parts is not shaded into one it crosses yet") }
+            guard meld > 0 else { throw LivenError("\(t.here("into")): give `meld`, how far from where the two cross, px, this mesh is shaded into that one") }
+        } else if !grown, t.has("meld") {
+            throw LivenError("\(t.here("meld")): `meld` shades a mesh into the one it grows from or one it crosses, and this mesh grows from none and crosses none: give it `over` and `address`, or `into`")
+        }
+        return (meld, into)
+    }
+
+    /// A mesh's `[pattern]` in its tones, near and far; nil where it writes none.
+    static func patterning(_ t: Table, _ env: Env, hasFar: Bool) throws -> (pattern: Pattern?, far: Pattern?) {
+        guard let written = try Pattern.Written(t) else { return (nil, nil) }
+        guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {
+            throw LivenError("`\(t.path).pattern.color` is a color, a role or hex: a pattern is laid in flat tones of one color, and takes no gradient")
+        }
+        return (Pattern(written: written, ramp: try fills(t, patternRampKey, env.style)),
+                try farFills(t, patternRampKey, env.style, hasFar: hasFar).map { Pattern(written: written, ramp: $0) })
+    }
+
+    /// The color a mesh's `inside` names, what its back faces are painted; nil where it writes none.
+    static func insideColor(_ t: Table, _ env: Env) throws -> CGColor? {
+        guard let word = try t.string("inside") else { return nil }
+        guard case .color(let c) = try Fill.named(word, env.style, at: "`\(t.path).inside`") else {
+            throw LivenError("\(t.here("inside")) is the color the mesh's inside is painted, seen through a hole in it, a role or hex, and takes no gradient")
+        }
+        return c
     }
 
     /// A mesh's `press`: how far it gives where it rests on its use's floor, in the floor's px, 0 where it writes none.
@@ -512,6 +561,7 @@ extension Scene {
 
     /// Refuses, when the shape is read, what a mesh does not take.
     static func checkMesh(_ t: Table) throws {
+        try MeshShape.checkFree(t)
         try MeshShape.checkWrap(t)
         let shell = MeshShape.writesShell(t), slab = t.has("d") && !shell
         for key in formRefused + meshRefused where t.has(key) && !(slab && slabKeys.contains(key)) && !(shell && (key == "edge" || key == "op")) {
@@ -743,7 +793,7 @@ extension Scene {
                 throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the lock's own part: a mesh grows from a mesh of its part")
             }
             let hostMesh = actors[host].shape as? MeshShape
-            let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil || $0.wrap != nil } ?? false
+            let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil || $0.wrap != nil || $0.free != nil } ?? false
             if let relief {
                 guard lofted, hostMesh?.shell == nil, !(actors[host].shape is ReliefShape), !(actors[host].shape is RegionShape) else {
                     let what = hostMesh?.shell != nil ? "a shell" : hostMesh?.thick != nil ? "a mesh extruded from a path `d`" : "a `\(actors[host].kind)`"
@@ -811,9 +861,12 @@ extension Scene {
     ///
     /// A mesh that wraps others is made after every mesh it reads: the meshes neither a wrap nor grown from one are
     /// made first, then each wrap from its `wraps` sources (`Scene.wrapped`), then the wraps' own reliefs, regions,
-    /// shells and locks as any loft's are. A wrap one of whose sources waits waits with it.
+    /// shells and locks as any loft's are. A wrap one of whose sources waits waits with it. A mesh of rings in space
+    /// that lands a ring is made beside the wraps, from its `lands` sources (`Scene.landed`), and what lies on it
+    /// or grows from it after.
     static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], carried: [Int: Carried] = [:], table: (Int) -> Table,
-                             regions: [Int: CGPath] = [:], wraps: [Int: [Int]] = [:], useRigs: [Int: UseRig] = [:]) throws -> [Int: Rooted] {
+                             regions: [Int: CGPath] = [:], wraps: [Int: [Int]] = [:], lands: [Int: [[Int]]] = [:],
+                             useRigs: [Int: UseRig] = [:]) throws -> [Int: Rooted] {
         let locks = places.keys.filter { places[$0]?.root != nil }.sorted { (rootDepth($0, places), $0) < (rootDepth($1, places), $1) }
         var out = bent
         for (n, c) in carried where out[n] != nil { out[n]!.carried = c }
@@ -878,6 +931,9 @@ extension Scene {
                 if let m = found, wraps[m] != nil {
                     throw LivenError("\(t.here("into")) names `\(name)`, a mesh that wraps others: a mesh is not shaded into a wrapped mesh yet")
                 }
+                if let m = found, lands[m] != nil {
+                    throw LivenError("\(t.here("into")) names `\(name)`, which lands a ring on other meshes: a mesh is not shaded into a mesh that is landed yet")
+                }
                 guard let m = found, let other = actors[m].shape as? MeshShape, other.thick == nil, other.shell == nil, let otherLoft = out[m]?.loft ?? other.loft else {
                     throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part or a part above it")
                 }
@@ -940,11 +996,16 @@ extension Scene {
                 try relieve(n)
             }
         }
-        let family = wrapFamily(places: places, wraps: Set(wraps.keys))
+        let family = wrapFamily(places: places, wraps: Set(wraps.keys).union(lands.keys))
         try rootedPass({ !family.contains($0) })
-        guard !wraps.isEmpty else { return out }
+        guard !family.isEmpty else { return out }
         for n in wraps.keys.sorted() {
             if let made = try wrapped(n, sources: wraps[n]!, actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n], table: table) {
+                out[n] = made
+            }
+        }
+        for n in lands.keys.sorted() {
+            if let made = try landed(n, sources: lands[n]!, actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n], table: table) {
                 out[n] = made
             }
         }
