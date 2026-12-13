@@ -1,0 +1,24 @@
+# [F04] of the relief edges brief: the opening alone with its member's default round edge, from the front. A round
+# edge's fall leaves its free edge upright, which no even grid holds, so its host is laid at the vertex cap. Drawn by
+# no test; kept as the measure of a round edge's cost, which is left as it is.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rag-egg"
+id = "x"
+size = 3000
+at = [600, 560]
+with = { roll = 0 }

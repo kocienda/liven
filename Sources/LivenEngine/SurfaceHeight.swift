@@ -383,6 +383,40 @@ package struct SurfaceHeight: Sendable {
         return (inside(a) != nil ? e : -e) - fall
     }
 
+    /// How far inside its free edge a host address stands, in flat px, signed with inside positive: 0 on the free
+    /// edge and `lip` where the fall comes to its full rise, so a grid can be cut along either line. A place farther
+    /// outside the region's box than `near` is given its distance to the box, which is no farther than its distance
+    /// to the edge and still below 0, since no triangle that crosses either line reaches it. With it, the flat way
+    /// that distance grows fastest, away from the nearest free edge, which turns about where two free edges are
+    /// nearest alike: the fall's ridge, where a region narrower than twice its lip comes to its highest. Zero where
+    /// read by the box alone.
+    package func edgeDistance(at a: SurfaceAddress, near: Double) -> (distance: Double, way: SIMD2<Double>) {
+        let q = flat(a)
+        if let box, !wraps {
+            let out = max(max(box.lo.x - q.x, q.x - box.hi.x), max(box.lo.y - q.y, q.y - box.hi.y))
+            if out > near { return (-out, .zero) }
+        }
+        if let line {
+            let p = CGPoint(x: q.x, y: q.y)
+            let foot = SegmentGrid.foot(p, line.segments[line.nearest(p)])
+            let from = q - SIMD2(Double(foot.0.x), Double(foot.0.y)), d = simd_length(from)
+            return (reach - d, d > 1e-12 ? -from / d : .zero)
+        }
+        guard let free else { return (inside(a) != nil ? .infinity : -.infinity, .zero) }
+        var e = Double.infinity, from = SIMD2<Double>.zero
+        for shift in wraps ? [0, 2 * half, -2 * half] : [0.0] {
+            let p = CGPoint(x: q.x + shift, y: q.y)
+            let foot = SegmentGrid.foot(p, free.segments[free.nearest(p)])
+            let d = Double(foot.1).squareRoot()
+            if d < e {
+                e = d
+                from = SIMD2(q.x + shift - Double(foot.0.x), q.y - Double(foot.0.y))
+            }
+        }
+        let way = e > 1e-12 ? from / e : .zero
+        return inside(a) != nil ? (e, way) : (-e, -way)
+    }
+
     /// The flat point over a host address where it stands inside the region; nil outside.
     private func inside(_ a: SurfaceAddress) -> SIMD2<Double>? {
         var q = flat(a)

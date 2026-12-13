@@ -1,0 +1,25 @@
+# [F02] of the relief edges brief: the eye's opening alone with a taper lip, sunk 3 over a lip of 4, turned 40 degrees,
+# so tone edges cross its fall. Each tone edge across the fall should draw as one smooth curve. `ReliefEdgeTests`
+# reads it, at this size and at 900 px.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rag-egg"
+id = "x"
+size = 3000
+at = [50, 700]
+turn = [0, 40, 0]
+with = { roll = 0, sround = 0, srise = 3, slip = 4 }

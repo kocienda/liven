@@ -228,7 +228,10 @@ final class OpenReliefTests: XCTestCase {
         let loft = try Loft(spec), mesh = loft.mesh()
         let grid = loft.gridAddresses.count
         XCTAssertGreaterThan(grid, 4 * 48 * 9, "the grid is laid closer")
-        XCTAssertLessThan(Double(mesh.indices.count / 3), 0.7 * Double(2 * grid), "and drawn by fewer triangles than two a grid cell")
+        // The taper fall's crease cuts each triangle it crosses, adding at most two triangles a crease vertex; the
+        // grid's own are what is left.
+        let crease = loft.laid()?.crease?.range.count ?? 0
+        XCTAssertLessThan(Double(mesh.indices.count / 3 - 2 * crease), 0.7 * Double(2 * grid), "and drawn by fewer triangles than two a grid cell")
         func key(_ i: UInt32) -> SIMD3<Int32> {
             let p = mesh.positions[Int(i)] * 1000
             return SIMD3<Int32>(Int32(p.x.rounded()), Int32(p.y.rounded()), Int32(p.z.rounded()))

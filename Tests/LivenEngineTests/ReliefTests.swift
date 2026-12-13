@@ -21,6 +21,42 @@ final class ReliefTests: XCTestCase {
 
     func fromAxis(_ p: Point3) -> Double { hypot(p.vector.x, p.vector.z) }
 
+    /// A taper fall is cut into its host's grid along its free edge and the line where it comes to its full rise, so no
+    /// triangle has a corner on either side of either: a crossing is placed by the level interpolated along its edge,
+    /// so it stands within a hair of its line. A round fall is laid as it was, with no vertex past the grid's own.
+    func testATaperFallIsCreasedAtItsFreeEdgeAndFullRise() throws {
+        let disc = CGPath(ellipseIn: CGRect(x: -30, y: -30, width: 60, height: 60), transform: nil)
+        let taper = ReliefSpec(address: SurfaceAddress(0.5, 0), region: ReliefSpec.area(disc), rise: 3, edge: .taper, lip: 4, tolerance: 0.05)
+        func fine(_ reliefs: [ReliefSpec]) throws -> Loft {
+            try Loft(LoftSpec(axis: [Point3(0, 0, 0), Point3(0, 100, 0)],
+                              stations: [LoftSpec.Station(at: 0, ring: .ellipse(w: 100, d: 100)), LoftSpec.Station(at: 1, ring: .ellipse(w: 100, d: 100))],
+                              around: 192, steps: 64, reliefs: reliefs))
+        }
+        let loft = try fine([taper]), bare = try fine([])
+        let height = try SurfaceHeight(relief: taper, on: bare)
+        let mesh = loft.mesh()
+        XCTAssertFalse(try XCTUnwrap(loft.laid()?.crease).range.isEmpty)
+        func distance(_ v: UInt32) -> Double {
+            let a = mesh.addresses[Int(v)]
+            return height.edgeDistance(at: SurfaceAddress(Double(a.x), Double(a.y)), near: .infinity).distance
+        }
+        var straddling = [0, 0], worst = 0.0
+        for k in stride(from: 0, to: mesh.indices.count, by: 3) {
+            let d = (0 ..< 3).map { distance(mesh.indices[k + $0]) }
+            for (j, level) in [0.0, taper.lip].enumerated() {
+                let above = d.max()! - level, below = level - d.min()!
+                if above > 0, below > 0 { worst = max(worst, min(above, below)) }
+                if above > 0.01, below > 0.01 { straddling[j] += 1 }
+            }
+        }
+        XCTAssertEqual(straddling, [0, 0], "triangles with corners on both sides of the free edge, and of the full-rise line")
+        var round = taper
+        round.edge = .round
+        let rounded = try fine([round])
+        XCTAssertEqual(rounded.mesh().positions.count, bare.mesh().positions.count, "a round fall adds no vertex")
+        XCTAssertNil(rounded.laid()?.crease)
+    }
+
     func testAPlateauStandsItsRiseOutAndTheRestIsTheCylinder() throws {
         let loft = try cylinder([area(square(20), rise: 3)])
         XCTAssertEqual(fromAxis(loft.point(at: SurfaceAddress(0.5, 0))), 53, accuracy: 1e-6, "the middle of the plateau")
@@ -63,14 +99,17 @@ final class ReliefTests: XCTestCase {
         let raised = try cylinder([relief])
         let height = try SurfaceHeight(relief: relief, on: bare)
         let a = bare.mesh(), b = raised.mesh()
-        XCTAssertEqual(a.positions.count, b.positions.count)
-        XCTAssertEqual(a.indices, b.indices)
+        // A taper fall's crease lies past the grid and its seam, before the caps, and adds no other vertex.
+        let crease = try XCTUnwrap(raised.laid()?.crease).range
+        XCTAssertEqual(b.positions.count, a.positions.count + crease.count)
         var outside = 0, inside = 0
         for i in a.positions.indices {
+            let j = i < crease.lowerBound ? i : i + crease.count
+            XCTAssertEqual(a.addresses[i], b.addresses[j], "vertex \(i) is laid where it was")
             let address = SurfaceAddress(Double(a.addresses[i].x), Double(a.addresses[i].y))
             if height.height(at: address) == 0 {
                 outside += 1
-                XCTAssertEqual(a.positions[i], b.positions[i], "vertex \(i), outside the relief")
+                XCTAssertEqual(a.positions[i], b.positions[j], "vertex \(i), outside the relief")
             } else {
                 inside += 1
             }
@@ -201,6 +240,7 @@ final class ReliefTests: XCTestCase {
         }
         let written = try fine([tapered, plateau]), lofted = try fine([deeper, plateau])
         let base = written.mesh()
+        XCTAssertFalse(try XCTUnwrap(written.laid()?.crease).range.isEmpty, "the taper falls are creased, so the rise stands the crease too")
         XCTAssertNil(written.risen([-2, 3], mesh: base), "nothing changes")
         let (risen, mesh) = try XCTUnwrap(written.risen([-9, 3], mesh: base))
         let wanted = lofted.mesh()

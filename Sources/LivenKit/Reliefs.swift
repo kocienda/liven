@@ -35,8 +35,16 @@ struct ReliefShape: Form {
     let op: PathShape.Op?
     let of: [String]
 
-    /// How near a flattened curve of a relief's region stands to the curve, px.
+    /// How near a flattened curve of a relief's region stands to the curve, px: the written surface's, and the
+    /// coarsest a surface sized for the picture takes (`Scene.sampled`).
     static let tolerance = 0.05
+
+    /// The share of a sized host's drawn tolerance a relief's region is flattened within, never coarser than
+    /// `tolerance`. The fall's height is the region's distance to its flattened outline, so inside a bend its slope
+    /// turns at each of the outline's vertices; flattened within a fixed 0.05 px those turns show as bumps along a tone's
+    /// edge on a surface drawn large, and flattened within this share of the quarter px the surface is laid within they
+    /// do not.
+    static let flattening = 16.0
 
     /// The relief's spec on its host, its region `region` where the scene built one by `op`.
     func spec(region: CGPath? = nil) -> ReliefSpec {

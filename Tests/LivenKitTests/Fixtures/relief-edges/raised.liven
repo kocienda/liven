@@ -1,0 +1,25 @@
+# [F01] of the relief edges brief: the raised crescent alone, taper, rise 3 over a lip of 4, turned 40 degrees, so tone
+# edges cross its fall. Each tone edge across the fall should draw as one smooth curve. `ReliefEdgeTests` reads it, at
+# this size and at 900 px, and the look `relief-edges` draws it.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rag-egg"
+id = "x"
+size = 3000
+at = [50, 700]
+turn = [0, 40, 0]
+with = { roll = 1, slit = 0, rround = 0, rrise = 3, rlip = 4 }

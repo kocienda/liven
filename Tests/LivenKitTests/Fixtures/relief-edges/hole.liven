@@ -1,0 +1,24 @@
+# [F03] of the relief edges brief: the opening and the crescent over its upper edge, both taper, from the front. The
+# hole is cut by address, so it is its written outline whether or not the crescent lies over its edge, and the eyeball
+# stands behind the skin. `ReliefEdgeTests` reads it beside the same drawn with the crescent hidden.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.3, 0.85, 0.55]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "rag-egg"
+id = "x"
+size = 3000
+at = [600, 560]
+with = { roll = 1, sround = 0, rround = 0, srise = 3, slip = 4, rrise = 3, rlip = 4 }

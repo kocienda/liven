@@ -1013,13 +1013,19 @@ extension Scene {
         let within = base.loft.spec.reliefs.isEmpty ? 0 : tolerance
         // The steps a stretch are written only where they differ, so an even sampling is the spec it always was.
         let each = sampling.each.allSatisfy({ $0 == sampling.steps }) ? [] : sampling.each
+        // Each relief's region is flattened within a share of the same tolerance, never coarser than it was written.
+        var reliefs = base.loft.spec.reliefs
+        if within > 0 {
+            for i in reliefs.indices { reliefs[i].tolerance = min(reliefs[i].tolerance, tolerance / ReliefShape.flattening) }
+        }
         guard sampling.around != base.loft.spec.around || sampling.steps != base.loft.spec.steps || each != base.loft.spec.stepsEach
-            || within != base.loft.spec.within else { return base }
+            || within != base.loft.spec.within || reliefs != base.loft.spec.reliefs else { return base }
         var spec = base.loft.spec
         spec.around = sampling.around
         spec.steps = sampling.steps
         spec.stepsEach = each
         spec.within = within
+        spec.reliefs = reliefs
         guard let (loft, surface) = try? SurfaceCache.shared.mesh(for: spec) else { return base }
         var sized = Rooted(loft: loft, mesh: surface, bent: base.bent, carried: base.carried)
         if sized.bent != nil { (sized.bent!.spine, sized.bent!.reach) = Bent.spine(of: loft, mesh: surface) }

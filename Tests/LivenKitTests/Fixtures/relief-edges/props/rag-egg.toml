@@ -1,0 +1,86 @@
+about = "the relief edges egg: an egg with an eye's opening and a raised crescent over its upper edge, its eyeball set back to stand clear of skin sunk 3 px (`ReliefEdgeTests`)"
+category = "things"
+height = 240
+
+# THE RELIEF EDGES EGG. An egg lofted from eight rings in four tones, an eyeball behind it, an open relief for an eye's
+# opening (`slit`) and a crescent of raised relief over the opening's upper edge (`roll`). Each relief's edge is
+# `round` or `taper` by a param, and each can be hidden, so one member shows each way a relief's fall is drawn: the
+# tone edges across a taper fall, a hole's outline under a second relief, and a round edge's cost. The eyeball stands
+# 50 px forward, behind the skin at the opening even when the opening is sunk 3 px. `ReliefEdgeTests` reads it.
+
+[params]
+srise = 2
+slip = 3
+sround = 1
+roll = 1
+slit = 1
+roff = 0
+rrise = 2
+rlip = 4
+rround = 1
+
+[group.head]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "head"
+id = "ball"
+kind = "mesh"
+axis = [[0, -13, 50], [0, 35, 50]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.07, size = [24.5, 24.5] },
+  { at = 0.25, size = [41.6, 41.6] },
+  { at = 0.5, size = [48, 48] },
+  { at = 0.75, size = [41.6, 41.6] },
+  { at = 0.93, size = [24.5, 24.5] },
+  { at = 1, size = [0, 0] },
+]
+color = "#fbfaf4"
+lit = 0.55
+
+[[shape]]
+in = "head"
+id = "egg"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [90, 86] },
+  { at = 0.15, size = [150, 140] },
+  { at = 0.45, size = [180, 170] },
+  { at = 0.75, size = [150, 140] },
+  { at = 0.92, size = [90, 86] },
+  { at = 0.98, size = [40, 38] },
+  { at = 1, size = [0, 0] },
+]
+color = "#d9a07e"
+lit = 0.55
+tones = 4
+inside = "#7a3a30"
+
+[[shape]]
+in = "head"
+id = "slit"
+hide = "= if ($slit) > 0 then 0 else 1"
+kind = "relief"
+over = "egg"
+address = [0.55, 0]
+d = "M -22 1 C -12 -13 8 -14 22 -2 C 10 6 -10 7 -22 1 Z"
+rise = "= 0 - ($srise)"
+lip = "$slip"
+edge = "= if ($sround) > 0 then 'round' else 'taper'"
+open = true
+rim = 1.5
+
+[[shape]]
+in = "head"
+id = "roll"
+kind = "relief"
+hide = "= if ($roll) > 0 then 0 else 1"
+over = "egg"
+address = [0.55, 0]
+d = "= join('M -26 ', 2 - ($roff), ' C -12 ', -13.5 - ($roff), ' 8 ', -14.5 - ($roff), ' 26 ', -1 - ($roff), ' C 10 ', -22 - ($roff), ' -12 ', -21 - ($roff), ' -26 ', 2 - ($roff), ' Z')"
+rise = "$rrise"
+edge = "= if ($rround) > 0 then 'round' else 'taper'"
+lip = "$rlip"

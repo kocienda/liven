@@ -202,7 +202,10 @@ final class ReliefMouthTests: XCTestCase {
         var moved = 0
         for i in sized.mesh.positions.indices where early.mesh.positions[i] != sized.mesh.positions[i] { moved += 1 }
         XCTAssertGreaterThan(moved, 100)
-        XCTAssertLessThan(moved, sized.mesh.positions.count / 4, "only what the pocket reaches is stood again")
+        // Of the grid's own vertices: the crease along each taper fall lies past them, much of it on the pocket's.
+        let grid = sized.loft.gridAddresses.count
+        let movedOnGrid = (0 ..< grid).filter { early.mesh.positions[$0] != sized.mesh.positions[$0] }.count
+        XCTAssertLessThan(movedOnGrid, grid / 4, "only what the pocket reaches is stood again")
         // The dark laid in the pocket is lifted on the egg as written and carried onto the egg as it stands in the
         // frame: at first it stands out with the crease, and once the pocket is sunk its whole rise it is the art as
         // lifted, since the egg is then the egg as written.
