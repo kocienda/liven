@@ -1,0 +1,253 @@
+about = "two overlapping balls and a bar under one sheet of skin, set down on all three whole: a mesh of rings in space with `cast`"
+category = "things"
+height = 240
+
+# THE CAST SHEET. The fixture of a mesh of rings in space set down whole on other meshes: `high` and `low`, two balls
+# that cross, `rod`, a bar down their front, and `sheet`, one skin written as a plain tube standing well clear of all
+# three, which `cast` sets down on them, `depth` px off whichever stands outermost, with the crease between the balls
+# and the grooves beside the bar spanned by its `bridge`. Its first ring is cast and free; its last is left where it
+# was written, and the cast eases to it over `pin` rings. `SheetCastFixtureTests` reads it.
+#
+# SPACE. The member's own: x to its left (the picture's right while it faces the viewer), y up, z out of its front, px
+# at 240 tall. Each mesh is written in its own part's space, and the parts `upper`, `lower` and `front` stand at
+# [0, 30, 0], [0, -30, 0] and [0, 0, 48]. So the balls, 100 across, cross in the plane y = 0 in a circle
+# 40 out. The bar is 28 across, from y -50 to 50 along the line x = 0, z = 48, so it stands out of the balls' fronts.
+# All three are painted in a green nothing else of the member is, so a pixel of one is told from every other.
+#
+# THE SHEET. `sheet(round, along)` as written is a tube round the y axis from y -66 to 66, 104 out across and 92 out
+# front to back, so no ring of it is round. It is wound so the way round crossed with the way along faces out. Each
+# point's ray starts `behind`, 90 px, behind it, which is inside the balls, and runs out the way the written tube faces.
+#
+# ITS ADDRESSES. `[along, around]`: the share from the first ring, the lowest, to the last, and degrees round, 360
+# times `round`, so 0 is the member's front, where the bar is, 90 its left, 180 its back and 270 its right.
+
+bingo = """
+fn sheet(round, along) = [104 * sin(360 * round), 132 * along - 66, 92 * cos(360 * round)]
+fn puff(round, along) = $puff * along
+"""
+
+[params]
+# How far the sheet stands off the balls and the bar, px.
+depth = 4
+# The radius of the ball rolled over the cast sheet to span its hollows, px. 0 follows the cover into every crease.
+bridge = 12
+# How many rings at the sheet's last end the cast eases over to the sheet as written.
+pin = 4
+# Added to the cast sheet along the way it faces, px, growing from nothing at its first ring to this at its last.
+puff = 0
+# 0 leaves the sheet out, so the balls and the bar stand alone.
+skin = 1
+# 1 lays a relief, a carried region, a mark, a lock and a shell on the sheet; 0 leaves them out.
+extras = 0
+# How far the flap is turned, 0 to 1. A pose: the sheet is made with the flap at rest whatever this is.
+open = 0
+
+[group.core]
+joint = [0, 0, 0]
+
+[group.upper]
+in = "core"
+joint = [0, 30, 0]
+
+[group.lower]
+in = "core"
+joint = [0, -30, 0]
+
+[group.front]
+in = "core"
+joint = [0, 0, 48]
+
+# The flap: hinged on the y axis. It carries a region of the sheet.
+[group.flap]
+in = "core"
+joint = [0, 0, 0]
+frame.turn = "= [0, 20 * $open, 0]"
+
+# ---- the upper ball: 100 across, its rings at the cosine shares of a circle
+[[shape]]
+in = "upper"
+id = "high"
+kind = "mesh"
+axis = [[0, -50, 0], [0, 50, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.004278, size = [13.0526, 13.0526] },
+  { at = 0.017037, size = [25.8819, 25.8819] },
+  { at = 0.038060, size = [38.2683, 38.2683] },
+  { at = 0.066987, size = [50.0000, 50.0000] },
+  { at = 0.103323, size = [60.8761, 60.8761] },
+  { at = 0.146447, size = [70.7107, 70.7107] },
+  { at = 0.195619, size = [79.3353, 79.3353] },
+  { at = 0.250000, size = [86.6025, 86.6025] },
+  { at = 0.308658, size = [92.3880, 92.3880] },
+  { at = 0.370590, size = [96.5926, 96.5926] },
+  { at = 0.434737, size = [99.1445, 99.1445] },
+  { at = 0.500000, size = [100.0000, 100.0000] },
+  { at = 0.565263, size = [99.1445, 99.1445] },
+  { at = 0.629410, size = [96.5926, 96.5926] },
+  { at = 0.691342, size = [92.3880, 92.3880] },
+  { at = 0.750000, size = [86.6025, 86.6025] },
+  { at = 0.804381, size = [79.3353, 79.3353] },
+  { at = 0.853553, size = [70.7107, 70.7107] },
+  { at = 0.896677, size = [60.8761, 60.8761] },
+  { at = 0.933013, size = [50.0000, 50.0000] },
+  { at = 0.961940, size = [38.2683, 38.2683] },
+  { at = 0.982963, size = [25.8819, 25.8819] },
+  { at = 0.995722, size = [13.0526, 13.0526] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#3fae5a"
+shade = "#2a7a3d"
+lit = 0.55
+
+# ---- the lower ball, the same 60 px down
+[[shape]]
+in = "lower"
+id = "low"
+kind = "mesh"
+axis = [[0, -50, 0], [0, 50, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.004278, size = [13.0526, 13.0526] },
+  { at = 0.017037, size = [25.8819, 25.8819] },
+  { at = 0.038060, size = [38.2683, 38.2683] },
+  { at = 0.066987, size = [50.0000, 50.0000] },
+  { at = 0.103323, size = [60.8761, 60.8761] },
+  { at = 0.146447, size = [70.7107, 70.7107] },
+  { at = 0.195619, size = [79.3353, 79.3353] },
+  { at = 0.250000, size = [86.6025, 86.6025] },
+  { at = 0.308658, size = [92.3880, 92.3880] },
+  { at = 0.370590, size = [96.5926, 96.5926] },
+  { at = 0.434737, size = [99.1445, 99.1445] },
+  { at = 0.500000, size = [100.0000, 100.0000] },
+  { at = 0.565263, size = [99.1445, 99.1445] },
+  { at = 0.629410, size = [96.5926, 96.5926] },
+  { at = 0.691342, size = [92.3880, 92.3880] },
+  { at = 0.750000, size = [86.6025, 86.6025] },
+  { at = 0.804381, size = [79.3353, 79.3353] },
+  { at = 0.853553, size = [70.7107, 70.7107] },
+  { at = 0.896677, size = [60.8761, 60.8761] },
+  { at = 0.933013, size = [50.0000, 50.0000] },
+  { at = 0.961940, size = [38.2683, 38.2683] },
+  { at = 0.982963, size = [25.8819, 25.8819] },
+  { at = 0.995722, size = [13.0526, 13.0526] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#3fae5a"
+shade = "#2a7a3d"
+lit = 0.55
+
+# ---- the bar: 28 across and 100 long, rounded at each end, down the balls' fronts
+[[shape]]
+in = "front"
+id = "rod"
+kind = "mesh"
+axis = [[0, -50, 0], [0, 50, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.010660, size = [10.7150, 10.7150] },
+  { at = 0.041010, size = [19.7990, 19.7990] },
+  { at = 0.086420, size = [25.8690, 25.8690] },
+  { at = 0.140000, size = [28.0000, 28.0000] },
+  { at = 0.500000, size = [28.0000, 28.0000] },
+  { at = 0.860000, size = [28.0000, 28.0000] },
+  { at = 0.913580, size = [25.8690, 25.8690] },
+  { at = 0.958990, size = [19.7990, 19.7990] },
+  { at = 0.989340, size = [10.7150, 10.7150] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#3fae5a"
+shade = "#2a7a3d"
+lit = 0.55
+
+# ---- the sheet: 21 rings of 64 points, cast onto all three, each open edge 2 px thick
+[[shape]]
+in = "core"
+id = "sheet"
+kind = "mesh"
+hide = "= 1 - $skin"
+surface = "sheet"
+around = 64
+stations = 21
+rim = 2
+hollow = 2
+tones = 3
+color = "#e8c4a0"
+shade = "#b98a68"
+inside = "#7a4a3a"
+lit = 0.55
+cast = [
+  { mesh = "high", depth = "$depth" },
+  { mesh = "low", depth = "$depth" },
+  { mesh = "rod", depth = "$depth" },
+]
+behind = 90
+bridge = "$bridge"
+cast_rows = [0, 20]
+cast_reach = [0, "$pin"]
+cast_offset = "puff"
+
+# ---- on the sheet, with `extras`: a ridge raised 2 px at its left
+[[shape]]
+in = "core"
+id = "ridge"
+kind = "relief"
+hide = "= 1 - min($skin, $extras)"
+over = "sheet"
+address = [0.3, 90]
+d = "M -10 0 L 10 0"
+width = 6
+rise = 2
+lip = 2
+
+# ---- a strip of it, left of its front, that the flap carries
+[[shape]]
+in = "core"
+id = "strip"
+kind = "region"
+hide = "= 1 - min($skin, $extras)"
+over = "sheet"
+address = [0.55, 60]
+d = "M -9 0 L 9 0"
+width = 10
+lip = 2
+carrier = "flap"
+
+# ---- a mark laid on it at its right
+[[shape]]
+in = "core"
+id = "dot"
+kind = "disc"
+hide = "= 1 - min($skin, $extras)"
+over = "sheet"
+address = [0.5, 300]
+at = [0, 0]
+size = [8, 8]
+color = "#b0402c"
+
+# ---- a lock grown from it over the crease
+[[shape]]
+in = "core"
+id = "tuft"
+kind = "mesh"
+hide = "= 1 - min($skin, $extras)"
+over = "sheet"
+address = [0.5, 120]
+axis = [[0, 0, 0], [0, 0, 8]]
+rings = [{ at = 0, size = [5, 5] }, { at = 1, size = [0, 0] }]
+color = "#553311"
+
+# ---- a patch lying on it low on its right
+[[shape]]
+in = "core"
+id = "patch"
+kind = "mesh"
+hide = "= 1 - min($skin, $extras)"
+over = "sheet"
+address = [0.2, 300]
+d = "M -7 -5 L 7 -5 L 7 5 L -7 5 Z"
+rise = 1.5
+edge = "round"
+lip = 1.5
+color = "#2255cc"
+lit = 0.55

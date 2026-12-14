@@ -474,6 +474,8 @@ public final class Scene: Drawing {
     private(set) var wrapSources: [Int: [Int]] = [:]
     /// Each mesh that lands a ring, by shape index, with the meshes each of its `land` entries names (`Scene.landSources`).
     private(set) var landSources: [Int: [[Int]]] = [:]
+    /// Each mesh that is cast, by shape index, with the meshes its `cast` names (`Scene.castSources`).
+    private(set) var castSources: [Int: [Int]] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
     /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
     public private(set) var leftOut: [String: String] = [:]
@@ -837,8 +839,9 @@ public final class Scene: Drawing {
         let carriedMeshes = try Scene.carriedRegions(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table })
         self.wrapSources = try Scene.wrapSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
         self.landSources = try Scene.landSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
+        self.castSources = try Scene.castSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
         self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: { shapeRest[$0].table },
-                                                   wraps: wrapSources, lands: landSources, useRigs: useRigs)
+                                                   wraps: wrapSources, lands: landSources, casts: castSources, useRigs: useRigs)
         self.risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces)
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
@@ -952,7 +955,7 @@ public final class Scene: Drawing {
         let regions = try shellRegions(table: table)
         if !regions.isEmpty {
             rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: table, regions: regions,
-                                                  wraps: wrapSources, lands: landSources, useRigs: useRigs)
+                                                  wraps: wrapSources, lands: landSources, casts: castSources, useRigs: useRigs)
             risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces, regions: regions)
         }
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.

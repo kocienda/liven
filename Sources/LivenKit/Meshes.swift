@@ -175,8 +175,9 @@ struct MeshShape: Form {
             inside = try Self.insideColor(t, env)
             hollow = read.spec.hollow
             free = FreeSurface(spec: read.spec, landings: try Self.readLand(t))
-            // One that lands a ring is made by the scene once the meshes it lands on are.
-            if t.has("land") {
+            free?.cast = try Self.readCast(t, rows: read.spec.free?.rows ?? 0, around: read.spec.free?.around ?? 0)
+            // One that lands a ring or is cast is made by the scene once the meshes it names are.
+            if t.has("land") || t.has("cast") {
                 loft = nil
                 mesh = SurfaceMesh(positions: [], normals: [], indices: [])
                 return
@@ -592,7 +593,8 @@ extension Scene {
         try MeshShape.checkFree(t)
         try MeshShape.checkWrap(t)
         let shell = MeshShape.writesShell(t), slab = t.has("d") && !shell
-        for key in formRefused + meshRefused where t.has(key) && !(slab && slabKeys.contains(key)) && !(shell && (key == "edge" || key == "op")) {
+        // A mesh's own `cast`, the meshes a mesh of rings in space is set down on, is `checkFree`'s to refuse.
+        for key in formRefused + meshRefused where t.has(key) && key != "cast" && !(slab && slabKeys.contains(key)) && !(shell && (key == "edge" || key == "op")) {
             throw LivenError("\(t.here(key)): a `mesh` is drawn by its surface where its part stands, and takes no `\(key)`")
         }
         for key in ["through", "joins", "closed"] where t.has(key) && !shell {
@@ -891,9 +893,9 @@ extension Scene {
     /// made first, then each wrap from its `wraps` sources (`Scene.wrapped`), then the wraps' own reliefs, regions,
     /// shells and locks as any loft's are. A wrap one of whose sources waits waits with it. A mesh of rings in space
     /// that lands a ring is made beside the wraps, from its `lands` sources (`Scene.landed`), and what lies on it
-    /// or grows from it after.
+    /// or grows from it after; one that is cast is made there too, from its `casts` sources, cast before it is landed.
     static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], carried: [Int: Carried] = [:], table: (Int) -> Table,
-                             regions: [Int: CGPath] = [:], wraps: [Int: [Int]] = [:], lands: [Int: [[Int]]] = [:],
+                             regions: [Int: CGPath] = [:], wraps: [Int: [Int]] = [:], lands: [Int: [[Int]]] = [:], casts: [Int: [Int]] = [:],
                              useRigs: [Int: UseRig] = [:]) throws -> [Int: Rooted] {
         let locks = places.keys.filter { places[$0]?.root != nil }.sorted { (rootDepth($0, places), $0) < (rootDepth($1, places), $1) }
         var out = bent
@@ -962,6 +964,9 @@ extension Scene {
                 if let m = found, lands[m] != nil {
                     throw LivenError("\(t.here("into")) names `\(name)`, which lands a ring on other meshes: a mesh is not shaded into a mesh that is landed yet")
                 }
+                if let m = found, casts[m] != nil {
+                    throw LivenError("\(t.here("into")) names `\(name)`, which is cast onto other meshes: a mesh is not shaded into a mesh that is cast yet")
+                }
                 guard let m = found, let other = actors[m].shape as? MeshShape, other.thick == nil, other.shell == nil, let otherLoft = out[m]?.loft ?? other.loft else {
                     throw LivenError("\(t.here("into")) names `\(name)`, which is no mesh lofted from rings in this mesh's own part or a part above it")
                 }
@@ -1024,7 +1029,7 @@ extension Scene {
                 try relieve(n)
             }
         }
-        let family = wrapFamily(places: places, wraps: Set(wraps.keys).union(lands.keys))
+        let family = wrapFamily(places: places, wraps: Set(wraps.keys).union(lands.keys).union(casts.keys))
         try rootedPass({ !family.contains($0) })
         guard !family.isEmpty else { return out }
         for n in wraps.keys.sorted() {
@@ -1032,8 +1037,9 @@ extension Scene {
                 out[n] = made
             }
         }
-        for n in lands.keys.sorted() {
-            if let made = try landed(n, sources: lands[n]!, actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n], table: table) {
+        for n in Set(lands.keys).union(casts.keys).sorted() {
+            if let made = try landed(n, cast: casts[n], sources: lands[n] ?? [], actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n],
+                                     table: table) {
                 out[n] = made
             }
         }

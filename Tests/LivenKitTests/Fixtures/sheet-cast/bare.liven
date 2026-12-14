@@ -1,0 +1,47 @@
+# What the cast sheet covers, with no sheet: the two balls that cross and the bar down their fronts, from the front,
+# from 45 degrees, from the side and from behind. `SheetCastFixtureTests` reads it. It is no look.
+
+size = [760, 200]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h0"
+at = [95, 100]
+size = 150
+with = { skin = 0 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h45"
+at = [285, 100]
+size = 150
+turn = [0, 45, 0]
+with = { skin = 0 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h90"
+at = [475, 100]
+size = 150
+turn = [0, 90, 0]
+with = { skin = 0 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h180"
+at = [665, 100]
+size = 150
+turn = [0, 180, 0]
+with = { skin = 0 }

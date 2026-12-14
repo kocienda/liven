@@ -1,0 +1,132 @@
+# The cast sheet at sixteen views under an orthographic camera, so each is the same member turned: a column a heading,
+# the use turned about y by 0, 45, 90 and on to 315 degrees, the upper row level and the lower seen from 25 degrees
+# below. The sheet says whether a mesh of rings in space set down on two balls and a bar reads as one skin over them:
+# no green of what it covers shows through it from any side, it spans the crease between the balls and the grooves
+# beside the bar, and its upper border flares out to where it was written. `SheetCastFixtureTests` reads it. It is no
+# look.
+
+size = [1520, 400]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h0"
+at = [95, 100]
+size = 150
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h45"
+at = [285, 100]
+size = 150
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h90"
+at = [475, 100]
+size = 150
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h135"
+at = [665, 100]
+size = 150
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h180"
+at = [855, 100]
+size = 150
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h225"
+at = [1045, 100]
+size = 150
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h270"
+at = [1235, 100]
+size = 150
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "h315"
+at = [1425, 100]
+size = 150
+turn = [0, 315, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h0"
+at = [95, 300]
+size = 150
+turn = [-25, 0, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h45"
+at = [285, 300]
+size = 150
+turn = [-25, 45, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h90"
+at = [475, 300]
+size = 150
+turn = [-25, 90, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h135"
+at = [665, 300]
+size = 150
+turn = [-25, 135, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h180"
+at = [855, 300]
+size = 150
+turn = [-25, 180, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h225"
+at = [1045, 300]
+size = 150
+turn = [-25, 225, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h270"
+at = [1235, 300]
+size = 150
+turn = [-25, 270, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "low-h315"
+at = [1425, 300]
+size = 150
+turn = [-25, 315, 0]

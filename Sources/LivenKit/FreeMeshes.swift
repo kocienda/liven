@@ -12,8 +12,19 @@ extension MeshShape {
         let spec: LoftSpec
         /// Its `land` entries, each an end ring set down on other meshes, which the scene makes once those are made.
         let landings: [Land]
+        /// Its `cast`, the meshes its whole grid is set down on and how, which the scene makes once those are made.
+        var cast: Cast? = nil
         /// Whether it writes `land`.
         var lands: Bool { !landings.isEmpty }
+        /// Whether the scene makes it, after the meshes it names: it writes `land` or `cast`.
+        var waits: Bool { lands || cast != nil }
+
+        /// A mesh's `cast`: the meshes its sheet is set down on with the depth it stands off each, and the cast's
+        /// measures, how far behind each point its ray starts, its bridge, its span and its offsets.
+        struct Cast: Equatable {
+            let sources: [Wrapping.Source]
+            let measures: SheetCast.Measures
+        }
 
         /// One entry of `land`: an end ring, the meshes it is set down on with the depth it stands off each, and
         /// the share of the surface from that ring over which its move dies away.
@@ -28,6 +39,15 @@ extension MeshShape {
 
     /// The build key a free mesh's grid is written at when its member is read, which no file writes.
     static let gridKey = "surface-grid"
+    /// The build key a cast sheet's offsets are written at when its member is read, which no file writes.
+    static let castOffsetsKey = "cast-offset-grid"
+    /// The keys that go with `cast` and with nothing else.
+    static let castKeys = ["behind", "cast_rows", "cast_round", "cast_reach", "cast_round_reach", "cast_offset"]
+
+    /// A cast sheet's offsets as its member's read worked them out, px, one a point in the grid's order.
+    struct CastOffsets {
+        let distances: [Double]
+    }
     static let freeAround = 8 ... 256, freeStations = 2 ... 128, freeSteps = 1 ... 64
     static let freeDefaultAround = 64, freeDefaultStations = 16, freeDefaultSteps = 2
 
@@ -47,14 +67,25 @@ extension MeshShape {
             if t.has("land") {
                 throw LivenError("\(t.here("land")): `land` sets a ring of a mesh of rings in space down on other meshes, and this mesh writes no `surface`")
             }
+            if t.has("cast") {
+                throw LivenError("\(t.here("cast")): `cast` sets a mesh of rings in space down on other meshes, and this mesh writes no `surface`")
+            }
+            for key in castKeys where t.has(key) {
+                throw LivenError("\(t.here(key)): `\(key)` goes with `cast`, the meshes a mesh of rings in space is set down on, and this mesh writes no `surface`")
+            }
             return
+        }
+        if !t.has("cast") {
+            for key in castKeys where t.has(key) {
+                throw LivenError("\(t.here(key)): `\(key)` goes with `cast`, the meshes this mesh is set down on, and it writes none")
+            }
         }
         let reasons: [(keys: [String], why: String)] = [
             (["rings", "wrap", "d"], "a mesh is made one way: from `rings` along an axis, by wrapping others, from a path `d`, or from a `surface` of rings in space"),
             (["axis", "front"], "a mesh of rings in space has no axis: its rings stand where its `surface` gives them"),
             (["blend"], "`blend` spreads the turn of a mesh bent through parts, and a mesh of rings in space bends through none"),
             (["cut", "cut_at", "cut_and", "cut_and_at"], "its ends are open already; a mesh of rings in space is not cut by a plane"),
-            (["bridge"], "`bridge` goes with `wrap`, the meshes a mesh wraps, and a mesh of rings in space wraps none"),
+            (t.has("cast") ? [] : ["bridge"], "`bridge` goes with `wrap`, the meshes a mesh wraps, or with `cast`, the meshes a mesh of rings in space is set down on, and this mesh writes neither"),
             (["over", "address"], "a mesh of rings in space grows from no mesh; land a ring on one with `land`"),
             (["thick", "rule"], "`thick` and `rule` stand a mesh extruded from a path `d`; a mesh of rings in space takes neither"),
         ]
@@ -112,6 +143,93 @@ extension MeshShape {
         return out
     }
 
+    /// Reads `cast`, the meshes a mesh of `rows` rings of `around` points is set down on whole, `[{ mesh = "<id>",
+    /// depth = <px> }, …]`, with the measures written beside it: `behind`, px, how far behind each point its ray
+    /// starts; `bridge`, px, the ball its hollows are spanned by; `cast_rows = [first, last]`, the rings that are
+    /// cast, and `cast_round = [first, count]`, the points round each, wrapping; `cast_reach = [first, last]`, the
+    /// rings at each end of the span over which the cast eases to the written sheet, and `cast_round_reach`, the
+    /// points; and `cast_offset`, the name of a `fn` whose distances its member's read wrote onto the table. Nil
+    /// where the mesh writes no `cast`.
+    static func readCast(_ t: Table, rows: Int, around: Int) throws -> FreeSurface.Cast? {
+        guard t.has("cast") else { return nil }
+        let entry = "`{ mesh = \"<id>\", depth = <px> }`"
+        guard let raw = t.values["cast"] as? [Any], !raw.isEmpty else {
+            throw LivenError("\(t.here("cast")) is the meshes this mesh is set down on, one or more \(entry)")
+        }
+        let sources = try raw.enumerated().map { k, v -> Wrapping.Source in
+            let at = "\(t.path).cast[\(k)]"
+            guard let values = v as? [String: Any] else { throw LivenError("`\(at)` is a mesh this mesh is set down on, \(entry)") }
+            let s = Table(values, path: at)
+            try s.only(["mesh", "depth"])
+            let mesh = try s.require("mesh", try s.string("mesh"))
+            let depth = try s.require("depth", try s.number("depth"))
+            guard depth >= 0, depth.isFinite else {
+                throw LivenError("\(s.here("depth")) is how far, px, the sheet stands off `\(mesh)` square to its surface, 0 or more")
+            }
+            return Wrapping.Source(mesh: mesh, depth: depth)
+        }
+        let behind = try t.require("behind", try t.number("behind"))
+        guard behind >= 0, behind.isFinite else {
+            throw LivenError("\(t.here("behind")) is how far, px, behind each point of the sheet its ray starts, which is how far in a point may move, 0 or more")
+        }
+        let bridge = try t.number("bridge") ?? 0
+        guard bridge >= 0, bridge.isFinite else {
+            throw LivenError("\(t.here("bridge")) is the radius, px, of the ball rolled over the cast sheet to span its hollows, 0 or more")
+        }
+        /// The two numbers at `key`, or nil where it is not written.
+        func pair(_ key: String, _ what: String) throws -> (Double, Double)? {
+            guard t.has(key) else { return nil }
+            guard let a = t.values[key] as? [Any], a.count == 2, let x = Table.double(a[0]), let y = Table.double(a[1]), x.isFinite, y.isFinite else {
+                throw LivenError("\(t.here(key)) is \(what)")
+            }
+            return (x, y)
+        }
+        func whole(_ d: Double) -> Int? { d == d.rounded() ? Int(exactly: d) : nil }
+        var span: SheetCast.Span?
+        if ["cast_rows", "cast_round", "cast_reach", "cast_round_reach"].contains(where: t.has) {
+            var some = SheetCast.Span(rows: 0 ... rows - 1, column: 0, columns: around)
+            let rowsWhat = "the rings that are cast, `[first, last]`, whole numbers from 0 to \(rows - 1), the mesh's last ring"
+            if let (a, b) = try pair("cast_rows", rowsWhat) {
+                guard let first = whole(a), let last = whole(b), first >= 0, first <= last, last < rows else { throw LivenError("\(t.here("cast_rows")) is \(rowsWhat)") }
+                some.rows = first ... last
+            }
+            let roundWhat = "the points round each ring that are cast, `[first, count]`, whole numbers, `first` from 0 to \(around - 1) and `count` from 1 to \(around), counted on past the last point to the first"
+            if let (a, b) = try pair("cast_round", roundWhat) {
+                guard let first = whole(a), let count = whole(b), first >= 0, first < around, count >= 1, count <= around else {
+                    throw LivenError("\(t.here("cast_round")) is \(roundWhat)")
+                }
+                (some.column, some.columns) = (first, count)
+            }
+            let most = Double(some.rows.count - 1)
+            let reachWhat = "the rings at the first and at the last end of the cast rings over which the cast eases to the sheet as written, `[first, last]`, each from 0 to \(CastMembers.written(most)), the rings between the two ends"
+            if let (a, b) = try pair("cast_reach", reachWhat) {
+                guard a >= 0, b >= 0, a <= most, b <= most else { throw LivenError("\(t.here("cast_reach")) is \(reachWhat)") }
+                some.rowReach = SIMD2(a, b)
+            }
+            if t.has("cast_round_reach") {
+                guard some.columns < around else {
+                    throw LivenError("\(t.here("cast_round_reach")): every point round is cast, so the cast has no end round to ease at; give `cast_round` the points it covers")
+                }
+                let mostRound = Double(some.columns - 1)
+                let what = "the points at the first and at the last end of the cast points round over which the cast eases to the sheet as written, `[first, last]`, each from 0 to \(CastMembers.written(mostRound)), the points between the two ends"
+                guard let (a, b) = try pair("cast_round_reach", what), a >= 0, b >= 0, a <= mostRound, b <= mostRound else { throw LivenError("\(t.here("cast_round_reach")) is \(what)") }
+                some.columnReach = SIMD2(a, b)
+            }
+            span = some
+        }
+        var offsets: [Double]?
+        if t.has("cast_offset") {
+            guard let name = t.values["cast_offset"] as? String else {
+                throw LivenError("\(t.here("cast_offset")) is the name of a `fn` of its member's `bingo` block, `fn <name>(round, along)`, which gives the distance, px, added to each point of the cast sheet along the way it faces")
+            }
+            guard let grid = t.values[castOffsetsKey] as? CastOffsets, grid.distances.count == rows * around else {
+                throw LivenError("\(t.here("cast_offset")) names `\(name)`: a cast sheet's offsets are given by a `fn` of a cast member's `bingo` block, so the mesh is a shape of a member in depth")
+            }
+            offsets = grid.distances
+        }
+        return FreeSurface.Cast(sources: sources, measures: SheetCast.Measures(behind: behind, bridge: bridge, span: span, offsets: offsets))
+    }
+
     /// A free mesh's spec, from the grid its member's read wrote onto its table with its `around`, `steps`, `rim`
     /// and `hollow`, and its girth: twice the farthest any point of the grid stands from its ring's mean.
     static func readFree(_ t: Table) throws -> (spec: LoftSpec, girth: Double) {
@@ -159,9 +277,27 @@ extension Scene {
             let free = (actors[n].shape as! MeshShape).free!, t = table(n)
             out[n] = try free.landings.enumerated().map { k, land in
                 try land.sources.enumerated().map { j, source in
-                    try sourceMesh(source.mesh, at: "`\(t.path).land[\(k)].on[\(j)].mesh`", of: n, lands: true, actors: actors, places: places,
+                    try sourceMesh(source.mesh, at: "`\(t.path).land[\(k)].on[\(j)].mesh`", of: n, as: .landed, actors: actors, places: places,
                                    table: table, leftOut: leftOut, family: family)
                 }
+            }
+        }
+        return out
+    }
+
+    /// Each mesh that is cast, by shape index, with the meshes its `cast` names in the order written, each found by
+    /// a wrap's rules (`Scene.sourceMesh`).
+    static func castSources(actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table, leftOut: [String: String]) throws -> [Int: [Int]] {
+        var out: [Int: [Int]] = [:]
+        let cast = places.keys.sorted().filter { (actors[$0].shape as? MeshShape)?.free?.cast != nil }
+        guard !cast.isEmpty else { return out }
+        let wraps = Set(places.keys.filter { (actors[$0].shape as? MeshShape)?.wrap != nil })
+        let family = wrapFamily(places: places, wraps: wraps)
+        for n in cast {
+            let sheet = (actors[n].shape as! MeshShape).free!.cast!, t = table(n)
+            out[n] = try sheet.sources.enumerated().map { k, source in
+                try sourceMesh(source.mesh, at: "`\(t.path).cast[\(k)].mesh`", of: n, as: .cast, actors: actors, places: places,
+                               table: table, leftOut: leftOut, family: family)
             }
         }
         return out
@@ -174,14 +310,26 @@ extension Scene {
         return 1 - s * s * (3 - 2 * s)
     }
 
-    /// Mesh `n`, written as a surface of rings in space, lofted with its landed rings set down: each `land` entry's
-    /// ring of the written grid landed on its `sources` as they rest (kept by `SurfaceCache` for every load whose
-    /// numbers are the same), and each point's move added to its column's other rows by `landWeight`. Nil while a
-    /// source waits to be made.
-    static func landed(_ n: Int, sources: [[Int]], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], out: [Int: Rooted],
+    /// Mesh `n`, written as a surface of rings in space, lofted once the meshes it names are made. Its written grid
+    /// is first cast whole onto its `cast` sources as they rest, where it writes `cast` (the engine's `SheetCast`);
+    /// then each `land` entry's ring of that grid is landed on its `sources`, and each point's move added to its
+    /// column's other rows by `landWeight`, so a landed ring stands where `land` puts it. Both are kept by
+    /// `SurfaceCache` for every load whose numbers are the same. Nil while a source waits to be made.
+    static func landed(_ n: Int, cast: [Int]?, sources: [[Int]], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], out: [Int: Rooted],
                        carried: Carried?, table: (Int) -> Table) throws -> Rooted? {
         guard let surface = (actors[n].shape as? MeshShape)?.free, let free = surface.spec.free, sources.count == surface.landings.count else { return nil }
-        let t = table(n), written = free.points.points, rows = free.rows, around = free.around
+        let t = table(n), rows = free.rows, around = free.around
+        var written = free.points.points
+        if let sheet = surface.cast {
+            guard let cast, let placed = wrapPlaced(n, sources: cast, depths: sheet.sources.map(\.depth), actors: actors, places: places, useRigs: useRigs,
+                                                    out: out) else { return nil }
+            do {
+                let key = SheetCastKey(rows: rows, around: around, points: written, measures: sheet.measures, sources: placed)
+                written = try SurfaceCache.shared.sheetCast(for: key) { placed }.points
+            } catch {
+                throw LivenError("\(t.here("cast")): \(error)")
+            }
+        }
         var grid = written
         for (k, land) in surface.landings.enumerated() {
             guard let placed = wrapPlaced(n, sources: sources[k], depths: land.sources.map(\.depth), actors: actors, places: places, useRigs: useRigs,
@@ -211,7 +359,7 @@ extension Scene {
             let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
             return Rooted(loft: loft, mesh: mesh, carried: carried)
         } catch {
-            throw LivenError("\(t.here("land")): once its rings are landed, \(error)")
+            throw LivenError(surface.lands ? "\(t.here("land")): once its rings are landed, \(error)" : "\(t.here("cast")): once it is cast, \(error)")
         }
     }
 }
@@ -297,11 +445,61 @@ extension BingoValues {
     /// sampled where its function's scope is; any other shape as it was.
     static func surfaced(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> [String: Any] {
         let grid = try surfaceGrid(values, at: place, in: scope), soften = try softenGrid(values, at: place, in: scope)
-        guard grid != nil || soften != nil else { return values }
+        let offsets = try castOffsets(values, at: place, in: scope)
+        guard grid != nil || soften != nil || offsets != nil else { return values }
         var out = values
         if let grid { out[MeshShape.gridKey] = grid }
         if let soften { out[MeshShape.softenGridKey] = soften }
+        if let offsets { out[MeshShape.castOffsetsKey] = offsets }
         return out
+    }
+
+    /// The offsets of a mesh of rings in space whose `cast_offset` names a `fn` of its member's `bingo` block,
+    /// worked out in `scope`: that function, `fn <name>(round, along)`, each a share from 0 to 1, giving the
+    /// distance in px at each place of the mesh's own grid. Nil for any other shape.
+    static func castOffsets(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> MeshShape.CastOffsets? {
+        // Without a `surface` and a `cast` the key is refused where the shape is read.
+        guard values["kind"] as? String == "mesh", values["surface"] is String, values["cast"] != nil, let name = values["cast_offset"] as? String else { return nil }
+        let t = Table(values, path: place)
+        let around = try MeshShape.freeWhole(t, "around", MeshShape.freeDefaultAround, in: MeshShape.freeAround, what: "how many points are worked out round each ring")
+        let rows = try MeshShape.freeWhole(t, "stations", MeshShape.freeDefaultStations, in: MeshShape.freeStations, what: "how many rings are worked out")
+        let what = "`cast_offset` is the name of a `fn`, `fn <name>(round, along)`, each a share from 0 to 1, that gives the distance in px added to the cast sheet at each place"
+        let letters = name.unicodeScalars
+        guard let first = letters.first, !("0" ... "9").contains(first),
+              letters.allSatisfy({ $0 == "_" || ("a" ... "z").contains($0) || ("A" ... "Z").contains($0) || ("0" ... "9").contains($0) }) else {
+            throw LivenError("\(t.here("cast_offset")) is `\(name)`: \(what)")
+        }
+        guard let function = scope.program.functions[name] else {
+            throw LivenError("\(t.here("cast_offset")) is `\(name)`, which is no `fn` of its member's `bingo` block: \(what)")
+        }
+        guard function.params.count == 2 else {
+            throw LivenError("\(t.here("cast_offset")) is `\(name)`, written `fn \(function.signature)`: \(what)")
+        }
+        var quiet = scope
+        quiet.keptToken = nil
+        let worked: Bingo.Value
+        do {
+            worked = try Bingo.evaluate("= list(castrow, \(rows), list(castspot, \(around), \(name)(castspot / \(around), castrow / (\(rows) - 1))))", in: quiet)
+        } catch {
+            throw LivenError("\(t.here("cast_offset")) is `\(name)`: \(error)")
+        }
+        var distances: [Double] = []
+        distances.reserveCapacity(rows * around)
+        if case .list(let lines) = worked {
+            for line in lines {
+                guard case .list(let spots) = line else { continue }
+                for spot in spots {
+                    guard case .number(let d) = spot, d.isFinite else {
+                        throw LivenError("\(t.here("cast_offset")) is `\(name)`, which gives \(spot) at a place: it gives a distance in px there, a number")
+                    }
+                    distances.append(d)
+                }
+            }
+        }
+        guard distances.count == rows * around else {
+            throw LivenError("\(t.here("cast_offset")) is `\(name)`: it gives no distance at each of \(around) places round \(rows) rings; a distance is a number")
+        }
+        return MeshShape.CastOffsets(distances: distances)
     }
 
     /// The map of a mesh whose `soften` names a `fn` of its member's `bingo` block, worked out in `scope`: that

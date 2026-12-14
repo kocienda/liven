@@ -2959,6 +2959,110 @@ lofted, and never a relief or a region (its host is named), a mesh a
 space, nor anything grown from one. `land` on a mesh with no `surface`
 is refused.
 
+`cast` sets the whole sheet down on other meshes of the member, so that
+nothing under it shows through: where `land` moves an end ring, `cast`
+moves every point of the grid. It is a list of the meshes the sheet
+covers, written as a wrap's are, `cast = [ { mesh = "<id>", depth = <px>
+}, … ]`, each named by `id` in any part of the same use with the `depth`,
+0 or more, the sheet stands off it square to its surface, and its
+measures are keys beside it on the mesh. The function gives only where
+each point is and which way the sheet faces there; the meshes themselves
+are read, as they rest, so a `bingo` block need not work out where they
+are. Each point is cast along the way its own written sheet faces: a ray
+starts `behind` px behind the point, against that way, runs out along
+it, and the point is set down where the ray last leaves the named meshes
+grown by their depths. So it stands its depth off the outermost of them
+and no nearer than its depth to any other, and a part keeps its own
+borders, since each point moves along its own sheet's normal and is
+wrapped round nothing.
+
+- `behind`, px, 0 or more, is required beside `cast`. It is how far in a
+  point may move: a surface farther behind the written point than that
+  is not met, so a ray at a sheet's border is not pulled through the
+  member to its far side. Write it a little more than the farthest the
+  written sheet stands off what it covers.
+- `bridge`, px, 0 or more and 0 by default, spans the cast sheet's
+  hollows as flesh spans them: a ball of that radius is rolled over the
+  sheet's outside and each point is moved out along its ray to where the
+  ball would leave it, never back toward its meshes. 0 follows the cover
+  into every crease.
+- `cast_rows = [first, last]` and `cast_round = [first, count]` say which
+  points are cast, in the grid's own rings and points round, by index:
+  the rings from `first` to `last`, 0 to `stations` - 1, and round each
+  `count` points from `first` on, counted on past the last point to the
+  first. Absent, every ring and every point round is cast. A point
+  outside the span is exactly where the function put it.
+- `cast_reach = [first, last]` and `cast_round_reach = [first, last]`
+  ease the cast to the sheet as written over that many rings at the
+  first and at the last end of the cast rings, and over that many points
+  at each end of the cast points round, 0 by default. With a reach the
+  span's own border stands as written and the points inside it take a
+  share of their move that rises smoothly to the whole; with 0 the span
+  is cast whole to that border. A border pinned to another part's edge,
+  or a stretch of the sheet hidden inside the member, is left out of the
+  span or eased to this way. `cast_round_reach` goes with a `cast_round`
+  that covers less than the whole ring.
+- `cast_offset = "<name>"` names a `fn` of the member's `bingo` block,
+  `fn <name>(round, along)`, a distance in px at each place, worked out
+  once at the mesh's own grid when the member is read. It is added last,
+  along the way the cast sheet faces at each point, a part's own
+  fullness: positive out, negative in, and cut short where it would
+  take a point nearer a mesh than that mesh's depth, so no offset shows
+  what is under the sheet. A mesh written at depth 0 holds nothing back.
+
+A point takes its span's share of the cast, of the bridge's lift and of
+its offset alike. A point whose ray meets nothing, or where the written
+sheet has no way out, stays as written and is not refused, so a sheet
+may run past what it covers. The sheet must be written facing what it
+covers: a mesh thinner than the sheet's normals are true is missed, as a
+bar 28 px across is under a sheet 70 px off it whose normals lean 12°
+from it. What a sheet may be cast onto is what a ring may be landed on
+and a wrap may wrap, read the same way, and the same things are refused
+by name. A mesh that writes both `cast` and `land` is cast first and its
+end rings landed on the cast grid, so a landed ring stands where `land`
+puts it. `rim` hangs its wall from each end ring where the cast put it.
+Once cast the sheet is the ordinary lofted mesh described below, and
+what lies on it, art, reliefs, carried regions, shells and locks, lies
+on the cast surface; a mesh's `into` may not name a cast sheet.
+
+Refused, each naming the file and the key: `cast` on a mesh with no
+`surface`; a `cast` that is not a list of one or more `{ mesh, depth }`
+entries, an entry with any other key, and a negative depth; `cast` with
+no `behind`, and a negative `behind` or `bridge`; a `cast_rows` or
+`cast_round` outside the grid or not whole numbers; a reach below 0 or
+longer than the rings or points between the span's two ends, and a
+`cast_round_reach` where every point round is cast; a `cast_offset` that
+names no `fn` of two numbers or gives anything but a number; and
+`behind` or any `cast_` key on a mesh that writes no `cast`.
+
+The cast is worked once when the movie is read, across the cores, and
+kept for the process by its grid, its measures and the meshes as placed,
+so every use of the member that gives the same params shares one. Its
+cost is reading its meshes at a quarter px, as a wrap reads them, then a
+ray a point and the bridge: a sheet of 108 rings of 33 points over two
+large lofts adds about 130 ms to a load. A mesh that writes no `cast`
+is made as it was.
+
+```toml
+[[shape]]
+in = "body"
+id = "sheet"
+kind = "mesh"
+surface = "sheet"                # a plain tube standing clear of what it covers
+around = 64
+stations = 21
+color = "skin"
+cast = [
+  { mesh = "high", depth = 4 },
+  { mesh = "low", depth = 4 },
+  { mesh = "rod", depth = 4 },
+]
+behind = 90                      # each ray starts 90 px inside the written tube
+bridge = 12                      # the crease between the two balls is spanned
+cast_reach = [0, 4]              # the last ring stays as written, eased to over four rings
+cast_offset = "puff"
+```
+
 An address on it is `[along, around]`, as on any lofted mesh: the share
 from the first ring to the last, and degrees round, 360 times `round`.
 Once made it is an ordinary lofted mesh, sampled for the size it is drawn
@@ -2969,10 +3073,11 @@ shaded into, and takes `hollow`, `pattern`, `inside`, the paint keys,
 What needs an axis it refuses, each with its reason: `rings`, `wrap` and
 `d`, since a mesh is made one way; `axis` and `front`, since its rings
 stand where its `surface` gives them; `blend`, since it bends through no
-parts; the cuts, since its ends are open already; `bridge`, which goes
-with `wrap`; `over` and `address`, since it grows from no mesh and lands
-a ring with `land`; and `thick` and `rule`, a slab's. It is wrapped by
-no wrap. The engine does not test the surface for crossing itself: a
+parts; the cuts, since its ends are open already; `bridge` where it
+writes no `cast`, since it then goes with `wrap`; `over` and `address`,
+since it grows from no mesh and lands a ring with `land`; and `thick`
+and `rule`, a slab's. It is wrapped by no wrap, and no ring is landed
+and no sheet cast on it. The engine does not test the surface for crossing itself: a
 sheet that folds over itself without touching is what the kind is for,
 and rings that pass through one another paint as two sheets crossing,
 which is the author's to avoid.

@@ -79,7 +79,7 @@ extension MeshShape {
     /// Refuses, when the shape is read, what a wrapped mesh does not take, and a wrap's keys on a mesh with no `wrap`.
     static func checkWrap(_ t: Table) throws {
         guard t.has("wrap") else {
-            for key in ["bridge", "stations"] where t.has(key) && !(key == "stations" && t.has("surface")) {
+            for key in ["bridge", "stations"] where t.has(key) && !(t.has("surface") && (key == "stations" || t.has("cast"))) {
                 throw LivenError("\(t.here(key)): `\(key)` goes with `wrap`, the meshes a mesh wraps, and this mesh wraps none")
             }
             return
@@ -106,19 +106,47 @@ extension Scene {
         for n in wraps {
             let wrap = (actors[n].shape as! MeshShape).wrap!, t = table(n)
             out[n] = try wrap.sources.enumerated().map { k, source -> Int in
-                try sourceMesh(source.mesh, at: "`\(t.path).wrap[\(k)].mesh`", of: n, lands: false, actors: actors, places: places, table: table,
+                try sourceMesh(source.mesh, at: "`\(t.path).wrap[\(k)].mesh`", of: n, as: .wrapped, actors: actors, places: places, table: table,
                                leftOut: leftOut, family: family)
             }
         }
         return out
     }
 
-    /// The mesh of `n`'s own use whose `id` is `name`, as a source a wrap wraps or, with `lands`, one a ring is
-    /// landed on: a loft, a shell or a slab made before the wraps. A name that is no mesh of the use, the mesh
+    /// What names a source mesh: a wrap, a `land` entry or a `cast`, each with its own words for a refusal.
+    enum SourceUse {
+        case wrapped, landed, cast
+
+        var only: String {
+            switch self {
+            case .wrapped: return "a wrap reads only meshes the movie holds"
+            case .landed: return "a ring is landed only on meshes the movie holds"
+            case .cast: return "a mesh is cast only onto meshes the movie holds"
+            }
+        }
+        var done: String {
+            switch self {
+            case .wrapped: return "wrapped"
+            case .landed: return "landed on"
+            case .cast: return "cast onto"
+            }
+        }
+        var takes: String {
+            switch self {
+            case .wrapped: return "a wrap wraps meshes"
+            case .landed: return "a ring is landed on meshes"
+            case .cast: return "a mesh is cast onto meshes"
+            }
+        }
+    }
+
+    /// The mesh of `n`'s own use whose `id` is `name`, as a source a wrap wraps, a ring is landed on or a sheet
+    /// is cast onto (`how`): a loft, a shell or a slab made before the wraps. A name that is no mesh of the use, the mesh
     /// itself, a wrap or anything grown from one (`family`), a mesh of rings in space or anything grown from one, a
     /// relief or a region, and a mesh a `hide` left out are refused, each naming `at`, the entry, and the name at fault.
-    static func sourceMesh(_ name: String, at: String, of n: Int, lands: Bool, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table,
+    static func sourceMesh(_ name: String, at: String, of n: Int, as how: SourceUse, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table,
                            leftOut: [String: String], family: Set<Int>) throws -> Int {
+        let lands = how != .wrapped
         func shown(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
         func id(_ n: Int) -> String? { table(n).values["id"] as? String }
         let use = places[n]!.use
@@ -130,31 +158,31 @@ extension Scene {
             // A mesh a `hide` left out is named in the use's own scope.
             let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
             if let why = scope.flatMap({ leftOut["\($0)/\(name)"] }) ?? leftOut[name] {
-                throw LivenError("\(at) names `\(name)`, which is left out of the movie (\(why)): \(lands ? "a ring is landed only on meshes the movie holds" : "a wrap reads only meshes the movie holds")")
+                throw LivenError("\(at) names `\(name)`, which is left out of the movie (\(why)): \(how.only)")
             }
             throw LivenError("\(at) names `\(name)`, which is no mesh's `id` in this member")
         }
         if actors[m].shape is ReliefShape || actors[m].shape is RegionShape {
             let host = places[m]?.root.map(shown) ?? "the mesh it lies on"
-            throw LivenError("\(at) names `\(name)`, a \(actors[m].shape is ReliefShape ? "relief" : "region"), part of another mesh's surface: name its host, \(host), which is \(lands ? "landed on" : "wrapped") with it")
+            throw LivenError("\(at) names `\(name)`, a \(actors[m].shape is ReliefShape ? "relief" : "region"), part of another mesh's surface: name its host, \(host), which is \(how.done) with it")
         }
         guard actors[m].shape is MeshShape else {
-            throw LivenError("\(at) names `\(name)`, a `\(actors[m].kind)`: \(lands ? "a ring is landed on meshes" : "a wrap wraps meshes")")
+            throw LivenError("\(at) names `\(name)`, a `\(actors[m].kind)`: \(how.takes)")
         }
         if lands, m == n {
-            throw LivenError("\(at) names `\(name)`, the mesh itself: a ring is landed on other meshes")
+            throw LivenError("\(at) names `\(name)`, the mesh itself: \(how == .cast ? "a mesh is cast onto other meshes" : "a ring is landed on other meshes")")
         }
         if family.contains(m) {
             var chain = [m], up = places[m]?.root
             while let h = up, !chain.contains(h), chain.count <= rootChain + 1 { chain.append(h); up = places[h]?.root }
             let what = m == n ? "the wrap itself" : chain.count == 1 ? "a mesh that wraps others" : "grown from a mesh that wraps others, \(chain.map(shown).joined(separator: " → "))"
-            let made = lands ? "a ring is landed on meshes that are made before the wraps" : "a wrap is made from meshes that are made before it"
+            let made = how == .wrapped ? "a wrap is made from meshes that are made before it" : how.takes + " that are made before the wraps"
             throw LivenError("\(at) names `\(name)`, \(what): \(made), and no mesh that wraps others is")
         }
         var up: Int? = m, steps = 0
         while let h = up, steps <= rootChain + 1 {
             if (actors[h].shape as? MeshShape)?.free != nil {
-                throw LivenError("\(at) names `\(name)`: a mesh of rings in space is made after the meshes it is landed on and is wrapped by none")
+                throw LivenError("\(at) names `\(name)`: a mesh of rings in space is made after the meshes it is landed on\(how == .cast ? " or cast onto" : "") and is wrapped by none")
             }
             up = places[h]?.root
             steps += 1

@@ -207,6 +207,14 @@ public enum ShapeFields {
             // A mesh of rings in space takes its rings from a function of its member's `bingo` block.
             ShapeField("surface", "Surface", .word),
             ShapeField("land", "Land", .landings),
+            // A mesh of rings in space set down whole on other meshes, written as a wrap's meshes are.
+            ShapeField("cast", "Cast", .wraps),
+            ShapeField("behind", "Cast Behind", .number(0...100000, step: 1, places: 1)),
+            ShapeField("cast_rows", "Cast Rings", .pair(0...127)),
+            ShapeField("cast_round", "Cast Round", .pair(0...256)),
+            ShapeField("cast_reach", "Cast Reach", .pair(0...127)),
+            ShapeField("cast_round_reach", "Cast Round Reach", .pair(0...255)),
+            ShapeField("cast_offset", "Cast Offset", .word),
             ShapeField("around", "Around", .number(8...256, step: 1, places: 0), fallback: "32"),
             ShapeField("steps", "Steps", .number(1...64, step: 1, places: 0), fallback: "8"),
             ShapeField("blend", "Blend", .slider(0.01...1, step: 0.01, places: 2), fallback: "1"),

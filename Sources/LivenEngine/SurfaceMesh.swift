@@ -403,6 +403,8 @@ package final class SurfaceCache {
     /// A landing's points, by its key, and the keys being worked out now.
     private var landings: [LandingKey: (points: [SIMD3<Double>], size: Int, used: UInt64)] = [:]
     private var makingLandings: Set<LandingKey> = []
+    private var sheetCasts: [SheetCastKey: (result: SheetCast.Result, size: Int, used: UInt64)] = [:]
+    private var makingSheetCasts: Set<SheetCastKey> = []
     private var loftHeld = 0
     private var artHeld = 0
     private var tick: UInt64 = 0
@@ -701,15 +703,52 @@ package final class SurfaceCache {
         return points
     }
 
+    /// A sheet's cast, worked out from `sources` the first time its key is asked for and shared after, a second
+    /// thread asking for a key being worked out waiting for the first's. A cast that is refused is kept nowhere.
+    package func sheetCast(for key: SheetCastKey, sources: () -> [WrapSource]) throws -> SheetCast.Result {
+        flight.lock()
+        while makingSheetCasts.contains(key) { flight.wait() }
+        lock.lock()
+        tick += 1
+        if let kept = sheetCasts[key] {
+            sheetCasts[key]!.used = tick
+            lock.unlock()
+            flight.unlock()
+            return kept.result
+        }
+        lock.unlock()
+        makingSheetCasts.insert(key)
+        flight.unlock()
+        defer {
+            flight.lock()
+            makingSheetCasts.remove(key)
+            flight.broadcast()
+            flight.unlock()
+        }
+        let result = try SheetCast.cast(rows: key.rows, around: key.around, points: key.points, measures: key.measures, onto: sources())
+        // The key holds the grid as written, and the entry the grid as cast.
+        let size = key.size + result.size
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = sheetCasts[key] { return kept.result }
+        guard size <= cap else { return result }
+        tick += 1
+        sheetCasts[key] = (result, size, tick)
+        loftHeld += size
+        trim()
+        return result
+    }
+
     /// Past the cap, the least recently used of every kind go until the cache is an eighth under it; the one just
     /// stored, the most recent, goes last. Called with the lock held.
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
-            + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) }
+            + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) } + sheetCasts.map { ($0.value.used, .sheet($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -721,6 +760,7 @@ package final class SurfaceCache {
             case .shell(let key): if let gone = shells.removeValue(forKey: key) { loftHeld -= gone.size }
             case .wrap(let key): if let gone = wraps.removeValue(forKey: key) { loftHeld -= gone.size }
             case .landing(let key): if let gone = landings.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .sheet(let key): if let gone = sheetCasts.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }
     }

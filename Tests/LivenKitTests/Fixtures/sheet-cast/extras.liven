@@ -1,0 +1,42 @@
+# The cast sheet wearing what a lofted mesh carries, turned 60 degrees either way and once with its flap turned: a
+# ridge of relief at its left, a strip left of its front that the flap carries, a mark at its right, a lock grown from
+# it over the crease and a patch lying on it low on its right. The sheet says whether each stands on a surface that was
+# set down on other meshes as it would on one written where it lies. `SheetCastFixtureTests` reads it. It is no look.
+
+size = [1140, 380]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "left"
+at = [190, 190]
+size = 340
+turn = [0, -60, 0]
+with = { extras = 1 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "right"
+at = [570, 190]
+size = 340
+turn = [0, 60, 0]
+with = { extras = 1 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "open"
+at = [950, 190]
+size = 340
+turn = [0, -60, 0]
+with = { extras = 1, open = 1 }

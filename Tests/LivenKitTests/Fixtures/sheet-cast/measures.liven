@@ -1,0 +1,57 @@
+# The cast sheet at other measures, each from 45 degrees: `plain`, with no bridge, so it follows its cover into the
+# crease between the balls and the grooves beside the bar; `bridged`, as the member gives it; `deep`, 9 px off its
+# cover; `puffed`, with 6 px added along the way it faces by its last ring; and `whole`, with no ring pinned, cast
+# to its last. `SheetCastFixtureTests` reads each by numbers. It is no look.
+
+size = [950, 200]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "plain"
+at = [95, 100]
+size = 150
+turn = [0, 45, 0]
+with = { bridge = 0 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "bridged"
+at = [285, 100]
+size = 150
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "deep"
+at = [475, 100]
+size = 150
+turn = [0, 45, 0]
+with = { bridge = 0, depth = 9 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "puffed"
+at = [665, 100]
+size = 150
+turn = [0, 45, 0]
+with = { bridge = 0, puff = 6 }
+
+[[shape]]
+cast-member = "cast-sheet"
+id = "whole"
+at = [855, 100]
+size = 150
+turn = [0, 45, 0]
+with = { bridge = 0, pin = 0 }
