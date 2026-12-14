@@ -51,6 +51,50 @@ final class BingoMathTests: XCTestCase {
         XCTAssertNotNil(refusal("= superellipse(10, 0, 3, 2)"))
     }
 
+    func number(_ text: String, line: UInt = #line) throws -> Double {
+        guard case .number(let n) = try value(text) else { XCTFail("`\(text)` is not a number", line: line); return .nan }
+        return n
+    }
+
+    func testTheInverseTrigIsInDegreesAndExactAtTheQuarters() throws {
+        XCTAssertEqual(try value("= acos(-1)"), .number(180))
+        XCTAssertEqual(try value("= acos(0)"), .number(90))
+        XCTAssertEqual(try value("= asin(1)"), .number(90))
+        XCTAssertEqual(try value("= atan(0)"), .number(0))
+        XCTAssertEqual(try number("= asin(sin(37))"), 37, accuracy: 1e-9)
+        XCTAssertEqual(try number("= acos(cos(123))"), 123, accuracy: 1e-9)
+        XCTAssertEqual(try number("= atan(1)"), 45, accuracy: 1e-12)
+        XCTAssertEqual(try value("= atan2(1, 0)"), .number(90), "90 points down, as `angle` and `polar` have it")
+        XCTAssertEqual(try value("= atan2(0, -1)"), .number(180))
+        XCTAssertEqual(try number("= atan2(-1, -1)"), -135, accuracy: 1e-12)
+        XCTAssertEqual(try number("= atan2(3, 4)"), try number("= angle([4, 3])"), accuracy: 1e-12)
+        XCTAssertEqual(refusal("= acos(1.5)"), "`acos(x)` takes a number from -1 to 1, not 1.5")
+        XCTAssertNotNil(refusal("= asin(-2)"))
+    }
+
+    func testTheRestOfTheMath() throws {
+        XCTAssertEqual(try value("= hypot(3, 4)"), .number(5))
+        XCTAssertEqual(try value("= hypot(1, 2, 2)"), .number(3))
+        XCTAssertEqual(try number("= log(exp(2.5))"), 2.5, accuracy: 1e-12)
+        XCTAssertEqual(try value("= log2(8)"), .number(3))
+        XCTAssertEqual(try value("= log10(1000)"), .number(3))
+        XCTAssertEqual(try value("= exp2(5)"), .number(32))
+        XCTAssertEqual(try value("= cbrt(-27)"), .number(-3))
+        XCTAssertEqual(try value("= trunc(-2.7)"), .number(-2))
+        XCTAssertEqual(try number("= deg(rad(57))"), 57, accuracy: 1e-12)
+        XCTAssertEqual(try number("= tanh(atanh(0.4))"), 0.4, accuracy: 1e-12)
+        XCTAssertEqual(try number("= cosh(acosh(3))"), 3, accuracy: 1e-12)
+        XCTAssertEqual(try number("= sinh(asinh(-2))"), -2, accuracy: 1e-12)
+        XCTAssertEqual(try value("= step(2, 1.9)"), .number(0))
+        XCTAssertEqual(try value("= step(2, 2)"), .number(1))
+        XCTAssertEqual(try value("= wrap(370, 0, 360)"), .number(10))
+        XCTAssertEqual(try value("= wrap(-10, 0, 360)"), .number(350))
+        XCTAssertNotNil(refusal("= log(0)"))
+        XCTAssertNotNil(refusal("= acosh(0.5)"))
+        XCTAssertNotNil(refusal("= atanh(1)"))
+        XCTAssertNotNil(refusal("= wrap(1, 2, 2)"))
+    }
+
     func testListKeepsItsValuesInOrderAsAListWrittenOutWould() throws {
         XCTAssertEqual(try value("= list(k, 5, k * k)"), .list([.number(0), .number(1), .number(4), .number(9), .number(16)]))
         XCTAssertEqual(try value("= list(k, 5, k * k)"), try value("= [0 * 0, 1 * 1, 2 * 2, 3 * 3, 4 * 4]"))

@@ -15,7 +15,9 @@ enum BingoLint {
     /// The built-ins a `fn` is compared with: those that are numbers and points in and out and read nothing else.
     static let compared = ["sin", "cos", "tan", "abs", "min", "max", "mix", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
                            "x", "y", "z", "angle", "unit", "dot", "cross", "gauss", "superellipse", "dist", "rotx", "roty", "rotz", "project",
-                           "smooth", "pulse", "mod", "pow", "sign", "polar", "turn"]
+                           "smooth", "pulse", "mod", "pow", "sign", "polar", "turn",
+                           "asin", "acos", "atan", "atan2", "hypot", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log", "log2", "log10",
+                           "exp2", "cbrt", "trunc", "deg", "rad", "step", "wrap"]
 
     /// The most parameters a `fn` may have and still be compared: every kind is tried at every parameter.
     static let mostParams = 4

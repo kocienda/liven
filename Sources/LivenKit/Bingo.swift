@@ -2680,6 +2680,16 @@ public enum Bingo {
     /// An angle in degrees, as `tilt` and `spin` turn, its cosine and sine exact at every quarter turn.
     static func cosine(_ degrees: Double) -> Double { __cospi(degrees / 180) }
     static func sine(_ degrees: Double) -> Double { __sinpi(degrees / 180) }
+    /// The inverse functions, in degrees, exact at the angles `sin` and `cos` are exact at.
+    static func arcSine(_ x: Double) -> Double { x == 1 ? 90 : x == -1 ? -90 : x == 0 ? 0 : Foundation.asin(x) * 180 / Double.pi }
+    static func arcCosine(_ x: Double) -> Double { x == 1 ? 0 : x == -1 ? 180 : x == 0 ? 90 : Foundation.acos(x) * 180 / Double.pi }
+    static func arcTangent(_ x: Double) -> Double { x == 0 ? 0 : Foundation.atan(x) * 180 / Double.pi }
+    static func arcTangent2(_ y: Double, _ x: Double) -> Double {
+        if y == 0 { return x < 0 ? 180 : 0 }
+        if x == 0 { return y > 0 ? 90 : -90 }
+        return Foundation.atan2(y, x) * 180 / Double.pi
+    }
+    static func hypotenuse(_ n: [Double]) -> Double { n.count == 2 ? hypot(n[0], n[1]) : n.reduce(0) { $0 + $1 * $1 }.squareRoot() }
 
     // The numeric bodies of the built-ins the flat program calls natively (`Bingo.Compiled`): each is the one body,
     // called by its `functions` entry and by the flat program, so the two give the same bits.
@@ -2965,6 +2975,61 @@ public enum Bingo {
             },
             one("exp", "e to the power of a number") { exponential($0) },
             one("sign", "-1, 0 or 1, as the number is below, at or above 0") { signum($0) },
+            one("asin", "the angle in degrees, -90 to 90, whose sine is a number from -1 to 1") { x in
+                guard (-1...1).contains(x) else { throw Refusal(text: "takes a number from -1 to 1, not \(CastMembers.written(x))") }
+                return arcSine(x)
+            },
+            one("acos", "the angle in degrees, 0 to 180, whose cosine is a number from -1 to 1") { x in
+                guard (-1...1).contains(x) else { throw Refusal(text: "takes a number from -1 to 1, not \(CastMembers.written(x))") }
+                return arcCosine(x)
+            },
+            one("atan", "the angle in degrees, -90 to 90, whose tangent is a number") { arcTangent($0) },
+            ("atan2", Function(signature: "atan2(y, x)", gives: "the angle in degrees, -180 to 180, from [0, 0] to [x, y]: 0 to the right and 90 down; `angle([x, y])` but for its range") { v, _ in
+                let n = try numbers(v, 2, "two numbers, y and x")
+                return .number(arcTangent2(n[0], n[1]))
+            }),
+            ("hypot", Function(signature: "hypot(a, b, …)", gives: "the square root of the sum of the squares of two or more numbers") { v, _ in
+                guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
+                return .number(hypotenuse(try numbers(v, nil, "two or more numbers")))
+            }),
+            one("sinh", "the hyperbolic sine of a number") { Foundation.sinh($0) },
+            one("cosh", "the hyperbolic cosine of a number") { Foundation.cosh($0) },
+            one("tanh", "the hyperbolic tangent of a number, from -1 to 1") { Foundation.tanh($0) },
+            one("asinh", "the number whose hyperbolic sine is a number") { Foundation.asinh($0) },
+            one("acosh", "the number from 0 up whose hyperbolic cosine is a number from 1 up") { x in
+                guard x >= 1 else { throw Refusal(text: "takes a number from 1 up, not \(CastMembers.written(x))") }
+                return Foundation.acosh(x)
+            },
+            one("atanh", "the number whose hyperbolic tangent is a number between -1 and 1") { x in
+                guard x > -1, x < 1 else { throw Refusal(text: "takes a number between -1 and 1, not \(CastMembers.written(x))") }
+                return Foundation.atanh(x)
+            },
+            one("log", "the natural logarithm of a number above 0, the power e is raised to to give it") { x in
+                guard x > 0 else { throw Refusal(text: "takes a number above 0, not \(CastMembers.written(x))") }
+                return Foundation.log(x)
+            },
+            one("log2", "the base-2 logarithm of a number above 0") { x in
+                guard x > 0 else { throw Refusal(text: "takes a number above 0, not \(CastMembers.written(x))") }
+                return Foundation.log2(x)
+            },
+            one("log10", "the base-10 logarithm of a number above 0") { x in
+                guard x > 0 else { throw Refusal(text: "takes a number above 0, not \(CastMembers.written(x))") }
+                return Foundation.log10(x)
+            },
+            one("exp2", "2 to the power of a number") { Foundation.exp2($0) },
+            one("cbrt", "the cube root of a number, negative for a negative number") { Foundation.cbrt($0) },
+            one("trunc", "the whole number toward 0") { $0.rounded(.towardZero) },
+            one("deg", "an angle in radians in degrees, `r × 180 / pi`") { $0 * 180 / Double.pi },
+            one("rad", "an angle in degrees in radians, `d × pi / 180`") { $0 * Double.pi / 180 },
+            ("step", Function(signature: "step(edge, x)", gives: "0 below `edge`, 1 at or above it") { v, _ in
+                let n = try numbers(v, 2, "two numbers")
+                return .number(n[1] < n[0] ? 0 : 1)
+            }),
+            ("wrap", Function(signature: "wrap(x, lo, hi)", gives: "`x` wrapped into `lo` up to but not at `hi`, as an angle wraps into 0 up to 360") { v, _ in
+                let n = try numbers(v, 3, "three numbers")
+                guard n[1] != n[2] else { throw Refusal(text: "takes a range `lo…hi` with two ends, not one: both are \(CastMembers.written(n[1]))") }
+                return .number(n[1] + modulo(n[0] - n[1], n[2] - n[1]))
+            }),
             ("x", Function(signature: "x(p)", gives: "a point's x, in two dimensions or three") { v, _ in .number(try anyPoint(v)[0]) }),
             ("y", Function(signature: "y(p)", gives: "a point's y, in two dimensions or three") { v, _ in .number(try anyPoint(v)[1]) }),
             ("z", Function(signature: "z(p)", gives: "a point in three dimensions' z, larger nearer the viewer") { v, _ in
@@ -3171,6 +3236,7 @@ public enum Bingo {
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "tan", "abs", "min", "max", "mix", "shade", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
                                 "x", "y", "angle", "unit", "dot", "cross", "gauss", "superellipse", "facing", "dist", "z", "rotx", "roty", "rotz", "project", "turning", "turned", "transform", "moved", "inverse", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
+                                "asin", "acos", "atan", "atan2", "hypot", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "log", "log2", "log10", "exp2", "cbrt", "trunc", "deg", "rad", "step", "wrap",
                                 "join", "format", "shot_length", "material", "jaunt", "hang", "trip_time", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing

@@ -4223,6 +4223,15 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `grid(cols, gap)` | a whole `cols` from 1 up, `gap` a number or a point, under `each` | `[(i mod cols)·gx, floor(i / cols)·gy]` |
 | `rand(seed, …)` | one or more numbers | a number from 0 up to 1, the same for the same seeds on every machine and every run |
 | `sin(a)`, `cos(a)`, `tan(a)` | an angle | a number |
+| `asin(x)`, `acos(x)`, `atan(x)` | a number, from -1 to 1 for `asin` and `acos` | an angle: `asin` and `atan` from -90 to 90, `acos` from 0 to 180 |
+| `atan2(y, x)` | two numbers | the angle from `[0, 0]` to `[x, y]`, from -180 to 180, 0 to the right and 90 down: `angle([x, y])` but for its range |
+| `hypot(a, b, …)` | two or more numbers | `√(a² + b² + …)` |
+| `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` | a number (`acosh` one from 1 up, `atanh` one between -1 and 1) | the hyperbolic functions and their inverses, on plain numbers, not angles |
+| `log(x)`, `log2(x)`, `log10(x)` | a number above 0 | its logarithm, natural, base 2 and base 10 |
+| `exp2(x)`, `cbrt(x)`, `trunc(x)` | a number | 2 to the `x`; the cube root, negative for a negative number; the whole number toward 0 |
+| `deg(r)`, `rad(d)` | a number | radians in degrees, and degrees in radians, for a formula carried from elsewhere |
+| `step(edge, x)` | numbers | 0 below `edge`, 1 at or above it |
+| `wrap(x, lo, hi)` | numbers, `lo` not `hi` | `x` wrapped into `lo` up to but not at `hi`: `wrap(370, 0, 360)` is 10 |
 | `abs`, `round`, `floor`, `ceil`, `fract`, `sqrt`, `exp` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero, `ceil` is the whole number at or above, `fract(x)` is `x − floor(x)`, from 0 up to 1, and `exp(x)` is e to the `x` |
 | `len(p)` | a point, in two dimensions or three | its length, `√(x² + y²)` (`+ z²` in depth) |
 | `min`, `max` | two or more numbers | a number |

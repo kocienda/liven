@@ -313,7 +313,7 @@ final class MannerInstructionsTests: XCTestCase {
     }
 
     /// Bingo's listing as it grew after the goldens were taken: the `list` form beside `sum`, which was the one
-    /// repetition; `cross`, `gauss` and `superellipse` among the functions; and the rule that a file never declares
+    /// repetition; `cross`, `gauss`, `superellipse` and the rest of the math among the functions; and the rule that a file never declares
     /// a built-in again. Each is read from the listing itself.
     static let bingoMath: [(String, String)] = {
         let lines = Bingo.listing
@@ -321,7 +321,9 @@ final class MannerInstructionsTests: XCTestCase {
         if let k = lines.firstIndex(where: { $0.hasPrefix("  list         list(k, count, formula)") }) {
             out.append((lines[(k - 1)...(k + 1)].joined(separator: "\n"), lines[k - 1] + "; the one repetition"))
         }
-        for signature in ["cross(a, b)", "gauss(d, s)", "superellipse(a, w, d, e)"] {
+        let later = ["asin(x)", "acos(x)", "atan(x)", "atan2(y, x)", "hypot(a, b, …)", "sinh(x)", "cosh(x)", "tanh(x)", "asinh(x)", "acosh(x)",
+                     "atanh(x)", "log(x)", "log2(x)", "log10(x)", "exp2(x)", "cbrt(x)", "trunc(x)", "deg(x)", "rad(x)", "step(edge, x)", "wrap(x, lo, hi)"]
+        for signature in ["cross(a, b)", "gauss(d, s)", "superellipse(a, w, d, e)"] + later {
             if let line = lines.first(where: { $0.hasPrefix("  " + signature + " ") }) { out.append(("\n" + line, "")) }
         }
         if let k = lines.firstIndex(where: { $0.hasPrefix("  Never declare again what is built in") }) {
