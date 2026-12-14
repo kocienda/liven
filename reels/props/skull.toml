@@ -123,7 +123,23 @@ fn pcl(a, x1, y1, x2, y2) = (x1 * (y2 - y1) - y1 * (x2 - x1)) / (sin(a) * (y2 - 
 fn pca(a, x1, y1, x2, y2) = mix(sqrt(x1 * x1 + y1 * y1), sqrt(x2 * x2 + y2 * y2), smooth(angle([y1, x1]), angle([y2, x2]), a))
 fn pc(a, x1, y1, x2, y2, k) = mix(pca(a, x1, y1, x2, y2), clamp(pcl(a, x1, y1, x2, y2), 0.5 * min(sqrt(x1 * x1 + y1 * y1), sqrt(x2 * x2 + y2 * y2)), 1.2 * max(sqrt(x1 * x1 + y1 * y1), sqrt(x2 * x2 + y2 * y2))), k)
 fn fRh(u, a) = if a < angle([0.9 * ryt(u), rwr(u)]) then pc(a, 0, ryt(u), rwr(u), 0.9 * ryt(u), rkf(u)) else if a < angle([0, fw(u)]) then pc(a, rwr(u), 0.9 * ryt(u), fw(u), 0, rkf(u)) else if a < angle([0 - 0.9 * ryb(u), rwt(u)]) then pc(a, fw(u), 0, rwt(u), 0 - 0.9 * ryb(u), rkf(u)) else pc(a, rwt(u), 0 - 0.9 * ryb(u), 0, rvl(u) - ryb(u), rkf(u))
-fn fR(u, a) = frt(u) * fRh(u, if a > 180 then 360 - a else a)
+# THE SOCKET'S SET, `orbit_set`: how far the face below the brow and beside the nose's pier stands back of the ring
+# written above, as a share of the skull's length. On a person the orbit's two corners, its lower rim and the
+# cheekbone stand well behind the brow's margin and the nose's root, and the eye with them; `orbit_set_in` sets the
+# inner rim back further still, so the eye's inner corner lies in a hollow beside the root. The set is straight back
+# (along `fv`), nothing at the midline (the pier), nothing above the orbit's upper margin and nothing by the tooth
+# row; 0 leaves the ring as written. A ring is a radius at each angle, so the set-back ring is read at its own
+# angle by three steps of a fixed-point rule (`fDi`).
+let fdon = if ($orbit_set) > 0 then 1 else if ($orbit_set_in) > 0 then 1 else 0
+fn fR0(u, a) = frt(u) * fRh(u, a)
+let fda0 = 57.2958 * qor / fR0(uo, $orbit_turn)
+fn fDs(s) = smooth(-1.05, -0.4, s) * (1 - smooth(1.3, 2.5, s))
+fn fDd(u, a) = U * fDs((u - uo) / qor) * smooth(0.12 * ($orbit_turn), 0.45 * ($orbit_turn), a) * (1 - smooth(85, 115, a)) * (($orbit_set) + ($orbit_set_in) * (1 - smooth(($orbit_turn) - fda0, ($orbit_turn) + 0.3 * fda0, a)))
+fn fDg(u, a) = angle([fR0(u, a) * cos(a) - fDd(u, a), fR0(u, a) * sin(a)])
+fn fDi(u, g, a) = clamp(a + g - fDg(u, a), 0, 180)
+fn fDr(u, a) = dist([fR0(u, a) * cos(a) - fDd(u, a), fR0(u, a) * sin(a)], [0, 0])
+fn fRm(u, g) = fDr(u, fDi(u, g, fDi(u, g, fDi(u, g, g))))
+fn fR(u, a) = if fdon > 0 then fRm(u, if a > 180 then 360 - a else a) else fR0(u, if a > 180 then 360 - a else a)
 fn fvw(u) = fvb(u) - fee(u) * fdp(u)
 fn frg(u) = list(k, 24, fR(u, 15 * k))
 fn fuk(k) = u0 + k * (u1 - u0)
@@ -177,6 +193,13 @@ let scn = unit([0, x(sd), 0 - y(sd)])
 let sca = if ($snout_open) > 0 then dot(scn, p3(sR, 0)) else 100000
 let scf = [0, 0 - y(fv), 0 - x(fv)]
 let scb = dot(scf, p3(sT, 0))
+# THE BRAINCASE'S NOTCH FOR THE SOCKETS: with the socket set back (`orbit_set`) the braincase's lower front, which the
+# face's front hid, would stand in front of the face where the orbits are. So it is left out where it lies both
+# further along the face than `orbit_roof` orbit radii above the orbit's middle (under the orbits' roof) and on the
+# roof's side of the face's middle line: a notch wholly inside the face, never seen from outside it.
+let bnn = [0, y(fu), x(fu)]
+let bna = if fdon > 0 then dot(bnn, p3((uo - ($orbit_roof) * qor) * fu, 0)) else 100000
+let bnb = dot(scf, fC(uo))
 let nol = 0.62 * (Lm - un)
 # An ellipse and a pear as regions, about [ox, oy]; the pear's narrow end at +y.
 fn ell(rx, ry, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox - 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox + 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
@@ -672,7 +695,8 @@ fn orS(a, r, h, s) = mx(fP(uo + qor * ocu(orD(a, r)), ot + oda * oca(orD(a, r)))
 # the top): rising as a sine from the bar to the top, full over the top, and falling from above the pupil's inner side to nothing at the inner corner. The
 # eye's ring, the eye's skin edge and the brow's skin all take the ridge by this one profile, as the bone does.
 fn brP(a) = (if a < 0 then 0 else if a < 90 then sin(a) else 1) * (1 - smooth(115, 185, a))
-fn rgP(a, s) = orS(a, 1.04, (0.01 - 0.007 * bwon) * U + U * ($orbit_rim) + U * ($brow) * brP(a), s)
+let brEf = 1 - ($brow_edge) * clamp((brW - 0.7 * qor) / (0.9 * qor), 0, 1)
+fn rgP(a, s) = orS(a, 1.04, (0.01 - 0.007 * bwon) * U + U * ($orbit_rim) + (U * ($brow) * brEf - ($brow_ring) * brGm * psmm * bwon) * brP(a), s)
 # THE EYEBALL sits in the socket, its front a little proud of the rim's plane: its middle `eC`, its radius `eR`.
 let eR = ($eye_size) * qor
 let kew = if '$eye_white' == '' then '#fbfaf4' else '$eye_white'
@@ -783,11 +807,12 @@ let brEv = orD(60 - ($brow_round), ($brow_out) - 0.01) + (qor * ($brow_up) + brK
 fn brC(p, s) = [s * max(x(p), 0.2 * qor), y(p), z(p)]
 fn brI(s) = brC(orV(brIv, 0.012 * U + U * ($brow) * (1 - 0.5 * bwon), 1), s)
 fn brM(s) = brC(orV(brIv + (0.5 + 0.4 * clamp($brow_peak, -1, 1)) * (brEv - brIv) + qor * ($brow_arch) * eV, 0.012 * U + U * ($brow), 1), s)
-fn brE(s) = orV(brEv, 0.012 * U + U * ($brow), s)
+fn brE(s) = orV(brEv, 0.012 * U + U * ($brow) * (1 - ($brow_end) * clamp((brW - 0.7 * qor) / (0.9 * qor), 0, 1)), s)
 fn frK(sa, a, s) = mx(bP(sa, a) + 0.008 * U * unit(bP(sa, a) - p3([bz0 + 0.6 * bl, by0], 0)), s)
 fn frO(k, s) = if k == 1 then frK(0.88, 162, s) else if k == 2 then frK(0.88, 130, s) else frK(0.88, 146, s)
 fn frM(k, s) = if k == 1 then frK(0.965, 146, s) else if k == 2 then frK(0.92, 112, s) else frK(0.945, 129, s)
-fn coO(s) = orS(168, 1.3, 0.016 * U, s)
+# Under the brow's skin the frowner rises from the bone itself and is thin there: the skin lies close over it.
+fn coO(s) = orS(168, 1.3, (0.016 - 0.014 * bwon) * U, s)
 # THE UPPER LID'S LIFTER (`levator_palpebrae`) rises at the back of the orbit's roof and ends in the upper lid.
 fn lpO(s) = orP(90, 0.7, 0 - 1.1 * qor, s)
 # Where the eye's eight soft points rest, how far each has gone, and how far past the one before: an upper and a
@@ -1248,7 +1273,10 @@ fn bwob(a) = if bwon > 0 then (($bsd) - ($bslap) + ($bsfoot) * bwAr(bwja(if a > 
 # are drawn at 0.4 of their width so they lie inside the flesh.
 let bwfw = if bwon > 0 then 0.4 else 1
 let bwft = if bwon > 0 then 0.45 else 1
-fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * brP(360 * r) + bwob(360 * r), 1)
+# Under the brow the eye's skin stops short of the brow's face by `brow_tuck` mm, so the brow's own skin rolls under
+# to meet it and the seam lies in the slope under the brow, not on its corner.
+fn pstuck(a) = ($brow_tuck) * psmm * bwon * smooth(5, 85, a) * (1 - smooth(105, 150, a))
+fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * brEf * brP(360 * r) + bwob(360 * r) - pstuck(360 * r), 1)
 fn psrimp(r) = orS(360 * r, $psor, 0.01 * U + U * ($orbit_rim), 1)
 let ecO = psrimp(0)
 let ecI = psrimp(0.5)
@@ -1289,7 +1317,8 @@ fn bft(d, tt) = bfstep(d, tt, abs(x(bcC + tt * d)), bfu2(bcC + tt * d), bfw2(bcC
 fn bfg(p) = sqrt(x(p) * x(p) + bfw2(p) * bfw2(p)) - fR(clamp(bfu2(p), u0 + 0.01 * U, u1), angle([0 - bfw2(p), abs(x(p))]))
 fn bfr3(d) = bft(d, bft(d, bft(d, bkr(d) + 0.03 * U)))
 # How far the face stands past the braincase along `d`, 0 where the steps did not settle on the face.
-fn bfx(d, tt) = if abs(bfg(bcC + tt * d)) < 0.7 * psmm then clamp(tt - bkr(d), 0, 0.15 * U) else 0
+fn bnin(p) = if dot(bnn, p) > bna then (if dot(scf, p) > bnb then 1 else 0) else 0
+fn bfx(d, tt) = if abs(bfg(bcC + tt * d)) < 0.7 * psmm then clamp(tt - bkr(d), -0.15 * U * bnin(bcC + tt * d), 0.15 * U) else 0
 fn bsmax(a, b, k) = 0.5 * (a + b + sqrt((a - b) * (a - b) + k * k))
 # The bone under the skin along `d`: the braincase or the face, whichever stands farther out.
 fn bwvk(m) = 0.6 * pow(m / 11, 1.3)
@@ -1342,8 +1371,12 @@ let bwUL = list(k, bwn, unit((if k >= 27 then bwBp(k) else bwLp(k)) - bcC))
 let bwUT = list(k, bwn, unit(bwTp(k) - bcC))
 let bwF = list(k, 12 * bwn, bfx(bwd2(floor(k / 12), bwvk(mod(k, 12))), bfr3(bwd2(floor(k / 12), bwvk(mod(k, 12))))))
 fn bwFc(j, m) = bwF[12 * min(bwn - 1, max(0, j)) + m]
-let bwG0 = list(k, 12 * bwn, max(bwFc(floor(k / 12), mod(k, 12)), (bwFc(floor(k / 12) - 2, mod(k, 12)) + 2 * bwFc(floor(k / 12) - 1, mod(k, 12)) + 3 * bwFc(floor(k / 12), mod(k, 12)) + 2 * bwFc(floor(k / 12) + 1, mod(k, 12)) + bwFc(floor(k / 12) + 2, mod(k, 12))) / 9))
+let bwG0 = list(k, 12 * bwn, max(max(0, bwFc(floor(k / 12), mod(k, 12))), (bwFc(floor(k / 12) - 2, mod(k, 12)) + 2 * bwFc(floor(k / 12) - 1, mod(k, 12)) + 3 * bwFc(floor(k / 12), mod(k, 12)) + 2 * bwFc(floor(k / 12) + 1, mod(k, 12)) + bwFc(floor(k / 12) + 2, mod(k, 12))) / 9))
 fn bwG0c(j, m) = bwG0[12 * clamp(j, 0, bwn - 1) + m]
+# Under the orbits' roof the braincase is cut away (`bnn`, `bna`), and the bone there is the face alone, behind
+# where the braincase would stand: `bwN` is how far behind, 0 or less, which the skin's floor goes by.
+let bwN = list(k, 12 * bwn, (min(0, bwFc(floor(k / 12) - 2, mod(k, 12))) + 2 * min(0, bwFc(floor(k / 12) - 1, mod(k, 12))) + 3 * min(0, bwFc(floor(k / 12), mod(k, 12))) + 2 * min(0, bwFc(floor(k / 12) + 1, mod(k, 12))) + min(0, bwFc(floor(k / 12) + 2, mod(k, 12)))) / 9)
+fn bwNi(j, v) = (1 - fract(bwfi(v))) * bwN[12 * j + min(11, floor(bwfi(v)))] + fract(bwfi(v)) * bwN[12 * j + min(11, floor(bwfi(v)) + 1)]
 let bwG = list(k, 12 * bwn, (bwG0c(floor(k / 12) - 2, mod(k, 12)) + 2 * bwG0c(floor(k / 12) - 1, mod(k, 12)) + 3 * bwG0c(floor(k / 12), mod(k, 12)) + 2 * bwG0c(floor(k / 12) + 1, mod(k, 12)) + bwG0c(floor(k / 12) + 2, mod(k, 12))) / 9)
 let bwE = list(k, bwn, dist(bwBp(k), bcC) - bkr(bwUB[k]) - bwG[12 * k] - ($bsd) * psmm)
 let bwVL = list(k, bwn, if k >= 27 then 0 else dist(bwUB[k], bwUL[k]) / max(0.0001, dist(bwUB[k], bwUL[k]) + dist(bwUL[k], bwUT[k])))
@@ -1360,7 +1393,7 @@ fn bwAr(j) = smooth(24, 28, j) * (bwT(j) - ($bsd) + 5 * (($brow_full) - 0.4) * (
 fn bwrg(s) = if s < 4 then 1 - (1 - ($bsfoot)) * pow(cos(22.5 * s), 2) else pow(cos(7.5 * (min(s, 16) - 4)), 2)
 fn bwroll(j, v) = if j < 24 then 0 else bwAr(j) * psmm * bwrg(v * bwLn[j])
 fn bwsp0(j, w) = mix(bwB[j], bwLt[j], w)
-fn bwtoff(j, w) = (6 * ($temple_full) - 4 - 3 * ($temple_pit) * smooth(8, 16, j) * (1 - smooth(18, 25, j)) * sin(180 * w)) * psmm * sin(180 * w)
+fn bwtoff(j, w) = (6 * ($temple_full) - 4 - 3 * ($temple_pit) * smooth(8, 16, j) * (1 - smooth(18, 25, j)) * sin(180 * w)) * psmm * sin(180 * w) * (1 - ($tgk) * smooth($tga, 1, w))
 fn bwcl(p, j, w) = bcC + (dist(p, bcC) + (bsmax(dist(p, bcC), bur(unit(p - bcC), j, w * bwVL[j]) + ($bsd) * psmm + bwE[j] * bwpf(w * bwVL[j] / max(0.0001, bwVD[j]), bwLM[j]), psmm) - dist(p, bcC)) * smooth(0, 0.15, w)) * unit(p - bcC)
 fn bwspan(j, w) = bwcl(bwsp0(j, w) + bwtoff(j, w) * unit(bwsp0(j, w) - bcC), j, w)
 fn bwrd(j, v) = bwpt(bwdir(j, v), j, v, bwE[j] * bwpf(v / max(0.0001, bwVD[j]), bwLM[j]) + bwroll(j, v))
@@ -1369,16 +1402,22 @@ fn bwrd(j, v) = bwpt(bwdir(j, v), j, v, bwE[j] * bwpf(v / max(0.0001, bwVD[j]), 
 let bwgl = mix(0.4, 0.92, smooth(0.045, 0.08, $brow))
 let bwRd = list(k, bwn, U * ($brow) * smooth(21, 29, k) * (1 - (1 - bwgl) * smooth(41, 48, k)))
 let bwX = list(k, bwn, dist(bwBp(k), bcC) - bkr(bwUB[k]) - ($bsd) * psmm - ($bsfoot) * bwAr(k) * psmm - bwRd[k])
-fn bwrdg(s) = 1 - smooth(11, 36, s)
+let brGm = (brW - 0.7 * qor) / psmm
+fn bwrdg(s) = 1 - smooth(11 + ($brow_reach) * brGm, 36 + ($brow_reach) * brGm, s)
 fn bwrdm(j, s) = 2.2 * psmm * max(bwRd[j] / max(0.0001, U * ($brow)) * smooth(4, 14, s), 0.8 * smooth(19, 23, j) * (1 - smooth(27, 32, j)) * smooth(12, 22, s)) * (1 - smooth(22, 40, s))
-fn bwd2(j, v) = unit(mix(mix(bwUB[j], bwUBs[j], smooth(0, 0.12, v)), bwUT[j], v) + ($bsbend) * smooth(0, 18, j) * (1 - smooth(18, 28, j)) * sin(180 * pow(v, 0.5)) * unit([0.5, 0, -1]))
+fn bwd2(j, v) = unit(mix(mix(bwUB[j], bwUBs[j], smooth(0, 0.12, v)), bwUT[j], v) + ($bsbend) * mix(smooth(0, 18, j), clamp(j / 18, 0, 1), $tbs) * (1 - smooth(18, 28, j)) * sin(180 * pow(v, 0.5)) * unit([0.5, 0, -1]))
 fn bwVLe(j, v) = if j < 18 then mix(bwVL[j], bwVL[18], 0.5 * smooth(0.35, 0.75, v)) else bwVL[j]
 fn bwhh(j, v) = bwrmp(v / max(0.0001, mix(bwVLe(j, v), $bsvc, bwLM[j])))
-fn bwbow(j, v) = if bwVL[j] > 0.001 then (if v < bwVL[j] then bwtoff(j, v / bwVL[j]) * min(1, bwVL[j] / 0.2) * (1 - smooth(19, 24, j)) else 0) else 0
+let bwLP = list(k, 27, bwLp(k))
+fn bwdL(p) = pow(sum(k, 27, pow(max(0.01 * psmm, dist(p, bwLP[k])), -6)), -1 / 6)
+fn bwdA(p) = pow(sum(k, 27, pow(max(0.01 * psmm, dist(p, bwB[k])), -6)), -1 / 6)
+fn bwwp(p) = bwdA(p) / max(0.0001, bwdA(p) + bwdL(p))
+fn bwws(j, v) = bwwp(bcC + bkr(bwd2(j, v)) * bwd2(j, v))
+fn bwbow(j, v) = if bwVL[j] > 0.001 then (if v < bwVL[j] then bwtoff(j, mix(v / bwVL[j], bwws(j, v), $tsp)) * min(1, bwVL[j] / 0.2) * (1 - smooth(19, 24, j)) else 0) else 0
 fn bwGc(j, m) = bwG[12 * j + clamp(m, 0, 11)]
 fn bwcr(p0, p1, p2, p3, u) = p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)))
 fn bwfi(v) = 11 * pow(min(v, 0.6) / 0.6, 1 / 1.3)
-fn bwfs(j, v) = max(0, bwcr(bwGc(j, floor(bwfi(v)) - 1), bwGc(j, floor(bwfi(v))), bwGc(j, floor(bwfi(v)) + 1), bwGc(j, floor(bwfi(v)) + 2), fract(bwfi(v)))) * (1 - smooth(0.6, 0.75, v)) + min(0, bwX[j] - bwG[12 * j]) * (1 - smooth(0, 8 + 4 * smooth(40, 48, j), v * bwLn[j]))
+fn bwfs(j, v) = max(0, bwcr(bwGc(j, floor(bwfi(v)) - 1), bwGc(j, floor(bwfi(v))), bwGc(j, floor(bwfi(v)) + 1), bwGc(j, floor(bwfi(v)) + 2), fract(bwfi(v)))) * (1 - smooth(0.6, 0.75, v)) + min(0, bwX[j] - bwG[12 * j]) * mix(1 - smooth(0, 8, v * bwLn[j]), pow(max(0, 1 - v * bwLn[j] / max($bsfall, ($bsfallk) * (0 - min(0, bwX[j] - bwG[12 * j])) / psmm)), $bsfallp), smooth(25, 32, j))
 fn bwG0m(j, m) = bwG0[12 * j + clamp(m, 0, 11)]
 fn bwfr(j, v) = max(0, bwcr(bwG0m(j, floor(bwfi(v)) - 1), bwG0m(j, floor(bwfi(v))), bwG0m(j, floor(bwfi(v)) + 1), bwG0m(j, floor(bwfi(v)) + 2), fract(bwfi(v)))) * (1 - smooth(0.6, 0.75, v))
 # The border's stand fades with distance from the border. Beside the orbit's bar the columns lie side by side, so
@@ -1390,21 +1429,21 @@ fn bwXb(q) = mix(bwX[floor(q)], bwX[floor(q) + 1], fract(q))
 fn bwRdb(q) = mix(bwRd[floor(q)], bwRd[floor(q) + 1], fract(q))
 fn bwstd2(j, v, p) = mix(bwX[j] * bwhh(j, v), (bwXb(bwjb(p)) + bwRdb(bwjb(p)) - bwRd[j]) * bwrmp(dist(p, bwbar(bwjb(p))) / (14 * psmm)), (1 - smooth(10, 22, dist(p, bwbar(bwjb(p))) / psmm)) * (1 - smooth(25, 29, j)))
 fn bwstd(j, v) = if j > 29 - 40 * (1 - bwon) then bwX[j] * bwhh(j, v) else bwstd2(j, v, bcC + (bkr(bwd2(j, v)) + ($bsd) * psmm) * bwd2(j, v))
-fn bwst(j, v) = (bsmax(($bsd) * psmm + bsmax(bwstd(j, v), bwfs(j, v), psmm) + bwroll(j, v) + bwRd[j] * bwrdg(v * bwLn[j] - 14 * smooth(40, 48, j)) + bwrdm(j, v * bwLn[j]) + bwbow(j, v), bwfr(j, v) + ($bsfloor) * psmm, psmm))
+fn bwst(j, v) = (bsmax(($bsd) * psmm + bsmax(bwstd(j, v), bwfs(j, v), psmm) + bwroll(j, v) + bwRd[j] * bwrdg(v * bwLn[j] - 14 * smooth(40, 48, j)) + bwrdm(j, v * bwLn[j]) + bwbow(j, v), bwfr(j, v) + bwNi(j, v) + ($bsfloor) * psmm, psmm))
 # The first row meets the border exactly: what the rounded joins above leave it standing proud there is taken off, fading out by 12 mm up.
 let bwE0 = list(k, bwn, bwst(k, 0) - (dist(bwBp(k), bcC) - bkr(bwUB[k])))
 # Beside the orbit's outer bar a point is near the eye's border however far it has come up its own column, so the
 # skin comes down to the border there by its distance to the bar as well as by its distance along its column.
 fn bwEb(q) = mix(bwE0[floor(q)], bwE0[floor(q) + 1], fract(q))
 fn bwdipb(j, p) = if j > 30 then 0 else bwEb(bwjb(p)) * (1 - smooth(0, 12, dist(p, bwbar(bwjb(p))) / psmm))
-fn bwS2(j, v, r, d) = bcC + (r - max(bwE0[j] * (1 - smooth(0, 12, v * bwLn[j])), bwdipb(j, bcC + r * d))) * d
+fn bwS2(j, v, r, d) = bcC + (r - max(bwE0[j] * mix(1 - smooth(0, 12, v * bwLn[j]), pow(max(0, 1 - v * bwLn[j] / 12), $bsfallp), smooth(34, 39, j)), bwdipb(j, bcC + r * d))) * d
 fn bwS(j, v) = if v < 0 then bwK[j] else bwS2(j, v, bkr(bwd2(j, v)) + bwst(j, v), bwd2(j, v))
 fn bwS0(j, v) = if v > 1 then bwS(j, 1) - (($bsd) + 2) * psmm * unit(bwS(j, 1) - bcC) else bwS(j, v)
 fn bwS1(j, v) = if j > 0 then bwS0(j, v) else bwS0(0, v) - 8 * psmm * unit(bwS0(0, v) - bcC)
 fn bwSS(j, v) = if j <= 48 then bwS1(j, v) else mx(bwS1(96 - j, v), -1)
 fn bwR(q, v) = if q <= 96 then bwSS(q, v) else mix(mix(bwSS(96, v), bwSS(0, v), smooth(0, 1, (q - 96) / 12)), bcC + [0, 0, 0.3 * U], 0.6 * pow(sin(180 * (q - 96) / 12), 2))
 # Station 0 is the skirt, station 1 the border, and the rest run up to the upper border.
-fn browskin(round, along) = bwR(mod(floor(108 * (1 - round) + 0.5), 108), if along < 0.5 / 32 then -1 else if along > 1 - 0.5 / 32 then 2 else pow((32 * along - 1) / 30, $bsease))
+fn browskin(round, along) = bwR(mod(floor(108 * (1 - round) + 0.5), 108), if along < 0.5 / (($bs_st) - 1) then -1 else if along > 1 - 0.5 / (($bs_st) - 1) then 2 else pow(((($bs_st) - 1) * along - 1) / (($bs_st) - 3), $bsease))
 """
 
 [params]
@@ -1435,9 +1474,24 @@ bsin = 0.85
 fvs = 0.8
 bssoft = 22
 bsrim = 0
-bsbend = 0.35
+bsbend = 0.22
 bsfloor = 5.5
 bsfoot = 0.7
+bsfall = 3
+bsfallp = 1.7
+bsfallk = 1.3
+brow_tuck = 4.5
+brow_lift = 0.5
+bs_st = 33
+tbs = 0
+tsp = 1
+tgk = 1
+tga = 0
+brow_end = 0.3
+brow_ring = 0.2
+brow_edge = 0.2
+brow_reach = 1
+
 # ---- THE WHOLE: its length, px
 skull = 200
 # ---- THE BRAINCASE, shares of the skull's length: its length, width and height; how square its outline (2 an
@@ -1484,7 +1538,10 @@ brow = 0.04
 # face's wall and 0 for none, the orbit then the open space between the face and the cheekbone's arch
 orbit = 0.1
 orbit_at = 0.25
-orbit_turn = 47
+orbit_turn = 55.8
+orbit_set = 0.039
+orbit_set_in = 0.02
+orbit_roof = 0.9
 orbit_deep = 0.07
 orbit_bar = 1
 orbit_open = 1
@@ -1913,8 +1970,8 @@ psci = 0
 # The seat from the bone: `psseat` 1 stands the eye out until its corners clear the bone seen up to `psba` degrees
 # off the lids' facing, each corner widened by `psbr` of the lids' ball's radius.
 psseat = 1
-psba = 10
-psbr = 0
+psba = 40
+psbr = 0.25
 # The edge tucked under the lids' ball: `pstuck` 1 tucks it, at the corners by `pstq` and all along the lower lid by
 # `pslow`, and at the corner's point `pscd` of the ball's radius deeper.
 pstuck = 1
@@ -1964,7 +2021,7 @@ pad = "#4b4447"
 nose_slide = 0
 eye_up = 0
 eye_apart = 0.01
-eye_proud = -0.028
+eye_proud = 0.008
 mouth_slide = 0
 mouth_out = 0
 ear_fwd = 0
@@ -3167,6 +3224,10 @@ in = "skull-bone"
 hide = "= if ($teeth_only) > 0 then 1 else 0"
 kind = "mesh"
 axis = "= [p3([bz0, by0], 0), p3([bz0 + bl, by0], 0)]"
+cut = "= bnn"
+cut_at = "= bna"
+cut_and = "= scf"
+cut_and_at = "= bnb"
 around = 48
 steps = 6
 rings = [
@@ -3442,7 +3503,7 @@ in = "skull-bone"
 kind = "relief"
 hide = "= if ($teeth_only) > 0 then 1 else if ($brow) > 0 then 0 else 1"
 over = "face"
-address = "= [fal(uo - 1.15 * qor), 0]"
+address = "= [fal(uo - 1.15 * qor - ($brow_lift) * (brW - 0.7 * qor)), 0]"
 through = [["= 0 - brE0", "= 0 - 0.15 * qor"], ["= 0 - brk * (ot - 0.85 * oda)", "= 0 - 0.05 * qor"], [0, "= 0 - 0.2 * qor"], ["= brk * (ot - 0.85 * oda)", "= 0 - 0.05 * qor"], ["= brE0", "= 0 - 0.15 * qor"]]
 joins = "smooth"
 closed = false
@@ -5227,9 +5288,9 @@ around = 12
 steps = 5
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.1, size = "= [0.03 * U, 0.016 * U]" },
-  { at = 0.5, size = "= [0.04 * U, 0.02 * U]" },
-  { at = 0.9, size = "= [0.03 * U, 0.016 * U]" },
+  { at = 0.1, size = "= [0.03 * U, (0.016 - 0.01 * bwon) * U]" },
+  { at = 0.5, size = "= [0.04 * U, (0.02 - 0.008 * bwon) * U]" },
+  { at = 0.9, size = "= [0.03 * U, (0.016 - 0.006 * bwon) * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -7343,7 +7404,7 @@ kind = "mesh"
 hide = "= if bwon > 0 then 0 else 1"
 surface = "browskin"
 around = 108
-stations = 33
+stations = "$bs_st"
 color = "$skin_color"
 inside = "#7a3a30"
 tones = 3

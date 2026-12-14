@@ -242,6 +242,8 @@ public struct MeasureRow {
     public var setting: String?
     public var folds: Folds
     public var clearance: Clearance?
+    /// With `from` and `over`, what shows through the surface.
+    public var shows: ShowsThrough?
     /// For a toned surface, its tones.
     public var tones: Tones?
     /// Its seams with the surfaces `seam` names, in the order named.
@@ -291,6 +293,7 @@ extension MeasureSpec {
             let seen = sight?.seen(measured)
             return MeasureRow(setting: names[k], folds: SurfaceMeasures.folds(of: measured, angle: angle, seen: seen),
                               clearance: under.isEmpty ? nil : SurfaceMeasures.clearance(of: measured, over: under, floor: floor, sight: sight),
+                              shows: under.isEmpty ? nil : sight.map { SurfaceMeasures.shows(through: measured, over: under, sight: $0) },
                               tones: measured.tone.toned ? SurfaceMeasures.tones(of: measured, light: light, area: area, window: window, seen: seen) : nil,
                               seams: met.map { SurfaceMeasures.seam(of: measured, and: $0, reach: reach, sight: sight) },
                               seen: seen.map { s in (s.lazy.filter { $0 }.count, s.count) })
@@ -320,11 +323,14 @@ extension MeasureSpec {
         func details(_ row: MeasureRow) -> [String] {
             (row.seen.map { ["seen from \(waysText): \($0.0) of \($0.1) vertices of \(row.folds.surface)"] } ?? [])
                 + SurfaceMeasures.lines(row.folds, perMM: mm) + (row.clearance.map { SurfaceMeasures.lines($0, perMM: mm) } ?? [])
+                + (row.shows.map { SurfaceMeasures.lines($0, perMM: mm) } ?? [])
                 + (row.tones.map { SurfaceMeasures.lines($0, perMM: mm) } ?? []) + row.seams.flatMap { SurfaceMeasures.lines($0, perMM: mm) }
         }
         if rows.count == 1, rows[0].setting == nil { return details(rows[0]) }
         var header = ["setting"]
         if !over.isEmpty { header += ["least", "under \(SurfaceMeasures.length(floor, perMM: mm))"] }
+        let showing = rows.contains { $0.shows != nil }
+        if showing { header += ["shows"] }
         header += ["sharpest", "folds past \(String(format: "%.0f", angle))°", "crossings"]
         let toned = rows.contains { $0.tones != nil }
         if toned { header += ["islands under \(String(format: "%.0f", area)) px²", "roughest edge"] }
@@ -335,6 +341,7 @@ extension MeasureSpec {
             if let c = row.clearance {
                 cells += [c.least.isFinite ? SurfaceMeasures.length(c.least, perMM: mm) : "none", "\(c.under) of \(c.vertices)"]
             }
+            if showing { cells += [row.shows.map { "\($0.count)" } ?? "—"] }
             cells += [String(format: "%.1f°", row.folds.sharpest), "\(row.folds.edges)", "\(row.folds.crossings)"]
             if toned { cells += row.tones.map { ["\($0.islands)", SurfaceMeasures.length($0.roughest, perMM: mm)] } ?? ["—", "—"] }
             if !seams.isEmpty {
