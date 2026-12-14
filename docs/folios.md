@@ -30,9 +30,9 @@ which `notebooks/folio.liven` gives.
    skull). The frame a render is measured by is navy.
 9. **A part is named by a callout** where the reader must find it on the drawing: its name in navy capitals and
    what it does under it, in the window's margin beside the drawing, and a leader from the words to a dot on the
-   part (`callout`, `callout-note`, `leader-casing`, `leader`, `leader-ring`, `leader-dot`). The leader and its dot
-   are a strong blue cased in near-white, so they read on cream, putty, bone and red muscle alike, and they stand
-   nearer than the drawing (`depth = -1000`) so it never covers them. Lay the callouts on both sides so no two
+   part (`callout`, `callout-note`, `leader`, `leader-dot`). The leader and its dot are one bright cyan with no
+   casing or outline, a color that stands off cream, putty, bone and red muscle alike, and they stand nearer
+   than the drawing (`depth = -1000`) so it never covers them. Lay the callouts on both sides so no two
    leaders cross, and keep a name and its line short enough for the margin. Letters and a key in the column
    (folio 1's N, T, M) are for marks too many or too close for callouts.
 

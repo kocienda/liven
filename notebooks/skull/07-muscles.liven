@@ -48,8 +48,8 @@ first = [
 second = [
   "Letters and a key gave way to callouts:",
   "each name in the margin, a leader to",
-  "its muscle, blue cased in white so it",
-  "reads on bone and on red.",
+  "its muscle, in a cyan that reads on",
+  "bone and on red with no outline.",
 ]
 
 [template.head]
@@ -109,28 +109,6 @@ text = "orbicularis_oculi_r = 1"
 at = "= statement_at(2, 3, 0, 1)"
 
 # ---- the callouts, the left's words set to end at `left_x` and the right's to begin at `right_x`
-
-[[shape]]
-each = "left"
-like = "leader-casing"
-from = "= [left_x + 24, $y + 16]"
-to = "$dot"
-
-[[shape]]
-each = "right"
-like = "leader-casing"
-from = "= [right_x - 24, $y + 16]"
-to = "$dot"
-
-[[shape]]
-each = "left"
-like = "leader-ring"
-at = "$dot"
-
-[[shape]]
-each = "right"
-like = "leader-ring"
-at = "$dot"
 
 [[shape]]
 each = "left"
