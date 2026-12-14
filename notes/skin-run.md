@@ -16,6 +16,10 @@ The skull and the muscles went well because each bone and each muscle was built 
 
 **One rule never covers two parts.** A rule that is applied to the whole head (an offset, an envelope, a padding, a wrap, an oval through points) is how each of the three rejected rounds was made. A session that finds itself writing one is to stop and say so.
 
+## Build steps are quests
+
+**From 2026-12-13, on the user's word, every build step of this sheet is run as a quest** (`docs/quests.md`), starting with B2, and no step of it is run on an arc. A quest has one goal, stated as a picture; one judge sheet of the real skull, drawn the same way every round; rounds of one idea each, looked at before anything else and kept or taken out by what the picture shows; a diagnosis before a third guess at one fault; and no stop between rounds. A step's bar below is what its goal must cover, and it is met when the picture meets it to the user's eye, never because its lines were worked through. Tests, documents and the commit come at the quest's end, from what worked. The prompt for a step is `/quest B2`. Where this sheet's "How to use it" and a step's "Make" differ from `docs/quests.md` on how the work is run, `docs/quests.md` governs.
+
 ## How to use it
 
 One prompt runs every step:
