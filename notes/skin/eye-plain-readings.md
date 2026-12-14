@@ -438,3 +438,16 @@ The eye of round k19 is written into `reels/props/skull.toml` for both eyes, fro
 | eye drawn, built | 463 ms | 322 ms |
 
 So the still skin is about 0.14 s and the seat's grid about 0.11 s, paid only where the eye is drawn; the skull's other work does not feel it, and the still skin is on by default. A blink frame paints in 6 to 9 ms, as at Step 6.
+
+
+## Reopened 2026-12-14, by the B2 quest
+
+**Why.** Beside Leonardo's profile and a measured skull the eye stood about 8 mm too far forward in the bone, so no brow could overhang it. The cause was here and not in the brow: the socket's depth. The rounds are in `notes/skin/brow-readings.md`, q97 to q102 and q116.
+
+**What changed in the eye.** The socket is set back in the bone (`orbit_set`, `orbit_turn`), and the eye stands 1.4 mm in front of its bare seat (`eye_proud = 0.008`). The still skin stops 4.5 mm short under the brow where the brow's skin draws (`brow_tuck`). The still skin's inner edge stands 0.2 mm off the lids' ball where it stood 0.5 (`pst`): with the eye set back, 0.5 left a slot at the inner corner through which the face's bone showed in the outer three-quarter view.
+
+**How it passed again.** By this file's own gate, drawn as Step 6 draws it (front, from 35 degrees below and the outer three-quarter view, each open, half shut and shut), with the holes counted over the whole picture: 0 px of bone or inside color at the eye in all nine. From below 2 px of the face's bone are counted at x 1059 to 1060, y 313 to 314, in each lid state; they are between the still skin's outer edge and the braincase by the stand-in brow, away from the eye, and are covered when the brow's skin is drawn. The set, looked at: `scratch/brow/out/eye-q116/set.png`. The eye's skin measured over five settings of the ridge and the temple: no crossing, the sharpest crease under 120 degrees.
+
+**A false pass on the way.** The first pass recorded, at q102, was false: the gate then counted inside a box, and a 75 px sliver of bone at the inner corner lay 3 px outside it. A gate for this part counts the whole picture.
+
+**What was not drawn again.** The carry check's horse, mouse and mix, Jobs, and `lid_hood` past a half, at the new values. They are B1c's and B1j's, and they start from this eye.

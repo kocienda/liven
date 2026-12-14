@@ -261,7 +261,7 @@ q100: the red slash at each inner corner. First guess, the eye's ring sunk there
 
 q101: the fall's least length 3 mm in place of 8 (`bsfall`), with no extra length toward the midline, so the skin under the brow is steep enough to take one tone and the lit wedges along the seam go. Sheet `scratch/brow/out/q101/judge.png`, crops `q101/zf.png`, `q101/zq.png`. **Kept.**
 
-q102: B1's gate. The 110 px of bone in the outer three-quarter view was a gap between the upper lid's inner end and the still skin, with the orbit's inner wall seen through it (`scratch/brow/out/eye-q101/zs.png`). Tried on that one picture (`scratch/brow/eg1.sh`): `psbr` 0.15 and 0.35, `psba` 30, no change; `eye_proud` -0.004 worse (140 px), 0.004 leaves 9 px, 0.006 and up none. `eye_proud = 0.008`, the eye 1.4 mm in front of its bare seat. B1's gate: 0 px of bone or inside color in all nine pictures; its set `scratch/brow/out/eye-q102/set.png` reads as an eye open, half shut and shut from the front, from below and from the outer three-quarter view. Landmarks, mm: eye center z 75.1, cornea 87.7, outer rim 67.1 (cornea 20.6 ahead), inner rim 80.3, the brow's crest over the inner brow 104.5, so 16.8 in front of the cornea. **Kept.** B2's sheet on it: `scratch/brow/out/q102/judge.png`.
+q102: B1's gate. The 110 px of bone in the outer three-quarter view was a gap between the upper lid's inner end and the still skin, with the orbit's inner wall seen through it (`scratch/brow/out/eye-q101/zs.png`). Tried on that one picture (`scratch/brow/eg1.sh`): `psbr` 0.15 and 0.35, `psba` 30, no change; `eye_proud` -0.004 worse (140 px), 0.004 leaves 9 px, 0.006 and up none. `eye_proud = 0.008`, the eye 1.4 mm in front of its bare seat. B1's gate: 0 px of bone or inside color in all nine pictures (**false, found at q116**: the gate counted inside a box that began 3 px right of a 75 px sliver of bone at the inner corner in the outer three-quarter view); its set `scratch/brow/out/eye-q102/set.png` reads as an eye open, half shut and shut from the front, from below and from the outer three-quarter view. Landmarks, mm: eye center z 75.1, cornea 87.7, outer rim 67.1 (cornea 20.6 ahead), inner rim 80.3, the brow's crest over the inner brow 104.5, so 16.8 in front of the cornea. **Kept.** B2's sheet on it: `scratch/brow/out/q102/judge.png`.
 
 ## q103: the tuck deeper, so the shade's upper edge lies on the brow's skin
 
@@ -357,3 +357,48 @@ The geometry is q112 and q114's; what differs is `bssoft`, how wide the skin's n
 - 12: the crispest two tones, the same small notches, and one short dark streak over the near inner brow from the front.
 
 Not yet done on any of them: the judge sheets of the other four settings at 16 and 12, and B1's gate and sheet.
+
+
+## q115: `bssoft` = 16, the user's choice (2026-12-14)
+
+The user chose 16. All five settings drawn at it, each looked at: the plain person `scratch/brow/out/q115/judge.png` and close `out/zb/we16.png`; plain over the Neanderthal `out/q115-a.png`; gaunt, heavy over gaunt and `brow = 0.05` `out/q115-b.png`. Nothing comes through, nothing folds, the band is two tones with a clean round end from the three-quarter view on each. The measure table is q114's line for line, since smoothing moves no point. **Kept.**
+
+Tried at 16 and taken out: the room's power `bsroomp` at 1 and 0.5 for 2. At 0.5 the lit lens at the midline came back; at 1 the band was no better. It stays 2.
+
+Diagnosed and not found: at each brow's outer end from the front the dark tone's edge has a barb about 0.3 mm long, and on the side turned from the light the darkest tone ends in a small hook. Each of `brow_tuck`, `bsbend`, `bsfoot`, `bslap` and the temple's share switched to 0 alone left it there, so none of them makes it. It is under a pixel on the judge sheet and about 6 px at 21 px a mm; it is where the brow's hair will lie.
+
+## q116: B1's gate was passing falsely, and passes now
+
+Drawing B1's sheet again (`scratch/brow/eyesheet.sh`) with the holes counted over the whole picture and not a box: 75 px of the face's bone at the inner corner in the outer three-quarter view, x 679 to 688, in all three lid states. q102's set had it too (`scratch/brow/out/eye-q102/z.png` beside `out/eye-q115/z.png`); the box gate began at x 691. So B1 had not passed again at q102.
+
+Cause, by sweep on that one picture: the still skin's inner edge stood 0.5 mm off the lids' ball (`pst`), and at the inner corner, with the eye set back, that left a slot between the edge and the lid's end. `pst` 0.4 leaves 28 px, 0.3 leaves 3, 0.25 and 0.2 none. Raising `eye_proud` only shrinks it slowly; `psc0`, `psci` and `psu` shrink it in part; `pstq`, `pscd`, `psbr`, `psba`, `eye_corner`, `eye_apart` and `psfwd` do nothing. `pst = 0.2`.
+
+B1's gate, whole pictures, open / half / shut: front 0 / 0 / 0; outer three-quarter 0 / 0 / 0; from 35 degrees below 2 / 2 / 2 px of the face's bone at x 1059 to 1060, y 313 to 314. Those 2 px are not at the eye: they are a wedge between the still skin's outer edge and the braincase up by B1's stand-in brow, which that sheet draws because it draws no brow skin. With the brow's skin drawn the wedge is covered and from below reads 0 (`scratch/brow/out/eye-q117b/below-open.png`). B1's set `scratch/brow/out/eye-q116/set.png`, looked at: an eye open, half shut and shut from the three views, the lids' edges meeting the skin with no slot.
+
+Both skins measured over the five settings after it. The eye's skin: 0 crossings, sharpest 107.0 to 119.8 degrees, shows through 33, 31, 16, 32, 33, which is its baseline before the change. The brow's skin: q114's table unchanged. Sheets: `scratch/brow/out/q116/judge.png`, close `out/zb/q116.png`, proof `out/proof116.png`, each looked at and the same reading as q115's. **Kept.** B1 is marked reopened in `notes/skin/eye-plain-readings.md` and its row of `notes/skin-run.md`.
+
+## q117: the trial params folded in
+
+`tgk` (1), `tga` (0), `tsp` (1) and `tbs` (0) are written into the formulas they switched (`bwtoff`, `bwbow`, `bwd2`) and gone from the params. `bs_st` is `bsrings`, the count of the skin's rings, 35. The judge sheet is the same file byte for byte as q116's (`scratch/brow/out/q117/judge.png`), the measure table unchanged, B1's gate unchanged.
+
+## Where it stands at the close of the rounds (2026-12-14)
+
+Against the goal, on the plain person, by the worker's look; the pass is the user's.
+
+- Reads as a forehead, brow and temple from the front, three-quarter and profile: yes, `scratch/brow/out/q117/judge.png`.
+- Flesh with thickness over a skull, form in the tones: yes; the brow's band is two tones, the temple one.
+- Nothing breaks the reading: no bone or muscle through, no fold, no crossing, at all five settings by the table and by the sheets. The one mark left is the 0.3 mm barb above.
+- The brow stands forward as a ridge and the skin falls back under it before the lid: yes, 7 mm of ridge on the plain person, and the Neanderthal's (`brow = 0.1, fore_round = 2.2`) draws clean, `out/q115-a.png`.
+
+Of the run sheet's bar for a build step, this quest covers the first line and the borders. By its scope the measures low and high, the five creatures and Jobs are quests after it, and `./check-looks` is run at the end on the user's word.
+
+Left in `reels/props/skull.toml` for the end's cleanup: `bwspan`, `bwrd`, `bwdir`, `bwcl`, `bwpt`, `bwsp0`, `bwE`, read by nothing drawn. Castings that must keep their look need pins for the defaults this quest moved: `orbit_set`, `orbit_turn`, `eye_proud`, `brow_tuck`, `bsbend`, `pst`.
+
+## What this result assumes about work not yet done
+
+- **The nose's skin covers the nasal root.** The brow's skin ends at its lower border between the eyes and a skirt stands in below it, down into the bone. The braincase shows at about [19.8, 0.5, 97.3] and [-19.8, 0.5, 97.3] px just outside that border, in every setting. B3's skin is to lap the border there; if it cannot, the border between the eyes is reopened.
+- **The cheek's and the temple's lower neighbors take the lower border as it stands**, on the zygomatic arch's upper edge and the orbit's outer rim. Seen from 35 degrees below with nothing under it, the temple's shade stands in vertical strips (`scratch/brow/out/eye-q117b/below-open.png`); that view was not on this quest's judge sheet and is to be judged when the cheek is built.
+- **The brow's hair lies over the band's upper edge and outer ends**, where the 0.3 mm barb is. If the hair is drawn thin or not at all there, the barb is reopened.
+- **The eye's skin is tucked 4.5 mm short under the brow (`brow_tuck`) and stands 0.2 mm off the lids' ball (`pst`).** A heavy fold (`lid_hood` past a half) and the creatures' eyes (B1c) were not drawn at these values.
+- **The skin is one still sheet.** A raised brow gathers up to 10 mm of forehead skin, and nothing here moves; the lines (`fore_lines`, `frown_lines`) are painted. Motion is M2's.
+- **Only the plain person and four settings of the ridge and the temple were held.** Each measure across its range, the five creatures and Jobs are not drawn.
