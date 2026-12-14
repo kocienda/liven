@@ -1222,7 +1222,15 @@ fn pstk(r, d) = psrI - ($pstuck) * ((psrI - 0.985 * lR) * max(min(1, ($pstq) * p
 fn psin(r) = eC + pstk(r, psdirc(r)) * psdirc(r)
 # The sheet's outer edge goes into the bone by `psol` of the skull's unit, so its underside is never seen at the rim;
 # the corner line reads the rim's corners where they stand, `psrimp`.
-fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * max(0, sin(360 * r)), 1)
+# The brow's skin (`notes/skin/brow.md`) laps over the eye's still skin, so while it draws, the still skin's
+# outer edge stands out to the brow's depth, less the lap, from the outer bar round the top to the inner corner.
+let bwon = if nofe > 0 then 0 else if ($brow_skin) > 0 then 1 else 0
+fn bwwin(aa) = smooth(-60, -30, aa) * (1 - smooth(140, 170, aa))
+fn bwob(a) = if bwon > 0 then (($bsd) - ($bslap)) * psmm * bwwin(if a > 250 then a - 360 else a) else 0
+# The forehead's strips are flat and wide, and their edges stand up to 4 mm off the bone: under the skin they
+# are drawn at 0.4 of their width so they lie inside the flesh.
+let bwfw = if bwon > 0 then 0.4 else 1
+fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * max(0, sin(360 * r)) + bwob(360 * r), 1)
 fn psrimp(r) = orS(360 * r, $psor, 0.01 * U + U * ($orbit_rim), 1)
 let ecO = psrimp(0)
 let ecI = psrimp(0.5)
@@ -1248,9 +1256,108 @@ fn stillskinl(round, along) = mx(stillskin(1 - round, along), -1)
 # at `r`, mm; each line is a band `w` px wide and `l` px long that ends in points.
 fn pslen(r) = max(0.001, dist(psin(r), psout(r)) / psmm)
 fn psline(l, w) = join('M ', 1200 - 0.5 * l, ' 1200 C ', 1200 - 0.25 * l, ' ', 1200 - w, ' ', 1200 + 0.25 * l, ' ', 1200 - w, ' ', 1200 + 0.5 * l, ' 1200 C ', 1200 + 0.25 * l, ' ', 1200 + w, ' ', 1200 - 0.25 * l, ' ', 1200 + w, ' ', 1200 - 0.5 * l, ' 1200 Z')
+# THE BROW'S SKIN, trial 3: level rings, and its lower edge lapped over the eye's still skin.
+let bcC = p3([bz0 + bl * ($brain_peak), by0], 0)
+let bcT = sin($brain_tilt) / cos($brain_tilt)
+fn bkA(xx, yy, dz, W) = pow(pow(xx / W, if yy >= 0 then 2.1 else 2.6) + pow(abs(yy) / (if yy >= 0 then bhu else bhd), if yy >= 0 then 2.1 else 2.6), ($brain_round) / (if yy >= 0 then 2.1 else 2.6)) + pow(abs(dz) / (if dz >= 0 then bl * (1 - ($brain_peak)) else bl * ($brain_peak)), $brain_round)
+fn bkr(d) = pow(bkA(abs(x(d)), y(d) - bcT * z(d), z(d), bwh), -1 / ($brain_round))
+# The face's surface the same way: how far along `d` from `bcC` it stands, by two steps toward it from a first guess.
+fn bfu2(p) = dot([z(p) + oz, y(p) + oy], fu)
+fn bfw2(p) = dot([z(p) + oz, y(p) + oy], fv) - fvw(bfu2(p))
+fn bfstep(d, tt, xx, uu, ww) = tt - (sqrt(xx * xx + ww * ww) - fR(clamp(uu, u0 + 0.01 * U, u1), angle([0 - ww, xx]))) * sqrt(xx * xx + ww * ww) / max(0.35 * sqrt(xx * xx + ww * ww), xx * abs(x(d)) + ww * (y(d) * y(fv) + z(d) * x(fv)))
+fn bft(d, tt) = bfstep(d, tt, abs(x(bcC + tt * d)), bfu2(bcC + tt * d), bfw2(bcC + tt * d))
+fn bfg(p) = sqrt(x(p) * x(p) + bfw2(p) * bfw2(p)) - fR(clamp(bfu2(p), u0 + 0.01 * U, u1), angle([0 - bfw2(p), abs(x(p))]))
+fn bfr3(d) = bft(d, bft(d, bft(d, bkr(d) + 0.03 * U)))
+# How far the face stands past the braincase along `d`, 0 where the steps did not settle on the face.
+fn bfx(d, tt) = if abs(bfg(bcC + tt * d)) < 0.7 * psmm then clamp(tt - bkr(d), 0, 0.15 * U) else 0
+fn bsmax(a, b, k) = 0.5 * (a + b + sqrt((a - b) * (a - b) + k * k))
+# The bone under the skin along `d`: the braincase or the face, whichever stands farther out.
+fn bwvk(m) = 0.6 * pow(m / 11, 1.3)
+fn bwfx(j, v) = (1 - fract(11 * pow(min(v, 0.6) / 0.6, 1 / 1.3))) * bwG[12 * j + min(11, floor(11 * pow(min(v, 0.6) / 0.6, 1 / 1.3)))] + fract(11 * pow(min(v, 0.6) / 0.6, 1 / 1.3)) * bwG[12 * j + min(11, floor(11 * pow(min(v, 0.6) / 0.6, 1 / 1.3)) + 1)]
+# The muscle bridges the dip between the face and the braincase, and so does the skin: the stand falls no faster
+# than a straight line from the border to `bsvc` of the way up.
+fn bur(d, j, v) = bkr(d) + bsmax(bwfx(j, v) * (1 - smooth(0.6, 0.75, v)), bwG[12 * j] * max(0, 1 - v / ($bsvc)), psmm)
+let bwn = if bwon > 0 then 49 else 1
+fn bwa(j) = if j < 27 then -45 + 10 * (j - 18) else 45 + 7.5 * (j - 27)
+fn bwr(j) = fract(1 + bwa(j) / 360)
+fn bwrad(p) = p + ($bsd) * psmm * unit(p - bcC)
+fn bwlift(p) = p + ($bslap) * psmm * unit(eK + unit(p - eC))
+let bwroot = bwrad(nzP(nzur, nzh0, 0))
+let bwS18 = bwlift(psout(bwr(18)))
+let bwS41 = bwlift(psout(bwr(41)))
+# The skin's lower border, a place on the skin.
+fn bwBp(j) = if j < 18 then mix(zq(1, 0.72 * (1 - j / 18)) + 7.5 * psmm * unit(zq(1, 0.72 * (1 - j / 18)) - bcC), bwS18, pow(j / 18, 2)) else if j <= 41 then bwlift(psout(bwr(j))) else mix(bwS41, bwroot, smooth(0, 1, (j - 41) / 7))
+# The skirt under it: along the eye's border the eye's own surface a little in from its edge, lifted clear of it.
+fn bwES(r, a) = psbs(r, a) + psfwc(r, a, psfw(r, pow(a, 1 / ($psease)))) * eK
+fn bwlam(j) = smooth(18, 21, j) * (1 - smooth(38, 41, j))
+fn bwKp(j) = mix(bwBp(j) - [0, 2.5 * psmm, 0], bwlift(bwES(bwr(min(41, max(18, j))), $bsin)), bwlam(j))
+# The fan's upper edge, as a place on the braincase: `u` 1 at its top, 0 at its front.
+fn bwFs(u) = 0.66 + (0.38 - 0.43 * u) * tfr / bl
+fn bwFa(u) = 96 + 57.2958 * (0.46 + 0.28 * u) * tfr / bR(bwFs(u), 115)
+let bwsR = bwFs(1)
+let bwaR = bwFa(1)
+fn bwLp(j) = if j <= 14 then bP(bwFs(1 - j / 14), bwFa(1 - j / 14)) else mix(bP(bwFs(0), bwFa(0)), bwBp(27), (j - 14) / 13)
+fn bwq(j) = if j <= 18 then 0.33 * j / 18 else if j <= 27 then 0.33 + 0.12 * (j - 18) / 9 else if j <= 41 then 0.45 + 0.4 * (j - 27) / 14 else 0.85 + 0.15 * (j - 41) / 7
+fn bwTp(j) = bP(bwsR + (($fvs) - bwsR) * smooth(0, 0.7, bwq(j)), bwaR + (180 - bwaR) * bwq(j))
+let bwK = list(k, bwn, bwKp(k))
+let bwUB = list(k, bwn, unit(bwBp(k) - bcC))
+let bwUL = list(k, bwn, unit((if k >= 27 then bwBp(k) else bwLp(k)) - bcC))
+let bwUT = list(k, bwn, unit(bwTp(k) - bcC))
+let bwF = list(k, 12 * bwn, bfx(bwdir(floor(k / 12), bwvk(mod(k, 12))), bfr3(bwdir(floor(k / 12), bwvk(mod(k, 12))))))
+fn bwFc(j, m) = bwF[12 * min(bwn - 1, max(0, j)) + m]
+let bwG = list(k, 12 * bwn, max(bwFc(floor(k / 12), mod(k, 12)), (bwFc(floor(k / 12) - 2, mod(k, 12)) + 2 * bwFc(floor(k / 12) - 1, mod(k, 12)) + 3 * bwFc(floor(k / 12), mod(k, 12)) + 2 * bwFc(floor(k / 12) + 1, mod(k, 12)) + bwFc(floor(k / 12) + 2, mod(k, 12))) / 9))
+let bwE = list(k, bwn, dist(bwBp(k), bcC) - bkr(bwUB[k]) - bwG[12 * k] - ($bsd) * psmm)
+let bwVL = list(k, bwn, if k >= 27 then 0 else dist(bwUB[k], bwUL[k]) / max(0.0001, dist(bwUB[k], bwUL[k]) + dist(bwUL[k], bwUT[k])))
+let bwLM = list(k, bwn, smooth(20, 30, k))
+let bwVD = list(k, bwn, mix(bwVL[k], $bsvd, bwLM[k]))
+fn bwdir(j, v) = if v < bwVL[j] then unit(mix(bwUB[j], bwUL[j], v / max(0.0001, bwVL[j]))) else unit(mix(bwUL[j], bwUT[j], (v - bwVL[j]) / max(0.0001, 1 - bwVL[j])))
+fn bwpf(x, lm) = mix(max(0, 1 - x), 1 - smooth(0, 1, x), lm)
+fn bwpt(d, j, v, e) = bcC + (bur(d, j, v) + ($bsd) * psmm + e) * d
+let bwB = list(k, bwn, bwBp(k))
+let bwLt = list(k, bwn, bcC + (bkr(bwUL[k]) + ($bsd) * psmm) * bwUL[k])
+let bwLn = list(k, bwn, dist(bwB[k], bwTp(k)) / psmm)
+fn bwT(j) = if j <= 34 then mix(5.5, 7, smooth(27, 34, j)) else if j <= 41 then mix(7, 6.5, smooth(34, 41, j)) else mix(6.5, 5.5, smooth(41, 48, j))
+fn bwroll(j, v) = if j < 24 then 0 else smooth(24, 28, j) * (bwT(j) - ($bsd) + 5 * (($brow_full) - 0.4) * (1 - smooth(41, 48, j))) * psmm * pow(sin(180 * min(1, v * bwLn[j] / 14)), 2)
+fn bwsp0(j, w) = mix(bwB[j], bwLt[j], w)
+fn bwtoff(j, w) = (6 * ($temple_full) - 4 - 3 * ($temple_pit) * smooth(8, 16, j) * (1 - smooth(18, 25, j)) * sin(180 * w)) * psmm * sin(180 * w)
+fn bwcl(p, j, w) = bcC + (dist(p, bcC) + (bsmax(dist(p, bcC), bur(unit(p - bcC), j, w * bwVL[j]) + ($bsd) * psmm + bwE[j] * bwpf(w * bwVL[j] / max(0.0001, bwVD[j]), bwLM[j]), psmm) - dist(p, bcC)) * smooth(0, 0.15, w)) * unit(p - bcC)
+fn bwspan(j, w) = bwcl(bwsp0(j, w) + bwtoff(j, w) * unit(bwsp0(j, w) - bcC), j, w)
+fn bwrd(j, v) = bwpt(bwdir(j, v), j, v, bwE[j] * bwpf(v / max(0.0001, bwVD[j]), bwLM[j]) + bwroll(j, v))
+fn bwS(j, v) = if v < 0 then bwK[j] else if v < 0.6 * bwVL[j] then bwspan(j, v / bwVL[j]) else if v < bwVL[j] then mix(bwspan(j, v / bwVL[j]), bwrd(j, v), smooth(0.6, 1, v / bwVL[j])) else bwrd(j, v)
+fn bwSS(j, v) = if j <= 48 then bwS(j, v) else mx(bwS(96 - j, v), -1)
+fn bwR(q, v) = if q <= 96 then bwSS(q, v) else mix(bwSS(96, v), bwSS(0, v), (q - 96) / 12) - [0, 0, 0.1 * U * sin(180 * (q - 96) / 12)]
+# Station 0 is the skirt, station 1 the border, and the rest run up to the upper border.
+fn browskin(round, along) = bwR(mod(floor(108 * (1 - round) + 0.5), 108), if along < 0.5 / 32 then -1 else pow((32 * along - 1) / 31, $bsease))
 """
 
 [params]
+# The brow, forehead and temple's skin (`notes/skin/brow.md`), one sheet of rings in space lapped over the eyes'
+# still skin. `brow_skin`: 1 draws it; 0, the default, draws nothing and leaves the eye's skin as it was.
+brow_skin = 0
+# Its measures. `brow_full`: the roll of flesh along the brow, 0 to 1, 5 mm over the rim at 0, 7 at the plain
+# person's 0.4 and 10 at 1. `temple_full`: the temple between the cheek's arch and the temporal line, 0 sunk 4 mm
+# under the straight span, 1 standing 2 mm proud of it, never nearer the bone than `bsd`. `temple_pit`: a
+# hollow behind the orbit's outer bar, 0 to 1, a horse's. `fore_lines` and `frown_lines`: the lines at rest
+# across the forehead and between the brows, 0 none to 1 dark, the line across the root at half of `frown_lines`.
+brow_full = 0.4
+temple_full = 0.5
+temple_pit = 0
+fore_lines = 0
+frown_lines = 0
+# Its build: the flesh's depth over bone, mm (`bsd`); how far up a column the border's own stand eases out
+# (`bsvd`) and how far up the bridge over the dip between the face's bone and the braincase reaches (`bsvc`);
+# how the stations crowd toward the border (`bsease`); the lap over the eye's skin, mm clear of it (`bslap`)
+# and how far in from its edge the skirt lies (`bsin`); the braincase ring the upper border eases to (`fvs`);
+# the distance its tones are smoothed over, mm (`bssoft`), and the depth of its edge's wall, mm (`bsrim`).
+bsd = 6
+bsvd = 0.45
+bsvc = 0.42
+bsease = 1.3
+bslap = 0.3
+bsin = 0.85
+fvs = 0.8
+bssoft = 10
+bsrim = 5
 # ---- THE WHOLE: its length, px
 skull = 200
 # ---- THE BRAINCASE, shares of the skull's length: its length, width and height; how square its outline (2 an
@@ -4944,9 +5051,9 @@ around = 12
 steps = 6
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.1 * U * ($frontalis_w), 0.012 * U]" },
-  { at = 0.5, size = "= [0.14 * U * ($frontalis_w), 0.014 * U]" },
-  { at = 0.92, size = "= [0.15 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 0.08, size = "= [0.1 * U * ($frontalis_w) * bwfw, 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U * ($frontalis_w) * bwfw, 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U * ($frontalis_w) * bwfw, 0.012 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -4991,9 +5098,9 @@ around = 12
 steps = 6
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.1 * U * ($frontalis_w), 0.012 * U]" },
-  { at = 0.5, size = "= [0.14 * U * ($frontalis_w), 0.014 * U]" },
-  { at = 0.92, size = "= [0.15 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 0.08, size = "= [0.1 * U * ($frontalis_w) * bwfw, 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U * ($frontalis_w) * bwfw, 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U * ($frontalis_w) * bwfw, 0.012 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -5014,9 +5121,9 @@ around = 12
 steps = 6
 rings = [
   { at = 0, size = [0, 0] },
-  { at = 0.08, size = "= [0.1 * U * ($frontalis_w), 0.012 * U]" },
-  { at = 0.5, size = "= [0.14 * U * ($frontalis_w), 0.014 * U]" },
-  { at = 0.92, size = "= [0.15 * U * ($frontalis_w), 0.012 * U]" },
+  { at = 0.08, size = "= [0.1 * U * ($frontalis_w) * bwfw, 0.012 * U]" },
+  { at = 0.5, size = "= [0.14 * U * ($frontalis_w) * bwfw, 0.014 * U]" },
+  { at = 0.92, size = "= [0.15 * U * ($frontalis_w) * bwfw, 0.012 * U]" },
   { at = 1, size = [0, 0] },
 ]
 color = "= kmr"
@@ -7144,4 +7251,67 @@ at = [0, 0]
 size = [2400, 2400]
 d = "= psline(0.9 * ($fdl) * psmm, ($fdw) * psmm)"
 color = "= mix('$skin_color', '$pslk', $fdd)"
+toned = true
+
+[[shape]]
+id = "brow-skin"
+in = "skull"
+kind = "mesh"
+hide = "= if bwon > 0 then 0 else 1"
+surface = "browskin"
+around = 108
+stations = 33
+color = "$skin_color"
+inside = "#7a3a30"
+tones = 3
+lit = "$lit"
+smooth = "$soft"
+soften = "= ($bssoft) * sU"
+rim = "= ($bsrim) * psmm"
+hollow = "= 4 * psmm"
+
+# The forehead's lines at rest, the frown's two and the root's one: toned art on the brow's skin, nothing at 0.
+[[shape]]
+each = [ { n = "1", al = 0.46, ln = 50 }, { n = "2", al = 0.57, ln = 58 }, { n = "3", al = 0.68, ln = 44 } ]
+id = "fore-line-$n"
+in = "skull"
+kind = "path"
+hide = "= if bwon > 0 then (if ($fore_lines) > 0 then 0 else 1) else 1"
+over = "brow-skin"
+address = "= [$al, 200]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline($ln * psmm, 0.5 * psmm)"
+color = "= mix('$skin_color', '$pslk', $fore_lines)"
+toned = true
+
+[[shape]]
+each = [ { n = "r", ar = 207.5 }, { n = "l", ar = 192.5 } ]
+id = "frown-line-$n"
+in = "skull"
+kind = "path"
+hide = "= if bwon > 0 then (if ($frown_lines) > 0 then 0 else 1) else 1"
+over = "brow-skin"
+address = "= [0.24, $ar]"
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+tilt = 90
+d = "= psline(13 * psmm, 0.5 * psmm)"
+color = "= mix('$skin_color', '$pslk', $frown_lines)"
+toned = true
+
+[[shape]]
+id = "root-line"
+in = "skull"
+kind = "path"
+hide = "= if bwon > 0 then (if ($frown_lines) > 0 then 0 else 1) else 1"
+over = "brow-skin"
+address = [0.1, 200]
+box = [2400, 2400]
+at = [0, 0]
+size = [2400, 2400]
+d = "= psline(14 * psmm, 0.5 * psmm)"
+color = "= mix('$skin_color', '$pslk', 0.5 * ($frown_lines))"
 toned = true
