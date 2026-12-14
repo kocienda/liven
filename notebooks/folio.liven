@@ -87,20 +87,63 @@ tracking = 60
 align = "left"
 color = "red"
 
+# ---- callouts: a part named in the window's margin, joined to it by a leader. The leader and its dot are a
+# strong blue cased in near-white, so they read on cream, putty, bone and red muscle alike; the name is navy and
+# its statement a darker gray than a legend's. A callout's leader runs from its words to a dot on the part.
+
+[template.callout]         # the part's name, engraved, in the window's margin
+like = "title"
+size = 30
+tracking = 120
+
+[template.callout-note]    # what the part does, one line under its name
+like = "title"
+size = 21
+tracking = 80
+color = "#46525e"
+
+[template.leader-casing]   # the leader's light casing, drawn first
+kind = "line"
+shadow = false
+stroke = "#fffaf0"
+stroke_width = 11
+depth = -1000
+
+[template.leader]          # the leader itself, over its casing
+kind = "line"
+shadow = false
+stroke = "#0b57d0"
+stroke_width = 4
+depth = -1000
+
+[template.leader-ring]     # the casing round the leader's dot
+kind = "disc"
+shadow = false
+size = [34, 34]
+color = "#fffaf0"
+depth = -1000
+
+[template.leader-dot]      # the dot on the part
+kind = "disc"
+shadow = false
+size = [22, 22]
+color = "#0b57d0"
+depth = -1000
+
 # ---- the second voice, statements: what the model is, in gray capitals
 
 [template.statement]       # one sentence under a caption: what to see in the window
 like = "title"
 size = 20
 tracking = 100
-color = "gray"
+color = "#46525e"
 
 [template.legend]          # a line of the column
 like = "title"
 size = 22
 tracking = 80
 align = "left"
-color = "gray"
+color = "#46525e"
 
 [template.param]           # a param as the file spells it, under the plain name that says it
 kind = "text"

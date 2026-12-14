@@ -1,0 +1,228 @@
+# FOLIO 7 OF THE SKULL NOTEBOOK, THE MUSCLES OF THE EYE AND BROW: a schematic (`docs/folios.md`). The person's head
+# from the front with no skin and its eyes built, its six muscles of the eye and brow called out at rest, each
+# by its name and what it does in the window's margin and a leader to a dot on it; and beside it the same head
+# winking, the ring round its eye pulling and so turned orange. Moved from `reels/skull-muscles-diagram.liven`
+# on 2026-12-14.
+#
+#   just notebook skull 07
+
+refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+end = 1
+
+bingo = """
+# The large window spans two of three columns, the wink's the third.
+let big_at = [leaf_x + cell_w(3), leaf_y + leaf_h / 2 - caption_room / 2]
+let big_size = [2 * cell_w(3) - 40, leaf_h - caption_room - 30]
+let wink_at = window_at(2, 3, 0, 1)
+# The callouts' words stand in the margins either side of the head: the left's end at `left_x`, the right's
+# begin at `right_x`. A leader leaves its words a little past them, level with the gap between name and note.
+let left_x = 500
+let right_x = 1450
+"""
+
+[data]
+# Each callout: its name, what the muscle does, where its words stand and where its dot stands on the head at rest.
+left = [
+  { name = "frontalis", note = "lifts the brows", y = 690, dot = [847, 806] },
+  { name = "corrugator", note = "draws them down and in", y = 880, dot = [897, 978] },
+  { name = "levator palpebrae", note = "lifts the upper lid", y = 1070, dot = [817, 1005] },
+  { name = "zygomatic", note = "lifts the mouth's corner", y = 1290, dot = [845, 1279] },
+]
+right = [
+  { name = "procerus", note = "draws the inner brows down", y = 720, dot = [980, 978] },
+  { name = "orbicularis oculi", note = "the ring: shuts the lids", y = 1110, dot = [1235, 1028] },
+]
+pull = [
+  "each pull is a number from 0 to 1. a",
+  "muscle at work turns orange. the",
+  "levator lies behind the lid it lifts,",
+  "so its dot is on the lid.",
+]
+first = [
+  "The ring round the eye flushed only",
+  "with its outer part. It flushes now",
+  "with either part, so a blink shows in",
+  "it. It does not draw shorter: no muscle",
+  "here changes its shape as it pulls.",
+]
+second = [
+  "Letters and a key gave way to callouts:",
+  "each name in the margin, a leader to",
+  "its muscle, blue cased in white so it",
+  "reads on bone and on red.",
+]
+
+[template.head]
+like = "human"
+turn = [0, 0, 0]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "six muscles move the eye and brow"
+at = "= title_at"
+
+# ---- the windows
+
+[[shape]]
+like = "window"
+at = "= big_at"
+size = "= big_size"
+
+[[shape]]
+like = "head"
+size = 860
+at = "= big_at + [0, 30]"
+with = { muscles = 2, eye_bare = 1, eye_skin = 0 }
+
+[[shape]]
+like = "caption"
+text = "at rest"
+at = "= [x(big_at), y(caption_at(0, 3, 0, 1))]"
+
+[[shape]]
+like = "statement"
+text = "each muscle rises from bone and ends on a soft point it moves"
+at = "= [x(big_at), y(statement_at(0, 3, 0, 1))]"
+
+[[shape]]
+like = "window"
+at = "= wink_at"
+size = "= window_size(3, 1)"
+
+[[shape]]
+like = "head"
+size = 640
+at = "= wink_at + [0, 20]"
+with = { muscles = 2, eye_bare = 1, eye_skin = 0, orbicularis_oculi_r = 1 }
+
+[[shape]]
+like = "caption"
+text = "a wink"
+at = "= caption_at(2, 3, 0, 1)"
+
+[[shape]]
+like = "param"
+text = "orbicularis_oculi_r = 1"
+at = "= statement_at(2, 3, 0, 1)"
+
+# ---- the callouts, the left's words set to end at `left_x` and the right's to begin at `right_x`
+
+[[shape]]
+each = "left"
+like = "leader-casing"
+from = "= [left_x + 24, $y + 16]"
+to = "$dot"
+
+[[shape]]
+each = "right"
+like = "leader-casing"
+from = "= [right_x - 24, $y + 16]"
+to = "$dot"
+
+[[shape]]
+each = "left"
+like = "leader-ring"
+at = "$dot"
+
+[[shape]]
+each = "right"
+like = "leader-ring"
+at = "$dot"
+
+[[shape]]
+each = "left"
+like = "leader"
+from = "= [left_x + 24, $y + 16]"
+to = "$dot"
+
+[[shape]]
+each = "right"
+like = "leader"
+from = "= [right_x - 24, $y + 16]"
+to = "$dot"
+
+[[shape]]
+each = "left"
+like = "leader-dot"
+at = "$dot"
+
+[[shape]]
+each = "right"
+like = "leader-dot"
+at = "$dot"
+
+[[shape]]
+each = "left"
+like = "callout"
+align = "right"
+text = "$name"
+at = "= [left_x, $y]"
+
+[[shape]]
+each = "left"
+like = "callout-note"
+align = "right"
+text = "$note"
+at = "= [left_x, $y + 38]"
+
+[[shape]]
+each = "right"
+like = "callout"
+align = "left"
+text = "$name"
+at = "= [right_x, $y]"
+
+[[shape]]
+each = "right"
+like = "callout-note"
+align = "left"
+text = "$note"
+at = "= [right_x, $y + 38]"
+
+# ---- the column
+
+[[shape]]
+like = "legend-head"
+text = "a pull"
+at = "= [column_x, line_y(0)]"
+
+[[shape]]
+each = "pull"
+like = "legend"
+text = "$item"
+at = "= [column_x, line_y(1.4 + i)]"
+
+[[shape]]
+like = "legend-head"
+text = "notes"
+at = "= [column_x, line_y(7)]"
+
+[[shape]]
+like = "note-head"
+text = "14 December, the blink's ring"
+at = "= [column_x, note_y(7.4)]"
+
+[[shape]]
+each = "first"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(8.5 + i)]"
+
+[[shape]]
+like = "note-head"
+text = "14 December, callouts"
+at = "= [column_x, note_y(14.4)]"
+
+[[shape]]
+each = "second"
+like = "note"
+text = "$item"
+at = "= [column_x, note_y(15.5 + i)]"
+
+[[shape]]
+like = "colophon"
+text = "the skull notebook · folio 7 · the muscles of the eye and brow · drawn 14 december 2026 · open"
+at = [80, 2058]
