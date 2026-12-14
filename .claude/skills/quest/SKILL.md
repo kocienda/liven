@@ -47,6 +47,20 @@ Follow `docs/quests.md`, "A round", in this order every time:
 
 **Keep the context small.** The readings are the quest's memory. Crop and shrink pictures to what is being judged, keep command output short, and when the conversation has grown long, bring the readings current and say that a fresh session can pick the quest up from them.
 
+## Reopening an earlier result
+
+Follow `docs/quests.md`, "Earlier results stay open". When the present picture cannot meet its goal because of something an earlier round, part or step fixed:
+
+1. Show it: a diagnosis round, or a measure of the earlier result beside its reference. A belief is not enough.
+2. Change it where the cause lives. Never bend the present part to hide it, and do not stop to ask whether a passed result may be touched.
+3. Draw the earlier result's own judge sheet again, the way it was drawn when it passed, and hold it to its own goal.
+4. Draw again every later result that rests on it, and look at each.
+5. Record it in this quest's readings as rounds, and mark the earlier result's readings and its run-sheet row *reopened*: the date, this quest, why, and how it passed again.
+
+If the reopening grows into a search of its own, say so in the readings and run it as a quest of its own first.
+
+Before the first round of any quest, read the "what it assumes" lines at the end of the readings of every result this one builds on.
+
 ## Continuing a quest
 
 Read `docs/quests.md` and the quest's readings from the top: the goal, the judge sheet, and every round's verdict. Draw the judge sheet as the tree stands and look at it, since the readings may be behind the tree. Then go on from the last round.
