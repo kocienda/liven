@@ -8,10 +8,13 @@ import LivenKit
 /// `--with <name>=<value>` giving a param to every one, and the surfaces are read as drawn at `--at` (0 with none) by
 /// `Scene.surfaceReading(at:)`. `--seam` given once or more measures the seams the surface makes with those, along
 /// their borders within `--reach`, and `--sweep <name>=<from>..<to>/<count>` loads every setting at each value of one
-/// param, a row a value, the loads in turn and the rows' measures across the cores. Every length is in the member's
+/// param, a row a value, the loads at once on threads of their own, each its share of the cores, and the rows' measures across the cores. Every length is in the member's
 /// own px, and in mm beside it with `--mm`, how many of its px make a mm. `--from <x>,<y>,<z>`, given once or more,
 /// counts only what is seen from one of those ways in the member's own space. A cast member is loaded in the
 /// expression, through the view and at the jaunt `--expression`, `--view` and `--jaunt` give, as `liven check` loads it.
+/// `--places` says how many places each measure lists, `--except <x>,<y>,<z>,<radius>`, given once or more, a sphere in
+/// the member's space inside which none is listed or counted, and `--grid <rings a..b> <round c..d>` prints the measured
+/// surface's vertices in that block of a mesh of rings in space, in px and with `--mm` in mm.
 func runMeasure() -> Never {
     let given = positional[0]
     var spec: MeasureSpec
@@ -34,6 +37,7 @@ func runMeasure() -> Never {
     }
     if let over = options["--over"] { spec.over = over }
     if let seams = options["--seam"] { spec.seams = seams }
+    if let also = options["--also"] { spec.also = also }
     if let text = options["--sweep"]?.last {
         do { spec.sweep = try Sweep(text) } catch { fail("--sweep \(error)", code: 2) }
     }
@@ -66,12 +70,33 @@ func runMeasure() -> Never {
         guard x > 0 else { fail("--area is an area in the member's px², a number above 0", code: 2) }
         spec.area = x
     }
+    if let x = number("--depth", "a length in the member's px") {
+        guard x > 0 else { fail("--depth is a length in the member's px, a number above 0", code: 2) }
+        spec.depth = x
+    }
+    if let text = options["--places"]?.last {
+        guard let n = Int(text), n >= 1 else { fail("--places is how many places each measure lists, a whole number 1 or more, not `\(text)`", code: 2) }
+        spec.places.count = n
+    }
+    if let spheres = options["--except"] {
+        spec.places.except = spheres.map { text in
+            let v = text.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            guard v.count == 4, v.allSatisfy(\.isFinite), v[3] > 0 else { fail("--except is a sphere in the member's space, <x>,<y>,<z>,<radius> with a radius above 0, not `\(text)`", code: 2) }
+            return PlaceRule.Sphere(at: SIMD3(v[0], v[1], v[2]), radius: v[3])
+        }
+    }
+    if let block = options["--grid"] {
+        do { spec.grid = try GridBlock(rings: block[0], round: block[1]) } catch { fail("\(error)", code: 2) }
+    }
     if let ways = options["--from"] {
         spec.from = ways.map { text in
             let v = text.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
             guard v.count == 3, v.allSatisfy(\.isFinite), v.contains(where: { $0 != 0 }) else { fail("--from is a way toward the viewer in the member's space, <x>,<y>,<z> not all 0, not `\(text)`", code: 2) }
             return SIMD3(v[0], v[1], v[2])
         }
+    }
+    if options["--depth"] != nil, spec.over.isEmpty || spec.from.isEmpty {
+        fail("--depth is for what shows through: name the surfaces under it with --over and the ways it is seen from with --from", code: 2)
     }
     if let x = number("--window", "a length in the member's px") {
         guard x > 0 else { fail("--window is a length in the member's px, a number above 0", code: 2) }

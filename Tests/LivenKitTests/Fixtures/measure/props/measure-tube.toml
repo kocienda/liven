@@ -16,12 +16,17 @@ height = 300
 # about as much: a tone edge that strays from a smooth curve. `MeasureToneTests` holds `liven measure`'s tones of
 # it to that.
 #
+# `rag` raises the swell's middle by that many px in six narrow bells round, 60 degrees apart from 30 and each about
+# 3 degrees in spread, so each edge of its band puts out six thin tongues: a ragged band beside the clean one, which
+# the tone map's numbers rank.
+#
 # SPACE. The member's own: x to its left, y up, z out of its front, px at 300 tall.
 #
 # ITS ADDRESSES. `[along, around]`: the share from the bottom ring to the top, and degrees round from its front.
 
 bingo = """
-fn swell(round, y) = 20 * gauss(y - 20 - $wave * sin(360 * 12 * round), 12)
+fn tongues(round) = sum(k, 6, gauss(360 * round - 30 - 60 * k, 3))
+fn swell(round, y) = 20 * gauss(y - 20 - $wave * sin(360 * 12 * round) - $rag * tongues(round), 12)
 fn ridge(y) = $ridge * 2 * gauss(y - 80, 3)
 fn tube(round, along) = [(60 + swell(round, -150 + 300 * along) + ridge(-150 + 300 * along)) * sin(360 * round), -150 + 300 * along, (60 + swell(round, -150 + 300 * along) + ridge(-150 + 300 * along)) * cos(360 * round)]
 """
@@ -31,6 +36,8 @@ fn tube(round, along) = [(60 + swell(round, -150 + 300 * along) + ridge(-150 + 3
 ridge = 1
 # How far, px, the swell's middle waves up and down round the tube.
 wave = 0
+# How far, px, the swell's middle rises in six narrow bells round: its band's tongues.
+rag = 0
 
 [group.body]
 joint = [0, 0, 0]

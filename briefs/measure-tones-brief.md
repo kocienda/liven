@@ -70,6 +70,8 @@ What is wanted is the same speed on tones that the quest got on folds and on bon
 - **What step makes the map's numbers stable?** The mesh is cut for the drawn size; rays at a step finer than its triangles add nothing and coarser ones miss a tongue. Settled by running the fixture band at three steps and taking the coarsest that holds the tongue count.
 - **Is a tongue well defined?** "Turns back on itself past a size" needs a size. Settled on the fixture, and on whether the count orders the kept rounds as the eye did.
 
+**Settled (the tone map's arc, on the fixture band, `measure-tube.toml` with `rag = 8` seen from the front).** A tongue as "turns back on itself", a stretch of edge whose ends stand much nearer than its length, could not hold a count: the fixture's tongues are about as wide as they are long, so the count moved from 2 to 4 with the step. A tongue is instead a stretch of edge straying more than `tongue` from the smooth curve over the window, two stretches less than half a window apart counting as one; this revises [B02]'s wording to what it was for, counting how many places an edge is ragged. At a `tongue` of 1.5 px the ragged band's count held at 6 for steps of 0.5, 1 and 2 px and fell to 5 at 4, where 0.5 and 1 px moved with the step; the clean band read 0 tongues and 0.00 px of mean stray at every step. The defaults are `tongue` 1.5 px and `step` 1 px, one step finer than the coarsest that held, for margin. Islands in the map are not stable across steps (6, 2, 1, 3 from 0.5 to 4 px), so they are read beside the edges and not ranked by alone. Whether the count orders the kept rounds is the calibration's.
+
 ---
 
 ## Non-goals {#non-goals}

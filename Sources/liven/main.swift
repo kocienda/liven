@@ -186,6 +186,9 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
     exit(code)
 }
 
+/// `liven measure`'s usage, which `liven measure --help` prints alone.
+let measureUsage = "liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--depth <px>] [--also <name>]… [--seam <name>]… [--reach <px>] [--places <n>] [--except <x>,<y>,<z>,<radius>]… [--grid <rings a..b> <round c..d>] [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…"
+
 let usage = """
 usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
        liven still <movie> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--cards] [--style …] [--bind …] [--data …] [--words …]
@@ -225,13 +228,19 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
        liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--load [--bingo-calls] [--workers <n>]] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
-       liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--seam <name>]… [--reach <px>] [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…
+       \(measureUsage)
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
 var args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { fail(usage, code: 2) }
 args.removeFirst()
+
+// `liven measure --help` prints the command's own usage, and nothing else, as a request rather than a refusal.
+if command == "measure", args.contains("--help") {
+    print("usage: " + measureUsage)
+    exit(0)
+}
 
 if command == "shapes" {
     print(ShapeKinds.listing)
@@ -271,7 +280,7 @@ var positional: [String] = []
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--shoot-view", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
-    + (["check", "still", "render", "measure"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : []) + (command == "measure" ? ["--surface", "--over", "--floor", "--angle", "--mm", "--light", "--area", "--window", "--seam", "--reach", "--from", "--sweep"] : [])
+    + (["check", "still", "render", "measure"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : []) + (command == "measure" ? ["--surface", "--over", "--floor", "--angle", "--mm", "--light", "--area", "--window", "--depth", "--also", "--seam", "--reach", "--places", "--except", "--from", "--sweep"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
     + (command == "timing" ? ["--repeat", "--moved", "--workers"] : [])
@@ -281,7 +290,12 @@ let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["stil
 var i = 0
 while i < args.count {
     let a = args[i]
-    if valued.contains(a) {
+    if command == "measure", a == "--grid" {
+        // The grid's block is two values, its rings and its places round.
+        guard i + 2 < args.count else { fail("--grid needs <rings a..b> <round c..d>\n\(usage)", code: 2) }
+        options[a] = [args[i + 1], args[i + 2]]
+        i += 3
+    } else if valued.contains(a) {
         guard i + 1 < args.count else { fail("\(a) needs a value\n\(usage)", code: 2) }
         options[a, default: []].append(args[i + 1])
         i += 2

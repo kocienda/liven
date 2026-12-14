@@ -1,0 +1,27 @@
+# The dipped ball of `props/measure-ball.toml` with its skin dipped 12 px, so the ball's front stands 8 px through it
+# in a cap about 13 degrees across, and once with no dip, at its own size so a member px is a px of the frame.
+# `MeasureShowsTests` counts what shows through the skin; it is no look.
+
+size = [600, 300]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "measure-ball"
+id = "through"
+at = [150, 150]
+size = 240
+with = { dip = 12 }
+
+[[shape]]
+cast-member = "measure-ball"
+id = "level"
+at = [450, 150]
+size = 240
+with = { dip = 0 }

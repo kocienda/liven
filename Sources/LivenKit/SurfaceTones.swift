@@ -23,6 +23,24 @@ public struct Tones {
     public var roughest: Double
     /// Where the edges stray most, most first, each by how far.
     public var rough: [SurfacePlace]
+    /// The runs of tone edge with a stray read and at least `window` of it seen, roughest on average first, as many
+    /// as the places listed: each its length, its mean and its largest stray, and the place of the largest. A band
+    /// with ten tongues reads rougher here than one with one tongue of the same size, which `roughest` cannot tell
+    /// apart.
+    public var runs: [ToneEdge] = []
+    /// The mean stray over every run with a stray read, each run counting by its length, member px; 0 with none.
+    public var meanStray: Double = 0
+    /// The length of every run with a stray read, member px, counting only what is seen.
+    public var edgeLength: Double = 0
+}
+
+/// One run of tone edge: how long it is, member px, counting only what is seen, and how far its points stray from a
+/// smooth curve, on average and at most, with the place it strays most.
+public struct ToneEdge {
+    public var length: Double
+    public var mean: Double
+    public var worst: Double
+    public var place: SurfacePlace
 }
 
 extension SurfaceMeasures {
@@ -30,7 +48,8 @@ extension SurfaceMeasures {
     /// `seen`, a vertex's own sight, only what is seen is counted: a vertex's tone, an island with a vertex seen, a
     /// tone edge with a corner seen and a stray where its corner is.
     public static func tones(of surface: SurfaceReading.Surface, light given: SIMD3<Double>? = nil, area: Double, window: Double,
-                             seen: [Bool]? = nil) -> Tones {
+                             seen: [Bool]? = nil, rule: PlaceRule = .all) -> Tones {
+        let seen = rule.kept(seen, of: surface), placeRule = rule
         let light = given.map { simd_length($0) > 0 ? simd_normalize($0) : SIMD3(0, 0, 1) } ?? surface.light
         let rule = surface.tone
         let n = surface.points.count
@@ -44,20 +63,35 @@ extension SurfaceMeasures {
             (Int(surface.indices[$0]), Int(surface.indices[$0 + 1]), Int(surface.indices[$0 + 2]))
         }
         let scale = surface.scale > 0 ? surface.scale : 1
-        let (islands, small) = toneIslands(surface, tone: tone, welded: welded, tris: tris, area: area * scale * scale, seen: seen)
+        let (islands, small) = toneIslands(surface, tone: tone, welded: welded, tris: tris, area: area * scale * scale, seen: seen, rule: placeRule)
         let chains = toneFields(rule, dots: dots, sunk: sunk)
             .flatMap { toneEdges(surface, field: $0.field, levels: $0.levels, welded: welded, tris: tris) }
             .filter { chain in seen.map { s in chain.contains { s[$0.corner] } } ?? true }
         var strays: [(Double, SIMD3<Double>, Int)] = []
+        var runs: [(edge: ToneEdge, sum: Double)] = []
         for chain in chains {
             let member = chain.map { (surface.memberPoint(at: $0.point), $0.corner) }
-            strays += chainStrays(member.map(\.0), window: window).map { ($0.1, member[$0.0].0, member[$0.0].1) }
+            let mine = chainStrays(member.map(\.0), window: window).map { ($0.1, member[$0.0].0, member[$0.0].1) }
                 .filter { seen?[$0.2] ?? true }
+            strays += mine
+            guard let most = mine.max(by: { $0.0 < $1.0 }) else { continue }
+            let length = zip(member, member.dropFirst()).reduce(0.0) { sum, pair in
+                seen.map { $0[pair.0.1] && $0[pair.1.1] } ?? true ? sum + simd_distance(pair.0.0, pair.1.0) : sum
+            }
+            let mean = mine.reduce(0.0) { $0 + $1.0 } / Double(mine.count)
+            let a = surface.addresses[most.2]
+            let place = SurfacePlace(surface: surface.name, along: a.x, around: a.y, ring: surface.ring(of: most.2), member: most.1, value: most.0)
+            runs.append((ToneEdge(length: length, mean: mean, worst: most.0, place: place), mean * length))
         }
         strays.sort { $0.0 > $1.0 }
+        runs.sort { $0.edge.mean > $1.edge.mean }
+        let total = runs.reduce(0.0) { $0 + $1.edge.length }
+        // A run of which less than a window is seen is too short to say how it lies, and is not listed.
+        let listed = runs.lazy.map(\.edge).filter { $0.length >= window && !placeRule.leaves($0.place.member) }.prefix(placeRule.limit(places))
         return Tones(surface: surface.name, light: light, area: area, window: window, counts: counts, islands: islands, small: small,
                      edges: chains.count, roughest: strays.first?.0 ?? 0,
-                     rough: spaced(strays.lazy.map { ($0.1, $0.2, $0.0) }, on: surface))
+                     rough: spaced(strays.lazy.map { ($0.1, $0.2, $0.0) }, on: surface, rule: placeRule),
+                     runs: Array(listed), meanStray: total > 0 ? runs.reduce(0.0) { $0 + $1.sum } / total : 0, edgeLength: total)
     }
 
     /// A smooth field over the surface whose whole numbers are its tone edges: an edge between tone `k` and `k + 1`
@@ -96,7 +130,7 @@ extension SurfaceMeasures {
     /// The pieces of the surface each in one tone, welded across seams, and those smaller than `area` world px²:
     /// their count and the smallest, each at the vertex nearest its middle with its area in member px².
     static func toneIslands(_ surface: SurfaceReading.Surface, tone: [Int], welded: [Int], tris: [(Int, Int, Int)], area: Double,
-                            seen: [Bool]? = nil) -> (Int, [SurfacePlace]) {
+                            seen: [Bool]? = nil, rule: PlaceRule = .all) -> (Int, [SurfacePlace]) {
         let places = (welded.max() ?? -1) + 1
         var parent = Array(0 ..< places)
         func root(_ i: Int) -> Int {
@@ -138,7 +172,7 @@ extension SurfaceMeasures {
             }
             found.append((surface.memberPoint(best), best, a / (scale * scale)))
         }
-        return (smallOnes.count, spaced(found, on: surface))
+        return (smallOnes.count, spaced(found, on: surface, rule: rule))
     }
 
     /// Each tone edge as runs of points, by marching the field's levels through the surface's triangles: each
@@ -169,8 +203,9 @@ extension SurfaceMeasures {
                 }
             }
             var seen = Set<UInt64>()
-            // Open runs from their ends first, then the closed loops that are left.
-            let starts = links.keys.filter { links[$0]?.count == 1 } + links.keys.filter { links[$0]?.count != 1 }
+            // Open runs from their ends first, then the closed loops that are left, each in the order of its keys so
+            // a run starts at the same place every time it is read.
+            let starts = links.keys.filter { links[$0]?.count == 1 }.sorted() + links.keys.filter { links[$0]?.count != 1 }.sorted()
             for start in starts where !seen.contains(start) {
                 var run: [UInt64] = [start]
                 seen.insert(start)
@@ -180,6 +215,8 @@ extension SurfaceMeasures {
                     run.append(next)
                     at = next
                 }
+                // A loop ends where it began: its first point again closes it.
+                if run.count >= 3, links[at]?.contains(start) == true { run.append(start) }
                 if run.count >= 2 { runs.append(run.compactMap { points[$0].map { (point: $0.0, corner: $0.1) } }) }
             }
         }
@@ -188,15 +225,26 @@ extension SurfaceMeasures {
 
     /// How far each point of a run strays from a smooth curve: about each point whose run reaches `window / 2` either
     /// side of it, a least-squares quadratic in length along the run through the points within `window / 2`, and the
-    /// distance of the point from it. Each point's index with its stray.
+    /// distance of the point from it. A closed run, its last point its first again, wraps round, so every point of
+    /// it is read wherever the run began. Each point's index with its stray.
     static func chainStrays(_ run: [SIMD3<Double>], window: Double) -> [(Int, Double)] {
         guard run.count >= 5 else { return [] }
+        if run.first == run.last {
+            // Three turns of the loop laid end to end, each point of the middle one read.
+            let ring = Array(run.dropLast()), m = ring.count
+            return chainStrays(open: ring + ring + ring, window: window, reading: m ..< 2 * m).map { ($0.0 - m, $0.1) }
+        }
+        return chainStrays(open: run, window: window, reading: run.indices)
+    }
+
+    /// `chainStrays` over an open run, reading the points `reading` holds.
+    static func chainStrays(open run: [SIMD3<Double>], window: Double, reading: Range<Int>) -> [(Int, Double)] {
         var s = [0.0]
         for k in 1 ..< run.count { s.append(s[k - 1] + simd_distance(run[k], run[k - 1])) }
         let half = window / 2
         var out: [(Int, Double)] = []
         var lo = 0, hi = 0
-        for k in run.indices where s[k] >= half && s.last! - s[k] >= half {
+        for k in reading where s[k] >= half && s.last! - s[k] >= half {
             while s[lo] < s[k] - half { lo += 1 }
             while hi + 1 < run.count && s[hi + 1] <= s[k] + half { hi += 1 }
             guard hi - lo >= 4 else { continue }
@@ -231,6 +279,10 @@ extension SurfaceMeasures {
         lines += t.small.map { line($0, value: String(format: "%.0f px²", $0.value), perMM: perMM) }
         lines.append("tone edges of \(t.surface): \(t.edges) runs, the roughest straying \(length(t.roughest, perMM: perMM)) from a smooth curve over \(length(t.window, perMM: perMM))")
         lines += t.rough.map { line($0, value: length($0.value, perMM: perMM), perMM: perMM) }
+        lines.append("tone edge runs of \(t.surface): \(length(t.edgeLength, perMM: perMM)) of edge straying \(length(t.meanStray, perMM: perMM)) on average, the roughest on average first")
+        lines += t.runs.map { run in
+            line(run.place, value: "mean \(length(run.mean, perMM: perMM)), worst \(length(run.worst, perMM: perMM)) over \(length(run.length, perMM: perMM))", perMM: perMM)
+        }
         return lines
     }
 }

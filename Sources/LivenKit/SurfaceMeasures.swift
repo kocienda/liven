@@ -53,6 +53,45 @@ public struct Folds {
     public var crossed: [SurfacePlace]
 }
 
+/// Which places a measure lists and counts: how many it lists, and spheres in the member's own space inside which no
+/// place is listed or counted, so a quest's known places, which are no fault, leave its counts to the faults alone.
+public struct PlaceRule {
+    /// A sphere in the member's own space, px.
+    public struct Sphere {
+        public var at: SIMD3<Double>
+        public var radius: Double
+        public init(at: SIMD3<Double>, radius: Double) {
+            self.at = at
+            self.radius = radius
+        }
+    }
+    /// How many places each measure lists; nil for each measure's own, `SurfaceMeasures.places` and for what shows
+    /// through `SurfaceMeasures.showPlaces`.
+    public var count: Int?
+    public var except: [Sphere]
+    public init(count: Int? = nil, except: [Sphere] = []) {
+        self.count = count
+        self.except = except
+    }
+    /// Every place, each measure listing its own number of them.
+    public static let all = PlaceRule()
+
+    /// Whether `member`, a point in the member's own space, is left out: inside one of the spheres.
+    public func leaves(_ member: SIMD3<Double>) -> Bool {
+        except.contains { simd_distance($0.at, member) <= $0.radius }
+    }
+
+    /// How many places a measure whose own number is `standard` lists.
+    func limit(_ standard: Int) -> Int { count ?? standard }
+
+    /// `seen`, a vertex's own sight or nil for all, with every vertex of `surface` this rule leaves out unseen; nil
+    /// where nothing is left out and nothing was unseen.
+    func kept(_ seen: [Bool]?, of surface: SurfaceReading.Surface) -> [Bool]? {
+        guard !except.isEmpty else { return seen }
+        return surface.points.indices.map { (seen?[$0] ?? true) && !leaves(surface.memberPoint($0)) }
+    }
+}
+
 /// The measures `liven measure` prints over a `SurfaceReading`, each in its member's own px.
 public enum SurfaceMeasures {
     /// How many places a measure reports.
@@ -64,7 +103,7 @@ public enum SurfaceMeasures {
     /// stands outside them and negative where one stands through it, the sign read off the under-surface's normal at
     /// the nearest point. With a `sight`, a vertex is counted only where it or that nearest point is seen.
     public static func clearance(of surface: SurfaceReading.Surface, over: [SurfaceReading.Surface], floor: Double,
-                                 sight: SurfaceSight? = nil) -> Clearance {
+                                 sight: SurfaceSight? = nil, rule: PlaceRule = .all) -> Clearance {
         var triangles: [(SIMD3<Double>, SIMD3<Double>, SIMD3<Double>)] = []
         var corners: [(SurfaceReading.Surface, UInt32, UInt32, UInt32)] = []
         for u in over {
@@ -79,6 +118,7 @@ public enum SurfaceMeasures {
         var values: [Double] = Array(repeating: .infinity, count: surface.points.count)
         for i in surface.points.indices {
             let p = surface.points[i]
+            if rule.leaves(surface.memberPoint(i)) { continue }
             guard let near = rays.nearest(to: p) else { continue }
             if let sight, !sight.sees(p), !sight.sees(near.point) { continue }
             let (u, a, b, c) = corners[near.triangle]
@@ -91,14 +131,15 @@ public enum SurfaceMeasures {
         return Clearance(surface: surface.name, over: over.map(\.name), floor: floor, vertices: order.count,
                          least: order.first.map { values[$0] } ?? .infinity,
                          under: order.lazy.filter { values[$0] < floor }.count,
-                         worst: spaced(order.lazy.map { (surface.memberPoint($0), $0, values[$0]) }, on: surface))
+                         worst: spaced(order.lazy.map { (surface.memberPoint($0), $0, values[$0]) }, on: surface, rule: rule))
     }
 
     /// The edges between two of `surface`'s triangles whose faces turn past `angle` degrees, its triangles joined
     /// where their corners stand at one place so a seam is no edge, and the pairs of its triangles that share no
     /// corner and cross. With `seen`, a vertex's own sight, an edge is counted only where the corner it is given at is
     /// seen, and a crossing likewise.
-    public static func folds(of surface: SurfaceReading.Surface, angle: Double, seen: [Bool]? = nil) -> Folds {
+    public static func folds(of surface: SurfaceReading.Surface, angle: Double, seen: [Bool]? = nil, rule: PlaceRule = .all) -> Folds {
+        let seen = rule.kept(seen, of: surface)
         let welded = weld(surface.points)
         let tris = stride(from: 0, to: surface.indices.count - 2, by: 3).map { k in
             (Int(surface.indices[k]), Int(surface.indices[k + 1]), Int(surface.indices[k + 2]))
@@ -132,20 +173,52 @@ public enum SurfaceMeasures {
         turns.sort { $0.0 > $1.0 }
         let crossings = crossingPairs(surface, tris: tris, welded: welded).filter { seen?[$0.corner] ?? true }
         return Folds(surface: surface.name, angle: angle, edges: turns.count, sharpest: sharpest,
-                     turns: spaced(turns.lazy.map { (surface.memberPoint($0.1), $0.1, $0.0) }, on: surface),
+                     turns: spaced(turns.lazy.map { (surface.memberPoint($0.1), $0.1, $0.0) }, on: surface, rule: rule),
                      crossings: crossings.count,
-                     crossed: spaced(crossings.lazy.map { (surface.memberPoint(at: $0.point), $0.corner, 0) }, on: surface))
+                     crossed: spaced(crossings.lazy.map { (surface.memberPoint(at: $0.point), $0.corner, 0) }, on: surface, rule: rule))
     }
 
-    /// The first `places` of `found`, each its member point, the vertex whose address it is given and its value,
-    /// leaving out any within `spacing` of one kept.
-    static func spaced<S: Sequence>(_ found: S, on surface: SurfaceReading.Surface) -> [SurfacePlace] where S.Element == (SIMD3<Double>, Int, Double) {
+    /// The vertices of `surface`, a mesh of rings in space, that stand at a whole ring and a whole place round inside
+    /// `block`, one a place, by ring and then round. A surface drawn finer than written holds its written places among
+    /// its vertices, and those between them are left out.
+    public static func grid(of surface: SurfaceReading.Surface, block: GridBlock) throws -> [GridPoint] {
+        guard let rings = surface.rings else { throw LivenError("--grid reads a mesh of rings in space, and `\(surface.name)` is not one") }
+        guard block.rings.upperBound < rings.rows, block.round.upperBound <= rings.around else {
+            throw LivenError("--grid's block passes `\(surface.name)`'s grid, rings 0..\(rings.rows - 1) and round 0..\(rings.around)")
+        }
+        var found: [SIMD2<Int>: SIMD3<Double>] = [:]
+        for i in surface.points.indices {
+            guard let at = surface.ring(of: i) else { continue }
+            let r = at.ring.rounded(), c = at.round.rounded()
+            guard abs(at.ring - r) < 1e-6, abs(at.round - c) < 1e-6, block.rings.contains(Int(r)), block.round.contains(Int(c)) else { continue }
+            let key = SIMD2(Int(r), Int(c))
+            if found[key] == nil { found[key] = surface.memberPoint(i) }
+        }
+        return found.map { GridPoint(ring: $0.key.x, round: $0.key.y, member: $0.value) }
+            .sorted { ($0.ring, $0.round) < ($1.ring, $1.round) }
+    }
+
+    /// The lines `liven measure --grid` prints: a line a vertex, its ring, its place round and its member point in px,
+    /// and in mm beside it with `perMM`.
+    public static func lines(grid: [GridPoint], of surface: String, perMM: Double?) -> [String] {
+        func point(_ p: SIMD3<Double>, _ unit: String) -> String { String(format: "%.2f, %.2f, %.2f ", p.x, p.y, p.z) + unit }
+        return ["grid of \(surface): \(grid.count) vertices"] + grid.map { g in
+            "  ring \(g.ring) round \(g.round): " + point(g.member, "px") + (perMM.map { " (" + point(g.member / $0, "mm") + ")" } ?? "")
+        }
+    }
+
+    /// The first of `found` that `rule` lists, `places` unless it says, each its member point, the vertex whose
+    /// address it is given and its value, leaving out any within `spacing` of one kept and any `rule` leaves out.
+    static func spaced<S: Sequence>(_ found: S, on surface: SurfaceReading.Surface, rule: PlaceRule = .all) -> [SurfacePlace] where S.Element == (SIMD3<Double>, Int, Double) {
         var kept: [SurfacePlace] = []
+        let most = rule.limit(places)
+        guard most > 0 else { return [] }
         for (m, i, value) in found {
+            if rule.leaves(m) { continue }
             if kept.contains(where: { simd_distance($0.member, m) < spacing }) { continue }
             let a = surface.addresses[i]
             kept.append(SurfacePlace(surface: surface.name, along: a.x, around: a.y, ring: surface.ring(of: i), member: m, value: value))
-            if kept.count == places { break }
+            if kept.count == most { break }
         }
         return kept
     }

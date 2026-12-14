@@ -1,4 +1,5 @@
 import XCTest
+import simd
 @testable import LivenKit
 
 /// `liven measure`'s measure file and its settings, over the fixtures of `Fixtures/measure/`: each setting a load of
@@ -8,6 +9,30 @@ final class MeasureFileTests: XCTestCase {
 
     func run(_ spec: MeasureSpec) throws -> [MeasureRow] {
         try spec.run { setting in try loadDrawing(castMember: try XCTUnwrap(spec.member), size: spec.size, with: setting.with) }
+    }
+
+    /// Settings loaded at once give the rows they give loaded in turn, in the order written, and a setting that
+    /// fails to load is named in the refusal however many are loading beside it.
+    func testSettingsLoadedAtOnceGiveTheRowsOfSettingsLoadedInTurn() throws {
+        var spec = try MeasureSpec(contentsOf: fixtures.appendingPathComponent("fold.measure.toml"))
+        spec.sweep = try Sweep("fold=0..1/3")
+        let member = try XCTUnwrap(spec.member)
+        let load: (MeasureSpec.Setting) throws -> Drawing = { try loadDrawing(castMember: member, size: spec.size, with: $0.with) }
+        let turnRows = try spec.run(atOnce: 1, load: load)
+        XCTAssertEqual(turnRows.map(\.setting), spec.swept.map(\.name))
+        let inTurn = spec.lines(turnRows)
+        for atOnce in [2, 6] {
+            let rows = try spec.run(atOnce: atOnce, load: load)
+            XCTAssertEqual(rows.map(\.setting), spec.swept.map(\.name), "\(atOnce) at once")
+            XCTAssertEqual(spec.lines(rows), inTurn, "\(atOnce) at once")
+        }
+        let broken = spec.swept[4].name
+        XCTAssertThrowsError(try spec.run(atOnce: 6) { setting in
+            if setting.name == broken { throw LivenError("no such member") }
+            return try load(setting)
+        }) { error in
+            XCTAssertEqual("\(error)", "setting `\(broken ?? "")`: no such member")
+        }
     }
 
     /// The ball's file measures it dipped and level, in the order written: -2 px in its dip and 4 px off it level.
@@ -65,6 +90,59 @@ final class MeasureFileTests: XCTestCase {
         XCTAssertThrowsError(try MeasureSpec.settings(flags: ["a:x=1,y"]))
     }
 
+    /// `places` and `except` over the folded tube: a sphere over the hairpin leaves its sharp turns out of the count
+    /// and the list, and of the crossings only those outside it are counted; `places` holds each list to its number.
+    func testPlacesAndExceptLeaveAKnownPlaceOut() throws {
+        var spec = MeasureSpec(member: fixtures.appendingPathComponent("props/measure-fold.toml"), surface: "tube")
+        spec.angle = 60
+        let all = try XCTUnwrap(run(spec).first).folds
+        XCTAssertGreaterThan(all.edges, 0)
+        XCTAssertTrue(all.turns.allSatisfy { abs($0.member.x - 100) < 1 }, "\(all.turns.map(\.member))")
+        XCTAssertEqual(all.crossed.count, SurfaceMeasures.places)
+
+        let hairpin = PlaceRule.Sphere(at: SIMD3(100, 12, 0), radius: 40)
+        spec.places = PlaceRule(count: 2, except: [hairpin])
+        let rows = try run(spec)
+        let left = rows[0].folds
+        XCTAssertEqual(left.edges, 0)
+        XCTAssertTrue(left.turns.isEmpty)
+        XCTAssertGreaterThan(left.crossings, 0)
+        XCTAssertLessThan(left.crossings, all.crossings)
+        XCTAssertEqual(left.crossed.count, 2)
+        XCTAssertTrue(left.crossed.allSatisfy { simd_distance($0.member, hairpin.at) > hairpin.radius })
+        XCTAssertTrue(rows[0].tones.map { $0.rough.count <= 2 } ?? true)
+    }
+
+    /// `--grid` prints the straight tube's block of rings and places round, each where its `surface` function puts it,
+    /// in px and in mm; a block past the grid, and a surface that is no mesh of rings in space, are refused.
+    func testTheGridPrintsABlockOfTheRings() throws {
+        var spec = MeasureSpec(member: fixtures.appendingPathComponent("props/measure-fold.toml"), surface: "tube")
+        try spec.apply(withFlags: ["fold=0"])
+        spec.grid = try GridBlock(rings: "0..1", round: "0..2")
+        spec.mm = 4
+        let rows = try run(spec)
+        let grid = try XCTUnwrap(rows[0].grid)
+        XCTAssertEqual(grid.map { [$0.ring, $0.round] }, [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]])
+        for g in grid {
+            let turn = 2 * Double.pi * Double(g.round) / 64
+            let want = SIMD3(-100 + 5 * Double(g.ring), 30 * cos(turn), 30 * sin(turn))
+            XCTAssertLessThan(simd_distance(g.member, want), 0.01, "ring \(g.ring) round \(g.round): \(g.member)")
+        }
+        let lines = spec.lines(rows)
+        let head = try XCTUnwrap(lines.firstIndex { $0.hasPrefix("grid of ") })
+        XCTAssertTrue(lines[head].hasSuffix("6 vertices"), lines[head])
+        XCTAssertEqual(lines[head + 4], "  ring 1 round 0: -95.00, 30.00, 0.00 px (-23.75, 7.50, 0.00 mm)")
+
+        spec.grid = try GridBlock(rings: "40..41", round: "0..1")
+        XCTAssertThrowsError(try run(spec)) { XCTAssertTrue("\($0)".contains("passes"), "\($0)") }
+        var ball = MeasureSpec(member: fixtures.appendingPathComponent("props/measure-ball.toml"), surface: "ball")
+        ball.grid = try GridBlock(rings: "0..1", round: "0..1")
+        XCTAssertThrowsError(try run(ball)) { XCTAssertTrue("\($0)".contains("not one"), "\($0)") }
+        for (rings, round) in [("1..0", "0..1"), ("a..b", "0..1"), ("0..1", "2"), ("-1..1", "0..1")] {
+            XCTAssertThrowsError(try GridBlock(rings: rings, round: round), "\(rings) \(round)")
+        }
+    }
+
     /// A measure file that says anything else, or says a thing wrongly, is refused with its path and the key.
     func testAMeasureFileIsReadStrictly() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("measure-file-\(UUID().uuidString)")
@@ -89,10 +167,37 @@ final class MeasureFileTests: XCTestCase {
             (head + "[[setting]]\nwith = { dip = 0 }\n", "`name`"),
             (head + "[[setting]]\nname = \"a\"\n[[setting]]\nname = \"a\"\n", "`name`"),
             (head + "[[setting]]\nname = \"a\"\ndip = 0\n", "`dip`"),
+            (head + "places = 0\n", "`places`"),
+            (head + "also = 3\n", "`also`"),
+            (head + "also = [\"a\", \"\"]\n", "`also`"),
+            (head + "places = 2.5\n", "`places`"),
+            (head + "except = [[0, 0, 0, 4]]\n", "`except`"),
+            (head + "except = [{ at = [0, 0], radius = 4 }]\n", "`except`"),
+            (head + "except = [{ at = [0, 0, 0], radius = 0 }]\n", "`except`"),
+            (head + "except = [{ at = [0, 0, 0], radius = 4, depth = 1 }]\n", "`except`"),
+            (head + "map = 3\n", "`map`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0], [1, 1, 1]]\nlook = 1\n", "`map.look`"),
+            (head + "[map]\nbox = [[0, 0, 0], [1, 1, 1]]\n", "`map.from`"),
+            (head + "[map]\nfrom = [0, 0, 0]\nbox = [[0, 0, 0], [1, 1, 1]]\n", "`map.from`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0]]\n", "`map.box`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[1, 1, 1], [1, 1, 1]]\n", "`map.box`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0], [1, 1, 1]]\nstep = 0\n", "`map.step`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0], [10000, 10000, 1]]\nstep = 1\n", "`map.step`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0], [1, 1, 1]]\ntongue = -1\n", "`map.tongue`"),
+            (head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0], [1, 1, 1]]\ncolumns = 2\n", "`map.columns`"),
         ] {
             let why = refusal(text)
             XCTAssertTrue(why.contains("t.measure.toml") && why.contains(key), "\(key): \(why)")
         }
         XCTAssertEqual(refusal(head + "over = [\"ball\"]\nfloor = 1\n"), "read")
+        XCTAssertEqual(refusal(head + "also = \"ball\"\n"), "read")
+        XCTAssertEqual(refusal(head + "[map]\nfrom = [0, 0, 1]\nbox = [[0, 0, 0], [1, 1, 1]]\nstep = 0.5\ntongue = 2\ncolumns = 40\n"), "read")
+        let url = folder.appendingPathComponent("places.measure.toml")
+        try (head + "places = 3\nexcept = [{ at = [1, 2, 3], radius = 4 }, { at = [0, 0, -5], radius = 0.5 }]\n").write(to: url, atomically: true, encoding: .utf8)
+        let spec = try MeasureSpec(contentsOf: url)
+        XCTAssertEqual(spec.places.count, 3)
+        XCTAssertEqual(spec.places.except.map(\.at), [SIMD3(1, 2, 3), SIMD3(0, 0, -5)])
+        XCTAssertEqual(spec.places.except.map(\.radius), [4, 0.5])
+        XCTAssertNil(MeasureSpec(surface: "skin").places.count)
     }
 }

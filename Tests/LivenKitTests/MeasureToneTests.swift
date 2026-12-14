@@ -41,7 +41,57 @@ final class MeasureToneTests: XCTestCase {
         // The table carries the islands and the roughest edge.
         let spec = try MeasureSpec(contentsOf: fixtures.appendingPathComponent("tube.measure.toml"))
         let lines = spec.lines(r)
-        XCTAssertTrue(lines[0].contains("islands under 3500 px²") && lines[0].contains("roughest edge"), lines[0])
+        XCTAssertTrue(lines[0].contains("islands under 3500 px²") && lines[0].contains("roughest edge") && lines[0].contains("mean stray"), lines[0])
+    }
+
+    /// Each run of tone edge says its length and its mean stray beside its worst: the swell's ring edges, smooth, stray
+    /// a hair on average and at most; waved, every run strays on average, so the length-weighted mean of the waved
+    /// band reads far above the smooth one's, and no run's mean passes its worst.
+    func testEachEdgeSaysItsMeanStrayAndLength() throws {
+        let r = try rows()
+        let bare = try XCTUnwrap(r[1].tones), waved = try XCTUnwrap(r[2].tones)
+        XCTAssertFalse(bare.runs.isEmpty)
+        XCTAssertFalse(waved.runs.isEmpty)
+        XCTAssertLessThan(bare.meanStray, 0.05)
+        XCTAssertGreaterThan(waved.meanStray, 0.2)
+        XCTAssertGreaterThan(waved.meanStray, bare.meanStray * 10)
+        for run in bare.runs + waved.runs {
+            XCTAssertGreaterThanOrEqual(run.length, waved.window)
+            XCTAssertLessThanOrEqual(run.mean, run.worst + 1e-9)
+            XCTAssertEqual(run.place.value, run.worst)
+        }
+        XCTAssertEqual(waved.runs.map(\.mean), waved.runs.map(\.mean).sorted(by: >))
+        XCTAssertEqual(try XCTUnwrap(waved.runs.first).worst, waved.roughest, accuracy: 1e-9)
+        // A ring of the swell runs round the tube, 60 px in radius at least.
+        XCTAssertGreaterThan(try XCTUnwrap(waved.runs.map(\.length).max()), 2 * .pi * 60)
+        XCTAssertGreaterThanOrEqual(waved.edgeLength, waved.runs.reduce(0) { $0 + $1.length } - 1e-6)
+        let lines = SurfaceMeasures.lines(waved)
+        XCTAssertTrue(lines.contains { $0.hasPrefix("tone edge runs of ") && $0.contains("on average") }, "\(lines)")
+        XCTAssertTrue(lines.contains { $0.contains("mean ") && $0.contains(", worst ") && $0.contains(" over ") }, "\(lines)")
+    }
+
+    /// `also` reads another surface's tones beside the measured one's, each reported: the tube named again reads as
+    /// the tube does, its columns in the table under its name; a surface the member does not have is refused with
+    /// the setting.
+    func testAlsoReadsAnotherSurfacesTones() throws {
+        var spec = try MeasureSpec(contentsOf: fixtures.appendingPathComponent("tube.measure.toml"))
+        spec.also = ["tube"]
+        let member = try XCTUnwrap(spec.member)
+        let r = try spec.run { setting in try loadDrawing(castMember: member, size: spec.size, with: setting.with) }
+        for row in r {
+            let own = try XCTUnwrap(row.tones), also = try XCTUnwrap(row.alsoTones.first)
+            XCTAssertEqual(row.alsoTones.count, 1)
+            XCTAssertEqual(also.islands, own.islands)
+            XCTAssertEqual(also.meanStray, own.meanStray, accuracy: 1e-9)
+        }
+        let lines = spec.lines(r)
+        XCTAssertTrue(lines[0].contains("tube islands") && lines[0].contains("tube mean stray"), lines[0])
+        XCTAssertEqual(lines.filter { $0.hasPrefix("tone edge runs of ") }.count, 6)
+
+        spec.also = ["nowhere"]
+        XCTAssertThrowsError(try spec.run { setting in try loadDrawing(castMember: member, size: spec.size, with: setting.with) }) { error in
+            XCTAssertTrue("\(error)".hasPrefix("setting `ridged`: ") && "\(error)".contains("nowhere"), "\(error)")
+        }
     }
 
     /// The field whose whole numbers are the tone edges falls on them where `SurfaceTone` steps, for each tone and the

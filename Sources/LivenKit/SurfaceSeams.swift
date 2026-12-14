@@ -27,12 +27,12 @@ extension SurfaceMeasures {
     /// distance to the other and the turn between its normal and the other's at the nearest point. With a `sight`, a
     /// border vertex is counted only where it is seen.
     public static func seam(of surface: SurfaceReading.Surface, and other: SurfaceReading.Surface, reach: Double,
-                            sight: SurfaceSight? = nil) -> Seam {
+                            sight: SurfaceSight? = nil, rule: PlaceRule = .all) -> Seam {
         var found: [(place: (SIMD3<Double>, Int, SurfaceReading.Surface), gap: Double, turn: Double)] = []
         for (from, to) in [(surface, other), (other, surface)] {
             let rays = MeshRays(triangles: triangles(of: to))
             let scale = from.scale > 0 ? from.scale : 1
-            for i in border(of: from) where sight?.sees(from.points[i]) ?? true {
+            for i in border(of: from) where sight?.sees(from.points[i]) ?? true && !rule.leaves(from.memberPoint(i)) {
                 guard let near = rays.nearest(to: from.points[i]) else { continue }
                 let gap = near.distance / scale
                 guard gap <= reach else { continue }
@@ -47,12 +47,13 @@ extension SurfaceMeasures {
         }
         func kept(_ order: [Int], _ value: (Int) -> Double) -> [SurfacePlace] {
             var kept: [SurfacePlace] = []
-            for k in order {
+            let most = rule.limit(places)
+            for k in order where most > 0 {
                 let (m, i, on) = found[k].place
                 if kept.contains(where: { simd_distance($0.member, m) < spacing }) { continue }
                 let a = on.addresses[i]
                 kept.append(SurfacePlace(surface: on.name, along: a.x, around: a.y, ring: on.ring(of: i), member: m, value: value(k)))
-                if kept.count == places { break }
+                if kept.count == most { break }
             }
             return kept
         }

@@ -1,0 +1,20 @@
+# The toned tube's swell band read as a tone map from the front, clean and ragged by `rag`, under a light from
+# straight above. `MeasureToneTests` reads it.
+
+member = "props/measure-tube.toml"
+surface = "tube"
+light = [0, 1, 0]
+window = 24
+area = 200
+
+[map]
+from = [0, 0, 1]
+box = [[-70, -15, 0], [70, 55, 90]]
+
+[[setting]]
+name = "clean"
+with = { ridge = 0 }
+
+[[setting]]
+name = "ragged"
+with = { ridge = 0, rag = 8 }

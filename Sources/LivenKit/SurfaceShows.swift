@@ -23,14 +23,15 @@ public struct ShowsThrough {
 }
 
 extension SurfaceMeasures {
-    /// How far behind a vertex, member px, the surface is looked for.
+    /// How far behind a vertex, member px, the surface is looked for where a measure gives no `depth`.
     public static let showDepth = 30.0
     /// How many places `shows` reports.
     public static let showPlaces = 12
 
     /// The vertices of `over` that `sight` sees from some way with `surface` behind them along that way, within
-    /// `showDepth`.
-    public static func shows(through surface: SurfaceReading.Surface, over: [SurfaceReading.Surface], sight: SurfaceSight) -> ShowsThrough {
+    /// `depth` member px of it.
+    public static func shows(through surface: SurfaceReading.Surface, over: [SurfaceReading.Surface], sight: SurfaceSight, depth reach: Double = showDepth,
+                             rule: PlaceRule = .all) -> ShowsThrough {
         let skin = MeshRays(triangles: triangles(of: surface))
         let scale = surface.scale > 0 ? surface.scale : 1
         var under: [ShowsThrough.Under] = []
@@ -39,10 +40,11 @@ extension SurfaceMeasures {
             var count = 0
             for i in u.points.indices {
                 let p = u.points[i]
+                if rule.leaves(u.memberPoint(i)) { continue }
                 var depth: Double?
                 for d in sight.ways {
                     guard sight.sees(p, along: d), let back = Ray(from: Point3(p - d * sight.offset), along: Direction3(-d)),
-                          let hit = skin.farthestHit(back, within: showDepth * scale) else { continue }
+                          let hit = skin.farthestHit(back, within: reach * scale) else { continue }
                     depth = max(depth ?? 0, hit.distance / scale)
                 }
                 if let depth { count += 1; found.append((u, i, depth)) }
@@ -51,12 +53,13 @@ extension SurfaceMeasures {
         }
         found.sort { $0.2 > $1.2 }
         var kept: [SurfacePlace] = []
-        for (u, i, depth) in found {
+        let most = rule.limit(showPlaces)
+        for (u, i, depth) in found where most > 0 {
             let m = u.memberPoint(i)
             if kept.contains(where: { simd_distance($0.member, m) < spacing }) { continue }
             let a = u.addresses[i]
             kept.append(SurfacePlace(surface: u.name, along: a.x, around: a.y, ring: u.ring(of: i), member: m, value: depth))
-            if kept.count == showPlaces { break }
+            if kept.count == most { break }
         }
         return ShowsThrough(surface: surface.name, under: under, count: found.count, deepest: found.first?.2 ?? 0, worst: kept)
     }
