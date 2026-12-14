@@ -307,3 +307,53 @@ Close up (`scratch/brow/out/q110-z.png`) the plain person's band of shade under 
 What the gate did and did not do, for whoever picks this up. Geometry: about seventy settings were measured for q107 to q110 and four sheets drawn, where the rounds before took a sheet a guess; the fold in the temple's grid had stood since the grid was made and no picture had shown it. Tones: the measures name where the ragged edge is (rings 1 to 2, over the inner brows) and do not tell a better band from a worse one; the roughest stray stayed near 3 px through every change. The band lies inside the skin's first two rings and on the eye's skin beside it, and its shape is still judged by eye alone.
 
 As the tree stands, both skins over the five settings: no crossing, sharpest crease 89° to 91° on the brow's skin and under 119° on the eye's, shows through at the baseline. Trial params still in `reels/props/skull.toml` to be named or folded in at the end: `tgk`, `tga`, `tsp`, `tbs`, `bs_st`.
+
+## The band of shade, diagnosed (2026-12-14, second session)
+
+The arc `measure-tones` is joined (`e3c5ff20`), so the band was worked with the map and with close crops. `scratch/brow/zb.sh <tag> [props] [with]` draws the band from the front over the three-quarter view, each crop 75 mm wide (21 px a mm), into `scratch/brow/out/zb/`; the skull is drawn at 2,560 on a tall frame and the middle cut out, since a short frame brings the camera's near plane into the brow. `scratch/brow/lean.sh "<with>" "<columns>" [vmax] [steps] [props]` prints a column's profile up from the border: the height in mm and the profile's own N·L, whose passing 0 is the band's upper edge.
+
+What the diagnosis showed, each by its picture:
+
+- **Which surface.** The brow's skin tinted blue (`out/zb/d1.png`): from the front the band between the pupils is nearly all on the brow's skin; from the three-quarter view nearly all of the shade over the near eye is on the eye's skin, and the flick is the end of that skin's shade against its lit outer part.
+- **Smoothing is not the cause, and not the cure.** `bssoft` 0, 8 and 60 (`out/zb/soft-f.png`): at 0 the band is a mound with a ragged outline and a lit sliver along the seam; at 60 it is one clean sweep that has lost its darker tone, with streaks left on the side turned from the light. A map of smoothing, wide in the band and 22 mm elsewhere (`out/zb/b-f.png`, q113), drew long streaks along the band: **failed, taken out**.
+- **The cause, by profile.** Over the eye (columns 30 and 36) the skin fell steeply for 3 mm and then lay for 4 mm at an N·L of 0.14 to 0.20, a hair above the tone's edge, before turning to the forehead. Any turn of that stretch from the light, which the far brow has, takes it under the edge in patches: the tongues and streaks. The stretch was the 2.2 mm of room for the brow's muscles (q33), which came on between 4 and 14 mm above the border and leaned the skin 18 degrees forward all the way.
+
+## q112: the muscles' room comes on from the border
+
+The room rises from the border over `bsroom` = 5 mm at a full ridge, and over less where the ridge is lower (the length times the ridge's share to the power `bsroomp` = 2), so the skin under the brow falls steeply and then turns to the forehead at once. Profiles after: column 30 runs -0.26 to -0.40 for 4 mm, passes 0 at 4.6 mm and stands at +0.30 by 5.7; no stretch lies near the edge. Table, the five settings: crossings 0, sharpest crease 88.9° to 91.0°, shows through 20, 18, 7, 19, 20, the Neanderthal's one more a braincase vertex at the nose's root, the baseline's place. Crops `scratch/brow/out/zb/p20.png` beside `out/zb/q110.png`: from the front the band is one sweep with a darker tone inside it and its tongues over the inner brows are gone; from the three-quarter view the brow's own skin now carries an arch of shade along the brow. **Kept.** Still wrong: a lit sliver on the midline along the border, small streaks at the far brow's outer end, the arch's blunt outer end from the three-quarter view, and the eye skin's ragged edge under it.
+
+## Tried between q112 and q114, each failed and taken out
+
+- **A smoothing map on the eye's skin**, wider toward the brow on its upper half (`scratch/brow/t2/`, `out/zb/es-q.png`): the three-quarter edge barely moved and a hairline appeared by the outer corner.
+- **The tuck starting later round the orbit**, at 30 and 45 degrees in place of 5 (`out/zb/k-q.png`): the arch grew a club end, the eye's skin a bump and a loose chip.
+- **A floor on the room's rise at the midline** (0.3, 0.6): by profile the midline's overhang got weaker, not longer. Not drawn.
+- **`bsroom` at 2, 1 and 0.3** (`out/zb/m-f2.png`): the midline's lit lens did not move, and streaks came at the outer ends. `bsroom` stays 5.
+- **The room's ramp starting at full slope** (`out/zb/r1-f.png`, `r1-q.png`): the lens did not move and the arch's end got a notch.
+
+Those last three said the lens was not in the written rings at all: by profile (`lean.sh`, 0.05 mm steps) the midline columns are dark from the border up.
+
+## q114: the skirt steps down in three even rings
+
+Idea: the lit lens along the border at the midline is the loft's cubic overshooting. The skirt ring stood 7 mm from the border ring and the next ring 0.7 mm, so the curve through them left the border heading forward and bulged before it came back. Two more rings between the skirt and the border, evenly spaced on the straight line between them, give the border a short, even neighbor (`bwSb`, `browskin`, `bs_st` 33 to 35).
+
+Seen: the lens is gone from the front at every smoothing width, and from the three-quarter view the arch of shade ends in a clean round with no notch (`scratch/brow/out/zb/s2-f.png`, `s2-q.png`, before over after at `bssoft` 12 and 22). Uneven rings nearer the border (0.3 and 0.08 of the way) cleared the lens too but folded the skirt: 19 crossings, a 179 degree fold and specks of muscle by the outer corner. Even thirds measure as the tree did.
+
+| setting | crossings | sharpest | shows through |
+|---|---|---|---|
+| plain | 0 | 88.9° | 19 |
+| heavy over gaunt | 0 | 88.9° | 17 |
+| Neanderthal | 0 | 91.0° | 7 |
+| `brow = 0.05` | 0 | 88.9° | 18 |
+| gaunt | 0 | 88.9° | 19 |
+
+Verdict: **kept**. Judge sheet `scratch/brow/out/q114/judge.png`.
+
+## The candidates shown to the user (2026-12-14)
+
+The geometry is q112 and q114's; what differs is `bssoft`, how wide the skin's normals are smoothed. `scratch/brow/out/zb/cand-f.png` (front) and `cand-q.png` (three-quarter), top to bottom: q110, then `bssoft` 22 (the tree), 16 and 12.
+
+- 22: the smoothest upper edge and the thinnest dark tone. A short forked streak at each brow's outer end from the front, and a thin dark line in the arch from the three-quarter view.
+- 16: a two-tone band with a little more wave in its upper edge, a small notch at each outer end from the front, a clean round end from the three-quarter view.
+- 12: the crispest two tones, the same small notches, and one short dark streak over the near inner brow from the front.
+
+Not yet done on any of them: the judge sheets of the other four settings at 16 and 12, and B1's gate and sheet.
