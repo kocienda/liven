@@ -145,7 +145,7 @@ Men's depths run under 1 mm more than women's at the middle line; the forehead's
 
 **Carried, set by earlier stages** (`reels/props/skull.toml`, the plain person's value in brackets). The skin reads them and writes none of them again.
 
-- *The bone's:* `brow` (0.012), `orbit_rim` (0), `brain_l` (1), `brain_w` (0.72), `brain_h` (0.69), `brain_round` (2), `brain_peak` (0.47), `brain_fwd` (0.03), `brain_up` (-0.01), `brain_tilt` (2), `waist` (0), `crest` (0), `horn` (0), `orbit_bar` (1), `orbit_spur` (0).
+- *The bone's:* `brow` (0.04; 0.012 until B2's quest, see the last section), `orbit_rim` (0), `brain_l` (1), `brain_w` (0.72), `brain_h` (0.69), `brain_round` (2), `brain_peak` (0.47), `brain_fwd` (0.03), `brain_up` (-0.01), `brain_tilt` (2), `waist` (0), `crest` (0), `horn` (0), `orbit_bar` (1), `orbit_spur` (0).
 - *The brow's line:* `brow_out` (1.41), `brow_round` (0), `brow_up` (0), `brow_tilt` (0), `brow_arch` (0.2), `brow_peak` (0).
 - *The muscles':* `frontalis_w` (1; the `human` casting gives 0.8), and the pulls of section 8.
 - *The hair's, named in the method notes and built later:* `brow_len`, `brow_head`, `brow_body`, `brow_tail`, `brow_gap`, `brow_lie`, `brow_dense`, `brow_color`, `brow_tuft` (H4); `hl_c`, `hl_r` (H1).
@@ -323,7 +323,7 @@ Facts only were taken, each put in our own words and round numbers. No text, tab
 3. **The eye's border.** B2 stands the outer edge of B1's still skin out to this part's depth where the two meet, behind a param whose default leaves B1's eye as approved. Is B2 free to do that, or is it J1's?
 4. **Two things left without a measure:** the shape of the forehead's lines (straight, or dipping at the middle) and the vessel on a lean temple. Each could be one more measure. The recommendation is to add neither until a casting needs it.
 
-## What B2's build changed (2026-12-13, B2 not passed)
+## What B2's first build changed (2026-12-13, not passed; the quest's changes follow it)
 
 The build is on the plain person only, behind `brow_skin` in `reels/props/skull.toml`. Where it differs from the sections above:
 
@@ -335,3 +335,19 @@ The build is on the plain person only, behind `brow_skin` in `reels/props/skull.
 - **The depth is measured from the braincase's center**, off the braincase or the face's bone, whichever stands farther, with a straight bridge over the dip between them. It knows no other bone: the orbit's rim and the cheek's arch are cleared only because the border stands on them. That is why `brow` = 0.03 shows bone through the sheet and why the five creatures fail.
 - **The tones are smoothed over 16 mm** (`bssoft`), not the eye's 3, because the grid's cells beside the outer bar are sheared and their tone edge is ragged at 3. 16 was chosen by eye from 12, 16 and 22 (`notes/skin/brow-readings.md`, q115): narrower leaves streaks in the band under the brow, wider takes its darker tone away.
 - **An edge wall** (`bsrim`, 5 mm) hangs from the open borders.
+
+
+## What B2's quest changed (2026-12-14, done on the plain person)
+
+The rounds are `notes/skin/brow-readings.md`. Where the part as built differs from the sections above and from the first build's notes:
+
+- **The bone was changed, since the skin could not read as a brow over the bone it had.** `brow` is 0.04 on the plain person, a ridge of about 7 mm, where it was 0.012. The ridge is carried whole past the orbit's top and arched over each eye, `brow_arched` (1; 0 is the straight bar it was, which the older castings keep). It is trimmed toward its ends and lifted as it grows, `brow_end` (0.3), `brow_edge` (0.2), `brow_lift` (0.5), and its reach along the skin and its share of the orbit's ring are `brow_reach` (1) and `brow_ring` (0.2), so one number, `brow`, runs from a plain forehead to a Neanderthal's 0.1 with nothing else touched. The forehead has a roundness of its own, `fore_round` (3; 0 takes `brain_round`).
+- **The socket is set back in the bone, which reopened B1.** `orbit_set` (0.039) and `orbit_set_in` (0.02) stand the face below the brow and beside the nose's pier back of the ring, `orbit_turn` is 55.8, `orbit_roof` (0.9) notches the braincase for it, and `eye_proud` (0.008) stands the eye 1.4 mm out of its seat. The eye's cornea is 16.8 mm behind the brow's crest. `notes/skin/eye-plain-readings.md`, "Reopened 2026-12-14".
+- **The flesh's depth is 6 mm (`bsd`), with room for the brow's muscles that comes on from the border.** The room is 2.2 mm at a full ridge and rises over `bsroom` (5 mm), less where the ridge is lower (`bsroomp`), so the skin under the brow falls steeply for about 3 mm (`bsfall`) and then turns to the forehead at once. A stretch lying a hair on the lit side of a tone's edge is what made the band of shade ragged; smoothing does not cure it.
+- **Under the border the skin steps down to its skirt in three even rings.** A mesh of rings in space is a uniform cubic through its rings, and one ring 7 mm off beside one 0.7 mm off overshot above the border as a lit sliver. The skin has `bsrings` (35) rings, the first four the skirt and the border.
+- **The eye's skin stops short under the brow.** `brow_tuck` (4.5 mm) while the brow's skin draws, so the upper edge of the shade lies on the brow's skin; the brow's columns bend back toward the socket by `bsbend` (0.22), and the roll over the brow keeps `bsfoot` (0.7) of its height at its foot.
+- **The muscles under the skin are thinned where they stood through it**: the frowner's lower end rises from the bone, the forehead's strips are thinner and narrower, each only while the skin draws.
+- **Corrections to the first build's notes above.** The edge wall is off (`bsrim` 0): the borders are lapped or tucked. `brow` = 0.03 no longer shows bone: the skin follows the ridge as it grows, held at `brow` 0.05 and 0.1. The tones are smoothed over 16 mm.
+- **Castings made before the quest are pinned** to the defaults they were made on, in `reels/skull-castings.liven` and in `reels/props/head.toml`'s use of its skull: `eye_proud`, `pst`, `orbit_set`, `orbit_set_in`, `fore_round`, `brow_end`, `brow_edge`, `brow_lift`, `brow_arched`, beside the `brow` and `orbit_turn` each already wrote. Each draws pixel for pixel what it drew. Fitting this part to a creature or to Jobs starts by lifting its pins.
+- **The gate.** `Scripts/check-skin.sh` holds the brow's skin and the eye's at five settings: no crossing, no fold past 120 degrees, the brow's sharpest crease under 95, and the bone showing through no more than the baseline, 20 vertices and 34, all outside the border or at the lid.
+- **Not done here, by the quest's scope:** section 10's variants sheet, the creatures and Jobs.

@@ -695,8 +695,12 @@ fn orS(a, r, h, s) = mx(fP(uo + qor * ocu(orD(a, r)), ot + oda * oca(orD(a, r)))
 # the top): rising as a sine from the bar to the top, full over the top, and falling from above the pupil's inner side to nothing at the inner corner. The
 # eye's ring, the eye's skin edge and the brow's skin all take the ridge by this one profile, as the bone does.
 fn brP(a) = (if a < 0 then 0 else if a < 90 then sin(a) else 1) * (1 - smooth(115, 185, a))
+# `brow_arched` 1 is that ridge, carried whole past the orbit's top and arched over each eye; 0 is the ridge as it was
+# before the brow's skin was built, a straight bar that falls off as the sine round the orbit, which castings made
+# on it keep.
+fn brPa(a) = mix(max(0, sin(a)), brP(a), $brow_arched)
 let brEf = 1 - ($brow_edge) * clamp((brW - 0.7 * qor) / (0.9 * qor), 0, 1)
-fn rgP(a, s) = orS(a, 1.04, (0.01 - 0.007 * bwon) * U + U * ($orbit_rim) + (U * ($brow) * brEf - ($brow_ring) * brGm * psmm * bwon) * brP(a), s)
+fn rgP(a, s) = orS(a, 1.04, (0.01 - 0.007 * bwon) * U + U * ($orbit_rim) + (U * ($brow) * brEf - ($brow_ring) * brGm * psmm * bwon) * brPa(a), s)
 # THE EYEBALL sits in the socket, its front a little proud of the rim's plane: its middle `eC`, its radius `eR`.
 let eR = ($eye_size) * qor
 let kew = if '$eye_white' == '' then '#fbfaf4' else '$eye_white'
@@ -1276,7 +1280,7 @@ let bwft = if bwon > 0 then 0.45 else 1
 # Under the brow the eye's skin stops short of the brow's face by `brow_tuck` mm, so the brow's own skin rolls under
 # to meet it and the seam lies in the slope under the brow, not on its corner.
 fn pstuck(a) = ($brow_tuck) * psmm * bwon * smooth(5, 85, a) * (1 - smooth(105, 150, a))
-fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * brEf * brP(360 * r) + bwob(360 * r) - pstuck(360 * r), 1)
+fn psout(r) = orS(360 * r, $psor, ($psol) * U + U * ($orbit_rim) + U * ($brow) * brEf * brPa(360 * r) + bwob(360 * r) - pstuck(360 * r), 1)
 fn psrimp(r) = orS(360 * r, $psor, 0.01 * U + U * ($orbit_rim), 1)
 let ecO = psrimp(0)
 let ecI = psrimp(0.5)
@@ -1378,25 +1382,15 @@ fn bwG0c(j, m) = bwG0[12 * clamp(j, 0, bwn - 1) + m]
 let bwN = list(k, 12 * bwn, (min(0, bwFc(floor(k / 12) - 2, mod(k, 12))) + 2 * min(0, bwFc(floor(k / 12) - 1, mod(k, 12))) + 3 * min(0, bwFc(floor(k / 12), mod(k, 12))) + 2 * min(0, bwFc(floor(k / 12) + 1, mod(k, 12))) + min(0, bwFc(floor(k / 12) + 2, mod(k, 12)))) / 9)
 fn bwNi(j, v) = (1 - fract(bwfi(v))) * bwN[12 * j + min(11, floor(bwfi(v)))] + fract(bwfi(v)) * bwN[12 * j + min(11, floor(bwfi(v)) + 1)]
 let bwG = list(k, 12 * bwn, (bwG0c(floor(k / 12) - 2, mod(k, 12)) + 2 * bwG0c(floor(k / 12) - 1, mod(k, 12)) + 3 * bwG0c(floor(k / 12), mod(k, 12)) + 2 * bwG0c(floor(k / 12) + 1, mod(k, 12)) + bwG0c(floor(k / 12) + 2, mod(k, 12))) / 9)
-let bwE = list(k, bwn, dist(bwBp(k), bcC) - bkr(bwUB[k]) - bwG[12 * k] - ($bsd) * psmm)
 let bwVL = list(k, bwn, if k >= 27 then 0 else dist(bwUB[k], bwUL[k]) / max(0.0001, dist(bwUB[k], bwUL[k]) + dist(bwUL[k], bwUT[k])))
 let bwLM = list(k, bwn, smooth(20, 30, k))
-let bwVD = list(k, bwn, mix(bwVL[k], $bsvd, bwLM[k]))
-fn bwdir(j, v) = if v < bwVL[j] then unit(mix(bwUB[j], bwUL[j], v / max(0.0001, bwVL[j]))) else unit(mix(bwUL[j], bwUT[j], (v - bwVL[j]) / max(0.0001, 1 - bwVL[j])))
-fn bwpf(x, lm) = mix(max(0, 1 - x), 1 - smooth(0, 1, x), lm)
-fn bwpt(d, j, v, e) = bcC + (bur(d, j, v) + ($bsd) * psmm + e) * d
 let bwB = list(k, bwn, bwBp(k))
-let bwLt = list(k, bwn, bcC + (bkr(bwUL[k]) + ($bsd) * psmm) * bwUL[k])
 let bwLn = list(k, bwn, dist(bwB[k], bwTp(k)) / psmm)
 fn bwT(j) = if j <= 34 then mix(5.5, 7, smooth(27, 34, j)) else if j <= 41 then mix(7, 6.5, smooth(34, 41, j)) else mix(6.5, 5.5, smooth(41, 48, j))
 fn bwAr(j) = smooth(24, 28, j) * (bwT(j) - ($bsd) + 5 * (($brow_full) - 0.4) * (1 - smooth(41, 48, j)))
 fn bwrg(s) = if s < 4 then 1 - (1 - ($bsfoot)) * pow(cos(22.5 * s), 2) else pow(cos(7.5 * (min(s, 16) - 4)), 2)
 fn bwroll(j, v) = if j < 24 then 0 else bwAr(j) * psmm * bwrg(v * bwLn[j])
-fn bwsp0(j, w) = mix(bwB[j], bwLt[j], w)
 fn bwtoff(j, w) = (6 * ($temple_full) - 4 - 3 * ($temple_pit) * smooth(8, 16, j) * (1 - smooth(18, 25, j)) * sin(180 * w)) * psmm * sin(180 * w) * (1 - smooth(0, 1, w))
-fn bwcl(p, j, w) = bcC + (dist(p, bcC) + (bsmax(dist(p, bcC), bur(unit(p - bcC), j, w * bwVL[j]) + ($bsd) * psmm + bwE[j] * bwpf(w * bwVL[j] / max(0.0001, bwVD[j]), bwLM[j]), psmm) - dist(p, bcC)) * smooth(0, 0.15, w)) * unit(p - bcC)
-fn bwspan(j, w) = bwcl(bwsp0(j, w) + bwtoff(j, w) * unit(bwsp0(j, w) - bcC), j, w)
-fn bwrd(j, v) = bwpt(bwdir(j, v), j, v, bwE[j] * bwpf(v / max(0.0001, bwVD[j]), bwLM[j]) + bwroll(j, v))
 # Between the brows a light ridge dips to 0.4 of its height, as a plain forehead does; a heavy one (from about 8 mm)
 # runs across nearly whole, since the bone's ridge under it does.
 let bwgl = mix(0.4, 0.92, smooth(0.045, 0.08, $brow))
@@ -1463,13 +1457,12 @@ temple_full = 0.5
 temple_pit = 0
 fore_lines = 0
 frown_lines = 0
-# Its build: the flesh's depth over bone, mm (`bsd`); how far up a column the border's own stand eases out
-# (`bsvd`) and how far up the bridge over the dip between the face's bone and the braincase reaches (`bsvc`);
+# Its build: the flesh's depth over bone, mm (`bsd`); how far up a column the bridge over the dip between the
+# face's bone and the braincase reaches (`bsvc`);
 # how the stations crowd toward the border (`bsease`); the lap over the eye's skin, mm clear of it (`bslap`)
 # and how far in from its edge the skirt lies (`bsin`); the braincase ring the upper border eases to (`fvs`);
 # the distance its tones are smoothed over, mm (`bssoft`), and the depth of its edge's wall, mm (`bsrim`).
 bsd = 6
-bsvd = 0.45
 bsvc = 0.42
 bsease = 1.3
 bslap = 0.3
@@ -1492,6 +1485,7 @@ brow_tuck = 4.5
 brow_lift = 0.5
 bsrings = 35
 brow_end = 0.3
+brow_arched = 1
 brow_ring = 0.2
 brow_edge = 0.2
 brow_reach = 1
@@ -3508,11 +3502,11 @@ kind = "relief"
 hide = "= if ($teeth_only) > 0 then 1 else if ($brow) > 0 then 0 else 1"
 over = "face"
 address = "= [fal(uo - 1.15 * qor - ($brow_lift) * (brW - 0.7 * qor)), 0]"
-through = [["= 0 - brE0", "= 0 - 0.15 * qor"], ["= 0 - brk * (ot - 0.85 * oda)", "= 0 - 0.05 * qor"], [0, "= 0 - 0.2 * qor"], ["= brk * (ot - 0.85 * oda)", "= 0 - 0.05 * qor"], ["= brE0", "= 0 - 0.15 * qor"]]
+through = [["= 0 - mix(0.9 * fwh, brE0, $brow_arched)", "= 0 - 0.15 * qor * ($brow_arched)"], ["= 0 - brk * (ot - 0.85 * oda)", "= 0 - 0.05 * qor * ($brow_arched)"], [0, "= 0 - 0.2 * qor * ($brow_arched)"], ["= brk * (ot - 0.85 * oda)", "= 0 - 0.05 * qor * ($brow_arched)"], ["= mix(0.9 * fwh, brE0, $brow_arched)", "= 0 - 0.15 * qor * ($brow_arched)"]]
 joins = "smooth"
 closed = false
 width = "= brW"
-lip = "= 0.45 * brW"
+lip = "= mix(0.5, 0.45, $brow_arched) * brW"
 rise = "= U * ($brow) + 0.001"
 
 [[shape]]

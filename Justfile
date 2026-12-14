@@ -155,6 +155,11 @@ _check-tests RECIPE *ARGS:
 looks *ARGS:
     ./check-looks {{ARGS}}
 
+# The skull's skin holds what each part's quest passed on: its surfaces by measure and the eye by picture (notes/skin-run.md).
+[group('test')]
+skin:
+    Scripts/check-skin.sh
+
 # An arc's reel: draw its small movies' stills, render `reels/<arc>.liven` to the main checkout's `reels/out/<arc>.mp4` and write its sheet, so it outlives an arc's worktree.
 [group('build')]
 reel ARC:

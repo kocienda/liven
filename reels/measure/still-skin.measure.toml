@@ -1,0 +1,33 @@
+# The eye's still skin measured under the brow's skin, at the five settings B2's quest held it in
+# (`notes/skin/brow-readings.md`, q116). `Scripts/check-skin.sh` reads its table.
+member = "../props/skull.toml"
+surface = "still-skin-r"
+over = ["braincase", "face", "corrugator-r-1", "corrugator-l-2", "frontalis-m-r-1", "frontalis-m-l-2", "frontalis-i-r-1", "frontalis-i-l-2", "frontalis-e-r-1", "frontalis-e-l-2", "eye-ring-r-1", "eye-ring-l-2", "procerus", "temporalis-r-1", "temporalis-l-2"]
+seam = ["brow-skin"]
+from = [[0, 0, 1], [0.64, 0, 0.77], [1, 0, 0]]
+mm = 1.11
+light = [-0.3, 0.85, 0.55]
+
+[with]
+muscles = 2
+eye_bare = 1
+brow_skin = 1
+
+[[setting]]
+name = "plain"
+
+[[setting]]
+name = "heavy-gaunt"
+with = { brow_full = 1, temple_full = 0 }
+
+[[setting]]
+name = "neanderthal"
+with = { brow = 0.1, fore_round = 2.2 }
+
+[[setting]]
+name = "brow05"
+with = { brow = 0.05 }
+
+[[setting]]
+name = "gaunt"
+with = { temple_full = 0 }
