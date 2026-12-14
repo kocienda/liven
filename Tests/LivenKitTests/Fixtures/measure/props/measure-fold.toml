@@ -1,0 +1,40 @@
+about = "a tube 60 across that runs 200 px and, with `fold`, turns back on itself at its end and runs back through its own first half: what `liven measure` finds folds in"
+category = "things"
+height = 240
+
+# THE FOLDED TUBE. The fixture of folds: `tube`, one mesh of rings in space, each ring a circle 60 across square to x.
+# At `fold` 0 its rings run straight from x -100 to 100 along y 0, and nothing of it turns sharply or crosses. At
+# `fold` 1 its rings run out from x -100 to 100 in the first half and back from 100 to -100 in the second, the second
+# half 24 px above the first, so the tube turns back on itself in a hairpin at its middle ring and its second half runs
+# through its first, which stand 24 apart with radii of 30. `MeasureFixtureTests` holds `liven measure`'s folds of it
+# to that: none straight, and folded a sharp turn at the hairpin and crossings everywhere the halves overlap.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall.
+#
+# ITS ADDRESSES. `[along, around]`: the share from the first ring to the last, the hairpin at 0.5, and degrees round
+# from the ring's top toward its front.
+
+bingo = """
+fn reach(along) = (1 - $fold) * (200 * along - 100) + $fold * (100 - abs(400 * along - 200))
+fn lift(along) = $fold * 24 * clamp((along - 0.475) / 0.05, 0, 1)
+fn tube(round, along) = [reach(along), lift(along) + 30 * cos(360 * round), 30 * sin(360 * round)]
+"""
+
+[params]
+# 0 runs the tube straight; 1 folds it back through itself.
+fold = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+# ---- the tube: 41 rings of 64 points, open at both ends
+[[shape]]
+in = "body"
+id = "tube"
+kind = "mesh"
+surface = "tube"
+around = 64
+stations = 41
+color = "#e8c4a0"
+shade = "#b98a68"
+lit = 0.55

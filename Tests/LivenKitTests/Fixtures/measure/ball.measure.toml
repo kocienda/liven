@@ -1,0 +1,14 @@
+# The dipped ball measured in two settings: as written, its skin dipping 2 px inside the ball, and level, standing
+# 4 px off it everywhere. `MeasureFileTests` reads it; it is the shape of a quest's measure file.
+
+member = "props/measure-ball.toml"
+surface = "skin"
+over = "ball"
+floor = 0
+
+[[setting]]
+name = "dipped"
+
+[[setting]]
+name = "level"
+with = { dip = 0 }

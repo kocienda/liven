@@ -523,8 +523,8 @@ final class PaintPicture {
         }
         // Every ramp as long as the surface's own, a short one carried on in its last tone.
         let tones = paint.shade == nil ? 1 : min(2 + paint.deeper.count, SurfacePaint.mostTones)
-        // The last of them for hollows alone: the light steps the surface through the rest.
-        let hollow = paint.shade == nil || mesh.sunk == nil ? 0 : min(max(paint.hollow, 0), tones - 2)
+        // The last of them for hollows alone: the light steps the surface through the rest, as `SurfaceTone` reads it.
+        let tone = SurfaceTone(paint: paint, mesh: mesh)
         func ramp(_ colors: [CGColor]) -> [SIMD4<Float>] {
             guard let last = colors.last else { return [] }
             return (0 ..< tones).map { MetalPainter.flat($0 < colors.count ? colors[$0] : last, opacity: opacity) }
@@ -541,13 +541,13 @@ final class PaintPicture {
             row.flags |= PaintSurfaceRow.toned
             row.shade = MetalPainter.flat(shade, opacity: opacity)
             row.threshold = Float(paint.threshold)
-            row.tones = UInt32(tones - hollow)
-            if hollow > 0 { row.hollow = UInt32(tones) }
+            row.tones = UInt32(tone.tones)
+            row.hollow = UInt32(tone.hollow)
             row.setDeeper(ramp([paint.color, shade] + paint.deeper).dropFirst(2).map { $0 })
             if paint.smooth { row.flags |= PaintSurfaceRow.smooth }
-            if let shine = paint.shine, shine.width > 0 {
+            if let shine = paint.shine, tone.shineEdge <= 1 {
                 row.shine = MetalPainter.flat(shine.color, opacity: opacity)
-                row.shineEdge = Float(shine.edge)
+                row.shineEdge = Float(tone.shineEdge)
             }
             row.normals = Self.normals(of: paint.toWorld)
             let l = paint.light.vector, length = simd_length(l)

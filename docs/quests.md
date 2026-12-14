@@ -23,16 +23,21 @@ A quest has one judge sheet: fixed views of the real subject, drawn the same way
 - **Large enough to judge**, and from every view the goal names.
 - **Fixed.** A change to the judge sheet is said in the readings with its reason, and the rounds before it are no longer compared with the rounds after.
 
+## The table before the sheet
+
+Where the work is a surface, a quest also has a measure file: `<quest>.measure.toml` beside its judge script, naming the surface, what lies under it, what it meets, the judge sheet's views as `from`, and the settings it must hold in, the same every round as the judge sheet is. `liven measure` runs it in seconds and paints nothing ("A member's surfaces as numbers" in `docs/liven.md`). Each round's table is run before its sheet is drawn, and a round whose table shows a fault the last kept round's did not (a crossing, a sharper fold, a place through the bone, a new island) is not drawn: the table says where, and the round is mended or taken out. A table with nothing new earns the drawing; it never passes a round. A number is swept with `--sweep` before a value is chosen to draw.
+
 ## A round
 
 A round is one idea, tried.
 
 1. **One idea.** A round changes one thing and says what it is in a sentence. Two ideas are two rounds, or neither can be judged.
 2. **Its own files.** Each round's files are kept under its name (`c1`, `c2`, ...) and are never overwritten by a later round, so a round can be drawn again and gone back to.
-3. **Drawn on the judge sheet.**
-4. **Looked at first.** Before any number is read or anything else is done, the picture is looked at as a viewer would look at it, and asked whether anything is wrong in the most basic way: a part through another, an edge in the air, an inside showing, a shape that does not read as what it is.
-5. **A verdict by the picture.** *Kept*, or *failed, taken out*. A failed round's change is removed, not left in place under the next one. Numbers (a count of pixels, a distance, a time) back the picture up and never stand in for it: a round whose numbers pass and whose picture fails has failed.
-6. **Recorded.** One short entry in the readings: the idea, what was seen, the verdict, the pictures by path.
+3. **Measured, where the quest has a measure file**, and drawn only if the table shows nothing the last kept round's did not.
+4. **Drawn on the judge sheet.**
+5. **Looked at first.** Before any number about the picture is read or anything else is done, the picture is looked at as a viewer would look at it, and asked whether anything is wrong in the most basic way: a part through another, an edge in the air, an inside showing, a shape that does not read as what it is.
+6. **A verdict by the picture.** *Kept*, or *failed, taken out*. A failed round's change is removed, not left in place under the next one. Numbers (a count of pixels, a distance, a time) back the picture up and never stand in for it: a round whose numbers pass and whose picture fails has failed.
+7. **Recorded.** One short entry in the readings: the idea, what was seen, the verdict, the pictures by path and the table's line where it was measured.
 
 ## Diagnose before a third guess
 

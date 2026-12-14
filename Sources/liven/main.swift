@@ -225,6 +225,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
        liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--load [--bingo-calls] [--workers <n>]] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
+       liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--seam <name>]… [--reach <px>] [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -270,7 +271,7 @@ var positional: [String] = []
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--shoot-view", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
-    + (["check", "still", "render"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : [])
+    + (["check", "still", "render", "measure"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : []) + (command == "measure" ? ["--surface", "--over", "--floor", "--angle", "--mm", "--light", "--area", "--window", "--seam", "--reach", "--from", "--sweep"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
     + (command == "timing" ? ["--repeat", "--moved", "--workers"] : [])
@@ -522,7 +523,7 @@ if command == "sheet" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "export-shots", "storyboard", "timing", "style", "materials", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "reference", "shots"].contains(command),
+guard ["render", "still", "check", "measure", "export", "export-shots", "storyboard", "timing", "style", "materials", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words", "reference", "shots"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "materials", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
@@ -906,6 +907,8 @@ if command == "export-shots" {
         fail("\(error)")
     }
 }
+// `measure` loads its member once a setting, and a measure file names the member itself.
+if command == "measure" { runMeasure() }
 let sceneURL = URL(fileURLWithPath: positional[0])
 // A member of a style's cast is named by its name where no file has that name: the member of the cast of the look
 // `--style` names (`tug` with none), else of the fallback's, drawn as its cast member file is.

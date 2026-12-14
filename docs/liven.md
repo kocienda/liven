@@ -9436,6 +9436,64 @@ swift run liven sheet --faces --style neomod --out /tmp/neomod-faces.png        
 
 `--sizes` asks what each member's smaller forms ("A cast member's sizes", above) are for. Each member is drawn four times: its full form as a sprite 48 px tall beside its small form at 48, and its small form at 24 beside its mark at 24. Each cell draws the form it is headed with, whatever the height would choose, with the lines and the shed shapes of a sprite of that height; it is drawn at 2×, the pixels of a Retina screen, and each pixel enlarged whole with no smoothing, so the sheet shows what a screen would. A form the member does not have is left plainly empty.
 
+## A member's surfaces as numbers
+
+`liven measure` reads a member's surfaces as they would be drawn and prints their faults as numbers, painting nothing. It is the gate a quest's round passes before its judge sheet is drawn ("Quests" in `docs/quests.md`): a round whose table shows a new fault is not drawn, and a sweep narrows a number before anyone looks. The picture stays the judge. The table says where something is wrong; it never says that something looks right, and whether a forehead reads as a forehead is not a number here.
+
+```bash
+swift run liven measure brow.measure.toml                      # what a measure file names, a row a setting
+swift run liven measure props/skull.toml --surface brow-skin --over braincase --over face --from 0,0,1
+swift run liven measure brow.measure.toml --sweep brow=0.02..0.1/5
+swift run liven measure brow.measure.toml --with plain:brow=0.04 --with heavy:brow=0.1,fore_round=2.2
+```
+
+It loads the member as `liven check` does, makes each surface at the step it is drawn at, carried by its bones, its carriers and its press as the painter carries it (`Scene.surfaceReading(at:)`), and measures one of them, the one `surface` names by its whole name or its shape's `id`. Each fault is given where an author can act on it: the surface, its address (`along` a share, round in degrees), for a mesh of rings in space its ring and its place round as its member's `surface` function counts them, and its point in the member's own space, in px and, with `mm`, in mm. At most five places are given a measure, no two within 8 member px.
+
+- **Folds.** The edges between two of its triangles whose faces turn past `angle`, and the places where it crosses itself. Corners at one place are joined first, so a seam of the grid is no edge.
+- **Clearance**, where `over` names the surfaces under it: each vertex's signed distance to the nearest of them, negative where one stands through it. The least, how many vertices stand under `floor`, and the worst places.
+- **Tones**, for a toned mesh: each vertex's tone under `light` by the painter's own rule (`SurfaceTone` in `LivenEngine`, held equal to the fragment shader by `SurfaceToneTests`), the islands of one tone smaller than `area`, and each tone edge's stray from a least-squares quadratic fitted over `window` px of it.
+- **Seams**, where `seam` names the surfaces it meets: along each one's open border within `reach` of the other, the widest gap and the sharpest turn between their normals.
+
+A measure file, `<name>.measure.toml`, writes down what a quest measures once, beside its judge script, so the gate is one command and the same every round. It is read strictly, and a key it does not know or a value of the wrong kind is refused with the file and the key named.
+
+```toml
+member = "props/skull.toml"        # relative to this file
+surface = "brow-skin"
+over = ["braincase", "face", "corrugator-r-1", "corrugator-l-2"]
+seam = ["still-skin-r", "still-skin-l"]
+from = [[0, 0, 1], [0.64, 0, 0.77], [1, 0, 0]]   # the judge sheet's front, three-quarter and profile
+mm = 1.11                          # member px a mm
+light = [-0.3, 0.85, 0.55]
+
+[with]                             # given in every setting
+muscles = 2
+brow_skin = 1
+
+[[setting]]
+name = "plain"
+
+[[setting]]
+name = "neanderthal"
+with = { brow = 0.1, fore_round = 2.2 }
+```
+
+Its keys: `member` and `surface`, required; `over` and `seam`, a name or a list; `floor` (member px, 0 by default), `angle` (degrees, 120 by default), `area` (member px², 200 by default), `window` (member px, 24 by default), `reach` (member px, 8 by default), `light` (the way toward it in the world, the surface's own by default), `mm`, `at` (seconds, 0 by default) and `size` (the height in px the member is drawn at); `from`; `sweep`; `[with]`; and `[[setting]]` tables of `name` and `with`, in the order the table prints them. Each key but `member` has a flag of the same name, which stands in for the file's value, and `--with <setting>:<name>=<value>,…` names settings that replace the file's while a plain `--with <name>=<value>` gives a param to every setting. One setting with no name prints its measures; named settings print a table, a row a setting, and then each setting's places under its name. `--sweep <param>=<from>..<to>/<count>` loads every setting at each of `count` values, a row a value, and leaves the choosing to the reader. Settings, a sweep and `--size` are for a cast member's file; a movie writes its own params.
+
+**`from` is what makes the table about the picture.** A member's surfaces have parts no view shows: an edge tucked into the bone, a strip that closes a sheet through the head, the back of a fold under the skin. Measured whole, those parts fill the table on a round the eye passes. `from` gives the ways toward the viewer, in the member's own space (x right, y up, z toward the viewer; a member turned `turn = [0, -40, 0]` is seen from `[0.64, 0, 0.77]`), and every measure then counts only what is seen from one of them (`SurfaceSight`): a vertex is seen where a ray from it toward the viewer leaves every surface drawn, art aside, behind it, whichever way the vertex faces, and for clearance a vertex counts where it or the nearest point of the surface under it is seen, so bone standing through the skin is counted and skin buried in the bone is not. Give the judge sheet's own views.
+
+How long it takes is mostly the reading: the skull with its skins takes 8 to 10 s for one setting, `from` included, about half of it making the surfaces. Settings load in turn and are measured across the cores, so four take well under four times one.
+
+### What the measures can and cannot tell
+
+The measures were calibrated on the brow quest's kept rounds (`notes/skin/brow-readings.md`), each round's `skull.toml` measured at its judge sheet's setting and three views, the brow's skin over the bone and muscles under it, beside the verdict its picture was given.
+
+- **Crossings tell a fold.** With `from`, a skin the eye passed from the judge's views crosses itself nowhere, and each round the eye failed for a fold, a back face or bone through crosses itself hundreds of times (340, 427, 2,017). Where the count is not zero, the places say where. It also counts a pleat too fine to show at the judge's size, which the eye passed and a later round found: read a count above zero as a fold to look for, not as a failed picture.
+- **The sharpest edge near 180° is a sheet doubled back.** Rounds with a fold read 176° to 180°; clean rounds read no more than about 160°. At the default 120° the count of such edges parts the pleated rounds (103 to 274) from the clean ones (10 to 31), though a sheet pushed into a fold by bone under it may show in the sharpest edge and the crossings alone, and the places found the crease along one column of the grid that took seven drawn rounds to find. At 60° the count is the grid's ordinary turns and tells nothing.
+- **Clearance at a floor of 0 tells bone through skin.** Every round has a baseline of places under 0 where an edge is tucked into the bone on purpose; they stand at the same addresses every round, so read the places, not the least. Over that baseline a speck the eye saw reads as a place 0.4 to 0.5 mm through, and it is gone in the round that mended it; bone through skin across a forehead reads as a thousand vertices, 17 mm through at its middle. A floor above 0 counts skin that is merely close and tells less.
+- **Tone islands tell a blotch on the surface measured, and only there.** At 200 px² the round with a blotch of shade read 19 islands beside 13 to 15 for the rounds after it was mended. A round failed for a blotchy band read like its neighbors on the brow's skin; the diagnosis beside it found most of that band's shade on the eye's skin, which the brow's measure does not read. Measure each skin a fault may lie on.
+- **A tone edge's stray, the seams' gaps and turns, and the count of folds at 60° did not part the rounds** the eye passed from those it failed, and are printed to say where to look, not to pass or fail a round.
+- **Nothing here tells a likeness**, a lit wedge whose cause is the light's angle rather than a lump, or whether a structural idea is right. Those were about one round in five of the brow quest, and the picture is the only judge of them.
+
 ## Spikes
 
 A spike asks one question about how something should look, and answers it by drawing it in rounds and looking. Each is a folder `spikes/<name>/` holding `spike.toml`, which states the spike, its `notes.md`, its movies at the folder's top level, and `props/` and `styles/` where it needs its own. `spikes/README.md` holds the rules, and the `/spike` skill (`.claude/skills/spike/`) is the procedure.

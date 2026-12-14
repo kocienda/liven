@@ -1,0 +1,49 @@
+about = "a tube and a cone meeting end to end at a known gap and angle: what `liven measure` reads a seam on"
+category = "things"
+height = 200
+
+# THE SEAM. The fixture of seams: two meshes of rings in space, open at both ends, meeting where one's top ring
+# faces the other's bottom ring.
+#
+#   lower  an upright tube 60 px in radius from 100 px below the middle up to it.
+#   upper  a cone from `gap` px above the middle up to 100 px above it, 60 px in radius at its bottom and widening
+#          upward at `tilt` degrees from upright, so its wall's normal turns `tilt` degrees from the tube's.
+#
+# Their seam is the tube's top ring and the cone's bottom ring: every vertex of each stands `gap` px off the other,
+# and the two normals there turn `tilt` degrees. The tube's bottom ring and the cone's top ring stand far from the
+# other mesh and are no part of it. `MeasureSeamTests` holds `liven measure`'s seam of them to that.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 200 tall.
+
+bingo = """
+fn lower(round, along) = [60 * sin(360 * round), -100 + 100 * along, 60 * cos(360 * round)]
+fn coneRadius(y) = 60 + (y - $gap) * tan($tilt)
+fn upper(round, along) = [coneRadius($gap + (100 - $gap) * along) * sin(360 * round), $gap + (100 - $gap) * along, coneRadius($gap + (100 - $gap) * along) * cos(360 * round)]
+"""
+
+[params]
+# How far, px, the cone's bottom ring stands above the tube's top ring.
+gap = 2
+# How far, degrees, the cone's wall leans out from upright.
+tilt = 20
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "lower"
+kind = "mesh"
+surface = "lower"
+around = 96
+stations = 16
+color = "#d9a07e"
+
+[[shape]]
+in = "body"
+id = "upper"
+kind = "mesh"
+surface = "upper"
+around = 96
+stations = 16
+color = "#8fa6b8"

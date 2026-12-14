@@ -1,0 +1,25 @@
+# The dipped ball of `props/measure-ball.toml`, once at its written dip and once with none, at its own size so a
+# member px is a px of the frame. `MeasureFixtureTests` reads its clearance; it is no look.
+
+size = [600, 300]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "measure-ball"
+id = "dipped"
+at = [150, 150]
+size = 240
+
+[[shape]]
+cast-member = "measure-ball"
+id = "level"
+at = [450, 150]
+size = 240
+with = { dip = 0 }

@@ -1,0 +1,15 @@
+# The folded tube measured folded and straight, its folds alone. `MeasureFileTests` reads it.
+
+member = "props/measure-fold.toml"
+surface = "tube"
+angle = 60
+
+[with]
+fold = 1
+
+[[setting]]
+name = "folded"
+
+[[setting]]
+name = "straight"
+with = { fold = 0 }

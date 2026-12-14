@@ -1,0 +1,14 @@
+# The tube's seam with the cone over it, in two settings: as the fixture is written, 2 px apart at 20 degrees, and
+# flush and straight. `MeasureSeamTests` reads it.
+
+member = "props/measure-seam.toml"
+surface = "lower"
+seam = "upper"
+reach = 8
+
+[[setting]]
+name = "apart"
+
+[[setting]]
+name = "flush"
+with = { gap = 0, tilt = 0 }

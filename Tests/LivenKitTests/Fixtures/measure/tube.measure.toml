@@ -1,0 +1,19 @@
+# The toned tube under a light from straight above, in three settings: with its ridge, without, and with its
+# swell waving and no ridge. `MeasureToneTests` reads it.
+
+member = "props/measure-tube.toml"
+surface = "tube"
+light = [0, 1, 0]
+area = 3500
+window = 24
+
+[[setting]]
+name = "ridged"
+
+[[setting]]
+name = "bare"
+with = { ridge = 0 }
+
+[[setting]]
+name = "waved"
+with = { ridge = 0, wave = 4 }

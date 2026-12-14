@@ -1,0 +1,25 @@
+# The tube of `props/measure-fold.toml`, folded through itself and straight, at its own size. `MeasureFixtureTests`
+# reads its folds; it is no look.
+
+size = [600, 300]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "measure-fold"
+id = "folded"
+at = [150, 150]
+size = 240
+
+[[shape]]
+cast-member = "measure-fold"
+id = "straight"
+at = [450, 150]
+size = 240
+with = { fold = 0 }

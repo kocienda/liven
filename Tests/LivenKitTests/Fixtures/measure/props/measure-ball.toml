@@ -1,0 +1,86 @@
+about = "a ball 200 across under a skin 4 px off it that dips 2 px inside it at its front: what `liven measure` finds a clearance in"
+category = "things"
+height = 240
+
+# THE DIPPED BALL. The fixture of a clearance: `ball`, a sphere 200 across about the origin lofted from rings, and
+# `skin`, a band of rings in space round it from 30 to 150 degrees down from its top, 104 from the middle everywhere
+# but in one dip at its front, where it falls by `dip` px at the middle of a round bump 20 degrees across, so it stands
+# 4 - `dip` px off the ball there. `MeasureFixtureTests` holds `liven measure`'s clearance of the skin over the ball to
+# it: least 4 - `dip`, -2 at the written 6, and every vertex under the floor inside the dip.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall.
+#
+# THE SKIN'S ADDRESSES. `[along, around]`: along from the ring 30 degrees down from the top to the ring 150 down,
+# 2 degrees a station, and degrees round from the member's left, 90 its front; the dip's middle is at [0.5, 90], ring
+# 30 and place round 45.
+
+bingo = """
+fn down(along) = 30 + 120 * along
+fn bump(along, round) = max(0, 1 - ((down(along) - 90) * (down(along) - 90) + (360 * round - 90) * (360 * round - 90)) / 400)
+fn radius(along, round) = 104 - $dip * bump(along, round) * bump(along, round)
+fn skin(round, along) = [radius(along, round) * sin(down(along)) * cos(360 * round), radius(along, round) * cos(down(along)), radius(along, round) * sin(down(along)) * sin(360 * round)]
+"""
+
+[params]
+# How far the skin falls at the dip's middle, px: 6 puts it 2 px inside the ball.
+dip = 6
+
+[group.body]
+joint = [0, 0, 0]
+
+# ---- the ball: 200 across, its rings at the cosine shares of a circle
+[[shape]]
+in = "body"
+id = "ball"
+kind = "mesh"
+axis = [[0, -100, 0], [0, 100, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.002408, size = [19.6035, 19.6035] },
+  { at = 0.009607, size = [39.0180, 39.0180] },
+  { at = 0.021530, size = [58.0570, 58.0570] },
+  { at = 0.038060, size = [76.5367, 76.5367] },
+  { at = 0.059039, size = [94.2793, 94.2793] },
+  { at = 0.084265, size = [111.1140, 111.1140] },
+  { at = 0.113495, size = [126.8787, 126.8787] },
+  { at = 0.146447, size = [141.4212, 141.4212] },
+  { at = 0.182803, size = [154.6020, 154.6020] },
+  { at = 0.222215, size = [166.2940, 166.2940] },
+  { at = 0.264302, size = [176.3843, 176.3843] },
+  { at = 0.308658, size = [184.7760, 184.7760] },
+  { at = 0.354858, size = [191.3880, 191.3880] },
+  { at = 0.402455, size = [196.1570, 196.1570] },
+  { at = 0.450991, size = [199.0370, 199.0370] },
+  { at = 0.500000, size = [200.0000, 200.0000] },
+  { at = 0.549009, size = [199.0370, 199.0370] },
+  { at = 0.597545, size = [196.1570, 196.1570] },
+  { at = 0.645142, size = [191.3880, 191.3880] },
+  { at = 0.691342, size = [184.7760, 184.7760] },
+  { at = 0.735698, size = [176.3843, 176.3843] },
+  { at = 0.777785, size = [166.2940, 166.2940] },
+  { at = 0.817197, size = [154.6020, 154.6020] },
+  { at = 0.853553, size = [141.4212, 141.4212] },
+  { at = 0.886505, size = [126.8787, 126.8787] },
+  { at = 0.915735, size = [111.1140, 111.1140] },
+  { at = 0.940961, size = [94.2793, 94.2793] },
+  { at = 0.961940, size = [76.5367, 76.5367] },
+  { at = 0.978470, size = [58.0570, 58.0570] },
+  { at = 0.990393, size = [39.0180, 39.0180] },
+  { at = 0.997592, size = [19.6035, 19.6035] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#ece6d8"
+shade = "#b9b1a0"
+lit = 0.55
+
+# ---- the skin: 61 rings of 180 points, open at both ends
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+surface = "skin"
+around = 180
+stations = 61
+color = "#e8c4a0"
+shade = "#b98a68"
+lit = 0.55

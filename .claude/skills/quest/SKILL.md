@@ -29,17 +29,20 @@ swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liv
 
 4. **Write the judge script.** One script in `scratch/<name>/` that draws the judge sheet for a named round into `scratch/<name>/out/`, the same way every time. Where it counts or measures, it prints the numbers beside the picture's path.
 
+5. **Write the measure file**, where the work is a surface: `scratch/<name>/<name>.measure.toml`, naming the surface, what lies under it and what it meets, the judge sheet's views as `from`, and every setting the goal must hold in (`docs/quests.md`, "The table before the sheet"; `docs/liven.md`, "A member's surfaces as numbers"). Run it on the tree as it stands and keep its table with the starting picture.
+
 ## A round
 
 Follow `docs/quests.md`, "A round", in this order every time:
 
 1. Say the round's one idea in a sentence, and name it: `c1`, `c2`, and so on, by a letter of the quest's own.
 2. Make the change. Keep the round's files under its name, and never overwrite an earlier round's.
-3. Draw the judge sheet.
-4. **Read the picture with the Read tool and look at it before anything else.** Ask first whether anything is wrong in the most basic way. Then set it beside the last kept round's sheet.
-5. Give the verdict by the picture: *kept*, or *failed, taken out*. Take a failed round's change out.
-6. Write the round's entry in the readings: the idea, what was seen, the verdict, the pictures by path.
-7. Go on to the next round. Do not stop to report or to ask whether to continue.
+3. Run the measure file, where the quest has one: `liven measure scratch/<name>/<name>.measure.toml`. Set its table beside the last kept round's. A fault it did not have (a crossing, a sharper fold, a place through the bone, a new island) is mended or the round is taken out before anything is drawn; a table with nothing new earns the drawing and passes nothing. Sweep a number with `--sweep` before choosing the value to draw.
+4. Draw the judge sheet.
+5. **Read the picture with the Read tool and look at it before anything else.** Ask first whether anything is wrong in the most basic way. Then set it beside the last kept round's sheet.
+6. Give the verdict by the picture: *kept*, or *failed, taken out*. Take a failed round's change out.
+7. Write the round's entry in the readings: the idea, what was seen, the verdict, the pictures by path and the table's line.
+8. Go on to the next round. Do not stop to report or to ask whether to continue.
 
 **Two failed guesses at one fault, and the next round is a diagnosis**: the fault drawn with one thing switched off or changed each time, until the picture says which thing causes it.
 
