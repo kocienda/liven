@@ -4548,7 +4548,8 @@ tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 
-# THE RING ROUND THE EYE lies on the orbit's rim and does not move; the two lids hang inside the opening.
+# THE RING ROUND THE EYE lies on the orbit's rim and does not move; the two lids hang inside the opening. It flushes
+# with either of its parts' pulls, the outer part's or the lid part's, so a blink shows in it.
 [[shape]]
 id = "eye-ring-$n"
 in = "skull"
@@ -4564,7 +4565,7 @@ rings = [
   { at = 1, size = "= [0.24 * qor, 0.012 * U]" },
 ]
 color = "= kmr"
-frame.color = "= kmc(sdp($s, $orbicularis_orbital, $orbicularis_orbital_r, $orbicularis_orbital_l))"
+frame.color = "= kmc(max(sdp($s, $orbicularis_orbital, $orbicularis_orbital_r, $orbicularis_orbital_l), sdp($s, $orbicularis_oculi, $orbicularis_oculi_r, $orbicularis_oculi_l)))"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
