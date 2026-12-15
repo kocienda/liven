@@ -171,6 +171,8 @@ The quest was told two things that a14's numbers show cannot both hold on the ex
 
 The frame is drawn true to form 0. Its outer legs follow the wall's own curve but are set out (`loE`), so the rear two fifths of each leg and its grains stand outside the existing wall, the leg's end by 1.8 mm, as `out/a27/both.png` shows in teal. That makes B3b's skin over the wings' upper part about 4.8 mm wider a side than the existing nose there, which is the wing's crease region the existing loft draws too narrow. The other choice is a leg at 27 degrees, out of form 0's range, inside today's nose. The first was taken because the bar names form 0's ranges and the existing nose's side wall was fitted to no cartilage.
 
+**Settled by the user, 2026-12-14:** the frame stays true to form 0, as the more naturalistic and flexible result. B3's skin is laid on this frame and is fuller than the existing nose over the outer legs' rear; the existing nose's side wall there is not a target.
+
 ## What this result assumes about work not yet done
 
 - **B3b's skin is wider than the existing nose over the outer legs' rear**, as above. If the user chooses the other way, `loE` goes to 0 and `loaL` to about 131, and the angle's row fails.
