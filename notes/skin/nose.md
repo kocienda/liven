@@ -353,26 +353,45 @@ Written in the pose where the skin is most gathered, as section 9's first rule a
 - *Replaced:* the form `nose` itself, the two lobes and the dark ovoid nostrils as drawn surfaces. They draw while `nose_skin` is 0, so every casting and look stays as it is, and are retired when the people and the creatures are cast again on the new nose.
 - *Thinned or left out while the skin draws:* the nose's muscles as drawn, as B2 did with the frowner.
 
-**The skin.** One surface in look. Its means are tried in B3's first hour in this order, each on the real skull:
+**How skin lies on the nose (2026-12-14, the quest `nose-rules`).** This replaces the account of one cast sheet, which failed in four rounds (`notes/skin/nose-readings.md`, at its head). There is no whole-nose surface, no single mat of skin and no single `cast`. The nose's skin is made of parts, each part follows one of five rules, and each rule was drawn flat over the frame's sections before anything is modeled. The study the rules rest on is `notes/skin/nose-study-human.md` and `notes/skin/nose-study-creatures.md`, each fact with its source, its license and whether it was confirmed; the flat proof is the notebook `notebooks/nose/`.
 
-- *A sheet set down on the frame.* A mesh of rings in space written clear of the nose and `cast` onto the bone, the cartilages and the pads, each at its own depth from form 1, with a `bridge` to span the joins the skin does not dip into. This is the engine's own means for skin over things, and it reads the real meshes, which a formula cannot.
-- *If the cast does not hold,* the sheet's `fn` reads the same formulas the cartilages are written by and stands off them.
-- *The wing's lobe* has no cartilage, so it is the skin's own thickness there: the wing's wall, looked up at 3.5 to 4 mm by caliper in one series and 7 to 8 in another, with a pad under it for the sheet to lie on.
-- *The nostrils are openings.* The skin turns in at each rim and runs up inside, with dark behind: an open relief with a `rim`, or the sheet's own edge turned in. No dark bead.
-- *The wings move.* The skin over each wing and its sill is a region its nostril's part carries, which a mesh of rings in space takes; the rest is still and is worked once at rest.
-- *The creases are the frame's.* The crease behind the wing is where the lobe's pad meets the cheek's ground; the one above it is the outer leg's lower edge; the line across the lower nose is the join of upper and lower cartilages; the notch is the gap between the bends. Each measure sets how far the skin dips into what is already there, by the `bridge` or the depth at that place. None is paint at rest.
-- *The borders.* The upper edge runs 3 mm past the brow's border and under the brow's skin, over the bone at [17.8, 0.4, 87.7] and its mirror. Along the eye's inner border the sheet's skirt lies on the eye's surface, and the eye's still skin stands its outer edge out to this part's depth less the lap while `nose_skin` draws. The outer and lower borders end in a short skirt stepped down in even rings, for the cheek and the mouth to lap.
-- *The lines of motion,* at the root and on the side wall, are toned art, nothing drawn at 0.
-- *A creature's nose* is the same order: its bone, its cartilage, which runs far past the bone and whose shapes section 3's form 12 gives, then one skin.
+**The rules.** Six kinds were proposed. The proof kept five, because span and tether turned out to be one measure.
 
-**The risk this way carries, said plainly.** Two whole-head skins were rejected as a bag. What differs here is that the sheet lies on true pieces at true depths, so its shape is theirs. B3's judge sheet is where that is proved, and a nose that reads as a bag fails whatever its numbers.
+1. *Cover.* Skin lies on bone or cartilage at the depth looked up for the place (form 1's table), measured through space and not along one section, and it bends no tighter than its own thickness (2 mm on the plain person, times `nose_thick`). This is the thin, loose skin of the upper two thirds and the thick, stuck skin over the tip alike: only the depth and the stiffness differ.
+2. *Reach.* At each place the skin bridges a hollow no wider than its reach there and dips into a wider one. A wide reach is skin under tension with fat beneath, a narrow one is skin held down. The reach is 14 mm on the side wall at the root and the bones' end, where the skin runs taut from the back to the cheek; 7 mm above the tip; and from 5 mm down to the skin's own bend in the crease behind the wing, by `wing_crease`. Span and tether are the two ends of this one number.
+3. *Body.* The wing is a form of the skin's own: a wall round the nostril's air, with no cartilage in it. The wall is not one thickness. It is full at the nostril's back and outer side and thin (2.6 mm) at its front and toward the middle, where two skins meet with nothing between. Its full thickness is not looked up but solved, from the outside in: half the width across the wings less the air's outer reach, 5.3 mm on the plain person, which falls between the two looked-up series (3.5 to 4 by caliper, 7 to 8).
+4. *Fold.* The wall ends at the nostril's opening in a round of half its thickness and the skin runs on inside as lining. The opening is a little narrower than the room just inside it (the rim curls in, 0.85 of the room's width).
+5. *Join.* The lip under the nose and the cheek beside it take their own looked-up depths over the bone (13.5 under the nose, 11.5 on the lip, 8 on the cheek beside the wing). The join is the same cover and reach, on the neighbor's ground.
 
-**What may be the engine's, to be tried on the real skull in the first hour and not briefed from this sheet.** Engine work is in scope if one proves a gap.
+**Each part, by rule.**
 
-1. *Does a cast sheet take a different depth and a different `bridge` at different places?* The creases need the skin to dip into one join and span another.
-2. *Does a cast sheet hold a sharp tuck,* behind the wing, or does a uniform cubic through its rings round it away or overshoot?
-3. *Can the skin turn in at a nostril's rim* and stay one surface, on a sheet that also carries the wing's region?
-4. *Is a thin plate, under 1 mm, a sound thing to cast onto,* or does the sheet need each cartilage thickened or doubled?
+| Part | Rule | By what measures |
+|---|---|---|
+| Root and the bony back | cover on bone, 6 thinning to 3 at the bones' end | the depths of form 1; the bone's `nasal`, `nasal_lean` |
+| Side walls | cover on bone and upper cartilage, 3; reach 14 out to the cheek | the depths; the reach |
+| Back over the cartilage, above the tip | cover, 2.2 rising to 4.8; reach 7 | `nose_thick`; `nose_groove` as the reach across the join of upper and lower cartilages |
+| Tip | cover on the two bends and the pad between them, 3.6 | `nose_thick`; `tip_notch` as the reach between the bends |
+| Strip between the nostrils | cover on the middle legs, 2.8 | `nose_thick` |
+| Wings | body round the air; fold at the opening | `nose_w` (the wall is solved from it); `wing_crease` as the reach behind the wing; `wing_above` as the reach above it |
+| Nostrils and sills | fold | `nostril`, `nostril_turn`, `nostril_long`, `nostril_hook` as the air's opening |
+| Run into lip and cheek | join | the neighbor's depths |
+
+**Across people.** A narrow thin-skinned nose, a broad fleshy one, a humped one and a snub one were laid by the same rules at other settings (folios 2 to 5): `nose_thick` 0.7 and 1.4, the width 28.8 and 45 mm, the nostril turned 50 degrees on the broad one, the frame's own `nose_line` and `nose_turn` for the hump and the snub. The hump and the scoop are the frame's and need no rule of the skin's.
+
+**What the measures of section 5 become.** The carried measures stay measures of the outer nose. Of the skin's five: `nose_thick` is kept as written. `wing_crease`, `wing_above`, `tip_notch` and `nose_groove` are kept under their names and given one meaning, the reach at their place, in place of four separate means. *Added:* the wing's wall where it is thinnest (2.6 mm, times `nose_thick`); the nostril's air as a width of its own, 6.6 mm on the plain person where the built ovoid is 8.1; the rim's curl, 0.85. *Replaced:* the wall's thickness as a looked-up number, by the wall solved from `nose_w`.
+
+**What the proof found against the tree as it stands.**
+
+- By the looked-up depths the lip under the nose stands about 5 mm in front of the lip as built, and the cheek beside the wing 5 to 8 mm in front of the built outer form's base, which sits behind the tip of the nose's spine. The wing's back is otherwise buried in the cheek. On paper the opening was moved 5 mm forward and the cheek's depth taken as 8 where 10 was looked up. The joins are built last, and this is theirs to settle.
+- The wings come to 33.5 mm across on the plain person against 34.2 measured, and 27.8 against 28.8 on the narrow one: within 0.5 mm a side, at its edge on the narrow nose.
+- Across the bones' end the laid line is a narrow thumb with hollow flanks, steeper than the gentle slope a real side wall shows there. The reach of 14 is the weakest number of the five rules.
+- The nostril's opening is laid as a blunt oval. A real one, seen from below, is a teardrop with a pointed front end.
+
+**The creatures: not proved.** The same proof was run on the five castings (folios 6 to 10) and failed on every one, for one cause that is not the skin's. A casting's bone ends its roof far behind the tip (45 mm on the dog), and from there forward the nose as built stands 12 to 25 mm over the only bone under it, the palate: the built form is the muzzle's whole roof, not a nose on a muzzle. No frame of cartilage is built for a creature either. So cover has nothing to lie on and the laid line is the built form's own outline. Before skin can be laid on a creature by rule it needs what the person got in B3a: its nasal bones run to near the tip, the cartilage past them, and its pad as a body, with the comma nostril and the wall that stiffens it (the upper outer wall on a dog, the outer on a cow, the inner on a horse; `nose-study-creatures.md`). No depth, pad size or nostril size was found for any of the five.
+
+**Owed to the study.** The range across people (narrow and broad, thin and fleshy, the tip's and the wings' kinds, the nostril's shapes and axes, how much of the strip shows, what age does) was not looked up to the end: its lookup was stopped. What stands in for it is section 5's examples and the photographs in the quest's scratch folder, looked at and not measured.
+
+**The build, on the user's word, one part at a time** behind `nose_skin`, each a written surface whose shape the rule gives, with the frame under it as the check on its depths: the back and the side walls, then the tip, then the strip, then the wings with their nostrils and sills, and the joins last. The borders stay as settled: the upper edge runs 3 mm past the brow's border and under the brow's skin, and along the eye's inner border the skin laps the eye's still skin. The lines of motion at the root and on the side wall are toned art, nothing drawn at 0.
 
 ## 10. The build's sheets and bar
 
