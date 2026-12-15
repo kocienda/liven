@@ -12,8 +12,9 @@ which `notebooks/folio.liven` gives.
 
 1. **One folio asks or answers one thing, and its title says it** as a sentence or a claim: "a skull, from the
    landmarks out", "a pull is judged from the front and three-quarter on". Never a bare subject ("the eyes").
-2. **One paper.** Every folio is 3600 by 2100 on flat cream (`paper`), its drawings in putty windows (`window`),
-   bone drawn as bone. A ground is never dark and never a gradient.
+2. **One paper a folio.** Every folio is 3600 by 2100 on one flat paper (`paper`), its drawings in windows
+   (`window`), bone drawn as bone: cream with putty windows, or brown kraft with tan ones (see "The two papers"). A
+   ground is never a gradient.
 3. **One grid.** The title stands over the leaf, the leaf holds the windows (`leaf_x`, `leaf_y`, `leaf_w`,
    `leaf_h`), the column at the right holds the text (`column_x`), and the colophon runs along the foot. The
    helpers `cell`, `window_at`, `window_size`, `caption_at` and `statement_at` place a window in column `col` of
@@ -105,6 +106,29 @@ at = "= title_at"
 Every value the folio gives, its size, templates and grid, comes from the nearer file first, so a casting never
 changes the paper. `like` is read before `each` fills a row, so a window whose drawing is a different casting each
 time is written out, one entry a window.
+
+## The two papers
+
+The folio is drawn on cream by `notebooks/folio.liven`, or on brown kraft by `notebooks/folio-kraft.liven`, which
+refers to it and gives only what changes. A folio changes paper by the first file of its `refer` and by nothing
+else, so it places everything through the grid's helpers, its column's words included (`column_x`, `column_y`).
+
+| | Cream | Brown |
+|---|---|---|
+| paper | `cream` | #9b7350 |
+| windows and the column's panel | `plate` | #c9ad87 |
+| names | `hood` | #1f2a36 |
+| statements | #46525e | #2e2a26 |
+| marks' heads and keys | `red` | #8a1a1e |
+| notes | #7a4e2d | #3a1f0e |
+| colophon, params | `gray` | #3e2f22 |
+| callouts | #00b8d9 | #00b8d9 |
+
+**The column's words never stand on the brown.** They stand on a panel of the windows' tan (`column`), placed by
+each folio round its words, 32 px in from its edges; on cream the panel is the paper's own color and shows nothing.
+The title, the captions and the colophon stand on the paper in either.
+
+## Drawing them
 
 `just notebook <subject>` builds `liven`, draws every folio of `notebooks/<subject>/` into its `out/`, which is
 ignored, and draws the index last; `just notebook skull 03` draws one. `notebooks/folio.liven` drawn alone is the

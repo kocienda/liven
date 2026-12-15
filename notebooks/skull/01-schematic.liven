@@ -13,6 +13,11 @@ end = 1
 [[shape]]
 like = "paper"
 
+[[shape]]                  # the column's panel, round its words on brown paper
+like = "column"
+at = [3172.5, 730.5]
+size = [659, 1121]
+
 [[shape]]
 like = "title"
 text = "a skull, from the landmarks out"
@@ -122,124 +127,124 @@ at = [2360, 1116]
 [[shape]]
 like = "legend-head"
 text = "landmarks"
-at = [2880, 200]
+at = "= [column_x, column_y]"
 
 [[shape]]
 like = "key"
 text = "N  the nose's root, the origin"
-at = [2880, 244]
+at = "= [column_x, column_y + 44]"
 
 [[shape]]
 like = "key"
 text = "T  the muzzle's tip"
-at = [2880, 274]
+at = "= [column_x, column_y + 74]"
 
 [[shape]]
 like = "key"
 text = "M  the palate's back, the last tooth"
-at = [2880, 304]
+at = "= [column_x, column_y + 104]"
 
 [[shape]]
 like = "key"
 text = "J  the jaw's joint    G  its angle"
-at = [2880, 334]
+at = "= [column_x, column_y + 134]"
 
 [[shape]]
 like = "key"
 text = "C  the chin    TL  the lower teeth's tip"
-at = [2880, 364]
+at = "= [column_x, column_y + 164]"
 
 [[shape]]
 like = "key"
 text = "back, front, crown: the braincase"
-at = [2880, 394]
+at = "= [column_x, column_y + 194]"
 
 [[shape]]
 like = "key"
 text = "spine: the spine's opening"
-at = [2880, 424]
+at = "= [column_x, column_y + 224]"
 
 [[shape]]
 like = "legend-head"
 text = "measures"
-at = [2880, 500]
+at = "= [column_x, column_y + 300]"
 
 [[shape]]
 like = "legend"
 text = "every measure a param, by module."
-at = [2880, 544]
+at = "= [column_x, column_y + 344]"
 
 [[shape]]
 like = "legend"
 text = "each a share of the skull's length,"
-at = [2880, 576]
+at = "= [column_x, column_y + 376]"
 
 [[shape]]
 like = "legend"
 text = "an angle or a shape number."
-at = [2880, 608]
+at = "= [column_x, column_y + 408]"
 
 [[shape]]
 like = "legend"
 text = "skull is the one length in px."
-at = [2880, 640]
+at = "= [column_x, column_y + 440]"
 
 [[shape]]
 like = "legend-head"
 text = "modules"
-at = [2880, 716]
+at = "= [column_x, column_y + 516]"
 
 [[shape]]
 like = "legend"
 text = "braincase: a closed ovoid, one loft"
-at = [2880, 760]
+at = "= [column_x, column_y + 560]"
 
 [[shape]]
 like = "legend"
 text = "face: a loft from N to T; orbits and"
-at = [2880, 792]
+at = "= [column_x, column_y + 592]"
 
 [[shape]]
 like = "legend"
 text = "nose are holes cut by relief"
-at = [2880, 824]
+at = "= [column_x, column_y + 624]"
 
 [[shape]]
 like = "legend"
 text = "jaw: body, branch, joint and point"
-at = [2880, 856]
+at = "= [column_x, column_y + 656]"
 
 [[shape]]
 like = "legend"
 text = "teeth: a dentition, a row a class,"
-at = [2880, 888]
+at = "= [column_x, column_y + 688]"
 
 [[shape]]
 like = "legend"
 text = "set along the two arches"
-at = [2880, 920]
+at = "= [column_x, column_y + 720]"
 
 [[shape]]
 like = "legend-head"
 text = "castings"
-at = [2880, 996]
+at = "= [column_x, column_y + 796]"
 
 [[shape]]
 like = "legend"
 text = "a species is a table of measures"
-at = [2880, 1040]
+at = "= [column_x, column_y + 840]"
 
 [[shape]]
 like = "legend"
 text = "and a dentition. nothing is redrawn."
-at = [2880, 1072]
+at = "= [column_x, column_y + 872]"
 
 # ---- the notes
 
 [[shape]]
 like = "note-head"
 text = "11 December, after Leonardo's head"
-at = [2880, 1130]
+at = "= [column_x, column_y + 930]"
 
 [data]
 notes = [
@@ -252,7 +257,7 @@ notes = [
 each = "notes"
 like = "note"
 text = "$item"
-at = "= [column_x, 1168 + 34 * i]"
+at = "= [column_x, column_y + 968 + 34 * i]"
 
 # ---- the bottom row: the castings
 

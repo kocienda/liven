@@ -1,0 +1,110 @@
+# THE BROWN PAPER: the folio of `folio.liven` drawn on brown kraft rather than cream (`docs/folios.md`, "The two
+# papers"). It refers to the folio and gives only what changes: the paper, the windows' tan, the inks that read on
+# them, and the column's panel, which carries the column's words since text never stands on the brown itself. A
+# folio drawn on it refers to this file in the folio's place, and nothing else of the folio changes:
+#
+#   refer = ["../folio-kraft.liven", "../../reels/skull-castings.liven"]
+#
+# The callouts' cyan is the folio's own; it reads on the tan, bone and red muscle as it does on putty. Settled on
+# folios 1 and 7 of the skull on 14 December 2026.
+
+refer = ["folio.liven"]
+
+bingo = """
+# The column's words stand 32 px in from its panel's edges.
+let column_x = 2875
+let column_y = 215
+"""
+
+# ---- the paper
+
+[template.paper]           # one flat brown, never a gradient
+kind = "rect"
+shadow = false
+radius = 0
+color = "#9b7350"
+corner = [0, 0]
+size = [3600, 2100]
+depth = 1100
+
+[template.window]          # a window: one drawing, on a tan lighter than the paper
+kind = "rect"
+shadow = false
+radius = 28
+color = "#c9ad87"
+depth = 1000
+
+[template.column]          # the column's panel: the words stand on the windows' tan
+kind = "rect"
+shadow = false
+radius = 28
+color = "#c9ad87"
+depth = 1000
+
+# ---- the inks: each voice a shade darker than on cream, the marks' red an oxblood
+
+[template.title]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "#1f2a36"
+size = 34
+depth = 900
+
+[template.legend-head]
+like = "title"
+size = 28
+align = "left"
+color = "#8a1a1e"
+
+[template.key]
+like = "title"
+size = 20
+tracking = 60
+align = "left"
+color = "#8a1a1e"
+
+[template.callout-note]
+like = "title"
+size = 21
+tracking = 80
+color = "#2e2a26"
+
+[template.statement]
+like = "title"
+size = 20
+tracking = 100
+color = "#2e2a26"
+
+[template.legend]
+like = "title"
+size = 22
+tracking = 80
+align = "left"
+color = "#2e2a26"
+
+[template.param]
+kind = "text"
+shadow = false
+font = "IBMPlexMono"
+size = 20
+color = "#3e2f22"
+depth = 900
+
+[template.note-head]
+kind = "text"
+shadow = false
+font = "IBMPlexSerif-SemiBoldItalic"
+size = 26
+align = "left"
+color = "#3a1f0e"
+depth = 900
+
+[template.colophon]
+like = "title"
+size = 18
+tracking = 140
+align = "left"
+color = "#3e2f22"

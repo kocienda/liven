@@ -59,6 +59,11 @@ turn = [0, 0, 0]
 [[shape]]
 like = "paper"
 
+[[shape]]                  # the column's panel, round its words on brown paper
+like = "column"
+at = [3172.5, 545]
+size = [659, 750]
+
 [[shape]]
 like = "title"
 text = "six muscles move the eye and brow"

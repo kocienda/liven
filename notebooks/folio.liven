@@ -57,6 +57,13 @@ radius = 28
 color = "plate"
 depth = 1000
 
+[template.column]          # the column's panel, placed and sized by each folio round its words. On cream the
+kind = "rect"              # words stand on the paper, so the panel is the paper's own color and shows nothing;
+shadow = false             # the brown paper (`folio-kraft.liven`) gives it the windows' tan.
+radius = 28
+color = "cream"
+depth = 1000
+
 # ---- the first voice, names: engraved capitals, widely spaced
 
 [template.title]           # what the folio says, over the leaf
