@@ -1,0 +1,233 @@
+about = "a folio's title block: the strip along the foot of every sheet of a notebook, as an architect's drawing set carries one, its cells the notebook, the sheet's name, when it was drawn and its state, and at its right end the sheet's number set large, so a folio is found by its number at a glance and on the index (`docs/folios.md`, rule 16)"
+
+# A folio places it through the `title-block` template of `notebooks/folio.liven` and gives its name, its dates and
+# its state:
+#
+#   [[shape]]
+#   like = "title-block"
+#   with = { name = "the parts every nose has", drawn = "14 december 2026", state = "open" }
+#
+# The notebook, the mark and the numbers come from the `sheet` data list, which `Scripts/draw-notebook.sh` hands each
+# folio from its folder and its file's name, so they never go stale as folios are added. Its origin is the strip's
+# top left; it is `width` px across and 100 tall.
+
+[params]
+book = "notebook"        # the notebook's name
+mark = "?"               # the notebook's letter, before the sheet's number: S for the skull, N for the nose
+sheet = "00"             # the sheet's number, two digits
+of = "00"                # how many folios the notebook holds, its index not counted
+name = ""                # the sheet's name, the short one: "the parts every nose has"
+drawn = ""               # when it was drawn: "10 december 2026, again 11 december"
+state = ""               # open or settled
+width = 3440             # the strip across, px
+ground = "#00000000"     # what the strip stands on: clear on cream, the windows' tan on kraft, where no word stands on the brown
+
+# ---- the rules: a box, its cells, and a heavier rule left of the number
+
+[[shape]]
+kind = "rect"
+shadow = false
+corner = [0, 0]
+size = ["= $width", 100]
+radius = 0
+color = "$ground"
+
+[[shape]]
+kind = "line"
+shadow = false
+from = [0, 0]
+to = ["= $width", 0]
+stroke = "#283846"
+stroke_width = 3
+
+[[shape]]
+kind = "line"
+shadow = false
+from = [0, 100]
+to = ["= $width", 100]
+stroke = "#283846"
+stroke_width = 1.5
+
+[[shape]]
+kind = "line"
+shadow = false
+from = [0, 0]
+to = [0, 100]
+stroke = "#283846"
+stroke_width = 1.5
+
+[[shape]]
+kind = "line"
+shadow = false
+from = [560, 0]
+to = [560, 100]
+stroke = "#283846"
+stroke_width = 1.5
+
+[[shape]]
+kind = "line"
+shadow = false
+from = [1880, 0]
+to = [1880, 100]
+stroke = "#283846"
+stroke_width = 1.5
+
+[[shape]]
+kind = "line"
+shadow = false
+from = [2640, 0]
+to = [2640, 100]
+stroke = "#283846"
+stroke_width = 1.5
+
+[[shape]]
+kind = "line"
+shadow = false
+from = ["= $width", 0]
+to = ["= $width", 100]
+stroke = "#283846"
+stroke_width = 1.5
+
+[[shape]]
+kind = "line"
+shadow = false
+from = ["= $width - 500", 0]
+to = ["= $width - 500", 100]
+stroke = "#283846"
+stroke_width = 3
+
+# ---- each cell's label, small and gray, over its value in the names' navy
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 180
+align = "left"
+color = "#5c6066"
+size = 15
+text = "notebook"
+at = [22, 28]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 180
+align = "left"
+color = "#5c6066"
+size = 15
+text = "sheet"
+at = [582, 28]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 180
+align = "left"
+color = "#5c6066"
+size = 15
+text = "drawn"
+at = [1902, 28]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 180
+align = "left"
+color = "#5c6066"
+size = 15
+text = "state"
+at = [2662, 28]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 140
+align = "left"
+color = "#283846"
+size = 26
+text = "the $book notebook"
+at = [22, 68]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 140
+align = "left"
+color = "#283846"
+size = 26
+text = "$name"
+at = [582, 68]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 140
+align = "left"
+color = "#283846"
+size = 26
+text = "$drawn"
+at = [1902, 68]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-SmBld"
+case = "upper"
+tracking = 140
+align = "left"
+color = "#283846"
+size = 26
+text = "$state"
+at = [2662, 68]
+
+# ---- the sheet's number, large, and its place in the notebook beside it
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Bold"
+case = "upper"
+tracking = 40
+align = "left"
+color = "#283846"
+size = 66
+text = "$mark-$sheet"
+at = ["= $width - 474", 52]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 180
+align = "right"
+color = "#5c6066"
+size = 15
+text = "sheet"
+at = ["= $width - 22", 34]
+
+[[shape]]
+kind = "text"
+shadow = false
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 120
+align = "right"
+color = "#283846"
+size = 24
+text = "$sheet of $of"
+at = ["= $width - 22", 70]

@@ -4,8 +4,11 @@
 #   refer = ["../folio.liven", "../../reels/skull-castings.liven"]
 #
 # It gives the size, the templates and the grid's helpers; a folio writes its paper, its windows, its words and
-# its colophon as shapes of its own, since a referred file gives no shapes. Drawn alone, this file is the
-# specimen: the grid's cells outlined, and each voice set once.
+# its title block as shapes of its own, since a referred file gives no shapes. Drawn alone, this file is the
+# specimen: the grid's cells outlined, each voice set once, a column stacked, and the title block.
+#
+# Every color is written as hex, never as a role: a folio that draws no casting would otherwise take a role's color
+# from whatever look it falls back to, and its voices would change with it.
 
 size = [3600, 2100]
 fps = 30
@@ -13,14 +16,19 @@ end = 1
 
 bingo = """
 # The leaf is where the windows stand; the column is the text at the right; the title stands over the leaf and
-# the colophon under everything.
+# the title block runs along the foot under everything.
 let leaf_x = 80
 let leaf_y = 170
 let leaf_w = 2700
 let leaf_h = 1760
 let column_x = 2880
 let column_y = 200
+# The column's measure: a paragraph wraps at it, a point at it less its hang.
+let column_w = 640
 let title_at = [1430, 84]
+# The title block's top left and its width: nothing else of the folio stands below `foot_y`.
+let foot_at = [80, 1966]
+let foot_y = 1966
 # A window's cell keeps this much under the window for its caption and its statement.
 let caption_room = 130
 
@@ -34,10 +42,26 @@ fn window_at(col, across, row, down) = cell(col, across, row, down) - [0, captio
 fn caption_at(col, across, row, down) = cell(col, across, row, down) + [0, cell_h(down) / 2 - caption_room + 34]
 fn statement_at(col, across, row, down) = caption_at(col, across, row, down) + [0, 38]
 
-# A line of the column, counted from its top: a legend's lines are 32 apart, a note's 36.
+# A line of the column, counted from its top: a legend's lines are 32 apart, a note's 36. A column written as
+# stacked blocks (`column-head`, `para`, `point` and the notes') needs neither.
 fn line_y(k) = column_y + 32 * k
 fn note_y(k) = column_y + 36 * k
+
+# The index: folio `k`, counted from 0, as a tile in `down` rows of `across`, each tile the folio's own shape, as
+# large as the leaf's width and the room above the title block both allow, the rows packed from the leaf's top, a
+# caption and its state under each.
+let tile_caption_room = 120
+fn tile_w(across, down) = min(cell_w(across) - 40, ((foot_y - leaf_y - 50) / down - tile_caption_room) * 12 / 7)
+fn tile_h(across, down) = tile_w(across, down) * 7 / 12
+fn tile_row(k, across) = (k - fract(k / across) * across) / across
+fn tile_at(k, across, down) = [leaf_x + (fract(k / across) * across + 0.5) * cell_w(across), leaf_y + 10 + tile_row(k, across) * (tile_h(across, down) + tile_caption_room) + tile_h(across, down) / 2]
+fn tile_caption_at(k, across, down) = tile_at(k, across, down) + [0, tile_h(across, down) / 2 + 40]
 """
+
+# What the folio draws with when `Scripts/draw-notebook.sh` hands it nothing: the notebook, its letter and the sheet's
+# number, which the title block reads. The script hands each folio its own (`--data sheet=…`).
+[data]
+sheet = [{ book = "specimen", mark = "F", sheet = "00", of = "00" }]
 
 # ---- the paper
 
@@ -45,7 +69,7 @@ fn note_y(k) = column_y + 36 * k
 kind = "rect"
 shadow = false
 radius = 0
-color = "cream"
+color = "#f7ecd7"
 corner = [0, 0]
 size = [3600, 2100]
 depth = 1100
@@ -54,14 +78,14 @@ depth = 1100
 kind = "rect"
 shadow = false
 radius = 28
-color = "plate"
+color = "#d9d2bd"
 depth = 1000
 
 [template.column]          # the column's panel, placed and sized by each folio round its words. On cream the
 kind = "rect"              # words stand on the paper, so the panel is the paper's own color and shows nothing;
 shadow = false             # the brown paper (`folio-kraft.liven`) gives it the windows' tan.
 radius = 28
-color = "cream"
+color = "#f7ecd7"
 depth = 1000
 
 # ---- the first voice, names: engraved capitals, widely spaced
@@ -72,7 +96,7 @@ shadow = false
 font = "IBMPlexSans-Medm"
 case = "upper"
 tracking = 240
-color = "hood"
+color = "#283846"
 size = 34
 depth = 900
 
@@ -85,18 +109,19 @@ tracking = 160
 like = "title"
 size = 28
 align = "left"
-color = "red"
+color = "#e2262c"
 
 [template.key]             # a mark's letter and its meaning, in the marks' red
 like = "title"
 size = 20
 tracking = 60
 align = "left"
-color = "red"
+color = "#e2262c"
 
 # ---- callouts: a part named in the window's margin, joined to it by a leader. The leader and its dot are one
-# color that reads on cream, putty, bone and red muscle alike with no casing; the name is navy and its statement a
-# darker gray than a legend's. A callout's leader runs from its words to a dot on the part.
+# color that reads on cream, putty, bone, red muscle and blue cartilage alike with no casing: a deep violet, darker
+# than any of the grounds a leader crosses but the darkest, and of a hue none of them has. The name is navy and its
+# statement a darker gray than a legend's. A callout's leader runs from its words to a dot on the part.
 
 [template.callout]         # the part's name, engraved, in the window's margin
 like = "title"
@@ -112,7 +137,7 @@ color = "#46525e"
 [template.leader]          # the leader, from the words to the part
 kind = "line"
 shadow = false
-stroke = "#00b8d9"
+stroke = "#7b2fd0"
 stroke_width = 5
 depth = -1000
 
@@ -120,7 +145,7 @@ depth = -1000
 kind = "disc"
 shadow = false
 size = [24, 24]
-color = "#00b8d9"
+color = "#7b2fd0"
 depth = -1000
 
 # ---- the second voice, statements: what the model is, in gray capitals
@@ -138,19 +163,24 @@ tracking = 80
 align = "left"
 color = "#46525e"
 
-[template.bullet]          # the mark a point of a list starts with, at the column's edge; its lines hang 28 in
-kind = "disc"
+[template.bullet]          # the mark a point of a list starts with, for a column set line by line; a stacked
+kind = "disc"              # `point` draws its own
 shadow = false
 size = [10, 10]
-color = "red"
+color = "#e2262c"
 
 [template.param]           # a param as the file spells it, under the plain name that says it
 kind = "text"
 shadow = false
 font = "IBMPlexMono"
 size = 20
-color = "gray"
+color = "#6f706a"
 depth = 900
+
+[template.scale-label]     # what a scale bar measures, beside the bar: "10 mm"
+like = "statement"
+size = 16
+align = "left"
 
 # ---- the third voice, notes: the working hand, dated, in sepia
 
@@ -168,14 +198,73 @@ like = "note-head"
 font = "IBMPlexSerif-Italic"
 size = 24
 
-# ---- the colophon: the notebook, the folio, the round, the date and whether it is settled
+# ---- the column, stacked: each block one text that wraps at the column's measure and stands under the block
+# written before it, so no line is cut or placed by hand (`docs/folios.md`, "The words, in three voices"). The first
+# block of a column writes `below = false` and its own `at`, `[column_x, column_y]`; every block after it stands
+# under the one before. A `gap` is from the last line of the block above to this block's first line.
+
+[template.column-head]     # a heading of the column, well clear of the block above it
+like = "legend-head"
+at = "= [column_x, 0]"
+below = true
+gap = 104
+
+[template.para]            # a paragraph of statements
+like = "legend"
+at = "= [column_x, 0]"
+wrap = "= column_w"
+leading = 1.45
+below = true
+gap = 44
+
+[template.point]           # a point of a list: a red bullet at the column's edge, its lines hung 28 px in, a third
+like = "para"              # of a line clear of the point before
+at = "= [column_x + 28, 0]"
+wrap = "= column_w - 28"
+bullet = "#e2262c"
+hang = 28
+gap = 43
+
+[template.column-note-head] # a run of notes' date and round
+like = "note-head"
+at = "= [column_x, 0]"
+below = true
+gap = 88
+
+[template.column-note]     # a note's paragraph, in the working hand
+like = "note"
+at = "= [column_x, 0]"
+wrap = "= column_w - 40"
+leading = 1.5
+below = true
+gap = 52
+
+[template.column-note-point] # a point of a note
+like = "column-note"
+at = "= [column_x + 28, 0]"
+wrap = "= column_w - 68"
+bullet = "#7a4e2d"
+hang = 28
+gap = 46
+
+# ---- the title block: the notebook, the sheet's name, its dates and state, and its number set large, along the foot
+# (`notebooks/props/title-block.toml`). A folio writes `like = "title-block"` and `with = { name, drawn, state }`.
+
+[template.title-block]
+cast-member = "title-block"
+each = "sheet"
+at = "= foot_at"
+with = { book = "$book", mark = "$mark", sheet = "$sheet", of = "$of" }
+
+# ---- the colophon: the one line along the foot a folio carried before the title block, kept so a folio not yet
+# given one still draws
 
 [template.colophon]
 like = "title"
 size = 18
 tracking = 140
 align = "left"
-color = "gray"
+color = "#5c6066"
 
 # ---- the specimen
 
@@ -221,60 +310,49 @@ text = "lip_press"
 at = "= statement_at(0, 1, 1, 2)"
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "names"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-like = "legend"
+like = "para"
 text = "the title, a caption, a heading."
-at = "= [column_x, line_y(1.4)]"
 
 [[shape]]
 like = "key"
 text = "N  a mark's letter, in red"
-at = "= [column_x, line_y(2.4)]"
+at = "= [column_x, line_y(2.6)]"
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "statements"
-at = "= [column_x, line_y(4.4)]"
 
 [[shape]]
-like = "legend"
-text = "what the model is, in the"
-at = "= [column_x, line_y(5.8)]"
+like = "para"
+text = "what the model is, in the present tense, one paragraph a text that wraps at the column's measure."
 
 [[shape]]
-like = "legend"
-text = "present tense."
-at = "= [column_x, line_y(6.8)]"
+like = "point"
+text = "a point: a bullet at the column's edge, its lines hung in from it."
 
 [[shape]]
-like = "legend-head"
+like = "point"
+text = "the next point, a third of a line clear."
+
+[[shape]]
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(8.8)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December 2026, round 1"
-at = "= [column_x, line_y(10.4)]"
-
-[data]
-specimen = [
-  "What was tried, what was seen,",
-  "what is still wrong and what",
-  "comes next, in the hand that",
-  "did the work.",
-]
+gap = 44
 
 [[shape]]
-each = "specimen"
-like = "note"
-text = "$item"
-at = "= [column_x, line_y(11.6) + 36 * i]"
+like = "column-note"
+text = "What was tried, what was seen, what is still wrong and what comes next, in the hand that did the work."
 
 [[shape]]
-like = "colophon"
-text = "notebook · folio 0 · the specimen"
-at = [80, 2044]
+like = "title-block"
+with = { name = "the specimen", drawn = "11 december 2026", state = "settled" }

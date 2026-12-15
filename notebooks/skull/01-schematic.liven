@@ -2,8 +2,9 @@
 # (`docs/folios.md`, a schematic). Top row: the landmarks, named on a profile; the modules, each bone in a color of
 # its own (`bone_brain`, `bone_face`, `bone_jaw`); and what moves, the jaw on its hinge. Right column: the tiers
 # and the modules in words, and the notes. Bottom row: the five castings, each the one skull under other
-# measures. Nothing here is new work on the skull: it draws what the member already is. It is the folio the
-# method was read from, moved from `reels/skull-schematic.liven` on 2026-12-11 and drawn as before.
+# measures, on the leaf under the top row so the column keeps the right side to itself. Nothing here is new work
+# on the skull: it draws what the member already is. It is the folio the method was read from, moved from
+# `reels/skull-schematic.liven` on 2026-12-11 and drawn as before.
 #
 #   just notebook skull 01
 
@@ -15,8 +16,8 @@ like = "paper"
 
 [[shape]]                  # the column's panel, round its words on brown paper
 like = "column"
-at = [3172.5, 730.5]
-size = [659, 1121]
+at = [3172.5, 1040]
+size = [659, 1740]
 
 [[shape]]
 like = "title"
@@ -129,256 +130,210 @@ like = "legend-head"
 text = "landmarks"
 at = "= [column_x, column_y]"
 
-[[shape]]
+[template.landmark]        # a line of the landmarks' key, under the one before
 like = "key"
+below = true
+gap = 30
+
+[[shape]]
+like = "landmark"
 text = "N  the nose's root, the origin"
-at = "= [column_x, column_y + 44]"
+gap = 44
 
 [[shape]]
-like = "key"
+like = "landmark"
 text = "T  the muzzle's tip"
-at = "= [column_x, column_y + 74]"
 
 [[shape]]
-like = "key"
+like = "landmark"
 text = "M  the palate's back, the last tooth"
-at = "= [column_x, column_y + 104]"
 
 [[shape]]
-like = "key"
+like = "landmark"
 text = "J  the jaw's joint    G  its angle"
-at = "= [column_x, column_y + 134]"
 
 [[shape]]
-like = "key"
+like = "landmark"
 text = "C  the chin    TL  the lower teeth's tip"
-at = "= [column_x, column_y + 164]"
 
 [[shape]]
-like = "key"
+like = "landmark"
 text = "back, front, crown: the braincase"
-at = "= [column_x, column_y + 194]"
 
 [[shape]]
-like = "key"
+like = "landmark"
 text = "spine: the spine's opening"
-at = "= [column_x, column_y + 224]"
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "measures"
-at = "= [column_x, column_y + 300]"
 
 [[shape]]
-like = "legend"
-text = "every measure a param, by module."
-at = "= [column_x, column_y + 344]"
+like = "para"
+text = "every measure a param, by module. each a share of the skull's length, an angle or a shape number. skull is the one length in px."
 
 [[shape]]
-like = "legend"
-text = "each a share of the skull's length,"
-at = "= [column_x, column_y + 376]"
-
-[[shape]]
-like = "legend"
-text = "an angle or a shape number."
-at = "= [column_x, column_y + 408]"
-
-[[shape]]
-like = "legend"
-text = "skull is the one length in px."
-at = "= [column_x, column_y + 440]"
-
-[[shape]]
-like = "legend-head"
+like = "column-head"
 text = "modules"
-at = "= [column_x, column_y + 516]"
 
 [[shape]]
-like = "legend"
+like = "point"
 text = "braincase: a closed ovoid, one loft"
-at = "= [column_x, column_y + 560]"
 
 [[shape]]
-like = "legend"
-text = "face: a loft from N to T; orbits and"
-at = "= [column_x, column_y + 592]"
+like = "point"
+text = "face: a loft from N to T; orbits and nose are holes cut by relief"
 
 [[shape]]
-like = "legend"
-text = "nose are holes cut by relief"
-at = "= [column_x, column_y + 624]"
-
-[[shape]]
-like = "legend"
+like = "point"
 text = "jaw: body, branch, joint and point"
-at = "= [column_x, column_y + 656]"
 
 [[shape]]
-like = "legend"
-text = "teeth: a dentition, a row a class,"
-at = "= [column_x, column_y + 688]"
+like = "point"
+text = "teeth: a dentition, a row a class, set along the two arches"
 
 [[shape]]
-like = "legend"
-text = "set along the two arches"
-at = "= [column_x, column_y + 720]"
-
-[[shape]]
-like = "legend-head"
+like = "column-head"
 text = "castings"
-at = "= [column_x, column_y + 796]"
 
 [[shape]]
-like = "legend"
-text = "a species is a table of measures"
-at = "= [column_x, column_y + 840]"
-
-[[shape]]
-like = "legend"
-text = "and a dentition. nothing is redrawn."
-at = "= [column_x, column_y + 872]"
+like = "para"
+text = "a species is a table of measures and a dentition. nothing is redrawn."
 
 # ---- the notes
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December, after Leonardo's head"
-at = "= [column_x, column_y + 930]"
-
-[data]
-notes = [
-  "The new braincase stands on N: the label front",
-  "now covers it, and J and spine touch. The marks",
-  "follow the skull; their labels want new places.",
-]
 
 [[shape]]
-each = "notes"
-like = "note"
-text = "$item"
-at = "= [column_x, column_y + 968 + 34 * i]"
+like = "column-note"
+text = "The new braincase stands on N: the label front now covers it, and J and spine touch. The marks follow the skull; their labels want new places."
 
 # ---- the bottom row: the castings
 
 [[shape]]
 like = "title"
 text = "species are sets of measures: one skull"
-at = [1800, 1240]
+at = [1440, 1240]
 
 [[shape]]
 like = "window"
-at = [420, 1600]
-size = [640, 560]
+at = [350, 1560]
+size = [500, 460]
 
 [[shape]]
 like = "human"
 id = "cast-human"
-size = 400
-at = [420, 1590]
+size = 310
+at = [350, 1552]
 turn = [0, 55, 0]
 
 [[shape]]
 like = "caption"
 text = "person"
-at = [420, 1924]
+at = [350, 1840]
 
 [[shape]]
 like = "statement"
 text = "the defaults: a great braincase, a face under it"
-at = [420, 1962]
+at = [350, 1878]
+wrap = 470
 
 [[shape]]
 like = "window"
-at = [1110, 1600]
-size = [640, 560]
+at = [890, 1560]
+size = [500, 460]
 
 [[shape]]
 like = "adult"
 id = "cast-adult"
-size = 400
-at = [1110, 1590]
+size = 310
+at = [890, 1552]
 turn = [0, 55, 0]
 
 [[shape]]
 like = "caption"
 text = "adult"
-at = [1110, 1924]
+at = [890, 1840]
 
 [[shape]]
 like = "statement"
 text = "a smaller braincase, a longer face"
-at = [1110, 1962]
+at = [890, 1878]
+wrap = 470
 
 [[shape]]
 like = "window"
-at = [1800, 1600]
-size = [640, 560]
+at = [1430, 1560]
+size = [500, 460]
 
 [[shape]]
 like = "horse"
 id = "cast-horse"
-size = 560
-at = [1800, 1590]
+size = 440
+at = [1430, 1552]
 turn = [0, 55, 0]
 
 [[shape]]
 like = "caption"
 text = "horse"
-at = [1800, 1924]
+at = [1430, 1840]
 
 [[shape]]
 like = "statement"
 text = "a long muzzle, a gap, grinding rows"
-at = [1800, 1962]
+at = [1430, 1878]
+wrap = 470
 
 [[shape]]
 like = "window"
-at = [2490, 1600]
-size = [640, 560]
+at = [1970, 1560]
+size = [500, 460]
 
 [[shape]]
 like = "cow"
 id = "cast-cow"
-size = 500
-at = [2540, 1590]
+size = 390
+at = [2010, 1552]
 turn = [0, 55, 0]
 
 [[shape]]
 like = "caption"
 text = "cow"
-at = [2490, 1924]
+at = [1970, 1840]
 
 [[shape]]
 like = "statement"
 text = "horn cores, no upper front teeth"
-at = [2490, 1962]
+at = [1970, 1878]
+wrap = 470
 
 [[shape]]
 like = "window"
-at = [3180, 1600]
-size = [640, 560]
+at = [2510, 1560]
+size = [500, 460]
 
 [[shape]]
 like = "mouse"
 id = "cast-mouse"
-size = 520
-at = [3180, 1590]
+size = 405
+at = [2510, 1552]
 turn = [0, 55, 0]
 
 [[shape]]
 like = "caption"
 text = "mouse"
-at = [3180, 1924]
+at = [2510, 1840]
 
 [[shape]]
 like = "statement"
 text = "two gnawing teeth, an orbit open behind"
-at = [3180, 1962]
+at = [2510, 1878]
+wrap = 470
 
-# ---- the colophon
+# ---- the title block
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 1 · the schematic · drawn 10 december 2026, again 11 december · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the schematic", drawn = "10 december 2026, again 11 december", state = "open" }

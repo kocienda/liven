@@ -10,33 +10,6 @@
 refer = ["../folio.liven", "../../reels/skull-castings.liven"]
 end = 1
 
-[data]
-pull = [
-  "each pull is a number from 0 to 1. a",
-  "muscle at work turns orange.",
-]
-sides = [
-  "a two-sided pull has _l and _r beside",
-  "it, added to the number for both: _r",
-  "is the viewer's right from the front.",
-]
-first = [
-  "Latitude only. The eye's ring is two",
-  "pulls; a brow is two soft points a",
-  "side; the lips press by reliefs along",
-  "their edges. What goes with a pull is",
-  "written once, in the prop: a smile lifts",
-  "the upper lip, the wing and the lower",
-  "lid with the corners.",
-]
-second = [
-  "A real smile moves far more of the face",
-  "than its corners, and a frown moves the",
-  "eyes. No expression is done until the",
-  "whole face is judged from the front",
-  "and three-quarter: #muscle-poses.",
-]
-
 [[shape]]
 like = "paper"
 
@@ -314,55 +287,44 @@ at = "= statement_at(3, 4, 2, 3)"
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "a pull"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "pull"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "para"
+text = "each pull is a number from 0 to 1. a muscle at work turns orange."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "sides"
-at = "= [column_x, line_y(4.4)]"
 
 [[shape]]
-each = "sides"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(5.8 + i)]"
+like = "para"
+text = "a two-sided pull has _l and _r beside it, added to the number for both: _r is the viewer's right from the front."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(10)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December, the pulls with sides"
-at = "= [column_x, note_y(10)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(11.1 + i)]"
+like = "column-note"
+text = "Latitude only. The eye's ring is two pulls; a brow is two soft points a side; the lips press by reliefs along their edges. What goes with a pull is written once, in the prop: a smile lifts the upper lip, the wing and the lower lid with the corners."
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "10 December, the user's word"
-at = "= [column_x, note_y(19)]"
 
 [[shape]]
-each = "second"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(20.1 + i)]"
+like = "column-note"
+text = "A real smile moves far more of the face than its corners, and a frown moves the eyes. No expression is done until the whole face is judged from the front and three-quarter: #muscle-poses."
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 5 · the pulls, each alone · drawn 11 december 2026 · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the pulls, each alone", drawn = "11 december 2026", state = "open" }

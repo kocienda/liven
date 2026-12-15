@@ -22,34 +22,17 @@ let right_x = 1450
 
 [data]
 # Each callout: its name, what the muscle does, where its words stand and where its dot stands on the head at rest.
+# Each side is listed in the order of its dots, top to bottom, and each name stands nearly level with its dot, so
+# no two leaders cross and none runs steeply across the face.
 left = [
-  { name = "frontalis", note = "lifts the brows", y = 690, dot = [847, 806] },
-  { name = "corrugator", note = "draws them down and in", y = 880, dot = [897, 978] },
-  { name = "levator palpebrae", note = "lifts the upper lid", y = 1070, dot = [817, 1005] },
-  { name = "zygomatic", note = "lifts the mouth's corner", y = 1290, dot = [845, 1279] },
+  { name = "frontalis", note = "lifts the brows", y = 770, dot = [847, 806] },
+  { name = "corrugator", note = "draws them down and in", y = 900, dot = [897, 978] },
+  { name = "levator palpebrae", note = "lifts the upper lid", y = 1030, dot = [817, 1005] },
+  { name = "zygomatic", note = "lifts the mouth's corner", y = 1250, dot = [845, 1279] },
 ]
 right = [
-  { name = "procerus", note = "draws the inner brows down", y = 720, dot = [980, 978] },
-  { name = "orbicularis oculi", note = "the ring: shuts the lids", y = 1110, dot = [1235, 1028] },
-]
-pull = [
-  "each pull is a number from 0 to 1. a",
-  "muscle at work turns orange. the",
-  "levator lies behind the lid it lifts,",
-  "so its dot is on the lid.",
-]
-first = [
-  "The ring round the eye flushed only",
-  "with its outer part. It flushes now",
-  "with either part, so a blink shows in",
-  "it. It does not draw shorter: no muscle",
-  "here changes its shape as it pulls.",
-]
-second = [
-  "Letters and a key gave way to callouts:",
-  "each name in the margin, a leader to",
-  "its muscle, in a cyan that reads on",
-  "bone and on red with no outline.",
+  { name = "procerus", note = "draws the inner brows down", y = 900, dot = [980, 978] },
+  { name = "orbicularis oculi", note = "the ring: shuts the lids", y = 1040, dot = [1235, 1028] },
 ]
 
 [template.head]
@@ -168,44 +151,36 @@ at = "= [right_x, $y + 38]"
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "a pull"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "pull"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "para"
+text = "each pull is a number from 0 to 1. a muscle at work turns orange. the levator lies behind the lid it lifts, so its dot is on the lid."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(7)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December, the blink's ring"
-at = "= [column_x, note_y(7.4)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(8.5 + i)]"
+like = "column-note"
+text = "The ring round the eye flushed only with its outer part. It flushes now with either part, so a blink shows in it. It does not draw shorter: no muscle here changes its shape as it pulls."
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December, callouts"
-at = "= [column_x, note_y(14.4)]"
 
 [[shape]]
-each = "second"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(15.5 + i)]"
+like = "column-note"
+text = "Letters and a key gave way to callouts: each name in the margin, a leader to its muscle, in a cyan that reads on bone and on red with no outline."
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 7 · the muscles of the eye and brow · drawn 14 december 2026 · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the muscles of the eye and brow", drawn = "14 december 2026", state = "open" }

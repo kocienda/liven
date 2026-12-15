@@ -79,6 +79,7 @@ extension Scene {
             try settleSets()
             try resolveCameras()
             try readDistances()
+            try stackTexts()
             try buildShapes()
             try settleAnchors()
             try readLookups()

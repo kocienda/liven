@@ -458,168 +458,40 @@ at = [2258.0, 1675.0]
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "the rules, on a creature"
-align = "left"
-at = [2880, 200.0]
+at = "= [column_x, column_y]"
 
 [[shape]]
-like = "legend"
-text = "cover: tight skin on the muzzle's bone,"
-align = "left"
-at = [2880, 244.0]
+like = "point"
+text = "cover: tight skin on the muzzle's bone, 3 mm on its top and 4.5 on its sides, the person's depths: none was found for any of the five."
 
 [[shape]]
-like = "legend"
-text = "3 mm on its top and 4.5 on its sides,"
-align = "left"
-at = [2880, 275.0]
+like = "point"
+text = "body: past the bone's end the nose is a form of its own. No frame of cartilage is built for a creature, so the body here is the nose as built."
 
 [[shape]]
-like = "legend"
-text = "the person's depths: none was found"
-align = "left"
-at = [2880, 306.0]
+like = "point"
+text = "reach: the skin bridges from the cover to the body, no wider than 5 mm."
 
 [[shape]]
-like = "legend"
-text = "for any of the five."
-align = "left"
-at = [2880, 337.0]
+like = "point"
+text = "fold: a nostril is cut into the body and its rim turns in."
 
 [[shape]]
-like = "legend"
-text = "body: past the bone's end the nose is a"
-align = "left"
-at = [2880, 384.0]
-
-[[shape]]
-like = "legend"
-text = "form of its own. No frame of cartilage"
-align = "left"
-at = [2880, 415.0]
-
-[[shape]]
-like = "legend"
-text = "is built for a creature, so the body"
-align = "left"
-at = [2880, 446.0]
-
-[[shape]]
-like = "legend"
-text = "here is the nose as built."
-align = "left"
-at = [2880, 477.0]
-
-[[shape]]
-like = "legend"
-text = "reach: the skin bridges from the cover"
-align = "left"
-at = [2880, 524.0]
-
-[[shape]]
-like = "legend"
-text = "to the body, no wider than 5 mm."
-align = "left"
-at = [2880, 555.0]
-
-[[shape]]
-like = "legend"
-text = "fold: a nostril is cut into the body"
-align = "left"
-at = [2880, 602.0]
-
-[[shape]]
-like = "legend"
-text = "and its rim turns in."
-align = "left"
-at = [2880, 633.0]
-
-[[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-align = "left"
-at = [2880, 680.0]
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December, the flat proof: failed"
-align = "left"
-at = [2880, 724.0]
+gap = 44
 
 [[shape]]
-like = "note"
-text = "The nose as built stands 22 to 24 mm"
-align = "left"
-at = [2880, 764.0]
+like = "column-note"
+text = "The nose as built stands 22 to 24 mm over the only bone under it, the palate, along 65 mm: it is the muzzle's whole roof. Cover has nothing to lie on, so the skin's line is the built form's own and proves no rule. A horse's needs: long nasal bones whose front third stands free over a notch, and a large soft nostril with no pad, a comma that opens to a circle, its stiff wall the inner one. Built: two small ovals under the tip."
 
 [[shape]]
-like = "note"
-text = "over the only bone under it, the"
-align = "left"
-at = [2880, 798.0]
-
-[[shape]]
-like = "note"
-text = "palate, along 65 mm: it is the"
-align = "left"
-at = [2880, 832.0]
-
-[[shape]]
-like = "note"
-text = "muzzle's whole roof. Cover has nothing"
-align = "left"
-at = [2880, 866.0]
-
-[[shape]]
-like = "note"
-text = "to lie on, so the skin's line is the"
-align = "left"
-at = [2880, 900.0]
-
-[[shape]]
-like = "note"
-text = "built form's own and proves no rule."
-align = "left"
-at = [2880, 934.0]
-
-[[shape]]
-like = "note"
-text = "A horse's needs: long nasal bones"
-align = "left"
-at = [2880, 968.0]
-
-[[shape]]
-like = "note"
-text = "whose front third stands free over a"
-align = "left"
-at = [2880, 1002.0]
-
-[[shape]]
-like = "note"
-text = "notch, and a large soft nostril with"
-align = "left"
-at = [2880, 1036.0]
-
-[[shape]]
-like = "note"
-text = "no pad, a comma that opens to a"
-align = "left"
-at = [2880, 1070.0]
-
-[[shape]]
-like = "note"
-text = "circle, its stiff wall the inner one."
-align = "left"
-at = [2880, 1104.0]
-
-[[shape]]
-like = "note"
-text = "Built: two small ovals under the tip."
-align = "left"
-at = [2880, 1138.0]
-
-[[shape]]
-like = "colophon"
-text = "the nose notebook · folio 9 · a horse · drawn 14 december 2026 · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "a horse", drawn = "14 december 2026", state = "open" }

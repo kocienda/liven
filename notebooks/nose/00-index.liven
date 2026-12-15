@@ -1,52 +1,27 @@
 # FOLIO 0 OF THE NOSE NOTEBOOK, THE INDEX (`docs/folios.md`): every folio of the notebook as it was last drawn,
 # placed from `out/`, with its number, its name and whether it is open or settled. `just notebook nose` draws it
-# last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`.
+# last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`, and takes
+# its tile by its place `k` among them, counted from 0, in three rows of four.
 #
 #   just notebook nose
 
 refer = "../folio.liven"
 end = 1
 
-# The index draws no casting, so it names the look that gives the folio's roles their colors.
-[style]
-name = "neomod"
-
 [data]
 folios = [
-  { n = 1, file = "out/01-plain.png", name = "1  the plain nose", state = "open: waits on the user's word", col = 0, row = 0 },
-  { n = 2, file = "out/02-narrow.png", name = "2  narrow, thin-skinned", state = "open: wings 1 mm short", col = 1, row = 0 },
-  { n = 3, file = "out/03-broad.png", name = "3  broad, fleshy", state = "open: stands off little", col = 2, row = 0 },
-  { n = 4, file = "out/04-humped.png", name = "4  humped", state = "open", col = 3, row = 0 },
-  { n = 5, file = "out/05-snub.png", name = "5  snub", state = "open", col = 4, row = 0 },
-  { n = 11, file = "out/11-parts.png", name = "11  the parts every nose has", state = "open: the design, on paper", col = 5, row = 0 },
-  { n = 6, file = "out/06-dog.png", name = "6  a dog", state = "failed: no frame to lay skin on", col = 0, row = 1 },
-  { n = 7, file = "out/07-cat.png", name = "7  a cat", state = "failed: no frame to lay skin on", col = 1, row = 1 },
-  { n = 8, file = "out/08-cow.png", name = "8  a cow", state = "failed: no frame to lay skin on", col = 2, row = 1 },
-  { n = 9, file = "out/09-horse.png", name = "9  a horse", state = "failed: no frame to lay skin on", col = 3, row = 1 },
-  { n = 10, file = "out/10-mouse.png", name = "10  a mouse", state = "failed: no frame to lay skin on", col = 4, row = 1 },
-  { n = 12, file = "out/12-six-settings.png", name = "12  one nose, six settings", state = "open: waits on the user's word", col = 5, row = 1 },
-]
-asks = [
-  "by what rules skin lies on a nose,",
-  "part by part, and whether those rules",
-  "laid flat over the frame, in sections,",
-  "draw a real nose's line: a person's,",
-  "four other people's and five",
-  "creatures'.",
-]
-first = [
-  "The notebook begun, as the flat proof",
-  "of the quest nose-rules: the gate",
-  "before any skin is modeled. Five",
-  "people's noses come from one set of",
-  "rules at different settings. The five",
-  "creatures fail: their castings have no",
-  "bone under the muzzle's roof and no",
-  "frame, so there is nothing to lay",
-  "skin on by rule.",
-  "Folios 11 and 12 answer that with one",
-  "frame of bone and cartilage for all",
-  "six, drawn on paper, nothing modeled.",
+  { k = 0, file = "out/01-plain.png", name = "1  the plain nose", state = "open: waits on the user's word" },
+  { k = 1, file = "out/02-narrow.png", name = "2  narrow, thin-skinned", state = "open: wings 1 mm short" },
+  { k = 2, file = "out/03-broad.png", name = "3  broad, fleshy", state = "open: stands off little" },
+  { k = 3, file = "out/04-humped.png", name = "4  humped", state = "open" },
+  { k = 4, file = "out/05-snub.png", name = "5  snub", state = "open" },
+  { k = 5, file = "out/06-dog.png", name = "6  a dog", state = "failed: no frame to lay skin on" },
+  { k = 6, file = "out/07-cat.png", name = "7  a cat", state = "failed: no frame to lay skin on" },
+  { k = 7, file = "out/08-cow.png", name = "8  a cow", state = "failed: no frame to lay skin on" },
+  { k = 8, file = "out/09-horse.png", name = "9  a horse", state = "failed: no frame to lay skin on" },
+  { k = 9, file = "out/10-mouse.png", name = "10  a mouse", state = "failed: no frame to lay skin on" },
+  { k = 10, file = "out/11-parts.png", name = "11  the parts every nose has", state = "open: the design, on paper" },
+  { k = 11, file = "out/12-six-settings.png", name = "12  one nose, six settings", state = "open: waits on the user's word" },
 ]
 
 [[shape]]
@@ -60,8 +35,8 @@ at = "= title_at"
 [[shape]]
 each = "folios"
 like = "window"
-at = "= window_at($col, 6, $row, 2)"
-size = [426, 252]
+at = "= tile_at($k, 4, 3)"
+size = "= [tile_w(4, 3), tile_h(4, 3)]"
 
 [[shape]]
 each = "folios"
@@ -69,51 +44,50 @@ kind = "picture"
 path = "$file"
 shadow = false
 depth = 950
-at = "= window_at($col, 6, $row, 2)"
-size = [406, 237]
+at = "= tile_at($k, 4, 3)"
+size = "= [tile_w(4, 3) - 20, (tile_w(4, 3) - 20) * 7 / 12]"
 
 [[shape]]
 each = "folios"
 like = "caption"
 text = "$name"
-at = "= window_at($col, 6, $row, 2) + [0, 200]"
+at = "= tile_caption_at($k, 4, 3)"
 
 [[shape]]
 each = "folios"
 like = "statement"
 text = "$state"
-at = "= window_at($col, 6, $row, 2) + [0, 238]"
+at = "= tile_caption_at($k, 4, 3) + [0, 38]"
 
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "it asks"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "asks"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "para"
+text = "by what rules skin lies on a nose, part by part, and whether those rules laid flat over the frame, in sections, draw a real nose's line: a person's, four other people's and five creatures'."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(8.4)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December 2026"
-at = "= [column_x, note_y(8.5)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(9.6 + i)]"
+like = "column-note"
+text = "The notebook begun, as the flat proof of the quest nose-rules: the gate before any skin is modeled. Five people's noses come from one set of rules at different settings. The five creatures fail: their castings have no bone under the muzzle's roof and no frame, so there is nothing to lay skin on by rule."
 
 [[shape]]
-like = "colophon"
-text = "the nose notebook · folio 0 · the index · drawn 14 december 2026"
-at = [80, 2058]
+like = "column-note"
+text = "Folios 11 and 12 answer that with one frame of bone and cartilage for all six, drawn on paper, nothing modeled."
+
+[[shape]]
+like = "title-block"
+with = { name = "the index", drawn = "14 december 2026", state = "" }

@@ -9,6 +9,13 @@
 #
 # `out/` is ignored, as a spike's rounds are. The castings a folio draws live with the reels, so each folio is drawn
 # with `--styles reels/styles`.
+#
+# Each folio is handed its place in the notebook as the data list `sheet` (`--data sheet=out/<name>.sheet.json`),
+# which its title block reads: the book (the folder's name), its mark (the book's first letter in capitals), the
+# sheet (the folio's two-digit number) and of (how many folios the notebook has, the index not counted). Each is drawn
+# with `--folio`, and every fault the check finds (a column running into the title block, a drawing spilling out of
+# its window, crossing leaders, overlapping words) is printed as a warning under the folio's name; a warning does not
+# fail the run.
 set -e
 
 [ $# -ge 1 ] || { echo "usage: Scripts/draw-notebook.sh <notebook> [folio…]" >&2; exit 2; }
@@ -51,13 +58,31 @@ done
 [ -f "$dir/00-index.liven" ] && folios="$folios 00-index"
 [ -n "$folios" ] || { echo "draw-notebook: no folio in $dir matches" >&2; exit 1; }
 
+# The notebook's count of folios, the index not counted, whichever are drawn; and its mark, the book's first letter.
+of=0
+for movie in "$dir"/[0-9][0-9]-*.liven; do
+    [ -f "$movie" ] || continue
+    [ "$(basename "$movie" .liven)" = "00-index" ] && continue
+    of=$((of + 1))
+done
+of=$(printf '%02d' "$of")
+mark=$(printf '%s' "$book" | cut -c1 | tr '[:lower:]' '[:upper:]')
+
 tugtool report unit plan "notebook $book" --unit folio --of $folios 2>/dev/null || true
 failed=0
+warned=0
 for name in $folios; do
     tugtool report unit start "notebook $book" "$name" 2>/dev/null || true
     movie="$dir/$name.liven"
-    if "$liven" still "$movie" --styles reels/styles --at 0 --out "$out/$name.png" >"$out/$name.log" 2>&1; then
+    sheet=$(printf '%s' "$name" | cut -c1-2)
+    printf '[{"book":"%s","mark":"%s","sheet":"%s","of":"%s"}]\n' "$book" "$mark" "$sheet" "$of" >"$out/$name.sheet.json"
+    if "$liven" still "$movie" --styles reels/styles --at 0 --folio --data "sheet=$out/$name.sheet.json" \
+        --out "$out/$name.png" >"$out/$name.log" 2>&1; then
         echo "draw-notebook: drew $out/$name.png"
+        if grep -q '^folio: ' "$out/$name.log"; then
+            sed -n 's/^folio: /draw-notebook: warning: '"$name"': /p' "$out/$name.log" >&2
+            warned=1
+        fi
         tugtool report unit done "notebook $book" "$name" pass 2>/dev/null || true
     else
         echo "draw-notebook: $name did not draw" >&2
@@ -67,4 +92,5 @@ for name in $folios; do
     fi
 done
 tugtool report unit finish "notebook $book" 2>/dev/null || true
+[ $warned -eq 0 ] || echo "draw-notebook: some folios have warnings, above" >&2
 exit $failed

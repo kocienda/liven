@@ -1,38 +1,22 @@
 # FOLIO 0 OF THE SKULL NOTEBOOK, THE INDEX (`docs/folios.md`): every folio of the notebook as it was last drawn,
 # placed from `out/`, with its number, its name and whether it is open or settled. `just notebook skull` draws it
-# last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`.
+# last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`, and takes
+# its tile by its place `k` among them, counted from 0, in three rows of three.
 #
 #   just notebook skull
 
 refer = "../folio.liven"
 end = 1
 
-# The index draws no casting, so it names the look the castings are drawn in, which gives the folio's roles their colors.
-[style]
-name = "neomod"
-
 [data]
 folios = [
-  { n = 1, file = "out/01-schematic.png", name = "1  the schematic", state = "open: the landmarks' labels collide", col = 0, row = 0 },
-  { n = 2, file = "out/02-people.png", name = "2  the six people", state = "open: round 3 waits on the skin", col = 1, row = 0 },
-  { n = 3, file = "out/03-measure.png", name = "3  the measuring sheet", state = "open", col = 2, row = 0 },
-  { n = 4, file = "out/04-eyes.png", name = "4  the eyes", state = "open: the crease and fold wait on the skin", col = 3, row = 0 },
-  { n = 5, file = "out/05-pulls.png", name = "5  the pulls, each alone", state = "open: #muscle-poses next", col = 0, row = 1 },
-  { n = 6, file = "out/06-pulls-turned.png", name = "6  the pulls, turned", state = "open: #muscle-poses next", col = 1, row = 1 },
-  { n = 7, file = "out/07-muscles.png", name = "7  the muscles of the eye and brow", state = "open: no muscle draws shorter as it pulls", col = 2, row = 1 },
-]
-asks = [
-  "how one skull, set by measures, makes",
-  "any head, a person's or an animal's,",
-  "and how its muscles move a face.",
-]
-first = [
-  "The notebook begun. Folios 1 to 5 were",
-  "the reels' sheets, moved here and set",
-  "on the folio; folio 6 is folio 5's last",
-  "row, split so each pull stands over",
-  "itself. The sheets left in reels/ are",
-  "the record of the rounds before.",
+  { k = 0, file = "out/01-schematic.png", name = "1  the schematic", state = "open: the landmarks' labels collide" },
+  { k = 1, file = "out/02-people.png", name = "2  the six people", state = "open: round 3 waits on the skin" },
+  { k = 2, file = "out/03-measure.png", name = "3  the measuring sheet", state = "open" },
+  { k = 3, file = "out/04-eyes.png", name = "4  the eyes", state = "open: the crease and fold wait on the skin" },
+  { k = 4, file = "out/05-pulls.png", name = "5  the pulls, each alone", state = "open: #muscle-poses next" },
+  { k = 5, file = "out/06-pulls-turned.png", name = "6  the pulls, turned", state = "open: #muscle-poses next" },
+  { k = 6, file = "out/07-muscles.png", name = "7  the muscles of the eye and brow", state = "open: no muscle draws shorter as it pulls" },
 ]
 
 [[shape]]
@@ -46,8 +30,8 @@ at = "= title_at"
 [[shape]]
 each = "folios"
 like = "window"
-at = "= window_at($col, 4, $row, 2)"
-size = [640, 374]
+at = "= tile_at($k, 3, 3)"
+size = "= [tile_w(3, 3), tile_h(3, 3)]"
 
 [[shape]]
 each = "folios"
@@ -55,51 +39,46 @@ kind = "picture"
 path = "$file"
 shadow = false
 depth = 950
-at = "= window_at($col, 4, $row, 2)"
-size = [610, 356]
+at = "= tile_at($k, 3, 3)"
+size = "= [tile_w(3, 3) - 20, (tile_w(3, 3) - 20) * 7 / 12]"
 
 [[shape]]
 each = "folios"
 like = "caption"
 text = "$name"
-at = "= window_at($col, 4, $row, 2) + [0, 235]"
+at = "= tile_caption_at($k, 3, 3)"
 
 [[shape]]
 each = "folios"
 like = "statement"
 text = "$state"
-at = "= window_at($col, 4, $row, 2) + [0, 273]"
+at = "= tile_caption_at($k, 3, 3) + [0, 38]"
 
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "it asks"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "asks"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "para"
+text = "how one skull, set by measures, makes any head, a person's or an animal's, and how its muscles move a face."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(5.4)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December 2026"
-at = "= [column_x, note_y(5.8)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(6.9 + i)]"
+like = "column-note"
+text = "The notebook begun. Folios 1 to 5 were the reels' sheets, moved here and set on the folio; folio 6 is folio 5's last row, split so each pull stands over itself. The sheets left in reels/ are the record of the rounds before."
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 0 · the index · drawn 11 december 2026"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the index", drawn = "11 december 2026", state = "" }

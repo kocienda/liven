@@ -160,6 +160,12 @@ public enum ShapeFields {
             ShapeField("case", "Case", .choice(["upper", "lower", "title"], none: true)),
             ShapeField("tracking", "Tracking", .number(-200...1000, step: 10, places: 0), fallback: "0"),
             ShapeField("align", "Align", .choice(["center", "left", "right"], none: false), fallback: "center"),
+            ShapeField("wrap", "Wrap", .number(1...100000, step: 10, places: 0)),
+            ShapeField("leading", "Leading", .number(0.5...4, step: 0.05, places: 2), fallback: "1.4"),
+            ShapeField("bullet", "Bullet", .color),
+            ShapeField("hang", "Hang", .number(0...1000, step: 1, places: 0)),
+            ShapeField("below", "Below", .word),
+            ShapeField("gap", "Gap", .number(-1000...10000, step: 1, places: 0)),
         ] + paint(color: "white").dropFirst(),
         "picture": [ShapeField("path", "Path", .path, required: true)],
         "line": [

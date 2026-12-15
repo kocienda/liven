@@ -256,7 +256,10 @@ final class MannerInstructionsTests: XCTestCase {
                     // And a plane's `faces` and `lamp`, after a shape's `floor`.
                     "in, on, clip, floor, faces, lamp, trace": "in, on, clip, trace",
                     // And a group's `distance`, after its `floor`.
-                    "in, on, clip, floor, distance, trace": "in, on, clip, trace"]
+                    "in, on, clip, floor, distance, trace": "in, on, clip, trace",
+                    // And a text's wrapping and stacking, which a notebook's column is set with.
+                    "; with `wrap`, a width in px, broken at its spaces into lines `leading` times the size apart (1.4 by default), with `bullet`, a color, starting with a disc `hang` px (28 by default) left of its left edge, and with `below`, `true` or a text's `id`, standing `gap` px under that text's last line": "",
+                    "case, wrap, leading, bullet, hang, below, gap, color": "case, color"]
         // And the line on a shape's `glow`, after the keys every shape takes.
         let glow = lines.first { $0.hasPrefix("a shape's glow") }.map { [($0 + "\n", "")] } ?? []
         return [(lines[at] + "\n" + lines[at + 1] + "\n", "")] + glow + cast.map { ($0.key, $0.value) }

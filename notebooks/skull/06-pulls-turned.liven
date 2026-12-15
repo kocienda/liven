@@ -8,20 +8,6 @@
 refer = ["../folio.liven", "../../reels/skull-castings.liven"]
 end = 1
 
-[data]
-views = [
-  "each column one pull: from the front",
-  "above, three-quarter on below, the head",
-  "turned 50 degrees.",
-]
-first = [
-  "Split from folio 5's last row, so each",
-  "pull stands over itself. A pull is",
-  "judged in both views, never one: the",
-  "user's word of 10 December, for every",
-  "expression #muscle-poses tunes.",
-]
-
 [[shape]]
 like = "paper"
 
@@ -255,33 +241,28 @@ at = "= statement_at(4, 5, 1, 2)"
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "the views"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "views"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "para"
+text = "each column one pull: from the front above, three-quarter on below, the head turned 50 degrees."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(5.4)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December, on the folio"
-at = "= [column_x, note_y(5.8)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(6.9 + i)]"
+like = "column-note"
+text = "Split from folio 5's last row, so each pull stands over itself. A pull is judged in both views, never one: the user's word of 10 December, for every expression #muscle-poses tunes."
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 6 · the pulls, front and three-quarter · drawn 11 december 2026 · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the pulls, front and three-quarter", drawn = "11 december 2026", state = "open" }

@@ -6057,7 +6057,7 @@ does not read. A formula that breaks at some frame names its use:
 | `disc` | the paint keys | an ellipse, filled in `color` (blue) |
 | `path` | `d`, `box`, `rule`, `radius` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; `radius` rounds its straight corners; see "A path" and "Rounded corners" below |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one color |
-| `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
+| `text` | `text`, `font`, `tracking`, `align`, `wrap`, `leading`, `bullet`, `hang`, `below`, `gap` and the paint keys | a line of type as tall as the box, or lines wrapped at a measure, in the style's face or the one `font` names; see "Text and fonts" below |
 | `picture` | `path` | an image file beside the movie file, or beside the member's file for one a cast member names: any format ImageIO reads, such as PNG, JPEG or HEIC |
 | `line` | `from`, `to` and the paint keys but `color` and `fill` | a straight line from `from` to `to`, in the space `at` is written in; see "Lines, arcs, polygons and stars" below |
 | `arc` | `angles`, `close` and the paint keys | part of the ellipse in the box, from `angles[0]` to `angles[1]` degrees clockwise from 12 o'clock, open or closed by `close` |
@@ -6628,6 +6628,18 @@ or with each word's first letter a capital and the rest as typed
 (`title`). The file's `text` stays as typed; everything that reads the
 letters, `type`, the outline, a `draw`, a `trace` and Convert to Paths,
 reads them cased. Any other word is refused.
+
+`wrap`, px, sets a text as lines that break between words at that measure,
+its box's height the size of one line and each line after it `leading`
+times that lower (1.4 unless given); a formula may give it. `bullet`, a
+color, draws a dot before the first line, `hang` px left of the text's
+left edge, and the lines after it stand under the first. `below = true`
+stands a text under the text written before it in the file, its first line
+`gap` px under that text's last line (by default that text's own line
+spacing), its own `at` giving only how far across it stands; `below` may
+name a text by its `id` instead. The first text of such a run writes its
+own `at`. These
+are what a notebook's column is set with (`docs/folios.md`).
 
 A text has an outline, the contours of its letters in reading order, and so
 takes what `path`, `rect` and `disc` take:
@@ -9415,6 +9427,12 @@ across it at each frame, and a ring where it is at that moment.
 ```bash
 liven still <movie> --at 1 --guides --out /tmp/points.png
 ```
+
+`--folio` checks a notebook's folio as it draws it and prints a line
+`folio: …` for each fault of layout: text in the title block, two texts that
+overlap or stand closer than 16 px side by side, two leaders that cross,
+and a drawing that spills from its window (`docs/folios.md`, "Drawing
+them"). It draws the still as ever and does not fail on a fault.
 
 `--cards` draws a movie's camera cards (see "Shots"), on a still and on `render`; a movie with no shots draws as ever.
 

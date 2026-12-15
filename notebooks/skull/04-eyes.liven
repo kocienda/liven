@@ -24,30 +24,6 @@ states = [
   { k = 2, name = "wide, brows raised", params = "levator_palpebrae, frontalis" },
   { k = 3, name = "knit, looking aside", params = "corrugator, look_side, look_up" },
 ]
-rows = ["person", "adult", "horse", "cow", "mouse"]
-eye = [
-  "nothing seats an eye but the face it",
-  "is in: four points of the face's surface",
-  "round the orbit give the rim's middle",
-  "and the way it faces. a ball turns in",
-  "it to look; each lid is a cap of a",
-  "larger ball that turns about its middle.",
-]
-first = [
-  "A horse's, a cow's and a mouse's eye seat",
-  "themselves as a person's does. Mended on",
-  "review: the mouse's eye stands proud of",
-  "a hollow that is no socket; the shut",
-  "eye's notch, the lifter's end, is gone;",
-  "a lid is pale, not muscle red; and a",
-  "shut eye hides its iris at every size.",
-]
-second = [
-  "Still wrong on this folio: the mouse's ear",
-  "reaches past its window's edge. Next:",
-  "the crease and the fold, on the lifter,",
-  "once the skin is on (#skin).",
-]
 
 [[shape]]
 like = "paper"
@@ -292,113 +268,117 @@ with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
 # mouse
 [[shape]]
 like = "mouse"
-size = "= 520 * shrink"
-at = "= [state_x(0) - 96, row_y(4)]"
+size = "= 440 * shrink"
+at = "= [state_x(0) - 70, row_y(4)]"
 turn = [0, 40, 0]
 with = { muscles = 2 }
 
 [[shape]]
 like = "mouse"
-size = "= 300 * shrink"
+size = "= 250 * shrink"
 at = "= [state_x(0) + 160, row_y(4)]"
 with = { muscles = 2 }
 
 [[shape]]
 like = "mouse"
-size = "= 520 * shrink"
-at = "= [state_x(1) - 96, row_y(4)]"
+size = "= 440 * shrink"
+at = "= [state_x(1) - 70, row_y(4)]"
 turn = [0, 40, 0]
 with = { muscles = 2, orbicularis_oculi = 1 }
 
 [[shape]]
 like = "mouse"
-size = "= 300 * shrink"
+size = "= 250 * shrink"
 at = "= [state_x(1) + 160, row_y(4)]"
 with = { muscles = 2, orbicularis_oculi = 1 }
 
 [[shape]]
 like = "mouse"
-size = "= 520 * shrink"
-at = "= [state_x(2) - 96, row_y(4)]"
+size = "= 440 * shrink"
+at = "= [state_x(2) - 70, row_y(4)]"
 turn = [0, 40, 0]
 with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
 
 [[shape]]
 like = "mouse"
-size = "= 300 * shrink"
+size = "= 250 * shrink"
 at = "= [state_x(2) + 160, row_y(4)]"
 with = { muscles = 2, levator_palpebrae = 1, frontalis = 1 }
 
 [[shape]]
 like = "mouse"
-size = "= 520 * shrink"
-at = "= [state_x(3) - 96, row_y(4)]"
+size = "= 440 * shrink"
+at = "= [state_x(3) - 70, row_y(4)]"
 turn = [0, 40, 0]
 with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
 
 [[shape]]
 like = "mouse"
-size = "= 300 * shrink"
+size = "= 250 * shrink"
 at = "= [state_x(3) + 160, row_y(4)]"
 with = { muscles = 2, corrugator = 1, look_side = 25, look_up = -10 }
 
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "read down"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "rows"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "point"
+text = "person"
 
 [[shape]]
-like = "legend"
+like = "point"
+text = "adult"
+
+[[shape]]
+like = "point"
+text = "horse"
+
+[[shape]]
+like = "point"
+text = "cow"
+
+[[shape]]
+like = "point"
+text = "mouse"
+
+[[shape]]
+like = "para"
 text = "each three-quarter on, then front."
-at = "= [column_x, line_y(6.6)]"
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "the eye"
-at = "= [column_x, line_y(8.4)]"
 
 [[shape]]
-each = "eye"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(9.8 + i)]"
+like = "para"
+text = "nothing seats an eye but the face it is in: four points of the face's surface round the orbit give the rim's middle and the way it faces. a ball turns in it to look; each lid is a cap of a larger ball that turns about its middle."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(16.6)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "10 December, the eye's frame"
-at = "= [column_x, note_y(15.9)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(17 + i)]"
+like = "column-note"
+text = "A horse's, a cow's and a mouse's eye seat themselves as a person's does. Mended on review: the mouse's eye stands proud of a hollow that is no socket; the shut eye's notch, the lifter's end, is gone; a lid is pale, not muscle red; and a shut eye hides its iris at every size."
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December, on the folio"
-at = "= [column_x, note_y(24.9)]"
 
 [[shape]]
-each = "second"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(26 + i)]"
+like = "column-note"
+text = "Still wrong on this folio: the mouse's ear reaches past its window's edge. Next: the crease and the fold, on the lifter, once the skin is on (#skin)."
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 4 · the eyes · drawn 10 december 2026, again 11 december · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the eyes", drawn = "10 december 2026, again 11 december", state = "open" }

@@ -1061,192 +1061,52 @@ at = [2394.0, 1675.0]
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "the rules"
-align = "left"
-at = [2880, 200.0]
+at = "= [column_x, column_y]"
 
 [[shape]]
-like = "legend"
-text = "cover: skin lies on bone or cartilage"
-align = "left"
-at = [2880, 244.0]
+like = "point"
+text = "cover: skin lies on bone or cartilage at the depth looked up for the place and bends no tighter than its thickness."
 
 [[shape]]
-like = "legend"
-text = "at the depth looked up for the place"
-align = "left"
-at = [2880, 275.0]
+like = "point"
+text = "reach: skin bridges a hollow no wider than its reach there: 14 on the side wall, 7 above the tip, 3 in the crease."
 
 [[shape]]
-like = "legend"
-text = "and bends no tighter than its thickness."
-align = "left"
-at = [2880, 306.0]
+like = "point"
+text = "body: the wing is a wall round the nostril's air, thick behind and outside, thin in front, solved from the width."
 
 [[shape]]
-like = "legend"
-text = "reach: skin bridges a hollow no wider"
-align = "left"
-at = [2880, 353.0]
+like = "point"
+text = "fold: the wall ends at the opening in a round and runs on inside as lining."
 
 [[shape]]
-like = "legend"
-text = "than its reach there: 14 on the side"
-align = "left"
-at = [2880, 384.0]
+like = "point"
+text = "join: lip and cheek take their own looked-up depths over the bone."
 
 [[shape]]
-like = "legend"
-text = "wall, 7 above the tip, 3 in the crease."
-align = "left"
-at = [2880, 415.0]
-
-[[shape]]
-like = "legend"
-text = "body: the wing is a wall round the"
-align = "left"
-at = [2880, 462.0]
-
-[[shape]]
-like = "legend"
-text = "nostril's air, thick behind and outside,"
-align = "left"
-at = [2880, 493.0]
-
-[[shape]]
-like = "legend"
-text = "thin in front, solved from the width."
-align = "left"
-at = [2880, 524.0]
-
-[[shape]]
-like = "legend"
-text = "fold: the wall ends at the opening in a"
-align = "left"
-at = [2880, 571.0]
-
-[[shape]]
-like = "legend"
-text = "round and runs on inside as lining."
-align = "left"
-at = [2880, 602.0]
-
-[[shape]]
-like = "legend"
-text = "join: lip and cheek take their own"
-align = "left"
-at = [2880, 649.0]
-
-[[shape]]
-like = "legend"
-text = "looked-up depths over the bone."
-align = "left"
-at = [2880, 680.0]
-
-[[shape]]
-like = "legend-head"
+like = "column-head"
 text = "this nose"
-align = "left"
-at = [2880, 727.0]
 
 [[shape]]
-like = "legend"
-text = "the plain person. depths in mm: root 6,"
-align = "left"
-at = [2880, 771.0]
+like = "para"
+text = "the plain person. depths in mm: root 6, bones' end 3, above the tip 4.8, tip 3.6, strip 2.8, side wall 3, under the nose 13.5, cheek 8. width across the wings 34.2, nostril's air 12.1 by 6.6."
 
 [[shape]]
-like = "legend"
-text = "bones' end 3, above the tip 4.8, tip 3.6,"
-align = "left"
-at = [2880, 802.0]
-
-[[shape]]
-like = "legend"
-text = "strip 2.8, side wall 3, under the nose"
-align = "left"
-at = [2880, 833.0]
-
-[[shape]]
-like = "legend"
-text = "13.5, cheek 8. width across the wings"
-align = "left"
-at = [2880, 864.0]
-
-[[shape]]
-like = "legend"
-text = "34.2, nostril's air 12.1 by 6.6."
-align = "left"
-at = [2880, 895.0]
-
-[[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-align = "left"
-at = [2880, 942.0]
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December, the flat proof"
-align = "left"
-at = [2880, 986.0]
+gap = 44
 
 [[shape]]
-like = "note"
-text = "The wall solved to 5.3 mm. The wings"
-align = "left"
-at = [2880, 1026.0]
+like = "column-note"
+text = "The wall solved to 5.3 mm. The wings came to 33.5 across at the base against 34.2 measured, and the tip of the nose as built stands 0.3 mm inside the skin's line. Span and tether proved one measure, the reach. The lip under the nose stands 5 mm in front of the built one, so the opening sits forward."
 
 [[shape]]
-like = "note"
-text = "came to 33.5 across at the base"
-align = "left"
-at = [2880, 1060.0]
-
-[[shape]]
-like = "note"
-text = "against 34.2 measured, and the tip of"
-align = "left"
-at = [2880, 1094.0]
-
-[[shape]]
-like = "note"
-text = "the nose as built stands 0.3 mm"
-align = "left"
-at = [2880, 1128.0]
-
-[[shape]]
-like = "note"
-text = "inside the skin's line."
-align = "left"
-at = [2880, 1162.0]
-
-[[shape]]
-like = "note"
-text = "Span and tether proved one measure,"
-align = "left"
-at = [2880, 1196.0]
-
-[[shape]]
-like = "note"
-text = "the reach. The lip under the nose"
-align = "left"
-at = [2880, 1230.0]
-
-[[shape]]
-like = "note"
-text = "stands 5 mm in front of the built"
-align = "left"
-at = [2880, 1264.0]
-
-[[shape]]
-like = "note"
-text = "one, so the opening sits forward."
-align = "left"
-at = [2880, 1298.0]
-
-[[shape]]
-like = "colophon"
-text = "the nose notebook · folio 1 · the plain nose · drawn 14 december 2026 · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the plain nose", drawn = "14 december 2026", state = "open" }

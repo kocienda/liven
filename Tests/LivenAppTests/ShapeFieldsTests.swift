@@ -59,8 +59,9 @@ final class ShapeFieldsTests: XCTestCase {
                     // given, and a limb with no `swell` is straight-sided and with no `flat` round at both ends: none
                     // has a value to show as its default; nor a cast shade's `reach`, which it requires, nor a limb's
                     // `lit`, which is two tones only when given, and its `shade`, its color's shade by the light, nor its
-                    // `far`, which takes its far tone only when given.
-                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op", "reach"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && field.key == "case") || (kind.name == "limb" && ["swell", "flat", "lit", "shade", "far"].contains(field.key))
+                    // `far`, which takes its far tone only when given, nor a text's `wrap`, `bullet`, `hang` and `gap`, which
+                    // set it as lines, start it with a dot, place the dot and stack it only when given.
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.control == .points || ["stroke", "core", "core_width"].contains(field.key) || (kind.name == "path" && ["color", "op", "reach"].contains(field.key)) || (kind.name == "arc" && field.key == "color") || (kind.name == "text" && ["case", "wrap", "bullet", "hang", "gap"].contains(field.key)) || (kind.name == "limb" && ["swell", "flat", "lit", "shade", "far"].contains(field.key))
                     XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }
@@ -77,7 +78,7 @@ final class ShapeFieldsTests: XCTestCase {
                 drawn += 1
             }
         }
-        XCTAssertEqual(drawn, 73)
+        XCTAssertEqual(drawn, 74)
         // And the crop's two, which are not drawn, are the ones its `init` gives.
         XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
     }

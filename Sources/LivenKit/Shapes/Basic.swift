@@ -144,6 +144,14 @@ struct Word: Shape, Outlined {
     let align: WordAlign
     /// Its `case`, which a `frame.text` formula's line is set in too.
     let letters: WordCase?
+    /// Its `wrap`, the width no line is wider than, as a share of the size it is written at; nil for one line.
+    let wrap: Double?
+    /// Its `leading`, one line's baseline to the next, as a share of the size.
+    let leading: Double
+    /// Its `bullet`, the color of the disc a point starts with, standing `hang` (a share of the size) left of the
+    /// text's left edge on its first line; nil for none.
+    let bullet: CGColor?
+    let hang: Double
     /// The style's face at a size, for text that names no `font`.
     let type: (Double) -> NSFont
 
@@ -183,6 +191,33 @@ struct Word: Shape, Outlined {
         let side = try t.string("align") ?? WordAlign.center.rawValue
         guard let align = WordAlign(rawValue: side) else { throw LivenError("\(t.here("align")) is one of center, left, right") }
         self.align = align
+        // `wrap` and `hang` are written in px at the size the text is written at, and kept as shares of it, so a text
+        // in a scaled group wraps where it did.
+        let written = Word.writtenSize(t)
+        if let w = try t.number("wrap") {
+            guard w > 0 else { throw LivenError("\(t.here("wrap")) is the width in px no line is wider than, above 0") }
+            wrap = w / written
+        } else {
+            wrap = nil
+        }
+        leading = try t.number("leading", or: WordWrap.leading)
+        guard leading > 0 else { throw LivenError("\(t.here("leading")) is the space from a line's baseline to the next, as a share of the size, above 0") }
+        if let name = try t.string("bullet") {
+            guard align == .left else { throw LivenError("\(t.here("bullet")): a point starts at its left edge, so a text with a `bullet` is `align = \"left\"`") }
+            bullet = try env.style.color(name)
+            hang = try t.number("hang", or: 28) / written
+        } else {
+            if t.has("hang") { throw LivenError("\(t.here("hang")) is how far a `bullet` stands left of the text, and this text has none") }
+            bullet = nil
+            hang = 0
+        }
+    }
+
+    /// The size a text's table writes: its `size`'s height, or its one number.
+    static func writtenSize(_ t: Table) -> Double {
+        if let n = Table.double(t.values["size"]), n > 0 { return n }
+        if let pair = t.values["size"] as? [Any], pair.count == 2, let h = Table.double(pair[1]), h > 0 { return h }
+        return 1
     }
 
     var characters: Int? { text.count }
@@ -197,7 +232,7 @@ struct Word: Shape, Outlined {
     /// The glyphs' outlines when the letters are `h` tall, one path a glyph in reading order; `shown` keeps the
     /// first so many characters, for a line that is typing on.
     func glyphs(h: Double, shown: Int? = nil) -> [CGPath] {
-        wordOutlines(text, shown: shown, font: face?.font(h) ?? type(h), left: 0, right: 0, size: h, kern: tracking * h / 1000, align: align)
+        wordOutlines(text, shown: shown, font: face?.font(h) ?? type(h), left: 0, right: 0, size: h, kern: tracking * h / 1000, align: align, wrap: wrap.map { $0 * h }, leading: leading)
     }
 
     /// The fonts the letters are set in when they are `h` tall: the text's face, and any other a character it lacks
@@ -267,6 +302,19 @@ struct Word: Shape, Outlined {
     /// that outline filled and stroked; with a `draw`, the finished letters filled and then the stroke as far as
     /// it has been drawn or, with no stroke, the pen's thin line along the letter being written, in the fill.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
+        try bulletOps(f) + letterOps(f, env)
+    }
+
+    /// A point's bullet: a disc in its color, centered on the first line's x-height, its left edge `hang` left of
+    /// the text. Nothing for a text with no `bullet`, or one typing on that has shown nothing yet.
+    func bulletOps(_ f: ShapeFrame) -> [PaintOp] {
+        guard let bullet, f.typed != 0 else { return [] }
+        let d = WordWrap.bullet * f.h
+        let disc = CGPath(ellipseIn: CGRect(x: -hang * f.h, y: -d / 2, width: d, height: d), transform: nil)
+        return [.fill(disc, rule: .winding, ink: .color(bullet), box: CGSize(width: f.w, height: f.h))]
+    }
+
+    func letterOps(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] {
         let paint = painted(f)
         guard !outlined(f, paint), case .color = paint.fill else {
             if f.hand { return handOps(f, paint) }
@@ -280,7 +328,7 @@ struct Word: Shape, Outlined {
             }
             return ops
         }
-        let placed = wordGlyphs(text, shown: f.typed, font: face?.font(f.h) ?? type(f.h), left: 0, right: 0, size: f.h, kern: tracking * f.h / 1000, align: align)
+        let placed = wordGlyphs(text, shown: f.typed, font: face?.font(f.h) ?? type(f.h), left: 0, right: 0, size: f.h, kern: tracking * f.h / 1000, align: align, wrap: wrap.map { $0 * f.h }, leading: leading)
         return paint.fillOps(glyphOutline(placed), w: f.w, h: f.h) + colorGlyphOps(placed)
     }
 
@@ -335,7 +383,7 @@ struct Word: Shape, Outlined {
     /// path worked out from its glyph and moved to where it stands. A letter's weight is the length its pen
     /// travels, with a lift's worth for each lift; one marked for the wipe weighs its width.
     func handLetters(h: Double, shown: Int? = nil) -> [HandLetter] {
-        let placed = wordGlyphs(text, shown: shown, font: face?.font(h) ?? type(h), left: 0, right: 0, size: h, kern: tracking * h / 1000, align: align)
+        let placed = wordGlyphs(text, shown: shown, font: face?.font(h) ?? type(h), left: 0, right: 0, size: h, kern: tracking * h / 1000, align: align, wrap: wrap.map { $0 * h }, leading: leading)
         return placed.compactMap { g in
             var place = g.place
             guard let outline = CTFontCreatePathForGlyph(g.font, g.glyph, &place), !outline.isEmpty else { return nil }

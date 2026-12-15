@@ -5,8 +5,9 @@
 #
 #   refer = ["../folio-kraft.liven", "../../reels/skull-castings.liven"]
 #
-# The callouts' cyan is the folio's own; it reads on the tan, bone and red muscle as it does on putty. Settled on
-# folios 1 and 7 of the skull on 14 December 2026.
+# The callouts' violet is the folio's own; it reads on the tan, bone and red muscle as it does on putty. The paper was
+# settled on folios 1 and 7 of the skull on 14 December 2026, with the cyan the callouts had then; the violet was
+# judged on the kraft on 15 December. The title block stands on the windows' tan, and a point's bullet is oxblood.
 
 refer = ["folio.liven"]
 
@@ -14,6 +15,8 @@ bingo = """
 # The column's words stand 32 px in from its panel's edges.
 let column_x = 2875
 let column_y = 215
+# The column's measure, 32 px in from the panel's right edge too.
+let column_w = 595
 """
 
 # ---- the paper
@@ -108,3 +111,19 @@ size = 18
 tracking = 140
 align = "left"
 color = "#3e2f22"
+
+# ---- the title block on the windows' tan, and a point's bullet in the marks' oxblood
+
+[template.title-block]
+cast-member = "title-block"
+each = "sheet"
+at = "= foot_at"
+with = { book = "$book", mark = "$mark", sheet = "$sheet", of = "$of", ground = "#c9ad87" }
+
+[template.point]
+like = "para"
+at = "= [column_x + 28, 0]"
+wrap = "= column_w - 28"
+bullet = "#8a1a1e"
+hang = 28
+gap = 43

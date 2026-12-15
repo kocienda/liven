@@ -280,11 +280,11 @@ var positional: [String] = []
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--shoot-view", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
-    + (["check", "still", "render", "measure"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : []) + (command == "measure" ? ["--surface", "--over", "--floor", "--angle", "--mm", "--light", "--area", "--window", "--depth", "--also", "--seam", "--reach", "--places", "--except", "--from", "--sweep"] : [])
+    + (["check", "still", "render", "measure"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : []) + (command == "measure" ? ["--surface", "--over", "--floor", "--angle", "--mm", "--light", "--area", "--window", "--depth", "--also", "--seam", "--reach", "--places", "--except", "--from", "--sweep", "--section"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
     + (command == "timing" ? ["--repeat", "--moved", "--workers"] : [])
-let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
+let flags = ["--no-ground"] + (command == "still" ? ["--guides", "--folio"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
     + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces", "--bingo-calls"] : [])
 var i = 0
@@ -1115,6 +1115,10 @@ do {
         let sizes = ["--scale", "--width", "--height"].filter { options[$0] != nil }
         let ground = options["--no-ground"] == nil
         let guides = options["--guides"] != nil
+        // A folio's faults of layout, one line each on stderr (`docs/folios.md`, "Drawing them"); they fail nothing.
+        if options["--folio"] != nil {
+            for fault in FolioCheck.faults(drawing, file: sceneURL) { FileHandle.standardError.write(Data("folio: \(fault)\n".utf8)) }
+        }
         if let strip = options["--strip"]?.last {
             let one = (["--at", "--still", "--panel", "--no-ground"].filter { options[$0] != nil } + sizes).first
             if let one { fail("\(one) is not for --strip: a strip says its own times and draws each frame 360 px on its longer side", code: 2) }

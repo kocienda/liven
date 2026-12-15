@@ -25,34 +25,6 @@ people = [
   { who = "kahlo", name = "Kahlo", col = 4 },
   { who = "mona", name = "Mona Lisa", col = 5 },
 ]
-rows = [
-  "the flat front, as cast",
-  "the skull, through a faded skin",
-  "the skull from the front",
-  "three-quarter",
-  "side",
-]
-head = [
-  "holds the skull at the nose's root",
-  "and hands it its measures, each a",
-  "formula of the flat face's landmarks.",
-  "fullness and age move no bone.",
-]
-first = [
-  "What no flat measure sets keeps its",
-  "default: the braincase's roundness and",
-  "peak, the palate, the branch, the",
-  "mastoid and the teeth. The flat rig's",
-  "chin has a width and a point the skull",
-  "has no measure for.",
-]
-second = [
-  "The six hand the skull their own",
-  "brain_round, brain_tilt and orbit_dark,",
-  "and inherit tip_cap and nose_dark, so",
-  "these skulls draw as they did. Next:",
-  "the six on the new head, round 3.",
-]
 
 [[shape]]
 like = "paper"
@@ -299,55 +271,60 @@ turn = [0, 90, 0]
 # ---- the column
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
 text = "read down"
-at = "= [column_x, line_y(0)]"
+at = "= [column_x, column_y]"
 
 [[shape]]
-each = "rows"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(1.4 + i)]"
+like = "point"
+text = "the flat front, as cast"
 
 [[shape]]
-like = "legend-head"
+like = "point"
+text = "the skull, through a faded skin"
+
+[[shape]]
+like = "point"
+text = "the skull from the front"
+
+[[shape]]
+like = "point"
+text = "three-quarter"
+
+[[shape]]
+like = "point"
+text = "side"
+
+[[shape]]
+like = "column-head"
 text = "the head"
-at = "= [column_x, line_y(7.4)]"
 
 [[shape]]
-each = "head"
-like = "legend"
-text = "$item"
-at = "= [column_x, line_y(8.8 + i)]"
+like = "para"
+text = "holds the skull at the nose's root and hands it its measures, each a formula of the flat face's landmarks. fullness and age move no bone."
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
 text = "notes"
-at = "= [column_x, line_y(14)]"
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "10 December, the first cast"
-at = "= [column_x, note_y(13.6)]"
+gap = 44
 
 [[shape]]
-each = "first"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(14.7 + i)]"
+like = "column-note"
+text = "What no flat measure sets keeps its default: the braincase's roundness and peak, the palate, the branch, the mastoid and the teeth. The flat rig's chin has a width and a point the skull has no measure for."
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "11 December, after Leonardo's head"
-at = "= [column_x, note_y(21.6)]"
 
 [[shape]]
-each = "second"
-like = "note"
-text = "$item"
-at = "= [column_x, note_y(22.7 + i)]"
+like = "column-note"
+text = "The six hand the skull their own brain_round, brain_tilt and orbit_dark, and inherit tip_cap and nose_dark, so these skulls draw as they did. Next: the six on the new head, round 3."
 
 [[shape]]
-like = "colophon"
-text = "the skull notebook · folio 2 · the six people · drawn 10 december 2026, again 11 december · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the six people", drawn = "10 december 2026, again 11 december", state = "open" }

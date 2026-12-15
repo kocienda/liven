@@ -118,7 +118,7 @@ public enum ShapeKinds {
         ShapeKind(name: "region", summary: "part of a lofted mesh's own surface carried by a part of its member, drawn nowhere and painted as that surface: `over`, the `id` of a mesh of its part lofted from rings, and `address = [along, around]` on it; its region written as a relief's is, a path `d` flat about the address, x px around and y px down the axis, its holes by `rule`, or `through` points joined by `joins` and closed unless `closed = false`, or the outline of the one piece of art `of` names, or built by `op` from the outlines of two or more `of` names, art laid on that mesh at the region's address that stands still, or with `width`, px, everything within half that width of the open line `d` or `through`; `carrier`, the name of a part of its member hanging below the mesh's own part, which carries it: a point of the mesh goes wholly with that part past `lip`, px, inside the region's edge and not at all outside it, between by the way its `edge`, wall, round or taper (taper), falls, a `lip` required but on a wall; `seam`, the `id` of an open relief over the same mesh whose hole its edge may run through, so it carries wholly right up to that hole's rim; two regions of one carrier take the larger share where they overlap, a point is carried by at most 4 carriers and a mesh by at most 64; the region itself never moves, takes no `frame`, and art, shells and meshes grown on the mesh follow it", keys: ["over", "address", "d", "through", "joins", "closed", "rule", "width", "of", "op", "edge", "lip", "carrier", "seam"]) { try RegionShape($0, $1) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one color, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
         ShapeKind(name: "route", summary: "a path a use of a member in depth rides, drawn nowhere: `through` two or more points of three numbers, in the world (x right, y up, z toward the viewer, px, the frame on z = 0) or in its cast member's space, each inner corner rounded by `radius` px; a use writes `route` with its `id`, and `travel`, px along it from its first point, which its acts, states and `frame.travel` move, its heading read `ahead` px further on", keys: ["through", "radius"]) { try RouteShape($0, $1) },
-        ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters, `align` saying whether its place is the line's center, left or right, and `case` setting its letters `upper`, `lower` or `title` without changing `text`; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align", "case"] + Paint.keys) { try Word($0, $1) },
+        ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters, `align` saying whether its place is the line's center, left or right, and `case` setting its letters `upper`, `lower` or `title` without changing `text`; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter; with `wrap`, a width in px, broken at its spaces into lines `leading` times the size apart (1.4 by default), with `bullet`, a color, starting with a disc `hang` px (28 by default) left of its left edge, and with `below`, `true` or a text's `id`, standing `gap` px under that text's last line", keys: ["text", "font", "tracking", "align", "case", "wrap", "leading", "bullet", "hang", "below", "gap"] + Paint.keys) { try Word($0, $1) },
         ShapeKind(name: "picture", summary: "an image file by `path`, relative to the movie file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
     ]
 
@@ -232,8 +232,8 @@ func wordFonts(_ string: String, font: NSFont, kern: Double = 0) -> [CTFont] {
 /// `left` or ending at `right`), the middle of its x-height on y = 0, one path a glyph in reading order; `shown` keeps
 /// the first so many characters, each where it stands in the whole line, so a line that is typing on does not slide
 /// as it grows. A glyph with no contours, a space or a color glyph, gives none.
-func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [CGPath] {
-    wordGlyphs(string, shown: shown, font: font, left: left, right: right, size: size, kern: kern, align: align).compactMap { g in
+func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center, wrap: Double? = nil, leading: Double = WordWrap.leading) -> [CGPath] {
+    wordGlyphs(string, shown: shown, font: font, left: left, right: right, size: size, kern: kern, align: align, wrap: wrap, leading: leading).compactMap { g in
         var place = g.place
         guard let path = CTFontCreatePathForGlyph(g.font, g.glyph, &place), !path.isEmpty else { return nil }
         return path
@@ -241,11 +241,60 @@ func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Doubl
 }
 
 /// Every glyph of the line in reading order, with its place; `wordOutlines` keeps those with an outline.
-func wordGlyphs(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [PlacedGlyph] {
-    let tw = wordLine(string, font: font, color: .white, kern: kern).width
-    let line = wordLine(shown.map { String(string.prefix($0)) } ?? string, font: font, color: .white, kern: kern).line
-    let x0 = wordStart(tw, left: left, right: right, align: align), y0 = Double(font.xHeight) / 2 + size * 0.02
-    return lineGlyphs(line, font: font as CTFont, x0: x0, y0: y0)
+/// With `wrap`, a width, the text is broken at its spaces into lines no wider than that (a word wider alone keeps a
+/// line of its own) and at each line break it holds, each line set `leading` times the size below the one before,
+/// the first where a single line stands; `left`, `right` and `align` place each line in the wrap's width.
+func wordGlyphs(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center, wrap: Double? = nil, leading: Double = WordWrap.leading) -> [PlacedGlyph] {
+    let y0 = Double(font.xHeight) / 2 + size * 0.02
+    guard let wrap else {
+        let tw = wordLine(string, font: font, color: .white, kern: kern).width
+        let line = wordLine(shown.map { String(string.prefix($0)) } ?? string, font: font, color: .white, kern: kern).line
+        let x0 = wordStart(tw, left: left, right: right, align: align)
+        return lineGlyphs(line, font: font as CTFont, x0: x0, y0: y0)
+    }
+    var out: [PlacedGlyph] = []
+    for (k, piece) in wrappedLines(string, font: font, kern: kern, wrap: wrap).enumerated() {
+        // A line typing on shows what of the whole has reached it, each line where it stands.
+        let here = shown.map { max(0, min(piece.text.count, $0 - piece.start)) }
+        if here == 0 { break }
+        let tw = wordLine(piece.text, font: font, color: .white, kern: kern).width
+        let line = wordLine(here.map { String(piece.text.prefix($0)) } ?? piece.text, font: font, color: .white, kern: kern).line
+        let x0 = wordStart(tw, left: left, right: right, align: align)
+        out += lineGlyphs(line, font: font as CTFont, x0: x0, y0: y0 + Double(k) * leading * size)
+    }
+    return out
+}
+
+/// How a text with `wrap` is set: the leading it takes where it gives none, and the bullet a point starts with.
+public enum WordWrap {
+    /// The space from one line's baseline to the next, as a share of the size, where a text gives no `leading`.
+    public static let leading = 1.4
+    /// A `bullet`'s disc across, as a share of the size.
+    public static let bullet = 0.45
+}
+
+/// The lines a text breaks into when no line may be wider than `wrap`: each with its text and the character of the
+/// whole it starts at. A line break in the text always breaks; a word wider than `wrap` alone keeps a line.
+func wrappedLines(_ string: String, font: NSFont, kern: Double, wrap: Double) -> [(text: String, start: Int)] {
+    var out: [(text: String, start: Int)] = []
+    var start = 0
+    for paragraph in string.split(separator: "\n", omittingEmptySubsequences: false) {
+        var line = "", lineStart = start, offset = start
+        for word in paragraph.split(separator: " ", omittingEmptySubsequences: false) {
+            let trial = line.isEmpty ? String(word) : line + " " + word
+            if !line.isEmpty, wordLine(trial, font: font, color: .white, kern: kern).width > wrap {
+                out.append((line, lineStart))
+                line = String(word)
+                lineStart = offset
+            } else {
+                line = trial
+            }
+            offset += word.count + 1
+        }
+        out.append((line, lineStart))
+        start += paragraph.count + 1
+    }
+    return out
 }
 
 /// Every glyph of a line Core Text has set, in reading order, with its place when the line's origin stands at
