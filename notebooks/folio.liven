@@ -138,6 +138,12 @@ tracking = 80
 align = "left"
 color = "#46525e"
 
+[template.bullet]          # the mark a point of a list starts with, at the column's edge; its lines hang 28 in
+kind = "disc"
+shadow = false
+size = [10, 10]
+color = "red"
+
 [template.param]           # a param as the file spells it, under the plain name that says it
 kind = "text"
 shadow = false

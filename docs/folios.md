@@ -60,6 +60,10 @@ which `notebooks/folio.liven` gives.
 Lines are set by hand, about forty characters to a line of the column, since a text shape does not wrap; a run of
 lines is a `[data]` list drawn by one entry with `each`.
 
+**A list is set as points.** Each point of a list in the column starts with a `bullet` at the column's edge, its
+lines hang 28 px in from it, and a point stands a third of a line clear of the one before, so where one point
+ends and the next begins is seen without reading. A point that names a thing opens with the name and a colon.
+
 ## The record
 
 16. **Every folio has a colophon**: the notebook, its number, its name, the dates it was drawn and whether it is
