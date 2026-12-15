@@ -127,3 +127,37 @@ Left: the outer eye, 1 px of the face's bone, open, half and shut (`scratch/pupi
 At 8 times (`out/outer/t-wide.png`, `noskin-wide.png`) it is a tooth on the lower edge of the nose's bridge, a facet of
 the face's mesh, which the far eye's still skin now passes just under at the new orbit, closing one pixel of it off. No
 param of the eye, the still skin or the orbit moves it; `nose_h` or `nose_from` changed by 0.002 either way clears it.
+
+### p14. The nasal bones sampled 48 along (kept)
+
+The diagnosis: `nasal_lean = 0` clears the pixel, so the tooth is the `nasal-vault` mesh's, not the face's. At
+`stations = 12` a facet at the bones' open end hangs below the smooth surface, and the far eye's still skin, at the new
+orbit, closes one pixel of bone behind it from the outer three-quarter. `stations = 48`, a sampling key no formula
+reads, lays the end true and the pixel is gone. The gate (`scratch/pupils/gate.sh p14`) passes all 19 lines: brow-skin
+shows 15/19/14/16/18, sharpest 87.7–92; still skin passes; every eye picture 0 px. The judge sheet
+`out/p14/judge.png` is p13's.
+
+### The nose's frame drawn again (no change)
+
+Since B3a's nose-ring quest starts from the nasal bones, `scratch/pupils/nose-confirm.sh` drew nose-ring's judge sheet
+with the lower row from this quest's skull (`out/nose/judge.png`): the frame matches B3a's in all four views by eye, and
+only the orbits and the cheek beside them differ. `scratch/nose-ring/b3a/` should be copied from the tree again before
+that quest's first round.
+
+## The end, 2026-12-15
+
+On the user's word that the goal is met.
+
+- **Into `reels/props/skull.toml`**, the trial params folded away: the brow skin's lower border as `bwBr` (the old
+  `bwBp`), pushed out to stand `bsd` over the bone by `bwout` with the share `bwBk` (all the way to column 15.4, off by
+  19.4, and over the root from 41 to 44), 1 mm more over the root, `bwlam` eased over 17–22; `orbit` 0.085,
+  `orbit_turn` 43.5, `eye_size` 0.8; the nasal vault's `stations` 48.
+- **Castings.** `hu_orbit` 0.085 and `hu_orbit_turn` 43.5 in `reels/skull-castings.liven`; `eye_size` 0.7 pinned on
+  `adult` and `dog`; `eye_size = "= mix(0.8, 0.7, $m)"` in `reels/skull-morph.liven` and `reels/skull-morph-motion.liven`.
+- **Folio 3** notes the pupils on their rule (15 December) and draws them there.
+- **Gate.** `Scripts/check-skin.sh` on the tree: 19 tests, none failed, the same numbers as p14.
+- **Reopened and passed again:** B2 (`notes/skin/brow-readings.md`, "Reopened 2026-12-15") and B1's gate
+  (`notes/skin/eye-plain-readings.md`, the same), with their rows in `notes/skin-run.md`.
+
+What it assumes of later parts: the eye is 0.8 and its socket 0.085 at 43.5 on the plain person; a part built against
+the eye's still skin or the brow's lower border starts from these.

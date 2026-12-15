@@ -413,3 +413,13 @@ The user: the goal is met, and the barb is acceptable. Then, in order:
 - **The gate, written from what the quest showed matters.** `Scripts/check-skin.sh` (`just skin`), with `reels/measure/brow-skin.measure.toml`, `reels/measure/still-skin.measure.toml` and the counter `Scripts/skin-holes.swift`. It holds both skins at the five settings (no crossing, no fold past 120 degrees, the brow's sharpest crease under 95, shows-through at most 20 and 34) and the eye's nine pictures with the bone inside the skin counted over the whole picture (0 from the front and the outer three-quarter view, at most 2 px from below). It passes on the tree, and fails when a bound is tightened under the reading. No test under `Tests/` reads `reels/`, so this is a script and not an XCTest.
 - **Documents.** `notes/skin/brow.md` (the part as built), `notes/skin-run.md` (B2 done, the gate in the build step's shape), `notes/liven-method.md`, `CLAUDE.md`.
 - **Checks.** `./check-looks`: 92 looks, 0 differ. `./check-tests`: 4,790 tests green.
+
+## Reopened 2026-12-15, by the pupils quest
+
+The socket's turn of 55.8 set the pupils 0.374 of crown-to-chin apart against Leonardo's 0.294. The pupils quest
+(`notes/skin/pupils-readings.md`) turned it to 43.5 at an orbit of 0.085 with the eye at 0.8, and the outer orbital rim
+then stood up to 13 px through the brow's skin. Mended at its root, the skin's lower border: pushed out to stand clear
+of the bone beside the eye's outer corner and over the nose's root, 1 mm more over the procerus, and the skirt's
+switch eased over columns 17–22. It passed again on this part's own gate at all five settings, shows 15/19/14/16/18
+against 20, sharpest 87.7–92 against 95, and on its judge sheet the skin covers forehead, brow and temples with no bone
+or tear; the brow's overhang is a little less than at q120.

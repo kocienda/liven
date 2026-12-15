@@ -280,5 +280,13 @@ like = "column-note"
 text = "The pupils' rule stood at 0.42 of the height; Leonardo's 0.42 is of the skull's width, 0.294 of the height. On the corrected rule the head's pupils stand 0.374 apart, set wide on 14 December by the brow's turn of the orbit to 55.8. Turning it to 40 puts them on the rule; a smaller orbit, 0.085 at 43.5 with the eye 0.82, does too and keeps the gap over the nose. Either opens the brow's skin: the outer rim stands 13 px through it. Open until the brow is remade."
 
 [[shape]]
+like = "column-note-head"
+text = "15 December, the pupils on the rule"
+
+[[shape]]
+like = "column-note"
+text = "The orbit is now 0.085 at 43.5 and the eye 0.8, and the pupils stand on the 0.294 rule. The brow's skin was refit over it: its lower border is pushed out to stand clear of the bone beside the outer corner and over the nose's root. The skin gate passes. An eye of 0.82 folded the still skin; 0.8 does not."
+
+[[shape]]
 like = "title-block"
 with = { name = "the measuring sheet", drawn = "11 december 2026", state = "open" }

@@ -1522,10 +1522,18 @@ let bwS41 = bwlift(psout(bwr(41)))
 let bwM41r = 7 * (bwS41 - bwlift(psout(bwr(40))))
 let bwM41 = [x(bwM41r), y(bwM41r), 0.25 * z(bwM41r) + 0.75 * (z(bwroot) - z(bwS41))]
 fn bwrt(w) = (2 * w * w * w - 3 * w * w + 1) * bwS41 + (w * w * w - 2 * w * w + w) * bwM41 + (3 * w * w - 2 * w * w * w) * bwroot + (w * w * w - w * w) * [-x(bwS41), 0, 0]
-fn bwBp(j) = if j < 18 then mix(zq(1, 0.72 * (1 - bwarc(j / 18))) + 7.5 * psmm * unit(zq(1, 0.72 * (1 - bwarc(j / 18))) - bcC), bwS18, pow(bwarc(j / 18), 2)) else if j <= 41 then bwlift(psout(bwr(j))) else bwrt((j - 41) / 7)
+fn bwBr(j) = if j < 18 then mix(zq(1, 0.72 * (1 - bwarc(j / 18))) + 7.5 * psmm * unit(zq(1, 0.72 * (1 - bwarc(j / 18))) - bcC), bwS18, pow(bwarc(j / 18), 2)) else if j <= 41 then bwlift(psout(bwr(j))) else bwrt((j - 41) / 7)
+# The border stands at least `bsd` over the bone under it, pushed out along its line from `bcC` by a share `k`
+# (`notes/skin/pupils-readings.md`, p2 to p13). Beside the eye's outer corner the straight blend above runs behind the
+# orbit's outer rim once the orbit is turned in for the pupils' rule, so up to column 15.4 it is pushed all the way,
+# fading out by 19.4 on the first columns of the lap; over the nose's root, columns 41 to 44 and on, it is pushed too,
+# and a millimeter more beyond that, over the procerus that lies on the nose's bones.
+fn bwout(p, k) = bcC + max(dist(p, bcC), k * (bkr(unit(p - bcC)) + max(0, bfx(unit(p - bcC), bfr3(unit(p - bcC)))) + ($bsd) * psmm) + (1 - k) * dist(p, bcC)) * unit(p - bcC)
+fn bwBk(j) = if j <= 41 then 1 - smooth(15.4, 19.4, j) else smooth(41, 44, j)
+fn bwBp(j) = bwout(bwBr(j), bwBk(j)) + psmm * smooth(41, 45, j) * unit(bwBr(j) - bcC)
 # The skirt under it: along the eye's border the eye's own surface a little in from its edge, lifted clear of it.
 fn bwES(r, a) = psbs(r, a) + psfwc(r, a, psfw(r, pow(a, 1 / ($psease)))) * eK
-fn bwlam(j) = smooth(18, 21, j) * (1 - smooth(38, 41, j))
+fn bwlam(j) = smooth(17, 22, j) * (1 - smooth(38, 41, j))
 fn bwdip(p) = p - 2.5 * psmm * unit(eK + unit(p - eC))
 fn bwKp(j) = mix(bwBp(j) - [0, 2.5 * psmm, 0] - (($bsd) + 1) * psmm * unit([x(bwBp(j)), 0, z(bwBp(j)) - z(bcC)]), bwdip(bwES(bwr(min(41, max(18, j))), $bsin)), bwlam(j))
 # The fan's upper edge, as a place on the braincase: `u` 1 at its top, 0 at its front.
@@ -1727,9 +1735,9 @@ brow = 0.04
 # ---- THE ORBIT: its radius; where along the face it stands; how far round from the roof it faces, forward to
 # sideways; its depth; the bar behind it, from full (1) to none (0); and `orbit_open`, 1 for a socket in the
 # face's wall and 0 for none, the orbit then the open space between the face and the cheekbone's arch
-orbit = 0.1
+orbit = 0.085
 orbit_at = 0.25
-orbit_turn = 55.8
+orbit_turn = 43.5
 orbit_set = 0.039
 orbit_set_in = 0.02
 orbit_roof = 0.9
@@ -2008,7 +2016,7 @@ eye_roll = 0
 # degrees between them, with the corners left where they were;
 # `eye_corner` is the inner corner's pink body, a share of the opening's half length; `third_lid`, how far a
 # third lid stands across the ball from the inner corner, 1 at its middle.
-eye_size = 0.7
+eye_size = 0.8
 iris = 0.46
 # `cornea`, how far the clear dome over the iris stands off the ball, a share of the ball's radius; 0 draws none. It
 # stays under 0.12, inside the lids' ball.
@@ -3743,7 +3751,9 @@ kind = "mesh"
 hide = "= if ($teeth_only) > 0 then 1 else if ($nasal_lean) > 0 then (if ($nose_h) > 0 then 0 else 1) else 1"
 surface = "nasalvault"
 around = 48
-stations = 12
+# 48 along: at 12 the bones' open end drew a facet hanging below it, a tooth the eye's still skin closed one pixel of
+# bone behind from the outer three-quarter (`notes/skin/pupils-readings.md`, p14).
+stations = 48
 rim = "= 0.5 * psmm"
 color = "= kface"
 inside = "= khole"

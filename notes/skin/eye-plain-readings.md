@@ -451,3 +451,10 @@ So the still skin is about 0.14 s and the seat's grid about 0.11 s, paid only wh
 **A false pass on the way.** The first pass recorded, at q102, was false: the gate then counted inside a box, and a 75 px sliver of bone at the inner corner lay 3 px outside it. A gate for this part counts the whole picture.
 
 **What was not drawn again.** The carry check's horse, mouse and mix, Jobs, and `lid_hood` past a half, at the new values. They are B1c's and B1j's, and they start from this eye.
+
+## Reopened 2026-12-15, by the pupils quest
+
+The socket turned in to 43.5 at an orbit of 0.085 and the eye made 0.8 (`notes/skin/pupils-readings.md`) moved the
+still skin; at the new orbit it closed 1 px of bone behind a facet at the nasal bones' open end from the outer
+three-quarter. The bones were sampled 48 along in place of 12, and the gate reads 0 px at the eye in all nine pictures
+again. At an eye of 0.82 the still skin folded 124.5 degrees at brow05's inner corner; 0.74 to 0.8 are clean.
