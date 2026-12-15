@@ -2,6 +2,8 @@
 
 Step B3a of `notes/skin-run.md`, run as a quest (`docs/quests.md`) on 2026-12-14. Rounds are `a1`, `a2`, ... under the ignored `scratch/nose-frame/out/`. No skin is drawn in this step; the skin over the frame is B3.
 
+**Reopened 2026-12-15 by the quest `nose-ring`, and passed again** (`notes/skin/nose-ring-readings.md`). Two passes below were read off a formula's named number rather than the surface it makes. *Outer leg, thick 0.7:* B3a's meshes measured 0.44 mm at the median square to the plate, down to 0, and crossed themselves 73 to 260 times a mesh, because of a corner and a crease in `lcE` at a 0.45 and each edge closed from one face. Under `nose_ring = 1` the plate is now 0.58 to 0.76 mm, median 0.700, with no crossing. *Outer leg, wide at its middle, 11.03:* that was the across-parameter, which `loP` lays about 1.18 times farther on the surface, so the leg was 13.05 mm straight across. It is narrowed at its root in `lhv` (`loVs`, the upper edge's arc solved on the surface) and now measures 11.03 as the arc and 10.84 straight, with the lower edge where it was. All 39 sizes are in range, re-measured.
+
 ## The goal
 
 Agreed with the user on 2026-12-14.

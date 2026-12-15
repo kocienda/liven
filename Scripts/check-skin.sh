@@ -10,7 +10,9 @@
 #    quest held: the plain person, a heavy brow over a gaunt temple, a Neanderthal's ridge, a ridge of 0.05 and a
 #    gaunt temple. No surface crosses itself, none folds past 120 degrees, the brow's skin's sharpest crease is
 #    under 95 degrees, and no more of the bone and muscle under a skin shows through it than the baseline, 20
-#    vertices for the brow's skin and 34 for the eye's, all outside the skin's border or at the lid.
+#    vertices for the brow's skin and 34 for the eye's, all outside the skin's border or at the lid. And the nose's
+#    lower cartilage built from the nostril's ring (`reels/measure/nose-ring.measure.toml`, the quest `nose-ring`):
+#    each of its four meshes crosses itself nowhere.
 # 2. The eye, by picture: the right eye drawn open, half shut and shut from the front, from 35 degrees below and
 #    from the outer three-quarter view, with the bone in two loud colors, and the bone seen inside the skin's
 #    outline counted over the whole picture. None from the front or the three-quarter view; from below 2 px, which
@@ -44,6 +46,13 @@ surface() { # <measure file> <most shows> <sharpest allowed>
 }
 surface reels/measure/brow-skin.measure.toml 20 95 &
 surface reels/measure/still-skin.measure.toml 34 120 &
+ring() { # <mesh>: the lower cartilage's mesh on the nostril's ring, held to no crossing
+  local line
+  $liven measure reels/measure/nose-ring.measure.toml --surface $1 > $out/nose-ring-$1.txt 2>&1 || { fail "nose-ring $1: liven measure failed, see $out/nose-ring-$1.txt"; return }
+  line=$(grep -m1 '^folds of ' $out/nose-ring-$1.txt | sed 's/.*; //')
+  if [[ $line == "0 crossings" ]]; then print "ok    nose-ring  $1: $line"; else fail "nose-ring  $1: ${line:-no fold line}, see $out/nose-ring-$1.txt"; fi
+}
+for mesh in nose-lower-r nose-lower-l nose-outer-leg-r nose-outer-leg-l; do ring $mesh & done
 
 # The eye. Each picture is the skull at 3,200 px on a frame of 1,600 by 1,200 with the right eye at its middle.
 if [[ ! -x $out/skin-holes || Scripts/skin-holes.swift -nt $out/skin-holes ]]; then

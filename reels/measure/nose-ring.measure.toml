@@ -1,0 +1,13 @@
+# The person's lower nose cartilage built from the nostril's ring (`nose_ring = 1`), on the nose's frame, as the
+# quest `nose-ring` passed it (`notes/skin/nose-ring-readings.md`, r9). `Scripts/check-skin.sh` measures each of
+# the four meshes in turn by `--surface` and holds every one to no crossing.
+member = "../props/skull.toml"
+surface = "nose-lower-r"
+also = ["nose-lower-l", "nose-outer-leg-r", "nose-outer-leg-l"]
+mm = 1.1111111
+size = 3200
+from = [[0, 0, 1], [-0.643, 0, 0.766], [-1, 0, 0], [0, -0.866, 0.5]]
+
+[with]
+nose_frame = 1
+nose_ring = 1

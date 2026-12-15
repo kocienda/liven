@@ -354,6 +354,9 @@ public struct MeasureRow {
 public struct GridBlock {
     public var rings: ClosedRange<Int>
     public var round: ClosedRange<Int>
+    /// Whether every vertex inside the block is listed, those between the written places too, each at its own
+    /// address (`--every`), and not only those at a whole ring and a whole place round.
+    public var every = false
 
     /// Reads the two ranges, each `<from>..<to>` in whole numbers, `from` no more than `to`.
     public init(rings: String, round: String) throws {
@@ -373,6 +376,8 @@ public struct GridBlock {
 public struct GridPoint {
     public var ring: Int
     public var round: Int
+    /// Its ring and place round as the surface holds them, a fraction between the written places.
+    public var at: SIMD2<Double> = .zero
     public var member: SIMD3<Double>
 }
 

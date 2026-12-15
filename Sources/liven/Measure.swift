@@ -14,7 +14,8 @@ import LivenKit
 /// expression, through the view and at the jaunt `--expression`, `--view` and `--jaunt` give, as `liven check` loads it.
 /// `--places` says how many places each measure lists, `--except <x>,<y>,<z>,<radius>`, given once or more, a sphere in
 /// the member's space inside which none is listed or counted, and `--grid <rings a..b> <round c..d>` prints the measured
-/// surface's vertices in that block of a mesh of rings in space, in px and with `--mm` in mm.
+/// surface's vertices in that block of a mesh of rings in space, in px and with `--mm` in mm, those at its written rings
+/// and places alone or, with `--every`, every drawn vertex in the block at its own fractional ring and place.
 /// `--section <x>,<y>,<z>,<nx>,<ny>,<nz>`, given once or more, measures nothing: it prints each plane's cut of the
 /// member's surfaces (`SurfaceSection`), a line a run, of every surface or of those `--surface` names, at the one
 /// setting plain `--with`s give, the plane's point and the cut's points in mm with `--mm`.
@@ -91,6 +92,7 @@ func runMeasure() -> Never {
     }
     if let block = options["--grid"] {
         do { spec.grid = try GridBlock(rings: block[0], round: block[1]) } catch { fail("\(error)", code: 2) }
+        spec.grid?.every = options["--every"] != nil
     }
     if let ways = options["--from"] {
         spec.from = ways.map { text in

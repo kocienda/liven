@@ -143,6 +143,32 @@ final class MeasureFileTests: XCTestCase {
         }
     }
 
+    /// `--every` lists every drawn vertex inside the block, those between the written rings and places too, each at
+    /// its own fractional address and on the tube there, in order; the whole places are among them, and a line of one
+    /// between them prints its address to four places.
+    func testTheGridListsEveryVertexBetweenTheRings() throws {
+        var spec = MeasureSpec(member: fixtures.appendingPathComponent("props/measure-fold.toml"), surface: "tube")
+        try spec.apply(withFlags: ["fold=0"])
+        spec.grid = try GridBlock(rings: "0..1", round: "0..2")
+        let whole = try XCTUnwrap(try run(spec)[0].grid)
+        spec.grid?.every = true
+        spec.mm = 4
+        let rows = try run(spec)
+        let every = try XCTUnwrap(rows[0].grid)
+        XCTAssertGreaterThan(every.count, whole.count)
+        XCTAssertTrue(every.contains { $0.at != SIMD2(Double($0.ring), Double($0.round)) })
+        for w in whole { XCTAssertTrue(every.contains { $0.at == SIMD2(Double(w.ring), Double(w.round)) }, "ring \(w.ring) round \(w.round)") }
+        XCTAssertEqual(every.map(\.at), every.map(\.at).sorted { ($0.x, $0.y) < ($1.x, $1.y) })
+        for g in every {
+            XCTAssertTrue((0 ... 1).contains(g.at.x) && (0 ... 2).contains(g.at.y), "\(g.at)")
+            let turn = 2 * Double.pi * g.at.y / 64
+            let want = SIMD3(-100 + 5 * g.at.x, 30 * cos(turn), 30 * sin(turn))
+            XCTAssertLessThan(simd_distance(g.member, want), 0.05, "ring \(g.at.x) round \(g.at.y): \(g.member)")
+        }
+        let between = try XCTUnwrap(spec.lines(rows).first { $0.hasPrefix("  ring 0.") })
+        XCTAssertNotNil(between.range(of: #"^  ring 0\.\d{4} round \d\.\d{4}: "#, options: .regularExpression), between)
+    }
+
     /// A measure file that says anything else, or says a thing wrongly, is refused with its path and the key.
     func testAMeasureFileIsReadStrictly() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("measure-file-\(UUID().uuidString)")

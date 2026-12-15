@@ -186,6 +186,19 @@ public enum SurfaceMeasures {
         guard block.rings.upperBound < rings.rows, block.round.upperBound <= rings.around else {
             throw LivenError("--grid's block passes `\(surface.name)`'s grid, rings 0..\(rings.rows - 1) and round 0..\(rings.around)")
         }
+        if block.every {
+            var seen = Set<SIMD2<Double>>(), all: [GridPoint] = []
+            for i in surface.points.indices {
+                guard let at = surface.ring(of: i), at.ring >= Double(block.rings.lowerBound) - 1e-6, at.ring <= Double(block.rings.upperBound) + 1e-6,
+                      at.round >= Double(block.round.lowerBound) - 1e-6, at.round <= Double(block.round.upperBound) + 1e-6 else { continue }
+                func snapped(_ v: Double) -> Double { abs(v - v.rounded()) < 1e-6 ? v.rounded() : v }
+                let address = SIMD2(snapped(at.ring), snapped(at.round))
+                let key = SIMD2((address.x * 1e6).rounded(), (address.y * 1e6).rounded())
+                guard seen.insert(key).inserted else { continue }
+                all.append(GridPoint(ring: Int(address.x.rounded()), round: Int(address.y.rounded()), at: address, member: surface.memberPoint(i)))
+            }
+            return all.sorted { ($0.at.x, $0.at.y) < ($1.at.x, $1.at.y) }
+        }
         var found: [SIMD2<Int>: SIMD3<Double>] = [:]
         for i in surface.points.indices {
             guard let at = surface.ring(of: i) else { continue }
@@ -194,7 +207,7 @@ public enum SurfaceMeasures {
             let key = SIMD2(Int(r), Int(c))
             if found[key] == nil { found[key] = surface.memberPoint(i) }
         }
-        return found.map { GridPoint(ring: $0.key.x, round: $0.key.y, member: $0.value) }
+        return found.map { GridPoint(ring: $0.key.x, round: $0.key.y, at: SIMD2(Double($0.key.x), Double($0.key.y)), member: $0.value) }
             .sorted { ($0.ring, $0.round) < ($1.ring, $1.round) }
     }
 
@@ -203,7 +216,7 @@ public enum SurfaceMeasures {
     public static func lines(grid: [GridPoint], of surface: String, perMM: Double?) -> [String] {
         func point(_ p: SIMD3<Double>, _ unit: String) -> String { String(format: "%.2f, %.2f, %.2f ", p.x, p.y, p.z) + unit }
         return ["grid of \(surface): \(grid.count) vertices"] + grid.map { g in
-            "  ring \(g.ring) round \(g.round): " + point(g.member, "px") + (perMM.map { " (" + point(g.member / $0, "mm") + ")" } ?? "")
+            (g.at == SIMD2(Double(g.ring), Double(g.round)) ? "  ring \(g.ring) round \(g.round): " : String(format: "  ring %.4f round %.4f: ", g.at.x, g.at.y)) + point(g.member, "px") + (perMM.map { " (" + point(g.member / $0, "mm") + ")" } ?? "")
         }
     }
 
