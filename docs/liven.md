@@ -9433,7 +9433,11 @@ liven still <movie> --at 1 --guides --out /tmp/points.png
 its cells, two texts that
 overlap or stand closer than 16 px side by side, two leaders that cross,
 and a drawing that spills from its window (`docs/folios.md`, "Drawing
-them"). It draws the still as ever and does not fail on a fault.
+them"). It draws the still as ever and does not fail on a fault. Where
+the folio draws leaders, it also picks their color from the candidates
+the folio's `callout_color(k)` offers, the first that stands out from
+what the leaders cross, prints it as `folio-callout: …`, and draws the
+still with it handed in as the data list `callout` (rule 9).
 
 `--cards` draws a movie's camera cards (see "Shots"), on a still and on `render`; a movie with no shots draws as ever.
 

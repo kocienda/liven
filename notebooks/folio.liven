@@ -56,12 +56,22 @@ fn tile_h(across, down) = tile_w(across, down) * 7 / 12
 fn tile_row(k, across) = (k - fract(k / across) * across) / across
 fn tile_at(k, across, down) = [leaf_x + (fract(k / across) * across + 0.5) * cell_w(across), leaf_y + 10 + tile_row(k, across) * (tile_h(across, down) + tile_caption_room) + tile_h(across, down) / 2]
 fn tile_caption_at(k, across, down) = tile_at(k, across, down) + [0, tile_h(across, down) / 2 + 40]
-"""
 
+# The callouts' color, chosen for each folio from these, in this order of preference (`docs/folios.md`, rule 9):
+# `liven still --folio` reads the drawing under every leader and dot and takes the first that stands out from all of
+# it, and draws the folio with that one, handed in as the data list `callout`. Bright colors of hues a drawing seldom
+# has, and never a muscle's red or a working muscle's orange: green, magenta, cyan, yellow, violet. A folio that wants
+# one color whatever it draws writes its own `callout_count = 1` and `callout_color`, and the check warns if it is
+# lost.
+let callout_count = 5
+fn callout_color(k) = if k == 1 then '#ff2bd6' else if k == 2 then '#00b8ff' else if k == 3 then '#ffd000' else if k == 4 then '#8b5cff' else '#00c853'
+"""
 # What the folio draws with when `Scripts/draw-notebook.sh` hands it nothing: the notebook, its letter and the sheet's
 # number, which the title block reads. The script hands each folio its own (`--data sheet=…`).
 [data]
 sheet = [{ book = "specimen", mark = "F", sheet = "00", of = "00" }]
+# Which of `callout_color`'s colors the callouts are drawn in; `liven still --folio` hands each folio its own.
+callout = [0]
 
 # ---- the paper
 
@@ -119,9 +129,12 @@ align = "left"
 color = "#e2262c"
 
 # ---- callouts: a part named in the window's margin, joined to it by a leader. The leader and its dot are one
-# color that reads on cream, putty, bone, red muscle and blue cartilage alike with no casing: a deep violet, darker
-# than any of the grounds a leader crosses but the darkest, and of a hue none of them has. The name is navy and its
-# statement a darker gray than a legend's. A callout's leader runs from its words to a dot on the part.
+# bright color, with no casing, chosen for each folio by what it draws (`callout_color` above): on the skull's and
+# the nose's cream, putty, bone, red muscle, flesh and blue cartilage, a green of a hue none of them has. Not red,
+# which is muscle and the marks, nor orange, which is a muscle at work and lost on flesh; the violet before it was
+# too dark to tell from the drawing (judged 15 December 2026, folios 7 and 11).
+# The name is navy and its statement a darker gray than a legend's. A callout's leader runs from its words to a dot
+# on the part.
 
 [template.callout]         # the part's name, engraved, in the window's margin
 like = "title"
@@ -137,7 +150,7 @@ color = "#46525e"
 [template.leader]          # the leader, from the words to the part
 kind = "line"
 shadow = false
-stroke = "#7b2fd0"
+stroke = "= callout_color(item(callout, 0))"
 stroke_width = 5
 depth = -1000
 
@@ -145,7 +158,7 @@ depth = -1000
 kind = "disc"
 shadow = false
 size = [24, 24]
-color = "#7b2fd0"
+color = "= callout_color(item(callout, 0))"
 depth = -1000
 
 # ---- the second voice, statements: what the model is, in gray capitals

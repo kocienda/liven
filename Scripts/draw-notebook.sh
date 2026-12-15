@@ -15,7 +15,8 @@
 # sheet (the folio's two-digit number) and of (how many folios the notebook has, the index not counted). Each is drawn
 # with `--folio`, and every fault the check finds (a column running into the title block, a drawing spilling out of
 # its window, crossing leaders, overlapping words) is printed as a warning under the folio's name; a warning does not
-# fail the run.
+# fail the run. Where a folio draws leaders, `--folio` also picks their color by what they cross, and the script says
+# which.
 set -e
 
 [ $# -ge 1 ] || { echo "usage: Scripts/draw-notebook.sh <notebook> [folio…]" >&2; exit 2; }
@@ -79,6 +80,7 @@ for name in $folios; do
     if "$liven" still "$movie" --styles reels/styles --at 0 --folio --data "sheet=$out/$name.sheet.json" \
         --out "$out/$name.png" >"$out/$name.log" 2>&1; then
         echo "draw-notebook: drew $out/$name.png"
+        sed -n 's/^folio-callout: \([^,]*\),.*/draw-notebook: '"$name"': callouts in \1/p' "$out/$name.log"
         if grep -q '^folio: ' "$out/$name.log"; then
             sed -n 's/^folio: /draw-notebook: warning: '"$name"': /p' "$out/$name.log" >&2
             warned=1

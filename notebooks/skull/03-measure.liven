@@ -66,8 +66,11 @@ level = [
 width = [
   { name = "skull", share = 0.70 },
   { name = "jaw", share = 0.55 },
-  { name = "pupils", share = 0.42 },
+  { name = "pupils", share = 0.294 },
 ]
+# The pupils were read as 0.42 of the skull's width apart (`notes/liven-method.md`, #muscle (5b)), not of its height:
+# 0.42 of 0.70 is 0.294 of crown-to-chin. Until 15 December this row said 0.42, and the rule stood at the eyes' outer
+# corners.
 # What stands a share of the way back from the brow in profile.
 back = [
   { name = "ear", share = 0.615 },
@@ -90,13 +93,13 @@ depth = 950
 kind = "line"
 stroke = "#283846cc"
 stroke_width = 2
-depth = 950
+depth = -1000             # over the head, as the leaders are: a rule is read across the drawing, never under it
 
 [template.mark-rule]
 kind = "line"
 stroke = "blue"
 stroke_width = 2
-depth = 950
+depth = -1000
 
 [template.mark]            # a mark's name and number, in the marks' color
 like = "key"
@@ -267,6 +270,14 @@ gap = 44
 [[shape]]
 like = "column-note"
 text = "The braincase is rounder, a dome and no loaf; the upper jaw's edge is no longer a V from the front; the nose's opening is dark; the lips are fuller. What lost time first: two measures changed at once, a rounder braincase and a shallower tip, hid which of them filled the sockets. One at a time."
+
+[[shape]]
+like = "column-note-head"
+text = "15 December, the pupils stand wide"
+
+[[shape]]
+like = "column-note"
+text = "The pupils' rule stood at 0.42 of the height; Leonardo's 0.42 is of the skull's width, 0.294 of the height. On the corrected rule the head's pupils stand 0.374 apart, set wide on 14 December by the brow's turn of the orbit to 55.8. Turning it to 40 puts them on the rule; a smaller orbit, 0.085 at 43.5 with the eye 0.82, does too and keeps the gap over the nose. Either opens the brow's skin: the outer rim stands 13 px through it. Open until the brow is remade."
 
 [[shape]]
 like = "title-block"

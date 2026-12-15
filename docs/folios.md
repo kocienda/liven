@@ -28,12 +28,20 @@ which `notebooks/folio.liven` gives.
    "a muscle at work turns orange").
 8. **Marks are red**: landmarks, rules read off a reference, their letters and numbers, and the heading of their
    key. Where the drawing is red itself, as muscle is, the marks are the palette's `blue` instead (folio 3 of the
-   skull). The frame a render is measured by is navy.
+   skull). The frame a render is measured by is navy. A rule stands over the drawing it measures (`depth = -1000`),
+   never under it, since it is read across the drawing.
 9. **A part is named by a callout** where the reader must find it on the drawing: its name in navy capitals and
    what it does under it, in the window's margin beside the drawing, and a leader from the words to a dot on the
-   part (`callout`, `callout-note`, `leader`, `leader-dot`). The leader and its dot are one violet, `#7b2fd0`, with
-   no casing or outline, a color that stands off cream, putty, kraft, bone and red muscle alike, and they stand nearer
-   than the drawing (`depth = -1000`) so it never covers them. Lay the callouts on both sides so no two
+   part (`callout`, `callout-note`, `leader`, `leader-dot`). The leader and its dot are one bright color with no
+   casing or outline, chosen for each folio by what it draws: `liven still --folio` reads the drawing just beside
+   every leader and round every dot, and takes the first of the paper's candidates (`callout_color` in
+   `notebooks/folio.liven`) that stands out from all of it by 0.18 in OKLab, else the one that stands out most and
+   a warning. The candidates in order are green `#00c853`, magenta `#ff2bd6`, cyan `#00b8ff`, yellow `#ffd000`
+   and violet `#8b5cff`: bright hues a drawing seldom has, never red, which is muscle and the marks, nor orange,
+   which is a muscle at work. The skull's and the nose's cream, putty, bone, flesh and red muscle keep the green; a
+   folio of leaves takes the magenta. A folio that wants one color whatever it draws writes its own
+   `let callout_count = 1` and `fn callout_color(k)`, and the check warns if that color is lost. The leaders stand
+   nearer than the drawing (`depth = -1000`) so it never covers them. Lay the callouts on both sides so no two
    leaders cross: on each side, set the names in the order of their dots' heights, each name level with its
    dot or as near as the names' spacing lets it. Keep a name and its line short enough for the margin. Letters
    and a key in the column (folio 1's N, T, M) are for marks too many or too close for callouts.
@@ -154,7 +162,7 @@ else, so it places everything through the grid's helpers, its column's words inc
 | params | #6f706a | #3e2f22 |
 | a point's bullet | #e2262c | #8a1a1e |
 | the title block's ground | clear | #c9ad87 |
-| callouts | #7b2fd0 | #7b2fd0 |
+| callouts | chosen by the drawing, green #00c853 first | the same |
 
 **The column's words never stand on the brown.** They stand on a panel of the windows' tan (`column`), placed by
 each folio round its words, 32 px in from its edges; on cream the panel is the paper's own color and shows nothing.
@@ -174,6 +182,9 @@ thing wrong; the draw script repeats them as warnings after its run and does not
 - no two texts overlap, and two side by side on one line stand at least 16 px apart;
 - no two leaders cross;
 - a drawing that reaches into a window stays inside it.
+
+It also picks the callouts' color (rule 9), prints it as a `folio-callout:` line with how far each candidate stands
+out, and draws the folio in it, handed in as the data list `callout`; a `folio:` warning says when none stands out.
 
 A scale bar says what it measures with `scale-label` beside it ("10 mm").
 

@@ -1016,10 +1016,26 @@ do {
         _ = try load(edit.text, "warm", edit.what, memory: memory)
         return try load(edit.text, "cold", edit.what)
     }
-    let drawing: Drawing = isCastMember
+    var drawing: Drawing = isCastMember
         ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, view: options["--view"]?.last, jaunt: castMemberJaunt(), bake: command == "still" ? .later : .whole)
         : loadReading ? try timedLoads()
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
+    // A folio's callouts are drawn in the color its drawing leaves them most visible in (`docs/folios.md`, rule 9):
+    // where that is not the one the folio was read with, it is read again with that one handed in as `callout`.
+    if command == "still", options["--folio"] != nil, !isCastMember, let pick = FolioCheck.callout(drawing, file: sceneURL) {
+        FileHandle.standardError.write(Data("folio-callout: \(pick.line)\n".utf8))
+        if !pick.standsOut {
+            FileHandle.standardError.write(Data("folio: no callout color stands out by \(FolioCheck.floor) from what the leaders cross; the best is \(pick.color)\n".utf8))
+        }
+        if pick.index != pick.drawn {
+            let handed = FileManager.default.temporaryDirectory.appendingPathComponent("liven-callout-\(ProcessInfo.processInfo.processIdentifier).json")
+            try Data("[\(pick.index)]".utf8).write(to: handed)
+            defer { try? FileManager.default.removeItem(at: handed) }
+            var data = given()
+            data.files["callout"] = handed
+            drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: wordsGiven, picture: state, bake: .later, cards: options["--cards"] != nil)
+        }
+    }
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
