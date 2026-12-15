@@ -498,4 +498,4 @@ text = "The nose as built stands 24 to 25 mm over the only bone under it, the pa
 
 [[shape]]
 like = "title-block"
-with = { name = "a cat", drawn = "14 december 2026", state = "open" }
+with = { name = "a cat", drawn = "14 december 2026", state = "failed" }

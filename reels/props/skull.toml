@@ -1173,6 +1173,9 @@ fn skLip(s) = join('M ', skp(-22), ' 0 L ', skp(22), ' 0 L ', skp(20), ' ', skp(
 # ---- THE LANDMARKS, for the overlay: the middle plane's as [z, -y] in the part `side`, which looks along x.
 fn lmk(k) = if k == 0 then [0, 0] else if k == 1 then kT else if k == 2 then kM else if k == 3 then [bz0, by0 + bsy(0)] else if k == 4 then [bz0 + bl, by0 + bsy(1)] else if k == 5 then [bz0 + ($brain_peak) * bl, by0 + bhu] else if k == 6 then [bz0 + bsn * bl, by0 + bsy(bsn) - bhd * bf(bsn)] else if k == 7 then kJ else if k == 8 then kG else if k == 9 then kC else kTl
 fn lmn(k) = if k == 0 then 'N' else if k == 1 then 'T' else if k == 2 then 'M' else if k == 3 then 'back' else if k == 4 then 'front' else if k == 5 then 'crown' else if k == 6 then 'spine' else if k == 7 then 'J' else if k == 8 then 'G' else if k == 9 then 'C' else 'Tl'
+# Which side of its dot a landmark's name stands on: N's left of the nose's root, so it clears `front` just past it,
+# and the spine's left of its opening, so it clears J's dot.
+fn lms(k) = if k == 0 then 'left' else if k == 6 then 'left' else 'right'
 fn lma(k) = [x(lmk(k)) - oz, oy - y(lmk(k))]
 
 # ---- THE EYE IN SKIN (`notes/skin/eye.md` sections 5 and 9). The eye is three plain pieces: the eyeball, two lids
@@ -7642,7 +7645,7 @@ hide = "= if ($marks) > 0 then 0 else 1"
 at = "= lma(i)"
 size = "= 0.11 * U"
 z = 1000
-with = { name = "= lmn(i)" }
+with = { name = "= lmn(i)", side = "= lms(i)" }
 
 # ==== THE EYE IN SKIN: the lash lines, the still skin and its lines (`notes/skin/eye.md` sections 5 and 9) ===========
 

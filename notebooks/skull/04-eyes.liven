@@ -380,5 +380,13 @@ like = "column-note"
 text = "Still wrong on this folio: the mouse's ear reaches past its window's edge. Next: the crease and the fold, on the lifter, once the skin is on (#skin)."
 
 [[shape]]
+like = "column-note-head"
+text = "15 December, the mouse's row"
+
+[[shape]]
+like = "column-note"
+text = "The mouse's row is drawn smaller, so its ear stays inside its window."
+
+[[shape]]
 like = "title-block"
-with = { name = "the eyes", drawn = "10 december 2026, again 11 december", state = "open" }
+with = { name = "the eyes", drawn = "10 december 2026, again 11 and 15 december", state = "open" }

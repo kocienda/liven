@@ -10,7 +10,7 @@ end = 1
 
 [data]
 folios = [
-  { k = 0, file = "out/01-schematic.png", name = "1  the schematic", state = "open: the landmarks' labels collide" },
+  { k = 0, file = "out/01-schematic.png", name = "1  the schematic", state = "open" },
   { k = 1, file = "out/02-people.png", name = "2  the six people", state = "open: round 3 waits on the skin" },
   { k = 2, file = "out/03-measure.png", name = "3  the measuring sheet", state = "open" },
   { k = 3, file = "out/04-eyes.png", name = "4  the eyes", state = "open: the crease and fold wait on the skin" },

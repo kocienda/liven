@@ -525,4 +525,4 @@ text = "At its root the nose as built stands 2 mm over bone, a cover's depth. Fo
 
 [[shape]]
 like = "title-block"
-with = { name = "a mouse", drawn = "14 december 2026", state = "open" }
+with = { name = "a mouse", drawn = "14 december 2026", state = "failed" }

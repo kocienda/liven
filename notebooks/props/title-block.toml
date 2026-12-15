@@ -67,8 +67,8 @@ stroke_width = 1.5
 [[shape]]
 kind = "line"
 shadow = false
-from = [1880, 0]
-to = [1880, 100]
+from = [1520, 0]
+to = [1520, 100]
 stroke = "#283846"
 stroke_width = 1.5
 
@@ -132,7 +132,7 @@ align = "left"
 color = "#5c6066"
 size = 15
 text = "drawn"
-at = [1902, 28]
+at = [1542, 28]
 
 [[shape]]
 kind = "text"
@@ -180,7 +180,7 @@ align = "left"
 color = "#283846"
 size = 26
 text = "$drawn"
-at = [1902, 68]
+at = [1542, 68]
 
 [[shape]]
 kind = "text"

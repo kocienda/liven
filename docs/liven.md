@@ -9429,7 +9429,8 @@ liven still <movie> --at 1 --guides --out /tmp/points.png
 ```
 
 `--folio` checks a notebook's folio as it draws it and prints a line
-`folio: …` for each fault of layout: text in the title block, two texts that
+`folio: …` for each fault of layout: text in the title block or past one of
+its cells, two texts that
 overlap or stand closer than 16 px side by side, two leaders that cross,
 and a drawing that spills from its window (`docs/folios.md`, "Drawing
 them"). It draws the still as ever and does not fail on a fault.

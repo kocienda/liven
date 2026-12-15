@@ -85,8 +85,9 @@ is never a paragraph of sentences run together, and a paragraph is never cut int
 ## The record
 
 16. **Every folio has a title block** along its foot, as an architect's drawing set carries one: cells for the
-    notebook, the sheet's name, the dates it was drawn and its state, open or settled, and at its right end the
-    sheet's number set large, the notebook's letter and two digits (`S-03`), over "03 of 07". A folio writes
+    notebook, the sheet's name, the dates it was drawn and its state (open, settled, or failed for a proof that
+    failed and is kept as the record), and at its right end the sheet's number set large, the notebook's letter
+    and two digits (`S-03`), over "03 of 07". A folio writes
     `like = "title-block"` and `with = { name, drawn, state }` (`notebooks/props/title-block.toml`); the notebook,
     the letter and the numbers come from the `sheet` data list the draw script hands it, so they never go stale
     as folios are added. On kraft the block stands on the windows' tan (`ground`). It carries no commit, since a
@@ -168,7 +169,8 @@ specimen of the paper, the grid and the voices.
 Each folio is drawn with `liven still --folio`, which checks it as it draws and prints a `folio:` line for each
 thing wrong; the draw script repeats them as warnings after its run and does not fail on them. It checks that:
 
-- where the folio has a title block, the column's words, the captions and the callouts stand above it;
+- where the folio has a title block, the column's words, the captions and the callouts stand above it, and each
+  of the block's own words stays in its cell;
 - no two texts overlap, and two side by side on one line stand at least 16 px apart;
 - no two leaders cross;
 - a drawing that reaches into a window stays inside it.

@@ -569,4 +569,4 @@ text = "The casting's bone ends its roof 45 mm behind the tip. Past it the nose 
 
 [[shape]]
 like = "title-block"
-with = { name = "a dog", drawn = "14 december 2026", state = "open" }
+with = { name = "a dog", drawn = "14 december 2026", state = "failed" }

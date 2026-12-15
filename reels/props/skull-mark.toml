@@ -7,6 +7,7 @@ height = 40
 
 [params]
 name = "N"
+side = "right"   # which side of the dot the name stands on: right, or left where a neighbor stands to its right
 
 [[shape]]
 kind = "disc"
@@ -16,8 +17,8 @@ color = "#d8262c"
 
 [[shape]]
 kind = "text"
-at = [8, -13]
-align = "left"
+at = ["= if '$side' == 'left' then -8 else 8", -13]
+align = "= if '$side' == 'left' then 'right' else 'left'"
 size = 20
 color = "#d8262c"
 text = "$name"

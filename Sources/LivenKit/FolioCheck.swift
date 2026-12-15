@@ -6,6 +6,7 @@ import AppKit
 /// It reads the folio at rest, so it says nothing of what moves.
 ///
 /// - The words of the column, a caption or a callout stand above the title block.
+/// - Each of the title block's words stays in its cell, clear of the rule to its right.
 /// - No two texts overlap, and two side by side stand `apart` clear of each other.
 /// - No two leaders cross.
 /// - A drawing that reaches into a window stays inside it.
@@ -74,10 +75,28 @@ public enum FolioCheck {
                 }
             }
         }
+        out += cells(scene, name: name)
         if let picture = try? scene.image(at: 0, scale: 1, ground: true) {
             out += spills(picture, scene: scene, windows: windows, clear: texts.map(\.box), leaders: leaders.map { ($0.from, $0.to) })
         }
         return out
+    }
+
+    /// Each word of the title block that runs past its cell: within half of `apart` of the next upright rule to its
+    /// right, or over it. The block's rules and words are its member's shapes, found by the use that holds them.
+    static func cells(_ scene: Scene, name: (Scene.Actor) -> String) -> [String] {
+        var words: [(actor: Scene.Actor, box: CGRect)] = []
+        var rules: [Double] = []
+        for (n, a) in scene.actors.enumerated() where !a.hide {
+            guard let p = a.parent, scene.groups[p].castMember == "title-block", let o = scene.frameOutline(n, 0) else { continue }
+            let b = o.path.boundingBoxOfPath
+            guard !b.isNull else { continue }
+            if a.shape is Word, !b.isEmpty { words.append((a, b)) } else if a.shape is LineShape, b.width < 4, b.height > 20 { rules.append(b.midX) }
+        }
+        return words.compactMap { w in
+            guard let edge = rules.filter({ $0 > w.box.minX + slack }).min(), w.box.maxX > edge - apart / 2 else { return nil }
+            return "the title block's \(name(w.actor)) runs past its cell, \(Int((w.box.maxX - edge + apart / 2).rounded())) px too wide"
+        }
     }
 
     /// How far outside a window's edge the picture is read for ink that spilled out of it, in px.

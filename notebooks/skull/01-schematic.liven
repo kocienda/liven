@@ -210,6 +210,14 @@ text = "11 December, after Leonardo's head"
 like = "column-note"
 text = "The new braincase stands on N: the label front now covers it, and J and spine touch. The marks follow the skull; their labels want new places."
 
+[[shape]]
+like = "column-note-head"
+text = "15 December, the labels moved"
+
+[[shape]]
+like = "column-note"
+text = "A mark's name may stand left of its dot. N's and the spine's do, so N clears front and the spine clears J."
+
 # ---- the bottom row: the castings
 
 [[shape]]
@@ -336,4 +344,4 @@ wrap = 470
 
 [[shape]]
 like = "title-block"
-with = { name = "the schematic", drawn = "10 december 2026, again 11 december", state = "open" }
+with = { name = "the schematic", drawn = "10 december 2026, again 11 and 15 december", state = "open" }
