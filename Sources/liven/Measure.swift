@@ -15,8 +15,12 @@ import LivenKit
 /// `--places` says how many places each measure lists, `--except <x>,<y>,<z>,<radius>`, given once or more, a sphere in
 /// the member's space inside which none is listed or counted, and `--grid <rings a..b> <round c..d>` prints the measured
 /// surface's vertices in that block of a mesh of rings in space, in px and with `--mm` in mm.
+/// `--section <x>,<y>,<z>,<nx>,<ny>,<nz>`, given once or more, measures nothing: it prints each plane's cut of the
+/// member's surfaces (`SurfaceSection`), a line a run, of every surface or of those `--surface` names, at the one
+/// setting plain `--with`s give, the plane's point and the cut's points in mm with `--mm`.
 func runMeasure() -> Never {
     let given = positional[0]
+    if let planes = options["--section"] { runSection(given, planes) }
     var spec: MeasureSpec
     do {
         if given.hasSuffix(".measure.toml") {
@@ -122,6 +126,44 @@ func runMeasure() -> Never {
                 : try loadDrawing(scene: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
         }
         for line in spec.lines(rows) { print(line) }
+    } catch {
+        fail("\(error)")
+    }
+    exit(0)
+}
+
+/// `liven measure --section`: each plane's cut of the member's surfaces, printed and nothing measured.
+func runSection(_ given: String, _ planes: [String]) -> Never {
+    var spec = MeasureSpec(surface: "")
+    var sections: [SurfaceSection] = []
+    do {
+        try spec.apply(withFlags: options["--with"] ?? [])
+        sections = try planes.map { try SurfaceSection($0) }
+    } catch {
+        fail("\(error)", code: 2)
+    }
+    guard spec.settings.count == 1 else { fail("--section cuts the member at one setting: give its params with plain --with <name>=<value>", code: 2) }
+    var mm: Double?
+    if let text = options["--mm"]?.last {
+        guard let x = Double(text), x > 0 else { fail("--mm is how many of the member's px make a mm, a number above 0", code: 2) }
+        mm = x
+    }
+    let size = options["--size"]?.last.flatMap { Double($0) }
+    let at = options["--at"]?.last.flatMap { Double($0) } ?? 0
+    let url = URL(fileURLWithPath: given)
+    let named = options["--surface"].map { Set($0) }
+    do {
+        let drawing = CastMemberFile.isCastMember(url)
+            ? try loadDrawing(castMember: url, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: size, with: spec.settings[0].with,
+                              expression: options["--expression"]?.last, view: options["--view"]?.last, jaunt: castMemberJaunt())
+            : try loadDrawing(scene: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
+        guard let scene = drawing as? Scene else { fail("measure reads a movie of shapes or a cast member's file") }
+        let reading = scene.surfaceReading(at: at, named: nil)
+        for var section in sections {
+            if let mm { section.at *= mm }
+            section.cut(reading, named: named)
+            for line in section.text(mm: mm) { print(line) }
+        }
     } catch {
         fail("\(error)")
     }

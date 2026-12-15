@@ -187,7 +187,7 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 /// `liven measure`'s usage, which `liven measure --help` prints alone.
-let measureUsage = "liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--depth <px>] [--also <name>]… [--seam <name>]… [--reach <px>] [--places <n>] [--except <x>,<y>,<z>,<radius>]… [--grid <rings a..b> <round c..d>] [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…"
+let measureUsage = "liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--depth <px>] [--also <name>]… [--seam <name>]… [--reach <px>] [--places <n>] [--except <x>,<y>,<z>,<radius>]… [--grid <rings a..b> <round c..d>] [--section <x>,<y>,<z>,<nx>,<ny>,<nz>]… [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…"
 
 let usage = """
 usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]

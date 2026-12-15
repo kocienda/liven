@@ -58,7 +58,7 @@ The full rules are in `notes/liven-method.md` and the project's `CLAUDE.md`. The
 - **The skin is built from the skull and musculature we have.** Each part's rules read the real bone and muscle of this head: landmarks, edges and surfaces already in `reels/props/skull.toml`. No number is written for a person; a person is the measures.
 - **Creases and lines are forms, not paint added later.** Each belongs to one part's rule sheet, with where it runs, what it is tied to and how deep it is.
 - **Every rule is a rig.** Each form is set by named measures with ranges, a plain person at the default, and the same measures carry the part to a dog, a cat, a horse, a cow and a mouse. Where a creature needs a form a person does not have, the rule sheet says so and names it.
-- A modeled person is judged against photographs and ruled numbers, never by eye alone. Photographs are looked at in `/tmp` only, each license read first; none is kept in the tree.
+- A modeled person is judged against photographs and ruled numbers, never by eye alone. Photographs are looked at in the quest's ignored `scratch/<quest>/photos/` only (never `/tmp`, on the user's word of 2026-12-14), each license read first; none is kept in the tree's record.
 - Facts are looked up, not remembered, and kept only as our own words and round numbers. Check a license before keeping anything. Nothing of the user's or the project's goes into a search.
 - An engine gap is never worked round in the model. It is written as a brief (`/tugplug:brief`), the step is marked `blocked`, and the step's close names the `/arc` line.
 - The skull's defaults draw what they drew before: a new param's default changes nothing. `./check-looks` holds it.
@@ -169,7 +169,7 @@ Each build step is the same shape. Its rule sheet says what is particular to it,
 The eye is the exception, on the user's word of 2026-12-13: B1 is the plain eye, its blink and a carry check, built as an eyeball, two turning lids and still skin (`briefs/skin-eye-plain-brief.md`), and the creatures and Jobs below are B1c's and B1j's for that part. A3 and P1 wait on those two for the eye.
 
 - **Make:** the part, as its rule sheet's forms, lines and measures, anchored as the sheet says, on the plain person. Then the same rules on the five creatures by their measures. Then Jobs: each of the part's measures read off photographs and set.
-- **Sheets:** (1) the part on the plain person, on the skull and muscles, front, three-quarter and profile, large, front first; (2) each measure low and high; (3) the part on the five creatures; (4) Jobs's part beside his ruled photographs (the photograph side in `/tmp` only).
+- **Sheets:** (1) the part on the plain person, on the skull and muscles, front, three-quarter and profile, large, front first; (2) each measure low and high; (3) the part on the five creatures; (4) Jobs's part beside his ruled photographs (the photograph side in the ignored `scratch/` only).
 - **Bar:**
   - It reads as that part of a living face from the front, with no explaining. The user's call, and the gate.
   - Each crease and line of the rule sheet shows where the sheet says it runs.
