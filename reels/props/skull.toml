@@ -179,7 +179,14 @@ fn zmu(s, k) = mx((kZa + 0.1 * qor * ob + 0.3 * qor * od) * (1 - k) + (kZu + 0.1
 fn zmd(s, k) = mx((kZa - 0.1 * qor * ob) * (1 - k) + kZd * k + (0.1 * qor * od + 0.4 * U * ($malar) * on) * (4 * k * (1 - k)), s)
 # The nose: its bones run `nasal` of the way down the face, and its opening from there toward the tip.
 let un = Lm * ($nasal)
+# Where the outer nose's own measures are counted from (`nose_from`): the place along the face that `nose_at` and
+# `nose_root_at` were ruled against, which was the bones' end before the bones were set to their true length. 0
+# takes the bones' end itself.
+let unz = Lm * (if ($nose_from) > 0 then ($nose_from) else ($nasal))
 let nwh = 0.5 * U * ($nose_open)
+# The opening's half width the outer nose's foot was measured on (`nose_open_from`; 0 is the bone's own), so that
+# the bone's width can be corrected and the measured nose keeps its place.
+let nwz = 0.5 * U * (if ($nose_open_from) > 0 then ($nose_open_from) else ($nose_open))
 # THE SNOUT'S OPEN END: a plane from the end of the nose's bones on the roof down to the tip, `snout_open` of the
 # tip's depth below its roof there, the face left out in front of and over it. `scn` is the way that side lies.
 let sR = un * fu + fvt(un) * fv
@@ -200,11 +207,15 @@ let scb = dot(scf, p3(sT, 0))
 let bnn = [0, y(fu), x(fu)]
 let bna = if fdon > 0 then dot(bnn, p3((uo - ($orbit_roof) * qor) * fu, 0)) else 100000
 let bnb = dot(scf, fC(uo))
-let nol = 0.62 * (Lm - un)
+let nol = ($nose_open_l) * (Lm - un)
 # An ellipse and a pear as regions, about [ox, oy]; the pear's narrow end at +y.
 fn ell(rx, ry, ox, oy) = join('M ', r2(ox - rx), ' ', r2(oy), ' C ', r2(ox - rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox - 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox), ' ', r2(oy - ry), ' C ', r2(ox + 0.5523 * rx), ' ', r2(oy - ry), ' ', r2(ox + rx), ' ', r2(oy - 0.5523 * ry), ' ', r2(ox + rx), ' ', r2(oy), ' C ', r2(ox + rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox + 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox), ' ', r2(oy + ry), ' C ', r2(ox - 0.5523 * rx), ' ', r2(oy + ry), ' ', r2(ox - rx), ' ', r2(oy + 0.5523 * ry), ' ', r2(ox - rx), ' ', r2(oy), ' Z')
 fn pear(w, H, ox, oy, g) = join('M ', r2(ox), ' ', r2(oy + g * 0.5 * H), ' C ', r2(ox + 0.45 * w), ' ', r2(oy + g * 0.5 * H), ' ', r2(ox + w), ' ', r2(oy - g * 0.1 * H), ' ', r2(ox + w), ' ', r2(oy - g * 0.3 * H), ' C ', r2(ox + w), ' ', r2(oy - g * 0.52 * H), ' ', r2(ox + 0.4 * w), ' ', r2(oy - g * 0.56 * H), ' ', r2(ox), ' ', r2(oy - g * 0.44 * H), ' C ', r2(ox - 0.4 * w), ' ', r2(oy - g * 0.56 * H), ' ', r2(ox - w), ' ', r2(oy - g * 0.52 * H), ' ', r2(ox - w), ' ', r2(oy - g * 0.3 * H), ' C ', r2(ox - w), ' ', r2(oy - g * 0.1 * H), ' ', r2(ox - 0.45 * w), ' ', r2(oy + g * 0.5 * H), ' ', r2(ox), ' ', r2(oy + g * 0.5 * H), ' Z')
 let khole = mix('$bone', '#1a1512', 0.78)
+# THE OPENING UNDER LEANING BONES: a pear whose narrow end is no point but an arch `wt` half across, the span of
+# the nasal bones' end over it; `nopn` is the opening's outline, the plain pear where the bones do not lean.
+fn piri(w, wt, H, ox, oy) = join('M ', r2(ox), ' ', r2(oy + 0.5 * H), ' C ', r2(ox + 0.6 * wt), ' ', r2(oy + 0.5 * H), ' ', r2(ox + wt), ' ', r2(oy + 0.46 * H), ' ', r2(ox + wt), ' ', r2(oy + 0.36 * H), ' C ', r2(ox + wt), ' ', r2(oy + 0.18 * H), ' ', r2(ox + w), ' ', r2(oy - 0.05 * H), ' ', r2(ox + w), ' ', r2(oy - 0.3 * H), ' C ', r2(ox + w), ' ', r2(oy - 0.52 * H), ' ', r2(ox + 0.4 * w), ' ', r2(oy - 0.56 * H), ' ', r2(ox), ' ', r2(oy - 0.44 * H), ' C ', r2(ox - 0.4 * w), ' ', r2(oy - 0.56 * H), ' ', r2(ox - w), ' ', r2(oy - 0.52 * H), ' ', r2(ox - w), ' ', r2(oy - 0.3 * H), ' C ', r2(ox - w), ' ', r2(oy - 0.05 * H), ' ', r2(ox - wt), ' ', r2(oy + 0.18 * H), ' ', r2(ox - wt), ' ', r2(oy + 0.36 * H), ' C ', r2(ox - wt), ' ', r2(oy + 0.46 * H), ' ', r2(ox - 0.6 * wt), ' ', r2(oy + 0.5 * H), ' ', r2(ox), ' ', r2(oy + 0.5 * H), ' Z')
+fn nopn(k, ox, oy) = if ($nasal_lean) > 0 then piri(k * nwh, k * 0.7 * nwh, k * nol, ox, oy) else pear(k * nwh, k * nol, ox, oy, 1)
 # Each module's bone: its own color where one is given, else `bone`.
 let kbrain = if '$bone_brain' == '' then '$bone' else '$bone_brain'
 let kface = if '$bone_face' == '' then '$bone' else '$bone_face'
@@ -939,7 +950,7 @@ let not = if ($muscles) > 1 then 0 else if ($tongue) > 0 then 0 else 1
 let fOut = v3([0, 0] - fv, 0)
 let fAl = v3(fu, 0)
 let nzE = Lm + 0.5 * td
-let nzu = un + ($nose_at) * (nzE - un) + U * ($nose_slide)
+let nzu = unz + ($nose_at) * (nzE - unz) + U * ($nose_slide)
 let nzh = U * ($nose_tip)
 let nzw = 0.5 * U * ($nose_w)
 let nzn = U * ($nostril)
@@ -948,7 +959,7 @@ fn nzP(u, h, xx) = p3(u * fu + (fvt(u) - h) * fv, xx)
 # points, the ways along the bridge and off it, the way along the tip's stretch, and the share of the axis that
 # is bridge
 let nzh0 = U * (($nose_h) + ($nose_root))
-let nzur = un * ($nose_root_at)
+let nzur = unz * ($nose_root_at)
 # THE TIP AND THE END. `nzdm` is how domed the form's end is: 1 a round dome as wide as the nose, a muzzle's, and 0
 # a flat END PLANE under a tip of its own, a person's underside. `nzrt` is the tip's radius, `nzhk` how far the
 # axis stands off the roof at the tip, and `nzLe` the end stretch's length. `nzhm` is where the back's hump stands.
@@ -990,7 +1001,7 @@ let nzfk = nzL1 / (nzL1 + nzLe)
 # the widening core, `nzlx` its middle's place out from the nose's own, until the core has it whole.
 let nzwf = mix(0.55 * nzw, 0.8 * nzw, nzdm)
 # Under a tip of its own the form's side walls reach the face outside the opening in the bone, and cover it.
-let nzwo = (1 - nzdm) * 1.12 * nwh
+let nzwo = (1 - nzdm) * 1.12 * nwz
 let nzlk = smooth(0.1, 1, nzdm)
 let nzlw = (0.9 - 0.3 * nzlk) * (0.5 * 0.67 * nzw + 0.5 * U * ($nose_wing))
 let nzlx = mix(nzw, 0.9 * nzwf, nzlk) - nzlw
@@ -1071,7 +1082,7 @@ let nzDu = min(nzu - 0.1 * nzLe, 0.96 * Lm)
 fn nzDO(s) = fS(nzDu, nzfa(nzDu, 1.5 * nzw), 0.004 * U, s)
 fn nzNO(s) = fS(nzug(0.62), nzfa(nzug(0.62), 2.2 * nzwb(0.62)), 0.004 * U, s)
 fn nzLO(s) = orS(186, 1.55, 0.014 * U, s)
-let nzG = fS(clamp(uo + qor * ocu(orD(105, 1.42)), 0.7 * u0, 0.2 * un), 0, 0.012 * U, 1)
+let nzG = fS(clamp(uo + qor * ocu(orD(105, 1.42)), 0.7 * u0, 0.2 * unz), 0, 0.012 * U, 1)
 # How far the upper lip is lifted: by its own lifter and, less, by the wing's.
 fn lvs(lv, la) = clamp(lv + 0.7 * la, 0, 1.2)
 let kca = if '$cartilage' == '' then mix('$bone', '#8fb7cf', 0.45) else '$cartilage'
@@ -1304,6 +1315,165 @@ fn psfwc(r, a, f) = if ($pscap) > 0 then min(f, max(0, dot(psinS(r) - psbs(r, a)
 fn stillskin(round, along) = psbs(1 - round, pow(along, $psease)) + psfwc(1 - round, pow(along, $psease), psfw(1 - round, along)) * eK
 # The left eye's still skin, the right's mirrored, its way round turned back so its outside stays out.
 fn stillskinl(round, along) = mx(stillskin(1 - round, along), -1)
+
+# ---- THE NOSE'S FRAME (`notes/skin/nose.md`, form 0): the bone and the cartilages the nose's skin lies on, sized
+# from the outside in. The outer nose is the measured form above (`nzS`, `nzea`); each piece stands the skin's
+# looked-up depth, times `nose_thick`, inside it. `nfmm` is one mm of skin's depth.
+let nfmm = psmm * ($nose_thick)
+# A place `d` inside the outer nose's bridge, `g` of the way down it and `ang` round from its back toward side `s`.
+fn nfB(g, ang, s, d) = nzAx(g) + max(0, nzra(g, ang) - d) * (sin(ang) * [s, 0, 0] + cos(ang) * nzF0)
+# Where a place stands along the face and off its roof.
+let nfO = nzP(0, 0, 0)
+fn nfU(p) = dot(p - nfO, fAl)
+fn nfH(p) = dot(p - nzP(nfU(p), 0, 0), fOut)
+# THE NASAL BONES' LEAN (`nasal_lean`): the bones leave the face's roof and run forward along the bridge, a vault
+# of bone over the opening's top, to end the looked-up 3 mm under the outer nose's back (at 1; 0 leaves the ridge
+# on the roof as it was). `nbg` is where down the bridge the bones end, `nbE` their end on the ridge, `nbhE` its
+# height off the roof, and `nbh(a)` the ridge's height `a` of the way down the bones.
+let nbg0 = clamp((un - nzur) / (nzuk - nzur), 0, 1)
+let nbg = clamp(nbg0 + (un - nfU(nfB(nbg0, 0, 1, 3 * nfmm))) / (nzuk - nzur), 0, 1)
+let nbE = nfB(nbg, 0, 1, 3 * nfmm)
+let nbhE = mix(U * ($nose_h), max(U * ($nose_h), nfH(nbE)), clamp($nasal_lean, 0, 1))
+let nbuE = nfU(nbE)
+fn nbh(a) = mix(U * ($nose_h), nbhE, pow(smooth(0.25, 1, a) * clamp((a - 0.25) / 0.75, 0, 1), 0.75))
+fn nbw(a) = mix(0.55, 0.8, a) * nwh
+fn nbt(a) = mix(7, 2, a) * psmm
+# The vault's ring `a` of the way down: its outer arch from one foot over the ridge to the other, then its inner
+# arch back, the bone's thickness inside it; a ring is solid where the vault is lower than its thickness.
+let nbx = 1.2
+fn nbq(k, w, h, a) = nzP(a * nbuE, mix(0 - 1.5 * psmm, h, 1 - pow(abs(k), nbx)), w * k)
+# The bones' end is a beveled edge, not an open tube: over the last tenth the inner face comes up to the outer.
+fn nbev(a) = smooth(0.9, 1, a)
+fn nasalvault(round, along) = if round < 0.5 then nbq(1 - 4 * round, nbw(along), nbh(along), along) else nbq(4 * round - 3, mix(max(0.3 * nbw(along), nbw(along) - nbt(along)), nbw(along), nbev(along)), mix(max(0.02 * U * ($nose_h), nbh(along) - nbt(along)), nbh(along), nbev(along)), along)
+# THE NOSE'S SPINE: `nsP` its foot on the opening's lower rim, `nsd` its direction and `nsT` its tip.
+let nsP = nzP(un + nol, 0, 0)
+let nsd = cos($nose_spine_up) * fOut - sin($nose_spine_up) * fAl
+let nsl = U * ($nose_spine)
+let nsT = nsP + nsl * nsd
+# A PLATE OF THE FRAME is a mesh of rings in space: `nfk` runs a ring's way round from one edge of the plate (1) to
+# the other (-1) on one face and back on the other, and `nfR` is the ring's point for a middle `c`, a half width
+# `w` (a direction and a length), a face's normal `nn`, a thickness `th` and a bow `bow` of the plate's middle.
+fn nfk(round) = if round < 0.5 then 1 - 4 * round else 4 * round - 3
+fn nfR(c, w, nn, th, bow, round) = c + nfk(round) * w + ((if round < 0.5 then 0.5 else 0 - 0.5) * th + bow * (1 - nfk(round) * nfk(round))) * nn
+# UNDER THE BONES a cartilage lies inside the vault: `nbin` is the vault's inner face's height off the roof `a` of
+# the way down the bones and `xx` off the middle line, and `nfUB` holds a place that far down or lower.
+fn nbin(a, xx) = mix(0 - 1.5 * psmm, max(0.02 * U * ($nose_h), nbh(a) - nbt(a)), 1 - pow(min(1, abs(xx) / max(0.3 * nbw(a), nbw(a) - nbt(a))), nbx)) - 0.4 * psmm
+fn nfUB(p) = p - (1 - smooth(nbuE, nbuE + 2.5 * psmm, nfU(p))) * max(0, nfH(p) - nbin(clamp(nfU(p) / nbuE, 0, 1), x(p))) * fOut
+# THE MIDDLE WALL'S EDGE: a plate on the middle line. Its back edge `sD` runs from 7 mm under the bones down the
+# bridge, under the bone and then 3.2 to 4.8 mm inside the back, to its front corner `sA`; its front edge runs from
+# there down to its rear corner `sS`, 5 mm behind the spine's tip, bowing forward 4 mm.
+let sgk = nbg - 7 * psmm / nzL1
+let sga = 1 - 4.7 * psmm / nzL1
+fn sdd(a) = mix(5.2, mix(3.2, 4.8, clamp((a - 0.25) / 0.75, 0, 1)), smooth(0.2, 0.32, a)) * nfmm
+fn sD(a) = nfUB(nfB(mix(sgk, sga, a), 0, 1, sdd(a)))
+let sA = sD(1)
+let sS = nsP + max(0.1 * nsl, nsl - 5 * psmm) * nsd
+let sVb = nzP(un + 0.85 * nol, 0 - 5 * psmm, 0)
+let sf = unit(cross([1, 0, 0], sA - sS))
+fn sepc(a, k) = mix(mix(sVb, sS, a), sD(a), 0.5 * (k + 1)) + 4 * psmm * (1 - k * k) * smooth(0.5, 1, a) * sf
+fn septum(round, along) = sepc(along, nfk(round)) + (if round < 0.5 then 0 - 0.5 else 0.5) * mix(2.6, 1.6, smooth(0 - 1, 0 - 0.3, nfk(round))) * psmm * pow(max(0, sin(180 * along)), 0.25) * [1, 0, 0]
+# THE UPPER SIDE CARTILAGES: each a plate 1.3 mm thick wrapped round the bridge from the middle wall, 20.5 mm long
+# down the back from 7 mm under the bones, and up to 13 mm wide round the side toward the opening's rim, a triangle.
+# `ug` is where down the bridge, `uw` its width round, `uang` that width as an angle and `ud` its depth inside.
+let ug1 = sgk + 20 * psmm / nzL1
+fn ug(a) = mix(sgk, ug1, a)
+fn uw(a) = 10.6 * psmm * mix(0.35, 1, smooth(0, 0.75, a)) * mix(1, 0.9, smooth(0.75, 1, a))
+fn uarc(g, aa) = dist(nfB(g, 4, 1, 3 * nfmm), nfB(g, 4 + 0.25 * aa, 1, 3 * nfmm)) + dist(nfB(g, 4 + 0.25 * aa, 1, 3 * nfmm), nfB(g, 4 + 0.5 * aa, 1, 3 * nfmm)) + dist(nfB(g, 4 + 0.5 * aa, 1, 3 * nfmm), nfB(g, 4 + 0.75 * aa, 1, 3 * nfmm)) + dist(nfB(g, 4 + 0.75 * aa, 1, 3 * nfmm), nfB(g, 4 + aa, 1, 3 * nfmm))
+fn uinv(w, a1, a2, a3) = if w <= a1 then 100 * w / a1 else if w <= a2 then 100 + 30 * (w - a1) / max(0.001, a2 - a1) else min(160, 130 + 20 * (w - a2) / max(0.001, a3 - a2))
+fn uang(a) = uinv(uw(a), uarc(ug(a), 100), uarc(ug(a), 130), uarc(ug(a), 150))
+fn ud(a, kk) = mix(sdd((ug(a) - sgk) / (sga - sgk)), mix(5.2, 3, smooth(0.1, 0.2, a)) * nfmm, kk) + 0.6 * psmm * (1 - smooth(0, 0.15, kk))
+# It runs 7 mm under the bones on the middle line and 3 at the sides: `ush` sets its side that much lower.
+fn ush(kk) = 4 * psmm / nzL1 * smooth(0, 0.35, kk)
+# `ulo` carries the lower edge farther down toward the side, under the outer leg's upper edge.
+fn ulo(kk, a) = 2 * psmm / nzL1 * smooth(0.1, 0.5, kk) * smooth(0.5, 1, a)
+fn ulc(s, rr, a) = nfUB(nfB(ug(a) + ush(0.5 * (nfk(rr) + 1)) + ulo(0.5 * (nfk(rr) + 1), a), 4 + 0.5 * (nfk(rr) + 1) * uang(a), s, ud(a, 0.5 * (nfk(rr) + 1)))) - (if rr < 0.5 then 0 else 1.3 * psmm * pow(max(0, sin(180 * a)), 0.25) * smooth(0, 0.2, 0.5 * (nfk(rr) + 1))) * unit(nfB(ug(a), 4 + 0.5 * (nfk(rr) + 1) * uang(a), s, 0) - nzAx(ug(a)))
+fn ulcr(round, along) = ulc(1, round, along)
+fn ulcl(round, along) = ulc(0 - 1, 1 - round, along)
+# THE LOWER CARTILAGES: each one strip bent in a U, written as one line `lcC(s, a)` from its foot (`a` 0) up the
+# inner leg and the middle leg to its bend (0.45) and out along the outer leg to its end (1). `nfQ` is a place in
+# the nose's end, `a` of its length along and `b` of its depth toward its back; `lcF`, `lcJ`, `lcD` and `lcL` are
+# the foot, the turn from inner to middle leg, the bend, 3.3 mm inside the tip, and the outer leg's end.
+# THE OUTER NOSE BY A DISTANCE DOWN ITS END: `nft` is how far a point stands down the end's line from the tip's
+# start, `nzAk`, before it on the nose's body and after it on the end; `nfr` the outer nose's radius there at an
+# angle round, and `nfW` the place `d` inside it. The lower cartilages are laid by these, so none stands outside the skin.
+fn nft(p) = dot(p - nzAk, nzd1)
+fn nfg(tt) = 1 + tt / dot(nzAk - nzAb, nzd1) * (1 - nzgb)
+fn nfc(tt) = if tt >= 0 then nzAk + tt * nzd1 else nzAx(nfg(tt))
+fn nfr(tt, ang) = mix(nzra(nfg(min(tt, 0)), ang), nzea(clamp(tt / nzLe, 0, 0.999), ang), smooth(0 - 2.5 * psmm, 2.5 * psmm, tt))
+fn nfW(tt, ang, s, d) = nfc(tt) + max(0, nfr(tt, ang) - d) * (sin(ang) * [s, 0, 0] + cos(ang) * nzF0)
+fn nfa(p) = atan2(abs(x(p)), dot(p - nfc(nft(p)), nzF0))
+fn nfd(p) = nfr(nft(p), nfa(p)) - len(p - nfc(nft(p)))
+let lgap = 0.5 * U * ($dome_gap)
+let lxj = max(0.5 * psmm, lgap - 2.2 * psmm)
+fn nfQ(a, b, xx) = nzAk + a * nzLe * nzd1 + b * nzzb(1) * nzF0 + [xx, 0, 0]
+fn bz2(p0, p1, p2, u) = (1 - u) * (1 - u) * p0 + 2 * u * (1 - u) * p1 + u * u * p2
+fn lcD(s) = nzAk + 0.45 * nzLe * nzd1 + nzea(0.45, 0) * nzF0 - 5.4 * nfmm * unit(nzF0 + 0.35 * nzd1) + [s * lgap, 0, 0]
+fn lcJ(s) = nfQ(0.56, 0 - 0.25, s * lxj)
+fn lcF(s) = nfQ(0.36, 0 - 0.62, s * (lxj + 3.2 * psmm))
+fn lcLx(s) = nfQ(0 - 0.8, 0 - 0.37, s * (lgap + 0.49 * nzw))
+fn lcJc(s) = 2 * lcJ(s) - 0.5 * (lcF(s) + lcD(s))
+fn lcMc(s) = 0.5 * (lcD(s) + lcLx(s)) + 3.5 * psmm * unit([0.7 * s, 0, 0] + 0.7 * nzF0) + 2.5 * psmm * nzd1
+fn lum(a) = clamp(a / 0.45, 0, 1)
+fn lul(a) = clamp((a - 0.45) / 0.55, 0, 1)
+fn lcCx(s, a) = if a < 0.45 then bz2(lcF(s), lcJc(s), lcD(s), lum(a)) else bz2(lcD(s), lcMc(s), lcLx(s), lul(a))
+fn lcTm(s, u) = unit((1 - u) * (lcJc(s) - lcF(s)) + u * (lcD(s) - lcJc(s)))
+fn lcTl(s, u) = unit((1 - u) * (lcMc(s) - lcD(s)) + u * (lcLx(s) - lcMc(s)))
+fn lcNl(s, u) = unit(bz2(lcD(s), lcMc(s), lcLx(s), u) - (nzAk + dot(bz2(lcD(s), lcMc(s), lcLx(s), u) - nzAk, nzd1) * nzd1 - 0.3 * nzzb(1) * nzF0))
+fn lcb(a) = smooth(0.38, 0.52, a)
+# Across the strip, toward its lower edge; its outer face's normal; its half width: 3 mm wide in the inner leg with
+# a foot that flares, 4 in the middle leg, and the outer leg 9.8 at its middle.
+fn lcW(s, a) = unit(mix(cross([1, 0, 0], lcTm(s, lum(a))), s * cross(lcTl(s, lul(a)), lcNl(s, lul(a))), lcb(a)))
+fn lcN(s, a) = unit(mix([0 - s, 0, 0], lcNl(s, lul(a)), lcb(a)))
+fn lend(a) = max(0.12, pow(sin(90 * clamp(a / 0.08, 0, 1)), 0.7) * sqrt(1 - pow(1 - clamp((1 - a) / 0.04, 0, 1), 2)))
+fn lhw(a) = lend(a) * psmm * mix(mix(1.5, 2, smooth(0.35, 0.65, lum(a))) + 0.8 * (1 - smooth(0.1, 0.4, lum(a))), mix(2, 2.5, lul(a)) + 2.6 * sin(180 * lul(a)), lcb(a))
+# THE OUTER LEG ON THE OUTER NOSE'S OWN SURFACE. From the bend it is laid by its address on the outer nose, `lod`
+# inside it: `lot` down the end and `loa` round, from the bend's own place to `lotL`, `loaL`, back along the side
+# wall toward the face, where alone the wall is wide enough to hold it. `loP` is the place a distance `v` across the
+# leg from its middle line, lower edge positive. Before the bend the legs are as written above (`lcCx`, `lcRx`).
+let lotD = nft(lcD(1))
+let loaD = nfa(lcD(1))
+let lotL = lotD - 9.8 * psmm
+let loaL = 146
+# `loE` is how far the existing outer nose's side wall falls short of holding the leg's end at its looked-up angle:
+# the leg's end stands that much less deep, which is outside that wall by `loE` less the skin's 3 mm.
+let loE = 4.8 * psmm
+let lodp = 3 * nfmm
+fn lot(u) = mix(lotD + 0.7 * psmm * smooth(0, 0.2, u), lotL, u)
+fn loa(u) = mix(loaD, loaL, u)
+let lorm = 0.5 * (nfr(lotD, loaD) + nfr(lotL, loaL)) - lodp
+let loar = lorm * (loaL - loaD) * pi / 180
+let loS = sqrt(loar * loar + (lotL - lotD) * (lotL - lotD))
+fn lod(u) = mix(nfd(lcD(1)), lodp, smooth(0, 0.35, u)) - loE * smooth(0.3, 1, u)
+fn loP(s, u, v, d) = nfW(lot(u) + v * loar / loS, loa(u) + v * (lotD - lotL) / loS / max(2 * psmm, nfr(lot(u), loa(u)) - d) * 180 / pi, s, d)
+fn lob(a) = smooth(0.4, 0.5, a)
+fn lcC(s, a) = mix(lcCx(s, a), loP(s, lul(a), 0, lod(lul(a))), lob(a))
+# `lup` is the leg's upper side widened toward the upper cartilage, which its upper edge lies over.
+fn lup(u) = 1.7 * psmm * sin(180 * clamp(u / 0.7, 0, 1))
+fn lhv(a, k) = k * lhw(a) + min(0, k) * lup(lul(a)) * lob(a)
+fn lcE(s, a, k) = mix(lcCx(s, a) + k * lhw(a) * lcW(s, a), loP(s, lul(a), lhv(a, k), lod(lul(a))), lob(a))
+fn lcL(s) = loP(s, 1, 0, lod(1))
+fn lcth(a) = 0.7 * psmm * pow(max(0, sin(180 * a)), 0.2)
+fn lcRx(s, rr, a) = nfR(lcCx(s, a), lhw(a) * lcW(s, a), lcN(s, a), lcth(a), 0.6 * psmm * lcb(a), rr)
+fn lcR(s, rr, a) = mix(lcRx(s, rr, a), loP(s, lul(a), lhv(a, nfk(rr)), lod(lul(a)) - (if rr < 0.5 then 0.5 else 0 - 0.5) * lcth(a)), lob(a))
+fn lgT(s) = unit(loP(s, 1.06, 0, lod(1)) - loP(s, 0.94, 0, lod(1)))
+fn lcmr(round, along) = lcR(1, 1 - round, 0.52 * along)
+fn lcml(round, along) = lcR(0 - 1, round, 0.52 * along)
+fn lcor(round, along) = lcR(1, 1 - round, mix(0.47, 1, along)) - nzNc(1) + [0, 0, tR]
+fn lcol(round, along) = lcR(0 - 1, round, mix(0.47, 1, along)) - nzNc(0 - 1) + [0, 0, tR]
+# The nostril's rim beside the outer leg, `k` from its back (-1) to its front (1), for reading how far above it
+# the leg's lower edge stands; and that edge, `a` of the way along the strip.
+fn lrim(s, k) = nzNc(s) + k * nzNl * nzNd(s) + (0.5 * U * ($nostril) + 1.5 * psmm) * unit([s, 0, 0] - dot([s, 0, 0], nzNd(s)) * nzNd(s))
+fn llow(s, a) = lcE(s, a, 1)
+# THE GRAINS at the outer leg's end, two, each about 3 by 2 mm, on the leg's line toward the opening's rim; THE PAD
+# of fat between the two bends, `lpt` thick; and the frame's colors, a tint a piece so a plate of it can be read.
+fn lgr(s, k) = lcL(s) + (2.1 + 3.4 * k) * psmm * lgT(s)
+let lpt = 2.2 * psmm
+let lpc = 0.5 * (lcD(1) + lcD(0 - 1)) + 0.6 * psmm * nzF0
+let kcs = mix(kca, '#5f7f99', 0.55)
+let kcu = kca
+let kcl = mix(kca, '#6fb5a8', 0.6)
+let kcg = mix(kca, '#3f8f84', 0.7)
+let kcp = mix('$bone', '#e2b84a', 0.6)
 # THE LINES BELOW THE EYE and THE FOLD's line, as toned art on the still skin: `pslen(r)` is the sheet's length across
 # at `r`, mm; each line is a band `w` px wide and `l` px long that ends in points.
 fn pslen(r) = max(0.001, dist(psin(r), psout(r)) / psmm)
@@ -1527,9 +1697,29 @@ tip_d = 0.03
 # `tip_cap`: how far past the front teeth's line the face runs on to close, 1 the whole of it, which draws the
 # upper jaw's edge as a V from the front where the face stands upright; lower it for a jaw that ends level.
 tip_cap = 1
-nasal = 0.45
+# `nasal` is the nasal bones' length down the face, 22.6 mm on the plain person and 24 along the leaning bones
+# (looked up at 21 to 26); `nose_open_l` the opening's length as a share of the face below the bones, 29.5 mm (28 to 36); `nose_from` where the outer nose's
+# measures are counted from, the share of the face the bones ended at when those measures were ruled (0 the
+# bones' own end).
+nasal = 0.36
+nose_open_l = 0.67
+nose_from = 0.45
+# `nose_open_from`: the opening's width the outer nose's foot is counted from, as `nose_open` is written; 0 counts
+# from the bone's own.
+nose_open_from = 0.13
+# `nasal_lean`: how far the nasal bones leave the roof and run forward along the bridge, from none (0, a ridge on
+# the roof) to ending the looked-up 3 mm under the outer nose's back (1).
+nasal_lean = 1
+# THE NOSE'S SPINE: the upper jaw's point on the middle line at the opening's lower rim. `nose_spine` is how far
+# it stands forward of the rim (0.01 to 0.05; 0.03 is the looked-up 5.6 mm; 0 draws none) and `nose_spine_up` its
+# tilt up from square to the face, degrees: 5 puts its line through the nose's tip on the plain skull.
+nose_spine = 0.03
+nose_spine_up = 5
+# `dome_gap`: the distance between the two lower cartilages' bends, of `U` (0.02 to 0.05; 0.03 is 5.5 mm; over
+# about 0.033, 6 mm, the tip reads as broad).
+dome_gap = 0.03
 nose_h = 0.035
-nose_open = 0.13
+nose_open = 0.136
 brow = 0.04
 # ---- THE ORBIT: its radius; where along the face it stands; how far round from the roof it faces, forward to
 # sideways; its depth; the bar behind it, from full (1) to none (0); and `orbit_open`, 1 for a socket in the
@@ -1907,7 +2097,13 @@ levator_palpebrae_l = 0
 # lip under it, a sneer, and `procerus`, between the brows, draws them down.
 nose = 1
 nose_bare = 0
+# `nose_frame` draws the nose's frame on the bare bone (`notes/skin/nose.md`, form 0): its cartilages as thin
+# plates, each at its looked-up size and the skin's looked-up depth inside the outer nose, with no skin.
+nose_frame = 0
 # `eye_bare` draws the eye on the bare bone the same way: the ball, its lids and corner, and the brow's line.
+# `nose_thick`: the skin's thickness over the nose's frame, times the looked-up depths (0.6 to 1.6). The outer
+# nose does not move with it: under a thicker skin the frame is smaller by as much.
+nose_thick = 1
 eye_bare = 0
 # THE EYE IN SKIN (`notes/skin/eye.md` sections 5 and 9): the lids are caps of skin and `eye_skin` draws the still
 # skin round them, from the lids' ball out to the orbital rim, with its lines; 0 draws the lids alone. The eye is
@@ -2179,6 +2375,8 @@ teeth_only = 0
 root = 0
 # the two sides, and the tooth slots: four a class a side. Not measures.
 sides = [{ s = 1, n = "r", k = 1 }, { s = -1, n = "l", k = 2 }]
+# the nasal bones' seams, by their place round the vault: the one between the two bones and each bone's outer edge.
+seams = [{ n = "m", at = 90 }, { n = "r", at = 24 }, { n = "l", at = 156 }]
 slots = [
   { c = 0, j = 0, s = 1 }, { c = 0, j = 1, s = 1 }, { c = 0, j = 2, s = 1 }, { c = 0, j = 3, s = 1 },
   { c = 1, j = 0, s = 1 }, { c = 1, j = 1, s = 1 }, { c = 1, j = 2, s = 1 }, { c = 1, j = 3, s = 1 },
@@ -3536,13 +3734,271 @@ width = "= 1.5 * nwh"
 rise = "= U * ($nose_h) + 0.001"
 
 [[shape]]
+id = "nasal-vault"
+in = "skull-bone"
+kind = "mesh"
+hide = "= if ($teeth_only) > 0 then 1 else if ($nasal_lean) > 0 then (if ($nose_h) > 0 then 0 else 1) else 1"
+surface = "nasalvault"
+around = 48
+stations = 12
+rim = "= 0.5 * psmm"
+color = "= kface"
+inside = "= khole"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nasal-seam-$n"
+in = "skull-bone"
+kind = "path"
+each = "$seams"
+hide = "= if ($teeth_only) > 0 then 1 else if ($nasal_lean) > 0 then (if ($nose_h) > 0 then 0 else 1) else 1"
+over = "nasal-vault"
+address = "= [0.5, $at]"
+box = [600, 600]
+at = [0, 0]
+size = [600, 600]
+d = "= join('M ', r2(300 - 0.13 * psmm), ' ', r2(300 - 0.47 * nbuE), ' L ', r2(300 + 0.13 * psmm), ' ', r2(300 - 0.47 * nbuE), ' L ', r2(300 + 0.13 * psmm), ' ', r2(300 + 0.47 * nbuE), ' L ', r2(300 - 0.13 * psmm), ' ', r2(300 + 0.47 * nbuE), ' Z')"
+color = "= mix(kface, khole, 0.4)"
+
+# The nose's spine (the seam between the two nasal bones, a fine groove down the vault's ridge, is the shape above).
+[[shape]]
+id = "nose-spine"
+in = "skull-bone"
+kind = "mesh"
+hide = "= if ($teeth_only) > 0 then 1 else if ($nose_spine) > 0 then 0 else 1"
+axis = "= [nsP - 2 * psmm * nsd, nsT]"
+front = "= [0, 1, 0]"
+around = 16
+steps = 3
+rings = [
+  { at = 0, size = "= [6.6 * psmm, 4.6 * psmm]" },
+  { at = 0.26, size = "= [5.7 * psmm, 3.8 * psmm]" },
+  { at = 0.6, size = "= [3.4 * psmm, 2.4 * psmm]" },
+  { at = 0.88, size = "= [1.5 * psmm, 1.2 * psmm]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kface"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-septum"
+in = "skull"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "septum"
+around = 24
+stations = 16
+color = "= kcs"
+inside = "= mix(kcs, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-upper-r"
+in = "skull"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "ulcr"
+around = 32
+stations = 16
+color = "= kca"
+inside = "= mix(kca, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-upper-l"
+in = "skull"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "ulcl"
+around = 32
+stations = 16
+color = "= kca"
+inside = "= mix(kca, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-lower-r"
+in = "skull"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "lcmr"
+soften = 3
+around = 24
+stations = 20
+color = "= kcl"
+inside = "= mix(kcl, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-lower-l"
+in = "skull"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "lcml"
+soften = 3
+around = 24
+stations = 20
+color = "= kcl"
+inside = "= mix(kcl, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-outer-leg-r"
+in = "nostril-part-r"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "lcor"
+soften = 3
+around = 48
+stations = 32
+color = "= kcl"
+inside = "= mix(kcl, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-outer-leg-l"
+in = "nostril-part-l"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+surface = "lcol"
+soften = 3
+around = 48
+stations = 32
+color = "= kcl"
+inside = "= mix(kcl, khole, 0.3)"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-grain-r"
+in = "nostril-part-r"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+axis = "= [lgr(1, 0) - 1.5 * psmm * lgT(1) - nzNc(1) + [0, 0, tR], lgr(1, 0) + 1.5 * psmm * lgT(1) - nzNc(1) + [0, 0, tR]]"
+front = "= lcNl(1, 1)"
+around = 12
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.2, size = "= [1.5 * psmm, 0.8 * psmm]" },
+  { at = 0.5, size = "= [2 * psmm, 1 * psmm]" },
+  { at = 0.8, size = "= [1.5 * psmm, 0.8 * psmm]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kcg"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-grain-b-r"
+in = "nostril-part-r"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+axis = "= [lgr(1, 1) - 1.3 * psmm * lgT(1) - nzNc(1) + [0, 0, tR], lgr(1, 1) + 1.3 * psmm * lgT(1) - nzNc(1) + [0, 0, tR]]"
+front = "= lcNl(1, 1)"
+around = 12
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.2, size = "= [1.3 * psmm, 0.7 * psmm]" },
+  { at = 0.5, size = "= [1.8 * psmm, 0.9 * psmm]" },
+  { at = 0.8, size = "= [1.3 * psmm, 0.7 * psmm]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kcg"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-grain-l"
+in = "nostril-part-l"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+axis = "= [lgr((0 - 1), 0) - 1.5 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR], lgr((0 - 1), 0) + 1.5 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR]]"
+front = "= lcNl((0 - 1), 1)"
+around = 12
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.2, size = "= [1.5 * psmm, 0.8 * psmm]" },
+  { at = 0.5, size = "= [2 * psmm, 1 * psmm]" },
+  { at = 0.8, size = "= [1.5 * psmm, 0.8 * psmm]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kcg"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-grain-b-l"
+in = "nostril-part-l"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+axis = "= [lgr((0 - 1), 1) - 1.3 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR], lgr((0 - 1), 1) + 1.3 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR]]"
+front = "= lcNl((0 - 1), 1)"
+around = 12
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.2, size = "= [1.3 * psmm, 0.7 * psmm]" },
+  { at = 0.5, size = "= [1.8 * psmm, 0.9 * psmm]" },
+  { at = 0.8, size = "= [1.3 * psmm, 0.7 * psmm]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kcg"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
+id = "nose-tip-pad"
+in = "skull"
+kind = "mesh"
+hide = "= if ($nose_frame) > 0 then 0 else 1"
+axis = "= [lpc - [max(0.6 * psmm, lgap - 0.5 * psmm), 0, 0], lpc + [max(0.6 * psmm, lgap - 0.5 * psmm), 0, 0]]"
+front = "= nzF0"
+around = 16
+steps = 3
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.2, size = "= [2.6 * psmm, 0.75 * lpt]" },
+  { at = 0.5, size = "= [3.6 * psmm, lpt]" },
+  { at = 0.8, size = "= [2.6 * psmm, 0.75 * lpt]" },
+  { at = 1, size = [0, 0] },
+]
+color = "= kcp"
+tones = "$tones"
+lit = "$lit"
+smooth = "$soft"
+
+[[shape]]
 id = "nose-opening"
 in = "skull-bone"
 kind = "relief"
 hide = "= if ($teeth_only) > 0 then 1 else if ($snout_open) > 0 then 1 else 0"
 over = "face"
 address = "= [fal(un + 0.5 * nol), 0]"
-d = "= pear(nwh, nol, 0, 0, 1)"
+d = "= nopn(1, 0, 0)"
 rise = "= 0 - min(0.03 * U, 0.08 * nwh)"
 lip = "= 0.16 * nwh"
 open = "$holes"
@@ -3558,7 +4014,7 @@ address = "= [fal(un + 0.5 * nol), 0]"
 box = [600, 600]
 at = [0, 0]
 size = [600, 600]
-d = "= pear(0.85 * nwh, 0.86 * nol, 300, 300, 1)"
+d = "= if ($nasal_lean) > 0 then nopn(0.86, 300, 300) else pear(0.85 * nwh, 0.86 * nol, 300, 300, 1)"
 color = "= khole"
 
 # The dark behind the nose's opening where the skull is drawn with holes: a ball in the face, as each socket's is,
@@ -5551,7 +6007,7 @@ id = "procerus"
 in = "skull"
 kind = "mesh"
 hide = "= nzm"
-axis = "= [fS(min(0.85, ($nose_root_at) + 0.12) * un, 0, U * ($nose_h) + 0.006 * U, 1), fS(0.3 * min(0.85, ($nose_root_at) + 0.12) * un, 0, U * ($nose_h) + 0.006 * U, 1), nzG]"
+axis = "= [fS(min(0.85, ($nose_root_at) + 0.12) * unz, 0, U * ($nose_h) + 0.006 * U, 1), fS(0.3 * min(0.85, ($nose_root_at) + 0.12) * unz, 0, U * ($nose_h) + 0.006 * U, 1), nzG]"
 front = "= fOut"
 around = 12
 steps = 5

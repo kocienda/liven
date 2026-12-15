@@ -39,7 +39,7 @@ Everything the part reads. All are in `reels/props/skull.toml` today unless the 
 | A place by the face's frame | `nzP(u, h, xx)` | every place of the nose written along the face, off its roof and to the side |
 | The nose's bones | `un` (their length along the face, `nasal` of `Lm`: 30.0 mm), `nose_h` (the ridge's height, 6.3 mm); mesh `nasal-bones` | the bony bridge; where bone ends and cartilage begins, at [0, -16.9, 93.3] on the ridge |
 | The nose's opening | `nwh` (its half width, 11.7 mm), `nol` (its length, 22.7 mm); meshes `nose-opening`, `nose-dark`, `nose-socket`; params `nose_open`, `nose_dark`, `holes` | the hole the soft nose stands over; its rim, which the side borders stand outside |
-| The nose's spine | none. **To add** as `nsP`: on the middle line at the opening's lower rim, `nzP(un + nol, 0, 0)` at [0, -39.7, 88.9], with a length forward and a tilt as bone measures (`nose_spine`, `nose_spine_up`), the upper jaw's | the foot of the strip between the nostrils; what the bone says of the tip's direction (section 3, form 4) |
+| The nose's spine | **added in B3a** as `nsP`: on the middle line at the opening's lower rim, `nzP(un + nol, 0, 0)` at [0, -39.7, 88.9], with a length forward and a tilt as bone measures (`nose_spine`, `nose_spine_up`), the upper jaw's | the foot of the strip between the nostrils; what the bone says of the tip's direction (section 3, form 4) |
 | The nose's form: its axis, sections and surface | `nzA0`, `nzAa`, `nzAb`, `nzAk`, `nzA1`, `nzd0`, `nzF0`, `nzfk`; `nzra(g, a)`, `nzea(x, a)`, `nzS(g, ang, s, k)`, `nzhh(g)`, `nzwt(g)`, `nzwb(g)`, `nzzb(g)`; mesh `nose` | the outer nose's measured outline, which the frame is sized inside and the skin is checked against (section 9) |
 | The root | `nzur` (12.0 mm down the bones), `nzh0` (8.5 mm off the roof), `nzA0` | where the form begins: its back at [0, 1.0, 94.0], 2.1 mm off the bones' ridge |
 | The tip and the end | `nzu`, `nzh` (27.0 mm off the roof), `nzrt` (the tip's radius, 6.4 mm), `nzLe` (the end's stretch, 9.0 mm) | the tip's foremost place at [0, -36.6, 115.6], the end at [0, -41.0, 112.2] |
@@ -240,7 +240,7 @@ What that work learned, which this part is held to: a nose in profile is four me
 
 **What the carried measures mean from here.** A photograph shows skin, so every carried measure stays a measure of the outer nose, under its name, and the six people's rows stand. The frame is derived inward from them: each cartilage stands the skin's depth inside the outline the measures give. `nose_root` is the one whose reading changes: the root's depth is flesh, 6 mm at the border, and P4 rules it.
 
-**The frame's own, three, all new:** `dome_gap`, the distance between the two bends (0.02 to 0.05 of `U`; plain 0.03, 5.5 mm); `nose_spine`, the spine's length forward (0.01 to 0.05; plain 0.03, 5.6 mm); `nose_spine_up`, its tilt, degrees (plain to be read on the skull in B3a).
+**The frame's own, three, all new:** `dome_gap`, the distance between the two bends (0.02 to 0.05 of `U`; plain 0.03, 5.5 mm); `nose_spine`, the spine's length forward (0.01 to 0.05; plain 0.03, 5.6 mm); `nose_spine_up`, its tilt, degrees (plain 5, read on the skull in B3a: at 5 the spine's line runs through the plain nose's tip). B3a also made the bone's corrections measures: `nasal` 0.36, `nasal_lean` 1, `nose_open_l` 0.67 and `nose_open` 0.136, with the outer nose counted from where it was measured by `nose_from` 0.45 and `nose_open_from` 0.13; the frame draws under `nose_frame`. Readings: `notes/skin/nose-frame-readings.md`.
 
 **The skin's own.** Five, all new.
 
@@ -339,6 +339,13 @@ Written in the pose where the skin is most gathered, as section 9's first rule a
 - *B3, the skin.* One surface over the whole nose, from the brow's border to the lip.
 
 **How the frame is sized.** From the outside in. The carried measures give the outer nose; the looked-up depths of form 1, times `nose_thick`, give how far inside it each cartilage stands. So the frame under a broad nose is broad, and the measured outline is met by construction and then checked.
+
+**As B3a built it (2026-12-14; `notes/skin/nose-frame-readings.md`).** Four things the build settled that this sheet did not say:
+
+- *A place on the outer nose.* Every cartilage laid against the skin is written by the outer nose's own address: how far along its line (`nft`), the angle round it (`nfa`) and the depth under its surface (`nfd`), with `nfW(t, ang, s, d)` the point at a depth. The outer leg is laid on that surface's curve (`loP`), so it is convex as the wall is.
+- *The outer leg stands outside the existing side wall at its rear.* The existing outer nose's side wall, 7 to 9.4 mm from the middle line at the leg's end, can hold a leg of form 0's length at 26 to 28 degrees at most, and form 0 says 32 to 40. The frame is true to form 0, set out by `loE` (4.8 mm), so the rear two fifths of each leg and its grains stand outside today's wall, the end by 1.8 mm. B3b's skin is that much wider over the wings' upper part unless the user rules otherwise.
+- *The outer leg's height above the rim* is read as a height along the nose's own line (`nft` of the rim less `nft` of the leg's lower edge), not a straight distance, since the looked-up figure is taken that way on a nose seen from the side.
+- *For reading the plate only:* the bends stand 5.4 mm in from the tip's surface so the tip's skin is 2.5 mm or more; the upper cartilage's lower edge laps 2 to 2.7 mm under the outer leg's upper edge over the plate's middle and back; each leg's end closes round; the seams of the two nasal bones are drawn lines (`nasal-seam-m`, `-r`, `-l`); each piece has a tint.
 
 **What becomes of the existing nose.**
 
