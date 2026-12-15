@@ -154,6 +154,11 @@ stroke = "navy"
 stroke_width = 4
 
 [[shape]]
+like = "scale-label"
+text = "10 mm"
+at = [116.0, 869.0]
+
+[[shape]]
 like = "caption"
 text = "a person: the frame from the side"
 at = "= caption_at(0, 2, 0, 2)"
@@ -165,7 +170,7 @@ at = "= statement_at(0, 2, 0, 2)"
 
 [[shape]]
 like = "leader"
-from = [415.0, 255.0]
+from = [415.0, 443.9351052490595]
 to = [760.519621538115, 443.9351052490595]
 
 [[shape]]
@@ -177,11 +182,11 @@ like = "callout"
 size = 24
 text = "roof cartilage"
 align = "left"
-at = [126.0, 255.0]
+at = [126.0, 443.9351052490595]
 
 [[shape]]
 like = "leader"
-from = [454.0, 835.0]
+from = [454.0, 680.5718730593692]
 to = [672.288946762354, 680.5718730593692]
 
 [[shape]]
@@ -193,11 +198,11 @@ like = "callout"
 size = 24
 text = "tip's pad of fat"
 align = "left"
-at = [126.0, 835.0]
+at = [126.0, 680.5718730593692]
 
 [[shape]]
 like = "leader"
-from = [1153.5, 255.0]
+from = [1153.5, 296.25300569049557]
 to = [802.0491617007708, 296.25300569049557]
 
 [[shape]]
@@ -209,11 +214,11 @@ like = "callout"
 size = 24
 text = "nasal bones"
 align = "right"
-at = [1384.0, 255.0]
+at = [1384.0, 296.25300569049557]
 
 [[shape]]
 like = "leader"
-from = [1153.5, 545.0]
+from = [1153.5, 584.2997514789174]
 to = [782.7761364442799, 584.2997514789174]
 
 [[shape]]
@@ -225,11 +230,11 @@ like = "callout"
 size = 24
 text = "middle wall"
 align = "right"
-at = [1384.0, 545.0]
+at = [1384.0, 584.2997514789174]
 
 [[shape]]
 like = "leader"
-from = [1036.5, 835.0]
+from = [1036.5, 662.9425028452478]
 to = [864.8855808503854, 662.9425028452478]
 
 [[shape]]
@@ -241,7 +246,7 @@ like = "callout"
 size = 24
 text = "upper jaw's point"
 align = "right"
-at = [1384.0, 835.0]
+at = [1384.0, 662.9425028452478]
 
 # ---- a person: the end, as a camera in front of it sees it
 
@@ -326,6 +331,11 @@ stroke = "navy"
 stroke_width = 4
 
 [[shape]]
+like = "scale-label"
+text = "10 mm"
+at = [116.0, 1749.0]
+
+[[shape]]
 like = "caption"
 text = "a person: the end, as a camera in front of it sees it"
 at = "= caption_at(0, 2, 1, 2)"
@@ -337,7 +347,7 @@ at = "= statement_at(0, 2, 1, 2)"
 
 [[shape]]
 like = "leader"
-from = [415.0, 1425.0]
+from = [415.0, 1361.9736815552267]
 to = [797.0165400932343, 1361.9736815552267]
 
 [[shape]]
@@ -349,11 +359,11 @@ like = "callout"
 size = 24
 text = "ring cartilage"
 align = "left"
-at = [126.0, 1425.0]
+at = [126.0, 1361.9736815552267]
 
 [[shape]]
 like = "leader"
-from = [1231.5, 1135.0]
+from = [1231.5, 1426.3]
 to = [849.445, 1426.3]
 
 [[shape]]
@@ -365,11 +375,11 @@ like = "callout"
 size = 24
 text = "nostril"
 align = "right"
-at = [1384.0, 1135.0]
+at = [1384.0, 1426.3]
 
 [[shape]]
 like = "leader"
-from = [1290.0, 1715.0]
+from = [1290.0, 1520.6305776779616]
 to = [931.0003799980004, 1520.6305776779616]
 
 [[shape]]
@@ -381,7 +391,7 @@ like = "callout"
 size = 24
 text = "wing"
 align = "right"
-at = [1384.0, 1715.0]
+at = [1384.0, 1520.6305776779616]
 
 # ---- a dog: the frame from the side
 
@@ -513,6 +523,11 @@ stroke = "navy"
 stroke_width = 4
 
 [[shape]]
+like = "scale-label"
+text = "10 mm"
+at = [1466.0, 869.0]
+
+[[shape]]
 like = "caption"
 text = "a dog: the frame from the side"
 at = "= caption_at(1, 2, 0, 2)"
@@ -524,7 +539,7 @@ at = "= statement_at(1, 2, 0, 2)"
 
 [[shape]]
 like = "leader"
-from = [1784.5, 255.0]
+from = [1784.5, 583.8983349847849]
 to = [1903.6351336203657, 583.8983349847849]
 
 [[shape]]
@@ -536,11 +551,11 @@ like = "callout"
 size = 24
 text = "floor cartilage"
 align = "left"
-at = [1476.0, 255.0]
+at = [1476.0, 583.8983349847849]
 
 [[shape]]
 like = "leader"
-from = [1823.5, 835.0]
+from = [1823.5, 645.546305776296]
 to = [1972.3679848100428, 645.546305776296]
 
 [[shape]]
@@ -552,11 +567,11 @@ like = "callout"
 size = 24
 text = "upper jaw's point"
 align = "left"
-at = [1476.0, 835.0]
+at = [1476.0, 645.546305776296]
 
 [[shape]]
 like = "leader"
-from = [2503.5, 255.0]
+from = [2503.5, 388.63394605259197]
 to = [2408.1440451200856, 388.63394605259197]
 
 [[shape]]
@@ -568,11 +583,11 @@ like = "callout"
 size = 24
 text = "nasal bones"
 align = "right"
-at = [2734.0, 255.0]
+at = [2734.0, 388.63394605259197]
 
 [[shape]]
 like = "leader"
-from = [2445.0, 545.0]
+from = [2445.0, 442.0106281859823]
 to = [2155.962658148235, 442.0106281859823]
 
 [[shape]]
@@ -584,11 +599,11 @@ like = "callout"
 size = 24
 text = "roof cartilage"
 align = "right"
-at = [2734.0, 545.0]
+at = [2734.0, 442.0106281859823]
 
 [[shape]]
 like = "leader"
-from = [2503.5, 835.0]
+from = [2503.5, 517.7416231780239]
 to = [2010.05963044917, 517.7416231780239]
 
 [[shape]]
@@ -600,7 +615,7 @@ like = "callout"
 size = 24
 text = "middle wall"
 align = "right"
-at = [2734.0, 835.0]
+at = [2734.0, 517.7416231780239]
 
 # ---- a dog: the end, as a camera in front of it sees it
 
@@ -685,6 +700,11 @@ stroke = "navy"
 stroke_width = 4
 
 [[shape]]
+like = "scale-label"
+text = "10 mm"
+at = [1466.0, 1749.0]
+
+[[shape]]
 like = "caption"
 text = "a dog: the end, as a camera in front of it sees it"
 at = "= caption_at(1, 2, 1, 2)"
@@ -696,7 +716,7 @@ at = "= statement_at(1, 2, 1, 2)"
 
 [[shape]]
 like = "leader"
-from = [1648.0, 1135.0]
+from = [1648.0, 1235.8279491150001]
 to = [2121.033018608, 1235.8279491150001]
 
 [[shape]]
@@ -708,11 +728,11 @@ like = "callout"
 size = 24
 text = "bare pad"
 align = "left"
-at = [1476.0, 1135.0]
+at = [1476.0, 1235.8279491150001]
 
 [[shape]]
 like = "leader"
-from = [1765.0, 1328.3333333333333]
+from = [1765.0, 1344.6429492137017]
 to = [2138.836185922011, 1344.6429492137017]
 
 [[shape]]
@@ -724,11 +744,11 @@ like = "callout"
 size = 24
 text = "ring cartilage"
 align = "left"
-at = [1476.0, 1328.3333333333333]
+at = [1476.0, 1344.6429492137017]
 
 [[shape]]
 like = "leader"
-from = [1628.5, 1521.6666666666665]
+from = [1628.5, 1390.6429492137017]
 to = [2179.2655844, 1358.9352320745643]
 
 [[shape]]
@@ -740,11 +760,11 @@ like = "callout"
 size = 24
 text = "nostril"
 align = "left"
-at = [1476.0, 1521.6666666666665]
+at = [1476.0, 1390.6429492137017]
 
 [[shape]]
 like = "leader"
-from = [1609.0, 1715.0]
+from = [1609.0, 1436.6429492137017]
 to = [2103.65, 1391.077949115]
 
 [[shape]]
@@ -756,11 +776,11 @@ like = "callout"
 size = 24
 text = "furrow"
 align = "left"
-at = [1476.0, 1715.0]
+at = [1476.0, 1436.6429492137017]
 
 [[shape]]
 like = "leader"
-from = [2445.0, 1135.0]
+from = [2445.0, 1314.6365223819807]
 to = [2282.3076698751456, 1314.6365223819807]
 
 [[shape]]
@@ -772,11 +792,11 @@ like = "callout"
 size = 24
 text = "nostril's tail"
 align = "right"
-at = [2734.0, 1135.0]
+at = [2734.0, 1314.6365223819807]
 
 [[shape]]
 like = "leader"
-from = [2503.5, 1328.3333333333333]
+from = [2503.5, 1360.6365223819807]
 to = [2193.921570305231, 1347.7884127911484]
 
 [[shape]]
@@ -788,11 +808,11 @@ like = "callout"
 size = 24
 text = "inside fold"
 align = "right"
-at = [2734.0, 1328.3333333333333]
+at = [2734.0, 1360.6365223819807]
 
 [[shape]]
 like = "leader"
-from = [2640.0, 1521.6666666666665]
+from = [2640.0, 1406.6365223819807]
 to = [2234.119759400577, 1383.2215553542624]
 
 [[shape]]
@@ -804,11 +824,11 @@ like = "callout"
 size = 24
 text = "wing"
 align = "right"
-at = [2734.0, 1521.6666666666665]
+at = [2734.0, 1406.6365223819807]
 
 [[shape]]
 like = "leader"
-from = [2542.5, 1715.0]
+from = [2542.5, 1574.7503135986608]
 to = [2209.5777696425002, 1574.7503135986608]
 
 [[shape]]
@@ -820,7 +840,7 @@ like = "callout"
 size = 24
 text = "upper lip"
 align = "right"
-at = [2734.0, 1715.0]
+at = [2734.0, 1574.7503135986608]
 
 # ---- the key and the column
 
@@ -835,464 +855,293 @@ kind = "rect"
 shadow = false
 radius = 5
 color = "#a08a58"
-at = [2898, 246.0]
-size = [36, 22]
+at = [2894.0, 246.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "bone, as the casting is cut"
 align = "left"
-at = [2930, 246.0]
+at = [2918.0, 246.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#a9cde6"
-at = [2898, 278.0]
-size = [36, 22]
+at = [2894.0, 272.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "the middle wall"
 align = "left"
-at = [2930, 278.0]
+at = [2918.0, 272.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#6fa8cf"
-at = [2898, 310.0]
-size = [36, 22]
+at = [2894.0, 298.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "roof cartilage"
 align = "left"
-at = [2930, 310.0]
+at = [2918.0, 298.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#3f88b5"
-at = [2898, 342.0]
-size = [36, 22]
+at = [2894.0, 324.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "floor cartilage"
 align = "left"
-at = [2930, 342.0]
+at = [2918.0, 324.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#1f5f8f"
-at = [2898, 374.0]
-size = [36, 22]
+at = [2894.0, 350.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "ring cartilage"
 align = "left"
-at = [2930, 374.0]
+at = [2918.0, 350.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#edc3a6"
-at = [2898, 406.0]
-size = [36, 22]
+at = [2894.0, 376.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "flesh the rules lay"
 align = "left"
-at = [2930, 406.0]
+at = [2918.0, 376.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#d99a78"
-at = [2898, 438.0]
-size = [36, 22]
+at = [2894.0, 402.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "the wing, the rim's soft arc"
 align = "left"
-at = [2930, 438.0]
+at = [2918.0, 402.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#96787f"
-at = [2898, 470.0]
-size = [36, 22]
+at = [3250.0, 246.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "the bare pad"
 align = "left"
-at = [2930, 470.0]
+at = [3274.0, 246.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#4a3030"
-at = [2898, 502.0]
-size = [36, 22]
+at = [3250.0, 272.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "the nostril's air"
 align = "left"
-at = [2930, 502.0]
+at = [3274.0, 272.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#b9a08f"
-at = [2898, 534.0]
-size = [36, 22]
+at = [3250.0, 298.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "air, where a cut opens it"
 align = "left"
-at = [2930, 534.0]
+at = [3274.0, 298.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#e0ad94"
-at = [2898, 566.0]
-size = [36, 22]
+at = [3250.0, 324.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "upper lip and muzzle's side"
 align = "left"
-at = [2930, 566.0]
+at = [3274.0, 324.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#5a2f1c"
-at = [2898, 598.0]
-size = [36, 22]
+at = [3250.0, 350.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "the skin's line"
 align = "left"
-at = [2930, 598.0]
+at = [3274.0, 350.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#d0402a"
-at = [2898, 630.0]
-size = [36, 22]
+at = [3250.0, 376.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "the nose as built today"
 align = "left"
-at = [2930, 630.0]
+at = [3274.0, 376.0]
 
 [[shape]]
 kind = "rect"
 shadow = false
 radius = 5
 color = "#1d2f6e"
-at = [2898, 662.0]
-size = [36, 22]
+at = [3250.0, 402.0]
+size = [28, 20]
 
 [[shape]]
 like = "legend"
+size = 16
 text = "a person's frame as built"
 align = "left"
-at = [2930, 662.0]
+at = [3274.0, 402.0]
 
 [[shape]]
-like = "legend-head"
+like = "column-head"
+below = false
+at = "= [column_x, 450.0]"
 text = "the parts"
-align = "left"
-at = [2880, 720.0]
 
 [[shape]]
-like = "bullet"
-at = [2886, 772.0]
+like = "point"
+text = "nasal bones and the upper jaw's point: the bone above and below."
 
 [[shape]]
-like = "legend"
-text = "nasal bones and the upper jaw's"
-align = "left"
-at = [2908, 772.0]
+like = "point"
+text = "middle wall: one plate between the two, past the bone to near the tip."
 
 [[shape]]
-like = "legend"
-text = "point: the bone above and below."
-align = "left"
-at = [2908, 803.0]
+like = "point"
+text = "roof cartilage: a pair along the wall's back, carrying the roof on."
 
 [[shape]]
-like = "bullet"
-at = [2886, 842.0]
+like = "point"
+text = "floor cartilage: a pair along its lower edge. A person has none."
 
 [[shape]]
-like = "legend"
-text = "middle wall: one plate between the"
-align = "left"
-at = [2908, 842.0]
+like = "point"
+text = "ring cartilage: the stiff part of the nostril's rim; on a person a strip that climbs the side wall."
 
 [[shape]]
-like = "legend"
-text = "two, past the bone to near the tip."
-align = "left"
-at = [2908, 873.0]
+like = "point"
+text = "wing: the rim's soft arc, a wall of flesh. It is what a muscle moves."
 
 [[shape]]
-like = "bullet"
-at = [2886, 912.0]
+like = "point"
+text = "nostril: its tail and the fold inside narrow it to a comma."
 
 [[shape]]
-like = "legend"
-text = "roof cartilage: a pair along the"
-align = "left"
-at = [2908, 912.0]
+like = "point"
+text = "bare pad and furrow: the end's own skin, on a dog, cat, cow and mouse."
 
 [[shape]]
-like = "legend"
-text = "wall's back, carrying the roof on."
-align = "left"
-at = [2908, 943.0]
+like = "point"
+text = "upper lip: not the nose's. What its foot joins, hung under it."
 
 [[shape]]
-like = "bullet"
-at = [2886, 982.0]
-
-[[shape]]
-like = "legend"
-text = "floor cartilage: a pair along its"
-align = "left"
-at = [2908, 982.0]
-
-[[shape]]
-like = "legend"
-text = "lower edge. A person has none."
-align = "left"
-at = [2908, 1013.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1052.0]
-
-[[shape]]
-like = "legend"
-text = "ring cartilage: the stiff part of"
-align = "left"
-at = [2908, 1052.0]
-
-[[shape]]
-like = "legend"
-text = "the nostril's rim; on a person a"
-align = "left"
-at = [2908, 1083.0]
-
-[[shape]]
-like = "legend"
-text = "strip that climbs the side wall."
-align = "left"
-at = [2908, 1114.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1153.0]
-
-[[shape]]
-like = "legend"
-text = "wing: the rim's soft arc, a wall of"
-align = "left"
-at = [2908, 1153.0]
-
-[[shape]]
-like = "legend"
-text = "flesh. It is what a muscle moves."
-align = "left"
-at = [2908, 1184.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1223.0]
-
-[[shape]]
-like = "legend"
-text = "nostril: its tail and the fold"
-align = "left"
-at = [2908, 1223.0]
-
-[[shape]]
-like = "legend"
-text = "inside narrow it to a comma."
-align = "left"
-at = [2908, 1254.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1293.0]
-
-[[shape]]
-like = "legend"
-text = "bare pad and furrow: the end's own"
-align = "left"
-at = [2908, 1293.0]
-
-[[shape]]
-like = "legend"
-text = "skin, on a dog, cat, cow and mouse."
-align = "left"
-at = [2908, 1324.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1363.0]
-
-[[shape]]
-like = "legend"
-text = "upper lip: not the nose's. What its"
-align = "left"
-at = [2908, 1363.0]
-
-[[shape]]
-like = "legend"
-text = "foot joins, hung under it."
-align = "left"
-at = [2908, 1394.0]
-
-[[shape]]
-like = "legend-head"
+like = "column-head"
 text = "how to read the ends"
-align = "left"
-at = [2880, 1439.0]
 
 [[shape]]
-like = "bullet"
-at = [2886, 1491.0]
+like = "point"
+text = "not cuts: each part laid flat as a camera in front of the end sees it."
 
 [[shape]]
-like = "legend"
-text = "not cuts: each part laid flat as a"
-align = "left"
-at = [2908, 1491.0]
-
-[[shape]]
-like = "legend"
-text = "camera in front of the end sees it."
-align = "left"
-at = [2908, 1522.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1561.0]
-
-[[shape]]
-like = "legend"
+like = "point"
 text = "blue is stiff; deeper flesh is soft."
-align = "left"
-at = [2908, 1561.0]
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December, the first drawing"
-align = "left"
-at = [2880, 1606.0]
 
 [[shape]]
-like = "note"
+like = "column-note"
 text = "One list of parts drew all six."
-align = "left"
-at = [2880, 1646.0]
 
 [[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "14 December, redrawn"
-align = "left"
-at = [2880, 1694.0]
 
 [[shape]]
-like = "bullet"
-at = [2886, 1742.0]
+like = "column-note-point"
+text = "The person's ring is the strip the frame as built has. Its two legs meet at the middle and flare below."
 
 [[shape]]
-like = "note"
-text = "The person's ring is the strip the"
-align = "left"
-at = [2908, 1742.0]
+like = "column-note-point"
+text = "The dog's nostrils and their tails stand as photographs have them."
 
 [[shape]]
-like = "note"
-text = "frame as built has. Its two legs"
-align = "left"
-at = [2908, 1776.0]
-
-[[shape]]
-like = "note"
-text = "meet at the middle and flare below."
-align = "left"
-at = [2908, 1810.0]
-
-[[shape]]
-like = "bullet"
-at = [2886, 1852.0]
-
-[[shape]]
-like = "note"
-text = "The dog's nostrils and their tails"
-align = "left"
-at = [2908, 1852.0]
-
-[[shape]]
-like = "note"
-text = "stand as photographs have them."
-align = "left"
-at = [2908, 1886.0]
-
-[[shape]]
-like = "note-head"
+like = "column-note-head"
 text = "15 December, the lip"
-align = "left"
-at = [2880, 1934.0]
 
 [[shape]]
-like = "bullet"
-at = [2886, 1982.0]
+like = "column-note-point"
+text = "The upper lip and the muzzle's side are drawn under the dog's end."
 
 [[shape]]
-like = "note"
-text = "The upper lip and the muzzle's side"
-align = "left"
-at = [2908, 1982.0]
-
-[[shape]]
-like = "note"
-text = "are drawn under the dog's end."
-align = "left"
-at = [2908, 2016.0]
-
-[[shape]]
-like = "colophon"
-text = "the nose notebook · folio 11 · the parts every nose has · drawn 15 december 2026 · open"
-at = [80, 2058]
+like = "title-block"
+with = { name = "the parts every nose has", drawn = "15 december 2026", state = "open" }
