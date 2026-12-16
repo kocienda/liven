@@ -2,40 +2,44 @@
 
 **The question:** does the whole read as the thing?
 
-**You read:** this page, `parts/<part>.md` and the aim folio.
+**You read:** this page, `parts/<part>.md`, the aim folio's picture and `parts/tools.md`.
 
-**You write:** the part in large forms in the working tree, uncommitted; a judge script and its sheets in `scratch/<part>/`; section 6 of the baton. Then you stop for the user.
+**You write:** the part's large forms in the working tree, uncommitted; a judge script, its sheets and each pass's record in `scratch/<part>/`; section 6 of the baton. Then you stop for the user.
 
 **First line of your reply:** "Block, `<part>`. I stop when the block-in has passed a cold look, for your look."
 
-**Do not start** unless section 5 carries the user's approval. Any engine change or earlier part that section 5 says must change is made first.
+**Do not start** unless section 5 carries the user's approval, with its date.
 
-## Do this, in order
+## Before the first pass
 
-1. **Write the judge script first**, `scratch/<part>/judge.sh <name>`. It draws one sheet, always the same: every view, and for each view the model, the folio's drawing of that view and the photograph from `scratch/<part>/pairs/`, side by side at one size and crop. It takes no list of views. It prints each proportion of section 3 as read on the model, beside its range.
+1. **Make what section 5 says must change first:** an engine change with its tests (`./check-tests`, `./check-looks`), or an earlier part mended and its own gate green. If that proves larger than section 5 said, stop and say so.
+2. **Run the standing gate** (`just skin`) and keep its output, so that what this step breaks can be told from what was broken.
+3. **Cut the folio's views out** of its picture, one file a view, into `scratch/<part>/aim/`.
+4. **Write the judge script,** `scratch/<part>/judge.sh <pass>`. It draws one sheet, always the same: a row a view, every view of section 2, and in each row the model, the folio's drawing and the photograph from `scratch/<part>/pairs/`, at one size and crop. It takes no list of views and cannot draw fewer. The model is drawn on what it sits on, with its neighbors showing. It writes `scratch/<part>/out/<pass>/judge.png`.
+5. **Write the reading of the proportions:** each row of section 3 read on the model's stills as it was read on the photographs, printed beside its range. By formula from the model's own points where the file gives them, else by the grid.
 
-2. **Build the first lines of the construction only**: the large forms, the whole part. No opening, no edge, no crease, no join. The person only.
+## A pass
 
-3. **Draw the sheet and read it yourself, whole.** Then the proportions. A proportion out of its range is mended before anything else.
+1. Say in one sentence what the pass does. The first builds line 1 of the construction, alone. Later passes add the other large forms, one each. No opening, no edge, no crease, no join: those are Refine's. The person only.
+2. Copy the model's file to `scratch/<part>/passes/<pass>.before.toml`, then make the change.
+3. Draw the sheet and read it yourself, whole. Read the proportions. A proportion out of its range is mended before anything else is done.
+4. **Give it a cold look:** "Read the picture at `<path>`. Each row is one view: a flat-toned 3D model of a `<part>`, a drawing of the aim, and a photograph of a real one. The model is blocked in: it has no fine detail and no openings yet, and the parts around it may not be built. Judge only its large shape. Shown cold, does the model's `<part>` have the shape of a real `<part>` in every row? Answer yes or no on the first line, then list what is wrong, the most basic thing first, naming the row."
+5. A pass is kept only if the first fault of the look before it shrank or went. Otherwise it is taken out. Write one line for the pass in section 6: what it did, the look's first fault, kept or taken out.
+6. Go on to the next pass. Do not stop to report, and do not start on detail.
 
-4. **Give it a cold look.** Start one fresh agent with only this: "Read the picture at `<path>`. In each group, one picture is a flat-toned 3D model of a `<part>`, one a drawing of the aim, one a photograph of a real one, from the same view. The model is blocked in: it has no fine detail yet, and the parts around it may not be built. Judge only its large shape. Shown cold, does the model's `<part>` have the shape of a real `<part>`? Answer yes or no on the first line, then list what is wrong, the most basic thing first, naming the view."
-
-5. **On "no", mend the first fault named and go again**: a new name, a new sheet, a fresh agent. A pass is kept only if that fault shrank or went; otherwise it is taken out. Do not stop between passes and do not start on detail.
-
-6. **After three passes that do not move the first fault, stop guessing.** Find the cause by measuring. If the cause is the construction, send the baton back to Design.
-
-7. **Fill section 6**: the sheet's path, the proportions against their ranges, the cold look's answer. Then the two closing lines.
+**After three passes that do not move the first fault,** stop guessing: find the cause by measuring, and write it down. If the cause is the construction, send the baton back to Design.
 
 ## The check
 
-- The cold look says yes, on the whole sheet, front and three-quarter views among them.
+- Every line of the construction that makes a large form is built.
+- A cold look says yes on the whole sheet.
 - Every proportion lies in its range.
 - `./check-looks` is unchanged with the part's switch at its default.
 
 ## Stop, for the user
 
-Set the baton's state to `Block, for the user`. Give the sheet's path and one sentence. Never show a sheet the cold look refused. On faults, mend and return to this stop. On approval, write the date and set the state to `Refine`.
+Fill section 6 and its closing lines, and set the state to `Block, for the user`. Give the sheet's path and one sentence. Never show a sheet a cold look refused. On faults: write them in section 6 and go back to passes. On approval: write the date and set the state to `Refine`.
 
 ## Cannot do it
 
-If the construction cannot give the shape, write one line under "Sent back" to Design, with what was measured, and stop.
+If the construction cannot give the shape, write one line under "Sent back" to Design, with what was measured, and stop. The user is told why, not shown the picture to approve.

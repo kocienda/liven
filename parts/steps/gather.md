@@ -2,7 +2,7 @@
 
 **The question:** what do we have to work from?
 
-**You read:** this page, and `parts/<part>.md` if it exists. Nothing else is required.
+**You read:** this page, `parts/tools.md` ("Where things go", "Photographs and the web"), and `parts/<part>.md` if it exists.
 
 **You write:** section 1 of `parts/<part>.md`, its Appendices, and for a part not studied before, one study note. Then you stop.
 
@@ -12,7 +12,9 @@
 
 1. **Start the baton.** If `parts/<part>.md` does not exist, copy `parts/TEMPLATE.md` to it and fill the head: the state (`Gather`), what it sits on, and that the user is next asked at Visualize.
 
-2. **List what is on record, before anything is sought.** Find every note, folio and scratch folder whose name holds the part's (`notes/`, `notebooks/`, `scratch/`), and write one line for each under Appendices: its path and what is in it. Open each note far enough to say what it holds. Count the photographs in each folder by row: the views (front, three-quarter, profile, from below), the ends of the range, each creature.
+   **If the baton was sent back here,** its last line under "Sent back" names a row. Do only steps 4 and 6 for that row, write under that line what was fetched, and set the state back to the step that sent it.
+
+2. **List what is on record, before anything is sought.** Find every note, folio and scratch folder whose name holds the part's (`find notes notebooks scratch -maxdepth 2 -iname '*<part>*'`), and write one line for each under Appendices: its path and what is in it. A note that records an earlier attempt to build the part is marked as one, with a word on how it ended: Design reads those. Open each note far enough to say what it holds. Count the photographs in each folder by row: the views (front, three-quarter, profile, from below), the ends of the range, each creature.
 
 3. **Say what is absent.** From that list, name the rows with fewer than three usable photographs, and the lines of "what it is made of" that no note on record answers. Only these are sought. A part with a full record ends this step having fetched nothing.
 
@@ -22,7 +24,7 @@
    - **A site whose terms bar this use is not used.** That is the one limit on where a picture comes from.
    - **Nothing of ours goes out.** A search names anatomy and species only. A request's client name is generic, never the project's or the user's. Open what was fetched and throw out what does not show the part plainly.
 
-5. **What it is made of, for the absent lines.** Looked up, never recalled: what is under it, the tissue and its depths, what moves it, where it ends, and the same in brief for each creature. Each fact with its source, in our own words and round numbers; anything unconfirmed marked so. For a part not studied before, the full findings go in one note, `notes/<part>-study.md`, listed under Appendices.
+5. **What it is made of, for the absent lines.** Looked up, never recalled: what is under it, the tissue and its depths, what moves it, where it ends, and the same in brief for each creature. Each fact with its source, in our own words and round numbers; anything unconfirmed marked so. For a part not studied before, the full findings go in one note, `notes/<part>-study.md` (`notes/skin/` for a part of the skin), listed under Appendices.
 
 6. **Fill section 1.** The table of photographs on hand, a row each. "What it is made of", eight lines at most: only what Look, Measure and Design cannot do without. "Not found": what was sought twice and not found, with the best guess taken.
 

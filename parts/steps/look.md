@@ -2,7 +2,7 @@
 
 **The question:** what is the real thing, seen plainly?
 
-**You read:** this page and `parts/<part>.md`. Nothing else is required.
+**You read:** this page, `parts/<part>.md`, and `parts/tools.md` ("Where things go", "Measuring it" for tiling pictures into one sheet).
 
 **You write:** section 2 of `parts/<part>.md`. Then you stop.
 
@@ -12,9 +12,9 @@
 
 ## Do this, in order
 
-1. **Open the photographs Gather lists, and look at them.** Every row's folder, not a sample.
+1. **Open the photographs Gather lists, and look at them.** Every row's folder, not a sample: tile each folder into a contact sheet and read it, then open the likely ones full size.
 
-2. **Choose the reference set.** For each view (front, three-quarter, profile, from below) pick the one photograph that shows a plain example most clearly: square to the view, at rest, evenly lit, the part large in the frame. Crop it to the part and its neighbors and save it as `scratch/<part>/pairs/<view>.jpg`. Then one for each end of the range, and one for each creature. Write the table, with one plain line on what each shows.
+2. **Choose the reference set.** For each view (front, three-quarter, profile, from below) pick the one photograph that shows a plain example most clearly: square to the view, at rest, evenly lit, the part large in the frame. Crop it to the part and its neighbors and save it as `scratch/<part>/pairs/<view>.jpg`. Then one for each end of the range (`scratch/<part>/ends/`), and one for each creature (`scratch/<part>/creatures/`). A photograph filed under the wrong row is said in "Next must know". Write the table, with one plain line on what each shows.
 
 3. **Name the large forms.** With the chosen photographs side by side, all views together, write three to seven forms, largest first, in words a person who has never studied the part would follow: what each is, where it starts and ends. Section 1's "what it is made of" says what is under them. Where a note under Appendices already names the forms, check its names against the photographs before using them; do not copy them unseen.
 

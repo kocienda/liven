@@ -1,6 +1,6 @@
 # <Part>
 
-**State:** <the step it is at> · **Sits on:** <the batons of the parts beneath it> · **Next asks the user at:** <step>
+**State:** <the step it is at, or "<step>, for the user", or "done"> · **Sits on:** <the batons of the parts beneath it> · **Next asks the user at:** <step>
 
 ## The charter
 
@@ -58,7 +58,7 @@ Ten rows at most: the numbers that say the whole shape.
 
 ## 4. Visualize
 
-**The aim folio:** `notebooks/<part>/…` · **Cold look:** <yes or no, and what it named> · **The user:** <approved, with the date, or the faults given>
+**The aim folio:** `notebooks/<part>/…` · **Proportions read on it:** <each against its range> · **Cold look:** <yes or no, and what it named> · **The user:** <approved, with the date, or the faults given>
 
 **What the folio commits us to,** five lines at most: the forms, the measures, what moves.
 
@@ -66,7 +66,13 @@ Ten rows at most: the numbers that say the whole shape.
 
 ## 5. Design
 
-**The construction,** as numbered lines, the large form first. Each line: what surface, made how, seated on what.
+**Not again.** One line for each earlier attempt at this part: how it was built and why it failed.
+
+**What stands there now:** kept, changed, removed.
+
+**The construction,** as numbered lines, the large form first. Each line: which form of the folio, as what surface, written from what, seated on what.
+
+**The measures.** Each of section 3: the line it moves, its param, plain value and range.
 
 **The creatures.** One line each: how this construction reaches it by measures alone. A form only a creature has is a line of the one construction, turned off for a person.
 
@@ -74,7 +80,7 @@ Ten rows at most: the numbers that say the whole shape.
 
 | Leans on | Shown working on | Or must change |
 |---|---|---|
-| | `scratch/<part>/small/…` | |
+| | `scratch/<part>/small/…`, with its numbers | |
 
 **The user:** <approved, with the date, or the faults given>
 
@@ -82,7 +88,9 @@ Ten rows at most: the numbers that say the whole shape.
 
 ## 6. Block
 
-**The sheet:** `scratch/<part>/out/…`, the person, every view beside the folio and its photograph · **Proportions on the model:** <each against its range> · **Cold look:** · **The user:**
+**The passes,** one line each: what it did, the cold look's first fault, kept or taken out.
+
+**The sheet:** `scratch/<part>/out/…/judge.png`, the person, a row a view: the model, the folio's drawing, the photograph · **Proportions on the model:** <each against its range> · **Cold look:** · **The user:**
 
 → *Next must know:* · *Serves the charter by:*
 
@@ -90,8 +98,8 @@ Ten rows at most: the numbers that say the whole shape.
 
 One row a pass.
 
-| Pass | The fault a stranger would see | What was done | Cold look |
-|---|---|---|---|
+| Pass | The fault a stranger would see | What was done, and the line of the construction | Cold look, as given | Kept |
+|---|---|---|---|---|
 
 → *Next must know:* · *Serves the charter by:*
 
@@ -109,7 +117,7 @@ One row a pass.
 
 ## 9. Close
 
-**Tests and the standing gate** · **The lesson, and the step it was placed in** · **What this part assumes about work not yet done**
+**Tests and the standing gate** · **The lesson, and the page it was placed in** · **What this part assumes about work not yet done** · **Creatures that wait, and on what**
 
 ## Sent back
 
