@@ -68,7 +68,7 @@ extension MeshShape {
         func lit(material: String?, light: SceneLight) -> SurfacePaint.Lit {
             let fallback = material.flatMap { Self.highlights[$0] } ?? Self.plain
             return SurfacePaint.Lit(size: size ?? fallback.size, strength: strength ?? fallback.strength, scatter: scatter,
-                                    scatterColor: scatterColor, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)))
+                                    scatterColor: scatterColor, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)), soft: light.soft)
         }
     }
 }

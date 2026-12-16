@@ -91,6 +91,8 @@ package final class MetalPainter {
     /// The two again for a surface whose regions ride carriers (`surface_carried_vertex`).
     let carriedPaint: MTLRenderPipelineState
     let carriedDepth: MTLRenderPipelineState
+    /// What draws the light's picture of the surfaces that cast shade (`LightShade`).
+    let lightCasting: LightCasting
     /// What the depth and the stencil are asked and told for each kind of draw, in a pass that tests depth or not.
     let stencils: [DepthKey: MTLDepthStencilState]
     /// What the depth and the stencil are asked and told around art laid on a surface (`Draw.Surface.host`): the
@@ -322,6 +324,7 @@ package final class MetalPainter {
         } catch {
             throw LivenError("the GPU painter's pipelines could not be made: \(error.localizedDescription)")
         }
+        lightCasting = try LightCasting(device: device, library: library)
         compile = PaintTiming.since(start)
         // A clip is a count in the stencil: each mask adds one where the count stands at the masks before it,
         // and what is inside them all is drawn where the count is all of them. Seen through a camera, a mark is
@@ -698,6 +701,9 @@ package final class MetalPainter {
             /// For art, the places the carried regions of the surfaces it lies on ride, whether or not its own mesh
             /// keeps shares of them; nil where they carry none.
             package var hostCarriers: [PaintSurfaceCarrier]? = nil
+            /// For a surface that casts shade from the scene's light (`SurfacePaint.casts`), its own space to the world
+            /// after its bones, by which the light's picture places it; nil for one that casts none.
+            package var world: simd_float4x4? = nil
 
             /// The row the surfaces art lies on are drawn again by, to mark where they are the nearest: what places
             /// a vertex and what leaves a sample out, as the art's own row has them, and no paint.

@@ -172,6 +172,11 @@ public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = 
         if own["from"] != nil { lit.from = n.from }
         if own["amount"] != nil { lit.amount = n.amount }
         if own["shine"] != nil { lit.shine = n.shine }
+        if own["soft"] != nil {
+            let soft = try table.number("soft", or: SceneLight.defaultSoft)
+            guard soft >= 0 else { throw LivenError("\(table.here("soft")) is how wide a cast shade's edge is, px, 0 or more") }
+            lit.soft = soft
+        }
         if let sky = try table.string("sky") { lit.sky = try style.hex(sky) }
         light = lit
     }

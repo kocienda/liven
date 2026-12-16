@@ -281,6 +281,9 @@ public struct SurfacePaint {
     /// light's sky, a highlight from the eye and a scatter at the terminator, its shade, deeper tones, shine and
     /// hollows read nowhere. Nil paints it in its tones.
     package var lit: Lit?
+    /// Whether it shades the lit surfaces behind it from the scene's light: every surface does but art, which lies on
+    /// its host, and a shadow laid on a floor.
+    package var casts = true
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
@@ -319,14 +322,17 @@ public struct SurfacePaint {
         /// The sky that fills its side turned from the light, and how much of it does.
         package var sky: CGColor
         package var ambient: Double
+        /// How wide the edge of the shade another surface casts on it is, in the world's length; 0 is hard.
+        package var soft: Double
 
-        package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double) {
+        package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double, soft: Double = 0) {
             self.size = size
             self.strength = strength
             self.scatter = scatter
             self.scatterColor = scatterColor
             self.sky = sky
             self.ambient = ambient
+            self.soft = soft
         }
     }
 

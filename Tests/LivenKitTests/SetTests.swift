@@ -263,7 +263,7 @@ final class SetTests: XCTestCase {
     }
 
     func testAMovieSeenThroughASetsViewTakesItsLight() throws {
-        try member("lit", light: "from = [-1, 2, 0.5]\namount = 0.6\n")
+        try member("lit", light: "from = [-1, 2, 0.5]\namount = 0.6\nsoft = 3\n")
         let sky = "[light]\nsky = \"#b9dfea\"\n"
         let seen = "[camera]\nview = \"room.wide\"\n"
         // A key the movie does not write is the set's.
@@ -271,6 +271,7 @@ final class SetTests: XCTestCase {
         assertFrom(taken.env.light, SIMD3(-1, 2, 0.5))
         XCTAssertEqual(taken.env.light?.amount, 0.6)
         XCTAssertEqual(taken.env.light?.shine, SceneLight.defaultShine)
+        XCTAssertEqual(taken.env.light?.soft, 3)
         XCTAssertEqual(taken.env.light?.isScene, true)
         // A key the movie writes wins, key by key.
         let own = try scene(head + "[light]\nsky = \"#b9dfea\"\nfrom = [1, 1, 1]\n" + seen + use("lit"))
@@ -344,6 +345,8 @@ final class SetTests: XCTestCase {
         XCTAssertTrue(flat.contains("the direction toward the light"), flat)
         let deep = try refused("amount = 2\n")
         XCTAssertTrue(deep.contains("how deep its shade is"), deep)
+        let soft = try refused("soft = -1\n")
+        XCTAssertTrue(soft.contains("how wide a cast shade's edge is"), soft)
         // A set no camera sees the movie through is refused for the same slips, where the cast is read.
         try member("lit", light: "glow = 2\n")
         let unseen = refusal(head + use("lit"))
@@ -351,13 +354,14 @@ final class SetTests: XCTestCase {
     }
 
     func testASetsLightIsSaidAndDrawnAlone() throws {
-        let light = "from = [-0.4, 0.85, 0.35]\namount = 0.5\n"
+        let light = "from = [-0.4, 0.85, 0.35]\namount = 0.5\nsoft = 2\n"
         try member("lit", light: light)
         let file = try CastMemberFile(name: "lit", text: room() + "\n[light]\n" + light)
-        XCTAssertEqual(file.setLine, "set: marks chair, door; views wide, close; light from [-0.4, 0.85, 0.35] amount 0.5")
+        XCTAssertEqual(file.setLine, "set: marks chair, door; views wide, close; light from [-0.4, 0.85, 0.35] amount 0.5 soft 2")
         let alone = try loadDrawing(castMember: scratch.appendingPathComponent("props/lit.toml"))
         assertFrom(alone.env.light, SIMD3(-0.4, 0.85, 0.35))
         XCTAssertEqual(alone.env.light?.amount, 0.5)
+        XCTAssertEqual(alone.env.light?.soft, 2)
         _ = try alone.image(at: 0, scale: 1, ground: true)
     }
 

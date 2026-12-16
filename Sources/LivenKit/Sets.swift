@@ -34,7 +34,7 @@ struct SetFile {
     /// The keys `[haze]` takes.
     static let hazeKeys = ["from", "to", "most"]
     /// The keys a set's `[light]` takes: a movie's, less its lamps.
-    static let lightKeys = ["sky", "from", "amount", "shine"]
+    static let lightKeys = ["sky", "from", "amount", "shine", "soft"]
 
     /// The set of the member `member` in its filled `values`, nil for a member with no mark, view, haze or light. `order`
     /// is the views' names as the file writes them, where its text is known.

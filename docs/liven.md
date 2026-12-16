@@ -3848,8 +3848,8 @@ camera and a light where its sprite stands, and two sets that ask for haze in
 one shot are refused.
 
 **Its light.** A set may state the light it is seen under, a `[light]`
-table with a movie's keys but its lamps: `sky`, `from`, `amount` and
-`shine`, each a value, a formula and a `$param` refused. Its `from` is in
+table with a movie's keys but its lamps: `sky`, `from`, `amount`, `shine`
+and `soft`, each a value, a formula and a `$param` refused. Its `from` is in
 the member's space with y up, as its marks are, and is turned by its
 sprite's written `tilt`. A movie whose `[camera] view` names a view of the
 set takes the set's light under its own, so a key the movie's `[light]` or
@@ -5586,6 +5586,7 @@ sky = "#b9dfea"            # required: a role or hex, the scene's own sky
 from = [-0.3, 0.15, 0.8]   # toward the light: x right, y up, z toward the viewer
 amount = 1                 # 0 to 1, how deep its shade is; 1 is the palette's tones
 shine = 0.5                # 0 to 1, how strong a shine is
+soft = 6                   # px, how wide the edge of a shade one lit surface casts on another is; 0 is hard
 
 [[light.lamp]]             # any number
 id = "lamp"
@@ -5600,7 +5601,10 @@ glass = "bulb"             # a shape or group whose opacity it shows at
 length 1, the manner's upper left when left out; `amount` and `shine` lie
 from 0 to 1, 1 and 0.5 when left out. Every value is fixed for the movie,
 read before any formula is worked out, so a `=` value there is refused,
-and so is a key outside these five. A lamp's `id` is its light's own, used
+and so is a key outside these six. `soft` is 0 or more, 6 when left out:
+every surface in depth casts a shade on a surface painted with
+`finish = "lit"`, from this light along its `from`, and `soft` is how
+wide that shade's edge is in the world's px. A lamp's `id` is its light's own, used
 once. A movie with shots may give a shot its own light,
 `[shot.<name>.light]`, read by the same rules: its keys stand over the
 movie's, and a `lamp` list it gives replaces the movie's whole. A shot

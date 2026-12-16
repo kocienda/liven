@@ -1,8 +1,10 @@
 # THE LIT REEL. A mesh painted in its stepped tones beside the same mesh with `finish = "lit"`, smooth in linear light
-# with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Four
+# with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Five
 # passages, each Before (toned) on the left and After (lit) on the right, turning under one fixed light so the light
 # runs across each surface: the plain person's skull in its skin, the same skull bare, the mesh egg and a vase. The
-# egg is drawn large, half the frame tall, which is where a smooth ramp on an 8-bit picture would band.
+# egg is drawn large, half the frame tall, which is where a smooth ramp on an 8-bit picture would band. The fifth,
+# Shade, is the skull lit under a raking light of its shot's own, with no cast shade beside the shade one surface casts
+# on another; its Before is the still `stills/lit-shade-before.png`, drawn from `before-lit-shade.liven`.
 #
 #     Scripts/make-reel.sh lit        (or `just reel lit`)
 #
@@ -261,5 +263,72 @@ length = 8
   color = "letter"
   shadow = false
   text = "After: lit"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 5. SHADE: the skull in its skin, lit, under a raking light from above and to the left. Before, no surface shades
+# another: the still `stills/lit-shade-before.png`, drawn once from `before-lit-shade.liven` with the lit fragment's
+# read of the light's picture withheld, which no movie can ask for. After, live: the brow and the bones shade the
+# sockets, the nose and the cheek, and the muscles shade the skin beside them.
+[shot.shade]
+kind = "graphic"
+note = "The skull lit under a raking light, no surface shading another beside the cast shade"
+length = 4
+
+  [shot.shade.light]
+  sky = "#3d4c5c"
+  from = [-0.75, 0.55, 0.35]
+  amount = 0.8
+
+  [[shot.shade.shape]]
+  kind = "picture"
+  id = "before"
+  path = "stills/lit-shade-before.png"
+  shadow = false
+  at = [480, 540]
+  size = [960, 1080]
+
+  [[shot.shade.shape]]
+  like = "human"
+  id = "after"
+  at = [1440, 600]
+  size = 700
+  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+  frame.turn = "= [0, 25, 0]"
+
+  [[shot.shade.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Shade"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.shade.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "soft = 6"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.shade.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: no cast shade"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.shade.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: each surface shades the next"
   at = [1440, 1020]
   size = [800, 36]

@@ -155,6 +155,10 @@ package final class PaintStore {
     /// What whoever plans this drawing's pictures keeps here, worked out once: the store holds it and reads none
     /// of it.
     private var facts: Any?
+    /// The light's picture last drawn and committed, with what it saw (`LightShade.Seen`): the light does not move,
+    /// so in a quiet span every picture sees the same and draws it once. One for the drawing, whatever the size of
+    /// its pictures, since the light's picture is built in the world.
+    private var light: (seen: LightShade.Seen, picture: LightShade.Picture)?
 
     package init() {}
 
@@ -191,6 +195,7 @@ package final class PaintStore {
         lock.lock()
         sets = []
         facts = nil
+        light = nil
         lock.unlock()
     }
 
@@ -352,6 +357,22 @@ package final class PaintStore {
             set.shapes[n] = nil
             set.covers.removeAll { $0 == n }
         }
+    }
+
+    /// The light's picture kept for casters that stand as `seen` does, where a picture committed before now drew it.
+    func keptLight(_ seen: LightShade.Seen) -> LightShade.Picture? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let light, light.seen == seen else { return nil }
+        return light.picture
+    }
+
+    /// Says the light's picture of `seen` is drawn and committed: a picture committed after this one that sees the
+    /// same reads it where it lies.
+    func keepLight(_ seen: LightShade.Seen, _ picture: LightShade.Picture) {
+        lock.lock()
+        light = (seen, picture)
+        lock.unlock()
     }
 
     /// The arena, its lines and the slot table of `set` as they stand: every item kept before now lies in them.

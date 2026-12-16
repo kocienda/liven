@@ -525,7 +525,7 @@ package enum Shaders {
     // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, lit in linear light by four
     // terms, a diffuse that wraps a little past the terminator, the sky's fill, a skin's scatter that widens and
     // tints the terminator, and a highlight from the way to the eye; then encoded and premultiplied again.
-    float4 surface_lit(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, float4 color) {
+    float4 surface_lit(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, float4 color, float reached) {
         if (color.a <= 0.0) { return color; }
         float3 albedo = surface_decoded(color.rgb / color.a);
         float3 n = normalize(in.normal);
@@ -536,7 +536,7 @@ package enum Shaders {
         float reach = litWrap + litScatterReach * row.scatter.w;
         float wide = max((d + reach) / (1.0 + reach), 0.0);
         float3 tint = surface_decoded(row.scatter.rgb);
-        float3 direct = float3(diffuse) + (wide - diffuse) * tint;
+        float3 direct = (float3(diffuse) + (wide - diffuse) * tint) * reached;
         // The sky's fill, its share of the light the direct term gives up.
         float a = row.sky.w;
         float3 lit = albedo * ((1.0 - a) * direct + a * surface_decoded(row.sky.rgb));
@@ -545,11 +545,68 @@ package enum Shaders {
         float3 v = frame.eye.w > 0.0 ? normalize(frame.eye.xyz - in.world) : normalize(frame.eye.xyz);
         float3 h = normalize(l + v);
         float e = exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.highlight.x, 0.0, 1.0)));
-        lit += float3(row.highlight.y * pow(max(dot(n, h), 0.0), e) * clamp(d * 4.0, 0.0, 1.0));
+        lit += float3(row.highlight.y * pow(max(dot(n, h), 0.0), e) * clamp(d * 4.0, 0.0, 1.0) * reached);
         return float4(surface_encoded(lit) * color.a, color.a);
     }
 
-    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, bool front) {
+    // The light's read: texels out along the normal it is read from, texels toward the light it is moved besides
+    // its lean, the tent's least spacing in texels and its most taps either side of the middle.
+    constant float lightNormalOffset = 1.5;
+    constant float lightBias = 1.0;
+    constant float lightTapSpacing = 1.0;
+    constant int lightTapsMost = 6;
+    // The dot of the normal with the light past which the read is whole; below it it fades to nothing at the terminator.
+    constant float lightFade = 0.2;
+
+    // What the lit fragment reads of the light's picture (`LightShade`): the world to the picture's texels and its
+    // depth, and the world's length a texel spans; `on` 0 where the picture has none and nothing is shaded.
+    struct LightRead {
+        float4x4 toPicture;
+        float side;       // texels a side
+        float texel;      // the world's length a texel spans
+        uint on;
+        uint pad;
+    };
+
+    // The compare a lit fragment's read takes: 1 where its depth is at or nearer the light than the picture's.
+    constexpr sampler lightCompare(coord::normalized, filter::linear, address::clamp_to_edge, compare_func::less_equal);
+
+    // How much of the light reaches a lit sample, 0 to 1: its place in the world carried into the light's picture and
+    // compared against it over a square the light's softness wide (`row.highlight.z`, the world's length), a tent of
+    // filtered compares. It is read from a little off the surface, out along its normal and toward the light, by a
+    // texel and more where the surface leans from the light, so a surface does not shade itself in stripes; and it
+    // fades to nothing as the surface turns from the light, where its own turning is the dark and the wrap and the
+    // scatter past the terminator are left whole. 1 for a row that is not lit, or where there is no picture.
+    float surface_reached(SurfaceRaster in, constant SurfaceRow &row, constant LightRead &light, depth2d<float> picture) {
+        if (!(row.flags & 32u) || light.on == 0u) { return 1.0; }
+        float3 n = normalize(in.normal);
+        float3 l = row.light.xyz;
+        float d = dot(n, l);
+        float fade = smoothstep(0.0, lightFade, d);
+        if (fade <= 0.0) { return 1.0; }
+        float c = clamp(d, 0.05, 1.0);
+        float lean = min(sqrt(max(1.0 - c * c, 0.0)) / max(c, 0.05), 4.0);
+        float soft = max(row.highlight.z, 0.0);
+        float3 p = in.world + n * (lightNormalOffset * light.texel) + l * ((lightBias + lean) * light.texel + 0.5 * soft * min(lean, 2.0));
+        float4 h = light.toPicture * float4(p, 1.0);
+        float2 at = h.xy / light.side;
+        float ref = h.z;
+        float r = soft / light.texel;
+        if (r < 0.5) { return mix(1.0, picture.sample_compare(lightCompare, at, ref), fade); }
+        int k = clamp(int(ceil(r / lightTapSpacing)), 1, lightTapsMost);
+        float step = r / float(k);
+        float sum = 0.0, weight = 0.0;
+        for (int j = -k; j <= k; j++) {
+            for (int i = -k; i <= k; i++) {
+                float w = float(k + 1 - abs(i)) * float(k + 1 - abs(j));
+                sum += w * picture.sample_compare(lightCompare, at + float2(i, j) * step / light.side, ref);
+                weight += w;
+            }
+        }
+        return mix(1.0, sum / weight, fade);
+    }
+
+    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, bool front, float reached) {
         // A back face, seen through a hole in the surface: a loft's triangles wind one way seen from outside, and
         // the row's place keeps that way or mirrors it.
         if (row.inside != 0u && front != (in.turned > 0.0)) {
@@ -566,7 +623,7 @@ package enum Shaders {
             patterned = k - 2.0 * floor(k * 0.5) >= 1.0;
         }
         // The lit finish: its one color, or the pattern's first where the pattern lies; no tones and no hollow.
-        if (row.flags & 32u) { return surface_lit(in, row, frame, patterned ? row.pattern[0] : row.color); }
+        if (row.flags & 32u) { return surface_lit(in, row, frame, patterned ? row.pattern[0] : row.color, reached); }
         if (!(row.flags & 1u)) { return patterned ? row.pattern[0] : row.color; }
         float3 n = normalize(in.normal);
         float d = dot(n, row.light.xyz);
@@ -617,17 +674,28 @@ package enum Shaders {
                                      bool front [[front_facing]],
                                      constant SurfaceRow &row [[buffer(1)]],
                                      constant Frame &frame [[buffer(2)]],
-                                     texture2d<float> clips [[texture(2)]]) {
-        return surface_color(in, row, frame, front) * surface_inside(in, row, frame, clips);
+                                     constant LightRead &light [[buffer(3)]],
+                                     texture2d<float> clips [[texture(2)]],
+                                     depth2d<float> picture [[texture(5)]]) {
+        float reached = surface_reached(in, row, light, picture);
+        return surface_color(in, row, frame, front, reached) * surface_inside(in, row, frame, clips);
+    }
+
+    // A surface drawn into the light's picture (`LightShade`): its depth alone, where its row's cut leaves it.
+    fragment void surface_light_fragment(SurfaceRaster in [[stage_in]]) {
+        if (in.past > 0.0) { discard_fragment(); }
     }
 
     fragment Shaded surface_shaded_fragment(SurfaceRaster in [[stage_in]],
                                             bool front [[front_facing]],
                                             constant SurfaceRow &row [[buffer(1)]],
                                             constant Frame &frame [[buffer(2)]],
-                                            texture2d<float> clips [[texture(2)]]) {
+                                            constant LightRead &light [[buffer(3)]],
+                                            texture2d<float> clips [[texture(2)]],
+                                            depth2d<float> picture [[texture(5)]]) {
         Shaded out;
-        out.color = surface_color(in, row, frame, front) * surface_inside(in, row, frame, clips);
+        float reached = surface_reached(in, row, light, picture);
+        out.color = surface_color(in, row, frame, front, reached) * surface_inside(in, row, frame, clips);
         out.amount = float4(0.0, 0.0, 0.0, out.color.a);
         return out;
     }

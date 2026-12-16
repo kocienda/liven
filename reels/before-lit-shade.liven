@@ -1,0 +1,32 @@
+# THE LIT REEL'S SHADE BEFORE. The left half of the Lit reel's Shade passage: the person's skull in its skin, lit, under
+# a raking light, with no surface shading another. It was drawn once, as `stills/lit-shade-before.png`, on the engine
+# with the lit fragment's read of the light's picture withheld, which no movie can ask for, so it cannot be drawn again
+# as it was. Its name starts `before-` so `Scripts/make-reel.sh` never draws it. The reel's After is the same skull
+# under the same light at the same place in the right half, drawn live.
+
+refer = "skull-castings.liven"
+size = [960, 1080]
+fps = 30
+end = 1
+
+jaunt = 0
+
+[style]
+name = "neomod"
+
+# The Shade passage's own light, high and to the left, so the nose and the brow throw their shade across the face.
+[light]
+sky = "#3d4c5c"
+from = [-0.75, 0.55, 0.35]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+like = "human"
+id = "skull"
+at = [480, 600]
+size = 700
+with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+frame.turn = "= [0, 25, 0]"

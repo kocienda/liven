@@ -52,6 +52,8 @@ public struct SceneLight: Equatable, Sendable {
     public var isScene: Bool
     /// Its lamps, each tinting the planes that name it in steps (`[[light.lamp]]`).
     public var lamps: [Lamp] = []
+    /// How wide the edge of the shade one lit surface casts on another is, px of the world; 0 is hard.
+    public var soft: Double = SceneLight.defaultSoft
 
     /// A lamp of a scene's light: a place, a color, a reach and a count of steps, tinting the planes that name it,
     /// shown at the opacity its `glass` thing stands at in the frame, or throughout where it names none.
@@ -82,9 +84,11 @@ public struct SceneLight: Equatable, Sendable {
     public static let defaultFrom = unit(SIMD3(-0.3, 0.15, 0.8))
     public static let defaultAmount = 1.0
     public static let defaultShine = 0.5
+    /// The width of a cast shade's edge where a light states none, px.
+    public static let defaultSoft = 6.0
 
     /// The keys a `[light]` table takes.
-    static let keys = ["sky", "from", "amount", "shine", "lamp"]
+    static let keys = ["sky", "from", "amount", "shine", "soft", "lamp"]
 
     /// The manner's fixed light, which a panel's things read: the default direction, the palette's tones, the
     /// style's ground as its sky.
@@ -95,7 +99,7 @@ public struct SceneLight: Equatable, Sendable {
 
     /// A string of its values, for a memo's key: two lights that give one key read the same.
     public var key: String {
-        "\(sky)|\(from.x),\(from.y),\(from.z)|\(amount)|\(shine)|\(isScene)" + lamps.map { "|\($0.id)@\($0.x),\($0.y),\($0.color),\($0.reach),\($0.steps),\($0.glass ?? "")" }.joined()
+        "\(sky)|\(from.x),\(from.y),\(from.z)|\(amount)|\(shine)|\(soft)|\(isScene)" + lamps.map { "|\($0.id)@\($0.x),\($0.y),\($0.color),\($0.reach),\($0.steps),\($0.glass ?? "")" }.joined()
     }
 
     static func unit(_ v: SIMD3<Double>) -> SIMD3<Double> {
@@ -240,7 +244,9 @@ public struct SceneLight: Equatable, Sendable {
         }
         let sky = try style.hex(skyName)
         let n = try numbers(t)
-        return SceneLight(sky: sky, from: n.from, amount: n.amount, shine: n.shine, isScene: true, lamps: try lamps(t, style: style))
+        let soft = try t.number("soft", or: defaultSoft)
+        guard soft >= 0 else { throw LivenError("\(t.here("soft")) is how wide a cast shade's edge is, px, 0 or more") }
+        return SceneLight(sky: sky, from: n.from, amount: n.amount, shine: n.shine, isScene: true, lamps: try lamps(t, style: style), soft: soft)
     }
 
     /// A light's direction, amount and shine, each checked, a key left out at its default.

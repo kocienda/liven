@@ -174,6 +174,11 @@ final class PaintPicture {
     var bands: [Int: (scale: Double, offset: Double)] = [:]
     /// The surface draws the main pass issued.
     var surfaceDraws = 0, surfaceTriangles = 0
+    /// The casters drawn into the light's picture, and that picture, where the picture holds a lit surface.
+    var lightDraws = 0
+    var light: LightShade.Picture?
+    /// The light's picture this picture drew, not kept, with what it saw: kept once the picture is committed.
+    var freshLight: (seen: LightShade.Seen, picture: LightShade.Picture)?
 
     /// The ramps of the picture's gradients, made before the passes that read them.
     var rampTexture: MTLTexture
@@ -551,7 +556,7 @@ final class PaintPicture {
             row.sky = SIMD4(sky.x, sky.y, sky.z, Float(min(max(lit.ambient, 0), 1)))
             let tint = MetalPainter.flat(lit.scatterColor ?? paint.color, opacity: 1)
             row.scatter = SIMD4(tint.x, tint.y, tint.z, lit.scatterColor == nil ? 0 : Float(min(max(lit.scatter, 0), 1)))
-            row.highlight = SIMD4(Float(min(max(lit.size, 0), 1)), Float(min(max(lit.strength, 0), 1)), 0, 0)
+            row.highlight = SIMD4(Float(min(max(lit.size, 0), 1)), Float(min(max(lit.strength, 0), 1)), Float(max(lit.soft, 0)), 0)
         } else if let shade = paint.shade {
             // Two tones or more stepped by the light.
             row.flags |= PaintSurfaceRow.toned
@@ -573,6 +578,8 @@ final class PaintPicture {
         let bones = moving.flatMap { $0.rows.isEmpty ? nil : $0.rows }
         let carriers = moving.flatMap { !$0.carriers.isEmpty && mesh.carried != nil ? $0.carrierRows : nil }
         var draw = MetalPainter.Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level))
+        // What the light's picture places it by, for a surface that casts: art and a shadow on a floor cast none.
+        let world = paint.casts && !paint.art ? MetalPainter.float(paint.toWorld.matrix) : nil
         if let cell {
             row.flags |= PaintSurfaceRow.clipped
             row.clip = SIMD4(Float(cell.rect.minX), Float(cell.rect.minY), Float(cell.rect.width), Float(cell.rect.height))
@@ -586,14 +593,14 @@ final class PaintPicture {
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world)
             s.add(draw)
         } else {
             draw.mode = .solid
             draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones, carriers: carriers)
             s.add(draw)
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world)
             s.add(draw)
         }
     }
@@ -862,7 +869,7 @@ final class PaintPicture {
         /// Whether two draws paint alike but for their meshes.
         func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
             guard a.surface!.bones == nil, b.surface!.bones == nil, a.surface!.carriers == nil, b.surface!.carriers == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
-                  a.surface!.depthOnly == b.surface!.depthOnly, a.surface!.host.map(\.id) == b.surface!.host.map(\.id) else { return false }
+                  a.surface!.depthOnly == b.surface!.depthOnly, a.surface!.host.map(\.id) == b.surface!.host.map(\.id), a.surface!.world == b.surface!.world else { return false }
             var x = a.surface!.row, y = b.surface!.row
             return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
         }
@@ -1079,6 +1086,10 @@ final class PaintPicture {
         encoder.setFragmentTexture(rampTexture, index: 1)
         encoder.setFragmentTexture(blank, index: 2)
         encoder.setFragmentTexture(blank, index: 3)
+        // The light's picture a lit surface's fragment reads its cast shade from, or a blank and nothing read.
+        var lightRead = light?.read ?? PaintLightRead()
+        encoder.setFragmentBytes(&lightRead, length: MemoryLayout<PaintLightRead>.stride, index: 3)
+        encoder.setFragmentTexture(light?.texture ?? painter.lightCasting.blank, index: 5)
         let bounds = CGRect(x: 0, y: 0, width: w * by, height: h * by)
         let whole = MTLScissorRect(x: 0, y: 0, width: w * by, height: h * by)
         var mode: MetalPainter.Draw.Mode?, page: Int?, drawn = 0, reading: Bool?
@@ -1547,6 +1558,7 @@ final class PaintPicture {
         focusTargets = plan.deep && plan.focus != nil ? try painter.focus(of: targets) : nil
         try makeRamps()
         guard let commands = painter.queue.makeCommandBuffer() else { throw LivenError("the GPU painter could not start a picture") }
+        light = try paintLight(commands)
         let layers = try paintLayerPages(commands)
         let clipTextures = try paintClipPages(commands)
         let drawn = try paintMain(commands, into: targets, clips: clipTextures, layers: layers)
@@ -1559,8 +1571,9 @@ final class PaintPicture {
         timing.encode = PaintTiming.since(start) - tessellating
         let committed = PaintTiming.now()
         commands.commit()
-        // Committed, so a picture committed after this one finds the cells painted.
+        // Committed, so a picture committed after this one finds the cells painted, and the light's picture.
         if let keeping { store.publish(fresh.map { ($0.key, $0.cell) }, in: keeping.set) }
+        if let freshLight { store.keepLight(freshLight.seen, freshLight.picture) }
         commands.waitUntilCompleted()
         timing.gpu = PaintTiming.since(committed)
         if let error = commands.error {
@@ -1592,6 +1605,7 @@ final class PaintPicture {
         timing.slots = keptRows + body.slots.count + layerPages.reduce(0) { $0 + $1.slots.count }
         timing.triangles = keptTriangles + (body.vertices.count + layerPages.reduce(0) { $0 + $1.vertices.count }) / 3
         timing.surfaces = surfaceDraws
+        timing.lightCasters = lightDraws
         timing.surfaceTriangles = surfaceTriangles
         return image
     }

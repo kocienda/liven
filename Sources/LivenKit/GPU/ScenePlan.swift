@@ -535,7 +535,8 @@ extension Scene {
                             let st = stood(m.floor, at: t), space = st.map { $0.space * Transform3(outer) } ?? Transform3(outer)
                             let clip = FramePlan.Mask(shape: m.floor, path: m.outline, rule: m.rule)
                             for s in m.shadows {
-                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, press: s.press)
+                                var paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, press: s.press)
+                                paint.casts = false
                                 out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
                                                           scissor: scissor, route: .direct, plane: st?.plane))
                             }
@@ -554,7 +555,8 @@ extension Scene {
                             let st = stood(m.floor, at: t), space = st.map { $0.space * Transform3(outer) } ?? Transform3(outer)
                             let clip = FramePlan.Mask(shape: m.floor, path: m.outline, rule: m.rule)
                             for s in m.patches {
-                                let paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, cut: s.cut, press: s.press)
+                                var paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, cut: s.cut, press: s.press)
+                                paint.casts = false
                                 out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
                                                           scissor: scissor, route: .direct, plane: st?.plane))
                             }
