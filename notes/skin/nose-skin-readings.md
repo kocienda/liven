@@ -166,13 +166,35 @@ Left for the rounds, against the board:
 
 The proof failed, and `docs/quests.md` was changed the same day (the cold look every round, whole before detail, every view beside a photograph, a round names its line of the card). The card `notes/skin/nose-card.md` is superseded. Owed, in order:
 
-1. **The study's two missing pieces.** A pair photograph for each view of the judge sheet, chosen from `scratch/nose-skin/board/cells/` into `scratch/nose-skin/pairs/`, and the proportions that say a nose's whole shape, ruled off several photographs with their ranges.
+1. **The stock** (`docs/quests.md`, "The study"), begun under "On record" below and to be finished by reading each note whole. This line first said the pair photographs and the proportions were "missing"; that was written from memory and was wrong, and it sent a session to search for photographs that are on hand. What the study still owes is a choice and a short table, both made from what is on record: one pair photograph a view picked from the photographs on hand into `scratch/nose-skin/pairs/`, and the handful of whole-shape proportions written out from the measures already ruled. Nothing is fetched unless the stock names a view the photographs on hand do not show.
 2. **A new card**, for the user's go.
 3. **The proof**: the whole nose blocked in, passing the cold look from the front and three-quarters.
 
 **Nothing of rounds `p1` to `p18` and `n1` to `n5` is carried into the block-in.** Their surface is the muzzle. What is kept from them is the three lessons under "What the proof teaches", the diagnosis of the skirt (a cast cannot lay a ring's back onto the face), and the scratch tools (`mk.sh`, `m.sh`, `probe/mk-probe.sh`). `judge.zsh` is to be rewritten: it took a list of views, which is how the front went unlooked at.
 
 **Two things for the new card's ground check** (`docs/quests.md`), each to be shown on a small member before the card is offered, since the failed rounds stepped round both: a relief folds where a mesh of rings in space packs its rows, so an open nostril needs either evenly laid rows under it or an engine change; and a cast cannot lay the back of a closed ring onto the face, so the skirt needs rows that face outward or an engine change. The line under "Parked" below was such a workaround and does not stand.
+
+## On record (the stock, begun 2026-12-15)
+
+A first pass. The sections named were read; the other notes were listed and not yet read whole, and the next session reads them before the card.
+
+| The study owes | Already on record | Gap |
+|---|---|---|
+| The rule sheet | `notes/skin/nose.md`, twelve sections, with its three studies beside it: `nose-study-human.md`, `nose-study-range.md`, `nose-study-creatures.md` | none known; its section 12 lists open questions, to be read |
+| How each measure is read off a photograph | `nose.md` section 7: a row a measure, with its view, what it is ruled between and what spoils it | none |
+| Proportions, on real people | `nose.md` section 5: six people's rows ruled off photographs (F8 width over the mouth's width, 0.53 to 0.80; F9 the base's height, 0.62 to 0.74; P1 the tip's stand-off, 0.25 to 0.56; the tip's rise, 0.19 to 0.29; P3 the underside, about 6 degrees). `nose-study-human.md` section 8: width across the wings 36.6 and 31.2 mm, between the wings' feet 23.2 and 20.2, height 57, root to tip 48, root's width two thirds of the wings', bony base 80% of them, from below an equilateral triangle with strip to tip lobe 2 : 1 and nostril to tip 2 : 1, strip showing 2 to 4 mm in profile. `nose-study-range.md`, last table: the range of each against section 5's | to do, from these: choose the handful that say the whole shape and write each as one ratio with its range. How much nostril shows from the front was set as new for B3 in section 7 and is the one proportion not yet ruled |
+| Numbers for the acceptance list | `nose.md` section 10, "Numbers": depths, the outline within 0.5 mm, the root 9 to 14 mm ahead of the cornea, the laps, the cost. Carried by the superseded card's items 2 to 18 | none |
+| The frame under the skin | `nose-frame-readings.md`, `nose-ring-readings.md`, `nose-architecture.md`, the folios in `notebooks/nose/`, `Scripts/nose-ring/` | none; read their "what it assumes" lines |
+| Photographs, front | `scratch/nose-rules/photos/human-front/` (11) and ten cells in `scratch/nose-skin/board/cells/` | choose the pair |
+| Photographs, three-quarter | `human-three-quarter/` (12), eleven cells | choose the pair |
+| Photographs, profile | `human-profile/` (26), twenty-six cells | choose the pair |
+| Photographs, from below | `human-base/` (6), five cells; `scratch/nose-skin/photos/below/` | look first: whether one is square at about 35 degrees and one at about 60. Only if not is this a gap to fetch for |
+| Sources and licenses of the photographs | `scratch/nose-rules/photos/manifest.md` | none |
+| The reference board | `scratch/nose-skin/board/board.png` and four contact sheets, a view each | none |
+| Sections of real noses | `scratch/nose-rules/photos/human-section/` (14) | none |
+| Earlier scratch work | `scratch/nose`, `nose-architecture`, `nose-frame`, `nose-ring`, `nose-rules`, `nose-research`, `nose-range` | to be listed for tools worth carrying |
+
+`scratch/nose-skin/photos/mug/` and whatever else was fetched on the evening of 2026-12-15 was sought before this stock was taken. It is kept under the photograph rule and used only if the stock shows a view it fills.
 
 ## Parked
 

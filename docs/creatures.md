@@ -165,6 +165,8 @@ What the work has taught, as rules. A card is written from these, and a part tha
 24. **Facts are looked up, never recalled.** Each with its source; anything unconfirmed marked; nothing guessed without being called a best guess.
 25. **Research is done where it can be seen,** in the session, never by background agents.
 26. **A study names what it did not find.** A gap is closed by a measurement, a source read in full or a best guess recorded as one. It is never left as an open issue for the build to trip on.
+27. **What is on record is used before anything is sought.** A study begins with the stock (`docs/quests.md`, "The study"): every note, folio and scratch folder of the part read whole, and a table of what each already gives. Nothing is fetched or measured but for a gap that table names. The nose taught it: with ten notes, twenty-six carried measures, six people's rows ruled off photographs and some seventy photographs of the four views on hand, a session was told two things were "missing" and went to search for photographs.
+28. **A hand-over says what is owed from the stock, never from memory.** A prompt, a run row or a "where this stands" that calls a thing missing names the files that were read to find it so.
 
 ## 4. The run
 
@@ -184,7 +186,7 @@ One row a step. A cell holds a state and a line; the detail is in the part's car
 | Nose: rules | R3 | done 2026-12-14 | `notes/skin/nose.md` |
 | Nose: frame of bone and cartilage | B3a | done 2026-12-14; reopened and passed again 2026-12-15 | `notes/skin/nose-frame-readings.md` |
 | Nose: the lower cartilage as a nostril ring | B3b | done 2026-12-15 | `notes/skin/nose-ring-readings.md` |
-| **Nose: the skin** | B3 | **back at the study** 2026-12-15: the proof failed and the procedure changed. Owed before a new card: a pair photograph for each view, and the proportions ruled off the photographs | `notes/skin/nose-card.md`, `notes/skin/nose-skin-readings.md` |
+| **Nose: the skin** | B3 | **back at the study** 2026-12-15: the proof failed and the procedure changed. Owed before a new card: the stock finished (`nose-skin-readings.md`, "On record"), then a pair photograph for each view chosen from the photographs on hand and the whole-shape proportions written out from the measures already ruled | `notes/skin/nose-card.md`, `notes/skin/nose-skin-readings.md` |
 | Nose: the creatures' frames, then their skin | | open; order in `notes/skin/nose-architecture.md`, section 5 | |
 | Eye, brow and nose joined as one surface | J1 | open | |
 | Cheek | R4, B4 | open | |

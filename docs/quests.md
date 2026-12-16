@@ -10,7 +10,7 @@ For the work on creatures, `docs/creatures.md` holds the charter every quest ser
 
 ## The seven steps
 
-1. **Study.** Research and photographs, drawing nothing.
+1. **Study.** The stock of what is already on record first, then research and photographs for the gaps it names, drawing nothing.
 2. **Card.** One page the user approves.
 3. **Proof.** The whole part, blocked in, passing the cold look.
 4. **Rounds.** One idea each, unattended, whole before detail, each given the cold look.
@@ -23,6 +23,14 @@ The user is asked for something at steps 2 and 6, and nowhere else.
 ## The study
 
 A quest starts from knowing what the thing is. The study looks it up and looks at it, in the session where it can be seen, never by background agents.
+
+**The stock comes first, and nothing is fetched before it.** By the time a part is built, most of what its study needs is usually on record already: earlier studies, measures ruled off photographs, the photographs themselves, folios, the readings of the parts under it. A session that does not read them does the work again, worse, and builds on less than the project knows. So before any search, any fetch and any new measurement:
+
+1. **Find everything on record for the part.** Every note whose name starts with the part's (`ls notes/skin/<part>*`), read whole and not by its headings; the part's folios (`notebooks/<part>/`); every scratch folder whose name starts with the part's (`ls -d scratch/<part>*`), with the photographs, manifests, boards and tools in each; the readings of every part this one sits on; and the part's rows in `docs/creatures.md`.
+2. **Write the stock into the readings**, under "On record": one row for each thing the study owes (each section of the rule sheet, the board, a pair photograph for each view, each proportion, each number), saying where it is already met, by file and section or by folder, or that it is a gap.
+3. **Only a gap named in that table is researched, fetched or measured**, and the table's row is changed when it is closed. A photograph is fetched only for a view or a kind that the photographs on hand were looked at and found not to show. A measure already ruled is carried under its name and never taken again.
+
+A study, a card or a hand-over that says something is "missing" or "owed" says so from the stock, never from memory. The list below is what a study owes in the end; the stock says how much of it is new work.
 
 - **The rule sheet.** What the part is and where it ends, what it anchors to, its forms, its creases and lines, its measures with their ranges, what it does on each creature, how each measure is read off a photograph, and how what is under it moves it. For a part of the skin, the template is `notes/skin/README.md`.
 - **The reference board.** Exemplary photographs of real subjects, at the views the judge sheet will use, tiled into one picture in `scratch/<quest>/board/`. A plain example of the thing, and the ends of its range. By the photograph rule of `docs/creatures.md`: any photograph may be fetched to measure and is deleted at the close, and a site whose terms bar that is not used.
@@ -191,11 +199,11 @@ The user's answer is "approved", or faults. Faults are added to the card's accep
 
 | What | Where |
 |---|---|
-| Each round's files and pictures, the reference board and the photographs | `scratch/<quest>/`, in the main checkout. Ignored by git, and never `/tmp` |
+| Each round's files and pictures, the reference board and the photographs | `scratch/<quest>/`, in the main checkout. Ignored by git, and never `/tmp`. An earlier study of the same part may have left its own folders, `scratch/<part>-*`: the stock finds them |
 | The rule sheet, the card and the readings | tracked notes beside the work's other notes, such as `notes/skin/<part>.md`, `<part>-card.md` and `<part>-readings.md` |
 | The work itself | the working tree of the main checkout, uncommitted while the quest runs |
 
-The readings open with a pointer to the card and how the judge sheet is drawn, then hold the proof, one entry a round in order with the cold look's answer in each, the parked questions and the critic's verdicts, and end with what the quest found and what its result assumes about work not yet done.
+The readings open with a pointer to the card and how the judge sheet is drawn, then hold the stock under "On record", the proof, one entry a round in order with the cold look's answer in each, the parked questions and the critic's verdicts, and end with what the quest found and what its result assumes about work not yet done.
 
 ## The close
 

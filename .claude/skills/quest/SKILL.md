@@ -18,11 +18,11 @@ swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liv
 
 ## Find where the quest stands
 
-Read `docs/creatures.md`, the part's row in its run, and then whichever of these exist: the rule sheet (`notes/skin/<part>.md`), the card (`notes/skin/<part>-card.md`) and the readings (`notes/skin/<part>-readings.md`). Read the "what it assumes" lines at the end of the readings of every result this one builds on. Then take up the step the quest is at:
+Read `docs/creatures.md` and the part's row in its run. Then list everything on record for the part, and read it whole, not by its headings: `ls notes/skin/<part>*` (the rule sheet, the card, the readings and every study and readings note beside them), `ls notebooks/<part>/`, and `ls -d scratch/<part>*` with what each folder holds. A part has usually been studied before, across several sessions, and none of that is in this session's memory. Read the "what it assumes" lines at the end of the readings of every result this one builds on. Then take up the step the quest is at:
 
 | What exists | The step |
 |---|---|
-| no rule sheet, or one with gaps, or no pair photographs and proportions, or a card marked superseded | the study |
+| no rule sheet, or a card marked superseded, or a stock ("On record" in the readings) that is absent or shows a gap | the study |
 | a rule sheet and no approved card | the card |
 | an approved card and no proof in the readings | the proof |
 | a proof that passed | rounds |
@@ -33,7 +33,7 @@ Read `docs/creatures.md`, the part's row in its run, and then whichever of these
 
 ## The study
 
-Follow `docs/quests.md`, "The study". Do it in this session, never with background agents. Write the rule sheet to its template, build the reference board into `scratch/<quest>/board/` from photographs kept in `scratch/<quest>/photos/` under the photograph rule of `docs/creatures.md`, choose one pair photograph for each view of the judge sheet into `scratch/<quest>/pairs/`, rule the proportions and the other numbers off the photographs, and close every gap by a measurement, a source read in full or a best guess recorded as one. Draw nothing of ours. A study ends by going straight on to the card.
+Follow `docs/quests.md`, "The study". Do it in this session, never with background agents. **Take the stock first:** write "On record" into the readings, one row for each thing the study owes, saying where it is already met or that it is a gap, from the notes, folios and scratch folders read above. Search, fetch and measure only for a gap that table names; choose pair photographs and carry proportions from what is on hand before anything new is sought. A prompt or a note that says a thing is missing is checked against the stock before it is believed. Then, for the gaps only: write the rule sheet to its template, build the reference board into `scratch/<quest>/board/` from photographs kept in `scratch/<quest>/photos/` under the photograph rule of `docs/creatures.md`, choose one pair photograph for each view of the judge sheet into `scratch/<quest>/pairs/`, rule the proportions and the other numbers off the photographs, and close every gap by a measurement, a source read in full or a best guess recorded as one. Draw nothing of ours. A study ends by going straight on to the card.
 
 ## The card
 
