@@ -2,7 +2,7 @@
 
 **The question:** how is it made with our engine, on what is already built?
 
-**You read:** this page, `parts/<part>.md`, the aim folio's picture, `parts/tools.md`, and for each part named in "Sits on" its baton, or where it has none, the last section of its readings (what it found and what it assumes).
+**You read:** this page, of `parts/<part>.md` its head, sections 1 to 4, "Sent back" and the Appendices, the aim folio's picture, `parts/tools.md`, and for each part named in "Sits on" its baton, or where it has none, the last section of its readings (what it found and what it assumes).
 
 **You write:** section 5 of the baton, and small trial members in `scratch/<part>/small/`. Then you stop for the user.
 
@@ -21,6 +21,7 @@
 4. **Write the construction as numbered lines, in the stack's order, and within a layer the large form first.** Each line: which piece and which form of the folio it makes, as what kind of surface, written from what, seated on which piece beneath it. The skin's first line alone must give the part's whole shape from the front and at three-quarters, and it gets that shape by lying over the pieces beneath at the skin's depth, not by being drawn to look right over nothing. Then the forms within it, then openings, edges and joins. A line that has to say "and then a bump is added" for a named form is a sign the form wants a piece under it.
 
 5. **Write the movers.** One row a motion of section 3: its muscle, a piece of the stack, from its fixed end to what it pulls; what it carries, which is always a part that turns or slides (a cartilage, a bone, a region of skin carried by a part), never a surface worked again in each frame; the param that drives it and its values at rest and full. The skin that goes with a motion is carried by the part that moves, and what bunches or creases is a form that rises with the same param. A muscle shared with a neighbor is one piece, in the part that sits lower, and is named here as leaned on.
+   **"Pulls" is not a simulation.** It means what `parts/tools.md`, "The model", says and no more: the mover's one param turns or slides the carried part, the skin follows as a region that part carries, and a bunch or a crease is a relief that rises by the same param. Each row says which of those three it uses and names the part, the region and the relief. A motion that cannot be made so is an engine change, named in step 9.
 
 6. **Say how each measure of section 3 is carried:** which line it moves, as which param, its plain value and range. A measure the model already has keeps its name.
 

@@ -10,6 +10,8 @@
 
 **Do not start** unless section 8 carries the user's approval of the finished part, with its date.
 
+**Take the model file first:** `parts/tools.md`, "The model", "One building step at a time". If another part holds it, stop.
+
 ## Do this, in order
 
 1. **Clean the work.** Take out of the model what the passes left and nothing uses: trial params, dead formulas, switches only a pass needed. Draw the judge sheet again afterwards: it must be the picture that was approved.
@@ -33,8 +35,8 @@
 - `./check-tests`, `./check-looks` and the standing gate pass.
 - The cleaned model draws the approved sheet.
 - One lesson is in one page, and that page still fits a screen.
-- The baton is two pages at most.
+- Each section of the baton fits one screen.
 
 ## Stop
 
-Set the baton's state to `done`, with the date, or `done, creatures waiting` with their names. Say which files changed, for the user to commit.
+Delete this part's line from `scratch/building.txt`. Set the baton's state to `done`, with the date, or `done, creatures waiting` with their names. Say which files changed, for the user to commit.

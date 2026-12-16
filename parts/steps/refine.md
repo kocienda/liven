@@ -2,13 +2,15 @@
 
 **The question:** what is the next fault a stranger would see?
 
-**You read:** this page, `parts/<part>.md`, the aim folio's picture and `parts/tools.md`.
+**You read:** this page, of `parts/<part>.md` its head, sections 3, 5, 6 and 7 and "Sent back", the aim folio's picture and `parts/tools.md`.
 
 **You write:** the part in the working tree, uncommitted; sheets in `scratch/<part>/out/`; a row a pass in section 7 of the baton. Then you stop.
 
-**First line of your reply:** "Refine, `<part>`. I stop when a cold look finds nothing wrong with it."
+**First line of your reply:** "Refine, `<part>`. I stop when two cold looks say yes and a stranger names it uncaptioned."
 
 **Do not start** unless section 6 carries the user's approval of the block-in, with its date.
+
+**Take the model file first:** `parts/tools.md`, "The model", "One building step at a time". If another part holds it, stop.
 
 ## The order
 
@@ -22,14 +24,22 @@ Write the measure file, `scratch/<part>/<part>.measure.toml`: the surfaces of th
 
 ## A pass
 
-1. **Take the first fault the last cold look named.** Say in one sentence which layer it starts in, what will be done about it and which line of the construction it carries out or corrects.
+1. **Take the first fault the last cold look named** (for the first pass, the look that passed Block's sheet). Say in one sentence which layer it starts in, what will be done about it and which line of the construction it carries out or corrects.
 2. Copy the model's file to `scratch/<part>/passes/<pass>.before.toml`, then make the one change.
 3. **Run the measure file** before drawing. A fault of number that the last kept pass did not have, at rest or with any mover at full, is mended, or the change is taken out, before anything is drawn. Detail that holds only at rest is not kept: it will not survive Vary.
 4. **Draw the whole sheet**, read it yourself whole, and read the proportions: none may leave its range.
-5. **Ask a fresh cold look:** "Read the picture at `<path>`. Each row is one view: a flat-toned 3D model of a `<part>`, a drawing of the aim, and a photograph of a real one. Shown cold, with no caption, does the model's `<part>` look like a real one in every row? Answer yes or no on the first line, then list what is wrong with the model, the most basic thing first, naming the row. Do not be kind."
-6. **Keep or take out.** Kept only if the fault taken up shrank or went and no more basic one appeared. Otherwise the change is taken out.
-7. **Write the row:** the fault, the layer it started in, what was done, the look's answer as given, kept or taken out. Its first fault is the next pass's.
+5. **Keep or take out, by a paired look** (`parts/tools.md`, "A cold look") of the last kept sheet and this one. Kept only if it picks this one. Otherwise the change is taken out, and the next pass takes the same fault another way.
+6. **Ask a fresh cold look of a kept sheet:** "Read the picture at `<path>`. Each row is one view: a flat-toned 3D model of a `<part>`, a drawing of the aim, and a photograph of a real one. Does the model's `<part>` look like a real one in every row? Answer yes or no on the first line. Then list what is wrong with the model, the most basic thing first, naming the row; list only what a stranger would notice without being asked to look for faults."
+7. **Write the row:** the fault, the layer it started in, what was done, the paired look's answer and the cold look's as given, kept or taken out. The cold look's first fault is the next pass's.
 8. **Go on.** Do not stop to report or to ask.
+
+## The end
+
+Refine ends on agreement, not on an agent that finds nothing: asked for faults, an agent always names one.
+
+1. When a kept sheet's cold look answers **yes**, ask a second fresh agent the same question of the same sheet.
+2. **Both yes:** the passes are over. What the two still named is written in section 7 under "Left standing", as they said it, and is not chased. One **no:** its first fault is the next pass.
+3. **Then the captionless look** (`parts/tools.md`, "A cold look") of `alone.png`. If the stranger does not name the part as the real thing, what it said instead is the next fault, in the large shape first: back to passes, or to Block.
 
 ## Limits
 
@@ -41,13 +51,13 @@ Write the measure file, `scratch/<part>/<part>.measure.toml`: the surfaces of th
 
 ## The check
 
-- A cold look answers yes and names nothing a stranger would see.
+- Two cold looks of the last kept sheet answer yes, and the captionless look names the part. What they still named is under "Left standing".
 - No crossing, no fold past its bound and nothing under the surface showing, by the measure file, at rest and with each mover at full.
 - Every proportion in its range. The standing gate is green.
 
 ## Stop
 
-Set the baton's state to `Vary`. Say where the sheet is and which files changed. The user is not asked here; the next look is at the finished part, after Vary.
+Delete this part's line from `scratch/building.txt` and set the baton's state to `Vary`. Say where the sheet is and which files changed. The user is not asked here; the next look is at the finished part, after Vary.
 
 ## Cannot do it
 

@@ -1,6 +1,6 @@
 # Parts
 
-How a part of a creature is made. This is the one page to work from: what the method is, the steps, the command for each, and where you are asked. Agreed with the user on 2026-12-15, inside-out added on 2026-12-16. It is being tried on the nose. Until it has carried the nose through Block, `docs/creatures.md`, `docs/quests.md` and the quest skill stand beside it unchanged; a part that has a baton is worked by this chain and not by a quest.
+How a part of a creature is made. This is the one page to work from: what the method is, the steps, the command for each, and where you are asked. Agreed with the user on 2026-12-15, inside-out added on 2026-12-16. It is being tried on the nose. Until it has carried the nose through Block, `docs/creatures.md` and `docs/quests.md` stand beside it; a part that has a baton here, or that a map here names, is worked by this chain and never by a quest, and `CLAUDE.md` and the quest skill both say so.
 
 ## The commands
 
@@ -14,7 +14,7 @@ How a part of a creature is made. This is the one page to work from: what the me
 | answer where a step stopped for you | `/part nose approved`, or `/part nose faults: <what is wrong>` |
 | send a part back to an earlier step | `/part nose gather: <what is missing>` |
 
-One command runs one step, in a session of its own, and stops. The step that runs is the one the baton's "State" line names; you never have to say which. Without the skill, the same thing is: "Read `parts/steps/<step>.md` and carry it out for the part `<part>`."
+One command runs one step, in a session of its own, and stops; the one exception is a baton catching up with the template, below. The step that runs is the one the baton's "State" line names; you never have to say which. Without the skill, the same thing is: "Read `parts/steps/<step>.md` and carry it out for the part `<part>`."
 
 ## The method, in four sentences
 
@@ -42,24 +42,26 @@ You approve the map before any part starts. Each part then runs the nine steps b
 | 3 | Measure | What numbers say its shape? | Ten proportions at most, with ranges | How far each motion goes | Each read on three photographs or more |
 | 4 | Visualize | What exactly are we aiming to make? | The aim folio, `notebooks/<part>/` | A layers window, bone to skin, and a motion window with each mover as an arrow | A cold look, then **you** |
 | 5 | Design | How is it made with our engine, on what is built? | What failed before; the construction; what it leans on, tried small | **The stack**, one row a piece with why it is there; the construction in the stack's order; **the movers** table: muscle, what it carries, its param | Each thing leaned on shown working, then **you** |
-| 6 | Block | Does the whole read as the thing? | The large forms and nothing finer, on one sheet beside the folio and the photographs | Inner pieces first, then skin over them; every part that will move is its own part, at rest; a second picture with the skin off | Proportions in range and a cold look, then **you** |
-| 7 | Refine | What is the next fault a stranger would see? | One fault removed a pass | The fault is traced to its layer and mended there; the numbers hold with each mover at full | The numbers and a cold look each pass |
-| 8 | Vary | Does it hold across its range, moving, on each creature? | The measures and limits; each creature set by measures | Each motion driven by its mover alone, judged beside photographs of the real motion | Cold looks, then **you** |
+| 6 | Block | Does the whole read as the thing? | The large forms and nothing finer, on one sheet beside the folio and the photographs | Inner pieces first, then skin over them; every part that will move is its own part, at rest; a second picture with the skin off | Proportions in range, a paired look each pass and a cold look, then **you** |
+| 7 | Refine | What is the next fault a stranger would see? | One fault removed a pass | The fault is traced to its layer and mended there; the numbers hold with each mover at full | The numbers and a paired look each pass; at the end two cold looks that say yes, and a stranger who names it uncaptioned |
+| 8 | Vary | Does it hold across its range, moving, on each creature? | The measures and limits; each creature set by measures | Each motion driven by its mover alone, judged beside photographs of the real motion | Cold looks and the captionless look, then **you** |
 | 9 | Close | What did this teach? | Tests, the standing gate, one lesson placed in a step's page | The gate holds each mover at full; shared muscles are handed to the neighbors | The tests pass |
 
 **You are asked at four places a part:** the folio (4), the design (5), the block-in (6) and the finished part (8); **and three a region:** the map, the skeleton look and the whole look. Nothing is shown to you that a cold look refused.
 
-**A cold look** is a fresh agent shown only the picture and asked whether it reads as the real thing, yes or no, and what is wrong. How one is run is in `parts/tools.md`.
+**A cold look** is a fresh agent shown only the picture and asked whether it reads as the real thing, yes or no, and what is wrong. A pass is kept or taken out by **a paired look**: a fresh agent shown the sheet before and the sheet after, unlabeled and in random order, and asked which is closer to the photograph. Refine ends when two fresh agents both say yes; what they still name is written down and not chased. Last, **a captionless look**, the charter's own test: the model's picture alone, and "what is this?" How each is run is in `parts/tools.md`.
+
+**One building step at a time.** Block, Refine, Vary and Close change the model's file and undo a pass by putting the whole file back, so only one of them runs on a model file at once (`scratch/building.txt`). The five steps before them change no model file and run beside anything.
 
 ## The baton
 
-`parts/<part>.md`, written to `parts/TEMPLATE.md`. Two pages at most. The charter at its head, then one section a step in a fixed form.
+`parts/<part>.md`, written to `parts/TEMPLATE.md`. The charter at its head, then one section a step in a fixed form, each section one screen at most.
 
-- **It is all a step must read**, with its own page, `parts/tools.md` and the batons of the parts beneath this one. Studies, readings and scratch folders are appendices the baton points to.
+- **It is all a step must read**, with its own page, `parts/tools.md` and the batons of the parts beneath this one; and a step reads only its head, the sections its page names and "Sent back", never the whole. Only Close reads it whole. Studies, readings and scratch folders are appendices the baton points to.
 - **A step distills.** It turns what it learned into its section, short enough to read in a minute, and puts the rest in an appendix.
 - **A step does not start** while the section before it is empty or its check is not met, and it does not run on into the next step. The "State" line says which step is next: a step's name, `<step>, for the user` while your word is waited on, or `done`. It is the only place a part's standing is said.
 - **Any step may send the baton back** to an earlier step, with one line under "Sent back" saying why.
-- **A baton older than the template catches up.** Where the template has a table an earlier section lacks (the layers, the movers, the motions), the baton goes back to the earliest step that fills one, and each step from there adds only what is missing, redoing nothing, and passes the state on in order.
+- **A baton older than the template catches up.** Where the template has a table an earlier section lacks (the layers, the movers, the motions), the baton goes back to the earliest step that fills one, and each step from there adds only what is missing, redoing nothing, and passes the state on in order. A catch-up is the one thing that runs several steps in one session: it goes on through each step that has something to add and stops when the state is back where it was, without running that step.
 - **One baton holds the person and the creatures.** A dog's nose is the nose's model at other settings, so it rides in the nose's baton from the first step. The person leads through Block and Refine; each creature is set in Vary, on its own skull and frame, and waits there on any that is not built.
 - **Parts sit on parts.** A muscle that moves two parts is one piece, in the part that sits lower; the part above names it under "Sits on" and leans on it.
 
@@ -82,7 +84,7 @@ A flat drawing in the notebooks' manner (`docs/folios.md`) of what the part is t
 |---|---|
 | `parts/TEMPLATE.md` | The baton's form |
 | `parts/MAP-TEMPLATE.md`, `parts/steps/map.md` | A region's map, and the step that writes it and keeps it |
-| `parts/tools.md` | What the steps share: where things go, the model and its layers, drawing, measuring, a cold look, photographs and the web |
+| `parts/tools.md` | What the steps share: where things go, the model and its layers, drawing, measuring, the cold, paired and captionless looks, and fetching photographs with `imagefind` |
 | `parts/steps/gather.md` … `close.md` | One screen a step: its question, what it reads and writes, what to do in order, its check, where it stops |
 | `.claude/skills/part/SKILL.md` | The `/part` command |
 

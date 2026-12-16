@@ -2,7 +2,7 @@
 
 **The question:** what exactly are we aiming to make?
 
-**You read:** this page, `parts/<part>.md`, `docs/folios.md` whole (it is how a folio is laid out, worded and drawn), and `parts/tools.md` ("A cold look").
+**You read:** this page, of `parts/<part>.md` its head, sections 1 to 3 and "Sent back", `docs/folios.md` whole (it is how a folio is laid out, worded and drawn), and `parts/tools.md` ("A cold look").
 
 **You write:** the aim folio in `notebooks/<part>/`, and section 4 of the baton. Then you stop for the user.
 

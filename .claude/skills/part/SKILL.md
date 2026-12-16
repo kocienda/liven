@@ -1,6 +1,6 @@
 ---
 name: part
-description: Run one step of the chain a part of a creature is made by (parts/README.md) — Gather, Look, Measure, Visualize, Design, Block, Refine, Vary, Close — for a named part such as nose, eye or mouth, or say where every part stands. Reach for it when asked to work on, continue, start or check a part of a creature that has a baton in parts/, or to take the user's approval or faults at one of a part's stops. Never open an arc or a quest for such work.
+description: Run one step of the chain a part of a creature is made by (parts/README.md) — Gather, Look, Measure, Visualize, Design, Block, Refine, Vary, Close — for a named part such as nose, eye or mouth, or say where every part stands. Reach for it, and not for the quest skill, when asked to work on, continue, start or check a part of a creature that has a baton in parts/ or that a map there names, or to take the user's approval or faults at one of a part's stops. Never open an arc or a quest for such work.
 argument-hint: "[part or region] [map | approved | faults: … | <step>: <why it goes back>]"
 ---
 
@@ -10,7 +10,7 @@ A part of a creature is made by a chain of nine steps, each one session with one
 
 ## Read the arguments
 
-**No argument.** For every `parts/*.map.md`, print the region, its state, and under it its parts in the map's order, each with its baton's "State" line or "not started". Then every other baton (`parts/*.md` but `README.md`, `TEMPLATE.md`, `MAP-TEMPLATE.md` and `tools.md`) the same way. For a state that ends "for the user", the path of what waits for their look (the map, the folio's picture, the baton's section 5, a sheet). Run nothing.
+**No argument.** For every `parts/*.map.md`, print the region, its state, and under it its parts in the map's order, each with its baton's "State" line or "not started". Then every other baton (`parts/*.md` but `README.md`, `TEMPLATE.md`, `MAP-TEMPLATE.md` and `tools.md`) the same way. For a state that ends "for the user", the path of what waits for their look (the map, the folio's picture, the baton's section 5, a sheet). Last, who holds the model file, if `scratch/building.txt` exists. Run nothing.
 
 **A region and `map`** (`/part upper-body map`). Carry out `parts/steps/map.md` for the region, to its stop.
 
@@ -37,13 +37,13 @@ A part of a creature is made by a chain of nine steps, each one session with one
 
 ## Before the step runs
 
-1. Read `parts/README.md`, "The method" and "The baton", then `parts/steps/<step>.md` and the sections of `parts/tools.md` it names, then the baton.
+1. Read `parts/README.md`, "The method" and "The baton", then `parts/steps/<step>.md` and the sections of `parts/tools.md` it names, then of the baton only what the step's page names under "You read": its head, those sections and "Sent back". Do not read the baton whole.
 2. **The charter.** If the baton's charter paragraph differs from `parts/TEMPLATE.md`'s, replace it with the template's.
-3. **Catching up.** Set the sections before this step beside the template. Where the template has a table a filled section lacks, do not run the step asked for: write one line under "Sent back" ("catching up with the template: <the tables missing>"), set the state to the earliest step that fills one, and run that step instead. A step run on a section already filled adds only what the template has and the section lacks, redoes nothing that is there, and sets the state to the step after it.
+3. **Catching up.** Set the sections before this step beside the template, by their bold table titles and header rows alone (`grep -n '^\*\*\|^| ' parts/<part>.md`). Where the template has a table a filled section lacks, do not run the step asked for: write one line under "Sent back" ("catching up with the template: <the tables missing>"), set the state to the earliest step that fills one, and run that step instead. A step run on a section already filled adds only what the template has and the section lacks, redoes nothing that is there, and sets the state to the step after it. **A catch-up runs through in this one session:** go on to each next step that has something to add, the same way, until the state is back at the step first asked for. Then stop without running it, and say the next command.
 4. Say the step's first line, as its page gives it, before any work.
 
 ## Run the step
 
-Carry out the step's page, in its order, to its "Stop", and no further. One step a session: never go on into the next step, whatever the state then says. End by saying which files changed, the baton's new state, and the next command to type.
+Carry out the step's page, in its order, to its "Stop", and no further. One step a session: never go on into the next step, whatever the state then says; a catch-up, above, is the one exception. End by saying which files changed, the baton's new state, and the next command to type.
 
 The commit is the user's.

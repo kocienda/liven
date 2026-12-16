@@ -2,7 +2,7 @@
 
 **The question:** what numbers say its shape?
 
-**You read:** this page, `parts/<part>.md`, and `parts/tools.md` ("Measuring it").
+**You read:** this page, of `parts/<part>.md` its head, sections 1 and 2 and "Sent back", and `parts/tools.md` ("Measuring it").
 
 **You write:** section 3 of `parts/<part>.md`. Then you stop.
 

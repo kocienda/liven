@@ -2,7 +2,7 @@
 
 **The question:** what is the real thing, seen plainly?
 
-**You read:** this page, `parts/<part>.md`, and `parts/tools.md` ("Where things go", "Measuring it" for tiling pictures into one sheet).
+**You read:** this page, of `parts/<part>.md` its head, section 1 and "Sent back", and `parts/tools.md` ("Where things go", "Measuring it" for tiling pictures into one sheet).
 
 **You write:** section 2 of `parts/<part>.md`. Then you stop.
 

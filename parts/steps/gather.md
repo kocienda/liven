@@ -2,7 +2,7 @@
 
 **The question:** what do we have to work from?
 
-**You read:** this page, `parts/tools.md` ("Where things go", "Photographs and the web"), and `parts/<part>.md` if it exists.
+**You read:** this page, `parts/tools.md` ("Where things go", "Photographs and the web"), and of `parts/<part>.md`, if it exists, its head, section 1, "Sent back" and the Appendices.
 
 **You write:** section 1 of `parts/<part>.md`, its Appendices, and for a part not studied before, one study note. Then you stop.
 
@@ -18,11 +18,13 @@
 
 3. **Say what is absent.** From that list, name the rows with fewer than three usable photographs, and the rows of the layers and the movers that no note on record answers. Only these are sought. A part with a full record ends this step having fetched nothing.
 
-4. **Photographs, for the absent rows.** Fetched to look at and to measure, into `scratch/<part>/photos/<row>/`, with a line each in `manifest.md`: the file, its source's address, its license. Never checked in; deleted when the part closes.
-   - **Search the whole web, not one site.** Any photograph may be used to look at and measure; its license does not have to permit reuse, because it is not reused. Use a web image search and take the best pictures wherever they are: clinical and anatomy pages, photography sites, museums, veterinary pages, stock previews. Wikimedia Commons is one source among many and never the default; a `fetch.sh` left in an old scratch folder that queries only Commons is not the way.
-   - **Never wait on a site.** One that rate-limits, blocks or stalls is dropped for the next; no retry loop, no wait.
-   - **A site whose terms bar this use is not used.** That is the one limit on where a picture comes from.
-   - **Nothing of ours goes out.** A search names anatomy and species only. A request's client name is generic, never the project's or the user's. Open what was fetched and throw out what does not show the part plainly.
+4. **Photographs, for the absent rows.** Fetched to look at and to measure with `just imagefind`, as `parts/tools.md`, "Photographs and the web", says, and with nothing else: no `curl`, no script, no `fetch.sh` left in an old scratch folder. Never checked in; deleted when the part closes.
+   - **Write the queries first, then run them.** For each absent row, two to four short queries, each a distinct view or subject of that row, in plain anatomical and species words: "nostril from below", "alar base", "dog nose close up". Each run costs about 1.2 cents and no query is run twice, so the list is settled before the first run. A row is given six runs at most; after that it is written under "Not found".
+   - **Each run into a folder of its own,** `scratch/<part>/photos/<row>/<run>/`, the run named by a word or two of its query: `just imagefind "<query>" --out scratch/<part>/photos/<row>/<run> --count 20`.
+   - **Choose on the sheet.** Read the run's `contact.png`, choose by number the pictures that show the part plainly, at the row's view, sharp and large enough to rule on, then read only their lines of `manifest.md`. Delete the rest at once. Watermarked stock and clinical pictures are as good as any for measuring.
+   - **A source that refuses is left.** The tool's report says what was skipped and why; take another query or the other sources, never a way round. A site whose terms bar this use is not used: that is the one limit on where a picture comes from.
+   - **The manifest** is the tool's `manifest.md` in each run's folder, with one line added under it for each domain a chosen picture came from: the domain, and that nothing in its terms bars looking and measuring.
+   - **Nothing of ours goes out.** A query names anatomy and species only.
 
 5. **What it is made of, from the inside out, for the absent rows.** Looked up, never recalled, each fact with its source, in our own words and round numbers; anything unconfirmed marked so.
    - **The layers:** the bone under it, then the cartilage, then the muscle and fat, then the skin: its depth over each and where it is tied down. For each, the form it makes on the surface. A structure that makes no form a stranger could see and drives no motion is left out: we are making a caricature that moves rightly, not an anatomy.
@@ -36,7 +38,7 @@
 
 ## The check
 
-- Every view, each end of the range, each motion and each creature has at least three usable photographs, and each folder named exists.
+- Every view, each end of the range, each motion and each creature has at least three usable photographs, each folder named exists, and each holds the tool's manifest with its line for every domain used. No query was run twice.
 - Every row of the layers says the form it makes on the surface; every mover says what it pulls from, what it pulls on and what the surface does. Each names its source or the note that holds it.
 - Everything on record for the part is a line under Appendices.
 - Section 1 fits on one screen. Nothing of ours was drawn, built or changed.

@@ -1,6 +1,6 @@
 ---
 name: quest
-description: Start or continue a Liven quest, work judged by looking (a part of a face, a surface, a manner, a step of the run in docs/creatures.md) that is found by trial rounds on the real subject until its picture meets the card the user approved. Reach for it when asked to quest, to run trials or rounds toward a look, to study or build a part of a creature, or to pick a quest up from its card and readings. Never open an arc for such work.
+description: Start or continue a Liven quest, work judged by looking (a part of a face, a surface, a manner, a step of the run in docs/creatures.md) that is found by trial rounds on the real subject until its picture meets the card the user approved. Reach for it when asked to quest, to run trials or rounds toward a look, or to pick a quest up from its card and readings. Not for a part of a creature that has a baton in parts/ or that a map there names: that is the part skill's (/part). Never open an arc for such work.
 argument-hint: "[a part or step such as nose or B3, or the name of a quest to continue]"
 ---
 
@@ -17,6 +17,8 @@ swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liv
 ```
 
 ## Find where the quest stands
+
+**First, is it a part?** If `parts/<part>.md` exists, or `grep -l '<part>' parts/*.map.md` finds a map that names it, this is not a quest: run nothing, say the part is worked by the parts chain (`parts/README.md`), and give the command, `/part <part>`.
 
 Read `docs/creatures.md` and the part's row in its run. Then list everything on record for the part, and read it whole, not by its headings: `ls notes/skin/<part>*` (the rule sheet, the card, the readings and every study and readings note beside them), `ls notebooks/<part>/`, and `ls -d scratch/<part>*` with what each folder holds. A part has usually been studied before, across several sessions, and none of that is in this session's memory. Read the "what it assumes" lines at the end of the readings of every result this one builds on. Then take up the step the quest is at:
 
