@@ -2200,7 +2200,7 @@ extension Loft {
         if let opening = laid.opening, !opening.rim.isEmpty {
             standRim(opening, crease: laid.crease, changed: changed, rises: rises, risen: out, positions: &positions, normals: &normals)
         }
-        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: base.carried))
+        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: base.carried, openShare: base.openShare))
     }
 
     /// An opening's rim and walls stood again in `positions` and `normals`, a mesh's with its grid already stood: each
@@ -2416,7 +2416,7 @@ extension Loft {
             let n = w.x * gridNormals[a] + w.y * gridNormals[b] + w.z * gridNormals[c]
             if simd_length(n) > 1e-12 { normals[v] = SIMD3<Float>(simd_normalize(n)) }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: art.indices, addresses: art.addresses, carried: art.carried)
+        return SurfaceMesh(positions: positions, normals: normals, indices: art.indices, addresses: art.addresses, carried: art.carried, openShare: art.openShare)
     }
 
     /// Each corner of `art`'s cell of the grid, as `paintedNormal(at:)` finds it, kept in `reaches` by the art's id.

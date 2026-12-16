@@ -428,6 +428,8 @@ public final class Scene: Drawing {
     let formsWarm = Once()
     /// Each lofted mesh sampled for a step of the size it is drawn at (`sized`).
     let sizedKept = SizedKeep()
+    /// Each lit slab that casts its open shares, as drawn at each step (`openedSlab`).
+    let slabsOpened = SlabOpenKeep()
     /// Each host whose reliefs stand at another rise in a frame, as its surface stood last at each step (`risen`).
     let risenKept = RisenKeep()
     /// Art whose flat outline a formula moves, as each was lifted last (`MovingArtKeep`).

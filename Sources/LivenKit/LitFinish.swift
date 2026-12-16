@@ -6,7 +6,9 @@ extension MeshShape {
     /// A mesh's `finish = "lit"`: painted smooth in linear light from its one color rather than stepped in tones, with
     /// a highlight `highlight` strong and `highlight_size` broad, each from 0 to 1 and each, where it writes none,
     /// its material's (`Finish.highlights`), and a terminator widened and tinted toward `scatter_color` by `scatter`,
-    /// 0 to 1 (0). `finish = "toned"`, or none, is the stepped tones every mesh has always been painted in.
+    /// 0 to 1 (0), and its light and sky darkened by `occlusion`, 0 to 1 (0, none), where the surfaces of its own use hide
+    /// the hemisphere about a point within `occlusion_reach`, px in its member's own space (`Occlusion.reach`), cast once
+    /// at rest (`Scene.opened`). `finish = "toned"`, or none, is the stepped tones every mesh has always been painted in.
     struct Finish {
         /// Its highlight's size and strength as written; nil takes its material's.
         var size: Double?
@@ -14,10 +16,14 @@ extension MeshShape {
         /// How much its terminator is widened toward `scatterColor`; 0 for none.
         var scatter: Double
         var scatterColor: CGColor?
+        /// How far its light and sky are darkened where its use's surfaces close it in, 0 for none, and how far, px in
+        /// its member's own space, a ray looks for a surface that closes it.
+        var occlusion: Double
+        var reach: Double
 
         /// The keys of the finish beside `finish`, each read only under `finish = "lit"` and set aside under the tones,
         /// so a member may offer both finishes by a param and write the keys of each.
-        static let keys = ["highlight", "highlight_size", "scatter", "scatter_color"]
+        static let keys = ["highlight", "highlight_size", "scatter", "scatter_color", "occlusion", "occlusion_reach"]
         /// The keys of the stepped tones, which a lit finish paints nothing by and sets aside.
         static let toneKeys = ["tones", "smooth", "shine"]
 
@@ -51,6 +57,11 @@ extension MeshShape {
             strength = try share("highlight", "how bright the lit finish's highlight is at its middle, 0 for none")
             size = try share("highlight_size", "how broad the lit finish's highlight is, 0 a pin and 1 the whole side facing the light")
             scatter = try share("scatter", "how much the lit finish's terminator is widened and tinted toward `scatter_color`") ?? 0
+            occlusion = try share("occlusion", "how far the lit finish's light is darkened where the surfaces of its use close it in, 0 for none") ?? 0
+            reach = try t.number("occlusion_reach") ?? Occlusion.reach
+            guard reach > 0, reach.isFinite else {
+                throw LivenError("\(t.here("occlusion_reach")) is how far, px, a ray looks for a surface of the mesh's use that closes it in, more than 0")
+            }
             if let name = try t.string("scatter_color") {
                 guard case .color(let c) = try Fill.named(name, env.style, at: t.here("scatter_color")) else {
                     throw LivenError("\(t.here("scatter_color")) is one color, not a gradient")
@@ -68,7 +79,8 @@ extension MeshShape {
         func lit(material: String?, light: SceneLight) -> SurfacePaint.Lit {
             let fallback = material.flatMap { Self.highlights[$0] } ?? Self.plain
             return SurfacePaint.Lit(size: size ?? fallback.size, strength: strength ?? fallback.strength, scatter: scatter,
-                                    scatterColor: scatterColor, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)), soft: light.soft)
+                                    scatterColor: scatterColor, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)),
+                                    occlusion: occlusion, soft: light.soft)
         }
     }
 }

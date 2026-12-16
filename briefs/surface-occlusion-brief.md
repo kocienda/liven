@@ -35,11 +35,26 @@ Part of the user's "I do want to improve the render", and of the renderer piece 
 
 **[B05] It stands still while parts move.** A lid that closes carries its baked values with it. That is a known limit, accepted: the alternative is a pass in every frame. Where it shows, the answer is the cast shadow or a later brief, not a hack in a model.
 
+**[B06] A point buried inside another closed mesh of its use is open.** *Added 2026-12-16, from the reel's passage.* Cast as written, every vertex of one mesh that lies inside another reads wholly closed, and since a share is a vertex's, the visible surface between buried vertices and across the line where the two meshes cross is darkened with it: on the bare skull a hard dark rectangle where the face's bones pass into the cranium, and on the skin a black patch of brow bone where it pokes through. No light reaches a buried point and no eye sees one, so it is read open. Buried means inside a closed surface: a ray from the point each of three fixed ways crosses one other source an odd number of times, crossings of one source at one distance read as one. A point under an open sheet, a bowl's inside or skin with holes in it, sees out through the opening one way at least and is cast as any other, so a ball in a bowl stays closed at its foot; the cost is that bone poking through the skull's skin, an open sheet, still darkens where the skin covers it, a fault of the model the cast reads honestly.
+
 ---
 
 ## Open Questions {#open-questions}
 
-- **What it costs to load.** Rays a vertex times the vertices of a whole head [F04] is not measured. The arc measures it first with `liven timing --load` on the skull, and sets the ray count and the reach from that. If no setting is both good and affordable, the fallback is a screen-space pass over the depth the painter already keeps for focus; that would be a different arc and is said here so it is not discovered late.
+- **What it costs to load.** *Measured, 2026-12-16, and settled.* On the Lit reel's skin passage (`reels/lit.liven` at 4 s, the person's skull in its skin drawn 620 px tall, scale 3.1, step 4), the skin use draws 89 surfaces of 467,502 triangles and 449,665 vertices, the skin mesh alone 214,955 (`liven timing --surfaces`); 139 meshes is the whole member, of which this casting draws 89. The caster over all 467,502 triangles is built in 0.05 s. A probe cast from every lit vertex through `MeshRays` with a fixed cosine-weighted set of rays (a Fibonacci spiral lifted to the hemisphere about the normal), each an any-hit query within the reach (`MeshRays.blocked`, added beside `farthest`: occlusion asks only whether a ray is met, so it walks forward and stops at the first crossing, cheaper than a nearest hit), across the cores:
+
+  | rays | reach (world px) | skin alone, 214,955 vertices | every lit vertex, 449,665 | mean error against 64 rays | worst |
+  |---|---|---|---|---|---|
+  | 8 | 30 | | 2.6 s | 0.039 | 0.38 |
+  | 16 | 30 | 1.35 s quiet, 4.9 s on a loaded machine | 4.8 to 9.2 s | 0.024 | 0.27 |
+  | 32 | 30 | | 9.4 to 19 s | 0.016 | 0.19 |
+  | 64 | 30 | 7.6 s | 18 to 20 s | | |
+
+  About 0.4 µs a ray on a quiet machine, linear in rays and vertices; the reach moves the cost by a tenth from 30 to 60 world px. **The default is 16 rays**, whose error against 64 is a fortieth on average, and **a reach of 16 px in the member's own space**, scaled with its use as `rim` and `hollow` are (about 50 px on the reel's skull, the depth of a socket at that size); the reach is the look's to tune, not the cost's. That is affordable because it is paid once: a cold load of the whole lit head costs a few seconds more, and `SurfaceCache` keeps it [B04], so an edit that moves no triangle casts nothing. The lever if it ever is not is to cast from fewer vertices than are drawn, the mesh at a lower step, and carry the share to the drawn vertices by address; it is not needed to start. The screen-space fallback is not taken.
+
+  One reading for the passage to look at: with the reach at 30 world px, 29% of the skin's vertices are nearly closed (under a fifth of their rays escape), almost all of it by the use's other surfaces and not the skin's own folds (the skin's own triangles close 0.2% that far). Those are skin vertices with another of the use's surfaces just outside them; which surfaces, and whether those vertices are seen, was not read (the likeliest are the nose's sheet over the face and the muscles near the surface), and the reel's passage is where it is judged whether any that is seen darkens wrongly.
+
+  *Read again at the arc's close, 2026-12-16.* The cast is not in the load: it is made when a surface is first sized for its step, so `liven timing --load` reads the same with occlusion on and off (the lit skin alone, 415 and 409 ms cold). Its cost is the first picture's: the same skin drawn 620 px tall, 90 surfaces of 714,799 triangles, paints cold in 0.59 s with occlusion off and 7.6 s on, at 16 rays and the default reach with [B06]'s test, and warm in 4 ms either way. The reel's passage (`reels/lit.liven`, "Occlusion") was judged by looking: the skin darkens where the muscles and the brow bone meet it, under the brow, and at the ear, and darkens wrongly only where bone pokes through it [B06].
 - **Whether a mesh's own reliefs should stop being toned by `hollow` under a lit finish.** `briefs/lit-surface-brief.md` says `hollow` does nothing there; this brief is what takes its place.
 
 ---

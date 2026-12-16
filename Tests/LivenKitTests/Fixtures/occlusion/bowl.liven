@@ -1,0 +1,59 @@
+# The bowl ball six times, three rows of two, the right of each pair 400 px right of the left: lit with occlusion
+# beside lit with none, toned with occlusion beside toned with none, and the ball alone with no bowl beside the ball
+# with a bead half buried in it. `OcclusionFixtureTests` reads it.
+
+size = [800, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#405060"
+from = [-0.3, 0.6, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "bowl-ball"
+id = "on"
+at = [200, 150]
+turn = [20, 0, 0]
+
+[[shape]]
+cast-member = "bowl-ball"
+id = "off"
+at = [600, 150]
+turn = [20, 0, 0]
+with = { occlusion = 0 }
+
+[[shape]]
+cast-member = "bowl-ball"
+id = "toned-on"
+at = [200, 400]
+turn = [20, 0, 0]
+with = { finish = "toned" }
+
+[[shape]]
+cast-member = "bowl-ball"
+id = "toned-off"
+at = [600, 400]
+turn = [20, 0, 0]
+with = { finish = "toned", occlusion = 0 }
+
+[[shape]]
+cast-member = "bowl-ball"
+id = "alone"
+at = [200, 650]
+turn = [20, 0, 0]
+with = { bowl = 0 }
+
+[[shape]]
+cast-member = "bowl-ball"
+id = "buried"
+at = [600, 650]
+turn = [20, 0, 0]
+with = { bead = 1 }

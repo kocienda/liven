@@ -276,12 +276,13 @@ package enum Shaders {
         return color;
     }
 
-    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 36 bytes.
+    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 40 bytes.
     struct SurfaceVertex {
         packed_float3 position;
         packed_float3 normal;
         packed_float2 address;  // along, a share, and around, in degrees; zeros off a loft
         float sunk;             // how far under its loft's ringed surface it stands, in the loft's hollows; 0 off one
+        float open;             // its share of the hemisphere its use's surfaces leave open; 1 where none was cast
     };
 
     // How one surface is painted in one picture: 544 bytes.
@@ -320,7 +321,8 @@ package enum Shaders {
                            // + w is a point's height over it
         float4 sky;        // lit: the sky that fills its side from the light, sRGB-encoded, and in w how much of it does
         float4 scatter;    // lit: the tint its terminator is widened toward, sRGB-encoded, and in w how much
-        float4 highlight;  // lit: its highlight's size, 0 to 1, and its strength; z and w spare
+        float4 highlight;  // lit: its highlight's size, 0 to 1, its strength, in z how far the open share darkens, and in w how
+                           // wide the edge of a shade another surface casts on it is, the world's length
         float4x4 world;    // lit: the surface's space to the world for a point, after its bones
     };
 
@@ -330,20 +332,21 @@ package enum Shaders {
         float3 world;      // where the sample stands in the world; read by the lit finish alone
         float2 address;
         float sunk;        // how far under its ringed surface the sample stands, in hollows; 0 where the row tones none
+        float open;        // its share of the hemisphere left open, blended between its vertices; 1 where none was cast
         float past;        // how far past the row's cut the sample stands; above 0 it is not drawn
         float turned [[flat]]; // above 0 where the row's place keeps the surface's hand, below where it mirrors it
     };
 
     // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
     // surface's own space.
-    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, constant SurfaceRow &row, constant Frame &frame);
+    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame);
 
     vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
                                         const device SurfaceVertex *vertices [[buffer(0)]],
                                         constant SurfaceRow &row [[buffer(1)]],
                                         constant Frame &frame [[buffer(2)]]) {
         SurfaceVertex v = vertices[id];
-        return surface_raster(float3(v.position), float3(v.normal), float2(v.address), v.sunk, row, frame);
+        return surface_raster(float3(v.position), float3(v.normal), float2(v.address), v.sunk, v.open, row, frame);
     }
 
     // One joint of a bent surface (`SurfaceBones`): 96 bytes.
@@ -410,7 +413,7 @@ package enum Shaders {
         float3 m;
         bone_place(v.address[0], bones, count, q, m);
         float3 p = bone_turned(q, float3(v.position)) + m;
-        return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, row, frame);
+        return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, v.open, row, frame);
     }
 
     // One carrier of a surface's regions (`SurfaceBones.carriers`): its place from rest, a quaternion and a move.
@@ -460,10 +463,10 @@ package enum Shaders {
         float3 n = (1.0 - total) * na + nc;
         float l = length(n);
         if (l > 1e-12) { n = n / l; }
-        return surface_raster(p, n, float2(v.address), v.sunk, row, frame);
+        return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
     }
 
-    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, constant SurfaceRow &row, constant Frame &frame) {
+    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame) {
         // Pressed on its floor (`SurfacePress.pressed`), the last thing done before its row places it: lowered by the
         // press, laid on the floor where that puts it below, and within the band over the floor moved out along the
         // level part of its normal, by a share of the press that falls to nothing at the band's top.
@@ -492,6 +495,7 @@ package enum Shaders {
         out.world = (row.world * float4(position, 1.0)).xyz;
         out.address = address;
         out.sunk = row.hollow != 0u ? sunk : 0.0;
+        out.open = open;
         out.past = dot(row.cut.xyz, position) + row.cut.w;
         out.turned = row.inside != 0u ? determinant(row.place) : 1.0;
         return out;
@@ -540,6 +544,9 @@ package enum Shaders {
         // The sky's fill, its share of the light the direct term gives up.
         float a = row.sky.w;
         float3 lit = albedo * ((1.0 - a) * direct + a * surface_decoded(row.sky.rgb));
+        // Where its use's surfaces close the hemisphere over it, the diffuse and the sky are darkened by what is
+        // closed, at the row's strength; the highlight, light off the eye's side, is left.
+        lit *= mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
         // The highlight: Blinn's half way between the light and the eye, its exponent by the size on a log scale,
         // faded out as the surface turns from the light.
         float3 v = frame.eye.w > 0.0 ? normalize(frame.eye.xyz - in.world) : normalize(frame.eye.xyz);
@@ -572,7 +579,7 @@ package enum Shaders {
     constexpr sampler lightCompare(coord::normalized, filter::linear, address::clamp_to_edge, compare_func::less_equal);
 
     // How much of the light reaches a lit sample, 0 to 1: its place in the world carried into the light's picture and
-    // compared against it over a square the light's softness wide (`row.highlight.z`, the world's length), a tent of
+    // compared against it over a square the light's softness wide (`row.highlight.w`, the world's length), a tent of
     // filtered compares. It is read from a little off the surface, out along its normal and toward the light, by a
     // texel and more where the surface leans from the light, so a surface does not shade itself in stripes; and it
     // fades to nothing as the surface turns from the light, where its own turning is the dark and the wrap and the
@@ -586,7 +593,7 @@ package enum Shaders {
         if (fade <= 0.0) { return 1.0; }
         float c = clamp(d, 0.05, 1.0);
         float lean = min(sqrt(max(1.0 - c * c, 0.0)) / max(c, 0.05), 4.0);
-        float soft = max(row.highlight.z, 0.0);
+        float soft = max(row.highlight.w, 0.0);
         float3 p = in.world + n * (lightNormalOffset * light.texel) + l * ((lightBias + lean) * light.texel + 0.5 * soft * min(lean, 2.0));
         float4 h = light.toPicture * float4(p, 1.0);
         float2 at = h.xy / light.side;

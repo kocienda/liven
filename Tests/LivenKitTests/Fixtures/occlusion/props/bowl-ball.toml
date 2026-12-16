@@ -1,0 +1,106 @@
+# The bowl ball: a ball of radius 50 resting 3 px above the floor of a bowl, a ball of radius 80 cut open 30 px
+# below its middle, so the bowl is an open sheet and the ball's foot is closed in by it. A bead of radius 16 is
+# half buried in the ball's front where `bead` is 1, so the ball's surface inside it is buried in a closed mesh. Only
+# the ball takes `finish` and `occlusion`; the bowl and the bead are lit with none. `OcclusionFixtureTests` reads it.
+
+about = "A ball in an open bowl, and a bead half buried in it, for occlusion by numbers"
+
+[params]
+# The ball's finish, "toned" or "lit", and its occlusion's strength and reach.
+finish = "lit"
+occlusion = 1
+reach = 40
+# Whether the bowl is drawn, and whether the bead is.
+bowl = 1
+bead = 0
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "ball"
+kind = "mesh"
+axis = [[0, -77, 0], [0, 23, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [19.509, 19.509] },
+  { at = 0.125, size = [38.268, 38.268] },
+  { at = 0.1875, size = [55.557, 55.557] },
+  { at = 0.25, size = [70.711, 70.711] },
+  { at = 0.3125, size = [83.147, 83.147] },
+  { at = 0.375, size = [92.388, 92.388] },
+  { at = 0.4375, size = [98.079, 98.079] },
+  { at = 0.5, size = [100.0, 100.0] },
+  { at = 0.5625, size = [98.079, 98.079] },
+  { at = 0.625, size = [92.388, 92.388] },
+  { at = 0.6875, size = [83.147, 83.147] },
+  { at = 0.75, size = [70.711, 70.711] },
+  { at = 0.8125, size = [55.557, 55.557] },
+  { at = 0.875, size = [38.268, 38.268] },
+  { at = 0.9375, size = [19.509, 19.509] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "#c06040"
+finish = "$finish"
+occlusion = "$occlusion"
+occlusion_reach = "$reach"
+
+[[shape]]
+in = "body"
+id = "bowl"
+kind = "mesh"
+hide = "= 1 - $bowl"
+axis = [[0, -80, 0], [0, 80, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [31.214, 31.214] },
+  { at = 0.125, size = [61.229, 61.229] },
+  { at = 0.1875, size = [88.891, 88.891] },
+  { at = 0.25, size = [113.137, 113.137] },
+  { at = 0.3125, size = [133.035, 133.035] },
+  { at = 0.375, size = [147.821, 147.821] },
+  { at = 0.4375, size = [156.926, 156.926] },
+  { at = 0.5, size = [160.0, 160.0] },
+  { at = 0.5625, size = [156.926, 156.926] },
+  { at = 0.625, size = [147.821, 147.821] },
+  { at = 0.6875, size = [133.035, 133.035] },
+  { at = 0.75, size = [113.137, 113.137] },
+  { at = 0.8125, size = [88.891, 88.891] },
+  { at = 0.875, size = [61.229, 61.229] },
+  { at = 0.9375, size = [31.214, 31.214] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+cut = [0, 1, 0]
+cut_at = -30
+color = "#6080a0"
+inside = "#6080a0"
+finish = "lit"
+
+[[shape]]
+in = "body"
+id = "bead"
+kind = "mesh"
+hide = "= 1 - $bead"
+axis = [[0, -43, 50], [0, -11, 50]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [6.243, 6.243] },
+  { at = 0.125, size = [12.246, 12.246] },
+  { at = 0.1875, size = [17.778, 17.778] },
+  { at = 0.25, size = [22.627, 22.627] },
+  { at = 0.3125, size = [26.607, 26.607] },
+  { at = 0.375, size = [29.564, 29.564] },
+  { at = 0.4375, size = [31.385, 31.385] },
+  { at = 0.5, size = [32.0, 32.0] },
+  { at = 0.5625, size = [31.385, 31.385] },
+  { at = 0.625, size = [29.564, 29.564] },
+  { at = 0.6875, size = [26.607, 26.607] },
+  { at = 0.75, size = [22.627, 22.627] },
+  { at = 0.8125, size = [17.778, 17.778] },
+  { at = 0.875, size = [12.246, 12.246] },
+  { at = 0.9375, size = [6.243, 6.243] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "#e0d0a0"
+finish = "lit"

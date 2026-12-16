@@ -242,6 +242,108 @@ package final class MeshRays: Sendable {
         }
     }
 
+    /// Whether `ray` meets an element ahead of its origin, past `from` and no farther than `within`: the any-hit
+    /// query an occlusion cast asks, which walks the grid forward from the origin and stops at the first cell that
+    /// holds a crossing in its stretch.
+    package func blocked(_ ray: Ray, from: Double = 0, within: Double) -> Bool {
+        guard !elements.isEmpty, within > from else { return false }
+        let top = lo + SIMD3<Double>(counts) * cell
+        guard let span = ray.span(in: Box3(Point3(lo), Point3(top))) else { return false }
+        let enter = max(span.lowerBound, from, 0), leave = min(span.upperBound, within)
+        guard leave >= enter else { return false }
+        let o = ray.origin.vector, d = ray.direction.vector
+        let slack = cell * 1e-7
+
+        // The cell holding the near end of the stretch, and for each axis the distance along the ray to the boundary
+        // walking forward crosses next.
+        let near = o + d * enter
+        var index = simd_clamp(SIMD3<Int>(floor((near - lo) / cell)), .zero, counts &- 1)
+        var next = SIMD3<Double>(repeating: .infinity)
+        var stride = SIMD3<Double>(repeating: .infinity)
+        var step = SIMD3<Int>.zero
+        for k in 0 ..< 3 where d[k] != 0 {
+            let boundary = lo[k] + Double(d[k] > 0 ? index[k] + 1 : index[k]) * cell
+            next[k] = (boundary - o[k]) / d[k]
+            stride[k] = cell / abs(d[k])
+            step[k] = d[k] > 0 ? 1 : -1
+        }
+        var low = enter
+        while true {
+            let cellHi = min(leave, next.min())
+            let i = index.x + counts.x * (index.y + counts.y * index.z)
+            for n in Int(starts[i]) ..< Int(starts[i + 1]) {
+                let e = elements[Int(items[n])]
+                guard let t = crossing(e, o, d) else { continue }
+                if t > from, t <= within, t >= low - slack, t <= cellHi + slack { return true }
+            }
+            guard cellHi < leave else { return false }
+            var k = 0
+            if next.y < next[k] { k = 1 }
+            if next.z < next[k] { k = 2 }
+            index[k] += step[k]
+            guard index[k] >= 0, index[k] < counts[k] else { return false }
+            next[k] += stride[k]
+            low = cellHi
+        }
+    }
+
+    /// The triangles a ray crosses anywhere ahead of its origin, each crossing once, as the place in the list the
+    /// caster was given of each triangle crossed and the distance along the ray it is crossed at. Only bare triangles
+    /// are read (a grown element is no surface to cross), so this asks a caster built with no depth. A crossing is kept
+    /// in the one cell whose stretch of the ray holds it, so a triangle listed in several cells is counted once; a ray
+    /// through an edge two triangles share crosses both, at one distance.
+    package func crossings(_ ray: Ray) -> [(owner: Int32, at: Double)] {
+        guard !elements.isEmpty else { return [] }
+        let top = lo + SIMD3<Double>(counts) * cell
+        guard let span = ray.span(in: Box3(Point3(lo), Point3(top))) else { return [] }
+        let enter = max(span.lowerBound, 0), leave = span.upperBound
+        guard leave >= enter else { return [] }
+        let o = ray.origin.vector, d = ray.direction.vector
+        let near = o + d * enter
+        var index = simd_clamp(SIMD3<Int>(floor((near - lo) / cell)), .zero, counts &- 1)
+        var next = SIMD3<Double>(repeating: .infinity)
+        var stride = SIMD3<Double>(repeating: .infinity)
+        var step = SIMD3<Int>.zero
+        for k in 0 ..< 3 where d[k] != 0 {
+            let boundary = lo[k] + Double(d[k] > 0 ? index[k] + 1 : index[k]) * cell
+            next[k] = (boundary - o[k]) / d[k]
+            stride[k] = cell / abs(d[k])
+            step[k] = d[k] > 0 ? 1 : -1
+        }
+        var out: [(owner: Int32, at: Double)] = []
+        var low = enter, first = true
+        while true {
+            let cellHi = min(leave, next.min())
+            let last = cellHi >= leave
+            let i = index.x + counts.x * (index.y + counts.y * index.z)
+            for n in Int(starts[i]) ..< Int(starts[i + 1]) {
+                let e = elements[Int(items[n])]
+                guard e.kind == .triangle, let t = MeshRays.triangle(e.a, e.b, e.c, o, d) else { continue }
+                // Half open, [low, cellHi), but closed at the ray's two ends so nothing at either is lost.
+                if (t >= low || first), t < cellHi || last { out.append((e.owner, t)) }
+            }
+            guard !last else { return out }
+            var k = 0
+            if next.y < next[k] { k = 1 }
+            if next.z < next[k] { k = 2 }
+            index[k] += step[k]
+            guard index[k] >= 0, index[k] < counts[k] else { return out }
+            next[k] += stride[k]
+            low = cellHi
+            first = false
+        }
+    }
+
+    /// A distance ahead of the origin at which a ray crosses one element, nil where it does not: a triangle where it
+    /// is met, and a grown element where the ray leaves it, which is all an any-hit query needs of it.
+    func crossing(_ e: Element, _ o: SIMD3<Double>, _ d: SIMD3<Double>) -> Double? {
+        switch e.kind {
+        case .bare: return nil
+        case .triangle: return MeshRays.triangle(e.a, e.b, e.c, o, d)
+        case .ball, .capsule: return exit(e, o, d)
+        }
+    }
+
     /// The farthest distance ahead of the origin at which a ray leaves one element; nil where it does not.
     func exit(_ e: Element, _ o: SIMD3<Double>, _ d: SIMD3<Double>) -> Double? {
         switch e.kind {

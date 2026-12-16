@@ -556,7 +556,8 @@ final class PaintPicture {
             row.sky = SIMD4(sky.x, sky.y, sky.z, Float(min(max(lit.ambient, 0), 1)))
             let tint = MetalPainter.flat(lit.scatterColor ?? paint.color, opacity: 1)
             row.scatter = SIMD4(tint.x, tint.y, tint.z, lit.scatterColor == nil ? 0 : Float(min(max(lit.scatter, 0), 1)))
-            row.highlight = SIMD4(Float(min(max(lit.size, 0), 1)), Float(min(max(lit.strength, 0), 1)), Float(max(lit.soft, 0)), 0)
+            row.highlight = SIMD4(Float(min(max(lit.size, 0), 1)), Float(min(max(lit.strength, 0), 1)), Float(min(max(lit.occlusion, 0), 1)),
+                                  Float(max(lit.soft, 0)))
         } else if let shade = paint.shade {
             // Two tones or more stepped by the light.
             row.flags |= PaintSurfaceRow.toned

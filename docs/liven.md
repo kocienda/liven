@@ -2257,10 +2257,29 @@ light pixel by pixel showed no band on an egg 700 px tall. A lit mesh reads
 neither its `shade` nor its deeper tones, and a pattern's first color stands
 in for the color where the pattern lies. Each finish sets the other's keys
 aside rather than refusing them, so a member may offer both by one param:
-`highlight`, `highlight_size`, `scatter` and `scatter_color` are not read on
+`highlight`, `highlight_size`, `scatter`, `scatter_color`, `occlusion` and
+`occlusion_reach` are not read on
 a mesh in its tones, and `tones`, `smooth` and `shine` are not read under
 the lit finish. `hollow` is taken and does nothing under it; what darkens a
-recess there is shade between surfaces, which the finish does not draw. A
+recess there is `occlusion`, 0 to 1 (0, none): each point's light and sky
+are darkened by that much of the share of the hemisphere about it that the
+meshes of its own use close within `occlusion_reach`, px in the member's
+own space (16, about an eye's socket on the skull), so a socket under a
+brow and the crease beside a nostril go darker while a cheek does not; the
+highlight is left as it is. The share is cast once, from every point of the
+surface as it is drawn, against every mesh of the use as it rests, 16 rays
+a point cosine-weighted about its normal, and kept for every load whose
+triangles are the same, so an edit that moves none of them casts nothing
+again. It does not follow motion: a lid that closes carries the shares it
+had at rest. Another use's surfaces close nothing; that is a cast shadow's
+work. A point buried inside another closed mesh of the use, as where two
+bones pass through each other, is read open: no light reaches it and no
+eye sees it, and read closed it would darken the surface beside it in a
+hard seam. A point under an open sheet, a bowl's inside or skin with holes
+in it, is cast as any other, so a bone poking through such skin still
+reads dark where the skin covers it. The cast is made when the surface is
+first drawn: the lit skull's head in its skin takes about 7 s more in its
+first picture, and nothing in any picture after. A
 slab, a shell and a lock take the finish as a loft does, and toned art over
 a lit mesh is lit with it. A mesh that writes no `finish` is painted exactly
 as it was.

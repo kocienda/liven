@@ -1,10 +1,11 @@
 # THE LIT REEL. A mesh painted in its stepped tones beside the same mesh with `finish = "lit"`, smooth in linear light
-# with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Five
+# with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Six
 # passages, each Before (toned) on the left and After (lit) on the right, turning under one fixed light so the light
 # runs across each surface: the plain person's skull in its skin, the same skull bare, the mesh egg and a vase. The
 # egg is drawn large, half the frame tall, which is where a smooth ramp on an 8-bit picture would band. The fifth,
 # Shade, is the skull lit under a raking light of its shot's own, with no cast shade beside the shade one surface casts
-# on another; its Before is the still `stills/lit-shade-before.png`, drawn from `before-lit-shade.liven`.
+# on another; its Before is the still `stills/lit-shade-before.png`, drawn from `before-lit-shade.liven`. The sixth,
+# Occlusion, shows the skin lit beside the same skin with `occlusion`, darkened where the skull's own surfaces close it in.
 #
 #     Scripts/make-reel.sh lit        (or `just reel lit`)
 #
@@ -330,5 +331,65 @@ length = 4
   color = "letter"
   shadow = false
   text = "After: each surface shades the next"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 6. OCCLUSION: the skin lit as in the first passage, and beside it the same with its light darkened where the
+# skull's own surfaces close a point in, the hemisphere cast once at rest within 16 px of the member's own space.
+[shot.occlusion]
+kind = "graphic"
+note = "The lit skin beside the same with occlusion"
+length = 8
+
+  [[shot.occlusion.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Occlusion"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.occlusion.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "occlusion = 1"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.occlusion.shape]]
+  like = "human"
+  id = "before"
+  at = [480, 600]
+  size = 620
+  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+  frame.turn = "= [0, 35 * sin(45 * t), 0]"
+
+  [[shot.occlusion.shape]]
+  like = "human"
+  id = "after"
+  at = [1440, 600]
+  size = 620
+  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
+  frame.turn = "= [0, 35 * sin(45 * t), 0]"
+
+  [[shot.occlusion.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: lit"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.occlusion.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit with occlusion"
   at = [1440, 1020]
   size = [800, 36]

@@ -56,6 +56,31 @@ final class MeshRaysTests: XCTestCase {
 
     // MARK: Bare
 
+    /// The any-hit query: a ray is blocked by what it meets ahead of it within its reach and by nothing behind it,
+    /// nothing past the reach and nothing nearer than `from`, and it answers as the farthest exit does wherever a
+    /// sphere's rays are cast from points in and around it, in every way.
+    func testBlockedIsWhatARayMeetsWithinItsReach() {
+        let rays = MeshRays(triangles: cube())
+        XCTAssertTrue(rays.blocked(ray(SIMD3(0, 0, 2), SIMD3(0, 0, -1)), within: 1.6))
+        XCTAssertFalse(rays.blocked(ray(SIMD3(0, 0, 2), SIMD3(0, 0, -1)), within: 1.4))
+        XCTAssertFalse(rays.blocked(ray(SIMD3(0, 0, 2), SIMD3(0, 0, 1)), within: 10))
+        XCTAssertFalse(rays.blocked(ray(SIMD3(0, 0, 2), SIMD3(0, 0, -1)), from: 2.6, within: 10))
+        XCTAssertTrue(rays.blocked(ray(SIMD3(0, 0, 2), SIMD3(0, 0, -1)), from: 2, within: 10))
+        XCTAssertTrue(rays.blocked(ray(.zero, SIMD3(0.3, 1, 0.2)), within: 0.6))
+
+        let ball = MeshRays(triangles: sphere(radius: 3, rings: 24, around: 48))
+        var seeded = Seeded(state: 7)
+        for _ in 0 ..< 2_000 {
+            let o = SIMD3(seeded.next() - 0.5, seeded.next() - 0.5, seeded.next() - 0.5) * 9
+            let d = SIMD3(seeded.next() - 0.5, seeded.next() - 0.5, seeded.next() - 0.5)
+            guard simd_length(d) > 0.01 else { continue }
+            let r = ray(o, d), reach = seeded.next() * 8
+            let blocked = ball.blocked(r, within: reach), far = ball.farthest(r)
+            if blocked { XCTAssertNotNil(far) }
+            if let far, far <= reach { XCTAssertTrue(blocked) }
+        }
+    }
+
     func testRaysFromACubesMiddleLeaveByItsFaces() {
         let rays = MeshRays(triangles: cube())
         for axis in [SIMD3<Double>(1, 0, 0), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, -1, 0), SIMD3(0, 0, 1), SIMD3(0, 0, -1)] {

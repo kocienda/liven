@@ -634,18 +634,20 @@ extension Scene {
         }
     }
 
-    /// The lofted meshes a scene has sampled for the size they are drawn at, by shape and step, each made once.
+    /// The lofted meshes a scene has sampled for the size they are drawn at, by shape and step, each made once, bare
+    /// and, for a lit mesh with `occlusion`, opened (`Scene.opened`).
     final class SizedKeep {
         private struct Key: Hashable {
             var shape: Int
             var step: Int
+            var opened: Bool
         }
 
         private let lock = NSLock()
         private var kept: [Key: Rooted?] = [:]
 
-        func answer(_ n: Int, step: Int, _ make: () -> Rooted?) -> Rooted? {
-            let key = Key(shape: n, step: step)
+        func answer(_ n: Int, step: Int, opened: Bool = false, _ make: () -> Rooted?) -> Rooted? {
+            let key = Key(shape: n, step: step, opened: opened)
             lock.lock()
             if let known = kept[key] {
                 lock.unlock()
@@ -1086,13 +1088,24 @@ extension Scene {
     /// finer, made once a step and kept. A surface with relief is always lofted again for its step, its grid laid closer
     /// over each relief within the same quarter px. Nil for a mesh that is not lofted.
     func sized(_ n: Int, step: Int) -> Rooted? {
+        guard let bare = sizedBare(n, step: step) else { return nil }
+        guard let finish = (actors[n].shape as? MeshShape)?.finish, finish.occlusion > 0 else { return bare }
+        return sizedKept.answer(n, step: step, opened: true) {
+            var made = bare
+            made.mesh = opened(n, bare.mesh, step: step, reach: finish.reach)
+            return made
+        }
+    }
+
+    /// Mesh `n` sampled for `step` as `sized` gives it, with no open shares cast: what every cast is made against.
+    func sizedBare(_ n: Int, step: Int) -> Rooted? {
         sizedKept.answer(n, step: step) {
             guard let mesh = actors[n].shape as? MeshShape else { return nil }
             if var keys = mesh.shell {
                 // A shell on its host as the host is sampled for the step, its region cut for the step too.
                 guard let made = rootedMeshes[n], let root = formPlaces[n]?.root, let address = mesh.address else { return nil }
                 if !keys.of.isEmpty, let region = made.shell?.spec.path { keys.path = region }
-                guard let host = sized(root, step: step),
+                guard let host = sizedBare(root, step: step),
                       let sizedShell = try? Scene.shellRooted(keys, at: address, on: host.loft, bent: host.bent, carried: host.carried, step: step) else { return made }
                 return sizedShell
             }
@@ -1135,9 +1148,9 @@ extension Scene {
     /// `side` and a lock on a host that bends carried by `ride`. A mesh that bends takes its bounds from its spine as
     /// it stands (`Bent.box`). Nil where a corner is at or behind the eye.
     func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, ride: Transform3? = nil, pose: SkeletonPose, light: Direction3?, lens: FormLens,
-                   step: Int = 1, finish: SurfacePaint.Lit? = nil, isFar: (Double?, Double) -> Bool,
+                   step: Int = 1, finish: SurfacePaint.Lit? = nil, slab: SurfaceMesh? = nil, isFar: (Double?, Double) -> Bool,
                    press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
-        let surface = rooted?.mesh ?? mesh.mesh
+        let surface = rooted?.mesh ?? slab ?? mesh.mesh
         let bones = rooted.flatMap { Scene.surfaceBones($0, pose: pose) }
         var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
         // A surface that carries regions: every carried point is a blend of its axis place's image and its carriers',
@@ -1240,8 +1253,13 @@ extension Scene {
     /// the mesh's box, which holds it however it bends.
     func artDrawn(_ n: Int, mesh: MeshShape, form: FormDrawn, paint: Paint, flat: CGPath, solid: Transform3, surface: FormDrawn.Surface, lens: FormLens,
                   lay: ([Tessellator.Point]) -> SurfaceMesh) -> FormDrawn? {
+        // Toned art over a lit mesh that casts its open shares is lit as its mesh is, so it is darkened where its mesh
+        // is: it takes its mesh's shares at the nearest point under it (`Occlusion.carried`).
+        let shared = formPlaces[n]?.toned == true && (surface.lit?.occlusion ?? 0) > 0 && surface.mesh.openShare != nil
         func lifted(_ triangles: [Tessellator.Point]) -> SurfaceMesh? {
-            triangles.isEmpty ? nil : lay(triangles)
+            guard !triangles.isEmpty else { return nil }
+            let laid = lay(triangles)
+            return shared ? Occlusion.carried(onto: laid, from: surface.mesh) : laid
         }
         // Cut for the size it is drawn at: a quarter px of the picture, in its part's px.
         let tolerance = 0.25 / Double(surface.step)

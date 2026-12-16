@@ -34,6 +34,10 @@ public final class SurfaceMesh {
     package let sunk: [Float]?
     /// Each vertex's shares of the carriers its surface carries regions by; nil where the surface carries none.
     package let carried: [CarriedShare]?
+    /// Each vertex's share of the hemisphere about its normal that its use's surfaces leave open within a reach
+    /// (`Occlusion.open`), 1 wholly open, which a lit row darkens its light by; nil where none was cast, which is
+    /// every vertex open.
+    package let openShare: [Float]?
     /// Three to a triangle, into `positions`.
     package let indices: [UInt32]
     /// What the vertices reach in the surface's own space.
@@ -53,11 +57,13 @@ public final class SurfaceMesh {
     private var uploadedShares: (device: ObjectIdentifier, shares: MTLBuffer)?
 
     package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil,
-                 carried: [CarriedShare]? = nil) {
+                 carried: [CarriedShare]? = nil, openShare: [Float]? = nil) {
         precondition(positions.count == normals.count, "a surface has one normal a vertex")
         precondition(addresses.map { $0.count == positions.count } ?? true, "a surface has one address a vertex")
         precondition(sunk.map { $0.count == positions.count } ?? true, "a surface has one depth a vertex")
         precondition(carried.map { $0.count == positions.count } ?? true, "a surface has one share of its carriers a vertex")
+        precondition(openShare.map { $0.count == positions.count } ?? true, "a surface has one open share a vertex")
+        self.openShare = openShare
         self.sunk = sunk
         self.carried = carried
         self.positions = positions
@@ -85,8 +91,14 @@ public final class SurfaceMesh {
     }
 
     /// The bytes of a vertex as the shaders read it: its place and its normal, each three floats, then its address,
-    /// two, and how far it is sunk, one.
-    package static let vertexStride = 36
+    /// two, how far it is sunk, one, and its open share, one.
+    package static let vertexStride = 40
+
+    /// The same surface with each vertex's open share: a mesh of its own, since a mesh never changes once made.
+    package func opened(_ share: [Float]) -> SurfaceMesh {
+        SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk,
+                    carried: carried, openShare: share)
+    }
 
     /// The surface's vertices, interleaved, and its indices, as buffers on `device`: made the first time a device
     /// asks and kept.
@@ -95,10 +107,10 @@ public final class SurfaceMesh {
         defer { lock.unlock() }
         if let uploaded, uploaded.device == ObjectIdentifier(device) { return (uploaded.vertices, uploaded.indices) }
         var interleaved: [Float] = []
-        interleaved.reserveCapacity(positions.count * 9)
+        interleaved.reserveCapacity(positions.count * 10)
         for k in positions.indices {
             let p = positions[k], n = normals[k], a = addresses[k]
-            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y, sunk?[k] ?? 0]
+            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y, sunk?[k] ?? 0, openShare?[k] ?? 1]
         }
         guard !interleaved.isEmpty, !indices.isEmpty,
               let vertices = interleaved.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
@@ -163,8 +175,8 @@ package final class SurfaceJoins {
         }
         lock.unlock()
         var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = [], indices: [UInt32] = []
-        var sunk: [Float] = []
-        let anySunk = meshes.contains { $0.sunk != nil }
+        var sunk: [Float] = [], open: [Float] = []
+        let anySunk = meshes.contains { $0.sunk != nil }, anyOpen = meshes.contains { $0.openShare != nil }
         positions.reserveCapacity(meshes.reduce(0) { $0 + $1.positions.count })
         normals.reserveCapacity(positions.capacity)
         addresses.reserveCapacity(positions.capacity)
@@ -175,9 +187,10 @@ package final class SurfaceJoins {
             normals += mesh.normals
             addresses += mesh.addresses
             if anySunk { sunk += mesh.sunk ?? [Float](repeating: 0, count: mesh.positions.count) }
+            if anyOpen { open += mesh.openShare ?? [Float](repeating: 1, count: mesh.positions.count) }
             indices += mesh.indices.map { $0 + base }
         }
-        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: anySunk ? sunk : nil)
+        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: anySunk ? sunk : nil, openShare: anyOpen ? open : nil)
         lock.lock()
         defer { lock.unlock() }
         if let kept = joins[key] { return kept }
@@ -322,10 +335,15 @@ public struct SurfacePaint {
         /// The sky that fills its side turned from the light, and how much of it does.
         package var sky: CGColor
         package var ambient: Double
+        /// How far its diffuse light and sky are darkened by its vertices' open shares (`SurfaceMesh.openShare`), from
+        /// 0, not at all, to 1, by the whole of what is closed.
+        package var occlusion: Double
         /// How wide the edge of the shade another surface casts on it is, in the world's length; 0 is hard.
         package var soft: Double
 
-        package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double, soft: Double = 0) {
+        package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double,
+                     occlusion: Double = 0, soft: Double = 0) {
+            self.occlusion = occlusion
             self.size = size
             self.strength = strength
             self.scatter = scatter
@@ -439,6 +457,19 @@ package final class SurfaceCache {
     private var makingLandings: Set<LandingKey> = []
     private var sheetCasts: [SheetCastKey: (result: SheetCast.Result, size: Int, used: UInt64)] = [:]
     private var makingSheetCasts: Set<SheetCastKey> = []
+    /// A surface's open shares, by its key, and the keys being cast now.
+    private var opens: [OcclusionKey: (shares: [Float], size: Int, used: UInt64)] = [:]
+    private var makingOpens: Set<OcclusionKey> = []
+    /// Art given its host's open shares, by the art's id and its host's (`Occlusion.carried`), and each such host's
+    /// caster for finding the nearest point of it; both kept by count, since ids are never handed out twice.
+    private struct CarriedOpenKey: Hashable {
+        var art: UInt64
+        var host: UInt64
+    }
+    private var carriedOpens: [CarriedOpenKey: SurfaceMesh] = [:]
+    private var hostCasters: [UInt64: MeshRays] = [:]
+    private static let carriedOpensMost = 1024
+    private static let hostCastersMost = 8
     /// A cage's subdivision and limit laid out as a surface, by its arrangement, creases and level.
     private struct CageKey: Hashable {
         var arrangement: Cage.Arrangement
@@ -721,6 +752,84 @@ package final class SurfaceCache {
         return result
     }
 
+    /// A surface's open shares, cast against `sources` the first time its key is asked for and shared after, a second
+    /// thread asking for a key being cast waiting for the first's.
+    package func open(for key: OcclusionKey, surface: SurfaceMesh, sources: () -> [WrapSource]) -> [Float] {
+        flight.lock()
+        while makingOpens.contains(key) { flight.wait() }
+        lock.lock()
+        tick += 1
+        if let kept = opens[key] {
+            opens[key]!.used = tick
+            lock.unlock()
+            flight.unlock()
+            return kept.shares
+        }
+        lock.unlock()
+        makingOpens.insert(key)
+        flight.unlock()
+        defer {
+            flight.lock()
+            makingOpens.remove(key)
+            flight.broadcast()
+            flight.unlock()
+        }
+        let shares = Occlusion.open(surface, against: sources(), own: key.own, reach: key.reach, rays: key.rays)
+        let size = shares.count * MemoryLayout<Float>.stride + MemoryLayout<OcclusionKey>.stride
+            + key.sources.count * MemoryLayout<SurfaceDigest>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = opens[key] { return kept.shares }
+        guard size <= cap else { return shares }
+        tick += 1
+        opens[key] = (shares, size, tick)
+        loftHeld += size
+        trim()
+        return shares
+    }
+
+    /// `art` with its host's open shares as `make` gives it, made once for each art and host.
+    package func carriedOpen(art: SurfaceMesh, host: SurfaceMesh, _ make: () -> SurfaceMesh) -> SurfaceMesh {
+        let key = CarriedOpenKey(art: art.id, host: host.id)
+        lock.lock()
+        if let kept = carriedOpens[key] {
+            lock.unlock()
+            return kept
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        defer { lock.unlock() }
+        if let kept = carriedOpens[key] { return kept }
+        if carriedOpens.count >= Self.carriedOpensMost { carriedOpens = [:] }
+        carriedOpens[key] = made
+        return made
+    }
+
+    /// A caster over `host`'s triangles, bare, for the nearest point of it; made once a host.
+    package func hostRays(_ host: SurfaceMesh) -> MeshRays {
+        lock.lock()
+        if let kept = hostCasters[host.id] {
+            lock.unlock()
+            return kept
+        }
+        lock.unlock()
+        let p = host.positions, ix = host.indices
+        var triangles: [(SIMD3<Double>, SIMD3<Double>, SIMD3<Double>)] = []
+        triangles.reserveCapacity(ix.count / 3)
+        for k in stride(from: 0, to: ix.count - 2, by: 3) {
+            triangles.append((Occlusion.d(p[Int(ix[k])]), Occlusion.d(p[Int(ix[k + 1])]), Occlusion.d(p[Int(ix[k + 2])])))
+        }
+        let made = MeshRays(triangles: triangles)
+        lock.lock()
+        defer { lock.unlock() }
+        if let kept = hostCasters[host.id] { return kept }
+        if hostCasters.count >= Self.hostCastersMost { hostCasters = [:] }
+        hostCasters[host.id] = made
+        return made
+    }
+
     /// A landing's points, worked out from `sources` the first time its key is asked for and shared after, a second
     /// thread asking for a key being worked out waiting for the first's. A landing that is refused is kept nowhere.
     package func landing(for key: LandingKey, sources: () -> [WrapSource]) throws -> [SIMD3<Double>] {
@@ -870,11 +979,11 @@ package final class SurfaceCache {
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), open(OcclusionKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
             + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) } + sheetCasts.map { ($0.value.used, .sheet($0.key)) }
-            + cageSurfaces.map { ($0.value.used, .cage($0.key)) } + cageMeshes.map { ($0.value.used, .cageMesh($0.key)) }
+            + cageSurfaces.map { ($0.value.used, .cage($0.key)) } + cageMeshes.map { ($0.value.used, .cageMesh($0.key)) } + opens.map { ($0.value.used, .open($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -889,6 +998,7 @@ package final class SurfaceCache {
             case .sheet(let key): if let gone = sheetCasts.removeValue(forKey: key) { loftHeld -= gone.size }
             case .cage(let key): if let gone = cageSurfaces.removeValue(forKey: key) { loftHeld -= gone.size }
             case .cageMesh(let key): if let gone = cageMeshes.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .open(let key): if let gone = opens.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }
     }

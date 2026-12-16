@@ -181,7 +181,7 @@ extension Scene {
     /// not drawn.
     func shellDrawn(_ n: Int, mesh: MeshShape, host: Int, pose: SkeletonPose, at t: Double, lens: FormLens, isFar: (Double?, Double) -> Bool) -> FormDrawn? {
         guard let (hostPose, _) = framePose(actors[host], t), let form = formDrawn(host, hostPose, at: t, lens: lens),
-              let solid = form.solid, let under = form.surface, let shell = sized(n, step: under.step)?.shell else { return nil }
+              let solid = form.solid, let under = form.surface, let made = sized(n, step: under.step), let shell = made.shell else { return nil }
         var box = (w: form.w, h: form.h, transform: form.transform)
         if under.bones == nil {
             var low = SIMD3<Double>(shell.bounds.low), high = SIMD3<Double>(shell.bounds.high)
@@ -209,7 +209,8 @@ extension Scene {
         drawn.deeper = far ? mesh.farDeeper ?? mesh.deeper : mesh.deeper
         drawn.shineFill = far ? mesh.farShineFill ?? mesh.shineFill : mesh.shineFill
         drawn.solid = solid
-        drawn.surface = FormDrawn.Surface(mesh: shell.mesh, threshold: 1 - 2 * mesh.lit, toWorld: under.toWorld, light: under.light, band: under.band)
+        // Its surface as made for the step, which carries its open shares where it casts them (`Scene.opened`).
+        drawn.surface = FormDrawn.Surface(mesh: made.mesh, threshold: 1 - 2 * mesh.lit, toWorld: under.toWorld, light: under.light, band: under.band)
         drawn.surface?.smooth = mesh.smooth
         drawn.surface?.shine = mesh.shine
         drawn.surface?.lit = litFinish(n, mesh)

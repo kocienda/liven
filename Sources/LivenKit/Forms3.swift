@@ -670,7 +670,7 @@ extension Scene {
             }
             let step = drawnStep(of: n, pose: pose, lens: lens)
             return meshDrawn(mesh, rooted: risenSized(n, step: step, at: t), use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
-                             step: step, finish: litFinish(n, mesh), isFar: isFar) {
+                             step: step, finish: litFinish(n, mesh), slab: openedSlab(n, mesh, step: step), isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
             }
         default:

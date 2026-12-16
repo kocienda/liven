@@ -39,7 +39,7 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.scatter), 448)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.highlight), 464)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.world), 480)
-        XCTAssertEqual(SurfaceMesh.vertexStride, 36)
+        XCTAssertEqual(SurfaceMesh.vertexStride, 40)
     }
 
     /// The eye a pass is told of: a perspective camera's point with w 1, and an orthographic camera's way toward the
@@ -68,25 +68,67 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(row.flags & PaintSurfaceRow.lit, 0, "a row as made is in its tones, not the lit finish")
     }
 
-    /// A surface's vertices go to the GPU with their addresses and how far each is sunk, nine floats a vertex; a
-    /// surface made with none carries zeros.
+    /// A surface's vertices go to the GPU with their addresses, how far each is sunk and its open share, ten floats a
+    /// vertex; a surface made with none carries zeros, and an open share of 1.
     func testAVertexCarriesItsAddress() throws {
         let device = try XCTUnwrap(MTLCreateSystemDefaultDevice(), "no Metal device")
         let mesh = SurfaceMesh(positions: [SIMD3(1, 2, 3), SIMD3(4, 5, 6), SIMD3(7, 8, 9)], normals: Array(repeating: SIMD3(0, 0, 1), count: 3),
                                indices: [0, 1, 2], addresses: [SIMD2(0, 0), SIMD2(0.5, 90), SIMD2(1, 360)])
         let vertices = try mesh.buffers(on: device).vertices
         XCTAssertEqual(vertices.length, 3 * SurfaceMesh.vertexStride)
-        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 27)
-        XCTAssertEqual((0 ..< 9).map { floats[9 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90, 0])
-        XCTAssertEqual(floats[24], 1)
-        XCTAssertEqual(floats[25], 360)
+        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 30)
+        XCTAssertEqual((0 ..< 10).map { floats[10 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90, 0, 1])
+        XCTAssertEqual(floats[26], 1)
+        XCTAssertEqual(floats[27], 360)
         let deep = SurfaceMesh(positions: mesh.positions, normals: mesh.normals, indices: [0, 1, 2], addresses: mesh.addresses, sunk: [0, 1.5, 3])
-        let depths = try deep.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 27)
-        XCTAssertEqual([depths[8], depths[17], depths[26]], [0, 1.5, 3], "and how far it is sunk")
+        let depths = try deep.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 30)
+        XCTAssertEqual([depths[8], depths[18], depths[28]], [0, 1.5, 3], "and how far it is sunk")
+        let shut = deep.opened([1, 0.5, 0.25])
+        XCTAssertEqual(shut.sunk, deep.sunk, "an opened mesh keeps the rest of its vertex")
+        let shares = try shut.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 30)
+        XCTAssertEqual([shares[9], shares[19], shares[29]], [1, 0.5, 0.25], "and its open share")
         let bare = SurfaceMesh(positions: [SIMD3(1, 2, 3)], normals: [SIMD3(0, 0, 1)], indices: [0, 0, 0])
         XCTAssertEqual(bare.addresses, [SIMD2(0, 0)])
         let joined = SurfaceJoins.shared.joined([mesh, bare])
         XCTAssertEqual(joined.addresses, mesh.addresses + [SIMD2(0, 0)], "a join keeps each vertex's address")
+        XCTAssertNil(joined.openShare, "a join of surfaces with no open share carries none")
+        let half = SurfaceJoins.shared.joined([shut, bare])
+        XCTAssertEqual(half.openShare, [1, 0.5, 0.25, 1], "a join carries each open share, a surface with none open")
+    }
+
+    /// The lit finish darkens its diffuse light and sky by each vertex's open share at its row's strength; a toned
+    /// row, a strength of 0 and a surface with no share are painted as they were.
+    func testTheLitFinishIsDarkenedByTheOpenShare() throws {
+        let painting = SurfacePainting()
+        let white = CGColor(srgbRed: 0.8, green: 0.8, blue: 0.8, alpha: 1)
+        func quad(_ x: Double, open: Float?) -> SurfaceMesh {
+            let p: [SIMD3<Float>] = [SIMD3(Float(x) - 30, -30, 0), SIMD3(Float(x) + 30, -30, 0), SIMD3(Float(x) + 30, 30, 0), SIMD3(Float(x) - 30, 30, 0)]
+            return SurfaceMesh(positions: p, normals: Array(repeating: SIMD3(0, 0, 1), count: 4), indices: [0, 1, 2, 0, 2, 3],
+                               openShare: open.map { Array(repeating: $0, count: 4) })
+        }
+        func pair(strength: Double, lit: Bool = true) throws -> (Int, Int) {
+            var paint = SurfacePaint(color: white, shade: lit ? nil : painting.red, light: Direction3(0.3, 0.3, 1))
+            if lit {
+                paint.lit = SurfacePaint.Lit(size: 0, strength: 0, sky: white, ambient: 0.3, occlusion: strength)
+            }
+            let items = [quad(-50, open: nil), quad(50, open: 0.25)].enumerated().map { k, mesh in
+                FramePlan.Item(source: .shape(k), place: .identity, ops: [.surface(mesh, paint)], route: .direct)
+            }
+            let picture = try painting.paint(items)
+            let (lx, ly) = painting.projected(Point3(-50, 0, 0)), (rx, ry) = painting.projected(Point3(50, 0, 0))
+            return (picture.at(lx, ly)[1], picture.at(rx, ry)[1])
+        }
+        let full = try pair(strength: 1)
+        XCTAssertGreaterThan(full.0, 100)
+        XCTAssertLessThan(full.1, full.0 * 3 / 4, "a quarter open is darkened")
+        let halfway = try pair(strength: 0.5)
+        XCTAssertEqual(halfway.0, full.0, "a surface with no share is open")
+        XCTAssertGreaterThan(halfway.1, full.1)
+        XCTAssertLessThan(halfway.1, halfway.0)
+        let off = try pair(strength: 0)
+        XCTAssertEqual(off.0, off.1, "a strength of 0 darkens nothing")
+        let toned = try pair(strength: 1, lit: false)
+        XCTAssertEqual(toned.0, toned.1, "a toned row reads no share")
     }
 
     // MARK: Helpers
