@@ -18,7 +18,9 @@ extension Scene {
     /// Every mesh of the use mesh `n` is drawn in, itself among them, as each rests: its surface sampled for `step`
     /// with no shares cast (`sizedBare`), or a slab's as cut, placed into `n`'s own space by the member's skeleton at
     /// rest, `own` the place of that space in `n`'s part. In shape order, so a cast is the same each load, with the
-    /// place of `n`'s own among them. Nil where `n` stands in no use.
+    /// place of `n`'s own among them. A mesh whose own opacity a `frame` formula sets is left out of the others' casts:
+    /// the cast is made once, and a skin faded away to show what is under it must not leave its darkening there. Nil
+    /// where `n` stands in no use.
     func occluders(of n: Int, step: Int, own: Transform3 = .identity) -> (sources: [WrapSource], itself: Int?)? {
         guard let place = formPlaces[n] else { return nil }
         let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
@@ -27,7 +29,8 @@ extension Scene {
         var sources: [WrapSource] = []
         var itself: Int?
         for m in formPlaces.keys.sorted() {
-            guard let at = formPlaces[m], at.use == place.use, let mesh = actors[m].shape as? MeshShape else { continue }
+            guard let at = formPlaces[m], at.use == place.use, let mesh = actors[m].shape as? MeshShape,
+                  m == n || actors[m].frame["opacity"] == nil else { continue }
             let surface: SurfaceMesh
             var slab = Transform3.identity
             if let made = sizedBare(m, step: step) {

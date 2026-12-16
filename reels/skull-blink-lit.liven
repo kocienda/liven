@@ -2,8 +2,10 @@
 # same light and camera. Everything else is the blink's.
 #
 # The plain person's skull with its muscles, its built eyes and the brow, forehead and temple's skin (B1 and B2 of
-# `notes/skin-run.md`), blinking once and then twice quickly while the camera drifts round it in a figure of eight. Eight seconds, and the
-# last frame leads into the first, so it loops: the camera's path closes and the eyes are open at both ends.
+# `notes/skin-run.md`), blinking while the camera turns slowly from one three-quarter view to the other, holding at
+# each, and eases in a little and back out. In the middle the skin fades away, so the muscles are seen driving the
+# blink, once alone and then twice quickly, and it comes back before the end. Eight seconds, and the last frame leads
+# into the first, so it loops: the camera's path closes, the skin is whole and the eyes are open at both ends.
 #
 #   liven render reels/skull-blink-lit.liven --styles reels/styles --codec h264 --movie reels/out/skull-blink-lit.mp4
 
@@ -16,11 +18,17 @@ bingo = """
 # One blink begun at `s`: shut in 0.08 s, then open again from the bottom over about 0.3 s, a real lid's timing.
 fn shut(u) = u * u * (3 - 2 * u)
 fn blink(s) = min(shut(clamp((t - s) / 0.08, 0, 1)), exp(0 - pow(max(t - s - 0.08, 0) / 0.1175, 1.33)))
-# The camera's turn about the head, degrees: side to side once in the eight seconds, up and down twice.
-let yaw = 16 * sin(45 * t)
-let pitch = 3 + 5 * sin(90 * t)
-let far = 2700
-let mid = [540, 560, 230]
+# The camera's turn about the head, degrees: across the face once in the eight seconds, easing out of each
+# three-quarter view and holding at it, so it turns and rests rather than rolls. It looks down a little throughout,
+# drifting a degree and a half up and back once.
+let yaw = 18 * tanh(2.2 * sin(45 * t)) / tanh(2.2)
+let pitch = 5 + 1.5 * cos(45 * t)
+# The zoom: in by an eighth at the middle, where the muscles are bare, and back out.
+let far = 3150 * (1 - 0.12 * (1 - cos(45 * t)) / 2)
+# What the camera looks at: the head's middle, the cranium and the jaw together.
+let mid = [540, 490, 230]
+# The skin: whole until 2.2 s, faded away by 3.2, gone until 6.3 and whole again by 7.3, well before the loop.
+let shown = 1 - smooth(2.2, 3.2, t) + smooth(6.3, 7.3, t)
 """
 
 [style]
@@ -51,4 +59,4 @@ at = [540, 520]
 size = 860
 # Flesh rather than no material: a broader, weaker highlight, 0.45 and 0.25, so the skin is not so shiny.
 material = "flesh"
-with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1, orbicularis_oculi = "= max(blink(1.4), blink(5.3), blink(5.75))" }
+with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1, skin_fade = "= shown", orbicularis_oculi = "= max(blink(1.4), blink(4.1), blink(5.3), blink(5.75))" }

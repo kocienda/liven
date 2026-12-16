@@ -7,7 +7,10 @@ import simd
 /// orthographic view fitted to them, each through the vertex function it is painted by, so it is bent, carried
 /// and pressed as it stands in the frame. The view is built in the world from each surface's own space to the
 /// world (`Draw.Surface.world`), so a flat plan and a deep one take it alike. Drawn only where the picture holds a
-/// lit surface (`PaintSurfaceRow.lit`), which alone is shaded by it.
+/// lit surface (`PaintSurfaceRow.lit`), which alone is shaded by it. A translucent caster, drawn at less than its
+/// whole opacity, is drawn apart: into a veil, the share of the light every translucent caster lets through
+/// multiplied together, and a depth picture of the nearest of them, so a lit surface past it takes that share of the
+/// light it would have taken, and a skin fading away lets its shade fade with it.
 package enum LightShade {
     /// Texels a side of the light's picture.
     package static let side = 2048
@@ -64,9 +67,14 @@ package enum LightShade {
         row.pressShare = surface.row.pressShare
         row.floor = surface.row.floor
         row.cut = surface.row.cut
+        // Its opacity, which a translucent caster's veil is drawn by.
+        row.color = SIMD4(0, 0, 0, min(max(surface.row.color.w, 0), 1))
         s.row = row
         return s
     }
+
+    /// Whether a caster's draw, as `casting` made it, is translucent, and drawn into the veil.
+    static func veils(_ casting: MetalPainter.Draw.Surface) -> Bool { casting.row.color.w < 1 }
 
     /// A ball in the world that holds a caster as it stands in the frame: its mesh's box in its own space, carried
     /// by each place its bones and carriers give it and then into the world. A place between a joint's rest and its
@@ -146,15 +154,18 @@ package enum LightShade {
         }
     }
 
-    /// What the main pass reads of the light's picture: the picture, and the world to it.
+    /// What the main pass reads of the light's picture: the picture, the world to it and, where a translucent
+    /// surface casts, its veil and its nearest depth.
     struct Picture {
         let texture: MTLTexture
         let view: View
+        var veil: (share: MTLTexture, near: MTLTexture)? = nil
 
         /// The row the lit fragment reads it by.
         var read: PaintLightRead {
             let x = SIMD3(view.toPicture[0][0], view.toPicture[1][0], view.toPicture[2][0])
-            return PaintLightRead(toPicture: MetalPainter.float(view.toPicture), side: Float(view.side), texel: Float(1 / simd_length(x)), on: 1)
+            return PaintLightRead(toPicture: MetalPainter.float(view.toPicture), side: Float(view.side), texel: Float(1 / simd_length(x)), on: 1,
+                                  veiled: veil == nil ? 0 : 1)
         }
     }
 }
@@ -168,7 +179,8 @@ package struct PaintLightRead {
     package var texel: Float = 1
     /// 0 where there is no picture and nothing is shaded.
     package var on: UInt32 = 0
-    package var pad: UInt32 = 0
+    /// 1 where a translucent surface casts, and its veil and nearest depth are read.
+    package var veiled: UInt32 = 0
 }
 
 /// The pipelines and the depth state the light's picture is drawn with: one a vertex function a surface is painted
@@ -179,6 +191,9 @@ package struct LightCasting {
     let carried: MTLRenderPipelineState
     let morph: MTLRenderPipelineState
     let morphCarried: MTLRenderPipelineState
+    /// The veil's pipelines, a vertex function a surface is painted by, each multiplying what a translucent caster
+    /// lets through into the veil.
+    let veils: [PaintPicture.SurfaceVertex: MTLRenderPipelineState]
     let depth: MTLDepthStencilState
 
     /// The pipeline a caster drawn by `kind` takes.
@@ -193,6 +208,8 @@ package struct LightCasting {
     }
     /// A picture of one texel, bound where there is no light's picture so every lit fragment has one to name.
     let blank: MTLTexture
+    /// A veil of one texel, bound where nothing translucent casts.
+    let blankVeil: MTLTexture
 
     init(device: MTLDevice, library: MTLLibrary) throws {
         func pipeline(_ vertex: String) throws -> MTLRenderPipelineState {
@@ -214,6 +231,31 @@ package struct LightCasting {
         carried = try pipeline("surface_carried_vertex")
         morph = try pipeline("surface_morph_vertex")
         morphCarried = try pipeline("surface_morph_carried_vertex")
+        func veil(_ vertex: String) throws -> MTLRenderPipelineState {
+            guard let v = library.makeFunction(name: vertex), let f = library.makeFunction(name: "surface_light_veil_fragment") else {
+                throw LivenError("the GPU painter's shaders have no `\(vertex)` or `surface_light_veil_fragment`")
+            }
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = v
+            d.fragmentFunction = f
+            let c = d.colorAttachments[0]!
+            c.pixelFormat = .r16Float
+            // What is there times what this lets through.
+            c.isBlendingEnabled = true
+            c.rgbBlendOperation = .add
+            c.alphaBlendOperation = .add
+            c.sourceRGBBlendFactor = .zero
+            c.sourceAlphaBlendFactor = .zero
+            c.destinationRGBBlendFactor = .sourceColor
+            c.destinationAlphaBlendFactor = .sourceAlpha
+            do {
+                return try device.makeRenderPipelineState(descriptor: d)
+            } catch {
+                throw LivenError("the GPU painter's veil pipelines could not be made: \(error.localizedDescription)")
+            }
+        }
+        veils = [.plain: try veil("surface_vertex"), .bent: try veil("surface_bent_vertex"), .carried: try veil("surface_carried_vertex"),
+                 .morph: try veil("surface_morph_vertex"), .morphCarried: try veil("surface_morph_carried_vertex")]
         let d = MTLDepthStencilDescriptor()
         d.depthCompareFunction = .less
         d.isDepthWriteEnabled = true
@@ -224,6 +266,11 @@ package struct LightCasting {
         b.storageMode = .private
         guard let one = device.makeTexture(descriptor: b) else { throw LivenError("the GPU painter could not make the light's blank picture") }
         blank = one
+        let v = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Float, width: 1, height: 1, mipmapped: false)
+        v.usage = [.shaderRead]
+        v.storageMode = .private
+        guard let veil = device.makeTexture(descriptor: v) else { throw LivenError("the GPU painter could not make the light's blank veil") }
+        blankVeil = veil
     }
 }
 
@@ -238,14 +285,28 @@ extension PaintPicture {
     func paintLight(_ commands: MTLCommandBuffer) throws -> LightShade.Picture? {
         let surfaces = allSurfaces
         guard let lit = surfaces.first(where: { $0.row.flags & PaintSurfaceRow.lit != 0 && !$0.depthOnly }) else { return nil }
-        let casters = surfaces.compactMap { s in s.depthOnly ? nil : s.world.map { (s, $0) } }
+        // A caster drawn at no opacity lets all the light through, and is no caster.
+        let casters = surfaces.compactMap { s in s.depthOnly || s.row.color.w <= 0 ? nil : s.world.map { (s, $0) } }
         let l = lit.row.light
         guard let view = LightShade.View.fitted(light: SIMD3(Double(l.x), Double(l.y), Double(l.z)),
                                                 balls: casters.map { LightShade.ball(of: $0.0, world: $0.1) }, side: LightShade.side) else { return nil }
-        let castings = casters.map { LightShade.casting($0.0, world: $0.1, view: view) }
-        let seen = LightShade.Seen(view: view, casters: castings)
+        let all = casters.map { LightShade.casting($0.0, world: $0.1, view: view) }
+        let castings = all.filter { !LightShade.veils($0) }, veiling = all.filter(LightShade.veils)
+        let seen = LightShade.Seen(view: view, casters: castings + veiling)
         // Nothing it sees has stirred since a picture drew it: that picture's is this one's.
         if let kept = store.keptLight(seen) { return kept }
+        let texture = try depthPicture(castings, view: view, in: commands)
+        var picture = LightShade.Picture(texture: texture, view: view)
+        if !veiling.isEmpty {
+            picture.veil = (try veilPicture(veiling, view: view, in: commands), try depthPicture(veiling, view: view, in: commands))
+        }
+        lightDraws += casters.count
+        freshLight = (seen, picture)
+        return picture
+    }
+
+    /// The depth of `castings` nearest the light, a picture `view` a side, drawn into `commands`.
+    private func depthPicture(_ castings: [MetalPainter.Draw.Surface], view: LightShade.View, in commands: MTLCommandBuffer) throws -> MTLTexture {
         let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: view.side, height: view.side, mipmapped: false)
         d.usage = [.renderTarget, .shaderRead]
         d.storageMode = .private
@@ -261,21 +322,42 @@ extension PaintPicture {
         var frame = PaintFrame(size: SIMD2(Float(view.side), Float(view.side)), by: 1)
         encoder.setVertexBytes(&frame, length: MemoryLayout<PaintFrame>.stride, index: 2)
         for casting in castings {
-            try castLight(casting, in: encoder)
+            try castLight(casting, in: encoder) { painter.lightCasting.pipeline($0) }
         }
         encoder.endEncoding()
-        lightDraws += casters.count
-        let picture = LightShade.Picture(texture: texture, view: view)
-        freshLight = (seen, picture)
-        return picture
+        return texture
     }
 
-    /// One caster drawn into the light's picture by the vertex function it is painted by.
-    private func castLight(_ surface: MetalPainter.Draw.Surface, in encoder: MTLRenderCommandEncoder) throws {
+    /// The share of the light `castings`, each translucent, let through, multiplied together, a picture `view` a
+    /// side, drawn into `commands`.
+    private func veilPicture(_ castings: [MetalPainter.Draw.Surface], view: LightShade.View, in commands: MTLCommandBuffer) throws -> MTLTexture {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Float, width: view.side, height: view.side, mipmapped: false)
+        d.usage = [.renderTarget, .shaderRead]
+        d.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: d) else { throw LivenError("the GPU painter could not make the light's veil") }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 1, green: 1, blue: 1, alpha: 1)
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { throw LivenError("the GPU painter could not start the light's veil") }
+        var frame = PaintFrame(size: SIMD2(Float(view.side), Float(view.side)), by: 1)
+        encoder.setVertexBytes(&frame, length: MemoryLayout<PaintFrame>.stride, index: 2)
+        for casting in castings {
+            try castLight(casting, in: encoder) { painter.lightCasting.veils[$0]! }
+        }
+        encoder.endEncoding()
+        return texture
+    }
+
+    /// One caster drawn into the light's picture or its veil by the vertex function it is painted by.
+    private func castLight(_ surface: MetalPainter.Draw.Surface, in encoder: MTLRenderCommandEncoder,
+                           pipeline: (SurfaceVertex) -> MTLRenderPipelineState) throws {
         let (kind, indices) = try bindSurface(surface, in: encoder)
-        encoder.setRenderPipelineState(painter.lightCasting.pipeline(kind))
+        encoder.setRenderPipelineState(pipeline(kind))
         var row = surface.row
         encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
+        encoder.setFragmentBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: indices, indexBufferOffset: 0)
     }
 }

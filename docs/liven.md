@@ -2280,7 +2280,9 @@ surface as it is drawn, against every mesh of the use as it rests, 16 rays
 a point cosine-weighted about its normal, and kept for every load whose
 triangles are the same, so an edit that moves none of them casts nothing
 again. It does not follow motion: a lid that closes carries the shares it
-had at rest. Another use's surfaces close nothing; that is a cast shadow's
+had at rest. A mesh whose own `frame.opacity` is set by a formula closes
+nothing for the others, so a skin faded away leaves no darkening on what
+it covered. Another use's surfaces close nothing; that is a cast shadow's
 work. A point buried inside another closed mesh of the use, as where two
 bones pass through each other, is read open: no light reaches it and no
 eye sees it, and read closed it would darken the surface beside it in a
@@ -5804,7 +5806,10 @@ read before any formula is worked out, so a `=` value there is refused,
 and so is a key outside these seven. `soft` is 0 or more, 6 when left out:
 every surface in depth casts a shade on a surface painted with
 `finish = "lit"`, from this light along its `from`, and `soft` is how
-wide that shade's edge is in the world's px. A `[[light.fill]]` is a
+wide that shade's edge is in the world's px. A surface drawn at less
+than its whole opacity casts as much shade as it is opaque, the shades of
+several such surfaces multiplying, so a mesh faded away by
+`frame.opacity` takes its shade away with it. A `[[light.fill]]` is a
 light beside the main one, as many as a scene states: each lights every
 surface painted with `finish = "lit"` from its own `from` by the same
 wrapped diffuse and highlight, in its `color` at its `amount`, white and

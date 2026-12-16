@@ -593,7 +593,8 @@ final class PaintPicture {
         let bones = moving.flatMap { $0.rows.isEmpty ? nil : $0.rows }
         let carriers = moving.flatMap { !$0.carriers.isEmpty && mesh.carried != nil ? $0.carrierRows : nil }
         var draw = MetalPainter.Draw(texture: blank, first: 0, count: 0, scissor: scissor, stencil: UInt32(level))
-        // What the light's picture places it by, for a surface that casts: art and a shadow on a floor cast none.
+        // What the light's picture places it by, for a surface that casts: art and a shadow on a floor cast none. One
+        // drawn at less than its whole opacity casts as much shade as it is opaque (`LightShade`).
         let world = paint.casts && !paint.art ? MetalPainter.float(paint.toWorld.matrix) : nil
         if let cell {
             row.flags |= PaintSurfaceRow.clipped
@@ -619,6 +620,7 @@ final class PaintPicture {
             s.add(draw)
         }
     }
+
 
     /// The eye a pass is told of, in the world: a perspective camera's point with w 1, else the way toward the viewer
     /// with w 0, an orthographic camera's or, for a flat plan with no camera, the flat lens's, straight out of the frame.
@@ -1109,6 +1111,8 @@ final class PaintPicture {
         var noFill = PaintFillLight()
         encoder.setFragmentBytes(&noFill, length: MemoryLayout<PaintFillLight>.stride, index: 4)
         encoder.setFragmentTexture(light?.texture ?? painter.lightCasting.blank, index: 5)
+        encoder.setFragmentTexture(light?.veil?.share ?? painter.lightCasting.blankVeil, index: 6)
+        encoder.setFragmentTexture(light?.veil?.near ?? painter.lightCasting.blank, index: 7)
         let bounds = CGRect(x: 0, y: 0, width: w * by, height: h * by)
         let whole = MTLScissorRect(x: 0, y: 0, width: w * by, height: h * by)
         var mode: MetalPainter.Draw.Mode?, page: Int?, drawn = 0, reading: Bool?

@@ -295,7 +295,8 @@ public struct SurfacePaint {
     /// hollows read nowhere. Nil paints it in its tones.
     package var lit: Lit?
     /// Whether it shades the lit surfaces behind it from the scene's light: every surface does but art, which lies on
-    /// its host, and a shadow laid on a floor.
+    /// its host, and a shadow laid on a floor. One drawn at less than its whole opacity casts as much shade as it is
+    /// opaque (`LightShade`).
     package var casts = true
     /// The shapes it moves between, baked (`SurfaceMorph`), whose `base` is the mesh it is painted with; nil for a
     /// surface painted as its mesh stands.

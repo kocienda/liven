@@ -717,11 +717,22 @@ package enum Shaders {
         float side;       // texels a side
         float texel;      // the world's length a texel spans
         uint on;
-        uint pad;
+        uint veiled;      // 1 where a translucent surface casts: its veil and its nearest depth are read beside the depth
     };
 
     // The compare a lit fragment's read takes: 1 where its depth is at or nearer the light than the picture's.
     constexpr sampler lightCompare(coord::normalized, filter::linear, address::clamp_to_edge, compare_func::less_equal);
+    // The veil's read: the share of the light the translucent casters let through, and their nearest depth.
+    constexpr sampler lightVeil(coord::normalized, filter::linear, address::clamp_to_edge);
+
+    // The share of the light the translucent casters let through to a tap at `at` whose depth is `ref`: all of it
+    // where the tap is at or nearer the light than every translucent caster there, else what they let through, read
+    // by a filtered compare against their nearest depth so its edge is as soft as the depth's.
+    float surface_veil(constant LightRead &light, texture2d<float> veil, depth2d<float> near, float2 at, float ref) {
+        if (light.veiled == 0u) { return 1.0; }
+        float past = 1.0 - near.sample_compare(lightCompare, at, ref);
+        return 1.0 - past * (1.0 - veil.sample(lightVeil, at).r);
+    }
 
     // How much of the light reaches a lit sample, 0 to 1: its place in the world carried into the light's picture and
     // compared against it over a square the light's softness wide (`row.highlight.w`, the world's length), a tent of
@@ -731,7 +742,8 @@ package enum Shaders {
     // does not reach its own depth across the tent and shade itself in stripes. It fades to nothing as the surface
     // turns from the light, where its own turning is the dark and the wrap and the scatter past the terminator are
     // left whole. 1 for a row that is not lit, or where there is no picture.
-    float surface_reached(SurfaceRaster in, constant SurfaceRow &row, constant LightRead &light, depth2d<float> picture) {
+    float surface_reached(SurfaceRaster in, constant SurfaceRow &row, constant LightRead &light, depth2d<float> picture,
+                          texture2d<float> veil, depth2d<float> near) {
         if (!(row.flags & 32u) || light.on == 0u) { return 1.0; }
         float3 n = normalize(in.normal);
         float3 l = row.light.xyz;
@@ -746,7 +758,7 @@ package enum Shaders {
         float2 at = h.xy / light.side;
         float ref = h.z;
         float r = soft / light.texel;
-        if (r < 0.5) { return mix(1.0, picture.sample_compare(lightCompare, at, ref), fade); }
+        if (r < 0.5) { return mix(1.0, picture.sample_compare(lightCompare, at, ref) * surface_veil(light, veil, near, at, ref), fade); }
         // The tangent plane's depth in the picture per texel across it: the normal carried into the picture's space,
         // each of the picture's rows an axis of the light's frame scaled, so that space's normal is each row's dot
         // with the normal over the row's length squared. Held to the slope of a lean of `lightLeanMost`.
@@ -772,7 +784,8 @@ package enum Shaders {
                 float2 off = float2(i, j) * step;
                 // Held at the far plane, so a tap carried past it still reads an empty texel as lit.
                 float tap = min(ref + dot(slope, off) - room * length(off), 1.0);
-                sum += w * picture.sample_compare(lightCompare, at + off / light.side, tap);
+                float2 there = at + off / light.side;
+                sum += w * picture.sample_compare(lightCompare, there, tap) * surface_veil(light, veil, near, there, tap);
                 weight += w;
             }
         }
@@ -850,14 +863,23 @@ package enum Shaders {
                                      constant LightRead &light [[buffer(3)]],
                                      constant FillLight *fills [[buffer(4)]],
                                      texture2d<float> clips [[texture(2)]],
-                                     depth2d<float> picture [[texture(5)]]) {
-        float reached = surface_reached(in, row, light, picture);
+                                     depth2d<float> picture [[texture(5)]],
+                                     texture2d<float> veil [[texture(6)]],
+                                     depth2d<float> near [[texture(7)]]) {
+        float reached = surface_reached(in, row, light, picture, veil, near);
         return surface_color(in, row, frame, fills, front, reached) * surface_inside(in, row, frame, clips);
     }
 
     // A surface drawn into the light's picture (`LightShade`): its depth alone, where its row's cut leaves it.
     fragment void surface_light_fragment(SurfaceRaster in [[stage_in]]) {
         if (in.past > 0.0) { discard_fragment(); }
+    }
+
+    // A translucent surface drawn into the light's veil: the share of the light it lets through, by its row's
+    // opacity in the color's alpha, multiplied by the pipeline's blend into what the others let through.
+    fragment float4 surface_light_veil_fragment(SurfaceRaster in [[stage_in]], constant SurfaceRow &row [[buffer(1)]]) {
+        if (in.past > 0.0) { discard_fragment(); }
+        return float4(1.0 - clamp(row.color.a, 0.0, 1.0));
     }
 
     fragment Shaded surface_shaded_fragment(SurfaceRaster in [[stage_in]],
@@ -867,9 +889,11 @@ package enum Shaders {
                                             constant LightRead &light [[buffer(3)]],
                                             constant FillLight *fills [[buffer(4)]],
                                             texture2d<float> clips [[texture(2)]],
-                                            depth2d<float> picture [[texture(5)]]) {
+                                            depth2d<float> picture [[texture(5)]],
+                                            texture2d<float> veil [[texture(6)]],
+                                            depth2d<float> near [[texture(7)]]) {
         Shaded out;
-        float reached = surface_reached(in, row, light, picture);
+        float reached = surface_reached(in, row, light, picture, veil, near);
         out.color = surface_color(in, row, frame, fills, front, reached) * surface_inside(in, row, frame, clips);
         out.amount = float4(0.0, 0.0, 0.0, out.color.a);
         return out;

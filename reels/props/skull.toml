@@ -1685,6 +1685,9 @@ fn browskin(round, along) = bwR(mod(floor(108 * (1 - round) + 0.5), 108), if alo
 # The brow, forehead and temple's skin (`notes/skin/brow.md`), one sheet of rings in space lapped over the eyes'
 # still skin. `brow_skin`: 1 draws it; 0, the default, draws nothing and leaves the eye's skin as it was.
 brow_skin = 0
+# `skin_fade`: how much the eyes' still skin and the brow's skin show, with the lines and marks laid on them, 0 to 1;
+# 1, the default, is whole. A movie moves it in time to fade the skin away and show the muscles under it.
+skin_fade = 1
 # Its measures. `brow_full`: the roll of flesh along the brow, 0 to 1, 5 mm over the rim at 0, 7 at the plain
 # person's 0.4 and 10 at 1. `temple_full`: the temple between the cheek's arch and the temporal line, 0 sunk 4 mm
 # under the straight span, 1 standing 2 mm proud of it, never nearer the bone than `bsd`. `temple_pit`: a
@@ -7964,6 +7967,7 @@ color = "$eplc"
 id = "still-skin-r"
 in = "skull"
 kind = "mesh"
+frame.opacity = "= $skin_fade"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 surface = "stillskin"
 around = 96
@@ -7985,6 +7989,7 @@ soften = "= ($epsoft) * sU"
 id = "still-skin-l"
 in = "skull"
 kind = "mesh"
+frame.opacity = "= $skin_fade"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 surface = "stillskinl"
 around = 96
@@ -8010,6 +8015,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-r"
+frame.opacity = "= $skin_fade"
 address = "= [($pslc) / pslen(0.75), 90]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8024,6 +8030,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-l"
+frame.opacity = "= $skin_fade"
 address = "= [($pslc) / pslen(0.75), 270]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8038,6 +8045,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-r"
+frame.opacity = "= $skin_fade"
 address = "= [1 - ($psgo) / pslen(0.62), 137]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8052,6 +8060,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-l"
+frame.opacity = "= $skin_fade"
 address = "= [1 - ($psgo) / pslen(0.62), 223]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8066,6 +8075,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-r"
+frame.opacity = "= $skin_fade"
 address = "= [1 - ($psgo) / pslen(0.85), 54]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8080,6 +8090,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-l"
+frame.opacity = "= $skin_fade"
 address = "= [1 - ($psgo) / pslen(0.85), 306]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8096,6 +8107,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-r"
+frame.opacity = "= $skin_fade"
 address = "= [($fds) / pslen(0.25), 270]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8110,6 +8122,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-l"
+frame.opacity = "= $skin_fade"
 address = "= [($fds) / pslen(0.25), 90]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8124,6 +8137,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-r"
+frame.opacity = "= $skin_fade"
 address = "= [($fdw) / pslen(0.25), 270]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8138,6 +8152,7 @@ in = "skull"
 kind = "path"
 hide = "= if nofe > 0 then 1 else if ($eye_skin) > 0 then 0 else 1"
 over = "still-skin-l"
+frame.opacity = "= $skin_fade"
 address = "= [($fdw) / pslen(0.25), 90]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8151,6 +8166,7 @@ id = "brow-skin"
 in = "skull"
 kind = "mesh"
 hide = "= if bwon > 0 then 0 else 1"
+frame.opacity = "= $skin_fade"
 surface = "browskin"
 around = 108
 stations = "$bsrings"
@@ -8175,6 +8191,7 @@ in = "skull"
 kind = "path"
 hide = "= if bwon > 0 then (if ($fore_lines) > 0 then 0 else 1) else 1"
 over = "brow-skin"
+frame.opacity = "= $skin_fade"
 address = "= [$al, 200]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8190,6 +8207,7 @@ in = "skull"
 kind = "path"
 hide = "= if bwon > 0 then (if ($frown_lines) > 0 then 0 else 1) else 1"
 over = "brow-skin"
+frame.opacity = "= $skin_fade"
 address = "= [0.24, $ar]"
 box = [2400, 2400]
 at = [0, 0]
@@ -8205,6 +8223,7 @@ in = "skull"
 kind = "path"
 hide = "= if bwon > 0 then (if ($frown_lines) > 0 then 0 else 1) else 1"
 over = "brow-skin"
+frame.opacity = "= $skin_fade"
 address = [0.1, 200]
 box = [2400, 2400]
 at = [0, 0]
