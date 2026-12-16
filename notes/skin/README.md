@@ -1,6 +1,6 @@
 # The skin's rule sheets
 
-One file a part of the skin, written before anything of that part is drawn. The order of work is `notes/skin-run.md`; the record of what was found is `notes/liven-method.md` under `#skin`.
+One file a part of the skin, written before anything of that part is drawn. A rule sheet is the study of its part (`docs/quests.md`, The study); the order of work, the charter and the playbook are in `docs/creatures.md`. The part's card, `<part>-card.md`, is written from it and governs how the part is built and what passes; a sheet's section 10 gives the card its views and numbers and is not itself the bar. The record before 2026-12-15 is the frozen `notes/skin-run.md` and `notes/liven-method.md`.
 
 A rule sheet is to a part of the skin what the method notes' entries are to a bone or a muscle: what the part is, what it stands on, every form it has, the measures that set it, what it does on each creature, and how a person's measures are read off a photograph. It is written from facts that are looked up, in our own words and round numbers, with each source and its license named. It is detailed on purpose: a face is made of its details, and a rule that is not written here will not be built.
 

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Check the skull's skin, the parts of the face built so far (`notes/skin-run.md`), by the numbers each part's
+# Check the skull's skin, the parts of the face built so far (`docs/creatures.md`), by the numbers each part's
 # quest passed on:
 #   Scripts/check-skin.sh
 #

@@ -1,5 +1,7 @@
 # The Liven method
 
+> **Frozen on 2026-12-15.** This file is the record of what was found and decided up to that day. It is no longer the place the work is picked up from. The charter, how the work is run, the playbook and the run are in `docs/creatures.md`, and nothing is added here.
+
 A punch list for making Liven carry story. It sits between a sketch and a brief: it records what was found, what was decided and the sub-projects that follow, and each sub-project gets a brief of its own when it opens. Written 2026-12-04.
 
 ## Where the work stands

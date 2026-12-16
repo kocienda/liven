@@ -181,8 +181,10 @@ extension Scene {
         }
         var up: Int? = m, steps = 0
         while let h = up, steps <= rootChain + 1 {
-            if (actors[h].shape as? MeshShape)?.free != nil {
-                throw LivenError("\(at) names `\(name)`: a mesh of rings in space is made after the meshes it is landed on\(how == .cast ? " or cast onto" : "") and is wrapped by none")
+            // A mesh of rings in space that lands a ring or is cast is made in the second pass, beside the wraps, so
+            // nothing made there reads it. One that does neither is lofted when it is read, as a mesh of rings is.
+            if let free = (actors[h].shape as? MeshShape)?.free, free.waits {
+                throw LivenError("\(at) names `\(name)`: a mesh of rings in space that lands a ring or is cast is made after the meshes it is landed on or cast onto, so nothing else is made from it")
             }
             up = places[h]?.root
             steps += 1

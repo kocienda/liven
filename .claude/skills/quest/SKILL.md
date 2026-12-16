@@ -1,12 +1,12 @@
 ---
 name: quest
-description: Start or continue a Liven quest, work judged by looking (a part of a face, a surface, a manner, a build step of notes/skin-run.md) that is found by trial rounds on the real subject until its picture meets a goal the user set. Reach for it when asked to quest, to run trials or rounds toward a look, to do a build step of the skin's run sheet, or to pick a quest up from its readings. Never open an arc for such work.
-argument-hint: "[the goal, a step such as B2, or the name of a quest to continue]"
+description: Start or continue a Liven quest, work judged by looking (a part of a face, a surface, a manner, a step of the run in docs/creatures.md) that is found by trial rounds on the real subject until its picture meets the card the user approved. Reach for it when asked to quest, to run trials or rounds toward a look, to study or build a part of a creature, or to pick a quest up from its card and readings. Never open an arc for such work.
+argument-hint: "[a part or step such as nose or B3, or the name of a quest to continue]"
 ---
 
 ## What this is
 
-A quest makes something whose result is judged by looking, by trying one idea at a time on the real subject and keeping what the picture shows works. This skill is the procedure. The rules are in `docs/quests.md`: read it before starting, every time, and follow it where this file is silent. The goal, the judge sheet, what a round is, the diagnosis rule, when a quest stops, what is handed to the user and what happens at its end are all stated there and not repeated here.
+A quest makes something whose result is judged by looking, by trying one idea at a time on the real subject and keeping what the picture shows works. This skill is the procedure. The rules are in `docs/quests.md`, and for work on creatures the charter, the agreement with the user and the playbook are in `docs/creatures.md`: read both before starting, every time, and follow them where this file is silent.
 
 A quest is never run on an arc, and this skill opens none. It works in the main checkout's working tree, uncommitted. The `liven` that draws is the working tree's own, built as `./check-looks` builds it, so a round is never drawn by a stale engine:
 
@@ -14,22 +14,41 @@ A quest is never run on an arc, and this skill opens none. It works in the main 
 swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liven
 ```
 
-## Starting a quest
+## Find where the quest stands
 
-1. **Read what the work rests on.** `docs/quests.md`; for a step of the skin's run sheet, `notes/skin-run.md` with the step's bar, the part's rule sheet under `notes/skin/` and the readings of the parts before it; and the memory notes on pictures and trials.
+Read `docs/creatures.md`, the part's row in its run, and then whichever of these exist: the rule sheet (`notes/skin/<part>.md`), the card (`notes/skin/<part>-card.md`) and the readings (`notes/skin/<part>-readings.md`). Read the "what it assumes" lines at the end of the readings of every result this one builds on. Then take up the step the quest is at:
 
-2. **Name it.** A short kebab-case name: `brow`, `cast-fair`. Its rounds go in `scratch/<name>/` in the main checkout, its readings in a tracked note beside the work's other notes (`notes/skin/<part>-readings.md` for a part of the skin).
+| What exists | The step |
+|---|---|
+| no rule sheet, or one with gaps | the study |
+| a rule sheet and no approved card | the card |
+| an approved card and no proof in the readings | the proof |
+| a proof that passed | rounds |
+| the user's faults after a review | rounds, with the faults added to the card |
+| the user's "approved" | the close |
 
-3. **Propose the goal and the judge sheet, and stop for the user's word.** This is the one stop before the rounds.
-   - *The goal*: one sentence that says what the picture shows when the work is right, then the few things that must be true of it, in the user's words where they have used them. For a run-sheet step, the goal covers the step's bar.
-   - *The judge sheet*: which subject, which views, at what size, beside what. The real subject, never a stand-in.
-   - Draw the judge sheet as things stand now and look at it, so the proposal comes with the picture the quest starts from and a plain reading of what is wrong in it.
+**Say where it stands, first.** The first line of the first reply after this skill is invoked is one sentence in this form, before any work: "Quest `<name>`: at the `<step>`. I stop next at `<the card | the review | one of the four ways back>`." It is how the user knows the process is the one running. A reply that opens any other way has not taken up the quest.
 
-   Do not start a round until the user has agreed to the goal. Write the goal and how the judge sheet is drawn at the head of the readings.
+## The study
 
-4. **Write the judge script.** One script in `scratch/<name>/` that draws the judge sheet for a named round into `scratch/<name>/out/`, the same way every time. Where it counts or measures, it prints the numbers beside the picture's path.
+Follow `docs/quests.md`, "The study". Do it in this session, never with background agents. Write the rule sheet to its template, build the reference board into `scratch/<quest>/board/` from photographs kept in `scratch/<quest>/photos/` under the photograph rule of `docs/creatures.md`, rule the numbers off them, and close every gap by a measurement, a source read in full or a best guess recorded as one. Draw nothing of ours. A study ends by going straight on to the card.
 
-5. **Write the measure file**, where the work is a surface: `scratch/<name>/<name>.measure.toml`, naming the surface, what lies under it and what it meets, the judge sheet's views as `from`, and every setting the goal must hold in (`docs/quests.md`, "The table before the sheet"; `docs/liven.md`, "A member's surfaces as numbers"). Run it on the tree as it stands and keep its table with the starting picture.
+## The card
+
+Write `notes/skin/<part>-card.md` in the shape `docs/quests.md` gives, from the rule sheet and the playbook. Look at the reference board yourself first: a board that does not show the thing plainly at the judge sheet's views is mended before the card is offered.
+
+**Then stop for the user's word. This is the one stop before the review.** Give the user the card's path, the board's path and nothing else to judge. Do not draw the model as it stands and do not show it: at the start of a part it is wrong, and it is not what is being approved. Mark the row in `docs/creatures.md` as `card`.
+
+## Setting up, on the user's go
+
+1. **The judge script.** One script in `scratch/<quest>/` that draws the card's judge sheet for a named round into `scratch/<quest>/out/`, the same way every time. Where it counts or measures, it prints the numbers beside the picture's path.
+2. **The measure file**, where the work is a surface: `scratch/<quest>/<quest>.measure.toml`, naming the surface, what lies under it and what it meets, the judge sheet's views as `from`, and every setting the card must hold in.
+3. **The standing check**, run once and kept: `just skin` for the skin.
+4. **The readings' head**: a pointer to the card, how the judge sheet is drawn, and the tools.
+
+## The proof
+
+Follow `docs/quests.md`, "The proof". Build the card's hardest piece by the card's construction, draw it from the view it is hardest in, and look at it beside the reference board. If it reads, record it and go on to rounds. If it does not, take it out and try one other construction. If two have failed, stop: return to the user with the diagnosis of each and a changed card, and no picture to approve.
 
 ## A round
 
@@ -37,46 +56,35 @@ Follow `docs/quests.md`, "A round", in this order every time:
 
 1. Say the round's one idea in a sentence, and name it: `c1`, `c2`, and so on, by a letter of the quest's own.
 2. Make the change. Keep the round's files under its name, and never overwrite an earlier round's.
-3. Run the measure file, where the quest has one: `liven measure scratch/<name>/<name>.measure.toml`. Set its table beside the last kept round's. A fault it did not have (a crossing, a sharper fold, a place through the bone, a new island) is mended or the round is taken out before anything is drawn; a table with nothing new earns the drawing and passes nothing. Sweep a number with `--sweep` before choosing the value to draw.
+3. Run the measure file, where the quest has one. Set its table beside the last kept round's. A fault it did not have is mended or the round is taken out before anything is drawn. Sweep a number with `--sweep` before choosing the value to draw.
 4. Draw the judge sheet.
-5. **Read the picture with the Read tool and look at it before anything else.** Ask first whether anything is wrong in the most basic way. Then set it beside the last kept round's sheet.
+5. **Read the picture with the Read tool and look at it before anything else,** beside the reference board. Ask first whether anything is wrong in the most basic way. Then set it beside the last kept round's sheet.
 6. Give the verdict by the picture: *kept*, or *failed, taken out*. Take a failed round's change out.
-7. Write the round's entry in the readings: the idea, what was seen, the verdict, the pictures by path and the table's line.
-8. Go on to the next round. Do not stop to report or to ask whether to continue.
+7. Write the round's entry in the readings, with the acceptance items it moved.
+8. Go on to the next round.
 
-**Two failed guesses at one fault, and the next round is a diagnosis**: the fault drawn with one thing switched off or changed each time, until the picture says which thing causes it.
+**Never stop between rounds.** Not to report, not to show a picture, not to ask whether to go on, not to list what is still wrong. A question that is not truly the user's takes the card's default, or is looked up or measured, or takes the more naturalistic and more flexible answer; write one line under "Parked" in the readings and go on. Reopen an earlier result by `docs/quests.md`, "Earlier results stay open", without asking.
 
-**Say nothing about a failed picture that could be read as a pass.** A status line written between rounds is about the picture: what it shows and what is still wrong in it.
+**Two failed guesses at one fault, and the next round is a diagnosis.**
 
-**Keep the context small.** The readings are the quest's memory. Crop and shrink pictures to what is being judged, keep command output short, and when the conversation has grown long, bring the readings current and say that a fresh session can pick the quest up from them.
+**Count the rounds that move nothing.** Thirty in a row that move no item of the acceptance list, with the diagnoses run, is the means exhausted: stop and say so plainly, with what was learned.
 
-## Reopening an earlier result
+**Keep the context small.** The card and the readings are the quest's memory. Crop and shrink pictures to what is being judged and keep command output short. When the conversation is compacted, read the card and the readings again and go on; do not stop to hand over.
 
-Follow `docs/quests.md`, "Earlier results stay open". When the present picture cannot meet its goal because of something an earlier round, part or step fixed:
+## The gate
 
-1. Show it: a diagnosis round, or a measure of the earlier result beside its reference. A belief is not enough.
-2. Change it where the cause lives. Never bend the present part to hide it, and do not stop to ask whether a passed result may be touched.
-3. Draw the earlier result's own judge sheet again, the way it was drawn when it passed, and hold it to its own goal.
-4. Draw again every later result that rests on it, and look at each.
-5. Record it in this quest's readings as rounds, and mark the earlier result's readings and its run-sheet row *reopened*: the date, this quest, why, and how it passed again.
+When your own look says every item of the acceptance list is met:
 
-If the reopening grows into a search of its own, say so in the readings and run it as a quest of its own first.
+1. Run the measure table and the standing check, and read each numbered item of the list on the drawn surface.
+2. Start one fresh agent as the blind critic. Its prompt holds only: what the picture is meant to be, in the card's goal sentence; the judge sheet's path; the reference board's path; the acceptance list, verbatim; and the instruction to read both pictures, to list everything wrong with the judge sheet as a stranger would see it, beginning with whether it reads as the thing at all, and to say met or not met for each item. Give it none of the readings, none of the rounds and no opinion of yours.
+3. Write its verdict into the readings. Any fault it names sends the quest back to rounds, until a round removes it or a diagnosis shows it is not in the picture. Run the critic again, fresh, on the next candidate.
 
-Before the first round of any quest, read the "what it assumes" lines at the end of the readings of every result this one builds on.
+## The review
 
-## Continuing a quest
+Only after the gate passes. The hand-over is `docs/quests.md`, "What is handed to the user": the first sentence says the gate passed; the judge sheet and the board by path; the acceptance list, every item met; the parked questions with the defaults taken. Mark the row `review`.
 
-Read `docs/quests.md` and the quest's readings from the top: the goal, the judge sheet, and every round's verdict. Draw the judge sheet as the tree stands and look at it, since the readings may be behind the tree. Then go on from the last round.
+On the user's faults: add each to the card's acceptance list in the same turn and go back to rounds.
 
-## Stopping
+## The close
 
-Only for the three reasons in `docs/quests.md`, "Keep going". When stopping:
-
-- **The first sentence says whether the goal is met.** A picture that fails is called failed.
-- **Look at:** the judge sheet of the latest kept round, by path, and the sheet to compare it with. No more than four pictures, each one already looked at.
-- **Against the goal:** each thing the goal says must be true, met or not, in a few words.
-- **Yours to answer:** only what is truly the user's to decide.
-
-## The end
-
-On the user's word that the goal is met, and not before, do what `docs/quests.md`, "The end of a quest", lists: clean up what worked, write tests from it, bring the documents to it, run `./check-tests` and `./check-looks`, and leave the commit to the user. For a step of the skin's run sheet, mark the step in `notes/skin-run.md` as that file says.
+On the user's "approved", and not before, do everything `docs/quests.md`, "The close", lists, without being asked: clean up, write the tests, add the surface to the standing gate, bring the documents to the code, run `./check-tests` and `./check-looks`, update the step's row and the playbook in `docs/creatures.md`, delete the quest's photographs, draft the next part's card where its study is done, and say which files changed. The commit is the user's.

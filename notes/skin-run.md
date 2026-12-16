@@ -1,5 +1,7 @@
 # The `#skin` run sheet
 
+> **Frozen on 2026-12-15.** This file is the record of how the skin's work was run up to that day. It is no longer the place the work is picked up from, and its "How to use it", its closes and its steps' "Make" and "Bar" no longer govern. The charter, how the work is run, the playbook and the run are in `docs/creatures.md`; the mechanics of a quest are in `docs/quests.md`; each part is governed by its card, `notes/skin/<part>-card.md`. A step's text below is a starting point for that step's study and nothing more.
+
 This is the one place that says what `#skin` still has to do, in what order, and where it stands. The detail of what was found and decided stays in `notes/liven-method.md`, under `#skin`; each part's rules are its rule sheet under `notes/skin/`; this file is only the order of work.
 
 **Rewritten on 2026-12-12 with the user, after three whole-head rounds (S1, A1, W1) were each rejected as a bag over the head.** The record of those rounds is at the foot of this file and in the method notes.
