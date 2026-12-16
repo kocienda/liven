@@ -151,7 +151,7 @@ final class MaterialResolverTests: XCTestCase {
             XCTAssertThrowsError(try scene(body)) { error in
                 let said = "\(error)"
                 XCTAssertTrue(said.contains("`\(at).material` names `unobtainium`: no material `unobtainium` in style `neomod`"), said)
-                XCTAssertTrue(said.contains("(it has: air, clay, cloth, flesh, glass, jelly, leaf, metal, paper, plastic, rubber, stone, wood)"), said)
+                XCTAssertTrue(said.contains("(it has: air, bone, cartilage, clay, cloth, flesh, glass, jelly, leaf, metal, muscle, paper, plastic, rubber, stone, wood)"), said)
             }
         }
         XCTAssertThrowsError(try scene("[[shape]]\nkind = \"disc\"\nat = [10, 10]\nsize = [4, 4]\ncolor = \"red\"\nmaterial = 3\n")) { error in

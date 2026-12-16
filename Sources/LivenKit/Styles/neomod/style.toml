@@ -209,6 +209,27 @@ give = 0.08
 ring = 0.5
 weight = 1
 
+[material.bone]            # a skull, a jaw, a tooth, a bone under skin
+bounce = 0.55
+friction = 0.5
+give = 0.01
+ring = 0.3
+weight = 1.9
+
+[material.cartilage]       # a nose's and an ear's firm insides, a disc in a joint
+bounce = 0.6
+friction = 0.6
+give = 0.1
+ring = 0.5
+weight = 1.1
+
+[material.muscle]          # the red meat under skin, a tongue
+bounce = 0.2
+friction = 0.75
+give = 0.12
+ring = 0.6
+weight = 1.05
+
 [material.leaf]            # a leaf, a petal, a blade of grass, a feather
 bounce = 0.1
 friction = 0.4

@@ -24,11 +24,11 @@ final class MaterialFieldTests: XCTestCase {
         XCTAssertEqual(ShapeFields.material.label, "Material")
     }
 
-    /// The items are the materials the style may name, in name order: with no style read, the thirteen laid under
-    /// every style; in `neomod`, the same thirteen.
+    /// The items are the materials the style may name, in name order: with no style read, the sixteen laid under
+    /// every style; in `neomod`, the same sixteen.
     func testTheItemsAreTheStylesMaterials() throws {
         let laid = ShapeFields.materials(in: nil)
-        XCTAssertEqual(laid, ["air", "clay", "cloth", "flesh", "glass", "jelly", "leaf", "metal", "paper", "plastic", "rubber", "stone", "wood"])
+        XCTAssertEqual(laid, ["air", "bone", "cartilage", "clay", "cloth", "flesh", "glass", "jelly", "leaf", "metal", "muscle", "paper", "plastic", "rubber", "stone", "wood"])
         XCTAssertEqual(ShapeFields.materials(in: try Style.load(name: "neomod", dir: nil, overrides: [:])), laid)
     }
 

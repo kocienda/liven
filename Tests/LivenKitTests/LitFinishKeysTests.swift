@@ -119,7 +119,29 @@ final class LitFinishKeysTests: XCTestCase {
 
     func testTheToneKeysAreSetAsideUnderTheLitFinish() throws {
         let finish = try XCTUnwrap(try read(tube(["finish": "lit", "tones": 3, "smooth": true, "shine": 0.3])).finish)
-        XCTAssertEqual(finish.scatter, 0)
+        XCTAssertNil(finish.scatter)
+        XCTAssertEqual(finish.lit(material: nil, light: light).scatter, 0)
+    }
+
+    /// The living tissues scatter by their material where the mesh writes none: `muscle` deep red, and a material
+    /// light does not pass into, `metal`, nothing. A written `scatter` wins, `scatter = 0` among it, and a written
+    /// `scatter_color` retints the material's amount.
+    func testATissueScattersByItsMaterial() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        let muscle = finish.lit(material: "muscle", light: light)
+        XCTAssertEqual(muscle.scatter, MeshShape.Finish.scatters["muscle"]!.amount)
+        XCTAssertEqual(Ink.components(try XCTUnwrap(muscle.scatterColor)).prefix(3).map { ($0 * 255).rounded() }, [90, 15, 20])
+        XCTAssertEqual(finish.lit(material: "metal", light: light).scatter, 0)
+        XCTAssertNil(finish.lit(material: "metal", light: light).scatterColor)
+        for name in ["flesh", "muscle", "cartilage", "bone"] {
+            XCTAssertNotNil(MeshShape.Finish.scatters[name], "\(name) scatters")
+        }
+
+        let none = try XCTUnwrap(try read(tube(["finish": "lit", "scatter": 0])).finish).lit(material: "muscle", light: light)
+        XCTAssertEqual(none.scatter, 0, "a written 0 wins")
+        let tinted = try XCTUnwrap(try read(tube(["finish": "lit", "scatter_color": "#ff0000"])).finish).lit(material: "muscle", light: light)
+        XCTAssertEqual(tinted.scatter, MeshShape.Finish.scatters["muscle"]!.amount)
+        XCTAssertEqual(Ink.components(try XCTUnwrap(tinted.scatterColor)).prefix(3).map { ($0 * 255).rounded() }, [255, 0, 0])
     }
 
     func testNumbersOutsideTheirRangeAreRefused() {

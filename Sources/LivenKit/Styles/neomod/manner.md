@@ -103,7 +103,7 @@ Each role that paints a body has a shade and a shine of its own, `<role>-shade` 
 
 ### Materials
 
-Beside its colors, Neomod's style writes thirteen materials: what a thing is made of, and so how it behaves when it meets another (`docs/liven.md`, "Materials"). A material sets nothing of how a thing looks; its finish (rule 10) is drawn and its material is felt. Every member of the cast names one at its top, and a part of another substance that moves on its own names its own: a tree's crown is `leaf` on a `wood` trunk, a cart's wheels `rubber` under `metal`. A member you draw names one too, the nearest of these to what it is. They are lent to every style, as the palette is.
+Beside its colors, Neomod's style writes sixteen materials: what a thing is made of, and so how it behaves when it meets another (`docs/liven.md`, "Materials"). A material sets nothing of how a thing looks; its finish (rule 10) is drawn and its material is felt. Every member of the cast names one at its top, and a part of another substance that moves on its own names its own: a tree's crown is `leaf` on a `wood` trunk, a cart's wheels `rubber` under `metal`. A member you draw names one too, the nearest of these to what it is. They are lent to every style, as the palette is.
 
 | Material | For | `bounce` | `friction` | `give` | `ring` | `weight` |
 |---|---|---|---|---|---|---|
@@ -116,6 +116,9 @@ Beside its colors, Neomod's style writes thirteen materials: what a thing is mad
 | `cloth` | a sofa, a bed, a flag, a rug | 0.15 | 0.8 | 0.12 | 0.1 | 0.5 |
 | `rubber` | a tire, a ball, a cable | 0.85 | 0.9 | 0.06 | 0.4 | 1 |
 | `flesh` | a person, an animal, a hand | 0.3 | 0.7 | 0.08 | 0.5 | 1 |
+| `bone` | a skull, a jaw, a tooth, a bone under skin | 0.55 | 0.5 | 0.01 | 0.3 | 1.9 |
+| `cartilage` | a nose's and an ear's firm insides, a disc in a joint | 0.6 | 0.6 | 0.1 | 0.5 | 1.1 |
+| `muscle` | the red meat under skin, a tongue | 0.2 | 0.75 | 0.12 | 0.6 | 1.05 |
 | `leaf` | a leaf, a petal, a blade of grass, a feather | 0.1 | 0.4 | 0.1 | 0.7 | 0.2 |
 | `clay` | the dead soft pole: what stays where it is put | 0 | 0.9 | 0.2 | 0 | 2 |
 | `jelly` | the ringing soft pole: what quivers | 0.4 | 0.5 | 0.25 | 1 | 1 |

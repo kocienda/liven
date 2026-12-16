@@ -2253,8 +2253,14 @@ mesh writes no `highlight` or `highlight_size`, each is its material's:
 `metal` 0.15 and 0.9, `glass` 0.08 and 1, `plastic` 0.3 and 0.5, `jelly`
 0.2 and 0.7, `rubber` 0.5 and 0.15, `flesh` 0.45 and 0.25, `stone` 0.6 and
 0.1, `wood` 0.5 and 0.15, `clay` 0.7 and 0.05, `paper` and `cloth` 0.8 and
-0.03, `leaf` 0.4 and 0.2 and `air` 1 and 0, size first, and a thing made of
-none or of another name 0.35 and 0.3. These numbers were settled on the Lit
+0.03, `leaf` 0.4 and 0.2, `air` 1 and 0, `bone` 0.55 and 0.12, `cartilage`
+0.3 and 0.4 and `muscle` 0.3 and 0.35, size first, and a thing made of
+none or of another name 0.35 and 0.3. Where it writes no `scatter`, the
+living tissues scatter by their material, the rest not at all: `flesh` 0.3
+toward `#b5463a`, `muscle` 0.45 toward `#5a0f14`, `cartilage` 0.35 toward
+`#c46a6a` and `bone` 0.15 toward `#c89a6a`; a written `scatter`, 0 among
+it, wins, and a `scatter_color` written alone retints the material's
+amount; the tissues' were set by eye on the lit skull. The rest were settled on the Lit
 reel (`reels/lit.liven`), and no dither is added: a ramp encoded from linear
 light pixel by pixel showed no band on an egg 700 px tall. A lit mesh reads
 neither its `shade` nor its deeper tones, and a pattern's first color stands
@@ -5496,7 +5502,7 @@ ring = 0.4
 weight = 1
 ```
 
-The fallback's materials, Neomod's thirteen (`docs/neomod.md`, "The
+The fallback's materials, Neomod's sixteen (`docs/neomod.md`, "The
 palette"), are lent to every style as its colors are, so a member that
 says `material = "rubber"` loads in `tug` and in a look of your own. A name
 found nowhere is refused when the movie is read, with the names there are.

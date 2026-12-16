@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// A style's and a movie's `[material.<name>]` tables: the five keys, their ranges and refusals, Neomod's thirteen
+/// A style's and a movie's `[material.<name>]` tables: the five keys, their ranges and refusals, Neomod's sixteen
 /// lent to every style, a movie's own over its style's, and what `liven materials` and `liven style` print.
 final class MaterialTableTests: XCTestCase {
     override func setUpWithError() throws { try requireCarried("neomod") }
@@ -17,10 +17,10 @@ final class MaterialTableTests: XCTestCase {
         try Style(Table(try TOML.parse(text), path: "style"), source: "look.toml")
     }
 
-    /// Neomod writes the thirteen, each with the numbers the brief starts them at.
+    /// Neomod writes the sixteen, each with the numbers the brief starts them at.
     func testNeomodWritesTheThirteen() throws {
         let neomod = try Style.load(name: "neomod", dir: nil, overrides: [:])
-        XCTAssertEqual(neomod.materials.keys.sorted(), ["air", "clay", "cloth", "flesh", "glass", "jelly", "leaf", "metal", "paper", "plastic", "rubber", "stone", "wood"])
+        XCTAssertEqual(neomod.materials.keys.sorted(), ["air", "bone", "cartilage", "clay", "cloth", "flesh", "glass", "jelly", "leaf", "metal", "muscle", "paper", "plastic", "rubber", "stone", "wood"])
         XCTAssertEqual(neomod.materials["rubber"], Material(bounce: 0.85, friction: 0.9, give: 0.06, ring: 0.4, weight: 1))
         XCTAssertEqual(neomod.materials["metal"], Material(bounce: 0.9, friction: 0.3, give: 0, ring: 0, weight: 4))
         XCTAssertEqual(neomod.materials["jelly"]?.ring, 1)
@@ -64,9 +64,9 @@ final class MaterialTableTests: XCTestCase {
         let tug = try Style.load(name: "tug", dir: nil, overrides: [:])
         XCTAssertTrue(tug.materials.isEmpty)
         XCTAssertEqual(tug.material("rubber")?.bounce, 0.85)
-        XCTAssertEqual(tug.allMaterials.count, 13)
+        XCTAssertEqual(tug.allMaterials.count, 16)
         XCTAssertNil(tug.material("unobtainium"))
-        XCTAssertTrue("\(tug.unknownMaterial("unobtainium"))".contains("it has: air, clay, cloth"))
+        XCTAssertTrue("\(tug.unknownMaterial("unobtainium"))".contains("it has: air, bone, cartilage, clay, cloth"))
 
         let dir = try temporary()
         try "name = \"mine\"\n[palette]\nink = \"#000000\"\n[material.rubber]\nbounce = 0.2\n".write(to: dir.appendingPathComponent("mine.toml"), atomically: true, encoding: .utf8)
@@ -122,9 +122,10 @@ final class MaterialTableTests: XCTestCase {
     func testTheListing() throws {
         let lines = try Style.load(name: "neomod", dir: nil, overrides: [:]).materialsText
         XCTAssertEqual(lines.first, "air        bounce 0  friction 0  give 0  ring 0  weight 0.05")
-        XCTAssertEqual(lines[11], "stone      bounce 0.6  friction 0.6  give 0  ring 0  weight 3")
-        XCTAssertEqual(lines[12], "wood       bounce 0.6  friction 0.5  give 0  ring 0  weight 1.5")
-        XCTAssertEqual(lines[13], "")
+        XCTAssertEqual(lines[2], "cartilage  bounce 0.6  friction 0.6  give 0.1  ring 0.5  weight 1.1")
+        XCTAssertEqual(lines[14], "stone      bounce 0.6  friction 0.6  give 0  ring 0  weight 3")
+        XCTAssertEqual(lines[15], "wood       bounce 0.6  friction 0.5  give 0  ring 0  weight 1.5")
+        XCTAssertEqual(lines[16], "")
         XCTAssertTrue(lines.contains("give: how far it deforms, as a share of its size, 0 where a table leaves it out"))
     }
 
