@@ -1,0 +1,465 @@
+# THE NATURALISTIC REEL. What the Naturalistic surfaces cycle can do, shown in seven passages rather than judged: the
+# lit finish, a surface shading the next, occlusion, a skin written as a cage and landed on what it covers, that cage
+# morphing on the GPU, a cage shaded into the mesh it meets, and the lit finish's light cut into flat bands.
+#
+#   1. Skin       the plain person's skull in its eye's and brow's skin, everything on, under a raking light;
+#   2. Tones      the same skull in the manner's three tones beside it lit, shaded and occluded;
+#   3. Finish     the egg and a vase, lit, each taking its highlight from the eye as it turns;
+#   4. Cage       a skin of 41 points landed on a ball and a stick, seen all the way round, and its neck swinging;
+#   5. Morph      six cage heads on a floor, their crowns bulging and holes pinching, blended on the GPU;
+#   6. Join       a raised cage patch on a lofted ball and on a wrapped one, shaded into each, beside the same plain;
+#   7. Bands      a lit vase smooth, cut into six flat bands, and into three soft ones.
+#
+#     Scripts/make-reel.sh naturalistic        (or `just reel naturalistic`)
+#
+# renders it to `reels/out/naturalistic.mp4` and its sheet to `reels/out/naturalistic.png`. The cast is `props/`
+# beside this file: the skull by `skull-castings.liven`'s `human`, the egg, the vase, `cage-head.toml` (the morph
+# fixture's head, lit) and `cage-patch.toml` (the cage join fixture's patches).
+
+refer = "skull-castings.liven"
+size = [1920, 1080]
+fps = 30
+
+jaunt = 0
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[shots]
+about = "The Naturalistic reel: the lit finish, cast shade, occlusion, cage skins, their morphs and joins, and banded light."
+
+# ---- 1. SKIN: everything at once, under a raking light.
+[shot.skin]
+kind = "graphic"
+note = "The skull in its skin, lit with scatter, shaded and occluded, under a raking light"
+length = 8
+
+  [shot.skin.light]
+  sky = "#3d4c5c"
+  from = [-0.75, 0.55, 0.35]
+  amount = 0.8
+
+  [[shot.skin.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Naturalistic surfaces"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.skin.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "finish = \"lit\", scatter = 0.35, occlusion = 1, a cast shade soft = 6"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.skin.shape]]
+  like = "human"
+  id = "head"
+  at = [960, 610]
+  size = 760
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
+  frame.turn = "= [0, 10 + 40 * sin(36 * t), 0]"
+
+# ---- 2. TONES: the manner's three tones beside the light the cycle added.
+[shot.tones]
+kind = "graphic"
+note = "The skull in three tones beside it lit, shaded and occluded"
+length = 8
+
+  [shot.tones.light]
+  sky = "#3d4c5c"
+  from = [-0.75, 0.55, 0.35]
+  amount = 0.8
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "From tones to light"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.tones.shape]]
+  like = "human"
+  id = "toned"
+  at = [480, 600]
+  size = 620
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1 }
+  frame.turn = "= [0, 35 * sin(45 * t), 0]"
+
+  [[shot.tones.shape]]
+  like = "human"
+  id = "lit"
+  at = [1440, 600]
+  size = 620
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
+  frame.turn = "= [0, 35 * sin(45 * t), 0]"
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "toned-label"
+  color = "letter"
+  shadow = false
+  text = "The manner: three tones"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.tones.shape]]
+  kind = "text"
+  id = "lit-label"
+  color = "letter"
+  shadow = false
+  text = "Lit, each surface shading the next, occluded"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 3. FINISH: the egg drawn large and a vase, lit, the highlight following the eye as each turns.
+[shot.finish]
+kind = "graphic"
+note = "The egg and a vase, lit and turning"
+length = 8
+
+  [[shot.finish.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "The lit finish"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.finish.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "a wrapped diffuse, the sky's fill, a highlight from the eye, in linear light"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.finish.shape]]
+  cast-member = "egg"
+  id = "egg"
+  at = [560, 600]
+  size = 700
+  with = { finish = "lit" }
+  frame.turn = "= [12 * sin(60 * t), 45 * t, 0]"
+
+  [[shot.finish.shape]]
+  cast-member = "vase"
+  id = "vase"
+  at = [1380, 600]
+  size = 640
+  with = { finish = "lit" }
+  frame.turn = "= [15 * sin(90 * t), -45 * t, 0]"
+
+# ---- 4. CAGE: a skin written as 41 points and 39 faces, landed 16 px off a ball and 3 px off a stick, one face left
+# out for a hole; seen all the way round, and beside it with its neck swinging and the skin going with it.
+[shot.cage]
+kind = "graphic"
+note = "A cage skin landed on a ball and a stick, turning, and its neck swinging"
+length = 8
+
+  [[shot.cage.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A skin written as a cage"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.cage.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "cage = { points, faces }, each point landed on the mesh under it"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.cage.shape]]
+  cast-member = "cage-head"
+  id = "turning"
+  at = [520, 600]
+  size = 620
+  with = { finish = "lit", occlusion = 1 }
+  frame.turn = "= [10, 45 * t, 0]"
+
+  [[shot.cage.shape]]
+  cast-member = "cage-head"
+  id = "swinging"
+  at = [1400, 600]
+  size = 620
+  with = { finish = "lit", occlusion = 1, swing = "= sin(90 * t)" }
+  turn = [10, 30, 0]
+
+  [[shot.cage.shape]]
+  kind = "text"
+  id = "turning-label"
+  color = "letter"
+  shadow = false
+  text = "41 points, a hole, the bone seen through it"
+  at = [520, 1020]
+  size = [800, 36]
+
+  [[shot.cage.shape]]
+  kind = "text"
+  id = "swinging-label"
+  color = "letter"
+  shadow = false
+  text = "The neck swung: the skin goes with it"
+  at = [1400, 1020]
+  size = [800, 36]
+
+# ---- 5. MORPH: six cage heads standing on a floor, each crown bulging and each hole pinching by params that move in
+# time; each skin is a straight blend of its two shapes, baked once and blended on the GPU in every frame.
+[shot.morph]
+kind = "graphic"
+note = "Six cage heads on a floor, bulging and pinching, blended on the GPU"
+length = 8
+
+  [shot.morph.light]
+  sky = "#d9cdb4"
+  from = [-0.5, 0.6, 0.7]
+  amount = 0.8
+
+  [[shot.morph.shape]]
+  kind = "rect"
+  id = "ground"
+  radius = 0
+  shadow = false
+  at = [960, 540]
+  size = [1920, 1080]
+  color = "#e0b07a"
+
+  [[shot.morph.shape]]
+  kind = "text"
+  id = "title"
+  color = "hood"
+  shadow = false
+  text = "Morphing on the GPU"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.morph.shape]]
+  kind = "text"
+  id = "keys"
+  color = "navy"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "frame.points a straight blend of bulge and pinch: two shapes baked once, mixed per frame"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.morph.shape]]
+  cast-member = "cage-head"
+  id = "h1"
+  at = [170, 620]
+  size = 340
+  turn = [0, 25, 0]
+  floor = "ground"
+  with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t)", pinch = "= 0.5 - 0.5 * sin(90 * t)" }
+
+  [[shot.morph.shape]]
+  cast-member = "cage-head"
+  id = "h2"
+  at = [486, 620]
+  size = 340
+  turn = [0, -20, 0]
+  floor = "ground"
+  with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t + 60)", pinch = "= 0.5 + 0.5 * sin(120 * t)" }
+
+  [[shot.morph.shape]]
+  cast-member = "cage-head"
+  id = "h3"
+  at = [802, 620]
+  size = 340
+  turn = [0, 40, 0]
+  floor = "ground"
+  with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t + 120)", pinch = "= 0.3", swing = "= 0.6 * sin(90 * t)" }
+
+  [[shot.morph.shape]]
+  cast-member = "cage-head"
+  id = "h4"
+  at = [1118, 620]
+  size = 340
+  turn = [-20, 0, 0]
+  floor = "ground"
+  with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t + 180)", pinch = "= 0.5 + 0.5 * sin(90 * t)" }
+
+  [[shot.morph.shape]]
+  cast-member = "cage-head"
+  id = "h5"
+  at = [1434, 620]
+  size = 340
+  turn = [0, 0, 0]
+  floor = "ground"
+  with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t + 240)", pinch = "= 0.5 + 0.5 * sin(60 * t)", swing = "= -0.5 * sin(120 * t)" }
+
+  [[shot.morph.shape]]
+  cast-member = "cage-head"
+  id = "h6"
+  at = [1750, 620]
+  size = 340
+  turn = [0, -45, 0]
+  floor = "ground"
+  with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t + 300)", pinch = "= 0.5 + 0.5 * sin(90 * t + 300)" }
+
+# ---- 6. JOIN: a raised patch written as a cage, its border landed 1 px off a lofted ball and off a wrapped one, shaded
+# into each over 6 px of its border by `into`, beside the same patches left plain, where the border shows as a line.
+[shot.join]
+kind = "graphic"
+note = "Cage patches shaded into the balls they stand on beside the same plain"
+length = 8
+
+  [shot.join.light]
+  sky = "#3d4c5c"
+  from = [-1, 0.3, 0.6]
+  amount = 0.8
+  soft = 1
+
+  [[shot.join.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "A cage shaded into what it meets"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.join.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "into = \"ball\", meld = 6"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.join.shape]]
+  cast-member = "cage-patch"
+  id = "plain"
+  at = [480, 580]
+  size = 560
+  with = { joined = 0 }
+  frame.turn = "= [0, 25 * sin(45 * t), 0]"
+
+  [[shot.join.shape]]
+  cast-member = "cage-patch"
+  id = "joined"
+  at = [1440, 580]
+  size = 560
+  frame.turn = "= [0, 25 * sin(45 * t), 0]"
+
+  [[shot.join.shape]]
+  kind = "text"
+  id = "plain-label"
+  color = "letter"
+  shadow = false
+  text = "Plain: the border reads as a seam"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.join.shape]]
+  kind = "text"
+  id = "joined-label"
+  color = "letter"
+  shadow = false
+  text = "Joined: one surface"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 7. BANDS: the lit finish's light stepped into flat bands for a lo-fi look, the highlight stepped apart.
+[shot.bands]
+kind = "graphic"
+note = "A lit vase smooth, in six bands and in three soft ones"
+length = 8
+
+  [[shot.bands.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Light in bands"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.bands.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "bands = 6, band_soft = 0.3"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.bands.shape]]
+  cast-member = "vase"
+  id = "smooth"
+  at = [330, 590]
+  size = 560
+  with = { finish = "lit" }
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.bands.shape]]
+  cast-member = "vase"
+  id = "six"
+  at = [960, 590]
+  size = 560
+  with = { finish = "lit", bands = 6 }
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.bands.shape]]
+  cast-member = "vase"
+  id = "three"
+  at = [1590, 590]
+  size = 560
+  with = { finish = "lit", bands = 3, band_soft = 0.3 }
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.bands.shape]]
+  kind = "text"
+  id = "smooth-label"
+  color = "letter"
+  shadow = false
+  text = "Smooth"
+  at = [330, 1020]
+  size = [560, 36]
+
+  [[shot.bands.shape]]
+  kind = "text"
+  id = "six-label"
+  color = "letter"
+  shadow = false
+  text = "bands = 6"
+  at = [960, 1020]
+  size = [560, 36]
+
+  [[shot.bands.shape]]
+  kind = "text"
+  id = "three-label"
+  color = "letter"
+  shadow = false
+  text = "bands = 3, soft"
+  at = [1590, 1020]
+  size = [560, 36]

@@ -1,0 +1,197 @@
+about = "a lofted ball and a wrapped one, each wearing a raised patch of skin written as a cage whose border is landed on it, shaded into it by `into` or left plain"
+category = "things"
+height = 240
+
+# THE REELS' COPY of the cage join fixture, `Tests/LivenKitTests/Fixtures/cage-join/props/cage-patch.toml`, unchanged
+# but for this note, which no test reads; the Naturalistic reel draws it.
+#
+# THE CAGE PATCHES. The fixture of a cage's join: two balls 120 across, `ball` lofted from rings about [-90, 0, 0] and
+# `skin`, a mesh wrapped 6 px over `core`, another such ball about [90, 0, 0], so 132 across. On the front of each
+# stands a patch written as a cage of four by four points: its twelve border points landed 1 px off the ball's surface
+# (on `ball` at depth 1, and on `core` at depth 7, 1 px off the wrap), its four inner points standing about 14 px
+# proud of it, a bump. `joined` draws each patch shaded into the surface it stands on over `meld` px of its border, or
+# plain, when the bump's border turns away from the ball's as its own surface does. Every mesh is lit, one color and
+# with no highlight, so the only change across the border is the diffuse light. `CageJoinFixtureTests` reads it.
+#
+# SPACE. The member's own: x to its left (the picture's right while it faces the viewer), y up, z out of its front, px
+# at 240 tall. Everything stands in the one part `body` at the origin.
+
+[params]
+# 1 shades each patch into its ball over `meld` px of its border; 0 leaves it plain.
+joined = 1
+# How far from its border a joined patch is shaded into its ball, px.
+meld = 6
+
+[group.body]
+joint = [0, 0, 0]
+
+# ---- the lofted ball: 120 across about [-90, 0, 0], its rings at the cosine shares of a circle
+[[shape]]
+in = "body"
+id = "ball"
+kind = "mesh"
+axis = [[-90, -60, 0], [-90, 60, 0]]
+rings = [
+  { at = 0.0000, size = [0.00, 0.00] },
+  { at = 0.0043, size = [15.66, 15.66] },
+  { at = 0.0170, size = [31.06, 31.06] },
+  { at = 0.0381, size = [45.92, 45.92] },
+  { at = 0.0670, size = [60.00, 60.00] },
+  { at = 0.1033, size = [73.05, 73.05] },
+  { at = 0.1464, size = [84.85, 84.85] },
+  { at = 0.1956, size = [95.20, 95.20] },
+  { at = 0.2500, size = [103.92, 103.92] },
+  { at = 0.3087, size = [110.87, 110.87] },
+  { at = 0.3706, size = [115.91, 115.91] },
+  { at = 0.4347, size = [118.97, 118.97] },
+  { at = 0.5000, size = [120.00, 120.00] },
+  { at = 0.5653, size = [118.97, 118.97] },
+  { at = 0.6294, size = [115.91, 115.91] },
+  { at = 0.6913, size = [110.87, 110.87] },
+  { at = 0.7500, size = [103.92, 103.92] },
+  { at = 0.8044, size = [95.20, 95.20] },
+  { at = 0.8536, size = [84.85, 84.85] },
+  { at = 0.8967, size = [73.05, 73.05] },
+  { at = 0.9330, size = [60.00, 60.00] },
+  { at = 0.9619, size = [45.92, 45.92] },
+  { at = 0.9830, size = [31.06, 31.06] },
+  { at = 0.9957, size = [15.66, 15.66] },
+  { at = 1.0000, size = [0.00, 0.00] },
+]
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+
+# ---- the core the wrapped ball is wrapped over: the same ball about [90, 0, 0], drawn nowhere but under its wrap
+[[shape]]
+in = "body"
+id = "core"
+kind = "mesh"
+axis = [[90, -60, 0], [90, 60, 0]]
+rings = [
+  { at = 0.0000, size = [0.00, 0.00] },
+  { at = 0.0043, size = [15.66, 15.66] },
+  { at = 0.0170, size = [31.06, 31.06] },
+  { at = 0.0381, size = [45.92, 45.92] },
+  { at = 0.0670, size = [60.00, 60.00] },
+  { at = 0.1033, size = [73.05, 73.05] },
+  { at = 0.1464, size = [84.85, 84.85] },
+  { at = 0.1956, size = [95.20, 95.20] },
+  { at = 0.2500, size = [103.92, 103.92] },
+  { at = 0.3087, size = [110.87, 110.87] },
+  { at = 0.3706, size = [115.91, 115.91] },
+  { at = 0.4347, size = [118.97, 118.97] },
+  { at = 0.5000, size = [120.00, 120.00] },
+  { at = 0.5653, size = [118.97, 118.97] },
+  { at = 0.6294, size = [115.91, 115.91] },
+  { at = 0.6913, size = [110.87, 110.87] },
+  { at = 0.7500, size = [103.92, 103.92] },
+  { at = 0.8044, size = [95.20, 95.20] },
+  { at = 0.8536, size = [84.85, 84.85] },
+  { at = 0.8967, size = [73.05, 73.05] },
+  { at = 0.9330, size = [60.00, 60.00] },
+  { at = 0.9619, size = [45.92, 45.92] },
+  { at = 0.9830, size = [31.06, 31.06] },
+  { at = 0.9957, size = [15.66, 15.66] },
+  { at = 1.0000, size = [0.00, 0.00] },
+]
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+
+# ---- the wrapped ball: 6 px over the core, each end on its pole
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = [[90, -66, 0], [90, 66, 0]]
+wrap = [ { mesh = "core", depth = 6 } ]
+stations = 49
+around = 128
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+
+# ---- the patch on the lofted ball, shaded into it
+[[shape]]
+in = "body"
+id = "ball-joined"
+kind = "mesh"
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+into = "ball"
+meld = "$meld"
+hide = "= 1 - $joined"
+cage = { points = [
+  { at = [-120, -30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-100, -30, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-80, -30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-60, -30, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-120, -10, 80], land = [{ mesh = "ball", depth = 1 }] }, [-100, -10, 72], [-80, -10, 72],
+  { at = [-60, -10, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-120, 10, 80], land = [{ mesh = "ball", depth = 1 }] }, [-100, 10, 72], [-80, 10, 72],
+  { at = [-60, 10, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-120, 30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-100, 30, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-80, 30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-60, 30, 80], land = [{ mesh = "ball", depth = 1 }] },
+], faces = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [8, 9, 13, 12], [9, 10, 14, 13], [10, 11, 15, 14]] }
+
+# ---- the same patch, plain
+[[shape]]
+in = "body"
+id = "ball-plain"
+kind = "mesh"
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+hide = "= $joined"
+cage = { points = [
+  { at = [-120, -30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-100, -30, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-80, -30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-60, -30, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-120, -10, 80], land = [{ mesh = "ball", depth = 1 }] }, [-100, -10, 72], [-80, -10, 72],
+  { at = [-60, -10, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-120, 10, 80], land = [{ mesh = "ball", depth = 1 }] }, [-100, 10, 72], [-80, 10, 72],
+  { at = [-60, 10, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-120, 30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-100, 30, 80], land = [{ mesh = "ball", depth = 1 }] },
+  { at = [-80, 30, 80], land = [{ mesh = "ball", depth = 1 }] }, { at = [-60, 30, 80], land = [{ mesh = "ball", depth = 1 }] },
+], faces = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [8, 9, 13, 12], [9, 10, 14, 13], [10, 11, 15, 14]] }
+
+# ---- the patch on the wrapped ball, landed on its core 1 px past the wrap and shaded into the wrap
+[[shape]]
+in = "body"
+id = "wrap-joined"
+kind = "mesh"
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+into = "skin"
+meld = "$meld"
+hide = "= 1 - $joined"
+cage = { points = [
+  { at = [60, -30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [80, -30, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [100, -30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [120, -30, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [60, -10, 80], land = [{ mesh = "core", depth = 7 }] }, [80, -10, 78], [100, -10, 78],
+  { at = [120, -10, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [60, 10, 80], land = [{ mesh = "core", depth = 7 }] }, [80, 10, 78], [100, 10, 78],
+  { at = [120, 10, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [60, 30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [80, 30, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [100, 30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [120, 30, 80], land = [{ mesh = "core", depth = 7 }] },
+], faces = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [8, 9, 13, 12], [9, 10, 14, 13], [10, 11, 15, 14]] }
+
+# ---- the same patch, plain
+[[shape]]
+in = "body"
+id = "wrap-plain"
+kind = "mesh"
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+hide = "= $joined"
+cage = { points = [
+  { at = [60, -30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [80, -30, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [100, -30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [120, -30, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [60, -10, 80], land = [{ mesh = "core", depth = 7 }] }, [80, -10, 78], [100, -10, 78],
+  { at = [120, -10, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [60, 10, 80], land = [{ mesh = "core", depth = 7 }] }, [80, 10, 78], [100, 10, 78],
+  { at = [120, 10, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [60, 30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [80, 30, 80], land = [{ mesh = "core", depth = 7 }] },
+  { at = [100, 30, 80], land = [{ mesh = "core", depth = 7 }] }, { at = [120, 30, 80], land = [{ mesh = "core", depth = 7 }] },
+], faces = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [8, 9, 13, 12], [9, 10, 14, 13], [10, 11, 15, 14]] }
