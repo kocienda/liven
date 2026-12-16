@@ -161,8 +161,8 @@ package struct FramePlan {
                 if !reach.isNull, !reach.isInfinite { reach = reach.insetBy(dx: -grow, dy: -grow) }
             case let .image(_, rect, _, _):
                 reach = rect.standardized
-            case let .surface(mesh, _):
-                let b = mesh.bounds
+            case let .surface(mesh, paint):
+                let b = paint.drawnBounds(of: mesh)
                 reach = CGRect(x: b.min.x, y: b.min.y, width: b.max.x - b.min.x, height: b.max.y - b.min.y)
             default:
                 break
@@ -188,7 +188,7 @@ package struct FramePlan {
     /// The same of operations.
     package static func corners(of ops: [PaintOp]) -> [Point3] {
         var points: [Point3] = []
-        for op in ops { if case let .surface(mesh, _) = op { points += mesh.bounds.corners } }
+        for op in ops { if case let .surface(mesh, paint) = op { points += paint.drawnBounds(of: mesh).corners } }
         if !points.isEmpty, let held = Box3(holding: points) { return held.corners }
         return corners(of: reach(of: ops))
     }

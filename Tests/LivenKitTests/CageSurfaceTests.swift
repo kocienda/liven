@@ -99,7 +99,9 @@ final class CageSurfaceTests: XCTestCase {
     // MARK: Moving
 
     func testACageWhosePointsReadAMovingParamIsSmoothedAgainInEachFrame() throws {
-        let s = try scene(member: member(more: Self.moving), movie: movie(with: "with = { wide = \"= 20 + 10 * t\" }"))
+        // The exact path, which a cage whose points are a straight blend of its params takes only with morphing
+        // withheld; `CageMorphTests` holds the blend to it.
+        let s = try CageMorphing.withheld { try scene(member: member(more: Self.moving), movie: movie(with: "with = { wide = \"= 20 + 10 * t\" }")) }
         let n = try index(s, "it/skin")
         let still = try XCTUnwrap(s.sized(n, step: 1))
         let atRest = try drawn(s, n, at: 0), moved = try drawn(s, n, at: 1)

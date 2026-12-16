@@ -466,6 +466,100 @@ package enum Shaders {
         return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
     }
 
+    // A vertex's rest frame in a surface's baked shapes (`SurfaceMorph`): its two tangents, or for a fan vertex its
+    // unnormalized fan sum and zero, and whether its normal is that sum. 28 bytes.
+    struct MorphRest {
+        packed_float3 a;
+        packed_float3 b;
+        uint fan;
+    };
+
+    // A vertex's change for one unit of one shape: its place and the two vectors its normal is made from. 36 bytes.
+    struct MorphDelta {
+        packed_float3 dp;
+        packed_float3 da;
+        packed_float3 db;
+    };
+
+    // A vertex of a surface with its shapes added by their amounts, in the surface's own space: its place, and its
+    // normal crossed from the blended tangents or, for a fan vertex, the blended fan sum, a zero normal kept zero.
+    void morph_vertex(uint id, float3 position, const device MorphRest *rest, const device MorphDelta *deltas,
+                      constant float *amounts, uint2 counts, thread float3 &p, thread float3 &n) {
+        MorphRest r = rest[id];
+        p = position;
+        float3 a = float3(r.a);
+        float3 b = float3(r.b);
+        for (uint s = 0; s < counts.x; s++) {
+            float k = amounts[s];
+            if (k != 0.0) {
+                MorphDelta d = deltas[s * counts.y + id];
+                p += k * float3(d.dp);
+                a += k * float3(d.da);
+                b += k * float3(d.db);
+            }
+        }
+        n = r.fan != 0 ? a : cross(a, b);
+        float l = length(n);
+        if (l > 1e-12) { n = n / l; }
+    }
+
+    // A surface with baked shapes: each vertex's shapes added by their amounts before its row places it.
+    vertex SurfaceRaster surface_morph_vertex(uint id [[vertex_id]],
+                                              const device SurfaceVertex *vertices [[buffer(0)]],
+                                              constant SurfaceRow &row [[buffer(1)]],
+                                              constant Frame &frame [[buffer(2)]],
+                                              const device MorphRest *rest [[buffer(7)]],
+                                              const device MorphDelta *deltas [[buffer(8)]],
+                                              constant float *amounts [[buffer(9)]],
+                                              constant uint2 &counts [[buffer(10)]]) {
+        SurfaceVertex v = vertices[id];
+        float3 p, n;
+        morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, p, n);
+        return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
+    }
+
+    // A surface with baked shapes whose regions ride carriers: the shapes added first, then the carried blend of
+    // `surface_carried_vertex` from the shaped place and normal.
+    vertex SurfaceRaster surface_morph_carried_vertex(uint id [[vertex_id]],
+                                                      const device SurfaceVertex *vertices [[buffer(0)]],
+                                                      constant SurfaceRow &row [[buffer(1)]],
+                                                      constant Frame &frame [[buffer(2)]],
+                                                      constant SurfaceBone *bones [[buffer(3)]],
+                                                      constant uint &count [[buffer(4)]],
+                                                      const device CarriedShare *shares [[buffer(5)]],
+                                                      constant SurfaceCarrier *carriers [[buffer(6)]],
+                                                      const device MorphRest *rest [[buffer(7)]],
+                                                      const device MorphDelta *deltas [[buffer(8)]],
+                                                      constant float *amounts [[buffer(9)]],
+                                                      constant uint2 &counts [[buffer(10)]]) {
+        SurfaceVertex v = vertices[id];
+        float3 p0, n0;
+        morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, p0, n0);
+        float4 q;
+        float3 m;
+        bone_place(v.address[0], bones, count, q, m);
+        float3 pa = bone_turned(q, p0) + m;
+        float3 na = bone_turned(q, n0);
+        CarriedShare c = shares[id];
+        float4 w = float4(c.share);
+        float total = 0.0;
+        float3 pc = float3(0.0);
+        float3 nc = float3(0.0);
+        for (uint k = 0; k < 4; k++) {
+            if (w[k] > 0.0) {
+                SurfaceCarrier r = carriers[c.index[k]];
+                total += w[k];
+                pc += w[k] * (bone_turned(r.turn, p0) + r.move.xyz);
+                nc += w[k] * bone_turned(r.turn, n0);
+            }
+        }
+        float3 p = (1.0 - total) * pa + pc;
+        float3 n = (1.0 - total) * na + nc;
+        float l = length(n);
+        if (l > 1e-12) { n = n / l; }
+        return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
+    }
+
     SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame) {
         // Pressed on its floor (`SurfacePress.pressed`), the last thing done before its row places it: lowered by the
         // press, laid on the floor where that puts it below, and within the band over the floor moved out along the

@@ -537,6 +537,8 @@ extension Scene {
                             for s in m.shadows {
                                 var paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, press: s.press)
                                 paint.casts = false
+                                paint.morph = s.morph
+                                paint.amounts = s.amounts
                                 out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
                                                           scissor: scissor, route: .direct, plane: st?.plane))
                             }
@@ -557,6 +559,8 @@ extension Scene {
                             for s in m.patches {
                                 var paint = SurfacePaint(color: s.color, toWorld: s.world, band: m.band, bones: s.bones, cut: s.cut, press: s.press)
                                 paint.casts = false
+                                paint.morph = s.morph
+                                paint.amounts = s.amounts
                                 out.append(FramePlan.Item(source: .contact(n, j), place: Transform3(outer) * fromWorld * s.world, ops: [.surface(s.mesh, paint)], clips: [clip], clipMoment: t, clipSpace: space,
                                                           scissor: scissor, route: .direct, plane: st?.plane))
                             }

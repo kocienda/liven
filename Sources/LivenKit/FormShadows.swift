@@ -105,29 +105,29 @@ extension Scene {
     /// quarter px over it, and its box on the floor in the floor's frame coordinates, its bounds' corners laid there.
     /// A mesh that bends casts the bent mesh: the same bones carry it before it is slid onto the floor.
     /// Nil for anything but a mesh, and a mesh not drawn, unseen or wholly faded at `t`.
-    func meshShadow(_ n: Int, at t: Double, lens: FormLens) -> (mesh: SurfaceMesh, world: Transform3, box: CGRect, alpha: Double, bones: SurfaceBones?, press: SurfacePress?)? {
+    func meshShadow(_ n: Int, at t: Double, lens: FormLens) -> (mesh: SurfaceMesh, world: Transform3, box: CGRect, alpha: Double, bones: SurfaceBones?, press: SurfacePress?, morph: SurfaceMorph?, amounts: [Float])? {
         guard let onto = lens.onto, formPlaces[n] != nil, actors[n].shape is MeshShape,
               let (p, _) = framePose(actors[n], t), p.alpha > 0, !dark(actors[n], t),
               let drawn = formDrawn(n, p, at: t, lens: lens), let solid = drawn.solid, let surface = drawn.surface,
               let slide = Scene.sliding(onto: onto.plane, light: onto.light, lift: ContactShadow.meshLift / onto.k) else { return nil }
         let box = CGRect(x: drawn.transform.tx - drawn.w / 2, y: drawn.transform.ty - drawn.h / 2, width: drawn.w, height: drawn.h)
         // Pressed, it casts the mesh as pressed: the press is worked in its own space, before it is slid here.
-        return (surface.mesh, slide * solid, box, p.alpha, surface.bones, surface.press)
+        return (surface.mesh, slide * solid, box, p.alpha, surface.bones, surface.press, surface.morph, surface.amounts)
     }
 
     /// The meshes' shadows of `o`, a use of a member in depth standing on its floor, at `t`: each mesh set down on the
     /// floor's plane as one flat color, the floor's shade at the mesh's alpha, in the band its meshes are, and the floor's outline in its frame
     /// coordinates, which the painter cuts them to as it cuts a clipped mark. Nil where it has no mesh or casts none.
-    func meshShadows(_ o: Target, at t: Double) -> (shadows: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, press: SurfacePress?)], floor: Int, outline: CGPath, rule: CGPathFillRule, band: Int)? {
+    func meshShadows(_ o: Target, at t: Double) -> (shadows: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, press: SurfacePress?, morph: SurfaceMorph?, amounts: [Float])], floor: Int, outline: CGPath, rule: CGPathFillRule, band: Int)? {
         guard case .group(let g) = o, useRigs[g] != nil else { return nil }
         let owner = groups[g]
         guard let floor = owner.floor, let ink = owner.contactInk,
               let lens = shadowLens(onto: floor, light: owner.light?.from ?? SceneLight.defaultFrom, at: t),
               let (ground, rule) = frameOutline(floor, t) else { return nil }
-        var out: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, press: SurfacePress?)] = []
+        var out: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, press: SurfacePress?, morph: SurfaceMorph?, amounts: [Float])] = []
         for n in contactShapes(o) {
             guard let s = meshShadow(n, at: t, lens: lens), let color = (try? env.style.color(ink, s.alpha))?.pulled(by: owner.pull) else { continue }
-            out.append((s.mesh, s.world, color, s.bones, s.press))
+            out.append((s.mesh, s.world, color, s.bones, s.press, s.morph, s.amounts))
         }
         if out.isEmpty { return nil }
         return (shadows: out, floor: floor, outline: ground, rule: rule, band: outermostUse(g))
@@ -279,9 +279,12 @@ extension Scene {
     }
 
     /// How low and how high a mesh stands over `plane`, placed by `solid` after its `bones`: its vertices' own, so a
-    /// wheel that turns keeps the height it has. Nil for a mesh of no vertices.
-    static func heights(of mesh: SurfaceMesh, bones: SurfaceBones?, solid: Transform3, over plane: Plane) -> (low: Double, high: Double)? {
-        guard !mesh.positions.isEmpty else { return nil }
+    /// wheel that turns keeps the height it has; a cage blended between its shapes, by `morph` at `amounts`, its
+    /// blended vertices'. Nil for a mesh of no vertices.
+    static func heights(of mesh: SurfaceMesh, bones: SurfaceBones?, solid: Transform3, over plane: Plane,
+                        morph: SurfaceMorph? = nil, amounts: [Float] = []) -> (low: Double, high: Double)? {
+        let positions = morph?.positions(amounts: amounts) ?? mesh.positions
+        guard !positions.isEmpty else { return nil }
         let row = Scene.heightRow(solid, over: plane)
         let bones = bones.flatMap { $0.atRest ? nil : $0 }
         // One place a ring: a bent mesh's vertices share their `along` round each ring.
@@ -289,7 +292,7 @@ extension Scene {
         var low = Double.infinity, high = -Double.infinity
         // A surface that carries regions: each vertex by its own shares of the carriers.
         let shares = bones.flatMap { $0.carriers.isEmpty ? nil : mesh.carried }
-        for (i, v) in mesh.positions.enumerated() {
+        for (i, v) in positions.enumerated() {
             var q = SIMD3(Double(v.x), Double(v.y), Double(v.z))
             if let bones, let shares {
                 q = bones.carried(Point3(q), along: Double(mesh.addresses[i].x), shares: shares[i]).vector
@@ -317,18 +320,20 @@ extension Scene {
     /// lowest point stands within `ContactShadow.patchReach` of the floor set straight down on it as its cast shadow
     /// is slid there, a little over it, in the floor's shade a tone deeper, with the cut that leaves out all of it
     /// but its lowest share, and the floor's outline they are cut to. Nil where it has no mesh or lays none.
-    func meshPatches(_ o: Target, at t: Double) -> (patches: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, cut: SIMD4<Double>, press: SurfacePress?)], floor: Int, outline: CGPath, rule: CGPathFillRule, band: Int)? {
+    func meshPatches(_ o: Target, at t: Double) -> (patches: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, cut: SIMD4<Double>, press: SurfacePress?, morph: SurfaceMorph?, amounts: [Float])], floor: Int, outline: CGPath, rule: CGPathFillRule, band: Int)? {
         guard case .group(let g) = o, useRigs[g] != nil else { return nil }
         let owner = groups[g]
         guard let floor = owner.floor, let ink = owner.patchInk,
               let lens = shadowLens(onto: floor, light: owner.light?.from ?? SceneLight.defaultFrom, at: t, overhead: true), let onto = lens.onto,
               let slide = Scene.sliding(onto: onto.plane, light: onto.light, lift: ContactShadow.patchLift / onto.k),
               let (ground, rule) = frameOutline(floor, t) else { return nil }
-        var out: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, cut: SIMD4<Double>, press: SurfacePress?)] = []
+        var out: [(mesh: SurfaceMesh, world: Transform3, color: CGColor, bones: SurfaceBones?, cut: SIMD4<Double>, press: SurfacePress?, morph: SurfaceMorph?, amounts: [Float])] = []
         for n in contactShapes(o) {
             guard formPlaces[n] != nil, actors[n].shape is MeshShape, let (p, _) = framePose(actors[n], t), p.alpha > 0, !dark(actors[n], t),
                   let drawn = formDrawn(n, p, at: t, lens: lens), let solid = drawn.solid, let surface = drawn.surface,
-                  var heights = patchHeights.answer(n, solid: solid, bones: surface.bones, plane: onto.plane, { Scene.heights(of: surface.mesh, bones: surface.bones, solid: solid, over: onto.plane) }) else { continue }
+                  var heights = patchHeights.answer(n, mesh: surface.mesh, amounts: surface.amounts, solid: solid, bones: surface.bones, plane: onto.plane, {
+                      Scene.heights(of: surface.mesh, bones: surface.bones, solid: solid, over: onto.plane, morph: surface.morph, amounts: surface.amounts)
+                  }) else { continue }
             // Pressed, it stands lower by what it gives and no lower than the floor: the patch is the flat spot's.
             if let press = surface.press {
                 heights.low = max(heights.low - press.give, 0)
@@ -338,7 +343,7 @@ extension Scene {
                   let color = (try? env.style.color(ink, p.alpha))?.pulled(by: owner.pull) else { continue }
             var row = Scene.heightRow(solid, over: onto.plane)
             row.w -= cut
-            out.append((surface.mesh, slide * solid, color, surface.bones, row, surface.press))
+            out.append((surface.mesh, slide * solid, color, surface.bones, row, surface.press, surface.morph, surface.amounts))
         }
         if out.isEmpty { return nil }
         return (patches: out, floor: floor, outline: ground, rule: rule, band: outermostUse(g))
@@ -407,7 +412,8 @@ extension Scene {
     /// point stands clear of the floor, so a mesh lifted clear by its press or more is not touched and one that
     /// comes down gives little by little. A mesh grown from another gives what its host does, against the same
     /// floor. Nil for a mesh that writes no press, a use with no floor and a mesh that gives nothing now.
-    func meshPress(_ n: Int, _ p: Pose, mesh: SurfaceMesh, bones: SurfaceBones?, solid: Transform3, at t: Double, lens: FormLens) -> SurfacePress? {
+    func meshPress(_ n: Int, _ p: Pose, mesh: SurfaceMesh, bones: SurfaceBones?, solid: Transform3, at t: Double, lens: FormLens,
+                   morph: (morph: SurfaceMorph, amounts: [Float])? = nil) -> SurfacePress? {
         guard let top = pressHost(n), presses(top), let host = actors[top].shape as? MeshShape, let place = formPlaces[n],
               let (owner, floor) = pressFloor(ofUse: place.use) else { return nil }
         let hostPose = top == n ? p : framePose(actors[top], t)?.0
@@ -422,9 +428,14 @@ extension Scene {
         // How low the pressing mesh stands: its own vertices', or its host's as the host is drawn.
         var low: Double?
         if top == n {
-            low = patchHeights.answer(n, solid: solid, bones: bones, plane: onto.plane, { Scene.heights(of: mesh, bones: bones, solid: solid, over: onto.plane) })?.low
+            let amounts = morph?.amounts ?? []
+            low = patchHeights.answer(n, mesh: mesh, amounts: amounts, solid: solid, bones: bones, plane: onto.plane, {
+                Scene.heights(of: mesh, bones: bones, solid: solid, over: onto.plane, morph: morph?.morph, amounts: amounts)
+            })?.low
         } else if let hostPose, let drawn = formDrawn(top, hostPose, at: t, lens: lens), let s = drawn.solid, let surface = drawn.surface {
-            low = patchHeights.answer(top, solid: s, bones: surface.bones, plane: onto.plane, { Scene.heights(of: surface.mesh, bones: surface.bones, solid: s, over: onto.plane) })?.low
+            low = patchHeights.answer(top, mesh: surface.mesh, amounts: surface.amounts, solid: s, bones: surface.bones, plane: onto.plane, {
+                Scene.heights(of: surface.mesh, bones: surface.bones, solid: s, over: onto.plane, morph: surface.morph, amounts: surface.amounts)
+            })?.low
         }
         guard let low else { return nil }
         let want = resting ?? press / onto.k, give = min(want, want - low)

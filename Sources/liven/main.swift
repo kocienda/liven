@@ -226,7 +226,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven spike <name> [--round] [--spikes <dir>]
        liven spike --list [--spikes <dir>]
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
-       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--load [--bingo-calls] [--workers <n>]] [--style …] [--bind …] [--data …] [--words …]
+       liven timing <movie> [--at <t>]… [--frames <a>..<b>] [--repeat <n>] [--moved <dx>,<dy> | --deep] [--surfaces] [--rebuild-cages] [--load [--bingo-calls] [--workers <n>]] [--style …] [--bind …] [--data …] [--words …]
        liven timing <movie> --load [--at <t>]… [--frames <a>..<b>] [--style …] [--bind …] [--data …] [--words …]
        \(measureUsage)
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
@@ -286,7 +286,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "timing" ? ["--repeat", "--moved", "--workers"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides", "--folio"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
-    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces", "--bingo-calls"] : [])
+    + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces", "--bingo-calls", "--rebuild-cages"] : [])
     + (command == "measure" ? ["--every"] : [])
 var i = 0
 while i < args.count {
@@ -1017,10 +1017,16 @@ do {
         _ = try load(edit.text, "warm", edit.what, memory: memory)
         return try load(edit.text, "cold", edit.what)
     }
-    var drawing: Drawing = isCastMember
+    // `timing --rebuild-cages` loads with every moving cage smoothed again from its points in each frame, the exact
+    // path a cage blended on the GPU is held against, so a frame can be timed both ways.
+    func loading<T>(_ body: () throws -> T) rethrows -> T {
+        command == "timing" && options["--rebuild-cages"] != nil ? try CageMorphing.withheld(body) : try body()
+    }
+    var drawing: Drawing = try loading { isCastMember
         ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, view: options["--view"]?.last, jaunt: castMemberJaunt(), bake: command == "still" ? .later : .whole)
         : loadReading ? try timedLoads()
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole, cards: options["--cards"] != nil)
+    }
     // A folio's callouts are drawn in the color its drawing leaves them most visible in (`docs/folios.md`, rule 9):
     // where that is not the one the folio was read with, it is read again with that one handed in as `callout`.
     if command == "still", options["--folio"] != nil, !isCastMember, let pick = FolioCheck.callout(drawing, file: sceneURL) {

@@ -37,24 +37,27 @@ final class ContactKeep {
 }
 
 /// How low and high each mesh stands over its floor, kept while it stands as it did: read once for a mesh at rest and
-/// again only when its place, its bones or its floor's plane change. Behind a lock, as `ContactKeep` is.
+/// again only when its place, its bones, its floor's plane, the mesh drawn or a blended cage's amounts change. The
+/// mesh is held and compared by reference, never by an `ObjectIdentifier`, which a freed mesh's successor may reuse.
+/// Behind a lock, as `ContactKeep` is.
 final class PatchHeights {
     typealias Heights = (low: Double, high: Double)
 
     private let lock = NSLock()
-    private var kept: [Int: (solid: Transform3, bones: SurfaceBones?, plane: Plane, heights: Heights?)] = [:]
+    private var kept: [Int: (mesh: SurfaceMesh, amounts: [Float], solid: Transform3, bones: SurfaceBones?, plane: Plane, heights: Heights?)] = [:]
 
-    /// Mesh `n`'s heights as it stands under `solid` and `bones` over `plane`, worked out by `make` where it has moved.
-    func answer(_ n: Int, solid: Transform3, bones: SurfaceBones?, plane: Plane, _ make: () -> Heights?) -> Heights? {
+    /// Mesh `n`'s heights, drawn as `mesh` at `amounts`, as it stands under `solid` and `bones` over `plane`, worked
+    /// out by `make` where any of them has changed.
+    func answer(_ n: Int, mesh: SurfaceMesh, amounts: [Float], solid: Transform3, bones: SurfaceBones?, plane: Plane, _ make: () -> Heights?) -> Heights? {
         lock.lock()
-        if let known = kept[n], known.solid == solid, known.bones == bones, known.plane == plane {
+        if let known = kept[n], known.mesh === mesh, known.amounts == amounts, known.solid == solid, known.bones == bones, known.plane == plane {
             lock.unlock()
             return known.heights
         }
         lock.unlock()
         let made = make()
         lock.lock()
-        kept[n] = (solid, bones, plane, made)
+        kept[n] = (mesh, amounts, solid, bones, plane, made)
         lock.unlock()
         return made
     }

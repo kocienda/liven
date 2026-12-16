@@ -163,4 +163,87 @@ public struct CageSurface: Sendable {
         }
         return SurfaceMesh(positions: positions, normals: normals, indices: indices, carried: shares.map(carried))
     }
+
+    /// The surface at control points `points` and the shapes it moves between, each a change of every control point
+    /// for one unit of its amount, baked through the limit's rows: since the limit's places and tangents are linear
+    /// in the control points, a shape's change of each is the rows applied to the shape's changes. A vertex takes
+    /// its normal as `mesh(for:shares:)` does, from the limit's two tangents or from a fan; a fan sum is quadratic
+    /// in the points, and its change for a shape is its derivative along the shape, worked exactly.
+    package func morph(base points: [Point3], shapes: [[SIMD3<Double>]], shares: [CarriedShare]? = nil) -> SurfaceMorph {
+        precondition(shapes.allSatisfy { $0.count == limit.map.controlCount },
+                     "a shape of a cage made for \(limit.map.controlCount) points moves each of them")
+        let base = mesh(for: points, shares: shares)
+        let place = limit.positions.applied(to: points).map(\.vector)
+        let across = limit.tangents.across.applied(to: points).map(\.vector)
+        let round = limit.tangents.round.applied(to: points).map(\.vector)
+        let moved = shapes.map { shape -> (place: [SIMD3<Double>], across: [SIMD3<Double>], round: [SIMD3<Double>]) in
+            let d = shape.map(Point3.init)
+            return (limit.positions.applied(to: d).map(\.vector), limit.tangents.across.applied(to: d).map(\.vector),
+                    limit.tangents.round.applied(to: d).map(\.vector))
+        }
+        let n = vertexPoints.count
+        var restA = [SIMD3<Float>](repeating: .zero, count: n), restB = restA, fan = [Bool](repeating: false, count: n)
+        var dPosition = [[SIMD3<Float>]](repeating: restA, count: shapes.count), dA = dPosition, dB = dPosition
+        for (v, point) in vertexPoints.enumerated() {
+            let p = Int(point)
+            for s in shapes.indices { dPosition[s][v] = SIMD3<Float>(moved[s].place[p]) }
+            let pairs: ArraySlice<SIMD2<Int32>>? = fanOffsets[v] != fanOffsets[v + 1]
+                ? fanPairs[fanOffsets[v]..<fanOffsets[v + 1]]
+                : limit.fanOffsets[p] != limit.fanOffsets[p + 1] ? limit.fanPairs[limit.fanOffsets[p]..<limit.fanOffsets[p + 1]] : nil
+            // A fan of one face or two chained ones is one cross, `cross(a, b)` or `cross(a, b) + cross(b, c) =
+            // cross(a − c, b)`, of spokes linear in the control points, so it blends exactly as two tangents do.
+            var spokes: (a: [Int], b: [Int])?
+            if let pairs, pairs.count == 1 {
+                spokes = ([Int(pairs.first!.x)], [Int(pairs.first!.y)])
+            } else if let pairs, pairs.count == 2, pairs.first!.y == pairs.last!.x {
+                spokes = ([Int(pairs.first!.x), -Int(pairs.last!.y) - 1], [Int(pairs.first!.y)])
+            }
+            if let spokes {
+                // A spoke named `-q - 1` is subtracted.
+                func sum(_ names: [Int], _ at: [SIMD3<Double>]) -> SIMD3<Double> {
+                    names.reduce(.zero) { $1 >= 0 ? $0 + at[$1] - at[p] : $0 - (at[-$1 - 1] - at[p]) }
+                }
+                let a = sum(spokes.a, place), b = sum(spokes.b, place)
+                let ka = Self.unitScale(a), kb = Self.unitScale(b)
+                restA[v] = SIMD3<Float>(ka * a)
+                restB[v] = SIMD3<Float>(kb * b)
+                for s in shapes.indices {
+                    dA[s][v] = SIMD3<Float>(ka * sum(spokes.a, moved[s].place))
+                    dB[s][v] = SIMD3<Float>(kb * sum(spokes.b, moved[s].place))
+                }
+            } else if let pairs {
+                fan[v] = true
+                var sum = SIMD3<Double>.zero
+                var change = [SIMD3<Double>](repeating: .zero, count: shapes.count)
+                for pair in pairs {
+                    let x = Int(pair.x), y = Int(pair.y)
+                    let u = place[x] - place[p], w = place[y] - place[p]
+                    sum += simd_cross(u, w)
+                    for s in shapes.indices {
+                        let du = moved[s].place[x] - moved[s].place[p], dw = moved[s].place[y] - moved[s].place[p]
+                        change[s] += simd_cross(du, w) + simd_cross(u, dw)
+                    }
+                }
+                let k = Self.unitScale(sum)
+                restA[v] = SIMD3<Float>(k * sum)
+                for s in shapes.indices { dA[s][v] = SIMD3<Float>(k * change[s]) }
+            } else {
+                let ka = Self.unitScale(across[p]), kb = Self.unitScale(round[p])
+                restA[v] = SIMD3<Float>(ka * across[p])
+                restB[v] = SIMD3<Float>(kb * round[p])
+                for s in shapes.indices {
+                    dA[s][v] = SIMD3<Float>(ka * moved[s].across[p])
+                    dB[s][v] = SIMD3<Float>(kb * moved[s].round[p])
+                }
+            }
+        }
+        return SurfaceMorph(base: base, restA: restA, restB: restB, fan: fan, dPosition: dPosition, dA: dA, dB: dB)
+    }
+
+    /// What scales a vector to unit length, 1 for a zero one: a vector and its changes scaled alike make the same
+    /// normal, kept near unit length in `Float`.
+    private static func unitScale(_ v: SIMD3<Double>) -> Double {
+        let l = simd_length(v)
+        return l > 0 ? 1 / l : 1
+    }
 }

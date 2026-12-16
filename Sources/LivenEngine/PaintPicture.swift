@@ -501,6 +501,8 @@ final class PaintPicture {
     /// a surface, one in color over it, writing none. Inside an item's masks it reads their cell as a mark does, and
     /// is drawn nowhere outside them.
     func surface(_ mesh: SurfaceMesh, _ paint: SurfacePaint, through m: Through, opacity: Double, scissor: CGRect?, level: Int, cell: Cell? = nil, into s: Stream) {
+        // A surface with baked shapes is drawn from its morph's rest mesh, whose buffers its shapes are made against.
+        let mesh = paint.morph?.base ?? mesh
         var row = PaintSurfaceRow()
         if plan.deep {
             row.place = MetalPainter.float(m.total.matrix)
@@ -592,19 +594,19 @@ final class PaintPicture {
         }
         if paint.art {
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, host: paint.host)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, host: paint.host, morph: paint.morph, amounts: paint.amounts)
             if !paint.host.isEmpty { draw.surface?.hostCarriers = moving.flatMap { $0.carriers.isEmpty ? nil : $0.carrierRows } }
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world, morph: paint.morph, amounts: paint.amounts)
             s.add(draw)
         } else {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones, carriers: carriers)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones, carriers: carriers, morph: paint.morph, amounts: paint.amounts)
             s.add(draw)
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world, morph: paint.morph, amounts: paint.amounts)
             s.add(draw)
         }
     }
@@ -872,7 +874,7 @@ final class PaintPicture {
         }
         /// Whether two draws paint alike but for their meshes.
         func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
-            guard a.surface!.bones == nil, b.surface!.bones == nil, a.surface!.carriers == nil, b.surface!.carriers == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
+            guard a.surface!.bones == nil, b.surface!.bones == nil, a.surface!.carriers == nil, b.surface!.carriers == nil, a.surface!.morph == nil, b.surface!.morph == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
                   a.surface!.depthOnly == b.surface!.depthOnly, a.surface!.host.map(\.id) == b.surface!.host.map(\.id), a.surface!.world == b.surface!.world else { return false }
             var x = a.surface!.row, y = b.surface!.row
             return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
@@ -909,7 +911,7 @@ final class PaintPicture {
                     numbered[paint.band] = k
                     ranges.append((.infinity, -.infinity))
                 }
-                for corner in mesh.bounds.corners {
+                for corner in paint.drawnBounds(of: mesh).corners {
                     let z = place.moved(corner).z
                     ranges[k].lo = min(ranges[k].lo, z)
                     ranges[k].hi = max(ranges[k].hi, z)
@@ -1217,27 +1219,50 @@ final class PaintPicture {
                    stencil: marked ? stencil | MetalPainter.hostBit : stencil, in: encoder, shaded: shaded)
     }
 
+    /// The vertex function a surface is drawn by, in every pass that draws it.
+    enum SurfaceVertex {
+        case plain, bent, carried, morph, morphCarried
+    }
+
+    /// A surface's vertices and everything its vertex function reads past its row and frame, bound: its bones and
+    /// carriers at 3 to 6, and its baked shapes and their amounts at 7 to 10. Every buffer the function it is drawn
+    /// by names is bound; for a carried one, no joints is one zeroed row and a count of 0. A surface with shapes and
+    /// no carriers is drawn by the shapes alone, its bones unread: a cage has none.
+    func bindSurface(_ surface: MetalPainter.Draw.Surface, in encoder: MTLRenderCommandEncoder) throws -> (kind: SurfaceVertex, indices: MTLBuffer) {
+        let buffers = try surface.mesh.buffers(on: device)
+        encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
+        let shares = surface.carriers == nil ? nil : try surface.mesh.carriedBuffer(on: device)
+        if let shares, var carriers = surface.carriers {
+            var bones = surface.bones ?? [PaintSurfaceBone(baseTurn: .zero, baseMove: .zero, bend: .zero, bendMove: .zero, pivot: .zero, span: .zero)]
+            var count = UInt32(surface.bones?.count ?? 0)
+            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
+            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
+            encoder.setVertexBuffer(shares, offset: 0, index: 5)
+            encoder.setVertexBytes(&carriers, length: MemoryLayout<PaintSurfaceCarrier>.stride * carriers.count, index: 6)
+        } else if surface.morph == nil, var bones = surface.bones {
+            var count = UInt32(bones.count)
+            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
+            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
+        }
+        guard let morph = surface.morph else {
+            return (shares != nil ? .carried : surface.bones != nil ? .bent : .plain, buffers.indices)
+        }
+        let baked = try morph.buffers(on: device)
+        encoder.setVertexBuffer(baked.rest, offset: 0, index: 7)
+        encoder.setVertexBuffer(baked.deltas, offset: 0, index: 8)
+        // Every amount the function may read: unused ones zero.
+        var amounts = [Float](repeating: 0, count: SurfaceMorph.most)
+        for (s, a) in surface.amounts.prefix(morph.count).enumerated() { amounts[s] = a }
+        encoder.setVertexBytes(&amounts, length: MemoryLayout<Float>.stride * amounts.count, index: 9)
+        var counts = morph.counts
+        encoder.setVertexBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 10)
+        return (shares != nil ? .morphCarried : .morph, buffers.indices)
+    }
+
     /// A surface drawn under a depth and stencil state, with `bias` a sliver nearer than it stands.
     func encode(_ surface: MetalPainter.Draw.Surface, state: MTLDepthStencilState, bias: Bool, stencil: UInt32, in encoder: MTLRenderCommandEncoder, shaded: Bool) throws {
-        let buffers = try surface.mesh.buffers(on: device)
-        let shares = surface.carriers == nil ? nil : try surface.mesh.carriedBuffer(on: device)
-        if shares != nil {
-            if shaded {
-                encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.carriedDepth : painter.shaded.carriedPaint)
-            } else {
-                encoder.setRenderPipelineState(surface.depthOnly ? painter.carriedDepth : painter.carriedPaint)
-            }
-        } else if shaded {
-            if surface.bones != nil {
-                encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.bentDepth : painter.shaded.bentPaint)
-            } else {
-                encoder.setRenderPipelineState(surface.depthOnly ? painter.shaded.surfaceDepth : painter.shaded.surfacePaint)
-            }
-        } else if surface.bones != nil {
-            encoder.setRenderPipelineState(surface.depthOnly ? painter.bentDepth : painter.bentPaint)
-        } else {
-            encoder.setRenderPipelineState(surface.depthOnly ? painter.surfaceDepth : painter.surfacePaint)
-        }
+        let (kind, indices) = try bindSurface(surface, in: encoder)
+        encoder.setRenderPipelineState(painter.surfacePipeline(kind, shaded: shaded, depthOnly: surface.depthOnly))
         encoder.setDepthStencilState(state)
         if bias {
             encoder.setDepthBias(MetalPainter.depthBias, slopeScale: MetalPainter.depthSlopeBias, clamp: 0)
@@ -1245,24 +1270,10 @@ final class PaintPicture {
             encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         }
         encoder.setStencilReferenceValue(stencil)
-        encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
         var row = surface.row
         encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
         encoder.setFragmentBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
-        if let shares, var carriers = surface.carriers {
-            // Every buffer the carried function names is bound: no joints is one zeroed row and a count of 0.
-            var bones = surface.bones ?? [PaintSurfaceBone(baseTurn: .zero, baseMove: .zero, bend: .zero, bendMove: .zero, pivot: .zero, span: .zero)]
-            var count = UInt32(surface.bones?.count ?? 0)
-            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
-            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
-            encoder.setVertexBuffer(shares, offset: 0, index: 5)
-            encoder.setVertexBytes(&carriers, length: MemoryLayout<PaintSurfaceCarrier>.stride * carriers.count, index: 6)
-        } else if var bones = surface.bones {
-            var count = UInt32(bones.count)
-            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
-            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
-        }
-        encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: buffers.indices, indexBufferOffset: 0)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: indices, indexBufferOffset: 0)
         encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         surfaceDraws += 1
         surfaceTriangles += surface.mesh.indices.count / 3

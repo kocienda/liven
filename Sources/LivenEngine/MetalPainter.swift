@@ -91,8 +91,30 @@ package final class MetalPainter {
     /// The two again for a surface whose regions ride carriers (`surface_carried_vertex`).
     let carriedPaint: MTLRenderPipelineState
     let carriedDepth: MTLRenderPipelineState
+    /// The two again for a surface with baked shapes (`surface_morph_vertex`), and for one whose regions ride
+    /// carriers too (`surface_morph_carried_vertex`).
+    let morphPaint: MTLRenderPipelineState
+    let morphDepth: MTLRenderPipelineState
+    let morphCarriedPaint: MTLRenderPipelineState
+    let morphCarriedDepth: MTLRenderPipelineState
     /// What draws the light's picture of the surfaces that cast shade (`LightShade`).
     let lightCasting: LightCasting
+    /// The pipeline a surface drawn by `kind` takes, in the shaded set or not, writing its depth alone or painting.
+    func surfacePipeline(_ kind: PaintPicture.SurfaceVertex, shaded: Bool, depthOnly: Bool) -> MTLRenderPipelineState {
+        switch (kind, shaded) {
+        case (.plain, false): depthOnly ? surfaceDepth : surfacePaint
+        case (.plain, true): depthOnly ? self.shaded.surfaceDepth : self.shaded.surfacePaint
+        case (.bent, false): depthOnly ? bentDepth : bentPaint
+        case (.bent, true): depthOnly ? self.shaded.bentDepth : self.shaded.bentPaint
+        case (.carried, false): depthOnly ? carriedDepth : carriedPaint
+        case (.carried, true): depthOnly ? self.shaded.carriedDepth : self.shaded.carriedPaint
+        case (.morph, false): depthOnly ? morphDepth : morphPaint
+        case (.morph, true): depthOnly ? self.shaded.morphDepth : self.shaded.morphPaint
+        case (.morphCarried, false): depthOnly ? morphCarriedDepth : morphCarriedPaint
+        case (.morphCarried, true): depthOnly ? self.shaded.morphCarriedDepth : self.shaded.morphCarriedPaint
+        }
+    }
+
     /// What the depth and the stencil are asked and told for each kind of draw, in a pass that tests depth or not.
     let stencils: [DepthKey: MTLDepthStencilState]
     /// What the depth and the stencil are asked and told around art laid on a surface (`Draw.Surface.host`): the
@@ -144,6 +166,10 @@ package final class MetalPainter {
         let bentDepth: MTLRenderPipelineState
         let carriedPaint: MTLRenderPipelineState
         let carriedDepth: MTLRenderPipelineState
+        let morphPaint: MTLRenderPipelineState
+        let morphDepth: MTLRenderPipelineState
+        let morphCarriedPaint: MTLRenderPipelineState
+        let morphCarriedDepth: MTLRenderPipelineState
         /// A shadow, its premultiplied color taken into the amount channel by channel as the larger, or under its
         /// own layer painted onto the picture.
         let soft: MTLRenderPipelineState
@@ -256,6 +282,14 @@ package final class MetalPainter {
         carried.vertexFunction = try function("surface_carried_vertex")
         let carriedDepthOnly = solidDepth.copy() as! MTLRenderPipelineDescriptor
         carriedDepthOnly.vertexFunction = carried.vertexFunction
+        let morph = solid.copy() as! MTLRenderPipelineDescriptor
+        morph.vertexFunction = try function("surface_morph_vertex")
+        let morphDepthOnly = solidDepth.copy() as! MTLRenderPipelineDescriptor
+        morphDepthOnly.vertexFunction = morph.vertexFunction
+        let morphCarried = solid.copy() as! MTLRenderPipelineDescriptor
+        morphCarried.vertexFunction = try function("surface_morph_carried_vertex")
+        let morphCarriedDepthOnly = solidDepth.copy() as! MTLRenderPipelineDescriptor
+        morphCarriedDepthOnly.vertexFunction = morphCarried.vertexFunction
         // The shaded set: a second target of the shadows' amount, premultiplied. What paints scales it by what it
         // leaves showing (zero times its source, plus one less its alpha times what is there); a shadow takes the
         // larger of the two, channel by channel.
@@ -286,6 +320,10 @@ package final class MetalPainter {
         let shadedBentDepth = try shading(bentDepthOnly, nil, clears: false)
         let shadedCarried = try shading(carried, "surface_shaded_fragment", clears: true)
         let shadedCarriedDepth = try shading(carriedDepthOnly, nil, clears: false)
+        let shadedMorph = try shading(morph, "surface_shaded_fragment", clears: true)
+        let shadedMorphDepth = try shading(morphDepthOnly, nil, clears: false)
+        let shadedMorphCarried = try shading(morphCarried, "surface_shaded_fragment", clears: true)
+        let shadedMorphCarriedDepth = try shading(morphCarriedDepthOnly, nil, clears: false)
         let soft = try shading(paint, "paint_soft_fragment", clears: true)
         soft.colorAttachments[1].rgbBlendOperation = .max
         soft.colorAttachments[1].alphaBlendOperation = .max
@@ -307,6 +345,10 @@ package final class MetalPainter {
             bentDepth = try device.makeRenderPipelineState(descriptor: bentDepthOnly)
             carriedPaint = try device.makeRenderPipelineState(descriptor: carried)
             carriedDepth = try device.makeRenderPipelineState(descriptor: carriedDepthOnly)
+            morphPaint = try device.makeRenderPipelineState(descriptor: morph)
+            morphDepth = try device.makeRenderPipelineState(descriptor: morphDepthOnly)
+            morphCarriedPaint = try device.makeRenderPipelineState(descriptor: morphCarried)
+            morphCarriedDepth = try device.makeRenderPipelineState(descriptor: morphCarriedDepthOnly)
             cover = try device.makeRenderPipelineState(descriptor: inside)
             coverMasking = try device.makeRenderPipelineState(descriptor: insideMask)
             reduce = try device.makeRenderPipelineState(descriptor: box)
@@ -319,7 +361,7 @@ package final class MetalPainter {
                             depthWriting: try device.makeRenderPipelineState(descriptor: shadedDepth), surfacePaint: try device.makeRenderPipelineState(descriptor: shadedSolid),
                             surfaceDepth: try device.makeRenderPipelineState(descriptor: shadedSolidDepth),
                             bentPaint: try device.makeRenderPipelineState(descriptor: shadedBent), bentDepth: try device.makeRenderPipelineState(descriptor: shadedBentDepth),
-                            carriedPaint: try device.makeRenderPipelineState(descriptor: shadedCarried), carriedDepth: try device.makeRenderPipelineState(descriptor: shadedCarriedDepth), soft: try device.makeRenderPipelineState(descriptor: soft),
+                            carriedPaint: try device.makeRenderPipelineState(descriptor: shadedCarried), carriedDepth: try device.makeRenderPipelineState(descriptor: shadedCarriedDepth), morphPaint: try device.makeRenderPipelineState(descriptor: shadedMorph), morphDepth: try device.makeRenderPipelineState(descriptor: shadedMorphDepth), morphCarriedPaint: try device.makeRenderPipelineState(descriptor: shadedMorphCarried), morphCarriedDepth: try device.makeRenderPipelineState(descriptor: shadedMorphCarriedDepth), soft: try device.makeRenderPipelineState(descriptor: soft),
                             reduce: try device.makeRenderPipelineState(descriptor: shadedBox), reduceSurface: try device.makeRenderPipelineState(descriptor: shadedBoxSurface))
         } catch {
             throw LivenError("the GPU painter's pipelines could not be made: \(error.localizedDescription)")
@@ -704,6 +746,13 @@ package final class MetalPainter {
             /// For a surface that casts shade from the scene's light (`SurfacePaint.casts`), its own space to the world
             /// after its bones, by which the light's picture places it; nil for one that casts none.
             package var world: simd_float4x4? = nil
+            /// The shapes it moves between, whose `base` is `mesh`, and each one's amount this frame; nil for a
+            /// surface drawn as its mesh stands.
+            package var morph: SurfaceMorph? = nil
+            package var amounts: [Float] = []
+
+            /// The box that holds it as drawn in its own space, before its bones and carriers.
+            var drawnBounds: Box3 { morph?.bounds(amounts: amounts) ?? mesh.bounds }
 
             /// The row the surfaces art lies on are drawn again by, to mark where they are the nearest: what places
             /// a vertex and what leaves a sample out, as the art's own row has them, and no paint.

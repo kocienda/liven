@@ -73,7 +73,7 @@ package enum LightShade {
     /// whole turn is held by the balls of the two and the half way, and the whole is grown a little for the arc
     /// between them and for a press.
     static func ball(of surface: MetalPainter.Draw.Surface, world: simd_float4x4) -> (center: SIMD3<Double>, radius: Double) {
-        let box = surface.mesh.bounds
+        let box = surface.drawnBounds
         let lo = box.min.vector, hi = box.max.vector
         let c = (lo + hi) / 2
         var r = simd_length(hi - lo) / 2
@@ -135,6 +135,8 @@ package enum LightShade {
                 withUnsafeBytes(of: &row) { bytes.append(contentsOf: $0) }
                 append(c.bones)
                 append(c.carriers)
+                // Shapes at other amounts are another depth; a surface with none tells its nil apart from none.
+                append(c.morph == nil ? nil : c.amounts)
             }
             rows = bytes
         }
@@ -175,7 +177,20 @@ package struct LightCasting {
     let plain: MTLRenderPipelineState
     let bent: MTLRenderPipelineState
     let carried: MTLRenderPipelineState
+    let morph: MTLRenderPipelineState
+    let morphCarried: MTLRenderPipelineState
     let depth: MTLDepthStencilState
+
+    /// The pipeline a caster drawn by `kind` takes.
+    func pipeline(_ kind: PaintPicture.SurfaceVertex) -> MTLRenderPipelineState {
+        switch kind {
+        case .plain: plain
+        case .bent: bent
+        case .carried: carried
+        case .morph: morph
+        case .morphCarried: morphCarried
+        }
+    }
     /// A picture of one texel, bound where there is no light's picture so every lit fragment has one to name.
     let blank: MTLTexture
 
@@ -197,6 +212,8 @@ package struct LightCasting {
         plain = try pipeline("surface_vertex")
         bent = try pipeline("surface_bent_vertex")
         carried = try pipeline("surface_carried_vertex")
+        morph = try pipeline("surface_morph_vertex")
+        morphCarried = try pipeline("surface_morph_carried_vertex")
         let d = MTLDepthStencilDescriptor()
         d.depthCompareFunction = .less
         d.isDepthWriteEnabled = true
@@ -255,25 +272,10 @@ extension PaintPicture {
 
     /// One caster drawn into the light's picture by the vertex function it is painted by.
     private func castLight(_ surface: MetalPainter.Draw.Surface, in encoder: MTLRenderCommandEncoder) throws {
-        let buffers = try surface.mesh.buffers(on: device)
-        let shares = surface.carriers == nil ? nil : try surface.mesh.carriedBuffer(on: device)
-        let casting = painter.lightCasting
-        encoder.setRenderPipelineState(shares != nil ? casting.carried : surface.bones != nil ? casting.bent : casting.plain)
-        encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
+        let (kind, indices) = try bindSurface(surface, in: encoder)
+        encoder.setRenderPipelineState(painter.lightCasting.pipeline(kind))
         var row = surface.row
         encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
-        if let shares, var carriers = surface.carriers {
-            var bones = surface.bones ?? [PaintSurfaceBone(baseTurn: .zero, baseMove: .zero, bend: .zero, bendMove: .zero, pivot: .zero, span: .zero)]
-            var count = UInt32(surface.bones?.count ?? 0)
-            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
-            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
-            encoder.setVertexBuffer(shares, offset: 0, index: 5)
-            encoder.setVertexBytes(&carriers, length: MemoryLayout<PaintSurfaceCarrier>.stride * carriers.count, index: 6)
-        } else if var bones = surface.bones {
-            var count = UInt32(bones.count)
-            encoder.setVertexBytes(&bones, length: MemoryLayout<PaintSurfaceBone>.stride * bones.count, index: 3)
-            encoder.setVertexBytes(&count, length: MemoryLayout<UInt32>.stride, index: 4)
-        }
-        encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: buffers.indices, indexBufferOffset: 0)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: indices, indexBufferOffset: 0)
     }
 }

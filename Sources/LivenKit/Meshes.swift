@@ -1212,14 +1212,17 @@ extension Scene {
     /// `side` and a lock on a host that bends carried by `ride`. A mesh that bends takes its bounds from its spine as
     /// it stands (`Bent.box`). Nil where a corner is at or behind the eye.
     func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, ride: Transform3? = nil, pose: SkeletonPose, light: Direction3?, lens: FormLens,
-                   step: Int = 1, finish: SurfacePaint.Lit? = nil, slab: SurfaceMesh? = nil, isFar: (Double?, Double) -> Bool,
+                   step: Int = 1, finish: SurfacePaint.Lit? = nil, slab: SurfaceMesh? = nil, morph: (morph: SurfaceMorph, amounts: [Float])? = nil,
+                   isFar: (Double?, Double) -> Bool,
                    press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
         let surface = rooted?.mesh ?? slab ?? mesh.mesh
         let bones = rooted.flatMap { Scene.surfaceBones($0, pose: pose) }
-        var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft?.bounds ?? mesh.loft?.bounds ?? surface.bounds
+        // A cage blended between its shapes stands in the box its blend holds now, not its base's.
+        let blended = morph.map { $0.morph.bounds(amounts: $0.amounts) }
+        var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? blended ?? rooted?.loft?.bounds ?? mesh.loft?.bounds ?? surface.bounds
         // A surface that carries regions: every carried point is a blend of its axis place's image and its carriers',
         // so the union of their boxes holds it.
-        if rooted?.carried != nil, let bones, let rest = rooted?.loft?.bounds ?? rooted?.mesh.bounds {
+        if rooted?.carried != nil, let bones, let rest = blended ?? rooted?.loft?.bounds ?? rooted?.mesh.bounds {
             for carrier in bones.carriers {
                 let corners = rest.corners.map { carrier.applied(to: $0) }
                 bounds = corners.reduce(bounds) { Box3(Point3(simd_min($0.min.vector, $1.vector)), Point3(simd_max($0.max.vector, $1.vector))) }
@@ -1259,6 +1262,8 @@ extension Scene {
         drawn.surface?.inside = mesh.inside
         if mesh.hollow > 0 { drawn.surface?.hollow = mesh.toneCount }
         drawn.surface?.step = step
+        drawn.surface?.morph = morph?.morph
+        drawn.surface?.amounts = morph?.amounts ?? []
         if let pattern = far ? mesh.farPattern ?? mesh.pattern : mesh.pattern {
             let ramp = pattern.ramp.compactMap { fill -> CGColor? in if case .color(let c) = fill { c } else { nil } }
             drawn.surface?.pattern = SurfacePaint.Pattern(kind: pattern.written.kind, count: pattern.written.count, turn: pattern.written.turn, ramp: ramp)
@@ -1478,6 +1483,7 @@ extension Scene {
             }
             if surface.art { paint.host = surface.host }
             if !surface.art || surface.toned { paint.lit = surface.lit }
+            if !surface.art { paint.morph = surface.morph; paint.amounts = surface.amounts }
             return .surface(mesh, paint)
         }
         var ops: [PaintOp] = []

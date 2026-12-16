@@ -3255,6 +3255,23 @@ is moved by its formula's value plus how far its landing moved it at
 rest, so a bulge written on landed skin keeps its landing. `frame.points`
 on a mesh that is no cage, or with any other count, is refused.
 
+Where a cage's `frame.points` reads nothing but its use's moving params,
+and its points are a straight blend of them, the cage is not smoothed
+again in each frame: when the movie is read Liven works out how far a
+unit of each param moves every point, bakes the surface's change for
+each once, and the GPU blends them by the params' values as it draws.
+It tests the blend at a unit of each param, at two and a half of each
+and at a mix of all, so a curve such as `sin($bulge)` is never taken for
+straight. A number param is one amount and a point param two, at most 16
+in all. A cage that reads `t`, the clock, another moment, another thing,
+its place or more than 16 amounts, or whose points bend with their
+params, is smoothed again in each frame as above, and the picture is the
+same either way. `liven check` says which path each moving cage takes, a
+line each, `morph: <head>/skin blended on the GPU, 2 shapes` or
+`morph: <head>/skin rebuilt in each frame: <why>`, and
+`liven timing --rebuild-cages` times a movie with every moving cage
+smoothed again, to compare.
+
 ```toml
 [[shape]]
 in = "head"

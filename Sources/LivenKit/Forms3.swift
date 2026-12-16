@@ -346,6 +346,10 @@ extension Scene {
             var host: [SurfaceMesh] = []
             /// Its lit finish, painted smooth in linear light; nil for its stepped tones.
             var lit: SurfacePaint.Lit? = nil
+            /// For a cage blended between its baked shapes, the shapes, whose `base` is `mesh`, and each one's amount
+            /// now (`Scene.cageMorphDrawn`); nil for a surface painted as its mesh stands.
+            var morph: SurfaceMorph? = nil
+            var amounts: [Float] = []
         }
     }
 
@@ -673,11 +677,21 @@ extension Scene {
             }
             let step = drawnStep(of: n, pose: pose, lens: lens)
             var rooted = risenSized(n, step: step, at: t)
-            // A cage whose `frame.points` moves its points is smoothed again from them, by the map its level keeps.
-            if let cage = rooted?.cage, let points = framedCagePoints(n, p) { rooted?.mesh = cage.mesh(step: step, points: points) }
+            // A cage whose `frame.points` moves its points by its params as a straight blend of them is painted from
+            // its shapes baked once, by their amounts now; any other is smoothed again from its points, by the map
+            // its level keeps.
+            var morphed: (morph: SurfaceMorph, amounts: [Float])?
+            if let cage = rooted?.cage {
+                if let found = cageMorphDrawn(n, made: cage, step: step, at: t) {
+                    morphed = found
+                    rooted?.mesh = found.morph.base
+                } else if let points = framedCagePoints(n, p) {
+                    rooted?.mesh = cage.mesh(step: step, points: points)
+                }
+            }
             return meshDrawn(mesh, rooted: rooted, use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
-                             step: step, finish: litFinish(n, mesh), slab: openedSlab(n, mesh, step: step), isFar: isFar) {
-                meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
+                             step: step, finish: litFinish(n, mesh), slab: openedSlab(n, mesh, step: step), morph: morphed, isFar: isFar) {
+                meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens, morph: morphed)
             }
         default:
             return nil

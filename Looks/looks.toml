@@ -497,6 +497,13 @@ name = "cage-head"
 movie = "../Tests/LivenKitTests/Fixtures/cage/cage.liven"
 at = 0
 
+# Six cage heads moving, their crowns bulging and their holes pinching by params, painted from shapes baked once
+# and blended on the GPU, with their floor's shadows and patches, the fixture `CageMorphTests` reads.
+[[look]]
+name = "cage-morph"
+movie = "../Tests/LivenKitTests/Fixtures/cage-morph/morph.liven"
+at = 1.0
+
 # The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
 # the fixture `ShellFixtureTests` reads.
 [[look]]

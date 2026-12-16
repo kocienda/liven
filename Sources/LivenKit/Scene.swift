@@ -388,6 +388,9 @@ public final class Scene: Drawing {
     /// Whether this load works its `frame` formulas out as flat programs where it can (`BingoCompiling`), read on the
     /// loading thread when the scene is made, as `keepsFrames` is.
     let compiles = BingoCompiling.isOn
+    /// Whether this load blends a cage whose points its params move on the GPU from shapes baked once
+    /// (`CageMorphing`), read on the loading thread when the scene is made, as `keepsFrames` is.
+    let morphsCages = CageMorphing.isOn
     /// True when any `frame` formula reads `hit` or a moment that may lie later than its own (`Bingo.Kept.readsLater`):
     /// a frame of such a scene hangs on the whole simulation, so a bake asked for through a moment bakes to the end.
     let readsLater: Bool
@@ -469,6 +472,14 @@ public final class Scene: Drawing {
     private(set) var formZUses: Set<Int> = []
     /// Each lock lofted where it grows from its host, by shape index.
     private(set) var rootedMeshes: [Int: Rooted] = [:]
+    /// Each cage a `frame.points` moves by its use's params alone, as a straight blend of them, by shape index: its
+    /// shapes, found once at the end of the load (`findCageMorphs`).
+    var cageMorphs: [Int: CageMorph] = [:]
+    /// Each other cage a `frame.points` moves, by shape index, with why it is smoothed again in each frame.
+    var cageMorphReasons: [Int: CageMorphReason] = [:]
+    /// Each blended cage's baked shapes at each level it is drawn at, held for the scene's life so the cache's cap
+    /// never makes a scene bake a morph it draws in every frame again (`cageMorphDrawn`).
+    let morphsKept = MorphKeep()
     /// Each host one of whose reliefs a `frame.rise` moves, by shape index, with its reliefs in the order its loft's
     /// spec holds them (`risingReliefs`).
     private(set) var risingHosts: [Int: [Int]] = [:]
@@ -881,6 +892,7 @@ public final class Scene: Drawing {
         LoadPhases.current?.mark("build")
         try sweepLoad(bentMeshes: bentMeshes, carriedMeshes: carriedMeshes, table: { shapeRest[$0].table }, extent: extent)
         LoadPhases.current?.mark("sweep")
+        findCageMorphs()
         settleLoad(ids: ids)
         LoadPhases.current?.mark("rest")
     }
@@ -2579,6 +2591,7 @@ public final class Scene: Drawing {
         if let shots = env.shots { out.append(shots.summaryLine) }
         if let line = env.referral?.summary { out.append(line) }
         if let line = SceneCamera.summary(movie: env.camera, shots: env.shotCameras) { out.append(line) }
+        out += cageMorphNotes
         if let shutter { out.append(shutter.line) }
         if let line = jauntLine { out.append(line) }
         // How many distinct pictures the movie shows: after the shots and the referral, whose places are read.

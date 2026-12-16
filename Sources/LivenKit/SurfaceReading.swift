@@ -78,7 +78,9 @@ extension Scene {
             if let named, !named.contains(name) { continue }
             if hidden(a) { continue }
             if let i = a.parent, groupPose(i, t) == nil { continue }
-            guard let (p, _) = framePose(a, t), let drawn = formDrawn(n, p, at: t, lens: lens), let surface = drawn.surface else { continue }
+            guard let (p, _) = framePose(a, t), let drawn = formDrawn(n, p, at: t, lens: lens), let painted = drawn.surface else { continue }
+            // A blended cage is read as smoothed exactly from its points, the surface as written.
+            let surface = exactSurface(n, p, painted)
             var kind = "art"
             var grid: (around: Int, along: Int)?
             var rings: (rows: Int, around: Int)?

@@ -1,0 +1,84 @@
+# The morph head six times in a row under a light and an orthographic camera, each standing on the floor it names so
+# its skin casts a shadow there and lays a contact patch, each crown bulging and each hole pinching by params its use
+# moves in time, and two swinging their necks as well. Its skin's points are a straight blend of `bulge` and `pinch`,
+# so it is painted from its two shapes baked once, blended on the GPU by their amounts in each frame.
+# `CageMorphTests` draws it so and with morphing withheld, and holds the two pictures alike.
+#
+# `liven timing morph.liven --frames 10..40 --repeat 3`, 2026-12-16: a new frame 20.6 ms on the mean, blended, and
+# 138.6 ms with `--rebuild-cages`, each skin smoothed again from its points; a frame painted again 4.7 ms and 5.9 ms.
+
+size = [1200, 300]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+kind = "rect"
+id = "ground"
+radius = 0
+at = [600, 150]
+size = [1200, 300]
+color = "#e0b07a"
+
+[[shape]]
+cast-member = "morph-head"
+id = "rising-head"
+at = [100, 150]
+size = 150
+turn = [0, 20, 0]
+floor = "ground"
+with = { bulge = "= 0.6 * t", pinch = "= 0.4 * t" }
+
+[[shape]]
+cast-member = "morph-head"
+id = "easing-head"
+at = [300, 150]
+size = 150
+turn = [0, -20, 0]
+floor = "ground"
+with = { bulge = "= 1 - 0.5 * t", pinch = "= 0.5 * t" }
+
+[[shape]]
+cast-member = "morph-head"
+id = "swung-head"
+at = [500, 150]
+size = 150
+turn = [0, 40, 0]
+floor = "ground"
+with = { bulge = "= 0.8 * t", pinch = "= 0.2 + 0.2 * t", swing = "= 0.5 * t" }
+
+[[shape]]
+cast-member = "morph-head"
+id = "tipped-head"
+at = [700, 150]
+size = 150
+turn = [20, 0, 0]
+floor = "ground"
+with = { bulge = "= 0.3 + 0.3 * t", pinch = "= 1 - 0.4 * t" }
+
+[[shape]]
+cast-member = "morph-head"
+id = "settling-head"
+at = [900, 150]
+size = 150
+turn = [0, 0, 0]
+floor = "ground"
+with = { bulge = "= 0.4 - 0.2 * t", pinch = "= 0.7 * t", swing = "= -0.4 * t" }
+
+[[shape]]
+cast-member = "morph-head"
+id = "turned-head"
+at = [1100, 150]
+size = 150
+turn = [0, -45, 0]
+floor = "ground"
+with = { bulge = "= 0.9 * t", pinch = "= 0.9 * t" }

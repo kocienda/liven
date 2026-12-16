@@ -297,6 +297,16 @@ public struct SurfacePaint {
     /// Whether it shades the lit surfaces behind it from the scene's light: every surface does but art, which lies on
     /// its host, and a shadow laid on a floor.
     package var casts = true
+    /// The shapes it moves between, baked (`SurfaceMorph`), whose `base` is the mesh it is painted with; nil for a
+    /// surface painted as its mesh stands.
+    package var morph: SurfaceMorph?
+    /// Each shape's amount this frame, one a shape of `morph`; read only where there is a morph.
+    package var amounts: [Float] = []
+
+    /// The box that holds the surface as drawn: its morph's at its amounts where it has one, else its mesh's.
+    package func drawnBounds(of mesh: SurfaceMesh) -> Box3 {
+        morph?.bounds(amounts: amounts) ?? mesh.bounds
+    }
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
@@ -498,6 +508,41 @@ package final class SurfaceCache {
         var joining: CageJoining
     }
     private var cagePulls: [CagePullKey: (pull: CagePull, size: Int, used: UInt64)] = [:]
+    /// A cage's shapes, by what makes them less the level its caller asks at: its arrangement and digests of its base
+    /// points, its shapes and its shares. Made once by its caller and kept, so a frame's ask hashes no points: its hash
+    /// is worked out when it is made, and two keys whose arrangements share storage compare at once.
+    package struct MorphKey: Hashable, Sendable {
+        let arrangement: Cage.Arrangement
+        let points: SurfaceDigest
+        let shapes: SurfaceDigest
+        let shares: SurfaceDigest?
+        private let hashed: Int
+
+        package init(cage: Cage, shapes: [[SIMD3<Double>]], shares: [CarriedShare]?) {
+            arrangement = cage.arrangement
+            points = SurfaceDigest(positions: cage.points.map(\.vector), indices: [])
+            self.shapes = SurfaceDigest(positions: shapes.flatMap { $0 }, indices: [UInt32(shapes.count)])
+            self.shares = shares.map(SurfaceCache.digest(of:))
+            var h = Hasher()
+            h.combine(arrangement)
+            h.combine(points)
+            h.combine(self.shapes)
+            h.combine(self.shares)
+            hashed = h.finalize()
+        }
+
+        package func hash(into hasher: inout Hasher) { hasher.combine(hashed) }
+        package static func == (a: MorphKey, b: MorphKey) -> Bool {
+            a.hashed == b.hashed && a.points == b.points && a.shapes == b.shapes && a.shares == b.shares
+                && a.arrangement == b.arrangement
+        }
+    }
+    private struct LeveledMorphKey: Hashable {
+        var key: MorphKey
+        var levels: Int
+    }
+    private var morphs: [LeveledMorphKey: (morph: SurfaceMorph, size: Int, used: UInt64)] = [:]
+    private var morphsLaid = 0
     private var cageSurfacesLaid = 0
     private var loftHeld = 0
     private var artHeld = 0
@@ -1005,8 +1050,41 @@ package final class SurfaceCache {
         return pull
     }
 
+    /// How many cage morphs this cache has baked since it was.
+    package var morphsMade: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return morphsLaid
+    }
+
+    /// A cage's shapes baked at `levels`, `make` called the first time its key and level are asked for and the morph
+    /// kept after, its rest mesh's bytes and its shapes' counted against the cap.
+    package func morph(for key: MorphKey, levels: Int, make: () -> SurfaceMorph) -> SurfaceMorph {
+        let leveled = LeveledMorphKey(key: key, levels: levels)
+        lock.lock()
+        tick += 1
+        if let kept = morphs[leveled] {
+            morphs[leveled]!.used = tick
+            lock.unlock()
+            return kept.morph
+        }
+        lock.unlock()
+        let morph = make()
+        let size = Self.bytes(of: morph.base) + morph.heldBytes + MemoryLayout<LeveledMorphKey>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        morphsLaid += 1
+        if let kept = morphs[leveled] { return kept.morph }
+        guard size <= cap else { return morph }
+        tick += 1
+        morphs[leveled] = (morph, size, tick)
+        loftHeld += size
+        trim()
+        return morph
+    }
+
     /// A digest of control points' shares, each its four shares and its four carriers' indices.
-    private static func digest(of shares: [CarriedShare]) -> SurfaceDigest {
+    fileprivate static func digest(of shares: [CarriedShare]) -> SurfaceDigest {
         var words: [SIMD3<Double>] = []
         words.reserveCapacity(2 * shares.count)
         for s in shares {
@@ -1022,12 +1100,12 @@ package final class SurfaceCache {
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), cagePull(CagePullKey), open(OcclusionKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), cagePull(CagePullKey), morph(LeveledMorphKey), open(OcclusionKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
             + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) } + sheetCasts.map { ($0.value.used, .sheet($0.key)) }
             + cageSurfaces.map { ($0.value.used, .cage($0.key)) } + cageMeshes.map { ($0.value.used, .cageMesh($0.key)) } + opens.map { ($0.value.used, .open($0.key)) }
-            + cagePulls.map { ($0.value.used, .cagePull($0.key)) }
+            + cagePulls.map { ($0.value.used, .cagePull($0.key)) } + morphs.map { ($0.value.used, .morph($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -1043,6 +1121,7 @@ package final class SurfaceCache {
             case .cage(let key): if let gone = cageSurfaces.removeValue(forKey: key) { loftHeld -= gone.size }
             case .cageMesh(let key): if let gone = cageMeshes.removeValue(forKey: key) { loftHeld -= gone.size }
             case .cagePull(let key): if let gone = cagePulls.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .morph(let key): if let gone = morphs.removeValue(forKey: key) { loftHeld -= gone.size }
             case .open(let key): if let gone = opens.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }

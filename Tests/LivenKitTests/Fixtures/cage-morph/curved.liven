@@ -1,0 +1,34 @@
+# The curved head, whose crown bulges by the sine of its param, under the morph movie's light, camera and floor: its
+# skin's points are no straight blend of its params, so it is smoothed again in each frame and `CageMorphTests` finds
+# it no shapes, with why.
+
+size = [300, 300]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+kind = "rect"
+id = "ground"
+radius = 0
+at = [150, 150]
+size = [300, 300]
+color = "#e0b07a"
+
+[[shape]]
+cast-member = "curved-head"
+id = "curved-head"
+at = [150, 150]
+size = 150
+turn = [0, 20, 0]
+floor = "ground"
+with = { bulge = "= 0.6 * t", pinch = "= 0.4 * t" }
