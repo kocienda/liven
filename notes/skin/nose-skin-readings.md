@@ -174,28 +174,51 @@ The proof failed, and `docs/quests.md` was changed the same day (the cold look e
 
 **Two things for the new card's ground check** (`docs/quests.md`), each to be shown on a small member before the card is offered, since the failed rounds stepped round both: a relief folds where a mesh of rings in space packs its rows, so an open nostril needs either evenly laid rows under it or an engine change; and a cast cannot lay the back of a closed ring onto the face, so the skirt needs rows that face outward or an engine change. The line under "Parked" below was such a workaround and does not stand.
 
-## On record (the stock, begun 2026-12-15)
+## The study finished, and the second card (2026-12-15, evening)
 
-A first pass. The sections named were read; the other notes were listed and not yet read whole, and the next session reads them before the card.
+The stock below was finished by reading `nose.md` whole, the measure sections of `nose-study-human.md` (8, 9) and `nose-study-range.md` (6, 7, 8, 10 and its last table), and the "what it assumes" lines of `nose-frame-readings.md` and `nose-ring-readings.md`. Nothing was fetched: every row closed from what was on hand.
+
+**The pair photographs**, cropped square from the photographs of `scratch/nose-rules/photos/` (their sources in that folder's `SOURCES.md` and `manifest.md`) and scaled to 700 px into `scratch/nose-skin/pairs/`: `f.png` front 07; `q.png` the profile folder's c19, a three-quarter at about 40 degrees, and `q2.png` the same mirrored; `s.png` profile c15; `b35.png` base 12; `b.png` base 09, which is nearer 70 degrees from below than 60, the steepest on hand. `scratch/nose-skin/photos/below/`, fetched before the stock was taken, is not needed.
+
+**The proportions**, carried from the measures already ruled and written as the card's items 10 to 17:
+
+| Card item | Proportion | Range | Where it was ruled |
+|---|---|---|---|
+| 10 | width across the wings over height, root to the strip's foot | 0.64 to 0.88 | `nose-study-range.md`, the index's group means 64 to 88; plain 73 (`nose.md` section 5) |
+| 11 | width between the wings' feet over across the wings | 0.58 to 0.72 | `nose-study-human.md` section 8: 23.2 / 36.6 = 0.63 men, 20.2 / 31.2 = 0.65 women; the span a best guess from their spreads |
+| 12 | root's width over across the wings | 0.55 to 0.75 | two thirds, `nose-study-human.md` section 8 (unconfirmed); the span a best guess |
+| 13 | P1, tip forward of base over eyes' line to base | 0.25 to 0.56 | `nose.md` section 5, six people ruled |
+| 14 | the tip's rise over the same | 0.19 to 0.29 | the same rows |
+| 15 | from below: strip to tip's lobe; nostril to tip's lobe; outline length over width | 1.5 to 2.2; 1.6 to 2.4; 0.7 to 1.0 | `nose-study-human.md` section 8: 2 : 1 and 1.5 : 1 by people, about 2 : 1, an equilateral triangle (0.87); spans best guesses |
+| 16 | strip showing below the rim; angle at the root; break above the tip | 1 to 4 mm; 120 to 150; 9 to 17 | `nose-study-human.md` section 8 (2 to 4 ideal, under 2 hidden); `nose-study-range.md` section 7, means ± 2 spreads |
+| 17 | from the front, the nostrils' seen height over across the wings | 0.02 to 0.12 | the one not ruled before: read by eye on fronts 07, 10 and 04 as about 0.07, 0.03 and 0.08; a best guess |
+
+**The ground check, on a small member** (`scratch/nose-skin/small/props/wing-tube.toml`, drawn by `small/g.zsh`): a body and a wing written as a tube round a nostril's air, open at its foot, each a mesh of rings in space. From below, the tube's open end with `rim` 4 reads as an opening with a wall round it, its inside dark (`small/out/ground-tube-below.png`; at three-quarters, `ground-tube-q.png`). The tube is shaded `into` the body with `meld`, which the engine takes for two meshes of rings in space and draws. So the nostril needs no relief on packed rows, and the skin needs no cast at its skirt: both of the first card's leans are gone from the construction rather than worked round. Its round sign was first written the wrong way (drawn inside out) and was turned; the body's open poles show a dot of inside color, which a closed piece will not have.
+
+**The second card**, `notes/skin/nose-card.md`, for the user's go: the block-in as five pieces (the back and side walls as one wedge, the tip, two wings each a tube open at the nostril, the strip), lapping and shaded `into` one another; the cold look as item 1; the proportions as items 10 to 17; each view beside its pair photograph.
+
+## On record (the stock, begun 2026-12-15, finished the same evening)
+
+Finished: every row below is met or closed, as "The study finished" above says.
 
 | The study owes | Already on record | Gap |
 |---|---|---|
 | The rule sheet | `notes/skin/nose.md`, twelve sections, with its three studies beside it: `nose-study-human.md`, `nose-study-range.md`, `nose-study-creatures.md` | none known; its section 12 lists open questions, to be read |
 | How each measure is read off a photograph | `nose.md` section 7: a row a measure, with its view, what it is ruled between and what spoils it | none |
-| Proportions, on real people | `nose.md` section 5: six people's rows ruled off photographs (F8 width over the mouth's width, 0.53 to 0.80; F9 the base's height, 0.62 to 0.74; P1 the tip's stand-off, 0.25 to 0.56; the tip's rise, 0.19 to 0.29; P3 the underside, about 6 degrees). `nose-study-human.md` section 8: width across the wings 36.6 and 31.2 mm, between the wings' feet 23.2 and 20.2, height 57, root to tip 48, root's width two thirds of the wings', bony base 80% of them, from below an equilateral triangle with strip to tip lobe 2 : 1 and nostril to tip 2 : 1, strip showing 2 to 4 mm in profile. `nose-study-range.md`, last table: the range of each against section 5's | to do, from these: choose the handful that say the whole shape and write each as one ratio with its range. How much nostril shows from the front was set as new for B3 in section 7 and is the one proportion not yet ruled |
+| Proportions, on real people | `nose.md` section 5: six people's rows ruled off photographs (F8 width over the mouth's width, 0.53 to 0.80; F9 the base's height, 0.62 to 0.74; P1 the tip's stand-off, 0.25 to 0.56; the tip's rise, 0.19 to 0.29; P3 the underside, about 6 degrees). `nose-study-human.md` section 8: width across the wings 36.6 and 31.2 mm, between the wings' feet 23.2 and 20.2, height 57, root to tip 48, root's width two thirds of the wings', bony base 80% of them, from below an equilateral triangle with strip to tip lobe 2 : 1 and nostril to tip 2 : 1, strip showing 2 to 4 mm in profile. `nose-study-range.md`, last table: the range of each against section 5's | closed: the card's items 10 to 17, tabled above; the nostril's show from the front read by eye, a best guess |
 | Numbers for the acceptance list | `nose.md` section 10, "Numbers": depths, the outline within 0.5 mm, the root 9 to 14 mm ahead of the cornea, the laps, the cost. Carried by the superseded card's items 2 to 18 | none |
 | The frame under the skin | `nose-frame-readings.md`, `nose-ring-readings.md`, `nose-architecture.md`, the folios in `notebooks/nose/`, `Scripts/nose-ring/` | none; read their "what it assumes" lines |
-| Photographs, front | `scratch/nose-rules/photos/human-front/` (11) and ten cells in `scratch/nose-skin/board/cells/` | choose the pair |
-| Photographs, three-quarter | `human-three-quarter/` (12), eleven cells | choose the pair |
-| Photographs, profile | `human-profile/` (26), twenty-six cells | choose the pair |
-| Photographs, from below | `human-base/` (6), five cells; `scratch/nose-skin/photos/below/` | look first: whether one is square at about 35 degrees and one at about 60. Only if not is this a gap to fetch for |
+| Photographs, front | `scratch/nose-rules/photos/human-front/` (11) and ten cells in `scratch/nose-skin/board/cells/` | closed: `pairs/f.png`, front 07 |
+| Photographs, three-quarter | `human-three-quarter/` (12), eleven cells | closed: `pairs/q.png` and `q2.png` (mirrored), from the profile folder's c19, the nearest to 40 degrees on hand |
+| Photographs, profile | `human-profile/` (26), twenty-six cells | closed: `pairs/s.png`, profile c15 |
+| Photographs, from below | `human-base/` (6), five cells; `scratch/nose-skin/photos/below/` | closed: base 12 at about 35 degrees, base 09 at about 70, the steepest on hand |
 | Sources and licenses of the photographs | `scratch/nose-rules/photos/manifest.md` | none |
 | The reference board | `scratch/nose-skin/board/board.png` and four contact sheets, a view each | none |
 | Sections of real noses | `scratch/nose-rules/photos/human-section/` (14) | none |
-| Earlier scratch work | `scratch/nose`, `nose-architecture`, `nose-frame`, `nose-ring`, `nose-rules`, `nose-research`, `nose-range` | to be listed for tools worth carrying |
+| Earlier scratch work | `scratch/nose`, `nose-architecture`, `nose-frame`, `nose-ring`, `nose-rules`, `nose-research`, `nose-range` | carried: `mk.sh`, `m.sh`, the measure file; `judge.zsh` to be rewritten to the card's section 5 |
 
 `scratch/nose-skin/photos/mug/` and whatever else was fetched on the evening of 2026-12-15 was sought before this stock was taken. It is kept under the photograph rule and used only if the stock shows a view it fills.
 
 ## Parked
 
-- The nostrils are art, not sunk reliefs (the card's construction said reliefs). The default is taken: the picture is judged, and art on the cap reads as an opening from every view below with no fold.
+- ~~The nostrils are art, not sunk reliefs.~~ Withdrawn: it was a workaround, and the second card makes the nostril a tube's open end instead.

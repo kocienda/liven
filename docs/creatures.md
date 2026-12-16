@@ -186,7 +186,7 @@ One row a step. A cell holds a state and a line; the detail is in the part's car
 | Nose: rules | R3 | done 2026-12-14 | `notes/skin/nose.md` |
 | Nose: frame of bone and cartilage | B3a | done 2026-12-14; reopened and passed again 2026-12-15 | `notes/skin/nose-frame-readings.md` |
 | Nose: the lower cartilage as a nostril ring | B3b | done 2026-12-15 | `notes/skin/nose-ring-readings.md` |
-| **Nose: the skin** | B3 | **back at the study** 2026-12-15: the proof failed and the procedure changed. Owed before a new card: the stock finished (`nose-skin-readings.md`, "On record"), then a pair photograph for each view chosen from the photographs on hand and the whole-shape proportions written out from the measures already ruled | `notes/skin/nose-card.md`, `notes/skin/nose-skin-readings.md` |
+| **Nose: the skin** | B3 | **card** 2026-12-15: the study finished, the second card waits on the user's go (the first's proof failed as a muzzle) | `notes/skin/nose-card.md`, `notes/skin/nose-skin-readings.md` |
 | Nose: the creatures' frames, then their skin | | open; order in `notes/skin/nose-architecture.md`, section 5 | |
 | Eye, brow and nose joined as one surface | J1 | open | |
 | Cheek | R4, B4 | open | |
