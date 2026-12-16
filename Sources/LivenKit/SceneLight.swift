@@ -54,6 +54,23 @@ public struct SceneLight: Equatable, Sendable {
     public var lamps: [Lamp] = []
     /// How wide the edge of the shade one lit surface casts on another is, px of the world; 0 is hard.
     public var soft: Double = SceneLight.defaultSoft
+    /// Its fill lights (`[[light.fill]]`), as many as it states: each lights a lit surface beside the main light, from
+    /// its own way, in its own color, and casts no shade.
+    public var fills: [Fill] = []
+
+    /// A fill light: a way toward it, a color and how strong it is.
+    public struct Fill: Equatable, Sendable {
+        /// The direction toward it, unit, in depth as `from` is.
+        public var from: SIMD3<Double>
+        /// Its color, as hex.
+        public var color: String
+        /// How strong it is beside the main light, 0 or more; 1 is as strong as the main light.
+        public var amount: Double
+
+        static let keys = ["from", "color", "amount"]
+        public static let defaultColor = "#ffffff"
+        public static let defaultAmount = 0.5
+    }
 
     /// A lamp of a scene's light: a place, a color, a reach and a count of steps, tinting the planes that name it,
     /// shown at the opacity its `glass` thing stands at in the frame, or throughout where it names none.
@@ -88,7 +105,7 @@ public struct SceneLight: Equatable, Sendable {
     public static let defaultSoft = 6.0
 
     /// The keys a `[light]` table takes.
-    static let keys = ["sky", "from", "amount", "shine", "soft", "lamp"]
+    static let keys = ["sky", "from", "amount", "shine", "soft", "lamp", "fill"]
 
     /// The manner's fixed light, which a panel's things read: the default direction, the palette's tones, the
     /// style's ground as its sky.
@@ -100,6 +117,7 @@ public struct SceneLight: Equatable, Sendable {
     /// A string of its values, for a memo's key: two lights that give one key read the same.
     public var key: String {
         "\(sky)|\(from.x),\(from.y),\(from.z)|\(amount)|\(shine)|\(soft)|\(isScene)" + lamps.map { "|\($0.id)@\($0.x),\($0.y),\($0.color),\($0.reach),\($0.steps),\($0.glass ?? "")" }.joined()
+            + fills.map { "|fill\($0.from.x),\($0.from.y),\($0.from.z),\($0.color),\($0.amount)" }.joined()
     }
 
     static func unit(_ v: SIMD3<Double>) -> SIMD3<Double> {
@@ -205,6 +223,32 @@ public struct SceneLight: Equatable, Sendable {
                 try fixed(lamp)
             }
         }
+        if let fills = t.values["fill"] {
+            guard let list = fills as? [Any], list.allSatisfy({ $0 is [String: Any] }) else {
+                throw LivenError("\(t.here("fill")) is a list of fill lights: `[[\(t.path).fill]]` tables")
+            }
+            for (k, f) in list.enumerated() {
+                let fill = Table(f as! [String: Any], path: "\(t.path).fill[\(k)]")
+                try fill.only(Fill.keys)
+                try fixed(fill)
+            }
+        }
+    }
+
+    /// A light's fill lights, each checked: a `from` of three numbers not all 0, a `color` and an `amount` of 0 or more.
+    static func fills(_ t: Table, style: Style) throws -> [Fill] {
+        guard let list = t.values["fill"] as? [Any] else { return [] }
+        var out: [Fill] = []
+        for (k, f) in list.enumerated() {
+            let fill = Table(f as! [String: Any], path: "\(t.path).fill[\(k)]")
+            let from = try fill.require("from", try fill.numbers("from", count: [3]))
+            let v = SIMD3(from[0], from[1], from[2])
+            guard (v * v).sum() > 0 else { throw LivenError("\(fill.here("from")) is the way toward the fill light, so not all 0") }
+            let amount = try fill.number("amount", or: Fill.defaultAmount)
+            guard amount >= 0 else { throw LivenError("\(fill.here("amount")) is how strong the fill light is, 0 or more") }
+            out.append(Fill(from: unit(v), color: try style.hex(try fill.string("color") ?? Fill.defaultColor), amount: amount))
+        }
+        return out
     }
 
     /// The refusal of a formula among a table's values.
@@ -246,7 +290,8 @@ public struct SceneLight: Equatable, Sendable {
         let n = try numbers(t)
         let soft = try t.number("soft", or: defaultSoft)
         guard soft >= 0 else { throw LivenError("\(t.here("soft")) is how wide a cast shade's edge is, px, 0 or more") }
-        return SceneLight(sky: sky, from: n.from, amount: n.amount, shine: n.shine, isScene: true, lamps: try lamps(t, style: style), soft: soft)
+        return SceneLight(sky: sky, from: n.from, amount: n.amount, shine: n.shine, isScene: true, lamps: try lamps(t, style: style), soft: soft,
+                          fills: try fills(t, style: style))
     }
 
     /// A light's direction, amount and shine, each checked, a key left out at its default.

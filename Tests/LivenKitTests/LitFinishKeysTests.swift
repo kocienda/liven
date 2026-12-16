@@ -182,4 +182,46 @@ final class LitFinishKeysTests: XCTestCase {
     func testBandsAreSetAsideInTheTones() throws {
         XCTAssertNil(try read(tube(["finish": "toned", "bands": 1])).finish)
     }
+
+    // MARK: Fill lights
+
+    func light(_ fills: [[String: Any]]) throws -> SceneLight {
+        try SceneLight.read(Table(["sky": "#d9cdb4", "from": [-0.3, 0.85, 0.55] as [Any], "fill": fills], path: "light"), style: try env().style)
+    }
+
+    func lightRefusal(_ fills: Any) -> String {
+        do {
+            _ = try SceneLight.read(Table(["sky": "#d9cdb4", "fill": fills], path: "light"), style: try env().style)
+            return ""
+        } catch {
+            return "\(error)"
+        }
+    }
+
+    /// A light takes as many fill lights as it states, each a way, a color and an amount, carried to the painter in
+    /// order with its way made of length 1.
+    func testFillLightsAreReadAndCarriedToThePainter() throws {
+        let fills: [[String: Any]] = (0..<200).map { k in ["from": [Double(k % 7) - 3, 1, 2] as [Any], "amount": 0.25, "color": "#ff8000"] }
+        let scene = try light(fills + [["from": [0, 0, 3] as [Any]]])
+        XCTAssertEqual(scene.fills.count, 201)
+        XCTAssertEqual(scene.fills[200].from, SIMD3(0, 0, 1))
+        XCTAssertEqual(scene.fills[200].amount, SceneLight.Fill.defaultAmount)
+        XCTAssertEqual(scene.fills[200].color, SceneLight.Fill.defaultColor)
+        XCTAssertEqual(scene.fills[0].color, "#ff8000")
+        XCTAssertNotEqual(scene.key, try light([]).key)
+        let lit = try XCTUnwrap(try read(tube(["finish": "lit"])).finish).lit(material: nil, light: scene)
+        XCTAssertEqual(lit.fills.count, 201)
+        XCTAssertEqual(lit.fills[0].amount, 0.25)
+        XCTAssertEqual(lit.fills[200].toward.vector.z, 1, accuracy: 1e-12)
+        XCTAssertTrue(try XCTUnwrap(try read(tube(["finish": "lit"])).finish).lit(material: nil, light: try light([])).fills.isEmpty)
+    }
+
+    func testFillLightsOutsideTheirRulesAreRefused() {
+        XCTAssertTrue(lightRefusal(["from": [0, 0, 1] as [Any]]).contains("a list of fill lights"))
+        XCTAssertTrue(lightRefusal([[:] as [String: Any]]).contains("from"))
+        XCTAssertTrue(lightRefusal([["from": [0, 0, 0] as [Any]]]).contains("not all 0"))
+        XCTAssertTrue(lightRefusal([["from": [0, 0, 1] as [Any], "amount": -1]]).contains("0 or more"))
+        XCTAssertTrue(lightRefusal([["from": [0, 0, 1] as [Any], "reach": 3]]).contains("reach"))
+        XCTAssertTrue(lightRefusal([["from": [0, 0, 1] as [Any], "amount": "= t"]]).contains("fixed for the movie"))
+    }
 }

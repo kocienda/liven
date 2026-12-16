@@ -5790,19 +5790,31 @@ reach = 260                # px, more than 0
 steps = 2                  # a whole number from 1 to 6
 color = "#fff3cf"          # the color it tints toward
 glass = "bulb"             # a shape or group whose opacity it shows at
+
+[[light.fill]]             # any number
+from = [0.15, 0.2, 1]      # required: toward the fill light, as `from` is
+color = "#ffffff"          # a role or hex, its color
+amount = 0.5               # 0 or more, how strong it is; 1 is as strong as the main light
 ```
 
 `sky` is required; `from` is three numbers, not all 0, and is made of
 length 1, the manner's upper left when left out; `amount` and `shine` lie
 from 0 to 1, 1 and 0.5 when left out. Every value is fixed for the movie,
 read before any formula is worked out, so a `=` value there is refused,
-and so is a key outside these six. `soft` is 0 or more, 6 when left out:
+and so is a key outside these seven. `soft` is 0 or more, 6 when left out:
 every surface in depth casts a shade on a surface painted with
 `finish = "lit"`, from this light along its `from`, and `soft` is how
-wide that shade's edge is in the world's px. A lamp's `id` is its light's own, used
+wide that shade's edge is in the world's px. A `[[light.fill]]` is a
+light beside the main one, as many as a scene states: each lights every
+surface painted with `finish = "lit"` from its own `from` by the same
+wrapped diffuse and highlight, in its `color` at its `amount`, white and
+0.5 when left out, and casts no shade, so a fill from the front lifts what
+the main light leaves in shade, such as eyes under a brow. A surface in
+its tones takes no fill. A set's light takes none; the movie's own
+`[light]` writes them. A lamp's `id` is its light's own, used
 once. A movie with shots may give a shot its own light,
 `[shot.<name>.light]`, read by the same rules: its keys stand over the
-movie's, and a `lamp` list it gives replaces the movie's whole. A shot
+movie's, and a `lamp` or `fill` list it gives replaces the movie's whole. A shot
 whose movie states no light, and gives none of its own, is on a panel.
 
 #### What a formula reads

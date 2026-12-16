@@ -9,7 +9,9 @@ import XCTest
 final class SurfacePainterTests: XCTestCase {
     /// The row is laid out as the shaders read it.
     func testTheSurfaceRowIsTheShadersOwn() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 544)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 560)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.fills), 544)
+        XCTAssertEqual(MemoryLayout<PaintFillLight>.stride, 32)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.place), 0)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.normals), 64)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.light), 128)

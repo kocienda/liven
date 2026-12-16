@@ -750,6 +750,8 @@ package final class MetalPainter {
             /// surface drawn as its mesh stands.
             package var morph: SurfaceMorph? = nil
             package var amounts: [Float] = []
+            /// Under the lit finish, its fill lights, which its row counts; bound beside the row as the fragment reads them.
+            package var fills: [PaintFillLight] = []
 
             /// The box that holds it as drawn in its own space, before its bones and carriers.
             var drawnBounds: Box3 { morph?.bounds(amounts: amounts) ?? mesh.bounds }

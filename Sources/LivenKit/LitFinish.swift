@@ -109,7 +109,8 @@ extension MeshShape {
             return SurfacePaint.Lit(size: size ?? fallback.size, strength: strength ?? fallback.strength,
                                     scatter: tint == nil ? 0 : scatter ?? scattering?.amount ?? 0,
                                     scatterColor: tint, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)),
-                                    occlusion: occlusion, soft: light.soft, bands: bands, bandSoft: bandSoft)
+                                    occlusion: occlusion, soft: light.soft, bands: bands, bandSoft: bandSoft,
+                                    fills: light.fills.map { .init(toward: Direction3($0.from), color: rgb($0.color), amount: $0.amount) })
         }
     }
 }

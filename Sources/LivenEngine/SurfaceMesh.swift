@@ -355,9 +355,27 @@ public struct SurfacePaint {
         /// but for a pixel's blend, to 1, the smooth light again.
         package var bands: Int = 0
         package var bandSoft: Double = 0
+        /// The scene's fill lights, any number, each adding its own diffuse and highlight to the main light's. They
+        /// cast no shade: only the main light has a picture of what stands in its way.
+        package var fills: [FillLight] = []
+
+        /// A light beside the main one: the unit way toward it in the world, its color, and how strong it is, from 0,
+        /// none, to 1, as strong as the main light.
+        package struct FillLight: Equatable {
+            package var toward: Direction3
+            package var color: CGColor
+            package var amount: Double
+
+            package init(toward: Direction3, color: CGColor, amount: Double) {
+                self.toward = toward
+                self.color = color
+                self.amount = amount
+            }
+        }
 
         package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double,
-                     occlusion: Double = 0, soft: Double = 0, bands: Int = 0, bandSoft: Double = 0) {
+                     occlusion: Double = 0, soft: Double = 0, bands: Int = 0, bandSoft: Double = 0, fills: [FillLight] = []) {
+            self.fills = fills
             self.bands = bands
             self.bandSoft = bandSoft
             self.occlusion = occlusion

@@ -550,6 +550,7 @@ final class PaintPicture {
             let unit = length > 0 ? l / length : SIMD3(0, 0, 1)
             row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
         }
+        var fills: [PaintFillLight] = []
         if let lit = paint.lit {
             // The lit finish: its one color lit smooth in linear light, its sky, scatter and highlight beside it.
             row.flags |= PaintSurfaceRow.lit
@@ -563,6 +564,14 @@ final class PaintPicture {
             // Its bands, in the two fields the stepped tones use and a lit row reads no other way.
             row.tones = lit.bands >= 2 ? UInt32(min(lit.bands, 64)) : 0
             row.threshold = Float(min(max(lit.bandSoft, 0), 1))
+            fills = lit.fills.compactMap { f in
+                let v = f.toward.vector, length = simd_length(v)
+                guard length > 0, f.amount > 0 else { return nil }
+                let c = MetalPainter.flat(f.color, opacity: 1)
+                return PaintFillLight(toward: SIMD4(Float(v.x / length), Float(v.y / length), Float(v.z / length), Float(f.amount)),
+                                      color: SIMD4(c.x, c.y, c.z, 1))
+            }
+            row.fills = UInt32(fills.count)
         } else if let shade = paint.shade {
             // Two tones or more stepped by the light.
             row.flags |= PaintSurfaceRow.toned
@@ -594,19 +603,19 @@ final class PaintPicture {
         }
         if paint.art {
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, host: paint.host, morph: paint.morph, amounts: paint.amounts)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, host: paint.host, morph: paint.morph, amounts: paint.amounts, fills: fills)
             if !paint.host.isEmpty { draw.surface?.hostCarriers = moving.flatMap { $0.carriers.isEmpty ? nil : $0.carrierRows } }
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world, morph: paint.morph, amounts: paint.amounts)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world, morph: paint.morph, amounts: paint.amounts, fills: fills)
             s.add(draw)
         } else {
             draw.mode = .solid
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones, carriers: carriers, morph: paint.morph, amounts: paint.amounts)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: true, bones: bones, carriers: carriers, morph: paint.morph, amounts: paint.amounts, fills: fills)
             s.add(draw)
             draw.mode = .onSurface
-            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world, morph: paint.morph, amounts: paint.amounts)
+            draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, world: world, morph: paint.morph, amounts: paint.amounts, fills: fills)
             s.add(draw)
         }
     }
@@ -875,7 +884,8 @@ final class PaintPicture {
         /// Whether two draws paint alike but for their meshes.
         func alike(_ a: MetalPainter.Draw, _ b: MetalPainter.Draw) -> Bool {
             guard a.surface!.bones == nil, b.surface!.bones == nil, a.surface!.carriers == nil, b.surface!.carriers == nil, a.surface!.morph == nil, b.surface!.morph == nil, a.mode == b.mode, a.stencil == b.stencil, a.scissor == b.scissor, a.page == b.page,
-                  a.surface!.depthOnly == b.surface!.depthOnly, a.surface!.host.map(\.id) == b.surface!.host.map(\.id), a.surface!.world == b.surface!.world else { return false }
+                  a.surface!.depthOnly == b.surface!.depthOnly, a.surface!.host.map(\.id) == b.surface!.host.map(\.id), a.surface!.world == b.surface!.world,
+                  a.surface!.fills == b.surface!.fills else { return false }
             var x = a.surface!.row, y = b.surface!.row
             return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
         }
@@ -1095,6 +1105,9 @@ final class PaintPicture {
         // The light's picture a lit surface's fragment reads its cast shade from, or a blank and nothing read.
         var lightRead = light?.read ?? PaintLightRead()
         encoder.setFragmentBytes(&lightRead, length: MemoryLayout<PaintLightRead>.stride, index: 3)
+        // The fill lights a lit row reads, bound per draw that has any; one zeroed light stands in until then.
+        var noFill = PaintFillLight()
+        encoder.setFragmentBytes(&noFill, length: MemoryLayout<PaintFillLight>.stride, index: 4)
         encoder.setFragmentTexture(light?.texture ?? painter.lightCasting.blank, index: 5)
         let bounds = CGRect(x: 0, y: 0, width: w * by, height: h * by)
         let whole = MTLScissorRect(x: 0, y: 0, width: w * by, height: h * by)
@@ -1259,6 +1272,21 @@ final class PaintPicture {
         return (shares != nil ? .morphCarried : .morph, buffers.indices)
     }
 
+    /// A draw's fill lights at the fragment's index 4: as bytes within Metal's 4 KB, else in a buffer of their own,
+    /// so a scene may have as many as it likes.
+    func bindFills(_ fills: [PaintFillLight], in encoder: MTLRenderCommandEncoder) throws {
+        var fills = fills
+        let length = MemoryLayout<PaintFillLight>.stride * fills.count
+        if length <= 4096 {
+            encoder.setFragmentBytes(&fills, length: length, index: 4)
+        } else {
+            guard let buffer = device.makeBuffer(bytes: &fills, length: length, options: .storageModeShared) else {
+                throw LivenError("the GPU painter could not make a buffer for \(fills.count) fill lights")
+            }
+            encoder.setFragmentBuffer(buffer, offset: 0, index: 4)
+        }
+    }
+
     /// A surface drawn under a depth and stencil state, with `bias` a sliver nearer than it stands.
     func encode(_ surface: MetalPainter.Draw.Surface, state: MTLDepthStencilState, bias: Bool, stencil: UInt32, in encoder: MTLRenderCommandEncoder, shaded: Bool) throws {
         let (kind, indices) = try bindSurface(surface, in: encoder)
@@ -1273,6 +1301,7 @@ final class PaintPicture {
         var row = surface.row
         encoder.setVertexBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
         encoder.setFragmentBytes(&row, length: MemoryLayout<PaintSurfaceRow>.stride, index: 1)
+        if !surface.fills.isEmpty { try bindFills(surface.fills, in: encoder) }
         encoder.drawIndexedPrimitives(type: .triangle, indexCount: surface.mesh.indices.count, indexType: .uint32, indexBuffer: indices, indexBufferOffset: 0)
         encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         surfaceDraws += 1
