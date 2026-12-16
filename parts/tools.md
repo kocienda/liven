@@ -14,6 +14,7 @@ Facts a step needs and its own page does not repeat. Read it with the step's pag
 - A creature's head is one cast member, `reels/props/skull.toml`: bone, muscle, eyes, skin, each part under its own switch param. Its measures are its params. The creatures and the named people are settings of it, in `reels/skull-castings.liven`. Styles are in `reels/styles/`.
 - **Work on a part is done in that file, in the working tree,** behind the part's switch: a param whose default draws what was drawn before. `./check-looks` must stay unchanged with the switch at its default.
 - **Before a pass changes the file,** copy it to `scratch/<part>/passes/<pass>.before.toml`. A pass that is taken out is that copy put back with `tugtool file cp`.
+- **The layers.** The model is built inside out, and each layer of a part has a switch of its own, so that any layer can be drawn bare: the nose's bone and cartilage are `nose_frame` and `nose_ring`, the muscles are `muscles`, the brow's skin is `brow_skin`. A new piece gets a switch the same way. "The skin off" is the same view with the part's skin switch at 0 and every switch beneath it on; a step that draws the skin draws this beside it. What moves is a part of the member that turns or slides, driven by one param, never a surface reshaped in each frame.
 
 ## Drawing it
 

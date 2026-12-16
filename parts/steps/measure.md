@@ -24,13 +24,15 @@
 
 6. **Say what the photographs contradict.** A figure on record that the ruling does not bear out, or a photograph Gather filed under the wrong row, goes in "Next must know".
 
-7. **The creatures.** One row each: the measures that take a person to it, and any form a person does not have.
+7. **The motions.** For each motion of section 2, one row: how far it goes, as an angle or a ratio ruled between two named things in one view, at rest and at its full end, on three pairs of photographs or more. These rows are beside the ten, not among them. A motion too small to rule is written as "seen, not ruled", with what is seen.
 
-8. **Write the two closing lines.** "Next must know": which numbers are firm and which rest on few photographs. "Serves the charter by": one line.
+8. **The creatures.** One row each: the measures that take a person to it, and any form or motion a person does not have.
+
+9. **Write the two closing lines.** "Next must know": which numbers are firm and which rest on few photographs. "Serves the charter by": one line.
 
 ## The check
 
-- Ten rows at most, each a ratio or an angle with a range and a count, and at least one for each view.
+- Ten rows at most, each a ratio or an angle with a range and a count, and at least one for each view. Every motion has its row.
 - No row rests on fewer than three photographs; a row that would is under "Sent back".
 - Each row can be read on the model as it is read on a photograph.
 - No number is recalled: each was ruled here or carried from a named note.

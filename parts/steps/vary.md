@@ -18,20 +18,21 @@
 
 3. **Two measures at once.** The pairs most likely to fight, such as broadest with shortest, are drawn and measured together.
 
-4. **The motion.** What the folio's motion window says moves is carried by the bone or muscle that moves it, and drawn at rest, half way and full, from two views. The numbers hold at each.
+4. **The motions.** Each mover of section 5 is driven by its one param, through its muscle to the part it carries, and by nothing else: no second param that fixes the skin up at the far end. Draw each at rest, half way and full, from two views, beside the photographs of `scratch/<part>/motions/` and the folio's motion window. Read section 3's motion row on the model at full: it lies in the range the photographs gave. The numbers hold at each. Then the movers that act together in life are driven together and drawn once.
+   What the skin fails to do at full (it does not bunch, a crease is missing, it stretches flat) is mended as section 5 says such things are made, a form rising with the mover's param, by passes as in Refine. If the motion cannot be made by the mover as designed, the baton goes back to Design; a motion is not faked by moving the skin alone.
 
 5. **The creatures.** For each one whose skull and frame are built: set it by its measures alone, and draw it from the view of its photograph, beside that photograph and the folio's drawing of it. One whose base is not built is written as "waits on" it, and is not faked on the person's skull.
 
-6. **Cold looks,** a fresh agent each. The range: "Each picture is a 3D model of a `<part>`, set differently. Does each look like a real `<part>`, and do they differ as their labels say? Yes or no first, then what is wrong." The motion: the same, of the three states. Each creature: "A 3D model of a `<creature>`'s `<part>` beside a drawing and a photograph. Does the model's look like a real one? Yes or no first, then what is wrong." A "no" is mended by passes as in Refine, each with its row in section 8.
+6. **Cold looks,** a fresh agent each. The range: "Each picture is a 3D model of a `<part>`, set differently. Does each look like a real `<part>`, and do they differ as their labels say? Yes or no first, then what is wrong." Each motion: "Each row is a 3D model of a `<part>` at rest, half way and fully moved, beside photographs of a real one doing the same. Does the model move as the real one does? Yes or no first, then what is wrong." Each creature: "A 3D model of a `<creature>`'s `<part>` beside a drawing and a photograph. Does the model's look like a real one? Yes or no first, then what is wrong." A "no" is mended by passes as in Refine, each with its row in section 8.
 
 7. **The person's sheet again.** Run Block's judge script and Refine's last cold look once more on the plain person: nothing done here may have moved it.
 
-8. **Fill section 8:** the measures with their limits, the rig, the sheets' paths, each cold look as given, the creatures' rows. Then the closing line.
+8. **Fill section 8:** the measures with their limits, the motions' rows, the sheets' paths, each cold look as given, the creatures' rows. Then the closing line.
 
 ## The check
 
 - Every measure holds at both ends, by the numbers and by a cold look.
-- The motion holds at rest, half and full.
+- Every motion is driven by its mover alone, holds at rest, half and full by the numbers, reaches its measured range and passes its cold look.
 - Every creature is set by measures alone and passes its cold look, or waits on a named base.
 - The plain person still passes. The standing gate is green, and `./check-looks` is unchanged with every new param at its default.
 

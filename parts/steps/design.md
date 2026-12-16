@@ -16,22 +16,27 @@
 
 2. **Read what stands there now.** Find the part's shapes and formulas in `reels/props/skull.toml` and say in a line each what is kept, what is changed and what is removed. The construction is chosen to make the folio's forms, not to reuse what is there.
 
-3. **Write the construction as numbered lines, the large form first.** Each line: which form of the folio it makes, as what kind of surface, written from what, seated on what. Line 1 alone must give the part's whole shape from the front and at three-quarters. Then the forms within it, then openings, edges and joins. A line that has to say "and then a bump is added" for a named form is a sign the form wants a surface of its own.
+3. **Write the stack, inside out.** One row a piece, from the folio's layers window: the bone, then each cartilage and muscle, then the skin. For each, why it is there: the form of section 2 it makes, or the motion of section 3 it drives. A piece that does neither is struck out; a form or a motion with no piece under it means a piece is missing. Say for each whether it stands in the model now or is to be built. This is the caricature: the fewest pieces that give the forms and the motions.
 
-4. **Say how each measure of section 3 is carried:** which line it moves, as which param, its plain value and range. A measure the model already has keeps its name.
+4. **Write the construction as numbered lines, in the stack's order, and within a layer the large form first.** Each line: which piece and which form of the folio it makes, as what kind of surface, written from what, seated on which piece beneath it. The skin's first line alone must give the part's whole shape from the front and at three-quarters, and it gets that shape by lying over the pieces beneath at the skin's depth, not by being drawn to look right over nothing. Then the forms within it, then openings, edges and joins. A line that has to say "and then a bump is added" for a named form is a sign the form wants a piece under it.
 
-5. **The creatures.** One line each: how this construction reaches it by measures alone. A form only a creature has is a line of the one construction, turned off for a person. If a creature cannot be reached, change the construction.
+5. **Write the movers.** One row a motion of section 3: its muscle, a piece of the stack, from its fixed end to what it pulls; what it carries, which is always a part that turns or slides (a cartilage, a bone, a region of skin carried by a part), never a surface worked again in each frame; the param that drives it and its values at rest and full. The skin that goes with a motion is carried by the part that moves, and what bunches or creases is a form that rises with the same param. A muscle shared with a neighbor is one piece, in the part that sits lower, and is named here as leaned on.
 
-6. **Try everything it leans on, now.** For each engine capability a line depends on, and each fact about an earlier part, make a small member in `scratch/<part>/small/` that does just that thing at the size and bend the part needs, draw it and run `liven measure` on it. To find what a kind of surface can do, search `docs/liven.md` for the kind's name; do not read it through. Fill the "leans on" table: shown working, with the member's path and its numbers, or what must change.
+6. **Say how each measure of section 3 is carried:** which line it moves, as which param, its plain value and range. A measure the model already has keeps its name.
 
-7. **Where something does not work, there are three answers and no fourth:** another construction that needs no such thing; an engine change, named, with what it would add and its size; or an earlier part reopened, named, with what is wrong in it. Drawing the part some other way to step round the gap is not an answer.
+7. **The creatures.** One line each: how this stack and construction reach it by measures alone. A form only a creature has is a line of the one construction, turned off for a person. If a creature cannot be reached, change the construction.
 
-8. **Fill section 5** and its two closing lines. "Next must know" names the order Block builds the lines in and where the part's switch goes.
+8. **Try everything it leans on, now.** For each engine capability a line or a mover depends on, and each fact about an earlier part, make a small member in `scratch/<part>/small/` that does just that thing at the size and bend the part needs, draw it and run `liven measure` on it. To find what a kind of surface can do, search `docs/liven.md` for the kind's name; do not read it through. Fill the "leans on" table: shown working, with the member's path and its numbers, or what must change.
+
+9. **Where something does not work, there are three answers and no fourth:** another construction that needs no such thing; an engine change, named, with what it would add and its size; or an earlier part reopened, named, with what is wrong in it. Drawing the part some other way to step round the gap is not an answer.
+
+10. **Fill section 5** and its two closing lines. "Next must know" names the order Block builds the lines in and where the part's switch goes.
 
 ## The check
 
 - Every failure on record has its "Not again" line, and no line of the construction repeats one.
-- Line 1 gives the whole shape. Every large form of the folio is a line. Every measure is carried by a line.
+- Every piece of the stack makes a form or drives a motion, and says which. Every large form of the folio is a line, seated on a piece. Every measure is carried by a line.
+- Every motion has a mover, and every mover carries a part that turns or slides. Each has been tried on a small member at rest and at full.
 - Every row of "leans on" is shown working on a member that exists, with numbers, or names the change it needs.
 - Every creature has its line.
 - Nothing of the model itself was changed.

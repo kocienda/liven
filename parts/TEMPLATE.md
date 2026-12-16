@@ -1,20 +1,33 @@
 # <Part>
 
-**State:** <the step it is at, or "<step>, for the user", or "done"> · **Sits on:** <the batons of the parts beneath it> · **Next asks the user at:** <step>
+**Region:** <`parts/<region>.map.md`, row <n>, or "none"> · **State:** <the step it is at, or "<step>, for the user", or "done"> · **Sits on:** <the batons of the parts beneath it> · **Next asks the user at:** <step>
 
 ## The charter
 
-We make high-quality, fully rigged puppets of people and animals, seen from any view and animated. Each component is one model, flexible and parameterized; a person, a creature and a named individual are each a setting of it. A model is sculpted a step at a time, by math and procedure within what the engine can do, toward a naturalistic result. Every step is measured by one question: **shown cold, with no caption, does the picture look like the real thing?** Large forms come first. A step that improves a number while that answer is still no has not moved the work. Where the engine or an earlier part is in the way, it is changed, not worked round.
+We make high-quality, fully rigged puppets of people and animals, seen from any view and animated. Each component is one model, flexible and parameterized; a person, a creature and a named individual are each a setting of it. Each is built **from the inside out**: bone, then cartilage and muscle, then skin, and whatever moves is moved by a muscle pulling on bone, cartilage or skin. It is a caricature of the anatomy and never a copy of it: an inner piece is there only because it makes a form seen on the surface or drives a motion, the least that moves as the real thing moves. A model is sculpted a step at a time, by math and procedure within what the engine can do, toward a naturalistic result. Every step is measured by one question: **shown cold, with no caption, does the picture look like the real thing?** Large forms come first. A step that improves a number while that answer is still no has not moved the work. Where the engine or an earlier part is in the way, it is changed, not worked round.
 
 ## 1. Gather
 
-**The photographs on hand.** One row a view, an end of the range or a creature.
+**The photographs on hand.** One row a view, an end of the range, a motion at its full end, or a creature.
 
 | Row | Folder | How many | Manifest |
 |---|---|---|---|
 | | `scratch/<part>/photos/…` | | |
 
-**What it is made of,** eight lines at most, each with its source: what is under it, the tissue and its depths, what moves it, where it ends.
+**The layers,** inside out, six rows at most. Only what makes a form seen on the surface.
+
+| Layer | What is there | The form it makes on the surface | Source |
+|---|---|---|---|
+| bone | | | |
+| cartilage | | | |
+| muscle and fat | | | |
+| skin | <its depth over each of the above, and where it is tied down> | | |
+
+**The movers,** one row a motion a stranger would notice, six at most.
+
+| Motion | The muscle | Pulls from, to | What the surface does | Source |
+|---|---|---|---|---|
+| | | <fixed end on bone, to the cartilage, skin or bone it moves> | | |
 
 **Not found:** <what was sought and not found, and the best guess taken>
 
@@ -28,7 +41,13 @@ We make high-quality, fully rigged puppets of people and animals, seen from any 
 |---|---|---|
 | | `scratch/<part>/pairs/…`, chosen from Gather's | |
 
-**The large forms,** three to seven, in plain words, largest first: what each is, and where it starts and ends.
+**The large forms,** three to seven, in plain words, largest first: what each is, where it starts and ends, and which row of Gather's layers makes it.
+
+**The motions, seen.** One row each of Gather's movers.
+
+| Motion | Photographs, at rest and at its end | What the surface does, in one plain line |
+|---|---|---|
+| | | |
 
 **The ends of the range:** the two or three ways real ones differ most, each with a photograph.
 
@@ -48,7 +67,13 @@ Ten rows at most: the numbers that say the whole shape.
 |---|---|---|---|---|
 | | | | | <how many photographs> |
 
-**The creatures.** One row each: where it sits on the same measures, and any form a person does not have.
+**The motions.** One row each: how far it goes.
+
+| Motion | Ruled as | At rest | At its end | Read on |
+|---|---|---|---|---|
+| | <an angle or a ratio, between what, in which view> | | | |
+
+**The creatures.** One row each: where it sits on the same measures, and any form or motion a person does not have.
 
 | Creature | The measures that take a person to it | A form of its own |
 |---|---|---|
@@ -60,7 +85,7 @@ Ten rows at most: the numbers that say the whole shape.
 
 **The aim folio:** `notebooks/<part>/…` · **Proportions read on it:** <each against its range> · **Cold look:** <yes or no, and what it named> · **The user:** <approved, with the date, or the faults given>
 
-**What the folio commits us to,** five lines at most: the forms, the measures, what moves.
+**What the folio commits us to,** six lines at most: the layers, the forms, the measures, what moves and what pulls it.
 
 → *Next must know:* · *Serves the charter by:*
 
@@ -70,7 +95,19 @@ Ten rows at most: the numbers that say the whole shape.
 
 **What stands there now:** kept, changed, removed.
 
-**The construction,** as numbered lines, the large form first. Each line: which form of the folio, as what surface, written from what, seated on what.
+**The stack,** inside out. One row a piece: everything the part is made of, and nothing that neither makes a form nor drives a motion.
+
+| # | Layer | Piece | Why it is there: the form it makes, or the motion it drives | Stands now, or to build |
+|---|---|---|---|---|
+| | | | | |
+
+**The construction,** as numbered lines, in the stack's order, and within a layer the large form first. Each line: which piece and which form of the folio, as what surface, written from what, seated on which piece beneath it.
+
+**The movers.** One row a motion of section 3.
+
+| Motion | The muscle, a piece of the stack | From, to | What it carries: the part that turns or slides, and the skin that goes with it | Param, rest to full |
+|---|---|---|---|---|
+| | | | | |
 
 **The measures.** Each of section 3: the line it moves, its param, plain value and range.
 
@@ -90,7 +127,7 @@ Ten rows at most: the numbers that say the whole shape.
 
 **The passes,** one line each: what it did, the cold look's first fault, kept or taken out.
 
-**The sheet:** `scratch/<part>/out/…/judge.png`, the person, a row a view: the model, the folio's drawing, the photograph · **Proportions on the model:** <each against its range> · **Cold look:** · **The user:**
+**The sheet:** `scratch/<part>/out/…/judge.png`, the person, a row a view: the model, the folio's drawing, the photograph · **Under the skin:** `…/under.png`, the part with its skin off beside the folio's layers · **Proportions on the model:** <each against its range> · **The parts that will move:** <each mover's carried part, in place and at rest> · **Cold look:** · **The user:**
 
 → *Next must know:* · *Serves the charter by:*
 
@@ -98,14 +135,20 @@ Ten rows at most: the numbers that say the whole shape.
 
 One row a pass.
 
-| Pass | The fault a stranger would see | What was done, and the line of the construction | Cold look, as given | Kept |
-|---|---|---|---|---|
+| Pass | The fault a stranger would see | The layer it starts in | What was done, and the line of the construction | Cold look, as given | Kept |
+|---|---|---|---|---|---|
 
 → *Next must know:* · *Serves the charter by:*
 
 ## 8. Vary
 
-**The measures and their limits** · **The rig** · **The range sheet:** · **Cold look:** · **The user:**
+**The measures and their limits** · **The range sheet:** · **Cold look:** · **The user:**
+
+**The motions.** One row each of section 5's movers, driven by its muscle and by nothing else.
+
+| Motion | Its sheet: rest, half, full, beside the photographs | The numbers at full | Cold look |
+|---|---|---|---|
+| | | | |
 
 **The creatures.** One row each, set by its measures and never by a special case; one that cannot be reached sends the baton back to Design.
 

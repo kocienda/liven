@@ -14,7 +14,7 @@
 
 1. **Clean the work.** Take out of the model what the passes left and nothing uses: trial params, dead formulas, switches only a pass needed. Draw the judge sheet again afterwards: it must be the picture that was approved.
 
-2. **Hold it by the gate.** Add the part to the standing gate with the numbers it passed on: a measure file under `reels/measure/` and its bounds in `Scripts/check-skin.sh`, for the skin. Add tests for anything added to the engine, and a look in `Looks/looks.toml` where the part should be held by how it looks.
+2. **Hold it by the gate.** Add the part to the standing gate with the numbers it passed on, at rest and with each mover at full: a measure file under `reels/measure/` and its bounds in `Scripts/check-skin.sh`, for the skin. Add tests for anything added to the engine, and a look in `Looks/looks.toml` where the part should be held by how it looks.
 
 3. **Run** `./check-tests` and `./check-looks`. A red is fixed, or its test changed or deleted with the reason said; none is left standing.
 
@@ -26,7 +26,7 @@
 
 7. **The photographs.** Where no creature in section 8 still waits, delete `scratch/<part>/photos/`, `pairs/`, `ends/` and `creatures/`, and any older scratch folder of photographs the Appendices list for this part. Keep the manifests. Where a creature waits, keep its photographs and say so in section 9.
 
-8. **Tighten the baton.** Each section one screen; anything longer moved to an appendix. Fill section 9: the tests and the gate; the lesson and where it was placed; what this part assumes about work not yet done, for the parts that will sit on it; and which creatures wait, on what.
+8. **Tighten the baton.** Each section one screen; anything longer moved to an appendix. Fill section 9: the tests and the gate; the lesson and where it was placed; what this part assumes about work not yet done, for the parts that will sit on it, and with it the pieces and movers it shares with its neighbors (a muscle that also moves the next part, a param the next part must read); and which creatures wait, on what.
 
 ## The check
 

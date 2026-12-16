@@ -10,13 +10,13 @@
 
 ## Do this, in order
 
-1. **Start the baton.** If `parts/<part>.md` does not exist, copy `parts/TEMPLATE.md` to it and fill the head: the state (`Gather`), what it sits on, and that the user is next asked at Visualize.
+1. **Start the baton.** If `parts/<part>.md` does not exist, copy `parts/TEMPLATE.md` to it and fill the head: the state (`Gather`), what it sits on, and that the user is next asked at Visualize. Where a map names the part (`grep -l '<part>' parts/*.map.md`), read the map whole: the part's row is its charge. Copy from it what the part sits on, the forms it must give and the joints and motions it owns, and start steps 2 and 5 from those; a mover the map gives the part is a row of the movers here. Every part the row sits on must have passed Block, or this step does not start.
 
-   **If the baton was sent back here,** its last line under "Sent back" names a row. Do only steps 4 and 6 for that row, write under that line what was fetched, and set the state back to the step that sent it.
+   **If the baton was sent back here,** its last line under "Sent back" names a row of photographs, or the layers or the movers. Do only steps 4 to 6 for what it names, write under that line what was fetched, and set the state back to the step that sent it. Where the line says the baton is catching up with the template, fill only the tables section 1 lacks, redo nothing that is there, and set the state to `Look`.
 
-2. **List what is on record, before anything is sought.** Find every note, folio and scratch folder whose name holds the part's (`find notes notebooks scratch -maxdepth 2 -iname '*<part>*'`), and write one line for each under Appendices: its path and what is in it. A note that records an earlier attempt to build the part is marked as one, with a word on how it ended: Design reads those. Open each note far enough to say what it holds. Count the photographs in each folder by row: the views (front, three-quarter, profile, from below), the ends of the range, each creature.
+2. **List what is on record, before anything is sought.** Find every note, folio and scratch folder whose name holds the part's (`find notes notebooks scratch -maxdepth 2 -iname '*<part>*'`), and write one line for each under Appendices: its path and what is in it. A note that records an earlier attempt to build the part is marked as one, with a word on how it ended: Design reads those. Open each note far enough to say what it holds. Count the photographs in each folder by row: the views (front, three-quarter, profile, from below), the ends of the range, each motion at its full end, each creature.
 
-3. **Say what is absent.** From that list, name the rows with fewer than three usable photographs, and the lines of "what it is made of" that no note on record answers. Only these are sought. A part with a full record ends this step having fetched nothing.
+3. **Say what is absent.** From that list, name the rows with fewer than three usable photographs, and the rows of the layers and the movers that no note on record answers. Only these are sought. A part with a full record ends this step having fetched nothing.
 
 4. **Photographs, for the absent rows.** Fetched to look at and to measure, into `scratch/<part>/photos/<row>/`, with a line each in `manifest.md`: the file, its source's address, its license. Never checked in; deleted when the part closes.
    - **Search the whole web, not one site.** Any photograph may be used to look at and measure; its license does not have to permit reuse, because it is not reused. Use a web image search and take the best pictures wherever they are: clinical and anatomy pages, photography sites, museums, veterinary pages, stock previews. Wikimedia Commons is one source among many and never the default; a `fetch.sh` left in an old scratch folder that queries only Commons is not the way.
@@ -24,16 +24,20 @@
    - **A site whose terms bar this use is not used.** That is the one limit on where a picture comes from.
    - **Nothing of ours goes out.** A search names anatomy and species only. A request's client name is generic, never the project's or the user's. Open what was fetched and throw out what does not show the part plainly.
 
-5. **What it is made of, for the absent lines.** Looked up, never recalled: what is under it, the tissue and its depths, what moves it, where it ends, and the same in brief for each creature. Each fact with its source, in our own words and round numbers; anything unconfirmed marked so. For a part not studied before, the full findings go in one note, `notes/<part>-study.md` (`notes/skin/` for a part of the skin), listed under Appendices.
+5. **What it is made of, from the inside out, for the absent rows.** Looked up, never recalled, each fact with its source, in our own words and round numbers; anything unconfirmed marked so.
+   - **The layers:** the bone under it, then the cartilage, then the muscle and fat, then the skin: its depth over each and where it is tied down. For each, the form it makes on the surface. A structure that makes no form a stranger could see and drives no motion is left out: we are making a caricature that moves rightly, not an anatomy.
+   - **The movers:** each motion of the part a stranger would notice, the muscle that makes it, its fixed end and what it pulls on, and what the surface does when it pulls (what lifts, what bunches, what flattens, where a crease forms). Six at most; small muscles that act together are one mover. A motion gets a row of photographs too: at rest and at its full end.
+   - The same in brief for each creature: a layer or a mover it has and a person has not.
+   - For a part not studied before, the full findings go in one note, `notes/<part>-study.md` (`notes/skin/` for a part of the skin), listed under Appendices.
 
-6. **Fill section 1.** The table of photographs on hand, a row each. "What it is made of", eight lines at most: only what Look, Measure and Design cannot do without. "Not found": what was sought twice and not found, with the best guess taken.
+6. **Fill section 1.** The table of photographs on hand, a row each. The layers, inside out, six rows at most, and the movers, six at most: only what Look, Measure and Design cannot do without. "Not found": what was sought twice and not found, with the best guess taken.
 
 7. **Write the two closing lines.** "Next must know": such as which row's photographs are weak. "Serves the charter by": one line.
 
 ## The check
 
-- Every view, each end of the range and each creature has at least three usable photographs, and each folder named exists.
-- Every line of "what it is made of" names its source or the note that holds it.
+- Every view, each end of the range, each motion and each creature has at least three usable photographs, and each folder named exists.
+- Every row of the layers says the form it makes on the surface; every mover says what it pulls from, what it pulls on and what the surface does. Each names its source or the note that holds it.
 - Everything on record for the part is a line under Appendices.
 - Section 1 fits on one screen. Nothing of ours was drawn, built or changed.
 
@@ -43,4 +47,4 @@ Set the baton's state to `Look`. Say which files changed, what was fetched and f
 
 ## Cannot do it
 
-If the part is not one thing and wants splitting, or it has no base to sit on yet, write one line under "Sent back" and stop.
+If the part is not one thing and wants splitting, or the map's charge is wrong for it, write one line under "Sent back" naming the map, and stop: the map is mended first (`parts/steps/map.md`, "After approval"). If it has no base to sit on and no map, stop and say the region wants a map: `/part <region> map`.
