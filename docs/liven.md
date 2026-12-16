@@ -2260,8 +2260,8 @@ light pixel by pixel showed no band on an egg 700 px tall. A lit mesh reads
 neither its `shade` nor its deeper tones, and a pattern's first color stands
 in for the color where the pattern lies. Each finish sets the other's keys
 aside rather than refusing them, so a member may offer both by one param:
-`highlight`, `highlight_size`, `scatter`, `scatter_color`, `occlusion` and
-`occlusion_reach` are not read on
+`highlight`, `highlight_size`, `scatter`, `scatter_color`, `occlusion`,
+`occlusion_reach`, `bands` and `band_soft` are not read on
 a mesh in its tones, and `tones`, `smooth` and `shine` are not read under
 the lit finish. `hollow` is taken and does nothing under it; what darkens a
 recess there is `occlusion`, 0 to 1 (0, none): each point's light and sky
@@ -2290,6 +2290,19 @@ first picture, and nothing in any picture after. A
 slab, a shell and a lock take the finish as a loft does, and toned art over
 a lit mesh is lit with it. A mesh that writes no `finish` is painted exactly
 as it was.
+
+For a lo-fi look the lit finish's light may be stepped: `bands`, a whole
+number from 2 to 64 (0, the default, paints it smooth), cuts the light's
+brightness into that many flat steps spaced evenly in the picture's tone,
+from dark to light, the highlight stepped with them, and the cast shade,
+the sky and the occlusion stepped as part of the light. The hue the light
+gives, a skin's scatter among it, is kept; only how bright it is steps.
+`band_soft`, 0 to 1 (0), is how soft each step's edge is: at 0 it is hard
+but for a pixel's blend, so it is never ragged, and at 1 the steps are gone
+and the light is smooth again, so the two together are a dial from a
+poster's few flat tones to the smooth finish. Unlike a mesh's `tones`,
+which step its own colors by where it faces the light, bands step all of
+the light the finish works out.
 
 `soften`, a distance in px, works a mesh's tones from normals smoothed over
 that distance on its own surface, so a bump, a dent or a facet smaller than

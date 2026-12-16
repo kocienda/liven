@@ -558,6 +558,9 @@ final class PaintPicture {
             row.scatter = SIMD4(tint.x, tint.y, tint.z, lit.scatterColor == nil ? 0 : Float(min(max(lit.scatter, 0), 1)))
             row.highlight = SIMD4(Float(min(max(lit.size, 0), 1)), Float(min(max(lit.strength, 0), 1)), Float(min(max(lit.occlusion, 0), 1)),
                                   Float(max(lit.soft, 0)))
+            // Its bands, in the two fields the stepped tones use and a lit row reads no other way.
+            row.tones = lit.bands >= 2 ? UInt32(min(lit.bands, 64)) : 0
+            row.threshold = Float(min(max(lit.bandSoft, 0), 1))
         } else if let shade = paint.shade {
             // Two tones or more stepped by the light.
             row.flags |= PaintSurfaceRow.toned

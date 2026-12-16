@@ -132,4 +132,32 @@ final class LitFinishKeysTests: XCTestCase {
         XCTAssertTrue(refusal(tube(["finish": "lit", "scatter": 0.3])).contains("give the mesh one"))
         XCTAssertTrue(refusal(tube(["finish": "lit", "scatter_color": "nowhere"])).contains("no color or gradient `nowhere`"))
     }
+
+    // MARK: Bands
+
+    /// The lo-fi dial: `bands` steps the light, 0 or none paints it smooth, and `band_soft` softens each step,
+    /// both carried to the painter as written.
+    func testBandsAreReadAndCarriedToThePainter() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "bands": 4, "band_soft": 0.3])).finish)
+        XCTAssertEqual(finish.bands, 4)
+        XCTAssertEqual(finish.bandSoft, 0.3)
+        let lit = finish.lit(material: nil, light: SceneLight.panel(style: try env().style))
+        XCTAssertEqual(lit.bands, 4)
+        XCTAssertEqual(lit.bandSoft, 0.3)
+        let smooth = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        XCTAssertEqual(smooth.bands, 0)
+        XCTAssertEqual(smooth.bandSoft, 0)
+        XCTAssertEqual(try XCTUnwrap(try read(tube(["finish": "lit", "bands": 0])).finish).bands, 0)
+    }
+
+    func testBandsOutsideTheirRangeAreRefused() {
+        for bands in [1, 65, 2.5, -3] as [Double] {
+            XCTAssertTrue(refusal(tube(["finish": "lit", "bands": bands])).contains("a whole number from 2 to 64, or 0"), "\(bands)")
+        }
+        XCTAssertTrue(refusal(tube(["finish": "lit", "bands": 3, "band_soft": 1.5])).contains("from 0 to 1"))
+    }
+
+    func testBandsAreSetAsideInTheTones() throws {
+        XCTAssertNil(try read(tube(["finish": "toned", "bands": 1])).finish)
+    }
 }

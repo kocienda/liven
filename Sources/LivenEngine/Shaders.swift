@@ -526,6 +526,19 @@ package enum Shaders {
     constant float litSharpest = 512.0;
     constant float litBroadest = 4.0;
 
+    // A tone from 0 to 1 stepped into the row's bands, evenly from 0 to 1 inclusive: each step's edge blended over a
+    // pixel, so it is not ragged, or over as much of the step as the row's softness asks, which at 1 is the tone
+    // unstepped. Read in a fragment alone, for its derivative.
+    float lit_banded(float tone, constant SurfaceRow &row) {
+        float steps = float(max(row.tones, 2u) - 1u);
+        float x = clamp(tone, 0.0, 1.0) * steps;
+        float soft = clamp(row.threshold, 0.0, 1.0);
+        float edge = max(0.5 * fwidth(x), 0.001);
+        float f = fract(x);
+        float stepped = floor(x) + smoothstep(0.5 - edge, 0.5 + edge, f);
+        return mix(stepped, x, soft) / steps;
+    }
+
     // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, lit in linear light by four
     // terms, a diffuse that wraps a little past the terminator, the sky's fill, a skin's scatter that widens and
     // tints the terminator, and a highlight from the way to the eye; then encoded and premultiplied again.
@@ -543,16 +556,25 @@ package enum Shaders {
         float3 direct = (float3(diffuse) + (wide - diffuse) * tint) * reached;
         // The sky's fill, its share of the light the direct term gives up.
         float a = row.sky.w;
-        float3 lit = albedo * ((1.0 - a) * direct + a * surface_decoded(row.sky.rgb));
+        float3 light = (1.0 - a) * direct + a * surface_decoded(row.sky.rgb);
         // Where its use's surfaces close the hemisphere over it, the diffuse and the sky are darkened by what is
         // closed, at the row's strength; the highlight, light off the eye's side, is left.
-        lit *= mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
+        light *= mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
         // The highlight: Blinn's half way between the light and the eye, its exponent by the size on a log scale,
         // faded out as the surface turns from the light.
         float3 v = frame.eye.w > 0.0 ? normalize(frame.eye.xyz - in.world) : normalize(frame.eye.xyz);
         float3 h = normalize(l + v);
         float e = exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.highlight.x, 0.0, 1.0)));
-        lit += float3(row.highlight.y * pow(max(dot(n, h), 0.0), e) * clamp(d * 4.0, 0.0, 1.0) * reached);
+        float spot = row.highlight.y * pow(max(dot(n, h), 0.0), e) * clamp(d * 4.0, 0.0, 1.0) * reached;
+        // Banded: the light's brightness, and the highlight's, stepped evenly in the encoded tone, the hue the light
+        // gives kept, so the surface reads in flat steps with no change of color. The branch is the row's, whole
+        // across a draw, so the steps' derivatives are read in step.
+        if (row.tones > 0u) {
+            float y = max(dot(light, float3(0.2126, 0.7152, 0.0722)), 1e-6);
+            light *= surface_decoded(float3(lit_banded(surface_encoded(float3(y)).x, row))).x / y;
+            spot = surface_decoded(float3(lit_banded(surface_encoded(float3(spot)).x, row))).x;
+        }
+        float3 lit = albedo * light + float3(spot);
         return float4(surface_encoded(lit) * color.a, color.a);
     }
 
@@ -1022,7 +1044,8 @@ package struct PaintSurfaceRow {
     package var floor = SIMD4<Float>(0, 0, 0, 0)
     /// Under the lit finish: the sky that fills its side from the light, sRGB-encoded, and in w how much of it does;
     /// the tint its terminator is widened toward, sRGB-encoded, and in w how much; and its highlight's size, 0 to 1,
-    /// and strength. Read only where `lit` is set.
+    /// and strength. Read only where `lit` is set, where `tones` is the bands its light is stepped into, 0 for none,
+    /// and `threshold` how soft their edges are, 0 to 1.
     package var sky = SIMD4<Float>(0, 0, 0, 0)
     package var scatter = SIMD4<Float>(0, 0, 0, 0)
     package var highlight = SIMD4<Float>(0, 0, 0, 0)

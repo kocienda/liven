@@ -8,7 +8,9 @@ extension MeshShape {
     /// its material's (`Finish.highlights`), and a terminator widened and tinted toward `scatter_color` by `scatter`,
     /// 0 to 1 (0), and its light and sky darkened by `occlusion`, 0 to 1 (0, none), where the surfaces of its own use hide
     /// the hemisphere about a point within `occlusion_reach`, px in its member's own space (`Occlusion.reach`), cast once
-    /// at rest (`Scene.opened`). `finish = "toned"`, or none, is the stepped tones every mesh has always been painted in.
+    /// at rest (`Scene.opened`), and its light stepped into `bands`, 2 to 64 or 0 for smooth, for a lo-fi look, each
+    /// step's edge as soft as `band_soft`, 0, hard, to 1, the smooth light again. `finish = "toned"`, or none, is the
+    /// stepped tones every mesh has always been painted in.
     struct Finish {
         /// Its highlight's size and strength as written; nil takes its material's.
         var size: Double?
@@ -20,10 +22,13 @@ extension MeshShape {
         /// its member's own space, a ray looks for a surface that closes it.
         var occlusion: Double
         var reach: Double
+        /// How many bands its light is stepped into, 0 for smooth, and how soft each step's edge is, 0 to 1.
+        var bands: Int
+        var bandSoft: Double
 
         /// The keys of the finish beside `finish`, each read only under `finish = "lit"` and set aside under the tones,
         /// so a member may offer both finishes by a param and write the keys of each.
-        static let keys = ["highlight", "highlight_size", "scatter", "scatter_color", "occlusion", "occlusion_reach"]
+        static let keys = ["highlight", "highlight_size", "scatter", "scatter_color", "occlusion", "occlusion_reach", "bands", "band_soft"]
         /// The keys of the stepped tones, which a lit finish paints nothing by and sets aside.
         static let toneKeys = ["tones", "smooth", "shine"]
 
@@ -62,6 +67,15 @@ extension MeshShape {
             guard reach > 0, reach.isFinite else {
                 throw LivenError("\(t.here("occlusion_reach")) is how far, px, a ray looks for a surface of the mesh's use that closes it in, more than 0")
             }
+            if let n = try t.number("bands") {
+                guard n == n.rounded(), n == 0 || (2...64).contains(n) else {
+                    throw LivenError("\(t.here("bands")) is how many bands the lit finish's light is stepped into, a whole number from 2 to 64, or 0 for smooth light")
+                }
+                bands = Int(n)
+            } else {
+                bands = 0
+            }
+            bandSoft = try share("band_soft", "how soft the edge of each of the lit finish's `bands` is, 0 hard and 1 the smooth light again") ?? 0
             if let name = try t.string("scatter_color") {
                 guard case .color(let c) = try Fill.named(name, env.style, at: t.here("scatter_color")) else {
                     throw LivenError("\(t.here("scatter_color")) is one color, not a gradient")
@@ -80,7 +94,7 @@ extension MeshShape {
             let fallback = material.flatMap { Self.highlights[$0] } ?? Self.plain
             return SurfacePaint.Lit(size: size ?? fallback.size, strength: strength ?? fallback.strength, scatter: scatter,
                                     scatterColor: scatterColor, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)),
-                                    occlusion: occlusion, soft: light.soft)
+                                    occlusion: occlusion, soft: light.soft, bands: bands, bandSoft: bandSoft)
         }
     }
 }

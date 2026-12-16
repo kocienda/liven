@@ -269,6 +269,8 @@ public enum ShapeFields {
             ShapeField("scatter_color", "Scatter Color", .color),
             ShapeField("occlusion", "Occlusion", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
             ShapeField("occlusion_reach", "Occlusion Reach", .number(0...100000, step: 1, places: 0), fallback: "16"),
+            ShapeField("bands", "Bands", .number(0...64, step: 1, places: 0), fallback: "0"),
+            ShapeField("band_soft", "Band Softness", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
             ShapeField("press", "Press", .number(0...100000, step: 1, places: 0), fallback: "0"),
             // A mesh takes no light edge, paint's `edge`: on a mesh the key is how a shell's edge comes down.
         ] + paint(color: "blue").map { $0.key == "edge" ? ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)) : $0 },

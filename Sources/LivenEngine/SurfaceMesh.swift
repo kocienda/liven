@@ -340,9 +340,16 @@ public struct SurfacePaint {
         package var occlusion: Double
         /// How wide the edge of the shade another surface casts on it is, in the world's length; 0 is hard.
         package var soft: Double
+        /// How many bands its light is stepped into, for a lo-fi look: 0 paints it smooth, else 2 or more, evenly
+        /// spaced in the encoded tone, the highlight stepped with them. `bandSoft` dials each step's edge from 0, hard
+        /// but for a pixel's blend, to 1, the smooth light again.
+        package var bands: Int = 0
+        package var bandSoft: Double = 0
 
         package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double,
-                     occlusion: Double = 0, soft: Double = 0) {
+                     occlusion: Double = 0, soft: Double = 0, bands: Int = 0, bandSoft: Double = 0) {
+            self.bands = bands
+            self.bandSoft = bandSoft
             self.occlusion = occlusion
             self.size = size
             self.strength = strength
