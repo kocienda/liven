@@ -16,7 +16,11 @@
 
 3. **Say what is absent.** From that list, name the rows with fewer than three usable photographs, and the lines of "what it is made of" that no note on record answers. Only these are sought. A part with a full record ends this step having fetched nothing.
 
-4. **Photographs, for the absent rows.** Fetched to look at and to measure, into `scratch/<part>/photos/<row>/`, with a line each in `manifest.md`: the file, its source's address, its license. Never checked in; deleted when the part closes. A site whose terms bar this use is not used. A search names anatomy and species only, and nothing of the user's or the project's. Open what was fetched and throw out what does not show the part plainly.
+4. **Photographs, for the absent rows.** Fetched to look at and to measure, into `scratch/<part>/photos/<row>/`, with a line each in `manifest.md`: the file, its source's address, its license. Never checked in; deleted when the part closes.
+   - **Search the whole web, not one site.** Any photograph may be used to look at and measure; its license does not have to permit reuse, because it is not reused. Use a web image search and take the best pictures wherever they are: clinical and anatomy pages, photography sites, museums, veterinary pages, stock previews. Wikimedia Commons is one source among many and never the default; a `fetch.sh` left in an old scratch folder that queries only Commons is not the way.
+   - **Never wait on a site.** One that rate-limits, blocks or stalls is dropped for the next; no retry loop, no wait.
+   - **A site whose terms bar this use is not used.** That is the one limit on where a picture comes from.
+   - **Nothing of ours goes out.** A search names anatomy and species only. A request's client name is generic, never the project's or the user's. Open what was fetched and throw out what does not show the part plainly.
 
 5. **What it is made of, for the absent lines.** Looked up, never recalled: what is under it, the tissue and its depths, what moves it, where it ends, and the same in brief for each creature. Each fact with its source, in our own words and round numbers; anything unconfirmed marked so. For a part not studied before, the full findings go in one note, `notes/<part>-study.md`, listed under Appendices.
 
