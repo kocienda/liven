@@ -8,6 +8,9 @@ height = 240
 # SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall. The one part, `body`, stands at
 # the origin, the vase's middle; a use's `turn` turns it.
 
+[params]
+finish = "toned"  # "toned", its stepped tones, or "lit", smooth in linear light
+
 [group.body]
 joint = [0, 0, 0]
 
@@ -26,4 +29,5 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 color = "orange"
+finish = "$finish"
 lit = 0.55

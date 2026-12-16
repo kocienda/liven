@@ -22,6 +22,7 @@ smooth = false    # whether the tones blend into one another
 shine = 0         # the shine cap's width, 0 for none
 bands = 0         # 1 lays the manner's pair of shine bands on the egg by hand, as flat art
 press = 0         # how far the egg gives where it rests on the use's floor, px; a use may move it in time
+finish = "toned"  # "toned", its stepped tones, or "lit", smooth in linear light
 
 [group.head]
 joint = [0, 0, 0]
@@ -46,6 +47,7 @@ lit = 0.55
 tones = "$tones"
 smooth = "$smooth"
 shine = "$shine"
+finish = "$finish"
 frame.press = "= $press"
 
 # ---- the face: flat art on the egg

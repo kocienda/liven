@@ -168,8 +168,9 @@ final class CastKeysTests: XCTestCase {
         assertRefused(member(cast: on("gone"), more: ball(id: "gone", more: "hide = \"= 1\"")), says: ["cast[1].mesh`", "`gone`", "left out", "cast only onto meshes the movie holds"])
         let skin = "\n[[shape]]\nin = \"body\"\nid = \"skin\"\nkind = \"mesh\"\naxis = [[0, -46, 0], [0, 46, 0]]\nwrap = [{ mesh = \"ball\", depth = 6 }]\ncolor = \"#cc8866\"\n"
         assertRefused(member(cast: on("skin"), more: skin), says: ["cast[1].mesh`", "`skin`", "a mesh that wraps others", "a mesh is cast onto meshes that are made before the wraps"])
-        let other = "\n[[shape]]\nin = \"body\"\nid = \"other\"\nkind = \"mesh\"\nsurface = \"sheet\"\ncolor = \"#cc8866\"\n"
-        assertRefused(member(cast: on("other"), more: other), says: ["cast[1].mesh`", "`other`", "a mesh of rings in space is made after the meshes it is landed on or cast onto"])
+        // A mesh of rings in space that is itself cast is made beside the wraps, so nothing is cast onto it.
+        let other = "\n[[shape]]\nin = \"body\"\nid = \"other\"\nkind = \"mesh\"\nsurface = \"sheet\"\ncast = [{ mesh = \"ball\", depth = 5 }]\nbehind = 70\ncolor = \"#cc8866\"\n"
+        assertRefused(member(cast: on("other"), more: other), says: ["cast[1].mesh`", "`other`", "a mesh of rings in space that lands a ring or is cast is made after the meshes it is landed on or cast onto"])
     }
 
     func testAMeshIsNotShadedIntoACastOne() {

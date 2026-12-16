@@ -535,9 +535,25 @@ final class PaintPicture {
             row.patternTurn = Float(pattern.turn)
             row.setPattern(ramp(pattern.ramp))
         }
-        if let shade = paint.shade {
-            // Two tones stepped by the light: the mesh's normals carried into the world by the inverse transpose
-            // of its turn and stretch, so a stretched mesh keeps its step square to the light.
+        if paint.shade != nil || paint.lit != nil {
+            // The mesh's normals carried into the world by the inverse transpose of its turn and stretch, so a
+            // stretched mesh keeps its step, and its light, square to the light.
+            row.normals = Self.normals(of: paint.toWorld)
+            let l = paint.light.vector, length = simd_length(l)
+            let unit = length > 0 ? l / length : SIMD3(0, 0, 1)
+            row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
+        }
+        if let lit = paint.lit {
+            // The lit finish: its one color lit smooth in linear light, its sky, scatter and highlight beside it.
+            row.flags |= PaintSurfaceRow.lit
+            row.world = MetalPainter.float(paint.toWorld.matrix)
+            let sky = MetalPainter.flat(lit.sky, opacity: 1)
+            row.sky = SIMD4(sky.x, sky.y, sky.z, Float(min(max(lit.ambient, 0), 1)))
+            let tint = MetalPainter.flat(lit.scatterColor ?? paint.color, opacity: 1)
+            row.scatter = SIMD4(tint.x, tint.y, tint.z, lit.scatterColor == nil ? 0 : Float(min(max(lit.scatter, 0), 1)))
+            row.highlight = SIMD4(Float(min(max(lit.size, 0), 1)), Float(min(max(lit.strength, 0), 1)), 0, 0)
+        } else if let shade = paint.shade {
+            // Two tones or more stepped by the light.
             row.flags |= PaintSurfaceRow.toned
             row.shade = MetalPainter.flat(shade, opacity: opacity)
             row.threshold = Float(paint.threshold)
@@ -549,10 +565,6 @@ final class PaintPicture {
                 row.shine = MetalPainter.flat(shine.color, opacity: opacity)
                 row.shineEdge = Float(tone.shineEdge)
             }
-            row.normals = Self.normals(of: paint.toWorld)
-            let l = paint.light.vector, length = simd_length(l)
-            let unit = length > 0 ? l / length : SIMD3(0, 0, 1)
-            row.light = SIMD4(Float(unit.x), Float(unit.y), Float(unit.z), 0)
         }
         // Bones all at rest bend nothing: the surface takes the plain path. Bones with no joints have no rows, and
         // are no bent draw; their carriers are read only where the mesh keeps its shares, else the surface is drawn
@@ -583,6 +595,20 @@ final class PaintPicture {
             draw.mode = .onSurface
             draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers)
             s.add(draw)
+        }
+    }
+
+    /// The eye a pass is told of, in the world: a perspective camera's point with w 1, else the way toward the viewer
+    /// with w 0, an orthographic camera's or, for a flat plan with no camera, the flat lens's, straight out of the frame.
+    static func eye(of camera: Camera?) -> SIMD4<Float> {
+        guard let camera else { return SIMD4(0, 0, 1, 0) }
+        switch camera.lens {
+        case .perspective:
+            let e = camera.eye.vector
+            return SIMD4(Float(e.x), Float(e.y), Float(e.z), 1)
+        case .orthographic:
+            let back = -camera.axes.forward.vector
+            return SIMD4(Float(back.x), Float(back.y), Float(back.z), 0)
         }
     }
 
@@ -1028,6 +1054,7 @@ final class PaintPicture {
         // offset added in pixels, after the world has laid them on the picture.
         var frame = PaintFrame(world: plan.deep ? MetalPainter.float(world.matrix) : PaintFrame.flatWorld, size: SIMD2(Float(w), Float(h)), by: UInt32(by),
                                focal: Float(plan.focal), deep: plan.deep ? 1 : 0)
+        frame.eye = Self.eye(of: plan.camera)
         encoder.setVertexBytes(&frame, length: MemoryLayout<PaintFrame>.stride, index: 2)
         // The lines the pass's own strokes are widened from, or one blank line where it has none.
         var ownLines: MTLBuffer?

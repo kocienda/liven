@@ -277,6 +277,10 @@ public struct SurfacePaint {
     /// vertex sunk below its loft's ringed surface is stepped on into, one for each of the loft's `hollow`s it is
     /// sunk (`SurfaceMesh.sunk`). 0 tones no hollow, and paints the surface as it always was.
     package var hollow = 0
+    /// The lit finish: the surface painted smooth in linear light from its one color, by a wrapped diffuse term, its
+    /// light's sky, a highlight from the eye and a scatter at the terminator, its shade, deeper tones, shine and
+    /// hollows read nowhere. Nil paints it in its tones.
+    package var lit: Lit?
 
     package init(color: CGColor, shade: CGColor? = nil, threshold: Double = 0, deeper: [CGColor] = [], smooth: Bool = false,
                  shine: Shine? = nil, pattern: Pattern? = nil, art: Bool = false, toWorld: Transform3 = .identity,
@@ -301,6 +305,30 @@ public struct SurfacePaint {
 
     /// The most tones a surface is painted in: its color, its shade and three deeper.
     package static let mostTones = 5
+
+    /// A surface's lit finish: how it takes its light where it is painted smooth rather than stepped.
+    package struct Lit {
+        /// How broad its highlight is, from 0, a pin, to 1, as broad as the side facing the light.
+        package var size: Double
+        /// How bright its highlight is at its middle, from 0, none, to 1.
+        package var strength: Double
+        /// How much its terminator is widened and tinted toward `scatterColor`, from 0, none, to 1.
+        package var scatter: Double
+        /// The tint of the scatter; nil for none.
+        package var scatterColor: CGColor?
+        /// The sky that fills its side turned from the light, and how much of it does.
+        package var sky: CGColor
+        package var ambient: Double
+
+        package init(size: Double, strength: Double, scatter: Double = 0, scatterColor: CGColor? = nil, sky: CGColor, ambient: Double) {
+            self.size = size
+            self.strength = strength
+            self.scatter = scatter
+            self.scatterColor = scatterColor
+            self.sky = sky
+            self.ambient = ambient
+        }
+    }
 
     /// A cap of shine: painted in `color` where the surface's normal is within `width` of a quarter turn of the
     /// light, so 0 paints none and 1 the whole side facing it.

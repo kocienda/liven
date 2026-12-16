@@ -40,7 +40,7 @@ package enum Shaders {
         uint pad;
     };
 
-    // What a pass is told of the picture and its target: 96 bytes.
+    // What a pass is told of the picture and its target: 112 bytes.
     struct Frame {
         float4x4 world;  // the plan's space to the picture's pixels, homogeneous; flat, it keeps x, y and w
         float2 size;     // the target's pixels
@@ -48,6 +48,8 @@ package enum Shaders {
         float focal;     // pixels per unit of the plan's space at w = 1; 1 in a flat picture
         uint deep;       // 0 flat, 1 seen through a camera
         uint pad0, pad1, pad2;
+        float4 eye;      // in the world: the eye's point with w 1 under a perspective lens, else the way toward the
+                         // viewer with w 0, as under the flat lens
     };
 
     // A vertex of a line widened on screen: where on its middle line it is cut from, and how far off it.
@@ -282,7 +284,7 @@ package enum Shaders {
         float sunk;             // how far under its loft's ringed surface it stands, in the loft's hollows; 0 off one
     };
 
-    // How one surface is painted in one picture: 432 bytes.
+    // How one surface is painted in one picture: 544 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -294,7 +296,7 @@ package enum Shaders {
         float depthScale;  // flat: depth = depthOffset + depthScale * z, the band of surfaces it settles among
         float depthOffset;
         uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface; bit 3: smooth; bit 4:
-                           // inside masks, whose coverage is in the clip texture
+                           // inside masks, whose coverage is in the clip texture; bit 5: the lit finish
         float4 deeper[3];  // the tones past the shade, as the color is
         float4 shine;      // the cap's color, as the color is
         float4 pattern[5]; // the pattern's color and its deeper tones, as the color is
@@ -316,11 +318,16 @@ package enum Shaders {
                            // is above 0 is not drawn; zeros cut nothing
         float4 floor;      // the floor it is pressed on, in the surface's own space, after its bones: xyz · position
                            // + w is a point's height over it
+        float4 sky;        // lit: the sky that fills its side from the light, sRGB-encoded, and in w how much of it does
+        float4 scatter;    // lit: the tint its terminator is widened toward, sRGB-encoded, and in w how much
+        float4 highlight;  // lit: its highlight's size, 0 to 1, and its strength; z and w spare
+        float4x4 world;    // lit: the surface's space to the world for a point, after its bones
     };
 
     struct SurfaceRaster {
         float4 position [[position, invariant]];
         float3 normal;     // in the world
+        float3 world;      // where the sample stands in the world; read by the lit finish alone
         float2 address;
         float sunk;        // how far under its ringed surface the sample stands, in hollows; 0 where the row tones none
         float past;        // how far past the row's cut the sample stands; above 0 it is not drawn
@@ -482,6 +489,7 @@ package enum Shaders {
             out.position = float4((px.x / frame.size.x * 2.0 - 1.0) * h.w, (1.0 - px.y / frame.size.y * 2.0) * h.w, h.z, h.w);
         }
         out.normal = (row.normals * float4(normal, 0.0)).xyz;
+        out.world = (row.world * float4(position, 1.0)).xyz;
         out.address = address;
         out.sunk = row.hollow != 0u ? sunk : 0.0;
         out.past = dot(row.cut.xyz, position) + row.cut.w;
@@ -495,7 +503,53 @@ package enum Shaders {
         return i == 0u ? row.color : (i == 1u ? row.shade : row.deeper[i - 2u]);
     }
 
-    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row, bool front) {
+    // sRGB's transfer, each way, a channel at a time.
+    float3 surface_decoded(float3 c) {
+        c = clamp(c, 0.0, 1.0);
+        return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
+    }
+
+    float3 surface_encoded(float3 c) {
+        c = clamp(c, 0.0, 1.0);
+        return select(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, c <= 0.0031308);
+    }
+
+    // How far past the terminator the diffuse term wraps, in the dot of the normal with the light; how much further
+    // a skin's scatter carries it at full amount; and the highlight's exponents at size 0 and at size 1. Settled by eye
+    // on the Lit reel (`reels/lit.liven`) as first set.
+    constant float litWrap = 0.25;
+    constant float litScatterReach = 0.6;
+    constant float litSharpest = 512.0;
+    constant float litBroadest = 4.0;
+
+    // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, lit in linear light by four
+    // terms, a diffuse that wraps a little past the terminator, the sky's fill, a skin's scatter that widens and
+    // tints the terminator, and a highlight from the way to the eye; then encoded and premultiplied again.
+    float4 surface_lit(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, float4 color) {
+        if (color.a <= 0.0) { return color; }
+        float3 albedo = surface_decoded(color.rgb / color.a);
+        float3 n = normalize(in.normal);
+        float3 l = row.light.xyz;
+        float d = dot(n, l);
+        float diffuse = max((d + litWrap) / (1.0 + litWrap), 0.0);
+        // The scatter: a wider wrap whose extra light, in the band past the plain one, takes the tint.
+        float reach = litWrap + litScatterReach * row.scatter.w;
+        float wide = max((d + reach) / (1.0 + reach), 0.0);
+        float3 tint = surface_decoded(row.scatter.rgb);
+        float3 direct = float3(diffuse) + (wide - diffuse) * tint;
+        // The sky's fill, its share of the light the direct term gives up.
+        float a = row.sky.w;
+        float3 lit = albedo * ((1.0 - a) * direct + a * surface_decoded(row.sky.rgb));
+        // The highlight: Blinn's half way between the light and the eye, its exponent by the size on a log scale,
+        // faded out as the surface turns from the light.
+        float3 v = frame.eye.w > 0.0 ? normalize(frame.eye.xyz - in.world) : normalize(frame.eye.xyz);
+        float3 h = normalize(l + v);
+        float e = exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.highlight.x, 0.0, 1.0)));
+        lit += float3(row.highlight.y * pow(max(dot(n, h), 0.0), e) * clamp(d * 4.0, 0.0, 1.0));
+        return float4(surface_encoded(lit) * color.a, color.a);
+    }
+
+    float4 surface_color(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, bool front) {
         // A back face, seen through a hole in the surface: a loft's triangles wind one way seen from outside, and
         // the row's place keeps that way or mirrors it.
         if (row.inside != 0u && front != (in.turned > 0.0)) {
@@ -511,6 +565,8 @@ package enum Shaders {
             float k = row.patternKind == 1u ? a : (row.patternKind == 2u ? b : a + b);
             patterned = k - 2.0 * floor(k * 0.5) >= 1.0;
         }
+        // The lit finish: its one color, or the pattern's first where the pattern lies; no tones and no hollow.
+        if (row.flags & 32u) { return surface_lit(in, row, frame, patterned ? row.pattern[0] : row.color); }
         if (!(row.flags & 1u)) { return patterned ? row.pattern[0] : row.color; }
         float3 n = normalize(in.normal);
         float d = dot(n, row.light.xyz);
@@ -562,7 +618,7 @@ package enum Shaders {
                                      constant SurfaceRow &row [[buffer(1)]],
                                      constant Frame &frame [[buffer(2)]],
                                      texture2d<float> clips [[texture(2)]]) {
-        return surface_color(in, row, front) * surface_inside(in, row, frame, clips);
+        return surface_color(in, row, frame, front) * surface_inside(in, row, frame, clips);
     }
 
     fragment Shaded surface_shaded_fragment(SurfaceRaster in [[stage_in]],
@@ -571,7 +627,7 @@ package enum Shaders {
                                             constant Frame &frame [[buffer(2)]],
                                             texture2d<float> clips [[texture(2)]]) {
         Shaded out;
-        out.color = surface_color(in, row, front) * surface_inside(in, row, frame, clips);
+        out.color = surface_color(in, row, frame, front) * surface_inside(in, row, frame, clips);
         out.amount = float4(0.0, 0.0, 0.0, out.color.a);
         return out;
     }
@@ -817,7 +873,7 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 432 bytes. Made as it is, it paints a surface
+/// How one surface is painted in one picture, as the shaders read it: 544 bytes. Made as it is, it paints a surface
 /// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
@@ -863,6 +919,15 @@ package struct PaintSurfaceRow {
     /// The floor the surface is pressed on, in its own space, after its bones: `xyz · position + w` is a point's
     /// height over it.
     package var floor = SIMD4<Float>(0, 0, 0, 0)
+    /// Under the lit finish: the sky that fills its side from the light, sRGB-encoded, and in w how much of it does;
+    /// the tint its terminator is widened toward, sRGB-encoded, and in w how much; and its highlight's size, 0 to 1,
+    /// and strength. Read only where `lit` is set.
+    package var sky = SIMD4<Float>(0, 0, 0, 0)
+    package var scatter = SIMD4<Float>(0, 0, 0, 0)
+    package var highlight = SIMD4<Float>(0, 0, 0, 0)
+    /// Under the lit finish: the surface's space to the world for a point, after its bones, where the view is read
+    /// from. Identity elsewhere.
+    package var world = matrix_identity_float4x4
 
     package init() {}
 
@@ -871,6 +936,8 @@ package struct PaintSurfaceRow {
     package static let art: UInt32 = 4
     package static let smooth: UInt32 = 8
     package static let clipped: UInt32 = 16
+    /// Painted in the lit finish: smooth, in linear light, from its one color.
+    package static let lit: UInt32 = 32
 
     /// Sets the deeper tones past the shade, the third onward of a ramp.
     package mutating func setDeeper(_ tones: [SIMD4<Float>]) {
@@ -885,7 +952,7 @@ package struct PaintSurfaceRow {
     }
 }
 
-/// What the shaders are told of the picture and the target they paint into: 96 bytes.
+/// What the shaders are told of the picture and the target they paint into: 112 bytes.
 package struct PaintFrame {
     package var world: simd_float4x4
     package var size: SIMD2<Float>
@@ -893,6 +960,9 @@ package struct PaintFrame {
     package var focal: Float = 1
     package var deep: UInt32 = 0
     package var pad0: UInt32 = 0, pad1: UInt32 = 0, pad2: UInt32 = 0
+    /// The eye in the world: its point with w 1 under a perspective lens, else the way toward the viewer with w 0,
+    /// which is the flat lens's, straight out of the frame.
+    package var eye = SIMD4<Float>(0, 0, 1, 0)
 
     /// A flat picture's world: x, y and w kept, z set to half of w.
     package static let flatWorld = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 0, 0), SIMD4(0, 0, 0.5, 1)))

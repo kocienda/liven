@@ -1,0 +1,135 @@
+import XCTest
+import CoreGraphics
+import LivenEngine
+@testable import LivenKit
+
+/// A mesh's `finish`: the lit finish read with its keys and its refusals, its highlight falling back by the material
+/// it is made of, and a mesh that writes none painted in its tones as it always was.
+final class LitFinishKeysTests: XCTestCase {
+    let path = "props/lit.toml.shape[0]"
+
+    func env() throws -> Env {
+        Env(width: 1080, height: 1920, fps: 30, style: try Style.load(name: "tug", dir: nil, overrides: [:]), bindings: Bindings(),
+            folder: FileManager.default.temporaryDirectory, lenient: false)
+    }
+
+    func read(_ v: [String: Any]) throws -> MeshShape {
+        let t = Table(v, path: path)
+        let mesh = try MeshShape(t, try env())
+        try Scene.checkMesh(t)
+        return mesh
+    }
+
+    /// A tube lofted from rings, with `more` laid over it.
+    func tube(_ more: [String: Any] = [:]) -> [String: Any] {
+        var v: [String: Any] = [
+            "kind": "mesh", "id": "tube", "in": "body", "color": "#cc8866", "shade": "#884433",
+            "axis": [[0, 0, 0], [0, 100, 0]] as [Any],
+            "rings": [["at": 0, "size": [40, 40]], ["at": 1, "size": [40, 40]]] as [Any],
+        ]
+        for (k, x) in more { v[k] = x }
+        return v
+    }
+
+    func refusal(_ v: [String: Any]) -> String {
+        do {
+            _ = try read(v)
+            return ""
+        } catch {
+            return "\(error)"
+        }
+    }
+
+    let light = SceneLight(sky: "#336699", from: SceneLight.defaultFrom, amount: 0.6, shine: 0.5, isScene: true)
+
+    // MARK: Absent, it is the stepped tones
+
+    func testAMeshThatWritesNoFinishHasNone() throws {
+        XCTAssertNil(try read(tube()).finish)
+        XCTAssertNil(try read(tube(["finish": "toned", "tones": 4, "shine": 0.3])).finish)
+    }
+
+    // MARK: Read
+
+    func testTheLitFinishReadsItsKeys() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "highlight": 0.4, "highlight_size": 0.2, "scatter": 0.3, "scatter_color": "#ff3300"])).finish)
+        XCTAssertEqual(finish.strength, 0.4)
+        XCTAssertEqual(finish.size, 0.2)
+        XCTAssertEqual(finish.scatter, 0.3)
+        XCTAssertEqual(Ink.components(try XCTUnwrap(finish.scatterColor)).prefix(3).map { ($0 * 255).rounded() }, [255, 51, 0])
+    }
+
+    func testWrittenNumbersWinOverTheMaterial() throws {
+        let lit = try XCTUnwrap(try read(tube(["finish": "lit", "highlight": 0.4, "highlight_size": 0.2])).finish).lit(material: "metal", light: light)
+        XCTAssertEqual(lit.size, 0.2)
+        XCTAssertEqual(lit.strength, 0.4)
+    }
+
+    func testAHighlightLeftOutIsItsMaterials() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        let metal = finish.lit(material: "metal", light: light), cloth = finish.lit(material: "cloth", light: light)
+        XCTAssertEqual(metal.size, MeshShape.Finish.highlights["metal"]!.size)
+        XCTAssertEqual(metal.strength, MeshShape.Finish.highlights["metal"]!.strength)
+        XCTAssertLessThan(metal.size, cloth.size, "metal's highlight is tighter than cloth's")
+        XCTAssertGreaterThan(metal.strength, cloth.strength, "and brighter")
+        XCTAssertEqual(finish.lit(material: nil, light: light).size, MeshShape.Finish.plain.size)
+        XCTAssertEqual(finish.lit(material: "no such", light: light).strength, MeshShape.Finish.plain.strength)
+    }
+
+    /// Every material the fallback cast is made of has a highlight of its own.
+    func testEveryCarriedMaterialHasAHighlight() {
+        for name in Style.underlayMaterials.keys {
+            XCTAssertNotNil(MeshShape.Finish.highlights[name], "\(name) has no highlight")
+        }
+    }
+
+    func testTheSkyIsTheLightsAndFillsLessUnderADeeperShade() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        let lit = finish.lit(material: nil, light: light)
+        XCTAssertEqual(Ink.components(lit.sky).prefix(3).map { ($0 * 255).rounded() }, [51, 102, 153])
+        XCTAssertEqual(lit.ambient, MeshShape.Finish.skyShare * 0.4, accuracy: 1e-9)
+        var deep = light
+        deep.amount = 1
+        XCTAssertEqual(finish.lit(material: nil, light: deep).ambient, 0)
+        XCTAssertEqual(lit.scatter, 0)
+        XCTAssertNil(lit.scatterColor)
+    }
+
+    func testAShellAndASlabTakeIt() throws {
+        XCTAssertNotNil(try read(["kind": "mesh", "id": "slab", "in": "body", "color": "#cc8866", "shade": "#884433", "d": "M0,0 L40,0 L40,40 Z", "thick": 4,
+                                  "finish": "lit"]).finish)
+        XCTAssertNotNil(try read(["kind": "mesh", "id": "cap", "in": "body", "color": "#cc8866", "shade": "#884433", "over": "tube", "address": [0.5, 0] as [Any],
+                                  "d": "M-10,-10 L10,-10 L10,10 L-10,10 Z", "rise": 2, "finish": "lit"]).finish)
+    }
+
+    // MARK: Refused
+
+    func testAFinishThatIsNeitherIsRefused() {
+        XCTAssertTrue(refusal(tube(["finish": "matte"])).contains("`toned`, its stepped tones, or `lit`"))
+    }
+
+    // MARK: Set aside
+
+    /// A member may offer both finishes by a param, so each finish sets the other's keys aside rather than refusing
+    /// them: the skull's skin writes `tones = "$tones"` on every mesh and is shown lit beside toned by `finish` alone.
+    func testTheLitKeysAreSetAsideInTheTones() throws {
+        XCTAssertNil(try read(tube(["highlight": 0.5, "highlight_size": 0.5, "scatter": 0.5, "scatter_color": "#ff0000"])).finish)
+        XCTAssertNil(try read(tube(["finish": "toned", "scatter": 0.5])).finish, "a scatter with no color is not read in the tones")
+    }
+
+    func testTheToneKeysAreSetAsideUnderTheLitFinish() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "tones": 3, "smooth": true, "shine": 0.3])).finish)
+        XCTAssertEqual(finish.scatter, 0)
+    }
+
+    func testNumbersOutsideTheirRangeAreRefused() {
+        XCTAssertTrue(refusal(tube(["finish": "lit", "highlight": 1.5])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "highlight_size": -0.1])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "scatter": 2, "scatter_color": "#ff0000"])).contains("from 0 to 1"))
+    }
+
+    func testAScatterWithNoColorIsRefused() {
+        XCTAssertTrue(refusal(tube(["finish": "lit", "scatter": 0.3])).contains("give the mesh one"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "scatter_color": "nowhere"])).contains("no color or gradient `nowhere`"))
+    }
+}

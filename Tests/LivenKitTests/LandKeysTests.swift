@@ -138,8 +138,15 @@ final class LandKeysTests: XCTestCase {
         assertRefused(member(land: on("gone"), more: ball(id: "gone", more: "hide = \"= 1\"")), says: ["land[0].on[1].mesh`", "`gone`", "left out", "landed only on meshes the movie holds"])
         let skin = "\n[[shape]]\nin = \"body\"\nid = \"skin\"\nkind = \"mesh\"\naxis = [[0, -46, 0], [0, 46, 0]]\nwrap = [{ mesh = \"ball\", depth = 6 }]\ncolor = \"#cc8866\"\n"
         assertRefused(member(land: on("skin"), more: skin), says: ["land[0].on[1].mesh`", "`skin`", "a mesh that wraps others"])
-        let other = "\n[[shape]]\nin = \"body\"\nid = \"other\"\nkind = \"mesh\"\nsurface = \"band\"\ncolor = \"#cc8866\"\n"
-        assertRefused(member(land: on("other"), more: other), says: ["land[0].on[1].mesh`", "`other`", "a mesh of rings in space is made after the meshes it is landed on"])
+        // A mesh of rings in space that itself lands a ring is made beside the wraps, so nothing is landed on it.
+        let other = "\n[[shape]]\nin = \"body\"\nid = \"other\"\nkind = \"mesh\"\nsurface = \"band\"\n\(last5)\ncolor = \"#cc8866\"\n"
+        assertRefused(member(land: on("other"), more: other), says: ["land[0].on[1].mesh`", "`other`", "a mesh of rings in space that lands a ring or is cast is made after the meshes it is landed on"])
+    }
+
+    /// A mesh that lands a ring is made after the meshes it is landed on, beside the wraps, so no wrap is made from it.
+    func testAWrapNamingALandedMeshIsRefused() {
+        let skin = "\n[[shape]]\nin = \"body\"\nid = \"skin\"\nkind = \"mesh\"\naxis = [[0, -46, 0], [0, 46, 0]]\nwrap = [{ mesh = \"band\", depth = 4 }]\ncolor = \"#cc8866\"\n"
+        assertRefused(member(land: last5, more: skin), says: ["wrap[0].mesh", "`band`", "a mesh of rings in space that lands a ring or is cast is made after the meshes it is landed on or cast onto"])
     }
 
     func testAMeshIsNotShadedIntoALandedOne() {

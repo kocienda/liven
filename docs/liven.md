@@ -2233,6 +2233,38 @@ degrees the pattern slides round, 0 by default. The pattern is stepped in
 the mesh's tones as the mesh is, so a stripe in shade takes its color's
 shade.
 
+`finish` says how the mesh is painted: `"toned"`, the default, is the
+stepped tones above, and `"lit"` paints it smooth, in linear light, from
+its one `color`, for a surface judged by whether it looks real rather than
+drawn in the manner. Under the lit finish the color is decoded from sRGB,
+lit and encoded again, by four terms and no more: a diffuse term that wraps
+0.25 past the terminator, so a turning surface has no line where it leaves
+the light; the light's `sky` filling the side turned from it, by a share
+that is a half at an `amount` of 0 and none at 1; a highlight from the way
+to the eye, white, `highlight` strong (0 to 1) and `highlight_size` broad
+(0 to 1, a pin to the whole lit side), faded out as the surface turns from
+the light; and, for skin, `scatter` (0 to 1, 0 by default), which carries
+the wrap up to 0.6 further at full amount and gives the extra light there
+the color `scatter_color`, required where `scatter` is above 0. Where the
+mesh writes no `highlight` or `highlight_size`, each is its material's:
+`metal` 0.15 and 0.9, `glass` 0.08 and 1, `plastic` 0.3 and 0.5, `jelly`
+0.2 and 0.7, `rubber` 0.5 and 0.15, `flesh` 0.45 and 0.25, `stone` 0.6 and
+0.1, `wood` 0.5 and 0.15, `clay` 0.7 and 0.05, `paper` and `cloth` 0.8 and
+0.03, `leaf` 0.4 and 0.2 and `air` 1 and 0, size first, and a thing made of
+none or of another name 0.35 and 0.3. These numbers were settled on the Lit
+reel (`reels/lit.liven`), and no dither is added: a ramp encoded from linear
+light pixel by pixel showed no band on an egg 700 px tall. A lit mesh reads
+neither its `shade` nor its deeper tones, and a pattern's first color stands
+in for the color where the pattern lies. Each finish sets the other's keys
+aside rather than refusing them, so a member may offer both by one param:
+`highlight`, `highlight_size`, `scatter` and `scatter_color` are not read on
+a mesh in its tones, and `tones`, `smooth` and `shine` are not read under
+the lit finish. `hollow` is taken and does nothing under it; what darkens a
+recess there is shade between surfaces, which the finish does not draw. A
+slab, a shell and a lock take the finish as a loft does, and toned art over
+a lit mesh is lit with it. A mesh that writes no `finish` is painted exactly
+as it was.
+
 `soften`, a distance in px, works a mesh's tones from normals smoothed over
 that distance on its own surface, so a bump, a dent or a facet smaller than
 it steps no tone and an edge of tone runs as one clean line. Nothing of the
@@ -9475,7 +9507,7 @@ It loads the member as `liven check` does, makes each surface at the step it is 
 - **Folds.** The edges between two of its triangles whose faces turn past `angle`, and the places where it crosses itself. Corners at one place are joined first, so a seam of the grid is no edge.
 - **Clearance**, where `over` names the surfaces under it: each vertex's signed distance to the nearest of them, negative where one stands through it. The least, how many vertices stand under `floor`, and the worst places.
 - **Shows through**, where `over` names the surfaces under it and `from` the ways it is seen from: the vertices of the surfaces under it that a view sees with the measured surface behind them, within `depth` member px (30 by default) of it, counted by surface, with how far in front the farthest stands and the worst places (`ShowsThrough`). It is clearance as the picture has it: it reads no normal, so an open border or a back face of the bone cannot turn its sign.
-- **Tones**, for a toned mesh: each vertex's tone under `light` by the painter's own rule (`SurfaceTone` in `LivenEngine`, held equal to the fragment shader by `SurfaceToneTests`), the islands of one tone smaller than `area`, and each tone edge's stray from a least-squares quadratic fitted over `window` px of it, a closed edge read all the way round. Beside the worst places, each run of edge with at least `window` of it seen is listed by its mean stray, roughest first, with its worst stray and its length, and the whole band's mean stray, each run counting by its length, is a column of the table: a band with ten tongues reads rougher by its mean than one with one tongue of the same size, which the worst stray cannot tell apart. `also` names more toned surfaces, a name or a list, whose tones are read with the measured surface's under the same light and from the same ways, each reported and each with its islands and mean stray in the table, for a band of shade that lies across two surfaces, as the shade under a brow lies across the brow's skin and the eye's.
+- **Tones**, for a toned mesh. A mesh with `finish = "lit"` has none: the table says it is lit, its `[map]` is not read, and an `also` that names one is refused. Folds, crossings, clearance, sight and seams are read on it as on any surface. For a toned mesh: each vertex's tone under `light` by the painter's own rule (`SurfaceTone` in `LivenEngine`, held equal to the fragment shader by `SurfaceToneTests`), the islands of one tone smaller than `area`, and each tone edge's stray from a least-squares quadratic fitted over `window` px of it, a closed edge read all the way round. Beside the worst places, each run of edge with at least `window` of it seen is listed by its mean stray, roughest first, with its worst stray and its length, and the whole band's mean stray, each run counting by its length, is a column of the table: a band with ten tongues reads rougher by its mean than one with one tongue of the same size, which the worst stray cannot tell apart. `also` names more toned surfaces, a name or a list, whose tones are read with the measured surface's under the same light and from the same ways, each reported and each with its islands and mean stray in the table, for a band of shade that lies across two surfaces, as the shade under a brow lies across the brow's skin and the eye's.
 - **Seams**, where `seam` names the surfaces it meets: along each one's open border within `reach` of the other, the widest gap and the sharpest turn between their normals.
 - **A tone map**, where `[map]` asks for one: the band from one way over a box in the member's own space, read from the view and not from one mesh, so it reads a band that lies across two skins at once (`ToneMap`, `SurfaceToneMap.swift`). Rays toward the viewer through every surface but art meet the nearest, and each is toned by the painter's rule from the normal blended across the triangle it met. It prints as a picture in characters, a digit the tone of the measured surface or an `also` surface, `+` the shine, `#` any other surface and a blank none, which is the judge sheet's crop as text: read in a glance and diffed between two rounds. From rays `step` apart it reads each tone edge inside the box, its length, its mean and its largest stray from a smooth curve over `window`, and its tongues, the stretches of edge straying more than `tongue` from that curve, two less than half a window apart counting as one; and the islands under `area`. The band's mean stray, each edge counting by its length, its tongues and its islands are columns of the table, so a sweep ranks bands. `step` (member px, 1 by default) and `tongue` (member px, 1.5 by default) were settled on the fixture band `Tests/LivenKitTests/Fixtures/measure/band.measure.toml`, a tube's band drawn clean and ragged by a param: at a `tongue` of 1.5 the ragged band's count held from a step of 0.5 to 2 and the clean band read no tongue and no mean stray at any step. The map's islands are not stable across steps; read them beside the edges, never rank by them alone.
 

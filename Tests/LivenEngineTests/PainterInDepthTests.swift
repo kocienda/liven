@@ -24,12 +24,13 @@ final class PainterInDepthTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSlot>.offset(of: \.lineDelta), 148)
         XCTAssertEqual(MemoryLayout<PaintSlot>.offset(of: \.lineScale), 152)
 
-        XCTAssertEqual(MemoryLayout<PaintFrame>.stride, 96)
+        XCTAssertEqual(MemoryLayout<PaintFrame>.stride, 112)
         XCTAssertEqual(MemoryLayout<PaintFrame>.offset(of: \.world), 0)
         XCTAssertEqual(MemoryLayout<PaintFrame>.offset(of: \.size), 64)
         XCTAssertEqual(MemoryLayout<PaintFrame>.offset(of: \.by), 72)
         XCTAssertEqual(MemoryLayout<PaintFrame>.offset(of: \.focal), 76)
         XCTAssertEqual(MemoryLayout<PaintFrame>.offset(of: \.deep), 80)
+        XCTAssertEqual(MemoryLayout<PaintFrame>.offset(of: \.eye), 96)
 
         XCTAssertEqual(MemoryLayout<PaintLine>.stride, 24)
         XCTAssertEqual(MemoryLayout<PaintLine>.offset(of: \.along), 8)

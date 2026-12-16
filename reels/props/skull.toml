@@ -2025,6 +2025,9 @@ skin = 0
 skin_color = "#d9a07e"
 # A check laid on the skin by its address, so how the skin stretches is seen; the skin's own color leaves it plain.
 skin_check = "#d9a07e"
+# Under the lit finish, how much the skin's terminator is widened and tinted toward `skin_scatter_color`, 0 to 1.
+skin_scatter = 0
+skin_scatter_color = "#c04a3a"
 risorius = 0
 platysma = 0
 # A SIDE'S OWN PULL. Every two-sided pull has `<pull>_r` and `<pull>_l` beside it, our right's and our left's, 0
@@ -2437,6 +2440,8 @@ lit = 0.5
 # the nose's walls and a closed orbit's hollow are toned by it, a step for each `hollow` they are sunk. 0 for none.
 hollow = 0.006
 soft = false
+# The finish every mesh is painted in: "toned", its stepped tones, or "lit", smooth in linear light.
+finish = "toned"
 marks = 0
 # Whether the orbits and the nose's opening are true holes through the face, or darks laid in sunk reliefs.
 holes = true
@@ -3515,6 +3520,7 @@ rings = [
 ]
 color = "= kbrain"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3617,6 +3623,7 @@ rings = [
 ]
 color = "= kbrain"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3658,6 +3665,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3818,6 +3826,7 @@ rim = "= 0.5 * psmm"
 color = "= kface"
 inside = "= khole"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3854,6 +3863,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3868,6 +3878,7 @@ stations = 16
 color = "= kcs"
 inside = "= mix(kcs, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3882,6 +3893,7 @@ stations = 16
 color = "= kca"
 inside = "= mix(kca, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3896,6 +3908,7 @@ stations = 16
 color = "= kca"
 inside = "= mix(kca, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3911,6 +3924,7 @@ stations = "= if ($nose_ring) > 0 then 64 else 20"
 color = "= kcl"
 inside = "= mix(kcl, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3926,6 +3940,7 @@ stations = "= if ($nose_ring) > 0 then 64 else 20"
 color = "= kcl"
 inside = "= mix(kcl, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3941,6 +3956,7 @@ stations = "= if ($nose_ring) > 0 then 128 else 32"
 color = "= kcl"
 inside = "= mix(kcl, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3956,6 +3972,7 @@ stations = "= if ($nose_ring) > 0 then 128 else 32"
 color = "= kcl"
 inside = "= mix(kcl, khole, 0.3)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3977,6 +3994,7 @@ rings = [
 ]
 color = "= kcg"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -3998,6 +4016,7 @@ rings = [
 ]
 color = "= kcg"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4019,6 +4038,7 @@ rings = [
 ]
 color = "= kcg"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4040,6 +4060,7 @@ rings = [
 ]
 color = "= kcg"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4061,6 +4082,7 @@ rings = [
 ]
 color = "= kcp"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4131,6 +4153,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4151,6 +4174,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4174,6 +4198,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4197,6 +4222,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4221,6 +4247,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4241,6 +4268,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4262,6 +4290,7 @@ rings = [
 ]
 color = "= kbrain"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4285,6 +4314,7 @@ rings = [
 ]
 color = "$tooth"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4315,6 +4345,7 @@ rings = [
 ]
 color = "= kjaw"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4338,6 +4369,7 @@ rings = [
 ]
 color = "= kjaw"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4358,6 +4390,7 @@ rings = [
 ]
 color = "= kjaw"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4377,6 +4410,7 @@ rings = [
 ]
 color = "= kjaw"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4396,6 +4430,7 @@ rings = [
 ]
 color = "= kjaw"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4417,6 +4452,7 @@ rings = [
 ]
 color = "$tooth"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4444,6 +4480,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc($masseter)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4482,6 +4519,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc($masseter)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4504,6 +4542,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc($temporalis)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4533,6 +4572,7 @@ lip = "= 0.05 * U"
 color = "= kmr"
 frame.color = "= kmc($temporalis)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4599,6 +4639,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc($temporalis)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4623,6 +4664,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc($digastric)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4645,6 +4687,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(if $s > 0 then $pterygoid_r else $pterygoid_l)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4692,6 +4735,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(max(max($orbicularis_oris, $lip_press), max($lip_funnel, $lip_tuck)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4733,6 +4777,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(max(max($orbicularis_oris, $lip_press), max($lip_funnel, $lip_tuck)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4773,6 +4818,7 @@ rings = [
 ]
 color = "= klp"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4813,6 +4859,7 @@ rings = [
 ]
 color = "= klp"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4936,6 +4983,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $zygomatic, $zygomatic_r, $zygomatic_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4958,6 +5006,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $levator, $levator_r, $levator_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -4981,6 +5030,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $buccinator, $buccinator_r, $buccinator_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5004,6 +5054,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(max(sdp($s, $depressor_anguli, $depressor_anguli_r, $depressor_anguli_l), sdp($s, $depressor_labii, $depressor_labii_r, $depressor_labii_l)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5026,6 +5077,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $mentalis, $mentalis_r, $mentalis_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5050,6 +5102,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $risorius, $risorius_r, $risorius_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5074,6 +5127,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $platysma, $platysma_r, $platysma_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5096,6 +5150,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(max(sdp($s, $orbicularis_orbital, $orbicularis_orbital_r, $orbicularis_orbital_l), sdp($s, $orbicularis_oculi, $orbicularis_oculi_r, $orbicularis_oculi_l)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5158,6 +5213,9 @@ rings = [
 ]
 color = "$skin_color"
 tones = 3
+finish = "$finish"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($epsoft) * sU"
@@ -5222,6 +5280,9 @@ rings = [
 ]
 color = "$skin_color"
 tones = 3
+finish = "$finish"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($epsoft) * sU"
@@ -5289,6 +5350,9 @@ rings = [
 ]
 color = "$skin_color"
 tones = 3
+finish = "$finish"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($epsoft) * sU"
@@ -5353,6 +5417,9 @@ rings = [
 ]
 color = "$skin_color"
 tones = 3
+finish = "$finish"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($epsoft) * sU"
@@ -5383,6 +5450,7 @@ rings = [
 ]
 color = "= kew"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 # The cornea, a low dome over the iris (`cornea`): the ball's own surface raised, so the iris and pupil lie on it and
@@ -5445,6 +5513,7 @@ rings = [
 ]
 color = "= kew"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 # The cornea, a low dome over the iris (`cornea`): the ball's own surface raised, so the iris and pupil lie on it and
@@ -5505,6 +5574,7 @@ rings = [
 ]
 color = "= mix(kli, kmr, 0.4)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5532,6 +5602,7 @@ rings = [
 ]
 color = "= mix(kli, '#efe6d6', 0.55)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5558,6 +5629,7 @@ rings = [
 ]
 color = "= mix(kli, '#2a1c1a', 0.8)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5586,6 +5658,7 @@ rings = [
 color = "= mix(kli, '#efe6d6', 0.55)"
 frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5613,6 +5686,7 @@ rings = [
 color = "= mix(kli, '#2a1c1a', 0.8)"
 frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5640,6 +5714,7 @@ rings = [
 color = "= mix(kli, '#efe6d6', 0.55)"
 frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5667,6 +5742,7 @@ rings = [
 color = "= mix(kli, '#2a1c1a', 0.8)"
 frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5688,6 +5764,7 @@ rings = [
 ]
 color = "#4a3628"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5707,6 +5784,7 @@ rings = [
 ]
 color = "#4a3628"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5731,6 +5809,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, ($frontalis) + 0.5 * (($frontalis_inner) + ($frontalis_outer)), ($frontalis_r) + 0.5 * (($frontalis_inner_r) + ($frontalis_outer_r)), ($frontalis_l) + 0.5 * (($frontalis_inner_l) + ($frontalis_outer_l))))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5754,6 +5833,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $levator_palpebrae, $levator_palpebrae_r, $levator_palpebrae_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5778,6 +5858,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, ($frontalis) + ($frontalis_inner), ($frontalis_r) + ($frontalis_inner_r), ($frontalis_l) + ($frontalis_inner_l)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5801,6 +5882,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, ($frontalis) + ($frontalis_outer), ($frontalis_r) + ($frontalis_outer_r), ($frontalis_l) + ($frontalis_outer_l)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5824,6 +5906,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $corrugator, $corrugator_r, $corrugator_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5854,6 +5937,7 @@ rings = [
 ]
 color = "= kca"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5899,6 +5983,7 @@ edge = "taper"
 lip = "= 0.012 * U"
 color = "= kpad"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5923,6 +6008,7 @@ rings = [
 ]
 color = "= kca"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5945,6 +6031,7 @@ rings = [
 ]
 color = "= kca"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -5983,6 +6070,7 @@ rings = [
 ]
 color = "= knos"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6004,6 +6092,7 @@ rings = [
 ]
 color = "= knos"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6027,6 +6116,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $dilator_naris, $dilator_naris_r, $dilator_naris_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6049,6 +6139,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(($nasalis) + max($nasalis_r, $nasalis_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6072,6 +6163,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $levator_alae, $levator_alae_r, $levator_alae_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6094,6 +6186,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc($procerus)"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6143,6 +6236,7 @@ rings = [
 ]
 color = "= kca"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6266,6 +6360,7 @@ rings = [
 ]
 color = "= kca"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6387,6 +6482,7 @@ rings = [
 color = "= kma"
 frame.color = "= kac(sdp($s, $auricular_a, $auricular_a_r, $auricular_a_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6410,6 +6506,7 @@ rings = [
 color = "= kma"
 frame.color = "= kac(sdp($s, $auricular_s, $auricular_s_r, $auricular_s_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6433,6 +6530,7 @@ rings = [
 color = "= kma"
 frame.color = "= kac(sdp($s, $auricular_p, $auricular_p_r, $auricular_p_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6459,6 +6557,7 @@ rings = [
 color = "= kto"
 frame.color = "= ktc(max($tongue_out, max($tongue_up, $tongue_hump)))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6512,6 +6611,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6531,6 +6631,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6553,6 +6654,7 @@ rings = [
 ]
 color = "= kca"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6573,6 +6675,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6593,6 +6696,7 @@ rings = [
 ]
 color = "= kface"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6616,6 +6720,7 @@ rings = [
 ]
 color = "= kmr"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6639,6 +6744,7 @@ rings = [
 ]
 color = "= kmr"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6662,6 +6768,7 @@ rings = [
 ]
 color = "= kmr"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6687,6 +6794,7 @@ rings = [
 color = "= kmr"
 frame.color = "= kmc(sdp($s, $platysma, $platysma_r, $platysma_l))"
 tones = "$tones"
+finish = "$finish"
 lit = "$lit"
 smooth = "$soft"
 
@@ -6722,6 +6830,9 @@ color = "$skin_color"
 pattern = { kind = "checks", count = 20, color = "$skin_check" }
 opacity = "= if ($skin) > 1 then 0.45 else 1"
 tones = 3
+finish = "$finish"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 inside = "#5a2a2c"

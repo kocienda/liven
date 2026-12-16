@@ -67,6 +67,8 @@ struct MeshShape: Form {
     /// For a mesh written as a surface of rings in space: the spec it is lofted by, and whether it lands a ring on
     /// other meshes, in which case its `loft` is nil and its `mesh` empty until the scene has made those.
     private(set) var free: FreeSurface? = nil
+    /// Its lit finish (`finish = "lit"`); nil for the stepped tones every mesh is painted in unless it says.
+    private(set) var finish: Finish? = nil
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -82,6 +84,7 @@ struct MeshShape: Form {
         // of the mesh trips on it; `Scene.checkMesh` holds them too.
         try Self.checkFree(t)
         try Self.checkWrap(t)
+        finish = try Finish(t, env)
         if Self.writesShell(t) {
             let read = try Self.readShell(t)
             shell = read.keys
@@ -1132,7 +1135,8 @@ extension Scene {
     /// `side` and a lock on a host that bends carried by `ride`. A mesh that bends takes its bounds from its spine as
     /// it stands (`Bent.box`). Nil where a corner is at or behind the eye.
     func meshDrawn(_ mesh: MeshShape, rooted: Rooted?, use: Int, part: Transform3, ride: Transform3? = nil, pose: SkeletonPose, light: Direction3?, lens: FormLens,
-                   step: Int = 1, isFar: (Double?, Double) -> Bool, press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
+                   step: Int = 1, finish: SurfacePaint.Lit? = nil, isFar: (Double?, Double) -> Bool,
+                   press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
         let surface = rooted?.mesh ?? mesh.mesh
         let bones = rooted.flatMap { Scene.surfaceBones($0, pose: pose) }
         var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
@@ -1173,6 +1177,7 @@ extension Scene {
         drawn.surface?.smooth = mesh.smooth
         drawn.surface?.shine = mesh.shine
         drawn.surface?.bones = bones
+        drawn.surface?.lit = finish
         drawn.surface?.press = pressed
         drawn.surface?.inside = mesh.inside
         if mesh.hollow > 0 { drawn.surface?.hollow = mesh.toneCount }
@@ -1285,6 +1290,8 @@ extension Scene {
         if toned {
             drawn.surface?.smooth = surface.smooth
             drawn.surface?.shine = surface.shine
+            // Over a lit mesh it is lit as its host is, smooth in its own color.
+            drawn.surface?.lit = surface.lit
         }
         return drawn
     }
@@ -1387,6 +1394,7 @@ extension Scene {
                 if surface.art { paint.deeper = Array(deeper.dropLast(spare)) } else { paint.hollow = spare }
             }
             if surface.art { paint.host = surface.host }
+            if !surface.art || surface.toned { paint.lit = surface.lit }
             return .surface(mesh, paint)
         }
         var ops: [PaintOp] = []

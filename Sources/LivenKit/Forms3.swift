@@ -344,6 +344,8 @@ extension Scene {
             /// For art, the surfaces it lies on, as they are painted in this frame (`SurfacePaint.host`); for a shell,
             /// its host's, which art over the shell lies on too. Empty for any other surface.
             var host: [SurfaceMesh] = []
+            /// Its lit finish, painted smooth in linear light; nil for its stepped tones.
+            var lit: SurfacePaint.Lit? = nil
         }
     }
 
@@ -668,7 +670,7 @@ extension Scene {
             }
             let step = drawnStep(of: n, pose: pose, lens: lens)
             return meshDrawn(mesh, rooted: risenSized(n, step: step, at: t), use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
-                             step: step, isFar: isFar) {
+                             step: step, finish: litFinish(n, mesh), isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
             }
         default:

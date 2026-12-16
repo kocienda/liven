@@ -322,13 +322,13 @@ final class FreeMeshKeysTests: XCTestCase {
         XCTAssertTrue(s.surfaceListing(at: 0).rows.contains { $0.name == "it/band" && $0.kind == "rings in space" })
     }
 
-    func testAWrapNamingItOrWhatGrowsFromItIsRefused() {
-        func skin(_ name: String) -> String {
-            "\n[[shape]]\nin = \"body\"\nid = \"skin\"\nkind = \"mesh\"\naxis = [[0, -80, 0], [0, 80, 0]]\nwrap = [{ mesh = \"\(name)\", depth = 4 }]\ncolor = \"#cc8866\"\n"
-        }
-        let words = "a mesh of rings in space is made after the meshes it is landed on and is wrapped by none"
-        assertRefused(member(more: skin("band")), says: ["wrap[0].mesh", "`band`", words])
-        assertRefused(member(more: grown + skin("tuft")), says: ["wrap[0].mesh", "`tuft`", words])
+    /// A mesh of rings in space that neither lands a ring nor is cast is lofted when it is read, as a mesh of rings
+    /// is, so a wrap may be made from it. One that lands or is cast is refused (`LandKeysTests`).
+    func testAWrapMayBeMadeFromAMeshOfRingsInSpaceThatWaitsOnNothing() throws {
+        let skin = "\n[[shape]]\nin = \"body\"\nid = \"skin\"\nkind = \"mesh\"\naxis = [[0, -30, 0], [0, 30, 0]]\nwrap = [{ mesh = \"band\", depth = 4 }]\ncolor = \"#cc8866\"\n"
+        let s = try scene(member: member(more: skin))
+        XCTAssertEqual(s.wrapSources[try index(s, "it/skin")], [try index(s, "it/band")])
+        XCTAssertFalse(try loft(s, "it/skin").spec.free != nil, "the skin is lofted from rings the wrap worked out")
     }
 
     // MARK: Kept work and cost

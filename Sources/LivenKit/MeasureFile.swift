@@ -345,6 +345,8 @@ public struct MeasureRow {
     public var map: ToneMap?
     /// With `from`, how many of the measured surface's vertices are seen, of how many.
     public var seen: (Int, Int)?
+    /// Whether the measured surface is painted in the lit finish, which has no tones.
+    public var lit = false
     /// With `--grid`, the block's vertices.
     public var grid: [GridPoint]?
 }
@@ -431,7 +433,8 @@ extension MeasureSpec {
                               seams: met.map { SurfaceMeasures.seam(of: measured, and: $0, reach: reach, sight: sight, rule: rule) },
                               seen: seen.map { s in (s.lazy.filter { $0 }.count, s.count) }, grid: block)
             row.alsoTones = alsoTones
-            if let spec = map, let reading = loads[k].reading {
+            row.lit = measured.lit
+            if let spec = map, let reading = loads[k].reading, !measured.lit {
                 row.map = SurfaceMeasures.toneMap(reading, named: [measured] + loads[k].also, spec: spec, light: light, window: window, area: area, rule: rule)
             }
             return row
@@ -448,7 +451,7 @@ extension MeasureSpec {
             let measured = try reading.surface(called: surface)
             let also = try also.map { name -> SurfaceReading.Surface in
                 let s = try reading.surface(called: name)
-                guard s.tone.toned else { throw LivenError("`also` names `\(name)`, which is not toned: its tones cannot be read") }
+                guard s.tone.toned else { throw LivenError("`also` names `\(name)`, which is \(s.lit ? "lit and has no tones" : "not toned"): its tones cannot be read") }
                 return s
             }
             return Loaded(measured: measured, under: try over.map { try reading.surface(called: $0) }, met: try seams.map { try reading.surface(called: $0) },
@@ -494,6 +497,7 @@ extension MeasureSpec {
             (row.seen.map { ["seen from \(waysText): \($0.0) of \($0.1) vertices of \(row.folds.surface)"] } ?? [])
                 + SurfaceMeasures.lines(row.folds, perMM: mm) + (row.clearance.map { SurfaceMeasures.lines($0, perMM: mm) } ?? [])
                 + (row.shows.map { SurfaceMeasures.lines($0, perMM: mm) } ?? [])
+                + (row.lit ? ["\(row.folds.surface) is lit: painted smooth, it has no tones"] : [])
                 + (row.tones.map { SurfaceMeasures.lines($0, perMM: mm) } ?? []) + row.seams.flatMap { SurfaceMeasures.lines($0, perMM: mm) }
                 + row.alsoTones.flatMap { SurfaceMeasures.lines($0, perMM: mm) }
                 + (row.map.map { SurfaceMeasures.lines($0, perMM: mm) } ?? [])

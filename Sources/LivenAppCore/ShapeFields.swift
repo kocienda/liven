@@ -257,6 +257,12 @@ public enum ShapeFields {
             ShapeField("smooth", "Smooth", .flag, fallback: "false"),
             ShapeField("shine", "Shine", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
             ShapeField("pattern", "Pattern", .pattern),
+            // The lit finish: smooth in linear light from its one color, in place of its stepped tones.
+            ShapeField("finish", "Finish", .choice(["toned", "lit"], none: false), fallback: "toned"),
+            ShapeField("highlight", "Highlight", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("highlight_size", "Highlight Size", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("scatter", "Scatter", .slider(0...1, step: 0.01, places: 2), fallback: "0"),
+            ShapeField("scatter_color", "Scatter Color", .color),
             ShapeField("press", "Press", .number(0...100000, step: 1, places: 0), fallback: "0"),
             // A mesh takes no light edge, paint's `edge`: on a mesh the key is how a shell's edge comes down.
         ] + paint(color: "blue").map { $0.key == "edge" ? ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)) : $0 },

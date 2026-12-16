@@ -36,6 +36,8 @@ public struct SurfaceReading {
         public var scale: Double
         /// How it is toned by the light, as the painter tones it; one tone for untoned art.
         public var tone = SurfaceTone(threshold: 0, tones: 1)
+        /// Whether it is painted in the lit finish, smooth in linear light, which has no tones to read.
+        public var lit = false
         /// The unit way toward its light, in the world.
         public var light = SIMD3<Double>(0, 0, 1)
         /// For a mesh that tones its hollows, how far under its ringed surface each vertex stands, in hollows.
@@ -101,6 +103,7 @@ extension Scene {
             placed.toMember = root?.inverse
             placed.scale = root.map { simd_length(SIMD3($0.matrix.columns.0.x, $0.matrix.columns.0.y, $0.matrix.columns.0.z)) } ?? 1
             placed.tone = Scene.surfaceTone(surface, drawn)
+            placed.lit = surface.lit != nil
             reading.surfaces.append(placed)
         }
         return reading
@@ -162,6 +165,8 @@ extension Scene {
     /// How a drawn surface is toned, read from the paint `meshOps` hands the painter: its shade, its deeper tones
     /// and its shine, and for a mesh that tones its hollows the deeper tones that are its hollows'.
     static func surfaceTone(_ surface: FormDrawn.Surface, _ drawn: FormDrawn) -> SurfaceTone {
+        // A lit surface is painted smooth, by no step of tones.
+        if surface.lit != nil { return SurfaceTone(threshold: 0, tones: 1) }
         let black = CGColor(gray: 0, alpha: 1)
         func flat(_ fill: Fill?) -> CGColor? { if case .color(let c)? = fill { c } else { nil } }
         var deeper = drawn.deeper.compactMap(flat)

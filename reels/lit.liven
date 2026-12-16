@@ -1,0 +1,265 @@
+# THE LIT REEL. A mesh painted in its stepped tones beside the same mesh with `finish = "lit"`, smooth in linear light
+# with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Four
+# passages, each Before (toned) on the left and After (lit) on the right, turning under one fixed light so the light
+# runs across each surface: the plain person's skull in its skin, the same skull bare, the mesh egg and a vase. The
+# egg is drawn large, half the frame tall, which is where a smooth ramp on an 8-bit picture would band.
+#
+#     Scripts/make-reel.sh lit        (or `just reel lit`)
+#
+# renders this movie to `reels/out/lit.mp4` and writes the middle frame of each passage as `reels/out/lit.png`. The
+# cast is `props/` beside this file: the skull, the egg and the vase, each with a `finish` param, and the skull's skin
+# with `skin_scatter`.
+
+refer = "skull-castings.liven"
+size = [1920, 1080]
+fps = 30
+
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+# The castings' orthographic camera, so both halves are seen alike; the highlight then follows its one way of looking.
+[camera]
+kind = "orthographic"
+
+[shots]
+about = "The Lit reel: the skull in its skin, the bare skull, the egg and a vase, each in its tones beside lit, turning."
+
+# ---- 1. SKIN: the plain person's skull in its skin and muscles, the skin lit with a scatter toward red.
+[shot.skin]
+kind = "graphic"
+note = "The skull's skin in three tones beside lit with a scatter"
+length = 8
+
+  [[shot.skin.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Skin"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.skin.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "finish = \"lit\", scatter = 0.35"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.skin.shape]]
+  like = "human"
+  id = "before"
+  at = [480, 600]
+  size = 620
+  with = { skin = 1, muscles = 1 }
+  frame.turn = "= [0, 35 * sin(45 * t), 0]"
+
+  [[shot.skin.shape]]
+  like = "human"
+  id = "after"
+  at = [1440, 600]
+  size = 620
+  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+  frame.turn = "= [0, 35 * sin(45 * t), 0]"
+
+  [[shot.skin.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: three tones"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.skin.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 2. BONE: the same skull bare, every bone and muscle lit with no scatter.
+[shot.bone]
+kind = "graphic"
+note = "The bare skull in three tones beside lit"
+length = 8
+
+  [[shot.bone.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Bone"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.bone.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "finish = \"lit\""
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.bone.shape]]
+  like = "human"
+  id = "before"
+  at = [480, 600]
+  size = 620
+  frame.turn = "= [0, 20 + 40 * sin(45 * t), 0]"
+
+  [[shot.bone.shape]]
+  like = "human"
+  id = "after"
+  at = [1440, 600]
+  size = 620
+  with = { finish = "lit" }
+  frame.turn = "= [0, 20 + 40 * sin(45 * t), 0]"
+
+  [[shot.bone.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: three tones"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.bone.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 3. EGG: the mesh egg drawn large, its art toned with it, in two tones beside lit.
+[shot.egg]
+kind = "graphic"
+note = "The egg drawn large in two tones beside lit, where a ramp would band"
+length = 8
+
+  [[shot.egg.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Egg"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.egg.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "finish = \"lit\""
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.egg.shape]]
+  cast-member = "egg"
+  id = "before"
+  at = [480, 590]
+  size = 700
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.egg.shape]]
+  cast-member = "egg"
+  id = "after"
+  at = [1440, 590]
+  size = 700
+  with = { finish = "lit" }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.egg.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: two tones"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.egg.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 4. VASE: a plain lofted vase, its waist and lip catching the highlight as it turns.
+[shot.vase]
+kind = "graphic"
+note = "A vase in two tones beside lit"
+length = 8
+
+  [[shot.vase.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Vase"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.vase.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "finish = \"lit\""
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.vase.shape]]
+  cast-member = "vase"
+  id = "before"
+  at = [480, 590]
+  size = 620
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.vase.shape]]
+  cast-member = "vase"
+  id = "after"
+  at = [1440, 590]
+  size = 620
+  with = { finish = "lit" }
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.vase.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: two tones"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.vase.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit"
+  at = [1440, 1020]
+  size = [800, 36]

@@ -2,13 +2,14 @@ import CoreGraphics
 import Foundation
 @testable import LivenEngine
 import Metal
+import simd
 import XCTest
 
 /// Surfaces in the painter: plans built by hand and read at fixed pixels, through the engine's own API.
 final class SurfacePainterTests: XCTestCase {
     /// The row is laid out as the shaders read it.
     func testTheSurfaceRowIsTheShadersOwn() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 432)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 544)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.place), 0)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.normals), 64)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.light), 128)
@@ -34,7 +35,26 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.clipAt), 384)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.cut), 400)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.floor), 416)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.sky), 432)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.scatter), 448)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.highlight), 464)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.world), 480)
         XCTAssertEqual(SurfaceMesh.vertexStride, 36)
+    }
+
+    /// The eye a pass is told of: a perspective camera's point with w 1, and an orthographic camera's way toward the
+    /// viewer with w 0, the flat lens's straight out of the frame where a plan has no camera.
+    func testTheEyeIsAPointUnderPerspectiveAndAWayOtherwise() {
+        XCTAssertEqual(PaintPicture.eye(of: nil), SIMD4<Float>(0, 0, 1, 0))
+        let flat = Camera.flat(width: 1920, height: 1080)
+        let way = PaintPicture.eye(of: flat)
+        XCTAssertEqual(way.w, 0)
+        XCTAssertEqual(way.z, 1, accuracy: 1e-6)
+        XCTAssertEqual(way.x, 0, accuracy: 1e-6)
+        XCTAssertEqual(way.y, 0, accuracy: 1e-6)
+        let seen = Camera(eye: Point3(100, 200, 900), target: Point3(0, 0, 0), lens: .perspective(fieldOfView: 0.6), near: 1, far: 2000)
+        XCTAssertEqual(PaintPicture.eye(of: seen), SIMD4<Float>(100, 200, 900, 1))
+        XCTAssertEqual(PaintSurfaceRow().world, matrix_identity_float4x4)
     }
 
     /// A row made as it is paints two tones and nothing more: the tones the shader steps through are two, no normal
@@ -45,6 +65,7 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertGreaterThan(row.shineEdge, 1)
         XCTAssertEqual(row.patternKind, 0)
         XCTAssertEqual(row.flags & PaintSurfaceRow.smooth, 0)
+        XCTAssertEqual(row.flags & PaintSurfaceRow.lit, 0, "a row as made is in its tones, not the lit finish")
     }
 
     /// A surface's vertices go to the GPU with their addresses and how far each is sunk, nine floats a vertex; a
