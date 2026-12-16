@@ -1,6 +1,6 @@
 # Parts
 
-How a part of a creature is made: a chain of eight small steps, and one file, the part's **baton**, that carries what each step learned to the next. Agreed with the user on 2026-12-15. It is being built a piece at a time and tried on the nose; until it has carried the nose through Block, `docs/creatures.md` and the quest skill stand beside it unchanged.
+How a part of a creature is made: a chain of nine small steps, and one file, the part's **baton**, that carries what each step learned to the next. Agreed with the user on 2026-12-15. It is being built a piece at a time and tried on the nose; until it has carried the nose through Block, `docs/creatures.md` and the quest skill stand beside it unchanged.
 
 ## The baton
 
@@ -10,19 +10,21 @@ How a part of a creature is made: a chain of eight small steps, and one file, th
 - **A step distills.** It turns what it learned into its section, short enough to read in a minute, and puts the rest in an appendix.
 - **A step does not start** while the section before it is empty or its check is not met.
 - **Any step may send the baton back** to an earlier step, with one line under "Sent back" saying why: the folio cannot be built as drawn, the engine lacks something, an earlier part is in the way.
+- **One baton holds the person and the creatures.** A dog's nose is the nose's model at other settings, so it rides in the nose's baton from the first step: photographs in Gather, a row in Look and in Measure, a panel of the folio, a line of the design. The person leads through Block and Refine; each creature is set in Vary, on its own skull and frame, and waits there on any that is not built.
 
 ## The chain
 
 | # | Step | Its one question | Writes | Checked by |
 |---|---|---|---|---|
-| 1 | Look | What is the real thing, seen plainly? | The reference set, one photograph a view and the ends of the range, and the large forms named in plain words | Every view has a photograph |
-| 2 | Measure | What numbers say its shape? | One short table of proportions and outlines with their ranges | Each number read on several photographs |
-| 3 | Visualize | What exactly are we aiming to make? | The aim folio, `notebooks/<part>/` | A cold look, then **the user** |
-| 4 | Design | How is it made with our engine, on what is already built? | The construction, large form first; each engine capability it leans on, tried on a small member; anything earlier that must change | **The user** |
-| 5 | Block | Does the whole read as the thing? | The whole part in large forms, on one sheet beside the folio and the photographs | A cold look, then **the user** |
-| 6 | Refine | What is the next fault a stranger would see? | One fault removed a pass | A cold look each pass |
-| 7 | Vary | Does it hold across its range, moving, on a creature? | The measures, their limits, the rig | A cold look on the range sheet, then **the user** |
-| 8 | Close | What did this teach? | Tests, the standing gate, and one lesson placed in the step it belongs to | The tests pass |
+| 1 | Gather | What do we have to work from? | The photographs, by view, end of the range and creature, with their sources; what the part is made of, looked up; the list of everything already on record | Every row has photographs to choose from; every fact has its source |
+| 2 | Look | What is the real thing, seen plainly? | The reference set, one photograph chosen a row, and the large forms named in plain words | Every row has its photograph |
+| 3 | Measure | What numbers say its shape? | One short table of proportions and outlines with their ranges | Each number read on several photographs |
+| 4 | Visualize | What exactly are we aiming to make? | The aim folio, `notebooks/<part>/` | A cold look, then **the user** |
+| 5 | Design | How is it made with our engine, on what is already built? | The construction, large form first; each engine capability it leans on, tried on a small member; anything earlier that must change | **The user** |
+| 6 | Block | Does the whole read as the thing? | The whole part in large forms, on one sheet beside the folio and the photographs | A cold look, then **the user** |
+| 7 | Refine | What is the next fault a stranger would see? | One fault removed a pass | A cold look each pass |
+| 8 | Vary | Does it hold across its range, moving, on each creature? | The measures, their limits, the rig, and each creature set by its measures | A cold look on the range sheet, then **the user** |
+| 9 | Close | What did this teach? | Tests, the standing gate, and one lesson placed in the step it belongs to | The tests pass |
 
 The user is asked at four places: the folio, the design, the block-in and the finished part.
 
@@ -35,6 +37,7 @@ A flat freehand drawing in the notebooks' manner (`docs/folios.md`), not a model
 - **The views:** front, three-quarter, profile and from below, drawn to Measure's proportions, the large forms outlined and named.
 - **The sections:** a few cuts through it, where a view cannot show what the surface does.
 - **The range:** the ends of two or three main measures, drawn small.
+- **The creatures:** each drawn small beside the person, with the measures that take one to the other marked.
 - **The motion:** what moves, and about what.
 - **The seat:** how it meets its neighbors, and what is under it.
 - **The measures:** each named measure with an arrow on the drawing showing what it changes.
@@ -46,7 +49,8 @@ One screen each, written only after the step before it has produced a section th
 | Step | Instruction | State |
 |---|---|---|
 | The baton's template | `parts/TEMPLATE.md` | drafted, for the user's approval |
-| Look | | not written |
+| Gather | `parts/steps/gather.md` | drafted, for the user's approval; not yet run |
+| Look | `parts/steps/look.md` | drafted, for the user's approval; not yet run |
 | Measure | | not written |
 | Visualize | | not written |
 | Design | | not written |
