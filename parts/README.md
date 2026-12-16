@@ -44,14 +44,17 @@ A flat freehand drawing in the notebooks' manner (`docs/folios.md`), not a model
 
 ## The steps' instructions
 
-One screen each, written only after the step before it has produced a section the next can start from. A lesson learned is placed in the instruction of the step that uses it; each instruction has a size limit, so adding one means merging or removing another.
+One screen each. To run a step: "Read `parts/steps/<step>.md` and carry it out for the part `<part>`." Each is corrected by what its first run shows. A lesson learned is placed in the instruction of the step that uses it; each instruction has a size limit, so adding one means merging or removing another.
 
 | Step | Instruction | State |
 |---|---|---|
-| The baton's template | `parts/TEMPLATE.md` | drafted, for the user's approval |
-| Gather | `parts/steps/gather.md` | drafted, for the user's approval; not yet run |
-| Look | `parts/steps/look.md` | drafted, for the user's approval; not yet run |
-| Measure | | not written |
-| Visualize | | not written |
-| Design | | not written |
-| Block, Refine, Vary, Close | | not written |
+| The baton's template | `parts/TEMPLATE.md` | in use: `parts/nose.md` |
+| Gather | `parts/steps/gather.md` | run on the nose |
+| Look | `parts/steps/look.md` | run on the nose |
+| Measure | `parts/steps/measure.md` | written 2026-12-15; not yet run |
+| Visualize | `parts/steps/visualize.md` | written 2026-12-15; not yet run |
+| Design | `parts/steps/design.md` | written 2026-12-15; not yet run |
+| Block | `parts/steps/block.md` | written 2026-12-15; not yet run |
+| Refine | `parts/steps/refine.md` | written 2026-12-15; not yet run |
+| Vary | `parts/steps/vary.md` | written 2026-12-15; not yet run |
+| Close | `parts/steps/close.md` | written 2026-12-15; not yet run |
