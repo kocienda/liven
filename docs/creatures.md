@@ -10,6 +10,8 @@ The charter is the user's. It changes only on the user's word, and every card (s
 
 **One model for each thing.** There is one model for skulls, one for eyes, one for noses, one for mouths, and the same for skin, hair and aging. Each carries all the variation the known cases need, and is built to take cases not yet named. A person, a creature and a recognizable individual are each a setting of the same model, never a model of their own.
 
+**How it is made, and what it is judged by.** The models are sculpted, a step at a time: complicated math and procedure, within what the engine can do, applied until the result is naturalistic (the user's words, 2026-12-15). Naturalistic means that a person shown the picture cold, with no caption, takes it for the real thing. That is the measure of every step, and nothing stands in for it: a step that improves a number, tidies a surface or completes a detail while the picture still does not look real has not moved the work. The large forms come first, at the proportions of real subjects; detail is laid only on a whole that already looks right. Where the engine or the model as it stands cannot give a naturalistic result, the engine or the model is changed.
+
 **Where it goes.** The face is the start. The same models and the same way of working go on to whole bodies in motion, and then to birds, insects, reptiles and plants: the whole natural world, built from flexible, parameterized, rigged models.
 
 **What the work is really for.** It lays down a process and an approach that makes all of that possible. With each part we get better at designing, building, skinning, rigging and customizing a component of a creature, and what each part teaches is written down (section 3) so the next part starts ahead of the last.
@@ -29,10 +31,10 @@ Work whose result is judged by looking is a quest (`docs/quests.md`, the `/quest
 
 | Step | What happens | Who |
 |---|---|---|
-| 1. Study | Research and exemplary photographs. Produces the part's rule sheet, a reference board and the numbers measured off it. Draws nothing of ours. | Claude, in a visible session |
+| 1. Study | Research and exemplary photographs. Produces the part's rule sheet, a reference board, a pair photograph for each view of the judge sheet, and the proportions and numbers measured off them. Draws nothing of ours. | Claude, in a visible session |
 | 2. Card | One page: the goal, the reference board, the construction, the acceptance list, the default answers. | Claude drafts; **the user approves** |
-| 3. Proof | The construction is proven on the part's hardest piece, against the board. | Claude |
-| 4. Rounds | One idea a round, unattended, until Claude's own look and the acceptance list pass. | Claude |
+| 3. Proof | The whole part is blocked in, coarse, and must pass the cold look: a fresh agent shown only the sheet says it reads as the real thing. | Claude and a fresh agent |
+| 4. Rounds | One idea a round, unattended, whole before detail. Each round's sheet sets every view beside a photograph and is given the cold look. | Claude and a fresh agent each round |
 | 5. Gate | The numbers are clean, and a blind critic finds nothing wrong. | Claude and a fresh agent |
 | 6. Review | One sheet beside its reference. "Approved", or faults named. | **The user** |
 | 7. Close | Cleanup, tests, documents, this file's run and playbook, the next card drafted. | Claude; the commit is the user's |
@@ -64,12 +66,13 @@ A question that comes up mid-run and is not truly the user's takes its default a
 
 ### When a run may come back to the user
 
-Four ways, and no others:
+Five ways, and no others:
 
 1. **The gate has passed.** This is the review.
-2. **The proof failed twice.** Two constructions have been tried on the hardest piece and neither reads. Claude returns with a diagnosis and a changed card. It does not return with a picture to approve.
+2. **The proof failed twice.** Two constructions have been tried on the block-in and neither passes the cold look. Claude returns with a diagnosis and a changed card. It does not return with a picture to approve.
 3. **The means are exhausted.** Thirty rounds have moved no item of the acceptance list, the diagnoses have been run, and nothing left to try follows from them. Said plainly, with what was learned.
 4. **The card itself is wrong.** The goal cannot be met as written, or meeting it would break the charter. This is a change to the card, which is the user's.
+5. **The ground is in the way.** The engine lacks a capability the part needs and it is too large to mend in passing, or the model as earlier parts left it cannot take this part without recasting much of what has passed. Claude returns with the gap shown on a small member, what the change would make possible, what it would cost and reopen, and a drafted brief where it is engine work. This is the escape hatch, and Claude leans toward using it: the choice of a large investment in the engine or the model is the user's.
 
 Stopping to report progress, to show a picture that fails, to ask whether to continue, or to list known issues is not one of them.
 
@@ -99,6 +102,8 @@ Nothing of the user's or the project's goes into a search: a request names anato
 An arc suits work whose answer is known before it is built. That is engine and tool work, and it stays on the sketch, brief and arc path. A quest never runs on an arc.
 
 - An engine gap a part meets is never worked round in the model. A small one is mended in the working tree during the quest, isolated on a small member first, with `./check-looks` run after. A large one is a brief Claude writes and the user runs as an arc.
+- The same holds for the model: a skull, a frame or an earlier part that does not accommodate the part in hand is changed at its root, never built round. A small change is a reopening within the quest; a recasting is the user's to choose.
+- The question is forced, not left to chance: `docs/quests.md`, "The ground check", says when it must be asked. A workaround is never taken as a default and never parked. (The nose's rounds stepped round two engine limits, a relief on packed rows and a cast for the skirt, and parked both: 2026-12-15.)
 - When one kind of fault keeps recurring, or a round is slow for a reason a tool would remove, Claude writes a brief for the tool. `liven measure` was such a tool, and it paid for itself the day it landed.
 
 ### Where things live
@@ -131,10 +136,10 @@ What the work has taught, as rules. A card is written from these, and a part tha
 ### Building
 
 7. **Skin is a written surface, and the structure under it checks it.** The surface's shape is designed, as a formula of place, piece by piece, and blended into one surface. The bone, cartilage and muscle beneath are what `liven measure` reads its depth against. The skin is never computed as an envelope of what lies under it: a wrap, a cast, an offset or a padding copies every edge and gap beneath into the skin, fills every hollow a face is made of, and cannot make a form that has nothing under it, such as a wing's lobe. (Rejected on sight five times: S1, A1, W1, and the nose's two casts of 2026-12-14 and 2026-12-15. The eye and the brow, which passed, are written surfaces.)
-8. **An envelope is allowed in one place:** a skirt, where a written surface runs out onto one smooth surface, such as bare bone.
+8. **An envelope is allowed in one place:** a skirt, where a written surface runs out onto one smooth surface, such as bare bone. A cast moves a point only outward along the way its sheet faces, so the skirt's rows must face away from what they are cast onto; the back of a ring that closes round a part faces into the head and cannot be cast. (The nose, 2026-12-15.)
 9. **A part that passes is a few plain pieces.** What the skull already has, made skin. Skin that does not move, written once at rest as rings in space. `soften` for patches of tone. No edge asked to meet another exactly: the two lap. A band of shade cured by the surface's shape, never by more smoothing. Rings stepped evenly where a sheet goes from one depth to another. (B1 and B2.)
 10. **What moves is a part that turns or slides,** carried by the bone or muscle that moves it. A surface is never worked again in each frame.
-11. **An opening is an open relief with a rim.** The lining inside it is a mesh of its own.
+11. **An opening is an open relief with a rim.** The lining inside it is a mesh of its own. A relief needs rows laid evenly under it: on a cap that packs its last rows into a few px, any relief folds. (The nose, 2026-12-15.)
 12. **Mend at the root.** A later part is never bent to hide an earlier part's fault. The eye stood 8 mm too far forward; the socket was moved, and the brow was not raised to cover it. (B2 reopening B1, 2026-12-14.)
 13. **Muscles sit on the frame as it now stands.** A muscle placed for an older outer form is reseated when the frame under it changes. Skin is not bent out over it.
 14. **Nothing approved is redrawn from scratch.** Its files are carried forward and changed only where they are wrong.
@@ -147,8 +152,12 @@ What the work has taught, as rules. A card is written from these, and a part tha
 18. **Read the surface, not the formula's name for it.** A size is passed when it is measured on the drawn surface. Two of the nose frame's passes were read off a named number and were wrong on the surface. (The quest `nose-ring`, 2026-12-15.)
 19. **A real reference, with numbers.** A part is judged beside photographs of real subjects at the same views, and against distances ruled on them. The plain person's head is measured from Leonardo's Windsor profile. A modeled person is never judged by eye alone.
 20. **The front view first.** It is the view the rejected rounds failed in, and the view a face is known by.
+    - (20a) **The question is absolute.** "Shown cold, is this a naturalistic example of the real thing?" decides a round. "Better than the last round" decides nothing: twenty-three rounds of the nose's skin were kept on falling fold counts while the picture was a muzzle. (2026-12-15.)
+    - (20b) **Whole before detail.** The large forms are blocked in at the photographs' proportions and pass the cold look before any lobe, opening or edge is worked. The nose's proof was run on a nostril from below while the whole was wrong.
+    - (20c) **The model is never looked at alone.** The judge sheet sets every view beside a photograph of the real thing at the same view, crop and size, and a verdict is given on the whole sheet, never a crop or a chosen view.
+    - (20d) **A round carries out a line of the card.** The nose's card said the wings are walls round the nostril's air; the rounds built a bump on the back's rings, and nothing asked which line they were carrying out.
 21. **A part is drawn on what it sits on,** with the bone and muscle round it showing, so that it reads as a part and its anchors can be seen.
-22. **The worker's own look is not the last look.** It is lenient toward its own work. A critic who has seen none of the rounds looks before the user does.
+22. **The worker's own look is not the last look, and not the first verdict.** It is lenient toward its own work, and worst in the middle of it. A fresh agent that has seen nothing takes the cold look every round, and a critic who has seen none of the rounds looks before the user does.
 23. **Every passed part stays under the gate.** `Scripts/check-skin.sh` holds each part to the numbers it passed on, so a part that moves an earlier one is seen at once.
 
 ### Research
@@ -175,7 +184,7 @@ One row a step. A cell holds a state and a line; the detail is in the part's car
 | Nose: rules | R3 | done 2026-12-14 | `notes/skin/nose.md` |
 | Nose: frame of bone and cartilage | B3a | done 2026-12-14; reopened and passed again 2026-12-15 | `notes/skin/nose-frame-readings.md` |
 | Nose: the lower cartilage as a nostril ring | B3b | done 2026-12-15 | `notes/skin/nose-ring-readings.md` |
-| **Nose: the skin** | B3 | **card**: the next step | `notes/skin/nose-card.md` |
+| **Nose: the skin** | B3 | **back at the study** 2026-12-15: the proof failed and the procedure changed. Owed before a new card: a pair photograph for each view, and the proportions ruled off the photographs | `notes/skin/nose-card.md`, `notes/skin/nose-skin-readings.md` |
 | Nose: the creatures' frames, then their skin | | open; order in `notes/skin/nose-architecture.md`, section 5 | |
 | Eye, brow and nose joined as one surface | J1 | open | |
 | Cheek | R4, B4 | open | |

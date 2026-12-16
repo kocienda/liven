@@ -1,6 +1,8 @@
 # The nose's skin: card
 
-Step B3 of the run in `docs/creatures.md`; the quest `nose-skin`. Study: `notes/skin/nose.md` (the rule sheet), `notes/skin/nose-architecture.md`, `notes/skin/nose-study-human.md`, `nose-study-range.md`. Readings: `notes/skin/nose-skin-readings.md`. Drafted 2026-12-15; **waits on the user's go.**
+Step B3 of the run in `docs/creatures.md`; the quest `nose-skin`. Study: `notes/skin/nose.md` (the rule sheet), `notes/skin/nose-architecture.md`, `notes/skin/nose-study-human.md`, `nose-study-range.md`. Readings: `notes/skin/nose-skin-readings.md`. Drafted 2026-12-15; approved by the user's go the same day.
+
+**Superseded 2026-12-15. Not a card to build from.** Its proof failed (`notes/skin/nose-skin-readings.md`, "The proof"), and `docs/quests.md` changed the same day: a card now needs a pair photograph for each view, the proportions ruled off the photographs as its first numbers, the cold look as item 1, and a block-in as the first line of its construction. The quest is back at the study for those. What below is still good is carried into the new card: the goal, the charter's answers, the board, items 2 to 18, the defaults and the scope. What is replaced: section 4's "hardest piece", and the proof run on it.
 
 ## 1. The goal
 
