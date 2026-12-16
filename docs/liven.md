@@ -2277,7 +2277,11 @@ bones pass through each other, is read open: no light reaches it and no
 eye sees it, and read closed it would darken the surface beside it in a
 hard seam. A point under an open sheet, a bowl's inside or skin with holes
 in it, is cast as any other, so a bone poking through such skin still
-reads dark where the skin covers it. The cast is made when the surface is
+reads dark where the skin covers it. That dark stays under the skin: where
+an edge of the bone passes through the sheet, the share is cast again where
+it crosses, and the covered end is lightened until the blend there meets it,
+so the bone standing out beside the line takes no black from the bone the
+skin hides. The cast is made when the surface is
 first drawn: the lit skull's head in its skin takes about 7 s more in its
 first picture, and nothing in any picture after. A
 slab, a shell and a lock take the finish as a loft does, and toned art over

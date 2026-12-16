@@ -1,0 +1,60 @@
+# The crossing ball in two rows, each three times 400 px apart, turned so the line where the skin crosses the ball is
+# seen as an ellipse: with occlusion at the left, with none in the middle, and with occlusion and no skin at the
+# right. The first row sinks the ball half through the skin; the second lets 15 px of it stand out at a shallow slant.
+# `CrossingFixtureTests` reads it.
+
+size = [1200, 880]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "crossing-ball"
+id = "on"
+at = [200, 220]
+turn = [20, -30, 0]
+
+[[shape]]
+cast-member = "crossing-ball"
+id = "off"
+at = [600, 220]
+turn = [20, -30, 0]
+with = { occlusion = 0 }
+
+[[shape]]
+cast-member = "crossing-ball"
+id = "bare"
+at = [1000, 220]
+turn = [20, -30, 0]
+with = { skin = 0 }
+
+[[shape]]
+cast-member = "crossing-ball"
+id = "shallow-on"
+at = [200, 660]
+turn = [20, -30, 0]
+with = { at = 115 }
+
+[[shape]]
+cast-member = "crossing-ball"
+id = "shallow-off"
+at = [600, 660]
+turn = [20, -30, 0]
+with = { at = 115, occlusion = 0 }
+
+[[shape]]
+cast-member = "crossing-ball"
+id = "shallow-bare"
+at = [1000, 660]
+turn = [20, -30, 0]
+with = { at = 115, skin = 0 }

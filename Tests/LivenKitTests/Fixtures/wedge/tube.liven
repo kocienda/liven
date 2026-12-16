@@ -1,0 +1,24 @@
+# The smooth tube of `wedge.liven` alone, where it stands there, under the same light: with no wedge to its left
+# nothing casts on its lit edge. `WedgeFixtureTests` reads it.
+
+size = [1000, 500]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.75, 0.55, 0.35]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "wedge"
+id = "tube"
+at = [750, 250]
+turn = [-90, 0, 0]
+with = { tube = 1 }

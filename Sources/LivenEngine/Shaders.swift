@@ -562,6 +562,11 @@ package enum Shaders {
     constant float lightBias = 1.0;
     constant float lightTapSpacing = 1.0;
     constant int lightTapsMost = 6;
+    // The steepest lean a tap's compare follows the surface's tangent plane at; past it the plane is held to it.
+    constant float lightLeanMost = 20.0;
+    // How far, in radians, the surface under a tap may turn from the tangent plane at the middle, its facets against
+    // its smooth normal: each tap is given that much more room, which grows with its distance and as the plane leans.
+    constant float lightTurn = 0.15;
     // The dot of the normal with the light past which the read is whole; below it it fades to nothing at the terminator.
     constant float lightFade = 0.2;
 
@@ -581,9 +586,11 @@ package enum Shaders {
     // How much of the light reaches a lit sample, 0 to 1: its place in the world carried into the light's picture and
     // compared against it over a square the light's softness wide (`row.highlight.w`, the world's length), a tent of
     // filtered compares. It is read from a little off the surface, out along its normal and toward the light, by a
-    // texel and more where the surface leans from the light, so a surface does not shade itself in stripes; and it
-    // fades to nothing as the surface turns from the light, where its own turning is the dark and the wrap and the
-    // scatter past the terminator are left whole. 1 for a row that is not lit, or where there is no picture.
+    // texel and more where the surface leans from the light; and each tap of the tent is compared at the depth the
+    // surface's own tangent plane stands at under that tap, not the middle's, so a surface leaning from the light
+    // does not reach its own depth across the tent and shade itself in stripes. It fades to nothing as the surface
+    // turns from the light, where its own turning is the dark and the wrap and the scatter past the terminator are
+    // left whole. 1 for a row that is not lit, or where there is no picture.
     float surface_reached(SurfaceRaster in, constant SurfaceRow &row, constant LightRead &light, depth2d<float> picture) {
         if (!(row.flags & 32u) || light.on == 0u) { return 1.0; }
         float3 n = normalize(in.normal);
@@ -594,19 +601,38 @@ package enum Shaders {
         float c = clamp(d, 0.05, 1.0);
         float lean = min(sqrt(max(1.0 - c * c, 0.0)) / max(c, 0.05), 4.0);
         float soft = max(row.highlight.w, 0.0);
-        float3 p = in.world + n * (lightNormalOffset * light.texel) + l * ((lightBias + lean) * light.texel + 0.5 * soft * min(lean, 2.0));
+        float3 p = in.world + n * (lightNormalOffset * light.texel) + l * ((lightBias + lean) * light.texel);
         float4 h = light.toPicture * float4(p, 1.0);
         float2 at = h.xy / light.side;
         float ref = h.z;
         float r = soft / light.texel;
         if (r < 0.5) { return mix(1.0, picture.sample_compare(lightCompare, at, ref), fade); }
+        // The tangent plane's depth in the picture per texel across it: the normal carried into the picture's space,
+        // each of the picture's rows an axis of the light's frame scaled, so that space's normal is each row's dot
+        // with the normal over the row's length squared. Held to the slope of a lean of `lightLeanMost`.
+        float3 r0 = float3(light.toPicture[0][0], light.toPicture[1][0], light.toPicture[2][0]);
+        float3 r1 = float3(light.toPicture[0][1], light.toPicture[1][1], light.toPicture[2][1]);
+        float3 r2 = float3(light.toPicture[0][2], light.toPicture[1][2], light.toPicture[2][2]);
+        float3 np = float3(dot(r0, n) / dot(r0, r0), dot(r1, n) / dot(r1, r1), dot(r2, n) / dot(r2, r2));
+        float2 slope = -np.xy / (abs(np.z) > 1e-12 ? np.z : 1e-12);
+        float most = lightLeanMost * light.texel * length(r2);
+        float steep = length(slope);
+        if (steep > most) { slope *= most / steep; }
+        // The room per texel of a tap's distance, toward the light: a turn of `lightTurn` tilts the slope by that times one and its
+        // lean squared.
+        float unit = light.texel * length(r2);
+        float lean2 = dot(slope, slope) / max(unit * unit, 1e-20);
+        float room = lightTurn * (1.0 + lean2) * unit;
         int k = clamp(int(ceil(r / lightTapSpacing)), 1, lightTapsMost);
         float step = r / float(k);
         float sum = 0.0, weight = 0.0;
         for (int j = -k; j <= k; j++) {
             for (int i = -k; i <= k; i++) {
                 float w = float(k + 1 - abs(i)) * float(k + 1 - abs(j));
-                sum += w * picture.sample_compare(lightCompare, at + float2(i, j) * step / light.side, ref);
+                float2 off = float2(i, j) * step;
+                // Held at the far plane, so a tap carried past it still reads an empty texel as lit.
+                float tap = min(ref + dot(slope, off) - room * length(off), 1.0);
+                sum += w * picture.sample_compare(lightCompare, at + off / light.side, tap);
                 weight += w;
             }
         }

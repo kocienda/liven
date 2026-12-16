@@ -1,0 +1,43 @@
+# The wedge: a slab 300 px thick cut from a slice of a disc of radius 200, its arc written as eight straight sides
+# 15 degrees apart, so the wall along the arc is eight flat facets whose normals are shared at each join (`Extrusion`
+# creases only a join sharper than 30 degrees): a coarse faceted surface shaded smooth. Beside it, where `tube` is 1,
+# a lofted tube of the same radius and length, smooth in its grid as in its normals. Each is lit with no highlight, so
+# a row across it is lit more and more toward the light and nothing else. `WedgeFixtureTests` reads it.
+#
+# SPACE. The slice's apex at the origin, its arc in the path's +y (y down), its thickness along z; a use turned
+# [-90, 0, 0] stands the thickness up and the arc toward the viewer.
+
+about = "A faceted wedge shaded smooth beside a smooth tube, for stripes where a raking light meets a lit surface"
+
+[params]
+# 1 draws the lofted tube in place of the wedge.
+tube = 0
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "wedge"
+kind = "mesh"
+hide = "= $tube"
+d = "M 0 0 L -173.205 100 L -141.421 141.421 L -100 173.205 L -51.764 193.185 L 0 200 L 51.764 193.185 L 100 173.205 L 141.421 141.421 L 173.205 100 Z"
+thick = 300
+color = "#d8d0c0"
+finish = "lit"
+highlight = 0
+
+[[shape]]
+in = "body"
+id = "tube"
+kind = "mesh"
+hide = "= 1 - $tube"
+axis = [[0, 0, -150], [0, 0, 150]]
+front = [0, -1, 0]
+rings = [
+  { at = 0, size = [400, 400] },
+  { at = 1, size = [400, 400] },
+]
+color = "#d8d0c0"
+finish = "lit"
+highlight = 0

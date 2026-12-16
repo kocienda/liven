@@ -78,18 +78,9 @@ package enum Occlusion {
         let set = directions(count)
         let lifted = reach * lift
         let shares = Wrap.across(n) { i -> Double in
-            let normal = normals[i], length = simd_length(normal)
-            guard length > 0, length.isFinite else { return 1 }
-            let z = normal / length
-            let (x, y) = basis(z)
-            let origin = Point3(positions[i] + z * lifted)
-            var escaped = 0
-            for d in set {
-                guard let ray = Ray(from: origin, along: Direction3(x * d.x + y * d.y + z * d.z)) else { continue }
-                if !caster.blocked(ray, within: reach) { escaped += 1 }
-            }
-            if escaped < set.count, let sourceOf, buried(positions[i], in: caster, sourceOf: sourceOf, own: own) { return 1 }
-            return Double(escaped) / Double(set.count)
+            let share = cast(positions[i], normals[i], against: caster, reach: reach, lifted: lifted, set: set)
+            if share < 1, let sourceOf, buried(positions[i], in: caster, sourceOf: sourceOf, own: own) { return 1 }
+            return share
         }
         return shares.map(Float.init)
     }
@@ -98,6 +89,88 @@ package enum Occlusion {
     /// in the same space as `surface`, itself among them as `sources[own]`, and a vertex buried in another of them open.
     package static func open(_ surface: SurfaceMesh, against sources: [WrapSource], own: Int? = nil, reach: Double,
                              rays count: Int = Occlusion.rays) -> [Float] {
+        let (caster, sourceOf, positions, normals) = prepared(surface, against: sources)
+        let shares = open(positions: positions, normals: normals, against: caster, reach: reach, rays: count,
+                          sourceOf: sourceOf, own: own.map(Int32.init))
+        return mended(shares, indices: surface.indices, positions: positions, normals: normals, against: caster,
+                      sourceOf: sourceOf, own: own.map(Int32.init), reach: reach, rays: count)
+    }
+
+    /// The share of the hemisphere about `normal` at `point` whose rays meet nothing within `reach`, the rays started
+    /// `lifted` off the surface; 1 for a normal of no length.
+    static func cast(_ point: SIMD3<Double>, _ normal: SIMD3<Double>, against caster: MeshRays, reach: Double,
+                     lifted: Double, set: [SIMD3<Double>]) -> Double {
+        let length = simd_length(normal)
+        guard length > 0, length.isFinite, !set.isEmpty else { return 1 }
+        let z = normal / length
+        let (x, y) = basis(z)
+        let origin = Point3(point + z * lifted)
+        var escaped = 0
+        for d in set {
+            guard let ray = Ray(from: origin, along: Direction3(x * d.x + y * d.y + z * d.z)) else { continue }
+            if !caster.blocked(ray, within: reach) { escaped += 1 }
+        }
+        return Double(escaped) / Double(set.count)
+    }
+
+    /// The shares a surface's vertices are painted with, mended where one of its edges passes through another source.
+    /// A share belongs to a vertex and the painter blends it along the edge, so a vertex on the closed side of a sheet
+    /// the edge crosses, a bone's just under an open skin, lends its darkness to the open side as far as the far end:
+    /// the visible surface takes black from one it cannot see. So the share is cast again at the crossing itself, about
+    /// the normal blended there, which the sheet passing through cuts as it truly does; and where the blend at the
+    /// crossing is darker than that, the darker end is raised, and no more, until the blend there meets it. No share is
+    /// lowered and none away from a crossing moves, so a point under an open sheet with no edge through it stays as cast.
+    static func mended(_ shares: [Float], indices: [UInt32], positions: [SIMD3<Double>], normals: [SIMD3<Double>],
+                       against caster: MeshRays, sourceOf: [Int32], own: Int32?, reach: Double, rays count: Int) -> [Float] {
+        guard reach > 0, count > 0, shares.count == positions.count, normals.count == positions.count else { return shares }
+        let step = 1 / Float(count)
+        var edges = Set<SIMD2<UInt32>>()
+        for k in stride(from: 0, to: indices.count - 2, by: 3) {
+            for (a, b) in [(indices[k], indices[k + 1]), (indices[k + 1], indices[k + 2]), (indices[k + 2], indices[k])]
+            where Int(a) < shares.count && Int(b) < shares.count && abs(shares[Int(a)] - shares[Int(b)]) > step {
+                edges.insert(SIMD2(min(a, b), max(a, b)))
+            }
+        }
+        guard !edges.isEmpty else { return shares }
+        let list = Array(edges)
+        let set = directions(count)
+        let lifted = reach * lift
+        func ends(_ e: Int) -> (dark: Int, light: Int) {
+            let a = Int(list[e].x), b = Int(list[e].y)
+            return shares[a] > shares[b] ? (b, a) : (a, b)
+        }
+        // The least share each edge's darker end needs, or -1 where it needs none.
+        let raises = Wrap.across(list.count) { e -> Double in
+            let (dark, light) = ends(e)
+            let from = positions[light], span = positions[dark] - from, length = simd_length(span)
+            guard length > 0, let ray = Ray(from: Point3(from), along: Direction3(span / length)) else { return -1 }
+            let through = caster.crossings(ray, within: length).filter { crossing in
+                Int(crossing.owner) < sourceOf.count && sourceOf[Int(crossing.owner)] != own
+                    && crossing.at > 0 && crossing.at < length
+            }
+            // The crossing nearest the light end: past it the edge is on the far side of the sheet.
+            guard let at = through.map(\.at).min() else { return -1 }
+            let t = at / length
+            let point = from + span * t
+            let normal = normals[light] * (1 - t) + normals[dark] * t
+            let line = cast(point, normal, against: caster, reach: reach, lifted: lifted, set: set)
+            let sl = Double(shares[light]), sd = Double(shares[dark])
+            guard sd * t + sl * (1 - t) < line, t > 0 else { return -1 }
+            let need = min(1, (line - sl * (1 - t)) / t)
+            return need > sd ? need : -1
+        }
+        var out = shares
+        for (e, need) in raises.enumerated() where need >= 0 {
+            let v = ends(e).dark
+            out[v] = max(out[v], Float(need))
+        }
+        return out
+    }
+
+    /// Everything of `sources` a cast against them reads: one caster of all their triangles, the source of each, and
+    /// `surface`'s own vertices and normals in doubles.
+    static func prepared(_ surface: SurfaceMesh, against sources: [WrapSource])
+        -> (MeshRays, [Int32], [SIMD3<Double>], [SIMD3<Double>]) {
         var triangles: [(SIMD3<Double>, SIMD3<Double>, SIMD3<Double>)] = []
         var sourceOf: [Int32] = []
         let total = sources.reduce(0) { $0 + $1.indices.count / 3 }
@@ -112,8 +185,7 @@ package enum Occlusion {
         }
         let positions = surface.positions.map { SIMD3<Double>(Double($0.x), Double($0.y), Double($0.z)) }
         let normals = surface.normals.map { SIMD3<Double>(Double($0.x), Double($0.y), Double($0.z)) }
-        return open(positions: positions, normals: normals, against: MeshRays(triangles: triangles), reach: reach, rays: count,
-                    sourceOf: sourceOf, own: own.map(Int32.init))
+        return (MeshRays(triangles: triangles), sourceOf, positions, normals)
     }
 
     /// `art` lying on `host` given the host's open shares: each of its vertices the host's share at the nearest point

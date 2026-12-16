@@ -287,16 +287,16 @@ package final class MeshRays: Sendable {
         }
     }
 
-    /// The triangles a ray crosses anywhere ahead of its origin, each crossing once, as the place in the list the
+    /// The triangles a ray crosses ahead of its origin, up to about `within` (a crossing in the last cell walked may lie past it), each crossing once, as the place in the list the
     /// caster was given of each triangle crossed and the distance along the ray it is crossed at. Only bare triangles
     /// are read (a grown element is no surface to cross), so this asks a caster built with no depth. A crossing is kept
     /// in the one cell whose stretch of the ray holds it, so a triangle listed in several cells is counted once; a ray
     /// through an edge two triangles share crosses both, at one distance.
-    package func crossings(_ ray: Ray) -> [(owner: Int32, at: Double)] {
+    package func crossings(_ ray: Ray, within: Double = .infinity) -> [(owner: Int32, at: Double)] {
         guard !elements.isEmpty else { return [] }
         let top = lo + SIMD3<Double>(counts) * cell
         guard let span = ray.span(in: Box3(Point3(lo), Point3(top))) else { return [] }
-        let enter = max(span.lowerBound, 0), leave = span.upperBound
+        let enter = max(span.lowerBound, 0), leave = min(span.upperBound, within)
         guard leave >= enter else { return [] }
         let o = ray.origin.vector, d = ray.direction.vector
         let near = o + d * enter

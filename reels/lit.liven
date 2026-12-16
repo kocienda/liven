@@ -1,11 +1,14 @@
 # THE LIT REEL. A mesh painted in its stepped tones beside the same mesh with `finish = "lit"`, smooth in linear light
 # with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Six
 # passages, each Before (toned) on the left and After (lit) on the right, turning under one fixed light so the light
-# runs across each surface: the plain person's skull in its skin, the same skull bare, the mesh egg and a vase. The
+# runs across each surface: the plain person's skull in the skin that has passed its gates, the same skull bare, the
+# mesh egg and a vase. The skin is the eye's and the brow's (`eye_skin`, on by default, and `brow_skin`) over the
+# muscles with the eyes drawn (`muscles = 2`, `eye_bare = 1`); the rest of the face has no skin yet and shows its
+# muscles and bone, and the phase-1 placeholder `skin` is never drawn. The
 # egg is drawn large, half the frame tall, which is where a smooth ramp on an 8-bit picture would band. The fifth,
 # Shade, is the skull lit under a raking light of its shot's own, with no cast shade beside the shade one surface casts
 # on another; its Before is the still `stills/lit-shade-before.png`, drawn from `before-lit-shade.liven`. The sixth,
-# Occlusion, shows the skin lit beside the same skin with `occlusion`, darkened where the skull's own surfaces close it in.
+# Occlusion, shows the same skull lit beside it with `occlusion`, darkened where the skull's own surfaces close it in.
 #
 #     Scripts/make-reel.sh lit        (or `just reel lit`)
 #
@@ -32,12 +35,12 @@ amount = 0.8
 kind = "orthographic"
 
 [shots]
-about = "The Lit reel: the skull in its skin, the bare skull, the egg and a vase, each in its tones beside lit, turning."
+about = "The Lit reel: the skull in its eye's and brow's skin, the bare skull, the egg and a vase, each in its tones beside lit, turning."
 
-# ---- 1. SKIN: the plain person's skull in its skin and muscles, the skin lit with a scatter toward red.
+# ---- 1. SKIN: the plain person's skull with its muscles and the eye's and brow's skin, lit with a scatter toward red.
 [shot.skin]
 kind = "graphic"
-note = "The skull's skin in three tones beside lit with a scatter"
+note = "The eye's and brow's skin over the muscles in three tones beside lit with a scatter"
 length = 8
 
   [[shot.skin.shape]]
@@ -64,7 +67,7 @@ length = 8
   id = "before"
   at = [480, 600]
   size = 620
-  with = { skin = 1, muscles = 1 }
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1 }
   frame.turn = "= [0, 35 * sin(45 * t), 0]"
 
   [[shot.skin.shape]]
@@ -72,7 +75,7 @@ length = 8
   id = "after"
   at = [1440, 600]
   size = 620
-  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35 }
   frame.turn = "= [0, 35 * sin(45 * t), 0]"
 
   [[shot.skin.shape]]
@@ -267,7 +270,8 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 5. SHADE: the skull in its skin, lit, under a raking light from above and to the left. Before, no surface shades
+# ---- 5. SHADE: the skull with its muscles and the eye's and brow's skin, lit, under a raking light from above and to
+# the left. Before, no surface shades
 # another: the still `stills/lit-shade-before.png`, drawn once from `before-lit-shade.liven` with the lit fragment's
 # read of the light's picture withheld, which no movie can ask for. After, live: the brow and the bones shade the
 # sockets, the nose and the cheek, and the muscles shade the skin beside them.
@@ -294,7 +298,7 @@ length = 4
   id = "after"
   at = [1440, 600]
   size = 700
-  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35 }
   frame.turn = "= [0, 25, 0]"
 
   [[shot.shade.shape]]
@@ -334,11 +338,11 @@ length = 4
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 6. OCCLUSION: the skin lit as in the first passage, and beside it the same with its light darkened where the
+# ---- 6. OCCLUSION: the skull lit as in the first passage, and beside it the same with its light darkened where the
 # skull's own surfaces close a point in, the hemisphere cast once at rest within 16 px of the member's own space.
 [shot.occlusion]
 kind = "graphic"
-note = "The lit skin beside the same with occlusion"
+note = "The lit skull and skin beside the same with occlusion"
 length = 8
 
   [[shot.occlusion.shape]]
@@ -365,7 +369,7 @@ length = 8
   id = "before"
   at = [480, 600]
   size = 620
-  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35 }
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35 }
   frame.turn = "= [0, 35 * sin(45 * t), 0]"
 
   [[shot.occlusion.shape]]
@@ -373,7 +377,7 @@ length = 8
   id = "after"
   at = [1440, 600]
   size = 620
-  with = { skin = 1, muscles = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
+  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
   frame.turn = "= [0, 35 * sin(45 * t), 0]"
 
   [[shot.occlusion.shape]]

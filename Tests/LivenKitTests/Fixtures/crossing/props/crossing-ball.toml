@@ -1,0 +1,79 @@
+# The crossing ball: a ball of radius 60 half sunk through a skin, a ball of radius 160 about the origin with its back
+# half cut away, so the skin is an open sheet, a mask, and the ball's front half stands out through it while its back
+# half lies inside. A point of the ball inside the skin sees out through the skin's open back, so it is not buried and
+# reads closed where the skin is near it; the question is whether that darkness reaches the half that stands out.
+# Only the ball takes `finish` and `occlusion`; the skin is lit with none. `CrossingFixtureTests` reads it.
+
+about = "A ball half sunk through an open skin, for occlusion across the line where the skin crosses it"
+
+[params]
+# The ball's occlusion's strength and reach, and whether the skin is drawn; and how far in front of the skin's middle
+# the ball's middle stands: 160 sinks half of it, and 115 lets 15 px of it stand out through the skin at a shallow
+# slant, as the skull's bone stands through its phase-1 skin.
+occlusion = 1
+reach = 16
+skin = 1
+at = 160
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "ball"
+kind = "mesh"
+axis = [[0, -60, "$at"], [0, 60, "$at"]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [23.411, 23.411] },
+  { at = 0.125, size = [45.922, 45.922] },
+  { at = 0.1875, size = [66.668, 66.668] },
+  { at = 0.25, size = [84.853, 84.853] },
+  { at = 0.3125, size = [99.776, 99.776] },
+  { at = 0.375, size = [110.866, 110.866] },
+  { at = 0.4375, size = [117.695, 117.695] },
+  { at = 0.5, size = [120.0, 120.0] },
+  { at = 0.5625, size = [117.695, 117.695] },
+  { at = 0.625, size = [110.866, 110.866] },
+  { at = 0.6875, size = [99.776, 99.776] },
+  { at = 0.75, size = [84.853, 84.853] },
+  { at = 0.8125, size = [66.668, 66.668] },
+  { at = 0.875, size = [45.922, 45.922] },
+  { at = 0.9375, size = [23.411, 23.411] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "#e8e0d0"
+finish = "lit"
+occlusion = "$occlusion"
+occlusion_reach = "$reach"
+
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+hide = "= 1 - $skin"
+axis = [[0, -160, 0], [0, 160, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [62.429, 62.429] },
+  { at = 0.125, size = [122.458, 122.458] },
+  { at = 0.1875, size = [177.782, 177.782] },
+  { at = 0.25, size = [226.274, 226.274] },
+  { at = 0.3125, size = [266.072, 266.072] },
+  { at = 0.375, size = [295.642, 295.642] },
+  { at = 0.4375, size = [313.853, 313.853] },
+  { at = 0.5, size = [320.0, 320.0] },
+  { at = 0.5625, size = [313.853, 313.853] },
+  { at = 0.625, size = [295.642, 295.642] },
+  { at = 0.6875, size = [266.072, 266.072] },
+  { at = 0.75, size = [226.274, 226.274] },
+  { at = 0.8125, size = [177.782, 177.782] },
+  { at = 0.875, size = [122.458, 122.458] },
+  { at = 0.9375, size = [62.429, 62.429] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+cut = [0, 0, -1]
+cut_at = 0
+color = "#c08060"
+inside = "#603020"
+finish = "lit"

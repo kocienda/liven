@@ -1,0 +1,31 @@
+# The faceted wedge at the left and the smooth tube at the right, each with its thickness stood up and its curved side
+# toward the viewer, under the Lit reel's raking light from the left, above and a little in front: the curved side
+# is lit from its left edge to its terminator past the middle. `WedgeFixtureTests` reads it.
+
+size = [1000, 500]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.75, 0.55, 0.35]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "wedge"
+id = "wedge"
+at = [250, 250]
+turn = [-90, 0, 0]
+
+[[shape]]
+cast-member = "wedge"
+id = "tube"
+at = [750, 250]
+turn = [-90, 0, 0]
+with = { tube = 1 }
