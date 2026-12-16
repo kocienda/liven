@@ -51,11 +51,17 @@ public final class Fetcher: Sendable {
         self.blocklist = blocklist
     }
 
-    /// `url`'s body, or why not. `robots` marks a `robots.txt` request, whose 4xx is an answer rather than a failure.
-    public func get(_ url: URL, accept: String, limit: Int, headers: [String: String] = [:], robots: Bool = false) async -> Result<Fetched, FetchFailure> {
+    /// `url`'s body, or why not. `robots` marks a `robots.txt` request, whose 4xx is an answer rather than a failure;
+    /// a `body` makes the request a POST of it.
+    public func get(_ url: URL, accept: String, limit: Int, headers: [String: String] = [:], body: Data? = nil,
+                    robots: Bool = false) async -> Result<Fetched, FetchFailure> {
         var request = URLRequest(url: url)
         request.setValue(accept, forHTTPHeaderField: "Accept")
         for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = body
+        }
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { return .failure(.network("no HTTP answer")) }

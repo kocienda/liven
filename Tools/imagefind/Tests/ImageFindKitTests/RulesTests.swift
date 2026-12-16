@@ -215,4 +215,30 @@ final class InterleaveTests: XCTestCase {
         XCTAssertEqual(tally["same file at another address"], 1)
         XCTAssertEqual(tally["on the never-use list"], 2)
     }
+
+    func testAProxiedImageIsBarredOnlyByTermsOrTheUser() {
+        var options = Search.Options(query: "q", out: URL(fileURLWithPath: "/nonexistent"))
+        options.exclude = ["mine.org"]
+        let search = Search(options: options, environment: [:])
+        var tally: [String: Int] = [:]
+        let lanes: [[[Candidate]]] = [[[
+            c("https://p.kagi.com/proxy/a.jpg?c=1", page: "https://www.shutterstock.com/image/1"),
+            c("https://p.kagi.com/proxy/b.jpg?c=2", page: "https://eyewiki.org/Nose"),
+            c("https://p.kagi.com/proxy/c.jpg?c=3", page: "https://mine.org/x"),
+            c("https://www.shutterstock.com/d.jpg"),
+        ]]]
+        let out = search.interleave(lanes, tally: &tally).map(\.image.absoluteString)
+        XCTAssertEqual(out, ["https://p.kagi.com/proxy/a.jpg?c=1"])
+        XCTAssertEqual(tally["on the never-use list"], 3)
+    }
+
+    func testLibraryOfCongressAndTheWebAreAskedOnlyByName() {
+        let plain = Search(options: Search.Options(query: "q", out: URL(fileURLWithPath: "/nonexistent")), environment: [:])
+        XCTAssertFalse(plain.wanted("loc"))
+        XCTAssertFalse(plain.wanted("web"))
+        XCTAssertTrue(plain.wanted("kagi"))
+        var options = Search.Options(query: "q", out: URL(fileURLWithPath: "/nonexistent"))
+        options.sources = ["web"]
+        XCTAssertTrue(Search(options: options, environment: [:]).wanted("web"))
+    }
 }

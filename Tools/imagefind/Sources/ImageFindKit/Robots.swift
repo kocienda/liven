@@ -6,6 +6,9 @@ import Foundation
 public struct RobotsRules: Sendable {
     public struct Rule: Sendable { public var allow: Bool; public var pattern: String }
     public private(set) var rules: [Rule]
+    /// Whether the group asks agents to space their requests (`Crawl-delay` or `Request-rate`). The tool never
+    /// waits, so it honors either by making one request a run to such a host.
+    public private(set) var paced = false
 
     public static let allowAll = RobotsRules(rules: [])
 
@@ -18,6 +21,8 @@ public struct RobotsRules: Sendable {
         var own: [Rule] = []
         var any: [Rule] = []
         var namesUs = false
+        var ownPaced = false
+        var anyPaced = false
         var agents: [String] = []
         var inRules = false
         for raw in text.split(whereSeparator: \.isNewline) {
@@ -38,11 +43,20 @@ public struct RobotsRules: Sendable {
                 } else if agents.contains("*"), !value.isEmpty {
                     any.append(rule)
                 }
+            case "crawl-delay", "request-rate":
+                inRules = true
+                if agents.contains(where: { $0.contains(Self.token) }) {
+                    namesUs = true
+                    ownPaced = true
+                } else if agents.contains("*") {
+                    anyPaced = true
+                }
             default:
                 continue
             }
         }
         self.rules = namesUs ? own : any
+        self.paced = namesUs ? ownPaced : anyPaced
     }
 
     /// Whether the rules let any agent fetch `url`.
@@ -89,6 +103,8 @@ public struct RobotsRules: Sendable {
 public enum RobotsVerdict: Sendable, Equatable {
     case allowed
     case disallowed
+    /// The host asks for its requests to be spaced, and this run has already made its one request there.
+    case paced
     /// The file could not be read (a server error, a stall): the host is not used, as RFC 9309 asks.
     case unreachable(String)
 }
@@ -97,6 +113,7 @@ public enum RobotsVerdict: Sendable, Equatable {
 public actor RobotsCache {
     let fetcher: Fetcher
     var hosts: [String: Task<Result<RobotsRules, FetchFailure>, Never>] = [:]
+    var admitted = Set<String>()
 
     public init(fetcher: Fetcher) { self.fetcher = fetcher }
 
@@ -122,7 +139,10 @@ public actor RobotsCache {
             hosts[key] = task
         }
         switch await task.value {
-        case .success(let rules): return rules.allows(url) ? .allowed : .disallowed
+        case .success(let rules):
+            guard rules.allows(url) else { return .disallowed }
+            if rules.paced, !admitted.insert(key).inserted { return .paced }
+            return .allowed
         case .failure(let e): return .unreachable(e.description)
         }
     }

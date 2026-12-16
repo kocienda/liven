@@ -17,12 +17,14 @@ manifest.json and contact.png. For looking and measuring only: keep them in scra
   --pages <url>...       read these pages for their images (with or without a query)
   --web-pages <n>        web-search result pages read for images (10)
   --per-page <n>         most candidates taken from one page (8)
-  --sources <a,b,...>    sources to ask: \(Search.sourceNames.joined(separator: ", ")) (all)
+  --sources <a,b,...>    sources to ask: \(Search.sourceNames.joined(separator: ", "))
+                         (all but \(Search.optIn.map(\.0).joined(separator: " and ")), which give mostly junk)
   --timeout <s>          seconds before a request is given up (8)
   --replace              write over a run already in <dir>
   --json                 print the manifest as JSON
 
-Keys, all optional: BRAVE_SEARCH_API_KEY; GOOGLE_CSE_KEY with GOOGLE_CSE_ID.
+Keys, all optional, from the environment or the nearest .secrets file (NAME=value a line) from here up:
+KAGI_API_KEY, one paid request a run; BRAVE_SEARCH_API_KEY; GOOGLE_CSE_KEY with GOOGLE_CSE_ID.
 Never used: \(Blocklist.builtIn.joined(separator: ", ")).
 """
 
@@ -99,7 +101,8 @@ o.replace = replace
 
 let outcome: Search.Outcome
 do {
-    outcome = try await Search(options: o).run()
+    let here = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    outcome = try await Search(options: o, environment: Secrets.environment(ProcessInfo.processInfo.environment, from: here)).run()
 } catch {
     fail("\(error)")
 }

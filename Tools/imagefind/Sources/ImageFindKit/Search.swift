@@ -31,7 +31,13 @@ public struct Search: Sendable {
     }
 
     /// Every source by name, in the order they are interleaved.
-    public static let sourceNames = ["brave-api", "google-cse", "web"]
+    public static let sourceNames = ["kagi", "commons", "wellcome", "loc", "vecteezy", "depositphotos", "brave-api", "google-cse", "web"]
+
+    /// Sources asked only when `--sources` names them, since the trials of 2026-12-16 found their answers mostly junk.
+    public static let optIn = [
+        ("loc", "mostly scanned book title pages and old portraits"),
+        ("web", "web pages' images, about half banners, logos and charts"),
+    ]
 
     let options: Options
     let blocklist: Blocklist
@@ -58,6 +64,8 @@ public struct Search: Sendable {
         try prepareFolder()
         let gathered = await gather()
         let notAsked = Blocklist.enginesNotAsked.map { SourceReport(name: $0.0, candidates: 0, note: "not asked: \($0.1)") }
+            + Self.optIn.filter { options.query != nil && !wanted($0.0) }
+                .map { SourceReport(name: $0.0, candidates: 0, note: "not asked unless named in --sources: \($0.1)") }
         var tally: [String: Int] = [:]
         let queue = interleave(gathered.map(\.lanes), tally: &tally)
         var selector = Selector(policy: options.policy)
@@ -101,13 +109,19 @@ public struct Search: Sendable {
 
     // MARK: Gathering
 
-    func wanted(_ name: String) -> Bool { options.sources?.contains(name) ?? true }
+    func wanted(_ name: String) -> Bool { options.sources?.contains(name) ?? !Self.optIn.contains { $0.0 == name } }
 
     func gather() async -> [Gathered] {
         var jobs: [(Int, @Sendable () async -> Gathered)] = []
         let q = options.query
         if let q {
             let all: [(String, @Sendable () async -> Gathered)] = [
+                ("kagi", { await kagi(q) }),
+                ("commons", { await commons(q) }),
+                ("wellcome", { await engine("wellcome", Collections.wellcomeURL(query: q), accept: "application/json", parse: Collections.wellcome) }),
+                ("loc", { await engine("loc", Collections.locURL(query: q), accept: "application/json", parse: Collections.loc) }),
+                ("vecteezy", { await engine("vecteezy", Collections.vecteezyURL(query: q)) { Collections.vecteezy(String(decoding: $0, as: UTF8.self)) } }),
+                ("depositphotos", { await engine("depositphotos", Collections.depositphotosURL(query: q)) { Collections.depositphotos(String(decoding: $0, as: UTF8.self)) } }),
                 ("brave-api", { await braveAPI(q) }),
                 ("google-cse", { await googleCSE(q) }),
                 ("web", { await web(q) }),
@@ -129,30 +143,67 @@ public struct Search: Sendable {
     /// Asks one source for one answer and parses it, or says why it gave nothing. `checkRobots` is false only for an
     /// API asked with the user's own key, which is the site's leave for this use.
     func engine(_ name: String, _ url: URL, accept: String = "text/html,application/xhtml+xml",
-                headers: [String: String] = [:], checkRobots: Bool = true, parse: (Data) -> [Candidate]) async -> Gathered {
-        switch await answer(url, accept: accept, headers: headers, checkRobots: checkRobots) {
+                headers: [String: String] = [:], body: Data? = nil, checkRobots: Bool = true,
+                parse: (Data) -> [Candidate]) async -> Gathered {
+        switch await answer(url, accept: accept, headers: headers, body: body, checkRobots: checkRobots) {
+        case .failure(let why) where why.message.hasSuffix("HTTP 404"):
+            return Gathered(report: SourceReport(name: name, candidates: 0, note: "no results for this query (HTTP 404)"), lanes: [])
         case .failure(let why):
             return Gathered(report: SourceReport(name: name, candidates: 0, note: why.message), lanes: [])
         case .success(let data):
             let found = parse(data)
-            let note = found.isEmpty ? "dropped: no results read (a challenge page, a block, or a changed page)" : "ok"
+            let answered = (try? JSONSerialization.jsonObject(with: data)) != nil
+            let note = !found.isEmpty ? "ok"
+                : answered ? "no results for this query"
+                : "dropped: no results read (a challenge page, a block, or a changed page)"
             return Gathered(report: SourceReport(name: name, candidates: found.count, note: note), lanes: [found])
         }
     }
 
-    func answer(_ url: URL, accept: String, headers: [String: String] = [:], checkRobots: Bool = true) async -> Result<Data, SourceError> {
+    func answer(_ url: URL, accept: String, headers: [String: String] = [:], body: Data? = nil,
+                checkRobots: Bool = true) async -> Result<Data, SourceError> {
         if let d = blocklist.barring(url) { return .failure(SourceError("dropped: \(d) is on the never-use list")) }
         if checkRobots {
             switch await robots.verdict(for: url) {
             case .allowed: break
             case .disallowed: return .failure(SourceError("refused: robots.txt of \(url.host ?? "") disallows \(url.path)"))
+            case .paced: return .failure(SourceError("not asked again: robots.txt of \(url.host ?? "") asks for spaced requests, so one a run"))
             case .unreachable(let why): return .failure(SourceError("dropped: robots.txt of \(url.host ?? "") unreadable (\(why))"))
             }
         }
-        switch await fetcher.get(url, accept: accept, limit: 8 << 20, headers: headers) {
+        switch await fetcher.get(url, accept: accept, limit: 8 << 20, headers: headers, body: body) {
         case .success(let f): return .success(f.data)
         case .failure(let e): return .failure(SourceError("dropped: \(e)"))
         }
+    }
+
+    /// Wikimedia Commons by category, since its search is barred to robots: the query's likely category names asked
+    /// in turn, each a lane, until three are found. A name with no category is a 404, which costs nothing more.
+    func commons(_ q: String) async -> Gathered {
+        var lanes: [[Candidate]] = []
+        var found: [String] = []
+        var tried = 0
+        var stop: String?
+        for name in Collections.commonsCategories(for: q) where found.count < 3 {
+            tried += 1
+            let url = Collections.commonsCategoryURL(name)
+            switch await answer(url, accept: "text/html") {
+            case .success(let data):
+                let files = Collections.commonsFiles(String(decoding: data, as: UTF8.self))
+                if !files.isEmpty {
+                    lanes.append(files)
+                    found.append("\(name) (\(files.count))")
+                }
+            case .failure(let e):
+                if e.message.contains("HTTP 404") { continue }
+                stop = e.message
+            }
+            if stop != nil { break }
+        }
+        var note = found.isEmpty ? "no category of the query's words holds photos" : "categories " + found.joined(separator: ", ")
+        note += "; \(tried) names tried"
+        if let stop { note += "; stopped: \(stop)" }
+        return Gathered(report: SourceReport(name: "commons", candidates: lanes.reduce(0) { $0 + $1.count }, note: note), lanes: lanes)
     }
 
     func braveAPI(_ q: String) async -> Gathered {
@@ -176,6 +227,19 @@ public struct Search: Sendable {
             all += page.lanes.flatMap { $0 }
         }
         return Gathered(report: SourceReport(name: "google-cse", candidates: all.count, note: note), lanes: [all])
+    }
+
+    /// Kagi's Search API, with the user's key in `KAGI_API_KEY`: its image search, asked once a run since each request
+    /// is paid for, its images fetched from Kagi's own proxy so the sites they came from are not asked.
+    func kagi(_ q: String) async -> Gathered {
+        guard let key = environment["KAGI_API_KEY"], !key.isEmpty else {
+            return Gathered(report: SourceReport(name: "kagi", candidates: 0, note: "skipped: KAGI_API_KEY not set"), lanes: [])
+        }
+        var gathered = await engine("kagi", Engines.kagiURL, accept: "application/json",
+                                    headers: ["Authorization": "Bearer \(key)", "Content-Type": "application/json"],
+                                    body: Engines.kagiBody(query: q), checkRobots: false, parse: Engines.kagi)
+        gathered.report.note += "; one paid request"
+        return gathered
     }
 
     /// An ordinary web search, its result pages read for their images.
@@ -268,7 +332,11 @@ public struct Search: Sendable {
                     tally["same file at another address", default: 0] += 1
                     continue
                 }
-                if blocklist.barring(c.image) != nil || blocklist.barring(c.page) != nil {
+                // An image relayed by a proxy never asks its page's site, so only a site whose images are never used
+                // bars it there; anything fetched directly is barred by the whole list.
+                let proxied = Self.proxies.contains(c.image.host?.lowercased() ?? "")
+                let barred = proxied ? blocklist.barringUse(c.page) : blocklist.barring(c.image) ?? blocklist.barring(c.page)
+                if barred != nil {
                     tally["on the never-use list", default: 0] += 1
                     continue
                 }
@@ -284,10 +352,16 @@ public struct Search: Sendable {
         case image(ImageInfo, Data)
         case notImage(String)
         case robots
+        case paced
         case failed(FetchFailure)
     }
 
-    static func dropsHost(_ f: FetchFailure) -> Bool {
+    /// Hosts that relay other sites' images: a failure there is the origin's, one image's, unless the proxy itself
+    /// limits or refuses the key.
+    static let proxies: Set<String> = ["p.kagi.com"]
+
+    static func dropsHost(_ f: FetchFailure, host: String = "") -> Bool {
+        if proxies.contains(host) { return f == .status(429) || f == .status(401) }
         switch f {
         case .status(let c): return c == 429 || c == 403 || c == 401 || c == 407 || c >= 500
         case .timeout, .login, .network: return true
@@ -323,6 +397,7 @@ public struct Search: Sendable {
                     group.addTask {
                         switch await robots.verdict(for: c.image) {
                         case .disallowed: return (c, .robots)
+                        case .paced: return (c, .paced)
                         case .unreachable(let why): return (c, .failed(.network("robots.txt unreadable: \(why)")))
                         case .allowed: break
                         }
@@ -342,11 +417,13 @@ public struct Search: Sendable {
                 switch result {
                 case .robots:
                     tally["robots.txt barred", default: 0] += 1
+                case .paced:
+                    tally["not asked: host paces requests, one a run", default: 0] += 1
                 case .notImage:
                     tally["not an image", default: 0] += 1
                 case .failed(let f):
                     tally["failed", default: 0] += 1
-                    if Self.dropsHost(f), let host = c.image.host?.lowercased(), dropped[host] == nil { dropped[host] = f.description }
+                    if let host = c.image.host?.lowercased(), Self.dropsHost(f, host: host), dropped[host] == nil { dropped[host] = f.description }
                 case .image(let info, let data):
                     guard selector.kept.count < options.count else { break }
                     switch selector.judge(c, info) {

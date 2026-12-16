@@ -60,6 +60,32 @@ public enum Engines {
         })
     }
 
+    // MARK: Kagi Search API (a key, paid by the request)
+
+    /// Kagi's Search API: one POST of the query with `workflow` `images`, answered with `data.image[]`, each with
+    /// `url`, the page, and `image` with its `url`, an address on Kagi's proxy, and its `width` and `height`. One
+    /// request gives a few hundred, so a run asks once. A result Kagi marks `props.ai_generated` is left out, since
+    /// these are reference photographs.
+    public static let kagiURL = URL(string: "https://kagi.com/api/v1/search")!
+
+    public static func kagiBody(query q: String) -> Data {
+        (try? JSONSerialization.data(withJSONObject: ["query": q, "workflow": "images"], options: [.sortedKeys])) ?? Data()
+    }
+
+    public static func kagi(_ data: Data) -> [Candidate] {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let found = json["data"] as? [String: Any],
+              let results = found["image"] as? [[String: Any]] else { return [] }
+        return unique(results.compactMap { r in
+            let props = r["props"] as? [String: Any]
+            if props?["ai_generated"] as? Bool == true { return nil }
+            let picture = r["image"] as? [String: Any]
+            guard let image = url(picture?["url"] as? String) else { return nil }
+            return Candidate(image: image, page: url(r["url"] as? String), source: "kagi",
+                             width: picture?["width"] as? Int, height: picture?["height"] as? Int)
+        })
+    }
+
     // MARK: DuckDuckGo web search
 
     /// DuckDuckGo's HTML web search, its page of ten results: each `a.result__a`, its `href` the page itself or a
