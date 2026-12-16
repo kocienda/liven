@@ -133,7 +133,7 @@ final class CageKeysTests: XCTestCase {
             ("over = \"bone\"", "grows from no mesh"), ("hollow = 2", "takes no relief"), ("soften = 4", "smooth already"),
             ("rim = 2", "with no wall"), ("cut = [0, 1, 0]", "not cut by a plane"), ("thick = 4", "path `d`"),
             ("land = []", "each by its own `land`"), ("cast = []", "set down whole"), ("bridge = 3", "set down whole"),
-            ("behind = 4", "set down whole"), ("meld = 2", "not shaded into another mesh"), ("into = \"bone\"", "not shaded into another mesh"),
+            ("behind = 4", "set down whole"),
         ]
         for (key, words) in refused {
             let name = String(key.prefix { $0 != " " })

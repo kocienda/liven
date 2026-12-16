@@ -20,6 +20,9 @@ extension Scene {
         /// Each point's rest place less its written place: where `land` moved it, and zero for a point not landed. A
         /// point a `frame.points` moves is moved by the same, so a landed point keeps its landing as it moves.
         var landedBy: [SIMD3<Double>]
+        /// The surfaces its `into` names, set down in its part's space at rest, with the cage as it rests: what its
+        /// normals are blended toward in every frame. Nil for a cage that names none.
+        var joining: CageJoining? = nil
 
         /// The level the cage is smoothed to at drawn step `step`, px of the picture to one of its part's space.
         func level(step: Int) -> Int {
@@ -32,7 +35,7 @@ extension Scene {
         func mesh(step: Int, points: [Point3]? = nil) -> SurfaceMesh {
             var placed = cage
             if let points { placed.points = points }
-            return SurfaceCache.shared.mesh(for: placed, levels: level(step: step), shares: shares)
+            return SurfaceCache.shared.mesh(for: placed, levels: level(step: step), shares: shares, joining: joining)
         }
 
         /// The control points in the frame, for `framed` points given in its part's space as written: each moved by
@@ -76,6 +79,32 @@ extension Scene {
         for n in cages.keys.sorted() {
             if let made = try cageRooted(n, sources: cages[n]!, actors: actors, places: places, useRigs: useRigs, out: out) { out[n] = made }
         }
+    }
+
+    /// Every cage of `cages` that names meshes in its `into` given its join, once every mesh it names is made: each
+    /// named surface read as made, sampled within `Wrap.tolerance` and set down in the cage's part space through the
+    /// rest skeleton with every turn none (`restPlaced`), its reach the cage's `meld`, so the join is worked at rest
+    /// and turns with the cage's part. Each is read from `out` as it stood before any cage here was joined, so two
+    /// cages that name each other meet as their surfaces were made. A cage one of whose named meshes still waits is
+    /// left unjoined, to be joined by the load's call that makes it; a cage the first pass made is read by a wrap, a
+    /// landing or a cast with its positions alone, which no join moves.
+    static func joinCages(_ cages: [Int: CageSources], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
+                          into out: inout [Int: Rooted]) {
+        var joined: [Int: Rooted] = [:]
+        for n in cages.keys.sorted() where !cages[n]!.joins.isEmpty {
+            guard var made = out[n], var cage = made.cage, let meld = (actors[n].shape as? MeshShape)?.meld else { continue }
+            var joins: [CageJoin] = []
+            for m in cages[n]!.joins {
+                guard let read = restPlaced(m, into: n, actors: actors, places: places, useRigs: useRigs, out: out) else { break }
+                joins.append(CageJoin(surface: PaintedNearness(read.mesh, place: Transform3(read.place)), reach: meld))
+            }
+            guard joins.count == cages[n]!.joins.count else { continue }
+            cage.joining = CageJoining(rest: cage.cage.points, joins: joins)
+            made.cage = cage
+            made.mesh = cage.mesh(step: 1)
+            joined[n] = made
+        }
+        for (n, made) in joined { out[n] = made }
     }
 
     /// The points a `frame.points` gives cage `n` in pose `p`, moved as the cage's landing moved them at rest; nil

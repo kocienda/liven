@@ -24,6 +24,8 @@ extension MeshShape {
         /// Each point's written `shares`, the parts it goes with by name and how much of it each takes, sorted by
         /// name; nil for a point that writes none.
         var shares: [[WrittenShare]?] = []
+        /// The `id`s of the meshes it shades into across its border (`into`), in the order written; empty for none.
+        var into: [String] = []
 
         /// Whether any point is set down on other meshes, so the cage is made once those are.
         var waits: Bool { lands.contains { !$0.isEmpty } }
@@ -52,8 +54,39 @@ extension MeshShape {
         (["thick", "rule"], "`thick` and `rule` stand a mesh extruded from a path `d`"),
         (["land"], "a cage's points are set down on other meshes one by one, each by its own `land`"),
         (["cast", "bridge"] + castKeys, "it goes with a mesh of rings in space set down whole on other meshes, and a cage's points are set down one by one, each by its own `land`"),
-        (["meld", "into"], "a cage is not shaded into another mesh across its border yet"),
     ]
+
+    /// A cage's `into`, one mesh's `id` or a list of them, and its `meld`, how far from where it meets each, px, its
+    /// painted normals are blended toward that one's: either written without the other refused, as is a name written
+    /// twice. No names and 0 where it writes neither.
+    static func cageMelding(_ t: Table) throws -> (meld: Double, into: [String]) {
+        let ids = "one mesh's `id` or a list of them, the meshes this cage shades into where it meets them"
+        var into: [String] = []
+        if t.has("into") {
+            if let one = t.values["into"] as? String {
+                into = [one]
+            } else if let list = t.values["into"] as? [Any], !list.isEmpty, let names = list as? [String] {
+                into = names
+            } else {
+                throw LivenError("\(t.here("into")) is \(ids)")
+            }
+            guard into.allSatisfy({ !$0.isEmpty }) else { throw LivenError("\(t.here("into")) is \(ids)") }
+            if let twice = into.enumerated().first(where: { k, n in into[..<k].contains(n) }) {
+                throw LivenError("\(t.here("into")) names `\(twice.element)` twice: a cage shades into each mesh once")
+            }
+        }
+        let meld = try t.number("meld") ?? 0
+        guard meld >= 0, meld.isFinite else {
+            throw LivenError("\(t.here("meld")) is how far from where it meets them, px, a cage is shaded into the meshes its `into` names, more than 0")
+        }
+        if !into.isEmpty, meld == 0 {
+            throw LivenError("\(t.here("into")): give `meld`, how far from where it meets them, px, this cage is shaded into the meshes it names")
+        }
+        if into.isEmpty, t.has("meld") {
+            throw LivenError("\(t.here("meld")): `meld` shades a cage into the meshes it meets, and this cage names none: give it `into`, \(ids)")
+        }
+        return (meld, into)
+    }
 
     /// Refuses, when the shape is read, what a cage takes none of. Nothing where the mesh is no cage.
     static func checkCage(_ t: Table) throws {

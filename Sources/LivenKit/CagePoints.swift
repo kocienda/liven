@@ -13,6 +13,9 @@ extension Scene {
         var lands: [[Int]]
         /// Each point's written shares, a part by the rig's index and its share; nil for a point that writes none.
         var written: [[(part: Int, share: Double)]?]
+        /// The meshes it shades into across its border, by shape index, in the order its `into` names them; empty
+        /// for none (`Scene.cageJoins`).
+        var joins: [Int] = []
     }
 
     /// Each cage, by shape index, with its points' sources and written parts. A `land` entry names a mesh of its own
@@ -52,9 +55,42 @@ extension Scene {
                 }
                 return resolved
             }
-            out[n] = CageSources(path: path, lands: lands, written: written)
+            out[n] = CageSources(path: path, lands: lands, written: written, joins: try cageJoins(n, actors: actors, places: places, table: table, leftOut: leftOut))
         }
         return out
+    }
+
+    /// The meshes cage `n`'s `into` names, by shape index: each a mesh of its own use whose `id` is the name, read as
+    /// the triangles it is made of, so a loft, a lock, a shell, a slab, a wrap, a landed or cast mesh of rings in
+    /// space and another cage alike. A name that is no mesh of the member, one of another use, the cage itself, a
+    /// relief or a region (a part of another mesh's surface, with no triangles of its own) and a mesh a `hide` left
+    /// out are refused, each naming the cage's `into` and the name at fault.
+    static func cageJoins(_ n: Int, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table, leftOut: [String: String]) throws -> [Int] {
+        guard let names = (actors[n].shape as? MeshShape)?.cage?.into, !names.isEmpty else { return [] }
+        let t = table(n), at = t.here("into"), use = places[n]!.use
+        func id(_ m: Int) -> String? { table(m).values["id"] as? String }
+        func matches(_ m: Int, _ name: String) -> Bool { id(m).map { $0 == name || $0.hasSuffix("/" + name) } ?? false }
+        return try names.map { name -> Int in
+            guard let m = places.keys.sorted().first(where: { places[$0]?.use == use && matches($0, name) }) else {
+                let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
+                if let why = scope.flatMap({ leftOut["\($0)/\(name)"] }) ?? leftOut[name] {
+                    throw LivenError("\(at) names `\(name)`, which is left out of the movie (\(why)): a cage is shaded only into meshes the movie holds")
+                }
+                if places.keys.contains(where: { places[$0]?.use != use && matches($0, name) }) {
+                    throw LivenError("\(at) names `\(name)`, a mesh of another use: a cage is shaded only into the meshes of its own member")
+                }
+                throw LivenError("\(at) names `\(name)`, which is no mesh's `id` in this member")
+            }
+            if actors[m].shape is ReliefShape || actors[m].shape is RegionShape {
+                let host = places[m]?.root.flatMap(id).map { "`\($0)`" } ?? "the mesh it lies on"
+                throw LivenError("\(at) names `\(name)`, a \(actors[m].shape is ReliefShape ? "relief" : "region"), part of another mesh's surface with no triangles of its own: name its host, \(host)")
+            }
+            guard actors[m].shape is MeshShape else {
+                throw LivenError("\(at) names `\(name)`, a `\(actors[m].kind)`: a cage is shaded into meshes")
+            }
+            if m == n { throw LivenError("\(at) names `\(name)`, the cage itself: a cage is shaded into other meshes") }
+            return m
+        }
     }
 
     /// How far, px, a landed point's clearance off a source may stand past its least and still count it a mesh the

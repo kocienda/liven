@@ -115,7 +115,8 @@ struct MeshShape: Form {
         shell = nil
         // A cage: its points and faces, smoothed by the scene once its part's place and drawn size are known.
         if Self.writesCage(t) {
-            let read = try Self.readCage(t)
+            var read = try Self.readCage(t)
+            (meld, read.into) = try Self.cageMelding(t)
             cage = read
             loft = nil
             mesh = SurfaceMesh(positions: [], normals: [], indices: [])
@@ -128,7 +129,6 @@ struct MeshShape: Form {
             press = try Self.pressing(t)
             pressWritten = t.has("press")
             girth = Self.cageGirth(read.cage)
-            meld = 0
             pattern = nil
             farPattern = nil
             inside = try Self.insideColor(t, env)
@@ -1009,6 +1009,9 @@ extension Scene {
                 if let m = found, lands[m] != nil {
                     throw LivenError("\(t.here("into")) names `\(name)`, which lands a ring on other meshes: a mesh is not shaded into a mesh that is landed yet")
                 }
+                if let m = found, (actors[m].shape as? MeshShape)?.cage != nil {
+                    throw LivenError("\(t.here("into")) names `\(name)`, a cage: a mesh is not shaded into a cage; the cage is shaded into this mesh by naming it in its own `into`")
+                }
                 if let m = found, casts[m] != nil {
                     throw LivenError("\(t.here("into")) names `\(name)`, which is cast onto other meshes: a mesh is not shaded into a mesh that is cast yet")
                 }
@@ -1079,7 +1082,10 @@ extension Scene {
         // A cage's points land only on meshes that pass makes, so each cage is made now and a wrap, a landing or a
         // cast after it may read one.
         try makeCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
-        guard !family.isEmpty else { return out }
+        guard !family.isEmpty else {
+            joinCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
+            return out
+        }
         for n in wraps.keys.sorted() {
             if let made = try wrapped(n, sources: wraps[n]!, actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n], table: table) {
                 out[n] = made
@@ -1092,6 +1098,8 @@ extension Scene {
             }
         }
         try rootedPass(family.contains)
+        // A cage's join reads the meshes it names as made, the wraps, landings and casts among them.
+        joinCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
         return out
     }
 

@@ -483,13 +483,21 @@ package final class SurfaceCache {
         var levels: Int
     }
     private var cageSurfaces: [CageKey: (surface: CageSurface, size: Int, used: UInt64)] = [:]
-    /// A cage's mesh, by its surface's key and a digest of its points and of its shares, where it has any.
+    /// A cage's mesh, by its surface's key and a digest of its points and of its shares, where it has any, and the
+    /// joins its normals are blended by, where it has any.
     private struct CageMeshKey: Hashable {
         var cage: CageKey
         var points: SurfaceDigest
         var shares: SurfaceDigest?
+        var joining: CageJoining?
     }
     private var cageMeshes: [CageMeshKey: (mesh: SurfaceMesh, size: Int, used: UInt64)] = [:]
+    /// A cage's pull toward the surfaces it is joined to at one level, by the level's key and the joining.
+    private struct CagePullKey: Hashable {
+        var cage: CageKey
+        var joining: CageJoining
+    }
+    private var cagePulls: [CagePullKey: (pull: CagePull, size: Int, used: UInt64)] = [:]
     private var cageSurfacesLaid = 0
     private var loftHeld = 0
     private var artHeld = 0
@@ -941,12 +949,13 @@ package final class SurfaceCache {
         return surface
     }
 
-    /// A cage's mesh at `levels`, with each control point's `shares` where given: made the first time its surface,
-    /// points and shares are asked for and shared after, its surface from `cageSurface(for:levels:)`.
-    package func mesh(for cage: Cage, levels: Int, shares: [CarriedShare]? = nil) -> SurfaceMesh {
+    /// A cage's mesh at `levels`, with each control point's `shares` where given and its normals blended toward the
+    /// surfaces `joining` names where given: made the first time its surface, points, shares and joins are asked for
+    /// and shared after, its surface from `cageSurface(for:levels:)` and its pull from `cagePull(for:levels:joining:)`.
+    package func mesh(for cage: Cage, levels: Int, shares: [CarriedShare]? = nil, joining: CageJoining? = nil) -> SurfaceMesh {
         let key = CageMeshKey(cage: CageKey(arrangement: cage.arrangement, levels: levels),
                               points: SurfaceDigest(positions: cage.points.map(\.vector), indices: []),
-                              shares: shares.map(Self.digest(of:)))
+                              shares: shares.map(Self.digest(of:)), joining: joining.flatMap { $0.joins.isEmpty ? nil : $0 })
         lock.lock()
         tick += 1
         if let kept = cageMeshes[key] {
@@ -955,7 +964,8 @@ package final class SurfaceCache {
             return kept.mesh
         }
         lock.unlock()
-        let mesh = cageSurface(for: cage.arrangement, levels: levels).mesh(for: cage.points, shares: shares)
+        var mesh = cageSurface(for: cage.arrangement, levels: levels).mesh(for: cage.points, shares: shares)
+        if let joining = key.joining { mesh = cagePull(for: cage.arrangement, levels: levels, joining: joining).applied(to: mesh) }
         let size = Self.bytes(of: mesh) + MemoryLayout<CageMeshKey>.stride
         lock.lock()
         defer { lock.unlock() }
@@ -967,6 +977,32 @@ package final class SurfaceCache {
         loftHeld += size
         trim()
         return mesh
+    }
+
+    /// How a cage's mesh at `levels` is pulled toward the surfaces `joining` names, worked once from the cage as it
+    /// rests in `joining` and shared by every frame of that cage at that level, whatever its points do.
+    package func cagePull(for arrangement: Cage.Arrangement, levels: Int, joining: CageJoining) -> CagePull {
+        let key = CagePullKey(cage: CageKey(arrangement: arrangement, levels: levels), joining: joining)
+        lock.lock()
+        tick += 1
+        if let kept = cagePulls[key] {
+            cagePulls[key]!.used = tick
+            lock.unlock()
+            return kept.pull
+        }
+        lock.unlock()
+        let resting = cageSurface(for: arrangement, levels: levels).mesh(for: joining.rest)
+        let pull = CagePull(resting: resting, joins: joining.joins)
+        let size = pull.pulls.count * MemoryLayout<SIMD3<Double>>.stride + MemoryLayout<CagePullKey>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        if let kept = cagePulls[key] { return kept.pull }
+        guard size <= cap else { return pull }
+        tick += 1
+        cagePulls[key] = (pull, size, tick)
+        loftHeld += size
+        trim()
+        return pull
     }
 
     /// A digest of control points' shares, each its four shares and its four carriers' indices.
@@ -986,11 +1022,12 @@ package final class SurfaceCache {
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), open(OcclusionKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), cagePull(CagePullKey), open(OcclusionKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
             + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) } + sheetCasts.map { ($0.value.used, .sheet($0.key)) }
             + cageSurfaces.map { ($0.value.used, .cage($0.key)) } + cageMeshes.map { ($0.value.used, .cageMesh($0.key)) } + opens.map { ($0.value.used, .open($0.key)) }
+            + cagePulls.map { ($0.value.used, .cagePull($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -1005,6 +1042,7 @@ package final class SurfaceCache {
             case .sheet(let key): if let gone = sheetCasts.removeValue(forKey: key) { loftHeld -= gone.size }
             case .cage(let key): if let gone = cageSurfaces.removeValue(forKey: key) { loftHeld -= gone.size }
             case .cageMesh(let key): if let gone = cageMeshes.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .cagePull(let key): if let gone = cagePulls.removeValue(forKey: key) { loftHeld -= gone.size }
             case .open(let key): if let gone = opens.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }

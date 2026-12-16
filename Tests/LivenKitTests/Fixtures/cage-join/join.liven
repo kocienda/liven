@@ -1,0 +1,31 @@
+# The cage patches twice, under one camera facing the frame and a light from the left: above, each patch shaded into
+# the ball it stands on by its `into`; below, the same patches plain. The sheet that says whether a cage's border meets
+# a lofted ball and a wrapped one in one tone. The light's `soft` is 1 px, so the shade a patch casts on its ball from
+# 1 px over it stays under its border and the border reads by its normals alone. `CageJoinFixtureTests` reads it.
+
+size = [800, 440]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.6]
+soft = 1
+
+[camera]
+
+# ---- joined
+[[shape]]
+cast-member = "cage-patch"
+id = "joined"
+at = [400, 110]
+
+# ---- plain
+[[shape]]
+cast-member = "cage-patch"
+id = "plain"
+at = [400, 330]
+with = { joined = 0 }

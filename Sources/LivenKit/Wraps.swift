@@ -248,37 +248,47 @@ extension Scene {
     /// Nil while a source waits to be made.
     static func wrapPlaced(_ n: Int, sources: [Int], depths: [Double], actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
                            out: [Int: Rooted]) -> [WrapSource]? {
-        guard let place = places[n], depths.count == sources.count else { return nil }
-        let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
-        let intoPart = rest.flatMap { place.part < $0.count ? $0[place.part].inverse : nil } ?? .identity
+        guard depths.count == sources.count else { return nil }
         var placed: [WrapSource] = []
         for (k, m) in sources.enumerated() {
-            guard let mesh = actors[m].shape as? MeshShape, let at = places[m] else { return nil }
-            let surface: SurfaceMesh
-            // The loft behind the triangles, which the wrap reads a lofted source by.
-            var behind: Loft?
-            var slab = Transform3.identity
-            if let made = out[m] {
-                if mesh.shell != nil {
-                    surface = made.mesh
-                } else {
-                    let read = sampled(made, tolerance: Wrap.tolerance)
-                    (surface, behind) = (read.mesh, read.loft)
-                }
-            } else if mesh.shell != nil || at.root != nil {
-                return nil
-            } else if let loft = mesh.loft {
-                let read = sampled(Rooted(loft: loft, mesh: mesh.mesh), tolerance: Wrap.tolerance)
-                (surface, behind) = (read.mesh, read.loft)
-            } else if mesh.thick != nil {
-                surface = mesh.mesh
-                slab = mesh.place ?? .identity
-            } else {
-                return nil
-            }
-            let partRest = rest.flatMap { at.part < $0.count ? $0[at.part] : nil } ?? .identity
-            placed.append(WrapSource(mesh: surface, place: (intoPart * partRest * slab).matrix, depth: depths[k], loft: behind))
+            guard let read = restPlaced(m, into: n, actors: actors, places: places, useRigs: useRigs, out: out) else { return nil }
+            placed.append(WrapSource(mesh: read.mesh, place: read.place, depth: depths[k], loft: read.loft))
         }
         return placed
+    }
+
+    /// Mesh `m` as made, sampled within `Wrap.tolerance`, with the place that sets it down in mesh `n`'s part space
+    /// by the member's skeleton at rest, every turn none, and the loft behind its triangles where it has one: how a
+    /// wrap, a landing, a cast and a cage's join read another mesh of the member. Nil while `m` waits to be made.
+    static func restPlaced(_ m: Int, into n: Int, actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
+                           out: [Int: Rooted]) -> (mesh: SurfaceMesh, place: simd_double4x4, loft: Loft?)? {
+        guard let place = places[n] else { return nil }
+        let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
+        let intoPart = rest.flatMap { place.part < $0.count ? $0[place.part].inverse : nil } ?? .identity
+        guard let mesh = actors[m].shape as? MeshShape, let at = places[m] else { return nil }
+        let surface: SurfaceMesh
+        // The loft behind the triangles, which the wrap reads a lofted source by.
+        var behind: Loft?
+        var slab = Transform3.identity
+        if let made = out[m] {
+            if mesh.shell != nil {
+                surface = made.mesh
+            } else {
+                let read = sampled(made, tolerance: Wrap.tolerance)
+                (surface, behind) = (read.mesh, read.loft)
+            }
+        } else if mesh.shell != nil || at.root != nil {
+            return nil
+        } else if let loft = mesh.loft {
+            let read = sampled(Rooted(loft: loft, mesh: mesh.mesh), tolerance: Wrap.tolerance)
+            (surface, behind) = (read.mesh, read.loft)
+        } else if mesh.thick != nil {
+            surface = mesh.mesh
+            slab = mesh.place ?? .identity
+        } else {
+            return nil
+        }
+        let partRest = rest.flatMap { at.part < $0.count ? $0[at.part] : nil } ?? .identity
+        return (surface, (intoPart * partRest * slab).matrix, behind)
     }
 }

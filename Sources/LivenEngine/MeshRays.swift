@@ -435,8 +435,9 @@ package final class MeshRays: Sendable {
     /// triangles ungrown. Of two triangles equally near, the earlier in the list answers.
     ///
     /// The grid is searched outward from the cell holding `p`, a shell of cells at a time, and the search ends once
-    /// the nearest found is no farther than anything outside the cells searched can be.
-    package func nearest(to p: SIMD3<Double>) -> (point: SIMD3<Double>, triangle: Int, distance: Double)? {
+    /// the nearest found is no farther than anything outside the cells searched can be. Given `within`, it ends too
+    /// once nothing outside the cells searched can stand within it, and answers nil where nothing found does.
+    package func nearest(to p: SIMD3<Double>, within: Double = .infinity) -> (point: SIMD3<Double>, triangle: Int, distance: Double)? {
         guard !elements.isEmpty else { return nil }
         let top = counts &- 1
         let home = simd_clamp(SIMD3<Int>(floor((p - lo) / cell)), .zero, top)
@@ -470,10 +471,10 @@ package final class MeshRays: Sendable {
                 if a[k] > 0 { bound = min(bound, p[k] - (lo[k] + Double(a[k]) * cell)) }
                 if b[k] < top[k] { bound = min(bound, lo[k] + Double(b[k] + 1) * cell - p[k]) }
             }
-            if best <= bound { break }
+            if best <= bound || bound > within { break }
             r += 1
         }
-        return owner == .max ? nil : (point, Int(owner), best)
+        return owner == .max || best > within ? nil : (point, Int(owner), best)
     }
 
     /// The point of triangle `a`, `b`, `c` nearest `p` (Ericson, Real-Time Collision Detection, 5.1.5).

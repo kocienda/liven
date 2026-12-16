@@ -3290,8 +3290,31 @@ has no axis; `around`, `steps` and `stations`, since it is smoothed to its
 drawn size; `pattern`; `over` and `address`; `hollow`, `soften` and `rim`;
 the cuts, since a face it should not have is left out; `thick` and
 `rule`; `land` on the mesh, since each point lands by its own; `cast`,
-`bridge` and the `cast_` keys; and `meld` and `into`, since a cage is not
-shaded into another mesh across its border yet.
+`bridge` and the `cast_` keys.
+
+A cage meets another mesh at a crease where it crosses it or lands on it,
+since its border stands off what it lies on. `into`, one mesh's `id` or a
+list of them, with `meld`, px, shades the cage into them: within `meld` px
+of each named surface every painted normal of the cage is blended toward
+that surface's at the nearest place, wholly where the two meet and to
+nothing at the reach, so a patch raised off a ball reads as the ball where
+its border meets it. No point moves; the cage's outline, its landings and
+what reads it as a source are as they were. A named mesh is any mesh of the
+cage's own member that has triangles: a loft, a mesh bent through joints, a
+shell, a slab, a wrap, a mesh of rings in space or another cage, in any
+part. It is read as it rests, placed into the cage's part through the rest
+skeleton with every part at its joint and no turn, once every mesh is made,
+so a cage may be shaded into a wrap made over it; the blended normals then
+move with the cage. There is no default reach: `into` without `meld`,
+`meld` without `into` and a `meld` of 0 or less are refused, as are a name
+given twice, the cage itself, a name that is no mesh's `id` in the member,
+a mesh of another use, a mesh left out of the movie, and a relief or a
+region, which has no triangles of its own and is refused naming its host.
+A mesh's own `into` may not name a cage: the cage is shaded into it by
+naming it in its own `into`. Six px over a patch 60 px across brings the
+step in light across its border down to the ball's own; the fixture under
+`Tests/LivenKitTests/Fixtures/cage-join/` holds a raised patch on a lofted
+ball and on a wrapped one, joined beside plain.
 
 A point of many neighbors keeps the level high: the sag falls by about
 0.6 a level beside a point of eight (0.25 where every point has four), so
