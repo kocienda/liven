@@ -433,6 +433,20 @@ package final class SurfaceCache {
     private var makingLandings: Set<LandingKey> = []
     private var sheetCasts: [SheetCastKey: (result: SheetCast.Result, size: Int, used: UInt64)] = [:]
     private var makingSheetCasts: Set<SheetCastKey> = []
+    /// A cage's subdivision and limit laid out as a surface, by its arrangement, creases and level.
+    private struct CageKey: Hashable {
+        var arrangement: Cage.Arrangement
+        var levels: Int
+    }
+    private var cageSurfaces: [CageKey: (surface: CageSurface, size: Int, used: UInt64)] = [:]
+    /// A cage's mesh, by its surface's key and a digest of its points and of its shares, where it has any.
+    private struct CageMeshKey: Hashable {
+        var cage: CageKey
+        var points: SurfaceDigest
+        var shares: SurfaceDigest?
+    }
+    private var cageMeshes: [CageMeshKey: (mesh: SurfaceMesh, size: Int, used: UInt64)] = [:]
+    private var cageSurfacesLaid = 0
     private var loftHeld = 0
     private var artHeld = 0
     private var tick: UInt64 = 0
@@ -461,6 +475,14 @@ package final class SurfaceCache {
         lock.lock()
         defer { lock.unlock() }
         return artHeld
+    }
+
+    /// How many cage surfaces, subdivisions and limits laid out, this cache has made since it was; a cage whose
+    /// points move asks for none.
+    package var cageSurfacesMade: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return cageSurfacesLaid
     }
 
     static func bytes(of mesh: SurfaceMesh) -> Int {
@@ -768,15 +790,85 @@ package final class SurfaceCache {
         return result
     }
 
+    /// A cage's arrangement subdivided to `levels` and laid out as a surface, made the first time the arrangement,
+    /// its creases and the level are asked for and shared after, so a cage whose points move is placed again by the
+    /// kept map's sums alone.
+    package func cageSurface(for arrangement: Cage.Arrangement, levels: Int) -> CageSurface {
+        let key = CageKey(arrangement: arrangement, levels: levels)
+        lock.lock()
+        tick += 1
+        if let kept = cageSurfaces[key] {
+            cageSurfaces[key]!.used = tick
+            lock.unlock()
+            return kept.surface
+        }
+        lock.unlock()
+        let surface = CageSurface(subdividing: arrangement, levels: levels)
+        // The key holds the arrangement as written, the surface the level's.
+        let written = arrangement.faces.reduce(0) { $0 + $1.count } * MemoryLayout<Int>.stride * 4
+        let size = surface.heldBytes + written + MemoryLayout<CageKey>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        cageSurfacesLaid += 1
+        if let kept = cageSurfaces[key] { return kept.surface }
+        guard size <= cap else { return surface }
+        tick += 1
+        cageSurfaces[key] = (surface, size, tick)
+        loftHeld += size
+        trim()
+        return surface
+    }
+
+    /// A cage's mesh at `levels`, with each control point's `shares` where given: made the first time its surface,
+    /// points and shares are asked for and shared after, its surface from `cageSurface(for:levels:)`.
+    package func mesh(for cage: Cage, levels: Int, shares: [CarriedShare]? = nil) -> SurfaceMesh {
+        let key = CageMeshKey(cage: CageKey(arrangement: cage.arrangement, levels: levels),
+                              points: SurfaceDigest(positions: cage.points.map(\.vector), indices: []),
+                              shares: shares.map(Self.digest(of:)))
+        lock.lock()
+        tick += 1
+        if let kept = cageMeshes[key] {
+            cageMeshes[key]!.used = tick
+            lock.unlock()
+            return kept.mesh
+        }
+        lock.unlock()
+        let mesh = cageSurface(for: cage.arrangement, levels: levels).mesh(for: cage.points, shares: shares)
+        let size = Self.bytes(of: mesh) + MemoryLayout<CageMeshKey>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = cageMeshes[key] { return kept.mesh }
+        guard size <= cap else { return mesh }
+        tick += 1
+        cageMeshes[key] = (mesh, size, tick)
+        loftHeld += size
+        trim()
+        return mesh
+    }
+
+    /// A digest of control points' shares, each its four shares and its four carriers' indices.
+    private static func digest(of shares: [CarriedShare]) -> SurfaceDigest {
+        var words: [SIMD3<Double>] = []
+        words.reserveCapacity(2 * shares.count)
+        for s in shares {
+            let index = UInt32(s.index[0]) | UInt32(s.index[1]) << 8 | UInt32(s.index[2]) << 16 | UInt32(s.index[3]) << 24
+            words.append(SIMD3(Double(s.share[0]), Double(s.share[1]), Double(s.share[2])))
+            words.append(SIMD3(Double(s.share[3]), Double(index), 0))
+        }
+        return SurfaceDigest(positions: words, indices: [])
+    }
+
     /// Past the cap, the least recently used of every kind go until the cache is an eighth under it; the one just
     /// stored, the most recent, goes last. Called with the lock held.
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
             + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) } + sheetCasts.map { ($0.value.used, .sheet($0.key)) }
+            + cageSurfaces.map { ($0.value.used, .cage($0.key)) } + cageMeshes.map { ($0.value.used, .cageMesh($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -789,6 +881,8 @@ package final class SurfaceCache {
             case .wrap(let key): if let gone = wraps.removeValue(forKey: key) { loftHeld -= gone.size }
             case .landing(let key): if let gone = landings.removeValue(forKey: key) { loftHeld -= gone.size }
             case .sheet(let key): if let gone = sheetCasts.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .cage(let key): if let gone = cageSurfaces.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .cageMesh(let key): if let gone = cageMeshes.removeValue(forKey: key) { loftHeld -= gone.size }
             }
         }
     }
