@@ -191,6 +191,22 @@ ci:
     fi
     echo "ci: every lane green"
 
+# Find and fetch reference photographs from across the open web into a scratch folder, with a manifest and a contact
+# sheet (`just imagefind "dog nose close up profile" --out scratch/nose/photos`). Its own package, Tools/imagefind/,
+# so network code stays out of the engine; `--help` lists its flags.
+[positional-arguments]
+[group('generate')]
+imagefind *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    swift build --package-path Tools/imagefind -c release -q
+    exec Tools/imagefind/.build/release/imagefind "$@"
+
+# imagefind's tests: its parsers against saved pages and its filters on generated pictures, with no network.
+[group('test')]
+test-imagefind:
+    swift test --package-path Tools/imagefind
+
 # Draw the app's, the debug app's and the scene files' icons from their scenes in App/.
 [group('generate')]
 icon:
