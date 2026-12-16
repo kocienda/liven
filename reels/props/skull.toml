@@ -5533,6 +5533,7 @@ at = [0, 0]
 size = [600, 600]
 d = "= ell(($iris) * eR, ($iris) * eR, 300, 300)"
 color = "= kir"
+toned = true
 
 [[shape]]
 in = "eye-r"
@@ -5546,6 +5547,7 @@ size = [600, 600]
 through = [["= ppX(0, 1)", "= ppY(0)"], ["= ppX(1, 1)", "= ppY(1)"], ["= ppX(2, 1)", "= ppY(2)"], ["= ppX(3, 1)", "= ppY(3)"], ["= ppX(4, 1)", "= ppY(4)"], ["= ppX(5, 1)", "= ppY(5)"], ["= ppX(6, 1)", "= ppY(6)"], ["= ppX(7, 1)", "= ppY(7)"], ["= ppX(8, 1)", "= ppY(8)"], ["= ppX(9, 1)", "= ppY(9)"], ["= ppX(10, 1)", "= ppY(10)"], ["= ppX(11, 1)", "= ppY(11)"], ["= ppX(12, 1)", "= ppY(12)"], ["= ppX(13, 1)", "= ppY(13)"], ["= ppX(14, 1)", "= ppY(14)"], ["= ppX(15, 1)", "= ppY(15)"], ["= ppX(16, 1)", "= ppY(16)"], ["= ppX(17, 1)", "= ppY(17)"], ["= ppX(18, 1)", "= ppY(18)"], ["= ppX(19, 1)", "= ppY(19)"], ["= ppX(20, 1)", "= ppY(20)"], ["= ppX(21, 1)", "= ppY(21)"], ["= ppX(22, 1)", "= ppY(22)"], ["= ppX(23, 1)", "= ppY(23)"], ["= ppX(24, 1)", "= ppY(24)"], ["= ppX(25, 1)", "= ppY(25)"], ["= ppX(26, 1)", "= ppY(26)"], ["= ppX(27, 1)", "= ppY(27)"], ["= ppX(28, 1)", "= ppY(28)"], ["= ppX(29, 1)", "= ppY(29)"], ["= ppX(30, 1)", "= ppY(30)"], ["= ppX(31, 1)", "= ppY(31)"], ["= ppX(32, 1)", "= ppY(32)"], ["= ppX(33, 1)", "= ppY(33)"], ["= ppX(34, 1)", "= ppY(34)"], ["= ppX(35, 1)", "= ppY(35)"], ]
 joins = "smooth"
 color = "= kpu"
+toned = true
 frame.scale = "= pps2(($pupil_wide) + ($pupil_wide_r))"
 
 [[shape]]
@@ -5597,6 +5599,7 @@ at = [0, 0]
 size = [600, 600]
 d = "= ell(($iris) * eR, ($iris) * eR, 300, 300)"
 color = "= kir"
+toned = true
 
 [[shape]]
 in = "eye-l"
@@ -5610,6 +5613,7 @@ size = [600, 600]
 through = [["= ppX(0, -1)", "= ppY(0)"], ["= ppX(1, -1)", "= ppY(1)"], ["= ppX(2, -1)", "= ppY(2)"], ["= ppX(3, -1)", "= ppY(3)"], ["= ppX(4, -1)", "= ppY(4)"], ["= ppX(5, -1)", "= ppY(5)"], ["= ppX(6, -1)", "= ppY(6)"], ["= ppX(7, -1)", "= ppY(7)"], ["= ppX(8, -1)", "= ppY(8)"], ["= ppX(9, -1)", "= ppY(9)"], ["= ppX(10, -1)", "= ppY(10)"], ["= ppX(11, -1)", "= ppY(11)"], ["= ppX(12, -1)", "= ppY(12)"], ["= ppX(13, -1)", "= ppY(13)"], ["= ppX(14, -1)", "= ppY(14)"], ["= ppX(15, -1)", "= ppY(15)"], ["= ppX(16, -1)", "= ppY(16)"], ["= ppX(17, -1)", "= ppY(17)"], ["= ppX(18, -1)", "= ppY(18)"], ["= ppX(19, -1)", "= ppY(19)"], ["= ppX(20, -1)", "= ppY(20)"], ["= ppX(21, -1)", "= ppY(21)"], ["= ppX(22, -1)", "= ppY(22)"], ["= ppX(23, -1)", "= ppY(23)"], ["= ppX(24, -1)", "= ppY(24)"], ["= ppX(25, -1)", "= ppY(25)"], ["= ppX(26, -1)", "= ppY(26)"], ["= ppX(27, -1)", "= ppY(27)"], ["= ppX(28, -1)", "= ppY(28)"], ["= ppX(29, -1)", "= ppY(29)"], ["= ppX(30, -1)", "= ppY(30)"], ["= ppX(31, -1)", "= ppY(31)"], ["= ppX(32, -1)", "= ppY(32)"], ["= ppX(33, -1)", "= ppY(33)"], ["= ppX(34, -1)", "= ppY(34)"], ["= ppX(35, -1)", "= ppY(35)"], ]
 joins = "smooth"
 color = "= kpu"
+toned = true
 frame.scale = "= pps2(($pupil_wide) + ($pupil_wide_l))"
 
 # The inner corner's pink body, and the third lid, a cap from that corner across the ball under the two lids.
@@ -7969,6 +7973,10 @@ hollow = "= ($psrim) * psmm"
 color = "$skin_color"
 inside = "#7a3a30"
 tones = 3
+finish = "$finish"
+occlusion = "$occlusion"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($epsoft) * sU"
@@ -7986,6 +7994,10 @@ hollow = "= ($psrim) * psmm"
 color = "$skin_color"
 inside = "#7a3a30"
 tones = 3
+finish = "$finish"
+occlusion = "$occlusion"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($epsoft) * sU"
@@ -8145,6 +8157,10 @@ stations = "$bsrings"
 color = "$skin_color"
 inside = "#7a3a30"
 tones = 3
+finish = "$finish"
+occlusion = "$occlusion"
+scatter = "$skin_scatter"
+scatter_color = "$skin_scatter_color"
 lit = "$lit"
 smooth = "$soft"
 soften = "= ($bssoft) * sU"
