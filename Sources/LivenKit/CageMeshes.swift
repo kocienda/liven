@@ -1,0 +1,209 @@
+import Foundation
+import LivenEngine
+import simd
+
+extension MeshShape {
+    /// A mesh written as a cage: control points in depth in its part's space and the faces between them, smoothed by
+    /// the engine's `Cage` into a surface of any shape, open borders, holes and creases allowed. It is written in the
+    /// place of `rings`, `wrap`, `surface` and `d`, as one table:
+    ///
+    ///     cage = { points = [[x, y, z], { name = "tip", at = [x, y, z] }, …],
+    ///              faces = [[0, 1, "tip"], …], creases = [["tip", 1], …] }
+    ///
+    /// Each point is three numbers or a table with its `at` and any of its `name`, its `land`, the meshes it is set
+    /// down on with a depth each, and its `shares`, the parts it goes with and by how much; a face is three or more
+    /// corners and a crease two ends, each a point by its place in `points`, counted from 0, or by its name.
+    struct Caged {
+        /// The points as written and the arrangement their faces and creases give, checked once.
+        let cage: Cage
+        /// Each point's name, by its place in `points`; nil for a point written as three numbers.
+        let names: [String?]
+        /// Each point's `land`, the meshes it is set down on with the depth it stands off each; empty for a point
+        /// that stands where it is written.
+        var lands: [[Wrapping.Source]] = []
+        /// Each point's written `shares`, the parts it goes with by name and how much of it each takes, sorted by
+        /// name; nil for a point that writes none.
+        var shares: [[WrittenShare]?] = []
+
+        /// Whether any point is set down on other meshes, so the cage is made once those are.
+        var waits: Bool { lands.contains { !$0.isEmpty } }
+    }
+
+    /// One of a cage point's written shares: a part of its member and how much of the point goes with it.
+    struct WrittenShare: Equatable {
+        let part: String
+        let share: Double
+    }
+
+    /// Whether a mesh is written as a cage.
+    static func writesCage(_ t: Table) -> Bool { t.has("cage") }
+
+    /// The keys a cage takes none of, each with the reason it says.
+    static let cageRefusals: [(keys: [String], why: String)] = [
+        (["rings", "wrap", "surface", "d"], "a mesh is made one way: from `rings` along an axis, by wrapping others, from a `surface` of rings in space, from a path `d`, or from a `cage` of points and faces"),
+        (["axis", "front", "blend"], "a cage has no axis: its points stand where `cage.points` writes them, in its part's space"),
+        (["around", "steps", "stations"], "a cage is smoothed to the size it is drawn at, and is sampled by no count of its own"),
+        (["pattern"], "a pattern is laid by a loft's address, and a cage has none"),
+        (["over", "address"], "a cage grows from no mesh"),
+        (["hollow"], "`hollow` tones a relief sunk in a loft, and a cage takes no relief"),
+        (["soften"], "`soften` smooths the tones of a mesh lofted on a grid, and a cage's surface is smooth already"),
+        (["rim"], "a cage's open border is the surface's edge, with no wall"),
+        (["cut", "cut_at", "cut_and", "cut_and_at"], "a cage is not cut by a plane; leave out the faces it should not have"),
+        (["thick", "rule"], "`thick` and `rule` stand a mesh extruded from a path `d`"),
+        (["land"], "a cage's points are set down on other meshes one by one, each by its own `land`"),
+        (["cast", "bridge"] + castKeys, "it goes with a mesh of rings in space set down whole on other meshes, and a cage's points are set down one by one, each by its own `land`"),
+        (["meld", "into"], "a cage is not shaded into another mesh across its border yet"),
+    ]
+
+    /// Refuses, when the shape is read, what a cage takes none of. Nothing where the mesh is no cage.
+    static func checkCage(_ t: Table) throws {
+        guard writesCage(t) else { return }
+        for (keys, why) in cageRefusals {
+            for key in keys where t.has(key) {
+                throw LivenError("\(t.here(key)): a `cage` takes no `\(key)`; \(why)")
+            }
+        }
+    }
+
+    /// Reads a mesh's `cage`: its points, their names, its faces and its creases, and checks the arrangement they
+    /// make, naming the face or edge at fault.
+    static func readCage(_ t: Table) throws -> Caged {
+        let shape = "`{ points = [[x, y, z], …], faces = [[a, b, c], …] }`"
+        guard let values = t.values["cage"] as? [String: Any] else {
+            throw LivenError("\(t.here("cage")) is the cage's points and faces, \(shape)")
+        }
+        let c = Table(values, path: "\(t.path).cage")
+        try c.only(["points", "faces", "creases"])
+        guard let rawPoints = c.values["points"] as? [Any], !rawPoints.isEmpty else {
+            throw LivenError(c.has("points") ? "\(c.here("points")) is the cage's points, one or more, each `[x, y, z]` or `{ name = \"<name>\", at = [x, y, z] }`"
+                                             : "\(t.here("cage")) needs `points`, the cage's points, each `[x, y, z]` or `{ name = \"<name>\", at = [x, y, z] }`")
+        }
+        var points: [Point3] = [], names: [String?] = []
+        var lands: [[Wrapping.Source]] = [], shares: [[WrittenShare]?] = []
+        for (k, v) in rawPoints.enumerated() {
+            let at = "\(c.path).points[\(k)]"
+            if let entry = v as? [String: Any] {
+                let p = Table(entry, path: at)
+                try p.only(["name", "at", "land", "shares"])
+                let name = try p.string("name")
+                if let name {
+                    guard !name.isEmpty else { throw LivenError("\(p.here("name")) is the point's name, a word a face or a crease may name it by") }
+                    if let before = names.firstIndex(of: name) {
+                        throw LivenError("\(p.here("name")) is `\(name)`, which `\(c.path).points[\(before)]` is named already: a point's name names one point")
+                    }
+                }
+                guard let xyz = try? p.numbers("at", count: [3]), xyz.allSatisfy(\.isFinite) else {
+                    throw LivenError(p.has("at") ? "\(p.here("at")) is where the point stands in its part, three numbers `[x, y, z]`"
+                                                 : "`\(at)` needs `at`, where the point stands in its part, three numbers `[x, y, z]`")
+                }
+                points.append(Point3(xyz[0], xyz[1], xyz[2]))
+                names.append(name)
+                lands.append(try readPointLand(p))
+                shares.append(try readPointShares(p))
+            } else {
+                guard let list = v as? [Any], list.count == 3, let xyz = list.map({ Table.double($0) }) as? [Double], xyz.allSatisfy(\.isFinite) else {
+                    throw LivenError("`\(at)` is a point, three numbers `[x, y, z]` in its part, or `{ name = \"<name>\", at = [x, y, z] }`")
+                }
+                points.append(Point3(xyz[0], xyz[1], xyz[2]))
+                names.append(nil)
+                lands.append([])
+                shares.append(nil)
+            }
+        }
+        /// The point a corner names: a whole number from 0, or a point's name.
+        func corner(_ v: Any, at: String) throws -> Int {
+            if let name = v as? String {
+                guard let p = names.firstIndex(of: name) else {
+                    let known = names.compactMap { $0 }
+                    throw LivenError("`\(at)` names `\(name)`, which no point of the cage is named" + (known.isEmpty ? "" : "; its named points are \(known.map { "`\($0)`" }.joined(separator: ", "))"))
+                }
+                return p
+            }
+            guard let d = Table.double(v), d == d.rounded(), let p = Int(exactly: d), p >= 0, p < points.count else {
+                throw LivenError("`\(at)` is a point of the cage, its place in `points` from 0 to \(points.count - 1) or its name")
+            }
+            return p
+        }
+        guard let rawFaces = c.values["faces"] as? [Any], !rawFaces.isEmpty else {
+            throw LivenError(c.has("faces") ? "\(c.here("faces")) is the cage's faces, one or more, each three or more points, counter-clockwise seen from outside"
+                                            : "\(t.here("cage")) needs `faces`, the cage's faces, each three or more points, counter-clockwise seen from outside")
+        }
+        let faces = try rawFaces.enumerated().map { f, v -> [Int] in
+            let at = "\(c.path).faces[\(f)]"
+            guard let list = v as? [Any] else { throw LivenError("`\(at)` is a face, three or more points counter-clockwise seen from outside") }
+            return try list.enumerated().map { k, w in try corner(w, at: "\(at)[\(k)]") }
+        }
+        var creases: [Cage.Edge] = []
+        if c.has("creases") {
+            guard let rawCreases = c.values["creases"] as? [Any] else {
+                throw LivenError("\(c.here("creases")) is the edges kept sharp, each a pair of points `[a, b]`")
+            }
+            creases = try rawCreases.enumerated().map { e, v -> Cage.Edge in
+                let at = "\(c.path).creases[\(e)]"
+                guard let pair = v as? [Any], pair.count == 2 else { throw LivenError("`\(at)` is an edge kept sharp, a pair of points `[a, b]`") }
+                return Cage.Edge(try corner(pair[0], at: "\(at)[0]"), try corner(pair[1], at: "\(at)[1]"))
+            }
+        }
+        do {
+            return Caged(cage: try Cage(points: points, faces: faces, creases: creases), names: names, lands: lands, shares: shares)
+        } catch {
+            throw LivenError("\(t.here("cage")): \(error)" + Self.namesNote(names))
+        }
+    }
+
+    /// A cage point's `land`, `[{ mesh = "<id>", depth = <px> }, …]`: the meshes of its member it is set down on, each
+    /// with how far it stands off that mesh's surface. None where it writes no `land`.
+    static func readPointLand(_ p: Table) throws -> [Wrapping.Source] {
+        guard p.has("land") else { return [] }
+        let entry = "`{ mesh = \"<id>\", depth = <px> }`"
+        guard let raw = p.values["land"] as? [Any], !raw.isEmpty else {
+            throw LivenError("\(p.here("land")) is the meshes the point is set down on, one or more \(entry)")
+        }
+        return try raw.enumerated().map { j, v -> Wrapping.Source in
+            let at = "\(p.path).land[\(j)]"
+            guard let values = v as? [String: Any] else { throw LivenError("`\(at)` is a mesh the point is set down on, \(entry)") }
+            let s = Table(values, path: at)
+            try s.only(["mesh", "depth"])
+            let mesh = try s.require("mesh", try s.string("mesh"))
+            let depth = try s.require("depth", try s.number("depth"))
+            guard depth >= 0, depth.isFinite else {
+                throw LivenError("\(s.here("depth")) is how far, px, the point stands off `\(mesh)` square to its surface, 0 or more")
+            }
+            return Wrapping.Source(mesh: mesh, depth: depth)
+        }
+    }
+
+    /// A cage point's `shares`, `{ <part> = <share>, … }`: the parts of its member it goes with and how much of it
+    /// each takes, each more than 0 and at most 1 and together at most 1, the rest going with the mesh's own part.
+    /// Nil where it writes none.
+    static func readPointShares(_ p: Table) throws -> [WrittenShare]? {
+        guard p.has("shares") else { return nil }
+        let what = "the parts the point goes with and how much of it each takes, `{ <part> = <share>, … }`, each more than 0 and at most 1 and together at most 1"
+        guard let raw = p.values["shares"] as? [String: Any], !raw.isEmpty else { throw LivenError("\(p.here("shares")) is \(what)") }
+        let out = try raw.keys.sorted().map { part -> WrittenShare in
+            guard let share = Table.double(raw[part]!), share > 0, share <= 1 else {
+                throw LivenError("`\(p.path).shares.\(part)` is how much of the point goes with `\(part)`, more than 0 and at most 1")
+            }
+            return WrittenShare(part: part, share: share)
+        }
+        let total = out.reduce(0) { $0 + $1.share }
+        guard total <= 1 + 1e-9 else {
+            throw LivenError("\(p.here("shares")) adds to \(CastMembers.written(total)): a point's shares together are at most 1, the rest of it going with its mesh's own part")
+        }
+        return out
+    }
+
+    /// Where a cage names its points, the names by number, so a refusal that counts its points can be read.
+    private static func namesNote(_ names: [String?]) -> String {
+        let named = names.enumerated().compactMap { k, n in n.map { "\(k) `\($0)`" } }
+        return named.isEmpty ? "" : " (its named points: \(named.joined(separator: ", ")))"
+    }
+
+    /// The height a cage stands at rest, the measure its material's `give` is a share of: its points' widest extent.
+    static func cageGirth(_ cage: Cage) -> Double {
+        guard let first = cage.points.first?.vector else { return 0 }
+        var lo = first, hi = first
+        for p in cage.points { lo = simd_min(lo, p.vector); hi = simd_max(hi, p.vector) }
+        return (hi - lo).max()
+    }
+}

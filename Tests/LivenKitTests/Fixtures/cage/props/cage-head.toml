@@ -1,0 +1,159 @@
+about = "a ball on a stick under one skin written as a cage: points and faces set down on both, a hole in its front, the skin's lower end going with the stick as it swings"
+category = "things"
+height = 240
+
+# THE CAGE HEAD. The fixture of a mesh written as a cage: `ball`, a ball in the part `head`, `stick`, a stick in the
+# part `neck` under it, and `skin`, one surface written as points and faces, each point set down on the ball or the
+# stick by its own `land`, which `CageFixtureTests` reads.
+#
+# SPACE. The member's own: x to its left (the picture's right while it faces the viewer), y up, z out of its front, px
+# at 240 tall. `head` stands at the origin and `neck` at [0, -55, 0], hinged there. The ball is 100 across about the
+# origin; the stick 24 across from y -35 down to -125, so its top stands inside the ball. The ball is painted in a
+# green and the stick in a blue nothing else of the member is, so a pixel of either is told from every other.
+#
+# THE SKIN. Five rings of eight points round the y axis and a point on top, each point named: `top`, then `n0` to `n7`
+# 45 degrees up the ball, `e0` to `e7` round its middle and `s0` to `s7` 45 degrees down it, each set down 16 px off the
+# ball, and `c0` to `c7` and `b0` to `b7` round the stick, set down 3 px off it. The `at` each writes is only where it
+# starts: `land` moves it to the nearest place that depth off its mesh. Round each ring the points run from the
+# member's front toward its left, `0` and `1` either side of the front, so a face counter-clockwise from outside is
+# written upper left, lower left, lower right, upper right. The face between `n0`, `e0`, `e1` and `n1` is left out:
+# that is the hole, in the skin's front a little above its middle. Its border and the ring round the stick's foot are
+# open; the rest is smooth.
+#
+# WHAT CARRIES IT. A point goes with the part of the mesh it landed on: `top` and the `n`, `e` and `s` rings with
+# `head`, the skin's own part, and the `c` and `b` rings wholly with `neck`. `swing` turns the neck about z when the
+# member is read, so a use's `with` poses it; the skin is made with the neck at rest whatever it is, and its lower end
+# goes with the stick.
+
+[params]
+# How far the neck is swung, 0 to 1: 1 turns it 30 degrees about z, its foot toward the member's left.
+swing = 0
+
+[group.head]
+joint = [0, 0, 0]
+
+[group.neck]
+in = "head"
+joint = [0, -55, 0]
+frame.turn = "= [0, 0, 30 * $swing]"
+
+# ---- the skin
+[[shape]]
+in = "head"
+id = "skin"
+kind = "mesh"
+color = "#c98a6b"
+shade = "#8a5a44"
+lit = 0.55
+cage = { points = [
+  { name = "top", at = [0, 58, 0], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n0", at = [-16, 41, 38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n1", at = [16, 41, 38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n2", at = [38, 41, 16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n3", at = [38, 41, -16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n4", at = [16, 41, -38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n5", at = [-16, 41, -38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n6", at = [-38, 41, -16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "n7", at = [-38, 41, 16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e0", at = [-22, 0, 54], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e1", at = [22, 0, 54], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e2", at = [54, 0, 22], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e3", at = [54, 0, -22], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e4", at = [22, 0, -54], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e5", at = [-22, 0, -54], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e6", at = [-54, 0, -22], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "e7", at = [-54, 0, 22], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s0", at = [-16, -41, 38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s1", at = [16, -41, 38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s2", at = [38, -41, 16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s3", at = [38, -41, -16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s4", at = [16, -41, -38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s5", at = [-16, -41, -38], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s6", at = [-38, -41, -16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "s7", at = [-38, -41, 16], land = [{ mesh = "ball", depth = 16 }] },
+  { name = "c0", at = [-6, -68, 14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c1", at = [6, -68, 14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c2", at = [14, -68, 6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c3", at = [14, -68, -6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c4", at = [6, -68, -14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c5", at = [-6, -68, -14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c6", at = [-14, -68, -6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "c7", at = [-14, -68, 6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b0", at = [-6, -100, 14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b1", at = [6, -100, 14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b2", at = [14, -100, 6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b3", at = [14, -100, -6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b4", at = [6, -100, -14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b5", at = [-6, -100, -14], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b6", at = [-14, -100, -6], land = [{ mesh = "stick", depth = 3 }] },
+  { name = "b7", at = [-14, -100, 6], land = [{ mesh = "stick", depth = 3 }] },
+], faces = [
+  # the crown, a fan round `top`
+  ["top", "n0", "n1"], ["top", "n1", "n2"], ["top", "n2", "n3"], ["top", "n3", "n4"],
+  ["top", "n4", "n5"], ["top", "n5", "n6"], ["top", "n6", "n7"], ["top", "n7", "n0"],
+  # the upper band, its front face left out: the hole
+  ["n1", "e1", "e2", "n2"], ["n2", "e2", "e3", "n3"], ["n3", "e3", "e4", "n4"],
+  ["n4", "e4", "e5", "n5"], ["n5", "e5", "e6", "n6"], ["n6", "e6", "e7", "n7"], ["n7", "e7", "e0", "n0"],
+  # the lower band
+  ["e0", "s0", "s1", "e1"], ["e1", "s1", "s2", "e2"], ["e2", "s2", "s3", "e3"], ["e3", "s3", "s4", "e4"],
+  ["e4", "s4", "s5", "e5"], ["e5", "s5", "s6", "e6"], ["e6", "s6", "s7", "e7"], ["e7", "s7", "s0", "e0"],
+  # from the ball down onto the stick
+  ["s0", "c0", "c1", "s1"], ["s1", "c1", "c2", "s2"], ["s2", "c2", "c3", "s3"], ["s3", "c3", "c4", "s4"],
+  ["s4", "c4", "c5", "s5"], ["s5", "c5", "c6", "s6"], ["s6", "c6", "c7", "s7"], ["s7", "c7", "c0", "s0"],
+  # round the stick to the skin's open foot
+  ["c0", "b0", "b1", "c1"], ["c1", "b1", "b2", "c2"], ["c2", "b2", "b3", "c3"], ["c3", "b3", "b4", "c4"],
+  ["c4", "b4", "b5", "c5"], ["c5", "b5", "b6", "c6"], ["c6", "b6", "b7", "c7"], ["c7", "b7", "b0", "c0"],
+] }
+
+# ---- the ball: 100 across about the head's origin, its rings at the cosine shares of a circle
+[[shape]]
+in = "head"
+id = "ball"
+kind = "mesh"
+axis = [[0, -50, 0], [0, 50, 0]]
+rings = [
+  { at = 0.000000, size = [0.0000, 0.0000] },
+  { at = 0.004278, size = [13.0526, 13.0526] },
+  { at = 0.017037, size = [25.8819, 25.8819] },
+  { at = 0.038060, size = [38.2683, 38.2683] },
+  { at = 0.066987, size = [50.0000, 50.0000] },
+  { at = 0.103323, size = [60.8761, 60.8761] },
+  { at = 0.146447, size = [70.7107, 70.7107] },
+  { at = 0.195619, size = [79.3353, 79.3353] },
+  { at = 0.250000, size = [86.6025, 86.6025] },
+  { at = 0.308658, size = [92.3880, 92.3880] },
+  { at = 0.370590, size = [96.5926, 96.5926] },
+  { at = 0.434737, size = [99.1445, 99.1445] },
+  { at = 0.500000, size = [100.0000, 100.0000] },
+  { at = 0.565263, size = [99.1445, 99.1445] },
+  { at = 0.629410, size = [96.5926, 96.5926] },
+  { at = 0.691342, size = [92.3880, 92.3880] },
+  { at = 0.750000, size = [86.6025, 86.6025] },
+  { at = 0.804381, size = [79.3353, 79.3353] },
+  { at = 0.853553, size = [70.7107, 70.7107] },
+  { at = 0.896677, size = [60.8761, 60.8761] },
+  { at = 0.933013, size = [50.0000, 50.0000] },
+  { at = 0.961940, size = [38.2683, 38.2683] },
+  { at = 0.982963, size = [25.8819, 25.8819] },
+  { at = 0.995722, size = [13.0526, 13.0526] },
+  { at = 1.000000, size = [0.0000, 0.0000] },
+]
+color = "#3fae5a"
+shade = "#2a7a3d"
+lit = 0.55
+
+# ---- the stick: 24 across, from 20 above the neck's joint to 70 below it, capped at both ends
+[[shape]]
+in = "neck"
+id = "stick"
+kind = "mesh"
+axis = [[0, 20, 0], [0, -70, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.02, size = [24, 24] },
+  { at = 0.98, size = [24, 24] },
+  { at = 1, size = [0, 0] },
+]
+color = "#3a5fc0"
+shade = "#273f80"
+lit = 0.55

@@ -49,6 +49,8 @@ public struct ShapeField {
         case swells
         /// The meshes a mesh wraps, each typed `mesh depth`, apart by semicolons.
         case wraps
+        /// A mesh's cage, its points and faces, shown by their counts and written in its member's file.
+        case cage
         /// The rings a mesh of rings in space lands on other meshes, each typed `first` or `last`, then `mesh depth`
         /// for each mesh, then `reach` and a share where it gives one, apart by semicolons.
         case landings
@@ -208,6 +210,8 @@ public enum ShapeFields {
             ShapeField("rings", "Rings", .rings),
             // A mesh that wraps others takes its rings from them in place of `rings`.
             ShapeField("wrap", "Wrap", .wraps),
+            // A cage writes its points and faces in place of rings, shown by their counts.
+            ShapeField("cage", "Cage", .cage),
             ShapeField("bridge", "Bridge", .number(0...100000, step: 1, places: 1), fallback: "0"),
             ShapeField("stations", "Stations", .number(4...128, step: 1, places: 0), fallback: "32"),
             // A mesh of rings in space takes its rings from a function of its member's `bingo` block.
@@ -644,6 +648,17 @@ public enum FieldValue {
         }
         guard (1...8).contains(out.count) else { return nil }
         return .some(out)
+    }
+
+    /// A mesh's cage as its field shows it, which edits nothing: its points and faces counted, as `8 points, 6 faces`;
+    /// empty where the file writes no cage.
+    public static func cageText(_ value: Any?) -> String {
+        guard let cage = value as? [String: Any] else { return "" }
+        func count(_ key: String, _ one: String) -> String? {
+            guard let list = cage[key] as? [Any], !list.isEmpty else { return nil }
+            return "\(list.count) \(one)\(list.count == 1 ? "" : "s")"
+        }
+        return [count("points", "point"), count("faces", "face"), count("creases", "crease")].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The meshes a mesh wraps as the field shows them: each `mesh depth`, apart by semicolons; empty where the file

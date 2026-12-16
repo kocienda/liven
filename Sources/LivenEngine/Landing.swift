@@ -9,6 +9,8 @@ import simd
 package enum Landing {
     /// How far inside another source's cover, px, a landed point may stand.
     package static let clearance = 1e-3
+    /// How many times a candidate is read again from where it would land before it is taken.
+    static let rereads = 2
     /// The most moves a point makes onto the line where two covers meet.
     static let moves = 16
     /// The most moves a place makes onto a source's smooth surface.
@@ -123,8 +125,16 @@ package enum Landing {
             return worst
         }
         var candidates: [(place: SIMD3<Double>, source: Int, far: Double)] = covers.enumerated().map { s, cover in
-            let r = cover.reading(p)
-            let place = r.foot + r.normal * cover.source.depth
+            // A point far off its source may be read by the triangles alone, the loft's nearest place too far to
+            // find from there; read again from where it would land, near the surface, where the loft answers.
+            var r = cover.reading(p)
+            var place = r.foot + r.normal * cover.source.depth
+            for _ in 0 ..< rereads {
+                let again = cover.reading(place)
+                guard simd_distance(again.foot, r.foot) > 1e-9 else { break }
+                r = again
+                place = r.foot + r.normal * cover.source.depth
+            }
             return (place, s, simd_distance(place, p))
         }
         candidates.sort { ($0.far, $0.source) < ($1.far, $1.source) }

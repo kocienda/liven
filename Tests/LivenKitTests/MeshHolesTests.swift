@@ -103,7 +103,7 @@ final class MeshHolesTests: XCTestCase {
         try write(movie, "a.liven")
         let s = try load()
         let egg = try index(s, "one/egg"), bar = try index(s, "one/bar")
-        let host = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let host = try XCTUnwrap(try XCTUnwrap(s.rootedMeshes[egg]).loft)
         XCTAssertEqual(host.spec.reliefs.map(\.open), [true])
         XCTAssertNotNil((s.actors[egg].shape as? MeshShape)?.inside)
         XCTAssertNil((s.actors[bar].shape as? MeshShape)?.inside)
@@ -215,7 +215,7 @@ final class MeshHolesTests: XCTestCase {
         try write(member(egg: "front = [1, 0, 0]"), "props/holed.toml")
         try write(movie, "a.liven")
         let s = try load()
-        let loft = try XCTUnwrap(s.rootedMeshes[try index(s, "one/egg")]).loft
+        let loft = try XCTUnwrap(try XCTUnwrap(s.rootedMeshes[try index(s, "one/egg")]).loft)
         let p = loft.point(at: SurfaceAddress(0.5, 0)).vector
         XCTAssertGreaterThan(p.x, 60, "around 0 now faces x")
         XCTAssertEqual(p.z, 0, accuracy: 1e-6)

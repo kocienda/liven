@@ -2187,7 +2187,10 @@ sunk in ("A relief", below). A lofted mesh may also take its rings from
 other meshes of its member in place of writing them, a skin over a skull
 ("A mesh wrapped over others", below), or stand them anywhere in its part's
 space by a function, with no axis, a sheet that folds back over itself
-("A mesh of rings in space", below).
+("A mesh of rings in space", below). And a mesh may be written as a cage,
+points and the faces between them, of any shape a skin takes, holes and
+all, smoothed to the size it is drawn at ("A mesh written as a cage",
+below).
 
 A lofted mesh runs along an `axis` of two or more points in its part's
 space. Each ring is `{ at, size = [w, d] }`, an ellipse `w` across the part's
@@ -3175,6 +3178,116 @@ land = [
   { ring = "last", on = [ { mesh = "bone", depth = "$depth" } ] },   # ends `depth` px off the bone
 ]
 ```
+
+**A mesh written as a cage.** A lofted mesh is a grid of rings, so it is
+a tube, a ball or a sheet; a skin with a hole in its side, a branch, or a
+face whose nostrils open into it is none of those. A mesh may instead
+write `cage = { points, faces, creases }`, its control points and the
+faces between them, and the engine smooths it by Catmull-Clark to its
+limit surface, as finely as the size it is drawn at needs: the fewest
+levels whose sag stands within a quarter px at its drawn step, at most
+six.
+
+- `points`, one or more, each `[x, y, z]` in the mesh's part's space or
+  `{ name = "<name>", at = [x, y, z] }`, each number a formula of the
+  member's params if it likes. A named point may also write `land` and
+  `shares`, below. A name names one point.
+- `faces`, one or more, each three or more points, named or counted from
+  0 by their place in `points`, written counter-clockwise as seen from
+  outside. A face left out is a hole: an edge on one face alone is an open
+  border, and the surface ends there with no wall.
+- `creases`, edges kept sharp, each a pair of points `[a, b]` that a face
+  runs between. A border and a crease are smoothed as a curve of their own
+  points, and a point where three sharp edges meet is a corner.
+
+The faces are checked once, when the member is read: a face naming no
+point, one that names a point twice, an edge on three faces, two faces
+running an edge the same way (one is wound backward) and a point whose
+faces make two fans that touch only there are refused, naming the face,
+the edge or the point and, where the cage names its points, their names.
+
+`land` on a point sets it down on other meshes of the member, written as
+an end ring's `on` is, `land = [ { mesh = "<id>", depth = <px> }, … ]`:
+the point moves to the nearest place that stands its depth off one of
+them and no nearer than its depth to any other, or into their crease
+where it would stand inside another's cover; a point with no such place
+is refused with the two meshes named. What a point may land on is what a
+ring may: a mesh lofted from rings, a shell or a slab, and never a
+relief, a region, a mesh a `hide` leaves out, a wrap, a mesh of rings in
+space or another cage. **The depth is for the points and not the
+surface.** The smooth surface stands inside its points, about 0.81 of the
+way out on a cage of eight points round, so a skin meant to clear a ball
+by a few px lands its points twice or more that far off it: the fixture's
+skin lands 16 px off its ball and its surface stands clear.
+
+A point goes with a part of the member, which is how a cage moves with
+its rig. Its `shares = { <part> = <share>, … }` say how much of it goes
+with each named part, each more than 0 and together at most 1, the rest
+with the mesh's own part; written shares win. A landed point that writes
+none goes with the part of the mesh it landed on, half each in a crease
+of two; any other point goes with the mesh's own part. A part is any of
+the member's, at most four for a point and 64 for a cage. The surface
+between points takes their shares as it takes their places, so a skin
+landed on a jaw and a head stretches across the line between them as the
+jaw turns. A point that writes shares or `land` is written as a table,
+`{ at, land, shares }`, its `name` optional.
+
+A cage none of whose points moves is made once and kept as any resting
+surface. A point's `at` is read once, so one that reads a moving param is
+refused with "read it under `frame`": a moving cage writes `frame.points`,
+a formula giving one point in depth for each point the cage writes, in
+its part's space, and its surface is smoothed again in each frame from
+those points by the map its level keeps, by sums alone. A landed point
+is moved by its formula's value plus how far its landing moved it at
+rest, so a bulge written on landed skin keeps its landing. `frame.points`
+on a mesh that is no cage, or with any other count, is refused.
+
+```toml
+[[shape]]
+in = "head"
+id = "skin"
+kind = "mesh"
+color = "#c98a6b"
+shade = "#8a5a44"
+lit = 0.55
+cage = { points = [
+  { name = "top", at = [0, 58, 0], land = [ { mesh = "ball", depth = 16 } ] },
+  { name = "n0", at = [-16, 41, 38], land = [ { mesh = "ball", depth = 16 } ] },
+  # … one line a point, each ring named round
+  { name = "b7", at = [-14, -100, 6], land = [ { mesh = "stick", depth = 3 } ] },
+], faces = [
+  ["top", "n0", "n1"], ["top", "n1", "n2"],   # the crown, a fan round `top`
+  # … four faces a line, `["n0", "e0", "e1", "n1"]` left out for the hole
+] }
+```
+
+Once made, a cage is painted, lit and measured as any mesh: its tones,
+`shine` and the paint keys, `finish = "lit"` with its occlusion and the
+shade one surface casts on another, `press` and its floor's shadow and
+patch, `liven measure`'s folds, crossings, clearance and sight, and
+`liven timing --surfaces`, which names it `cage`. It may be a source for
+a wrap, a landed ring and a cast sheet, which read it at the level their
+quarter px asks; it is made right after the meshes its points land on and
+before them. Its address is no loft's, so it takes none of what lies on
+one: art `over` a cage, a shell, a relief, a region and a lock grown from
+it are refused, art as "a cage takes no art yet". And each key a cage
+takes none of is refused with its reason: `rings`, `wrap`, `surface` and
+`d`, since a mesh is made one way; `axis`, `front` and `blend`, since it
+has no axis; `around`, `steps` and `stations`, since it is smoothed to its
+drawn size; `pattern`; `over` and `address`; `hollow`, `soften` and `rim`;
+the cuts, since a face it should not have is left out; `thick` and
+`rule`; `land` on the mesh, since each point lands by its own; `cast`,
+`bridge` and the `cast_` keys; and `meld` and `into`, since a cage is not
+shaded into another mesh across its border yet.
+
+A point of many neighbors keeps the level high: the sag falls by about
+0.6 a level beside a point of eight (0.25 where every point has four), so
+a cage with such a point is smoothed to the sixth level at every drawn
+size and costs about a second of processor time the first time it is
+made; give a crown five or six neighbors where the shape allows. The
+fixture under `Tests/LivenKitTests/Fixtures/cage/` is a head's skin of 41
+named points and 39 faces landed on a ball and on a stick in a part that
+swings, with a hole the ball shows through.
 
 **Routes.** A route is a path a use of a member in depth rides by one
 number. `kind = "route"` is drawn nowhere: `through`, two or more points of

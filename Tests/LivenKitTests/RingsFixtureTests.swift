@@ -319,7 +319,7 @@ final class RingsFixtureTests: XCTestCase {
     func testAnOpenReliefIsAHoleWithItsWall() throws {
         let use = try Self.use("extras", "front")
         let sized = try XCTUnwrap(use.s.sized(try use.index("band"), step: 1))
-        let loft = sized.loft, mesh = sized.mesh
+        let loft: Loft = sized.loft, mesh = sized.mesh
         let spec = try XCTUnwrap(loft.spec.reliefs.first { $0.open })
         XCTAssertEqual(spec.thick, 1.5)
         let hole = try SurfaceHeight(relief: spec, on: loft)
@@ -349,7 +349,7 @@ final class RingsFixtureTests: XCTestCase {
         let address = try XCTUnwrap(use.s.formPlaces[dot]?.address)
         let drawn = try XCTUnwrap(use.s.markDrawn(dot, over: n, side: nil, address: address, at: 0, lens: use.s.formLens(at: 0)))
         let art = try XCTUnwrap(drawn.surface).mesh
-        let loft = try XCTUnwrap(use.s.sized(n, step: try XCTUnwrap(drawn.surface).step)).loft
+        let loft = try XCTUnwrap(XCTUnwrap(use.s.sized(n, step: try XCTUnwrap(drawn.surface).step)).loft)
         XCTAssertGreaterThan(art.positions.count, 8)
         for (i, p) in art.positions.enumerated() {
             let (point, normal) = loft.pointAndNormal(at: Self.address(art.addresses[i]))

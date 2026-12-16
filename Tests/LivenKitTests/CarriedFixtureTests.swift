@@ -59,7 +59,7 @@ final class CarriedFixtureTests: XCTestCase {
         let jaw = try jawPlace(open, shut: shut), bones = try open.bones()
         // The egg as it is drawn: its grid laid closer over the slit, which opens it.
         let sized = try XCTUnwrap(open.s.sized(open.n, step: 1))
-        let loft = sized.loft, mesh = sized.mesh
+        let loft: Loft = sized.loft, mesh = sized.mesh
         let shares = try XCTUnwrap(mesh.carried)
         let mouth = try SurfaceHeight(relief: try XCTUnwrap(loft.spec.reliefs.first), on: loft)
         var lower: [(flat: SIMD2<Double>, share: Double)] = [], upper = 0, cheek = 0

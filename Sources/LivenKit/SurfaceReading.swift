@@ -12,7 +12,7 @@ public struct SurfaceReading {
     public struct Surface {
         /// Its shape's `id`, scoped as the movie knows it, or `shape <n>` for one with none.
         public var name: String
-        /// `relief loft`, `plain loft`, `rings in space`, `slab`, `shell` or `art`, as `SurfaceListing` names them.
+        /// `relief loft`, `plain loft`, `rings in space`, `cage`, `slab`, `shell` or `art`, as `SurfaceListing` names them.
         public var kind: String
         /// The step of the size it is drawn at.
         public var step: Int
@@ -89,7 +89,7 @@ extension Scene {
                     kind = "slab"
                 } else {
                     let loft = sized(n, step: surface.step)?.loft
-                    kind = mesh.free != nil ? "rings in space" : loft?.spec.reliefs.isEmpty == false ? "relief loft" : "plain loft"
+                    kind = mesh.cage != nil ? "cage" : mesh.free != nil ? "rings in space" : loft?.spec.reliefs.isEmpty == false ? "relief loft" : "plain loft"
                     if let loft { grid = loft.gridSize }
                     if let free = loft?.spec.free { rings = (free.rows, free.around) }
                 }

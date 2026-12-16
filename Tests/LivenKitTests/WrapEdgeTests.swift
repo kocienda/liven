@@ -143,7 +143,7 @@ final class WrapEdgeTests: XCTestCase {
     func reliefBox(_ s: Scene, size: Double) throws -> CGRect {
         let egg = try XCTUnwrap(s.actors.indices.first { s.named["x/egg"] == .shape($0) })
         let place = try XCTUnwrap(s.formPlaces[egg]), part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
-        let loft = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let loft = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         let seen = try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: SurfaceAddress(0.55, 0))))).point
         let k = size / 3000, across = 250 * k, up = 200 * k
         let frame = CGRect(x: 0, y: 0, width: s.env.width, height: s.env.height)

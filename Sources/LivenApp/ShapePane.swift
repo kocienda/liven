@@ -330,6 +330,13 @@ import UniformTypeIdentifiers
             entry.setAccessibilityLabel(field.label)
             return [LabelRow(field.label, entry)]
 
+        case .cage:
+            // A cage is written in its member's file; the row says how large it is.
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.cageText(ctx?.written(field.key)) }, set: { _ in })
+            entry.isEditable = false
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .landings:
             let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.landingsText(ctx?.written(field.key)) },
                                   placeholder: { "none" }, set: { [weak ctx] typed in

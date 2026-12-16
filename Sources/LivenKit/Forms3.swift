@@ -452,6 +452,9 @@ extension Scene {
             // Over a mesh, a mark is flat art laid about an address on its surface or on a slab's face; over another
             // form, on a side.
             if let mesh = actors[form].shape as? MeshShape {
+                if mesh.cage != nil {
+                    throw LivenError("\(t.here("over")) names `\(name)`, a cage: a cage takes no art yet")
+                }
                 if mesh.thick == nil, t.has("side") {
                     throw LivenError("\(t.here("side")): a mark over a mesh is flat art laid on its surface at its `address`, and takes no `side`")
                 }
@@ -669,7 +672,10 @@ extension Scene {
                 return shellDrawn(n, mesh: mesh, host: host, pose: pose, at: t, lens: lens, isFar: isFar)
             }
             let step = drawnStep(of: n, pose: pose, lens: lens)
-            return meshDrawn(mesh, rooted: risenSized(n, step: step, at: t), use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
+            var rooted = risenSized(n, step: step, at: t)
+            // A cage whose `frame.points` moves its points is smoothed again from them, by the map its level keeps.
+            if let cage = rooted?.cage, let points = framedCagePoints(n, p) { rooted?.mesh = cage.mesh(step: step, points: points) }
+            return meshDrawn(mesh, rooted: rooted, use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
                              step: step, finish: litFinish(n, mesh), slab: openedSlab(n, mesh, step: step), isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens)
             }

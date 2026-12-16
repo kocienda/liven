@@ -23,7 +23,7 @@ final class ReliefThroughTests: XCTestCase {
     func off(_ s: Scene, _ use: String, _ address: SurfaceAddress, down y: Double = 0) throws -> Double {
         let egg = try index(s, "\(use)/egg")
         let bare = try XCTUnwrap((s.actors[egg].shape as? MeshShape)?.loft)
-        let relieved = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let relieved = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         let a = SurfaceAddress(address.along - y / bare.tangents(at: address).perShare, address.around)
         return simd_dot(relieved.point(at: a).vector - bare.point(at: a).vector, bare.normal(at: a).vector)
     }

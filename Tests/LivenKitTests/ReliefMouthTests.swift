@@ -47,7 +47,7 @@ final class ReliefMouthTests: XCTestCase {
             XCTAssertEqual(s.formPlaces[pocket]?.root, egg, use)
             // The pocket's middle, 3 px below its address and 3 more as it opens, is sunk by its rise where the pocket
             // is wider than its lip either way, and less where it is a crease.
-            let relieved = try XCTUnwrap(s.sized(egg, step: 1)).loft
+            let relieved = try XCTUnwrap(XCTUnwrap(s.sized(egg, step: 1)).loft)
             let middle = try depth(s, use, relieved, y: 3 + 3 * open)
             if open > 0 {
                 XCTAssertEqual(middle, -(1 + 14 * open), accuracy: 0.05, use)
@@ -65,7 +65,7 @@ final class ReliefMouthTests: XCTestCase {
         let s = try load("mouth.liven")
         let egg = try index(s, "open/egg")
         let rooted = try XCTUnwrap(s.sized(egg, step: 1))
-        let loft = rooted.loft, mesh = rooted.mesh, grid = loft.gridAddresses
+        let loft: Loft = rooted.loft, mesh = rooted.mesh, grid = loft.gridAddresses
         let columns = grid.prefix { $0.along == grid[0].along }.map(\.around), count = columns.count
         let rows = stride(from: 0, to: grid.count, by: count).map { grid[$0].along }
         let ways = loft.flatWays(at: SurfaceAddress(0.355, 0))
@@ -96,7 +96,7 @@ final class ReliefMouthTests: XCTestCase {
     func mouthBox(_ s: Scene, _ use: String) throws -> CGRect {
         let egg = try index(s, "\(use)/egg")
         let place = try XCTUnwrap(s.formPlaces[egg]), part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
-        let loft = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let loft = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         let seen = try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: SurfaceAddress(0.355, 0))))).point
         return CGRect(x: seen.x - 35, y: seen.y - 20, width: 70, height: 40)
     }
@@ -140,7 +140,7 @@ final class ReliefMouthTests: XCTestCase {
         func parting(_ use: String, open: Double) throws -> (depth: Double, height: Double) {
             let egg = try index(s, "\(use)/egg")
             let place = try XCTUnwrap(s.formPlaces[egg]), part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
-            let loft = try XCTUnwrap(s.rootedMeshes[egg]).loft
+            let loft = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
             let perShare = loft.flatWays(at: SurfaceAddress(0.355, 0)).perShare
             func seen(_ y: Double) throws -> CGPoint {
                 let p = try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: SurfaceAddress(0.355 - y / perShare, 0))))).point

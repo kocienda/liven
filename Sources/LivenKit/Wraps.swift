@@ -115,19 +115,20 @@ extension Scene {
 
     /// What names a source mesh: a wrap, a `land` entry or a `cast`, each with its own words for a refusal.
     enum SourceUse {
-        case wrapped, landed, cast
+        case wrapped, landed, cast, point
 
         var only: String {
             switch self {
             case .wrapped: return "a wrap reads only meshes the movie holds"
             case .landed: return "a ring is landed only on meshes the movie holds"
             case .cast: return "a mesh is cast only onto meshes the movie holds"
+            case .point: return "a cage's point is landed only on meshes the movie holds"
             }
         }
         var done: String {
             switch self {
             case .wrapped: return "wrapped"
-            case .landed: return "landed on"
+            case .landed, .point: return "landed on"
             case .cast: return "cast onto"
             }
         }
@@ -136,14 +137,25 @@ extension Scene {
             case .wrapped: return "a wrap wraps meshes"
             case .landed: return "a ring is landed on meshes"
             case .cast: return "a mesh is cast onto meshes"
+            case .point: return "a cage's point is landed on meshes"
+            }
+        }
+        /// What a source names when it names the mesh that reads it.
+        var other: String {
+            switch self {
+            case .wrapped: return "a wrap wraps other meshes"
+            case .landed: return "a ring is landed on other meshes"
+            case .cast: return "a mesh is cast onto other meshes"
+            case .point: return "a cage's point is landed on other meshes"
             }
         }
     }
 
     /// The mesh of `n`'s own use whose `id` is `name`, as a source a wrap wraps, a ring is landed on or a sheet
-    /// is cast onto (`how`): a loft, a shell or a slab made before the wraps. A name that is no mesh of the use, the mesh
+    /// is cast onto (`how`): a loft, a shell, a slab or a cage made before the wraps. A name that is no mesh of the use, the mesh
     /// itself, a wrap or anything grown from one (`family`), a mesh of rings in space or anything grown from one, a
-    /// relief or a region, and a mesh a `hide` left out are refused, each naming `at`, the entry, and the name at fault.
+    /// relief or a region, a cage named by another cage's point, and a mesh a `hide` left out are refused, each naming
+    /// `at`, the entry, and the name at fault.
     static func sourceMesh(_ name: String, at: String, of n: Int, as how: SourceUse, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table,
                            leftOut: [String: String], family: Set<Int>) throws -> Int {
         let lands = how != .wrapped
@@ -169,8 +181,11 @@ extension Scene {
         guard actors[m].shape is MeshShape else {
             throw LivenError("\(at) names `\(name)`, a `\(actors[m].kind)`: \(how.takes)")
         }
+        if how == .point, m != n, (actors[m].shape as? MeshShape)?.cage != nil {
+            throw LivenError("\(at) names `\(name)`, a cage: \(how.takes) lofted, wrapped or extruded, and a cage's point is landed on no other cage")
+        }
         if lands, m == n {
-            throw LivenError("\(at) names `\(name)`, the mesh itself: \(how == .cast ? "a mesh is cast onto other meshes" : "a ring is landed on other meshes")")
+            throw LivenError("\(at) names `\(name)`, the mesh itself: \(how.other)")
         }
         if family.contains(m) {
             var chain = [m], up = places[m]?.root

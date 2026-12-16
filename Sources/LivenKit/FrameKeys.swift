@@ -5,7 +5,7 @@ import Foundation
 struct FrameKey {
     /// The kinds of value a key's formula may give.
     enum Value {
-        case number, point, numberOrPoint, word, wordOrNumber, points, point3
+        case number, point, numberOrPoint, word, wordOrNumber, points, point3, points3
         /// A turn in depth: three numbers of degrees, `[x, y, z]`, or a turn Bingo made.
         case turn
 
@@ -13,6 +13,8 @@ struct FrameKey {
             switch (self, v) {
             case (.points, .list(let parts)):
                 return parts.allSatisfy { if case .point = $0 { return true } else { return false } }
+            case (.points3, .list(let parts)):
+                return parts.allSatisfy { if case .point3 = $0 { return true } else { return false } }
             case (.number, .number), (.point, .point), (.numberOrPoint, .number), (.numberOrPoint, .point),
                  (.word, .word), (.wordOrNumber, .word), (.wordOrNumber, .number), (.point3, .point3),
                  (.turn, .point3), (.turn, .turn): return true
@@ -30,6 +32,7 @@ struct FrameKey {
             case .wordOrNumber: return "a word or a number"
             case .points: return "a list of points"
             case .point3: return "a point in depth, `[x, y, z]`"
+            case .points3: return "a list of points in depth, `[[x, y, z], …]`"
             case .turn: return "a turn, `[x, y, z]` degrees or `turning(…)`"
             }
         }
@@ -83,6 +86,9 @@ extension Scene {
         FrameKey(name: "press", value: .number, group: false) { kind, _ in kind == "mesh" },
         // How far a relief stands out from its host, px, or in where it is less than 0, in place of its written `rise`.
         FrameKey(name: "rise", value: .number, group: false) { kind, _ in kind == "relief" },
+        // A cage's control points in its part's space, one for each it writes: its surface, smoothed again from them in
+        // each frame by the map kept for its level (`CageSurfaces.swift`).
+        FrameKey(name: "points", value: .points3, group: false) { kind, _ in kind == "mesh" },
     ]
 
     /// The keys of a `frame`, in the order they are worked out.
@@ -155,6 +161,9 @@ extension Scene {
         case "through":
             let points = (a.shape as? PathShape)?.through?.points ?? []
             return .list(points.map { .point(Double($0.x), Double($0.y)) })
+        case "points":
+            let points = (a.shape as? MeshShape)?.cage?.cage.points ?? []
+            return .list(points.map { .point3($0.x, $0.y, $0.z) })
         default: return .number(0)
         }
     }

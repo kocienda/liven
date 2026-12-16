@@ -476,6 +476,9 @@ public final class Scene: Drawing {
     private(set) var wrapSources: [Int: [Int]] = [:]
     /// Each mesh that lands a ring, by shape index, with the meshes each of its `land` entries names (`Scene.landSources`).
     private(set) var landSources: [Int: [[Int]]] = [:]
+    /// Each cage, by shape index, with the meshes its points land on and the parts they are written to go with
+    /// (`Scene.cageSources`).
+    private(set) var cageSources: [Int: CageSources] = [:]
     /// Each mesh that is cast, by shape index, with the meshes its `cast` names (`Scene.castSources`).
     private(set) var castSources: [Int: [Int]] = [:]
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
@@ -842,8 +845,9 @@ public final class Scene: Drawing {
         self.wrapSources = try Scene.wrapSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
         self.landSources = try Scene.landSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
         self.castSources = try Scene.castSources(actors: actors, places: formPlaces, table: { shapeRest[$0].table }, leftOut: leftOut)
+        self.cageSources = try Scene.cageSources(actors: actors, places: formPlaces, useRigs: useRigs, table: { shapeRest[$0].table }, leftOut: leftOut)
         self.rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: { shapeRest[$0].table },
-                                                   wraps: wrapSources, lands: landSources, casts: castSources, useRigs: useRigs)
+                                                   wraps: wrapSources, lands: landSources, casts: castSources, cages: cageSources, useRigs: useRigs)
         self.risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces)
         func momentary(_ a: Actor) -> Bool {
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
@@ -957,7 +961,7 @@ public final class Scene: Drawing {
         let regions = try shellRegions(table: table)
         if !regions.isEmpty {
             rootedMeshes = try Scene.rootedMeshes(actors: actors, places: formPlaces, bent: bentMeshes, carried: carriedMeshes, table: table, regions: regions,
-                                                  wraps: wrapSources, lands: landSources, casts: castSources, useRigs: useRigs)
+                                                  wraps: wrapSources, lands: landSources, casts: castSources, cages: cageSources, useRigs: useRigs)
             risingHosts = Scene.risingReliefs(actors: actors, places: formPlaces, regions: regions)
         }
         // What each formula's value and each kept `let`'s is stamped by, from those stirs.
@@ -1860,6 +1864,11 @@ public final class Scene: Drawing {
                 throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
             } }
             if spec.value.accepts(got) {
+                // A cage's points are one in depth for each point it writes.
+                if key == "points", case .list(let parts) = got, let cage = (a.shape as? MeshShape)?.cage, parts.count != cage.cage.points.count {
+                    guard strict else { continue }
+                    throw LivenError("`\(kept.path)` is `\(kept.text)`: \(parts.count) points for `frame.points`, and the cage writes \(cage.cage.points.count), one in depth for each")
+                }
                 value = got
             } else {
                 guard strict else { continue }

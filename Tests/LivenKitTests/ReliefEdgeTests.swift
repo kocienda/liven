@@ -65,7 +65,7 @@ final class ReliefEdgeTests: XCTestCase {
     func eye(_ s: Scene) throws -> CGPoint {
         let egg = try index(s, "x/egg")
         let place = try XCTUnwrap(s.formPlaces[egg]), part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
-        let loft = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let loft = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         return try XCTUnwrap(s.formLens(at: 0).seen(part.moved(loft.point(at: SurfaceAddress(0.55, 0))))).point
     }
 

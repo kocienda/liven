@@ -170,7 +170,7 @@ final class MeshTests: XCTestCase {
     func testTheMeshKindIsListedAndTakesOnlyItsFrameKeys() {
         XCTAssertTrue(ShapeKinds.listing.contains("mesh "))
         XCTAssertTrue(ShapeKinds.inDepth.contains("mesh"))
-        XCTAssertEqual(Scene.frameKeys(group: false, kind: "mesh"), ["opacity", "color", "z", "press"])
+        XCTAssertEqual(Scene.frameKeys(group: false, kind: "mesh"), ["opacity", "color", "z", "press", "points"])
     }
 
     // MARK: Drawing
@@ -291,7 +291,7 @@ final class MeshTests: XCTestCase {
         let place = try XCTUnwrap(s.formPlaces[n])
         let part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
         let lens = s.formLens(at: 0)
-        let rooted = try XCTUnwrap(s.rootedMeshes[n]).loft
+        let rooted = try XCTUnwrap(try XCTUnwrap(s.rootedMeshes[n]).loft)
         let middle = Point3((rooted.point(at: SurfaceAddress(0, 0)).vector + rooted.point(at: SurfaceAddress(0, 180)).vector) / 2)
         let start = try XCTUnwrap(lens.seen(part.moved(middle))).point
         let eggLoft = try XCTUnwrap(try XCTUnwrap(s.actors[host].shape as? MeshShape).loft)

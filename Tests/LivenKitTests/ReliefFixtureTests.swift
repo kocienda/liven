@@ -24,13 +24,13 @@ final class ReliefFixtureTests: XCTestCase {
         XCTAssertEqual(s.planeNotes, [])
         XCTAssertEqual(s.rigNotes, [])
         let egg = try index(s, "at-0/egg")
-        let relieved = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let relieved = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         XCTAssertEqual(relieved.spec.reliefs.count, 3)
         XCTAssertEqual(try XCTUnwrap(s.sized(egg, step: 1)).loft.spec.reliefs.count, 3, "the egg is drawn with its reliefs")
         // Drawn at a size, its grid is laid within a quarter px of that size over each relief, its columns closer across
         // each relief's stretch round and its rows across its stretch along, and stays even where it crosses neither.
         for step in [1, 2] {
-            let sized = try XCTUnwrap(s.sized(egg, step: step)).loft
+            let sized = try XCTUnwrap(XCTUnwrap(s.sized(egg, step: step)).loft)
             XCTAssertEqual(sized.spec.within, 0.25 / Double(step), "step \(step)")
             XCTAssertLessThan(sized.gridStep(at: SurfaceAddress(0.42, 42)), 1.1, "over the cheek at step \(step)")
             XCTAssertGreaterThan(sized.gridStep(at: SurfaceAddress(0.15, 200)), 4, "across the back below every relief at step \(step)")
@@ -46,7 +46,7 @@ final class ReliefFixtureTests: XCTestCase {
         let s = try load("egg.liven")
         let egg = try index(s, "at-0/egg")
         let bare = try XCTUnwrap((s.actors[egg].shape as? MeshShape)?.loft)
-        let relieved = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let relieved = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         /// How far the relieved surface stands from the bare one at an address, along the bare one's normal.
         func off(_ a: SurfaceAddress) -> Double {
             simd_dot(relieved.point(at: a).vector - bare.point(at: a).vector, bare.normal(at: a).vector)
@@ -73,7 +73,7 @@ final class ReliefFixtureTests: XCTestCase {
         let eye = try index(s, "at-0/eye")
         let egg = try XCTUnwrap(s.formPlaces[eye]?.over)
         let bare = try XCTUnwrap((s.actors[egg].shape as? MeshShape)?.loft)
-        let drawn = try XCTUnwrap(s.sized(egg, step: 1)).loft
+        let drawn = try XCTUnwrap(XCTUnwrap(s.sized(egg, step: 1)).loft)
         let address = try XCTUnwrap(s.formPlaces[eye]?.address)
         XCTAssertLessThan(simd_length(drawn.pointAndNormal(at: address).point), simd_length(bare.pointAndNormal(at: address).point) - 7, "the eye's place is in the socket")
     }

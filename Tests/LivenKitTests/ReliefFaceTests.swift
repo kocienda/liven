@@ -24,7 +24,7 @@ final class ReliefFaceTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(s.rootedMeshes[egg]).loft.spec.reliefs.count, 6)
         XCTAssertNil(s.actors.indices.first { s.named["relief/nose-tip"] == .shape($0) }, "a use with `tip = 0` grows no tip")
         let bare = try XCTUnwrap((s.actors[egg].shape as? MeshShape)?.loft)
-        let relieved = try XCTUnwrap(s.rootedMeshes[egg]).loft
+        let relieved = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[egg]).loft)
         func off(_ a: SurfaceAddress) -> Double { simd_dot(relieved.point(at: a).vector - bare.point(at: a).vector, bare.normal(at: a).vector) }
         let ways = bare.tangents(at: SurfaceAddress(0.355, 0))
         XCTAssertGreaterThan(off(SurfaceAddress(0.355 + 1 / ways.perShare, 0)), 2, "the upper lip stands out")
@@ -35,7 +35,7 @@ final class ReliefFaceTests: XCTestCase {
     func testAMeldedTipIsPaintedWithTheEggsNormalsAtItsFootAndItsOwnPastTheReach() throws {
         let s = try load("face.liven")
         let tip = try index(s, "melded/nose-tip"), hard = try index(s, "hard/nose-tip")
-        let melded = try XCTUnwrap(s.rootedMeshes[tip]).loft, plain = try XCTUnwrap(s.rootedMeshes[hard]).loft
+        let melded = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[tip]).loft), plain = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[hard]).loft)
         let meld = try XCTUnwrap(melded.spec.meld)
         XCTAssertEqual(meld.reach, 6)
         XCTAssertNil(plain.spec.meld, "`meld = 0` melds nothing")
@@ -62,7 +62,7 @@ final class ReliefFaceTests: XCTestCase {
     func footAgreement(_ s: Scene, _ bitmap: LookBitmap, _ use: String, against bare: String) throws -> (share: Double, seen: Int) {
         let n = try index(s, "\(use)/nose-tip"), other = try index(s, "\(bare)/egg")
         let place = try XCTUnwrap(s.formPlaces[n]), otherPlace = try XCTUnwrap(s.formPlaces[other])
-        let tip = try XCTUnwrap(s.rootedMeshes[n]).loft
+        let tip = try XCTUnwrap(XCTUnwrap(s.rootedMeshes[n]).loft)
         let part = try XCTUnwrap(s.skeleton(of: place.use, at: 0)).worlds[place.part]
         let otherPart = try XCTUnwrap(s.skeleton(of: otherPlace.use, at: 0)).worlds[otherPlace.part]
         let forward = try XCTUnwrap(s.camera(at: 0)).axes.forward.vector

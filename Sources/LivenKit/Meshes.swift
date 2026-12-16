@@ -69,6 +69,9 @@ struct MeshShape: Form {
     private(set) var free: FreeSurface? = nil
     /// Its lit finish (`finish = "lit"`); nil for the stepped tones every mesh is painted in unless it says.
     private(set) var finish: Finish? = nil
+    /// For a mesh written as a cage: its points and the faces between them, smoothed by the scene to the size it is
+    /// drawn at. Its `loft` is nil and its `mesh` empty until then.
+    private(set) var cage: Caged? = nil
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -82,6 +85,8 @@ struct MeshShape: Form {
     init(_ t: Table, _ env: Env) throws {
         // A wrap's refusals come first, so a key it does not take is named as the wrap's before any other reading
         // of the mesh trips on it; `Scene.checkMesh` holds them too.
+        // A cage's come before both, since it takes none of their keys.
+        try Self.checkCage(t)
         try Self.checkFree(t)
         try Self.checkWrap(t)
         finish = try Finish(t, env)
@@ -108,6 +113,27 @@ struct MeshShape: Form {
             return
         }
         shell = nil
+        // A cage: its points and faces, smoothed by the scene once its part's place and drawn size are known.
+        if Self.writesCage(t) {
+            let read = try Self.readCage(t)
+            cage = read
+            loft = nil
+            mesh = SurfaceMesh(positions: [], normals: [], indices: [])
+            thick = nil
+            place = nil
+            over = nil
+            address = nil
+            bend = nil
+            (paint, tones, lit, toneCount, smooth, shine, deeper, farDeeper, shineFill, farShineFill) = try Self.painting(t, env)
+            press = try Self.pressing(t)
+            pressWritten = t.has("press")
+            girth = Self.cageGirth(read.cage)
+            meld = 0
+            pattern = nil
+            farPattern = nil
+            inside = try Self.insideColor(t, env)
+            return
+        }
         if t.has("d") {
             if t.has("soften") {
                 throw LivenError("\(t.here("soften")): `soften` smooths the tones of a mesh lofted on a grid; a `mesh` extruded from a path `d` is a slab, its edges creased by design, and takes none")
@@ -583,9 +609,9 @@ extension MeshShape {
 }
 
 extension Scene {
-    /// The `frame` keys a mesh takes: its paint, its order and how far it gives on its floor. Its rings are fixed when
-    /// the movie is read.
-    static let meshFrameKeys = ["color", "opacity", "z", "press"]
+    /// The `frame` keys a mesh takes: its paint, its order, how far it gives on its floor and, for a cage, its points.
+    /// Its rings are fixed when the movie is read.
+    static let meshFrameKeys = ["color", "opacity", "z", "press", "points"]
     /// The keys a mesh does not take besides those no form takes: it is drawn by its surface, with no line. A slab,
     /// extruded from `d`, stands in its part by `at` and `side`.
     static let meshRefused = ["stroke", "stroke_width", "draw", "radius", "side", "at", "size"]
@@ -593,6 +619,7 @@ extension Scene {
 
     /// Refuses, when the shape is read, what a mesh does not take.
     static func checkMesh(_ t: Table) throws {
+        try MeshShape.checkCage(t)
         try MeshShape.checkFree(t)
         try MeshShape.checkWrap(t)
         let shell = MeshShape.writesShell(t), slab = t.has("d") && !shell
@@ -610,7 +637,10 @@ extension Scene {
                             : "a mesh grown from another is pressed with it, by its host's `press`, and takes none of its own"
         if let frame = t.values["frame"] as? [String: Any] {
             for key in frame.keys.sorted() where !meshFrameKeys.contains(key) {
-                throw LivenError("`\(t.path).frame.\(key)`: a `mesh` is lofted once when the movie is read, so its `frame` takes \(meshFrameKeys.joined(separator: ", "))")
+                throw LivenError("`\(t.path).frame.\(key)`: a `mesh` is lofted once when the movie is read, so its `frame` takes \(meshFrameKeys.dropLast().joined(separator: ", ")) and, for a cage, `points`")
+            }
+            if frame["points"] != nil, !MeshShape.writesCage(t) {
+                throw LivenError("`\(t.path).frame.points` moves the points of a mesh written as a `cage`, and this mesh has none")
             }
             if t.has("over"), frame["press"] != nil {
                 throw LivenError("`\(t.path).frame.press`: \(pressed)")
@@ -665,7 +695,10 @@ extension Scene {
 
     /// A lock lofted where it grows: its surface in its part's space, its axis carried from its root's frame.
     struct Rooted {
-        var loft: Loft
+        /// The loft the surface was made from; nil for a cage alone, which has none (`cage`). Every reader a cage
+        /// reaches unwraps it; the readers of a relief's, a lock's, a shell's or a join's host read it bare, since a
+        /// cage takes none of those and is refused them when it is read.
+        var loft: Loft!
         var mesh: SurfaceMesh
         /// For a mesh whose axis names parts, what bends it in each frame.
         var bent: Bent? = nil
@@ -673,6 +706,9 @@ extension Scene {
         var shell: Shell? = nil
         /// For a mesh with carried regions, what carries them in each frame; for a shell, what carries its host's.
         var carried: Carried? = nil
+        /// For a cage, its points as they rest and what it is smoothed by (`Scene.CageMade`): `mesh` is its surface
+        /// at level one, and `sized` smooths it to the level its drawn size needs.
+        var cage: CageMade? = nil
     }
 
     /// A mesh lofted through its member's joints at rest: the rig's index of its own part, of each part its axis
@@ -828,6 +864,10 @@ extension Scene {
                 throw LivenError("\(t.here("over")) names `\(over)`, which is no mesh's `id` in the lock's own part: a mesh grows from a mesh of its part")
             }
             let hostMesh = actors[host].shape as? MeshShape
+            if hostMesh?.cage != nil {
+                let what = relief?.what ?? ((actors[n].shape as! MeshShape).shell != nil ? "shell" : "lock")
+                throw LivenError("\(t.here("over")) names `\(over)`, a cage: a cage takes no \(what) yet")
+            }
             let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil || $0.wrap != nil || $0.free != nil } ?? false
             if let relief {
                 guard lofted, hostMesh?.shell == nil, !(actors[host].shape is ReliefShape), !(actors[host].shape is RegionShape) else {
@@ -901,7 +941,7 @@ extension Scene {
     /// or grows from it after; one that is cast is made there too, from its `casts` sources, cast before it is landed.
     static func rootedMeshes(actors: [Actor], places: [Int: FormPlace], bent: [Int: Rooted], carried: [Int: Carried] = [:], table: (Int) -> Table,
                              regions: [Int: CGPath] = [:], wraps: [Int: [Int]] = [:], lands: [Int: [[Int]]] = [:], casts: [Int: [Int]] = [:],
-                             useRigs: [Int: UseRig] = [:]) throws -> [Int: Rooted] {
+                             cages: [Int: CageSources] = [:], useRigs: [Int: UseRig] = [:]) throws -> [Int: Rooted] {
         let locks = places.keys.filter { places[$0]?.root != nil }.sorted { (rootDepth($0, places), $0) < (rootDepth($1, places), $1) }
         var out = bent
         for (n, c) in carried where out[n] != nil { out[n]!.carried = c }
@@ -978,9 +1018,9 @@ extension Scene {
                 guard out[m]?.bent == nil else { throw LivenError("\(t.here("into")) names `\(name)`, which bends through parts: a mesh is not shaded into one that bends yet") }
                 // A host that carries regions is joined as it stands written, at rest: where this mesh crosses a
                 // carried region the blended normals are the rest pose's.
-                guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }) else { continue }
+                guard let base = out[n] ?? mesh.loft.map({ Rooted(loft: $0, mesh: mesh.mesh) }), let baseLoft = base.loft else { continue }
                 let mutual = other.into.map { own in named(n, own) } ?? false
-                var spec = base.loft.spec
+                var spec = baseLoft.spec
                 // A host in another part is joined at rest: placed into this mesh's part space by the member's
                 // skeleton with every turn none, as a wrap's sources are.
                 var place = Transform3.identity
@@ -1036,6 +1076,9 @@ extension Scene {
         }
         let family = wrapFamily(places: places, wraps: Set(wraps.keys).union(lands.keys).union(casts.keys))
         try rootedPass({ !family.contains($0) })
+        // A cage's points land only on meshes that pass makes, so each cage is made now and a wrap, a landing or a
+        // cast after it may read one.
+        try makeCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
         guard !family.isEmpty else { return out }
         for n in wraps.keys.sorted() {
             if let made = try wrapped(n, sources: wraps[n]!, actors: actors, places: places, useRigs: useRigs, out: out, carried: carried[n], table: table) {
@@ -1058,12 +1101,12 @@ extension Scene {
     func meshRide(_ n: Int, pose: SkeletonPose) -> Transform3? {
         var at = n, steps = 0
         while let host = formPlaces[at]?.root, steps <= Scene.rootChain {
-            if let rooted = rootedMeshes[host], rooted.bent != nil || rooted.carried != nil {
+            if let rooted = rootedMeshes[host], let hostLoft = rooted.loft, rooted.bent != nil || rooted.carried != nil {
                 guard let address = (actors[at].shape as? MeshShape)?.address, let bones = Scene.surfaceBones(rooted, pose: pose) else { return nil }
                 // Riding whole: the axis place and the carriers blended by the shares at its address, its foot
                 // carried exactly where the surface carries it.
-                let shares = rooted.loft.carriedShares([SIMD2(Float(address.along), Float(address.around))])?.first ?? .none
-                let place = bones.place(at: address.along, shares: shares, foot: rooted.loft.point(at: address))
+                let shares = hostLoft.carriedShares([SIMD2(Float(address.along), Float(address.around))])?.first ?? .none
+                let place = bones.place(at: address.along, shares: shares, foot: hostLoft.point(at: address))
                 return Transform3(turn: place.turn, move: place.move)
             }
             at = host
@@ -1101,12 +1144,18 @@ extension Scene {
     func sizedBare(_ n: Int, step: Int) -> Rooted? {
         sizedKept.answer(n, step: step) {
             guard let mesh = actors[n].shape as? MeshShape else { return nil }
+            // A cage smoothed to the level the step needs, from its points as they rest.
+            if mesh.cage != nil {
+                guard var made = rootedMeshes[n], let cage = made.cage else { return nil }
+                made.mesh = cage.mesh(step: step)
+                return made
+            }
             if var keys = mesh.shell {
                 // A shell on its host as the host is sampled for the step, its region cut for the step too.
                 guard let made = rootedMeshes[n], let root = formPlaces[n]?.root, let address = mesh.address else { return nil }
                 if !keys.of.isEmpty, let region = made.shell?.spec.path { keys.path = region }
-                guard let host = sizedBare(root, step: step),
-                      let sizedShell = try? Scene.shellRooted(keys, at: address, on: host.loft, bent: host.bent, carried: host.carried, step: step) else { return made }
+                guard let host = sizedBare(root, step: step), let hostLoft = host.loft,
+                      let sizedShell = try? Scene.shellRooted(keys, at: address, on: hostLoft, bent: host.bent, carried: host.carried, step: step) else { return made }
                 return sizedShell
             }
             let base: Rooted
@@ -1119,19 +1168,26 @@ extension Scene {
     /// its grid laid closer over each relief within the same tolerance. The base where it already stands within it,
     /// or where the finer loft cannot be made.
     static func sampled(_ base: Rooted, tolerance: Double) -> Rooted {
-        let sampling = base.loft.sampling(within: tolerance)
+        guard let written = base.loft else {
+            // A cage smoothed to the level whose sag stands within the tolerance, a quarter px over the step it gives.
+            guard let cage = base.cage else { return base }
+            var sized = base
+            sized.mesh = cage.mesh(step: Int((0.25 / max(tolerance, 1e-6)).rounded(.up)))
+            return sized
+        }
+        let sampling = written.sampling(within: tolerance)
         // A surface with relief has its grid laid closer over each relief, within the same tolerance.
-        let within = base.loft.spec.reliefs.isEmpty ? 0 : tolerance
+        let within = written.spec.reliefs.isEmpty ? 0 : tolerance
         // The steps a stretch are written only where they differ, so an even sampling is the spec it always was.
         let each = sampling.each.allSatisfy({ $0 == sampling.steps }) ? [] : sampling.each
         // Each relief's region is flattened within a share of the same tolerance, never coarser than it was written.
-        var reliefs = base.loft.spec.reliefs
+        var reliefs = written.spec.reliefs
         if within > 0 {
             for i in reliefs.indices { reliefs[i].tolerance = min(reliefs[i].tolerance, tolerance / ReliefShape.flattening) }
         }
-        guard sampling.around != base.loft.spec.around || sampling.steps != base.loft.spec.steps || each != base.loft.spec.stepsEach
-            || within != base.loft.spec.within || reliefs != base.loft.spec.reliefs else { return base }
-        var spec = base.loft.spec
+        guard sampling.around != written.spec.around || sampling.steps != written.spec.steps || each != written.spec.stepsEach
+            || within != written.spec.within || reliefs != written.spec.reliefs else { return base }
+        var spec = written.spec
         spec.around = sampling.around
         spec.steps = sampling.steps
         spec.stepsEach = each
@@ -1152,10 +1208,10 @@ extension Scene {
                    press: (SurfaceMesh, SurfaceBones?, Transform3) -> SurfacePress? = { _, _, _ in nil }) -> FormDrawn? {
         let surface = rooted?.mesh ?? slab ?? mesh.mesh
         let bones = rooted.flatMap { Scene.surfaceBones($0, pose: pose) }
-        var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft.bounds ?? mesh.loft?.bounds ?? surface.bounds
+        var bounds = rooted?.bent.flatMap { bent in bones.flatMap { bent.box($0) } } ?? rooted?.loft?.bounds ?? mesh.loft?.bounds ?? surface.bounds
         // A surface that carries regions: every carried point is a blend of its axis place's image and its carriers',
         // so the union of their boxes holds it.
-        if rooted?.carried != nil, let bones, let rest = rooted?.loft.bounds {
+        if rooted?.carried != nil, let bones, let rest = rooted?.loft?.bounds ?? rooted?.mesh.bounds {
             for carrier in bones.carriers {
                 let corners = rest.corners.map { carrier.applied(to: $0) }
                 bounds = corners.reduce(bounds) { Box3(Point3(simd_min($0.min.vector, $1.vector)), Point3(simd_max($0.max.vector, $1.vector))) }
@@ -1210,12 +1266,13 @@ extension Scene {
     func meshArtDrawn(_ n: Int, over: Int, mesh: MeshShape, form: FormDrawn, address: SurfaceAddress, at t: Double, lens: FormLens) -> FormDrawn? {
         guard let solid = form.solid, let surface = form.surface, let (own, _) = self.pose(actors[n], t),
               let outlined = framedShape(actors[n], own) as? Outlined, let flat = meshArtOutline(n, at: t),
-              let under = risenSized(over, step: surface.step, at: t) else { return nil }
+              let under = risenSized(over, step: surface.step, at: t), let underLoft = under.loft else { return nil }
         // Over a shell, the loft is the shell's host's, and the art stands off it by the shell's height.
         // On a host a `frame.rise` moves, the art is lifted on the host as written, kept as any art at rest is, and
         // carried onto the surface as it stands in the frame (`Loft.restood(art:)`), which costs a sum a corner.
         let written = sized(over, step: surface.step) ?? under
-        let loft = written.loft, shell = under.shell
+        guard let loft = written.loft else { return nil }
+        let shell = under.shell
         // Cut within a quarter px of the picture, where each part of it lies (`SurfaceArt.lift`).
         let tolerance = 0.25 / Double(surface.step)
         // Kept by the cache where its flat outline has stopped, and lifted for this frame alone where it still moves.
@@ -1223,9 +1280,9 @@ extension Scene {
         let step = surface.step
         return artDrawn(n, mesh: mesh, form: form, paint: outlined.paint, flat: flat, solid: solid, surface: surface, lens: lens) {
             let triangles = $0
-            if keep { return under.loft.restood(art: SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, tolerance: tolerance, keep: true, over: shell)) }
+            if keep { return underLoft.restood(art: SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, tolerance: tolerance, keep: true, over: shell)) }
             // Art a formula moves stands still in most frames: lifted again only where its outline is not last frame's.
-            return under.loft.restood(art: movingArtKept.answer(n, step: step, triangles: triangles) {
+            return underLoft.restood(art: movingArtKept.answer(n, step: step, triangles: triangles) {
                 SurfaceCache.shared.art(triangles: triangles, on: loft, at: address, tolerance: tolerance, keep: false, over: shell)
             })
         }

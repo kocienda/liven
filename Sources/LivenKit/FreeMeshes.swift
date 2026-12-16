@@ -444,6 +444,8 @@ extension BingoValues {
     /// A worked shape with its grid written onto it where it is a mesh written as a surface of rings in space,
     /// sampled where its function's scope is; any other shape as it was.
     static func surfaced(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> [String: Any] {
+        // A cage samples nothing: what it takes none of is refused by name when the mesh is read.
+        guard values["cage"] == nil else { return values }
         let grid = try surfaceGrid(values, at: place, in: scope), soften = try softenGrid(values, at: place, in: scope)
         let offsets = try castOffsets(values, at: place, in: scope)
         guard grid != nil || soften != nil || offsets != nil else { return values }

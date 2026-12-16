@@ -295,7 +295,7 @@ final class SheetCastFixtureTests: XCTestCase {
         let address = try XCTUnwrap(use.s.formPlaces[dot]?.address)
         let drawn = try XCTUnwrap(use.s.markDrawn(dot, over: n, side: nil, address: address, at: 0, lens: use.s.formLens(at: 0)))
         let art = try XCTUnwrap(drawn.surface).mesh
-        let loft = try XCTUnwrap(use.s.sized(n, step: try XCTUnwrap(drawn.surface).step)).loft
+        let loft = try XCTUnwrap(XCTUnwrap(use.s.sized(n, step: try XCTUnwrap(drawn.surface).step)).loft)
         XCTAssertGreaterThan(art.positions.count, 8)
         for (i, p) in art.positions.enumerated() {
             let (point, normal) = loft.pointAndNormal(at: Self.address(art.addresses[i]))

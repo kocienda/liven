@@ -489,6 +489,14 @@ name = "rings-band"
 movie = "../Tests/LivenKitTests/Fixtures/rings/band.liven"
 at = 0
 
+# The cage head at sixteen views: a skin written as a cage of named points and faces, set down on a ball and down a
+# stick in another part, smooth over both, the ball's green seen through its hole only where the hole faces the
+# viewer, the fixture `CageFixtureTests` reads.
+[[look]]
+name = "cage-head"
+movie = "../Tests/LivenKitTests/Fixtures/cage/cage.liven"
+at = 0
+
 # The sleeved arm curled: a shell round a loft that bends, its cuff across the elbow carried by the arm's own bones,
 # the fixture `ShellFixtureTests` reads.
 [[look]]

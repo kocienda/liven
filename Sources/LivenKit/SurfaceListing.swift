@@ -8,7 +8,7 @@ public struct SurfaceListing {
     public struct Row {
         /// Its shape's `id`, scoped as the movie knows it, or `shape <n>` for one with none.
         public var name: String
-        /// `relief loft`, `plain loft`, `slab`, `shell` or `art`.
+        /// `relief loft`, `plain loft`, `rings in space`, `cage`, `slab`, `shell` or `art`.
         public var kind: String
         /// The step of the size it is drawn at.
         public var step: Int
@@ -20,7 +20,7 @@ public struct SurfaceListing {
     public var rows: [Row] = []
 
     /// The kinds in the order their totals are printed.
-    public static let kinds = ["relief loft", "plain loft", "rings in space", "slab", "shell", "art"]
+    public static let kinds = ["relief loft", "plain loft", "rings in space", "cage", "slab", "shell", "art"]
 
     /// The rows largest first, then a total a kind, as lines of text. `limit` keeps the first rows alone.
     public func text(limit: Int? = nil) -> String {
@@ -76,7 +76,7 @@ extension Scene {
                     kind = "slab"
                 } else {
                     let loft = sized(n, step: surface.step)?.loft
-                    kind = mesh.free != nil ? "rings in space" : loft?.spec.reliefs.isEmpty == false ? "relief loft" : "plain loft"
+                    kind = mesh.cage != nil ? "cage" : mesh.free != nil ? "rings in space" : loft?.spec.reliefs.isEmpty == false ? "relief loft" : "plain loft"
                     if let loft { grid = loft.gridSize }
                 }
             }

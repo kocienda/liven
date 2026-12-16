@@ -1,0 +1,45 @@
+# The cage head at rest and with its neck swung 30 degrees, each from the front and then three-quarters. The sheet
+# says whether the skin's lower end goes with the stick: the rings set down on the stick turn with it and the skin
+# between the ball and the stick stretches to follow. `CageFixtureTests` reads it.
+
+size = [760, 210]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "cage-head"
+id = "rest"
+at = [95, 70]
+size = 150
+
+[[shape]]
+cast-member = "cage-head"
+id = "swung"
+at = [285, 70]
+size = 150
+with = { swing = 1 }
+
+[[shape]]
+cast-member = "cage-head"
+id = "rest-three"
+at = [475, 70]
+size = 150
+turn = [0, 40, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "swung-three"
+at = [665, 70]
+size = 150
+turn = [0, 40, 0]
+with = { swing = 1 }

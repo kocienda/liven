@@ -1,0 +1,132 @@
+# The cage head at sixteen views under an orthographic camera, so each is the same member turned: a column a heading,
+# the use turned about y by 0, 45, 90 and on to 315 degrees, the upper row level and the lower tipped 25 degrees about
+# x before it is turned, so its front is seen from above and its back from below. The sheet says whether a skin written as a cage, its points set down on a ball and a stick in two parts, reads
+# as one smooth skin over them: the ball's green shows through its hole where the hole faces the viewer and nowhere
+# else, and the skin runs down off the ball onto the stick. `CageFixtureTests` reads it, and the look `cage-head` draws
+# it.
+
+size = [1520, 420]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "cage-head"
+id = "h0"
+at = [95, 70]
+size = 150
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h45"
+at = [285, 70]
+size = 150
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h90"
+at = [475, 70]
+size = 150
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h135"
+at = [665, 70]
+size = 150
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h180"
+at = [855, 70]
+size = 150
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h225"
+at = [1045, 70]
+size = 150
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h270"
+at = [1235, 70]
+size = 150
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "h315"
+at = [1425, 70]
+size = 150
+turn = [0, 315, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h0"
+at = [95, 280]
+size = 150
+turn = [25, 0, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h45"
+at = [285, 280]
+size = 150
+turn = [25, 45, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h90"
+at = [475, 280]
+size = 150
+turn = [25, 90, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h135"
+at = [665, 280]
+size = 150
+turn = [25, 135, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h180"
+at = [855, 280]
+size = 150
+turn = [25, 180, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h225"
+at = [1045, 280]
+size = 150
+turn = [25, 225, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h270"
+at = [1235, 280]
+size = 150
+turn = [25, 270, 0]
+
+[[shape]]
+cast-member = "cage-head"
+id = "high-h315"
+at = [1425, 280]
+size = 150
+turn = [25, 315, 0]

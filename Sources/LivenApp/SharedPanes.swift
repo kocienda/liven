@@ -190,6 +190,16 @@ import LivenKit
         case .wraps:
             return [entry({ FieldValue.wrapsText($0) }) { FieldValue.wraps($0) }]
 
+        case .cage:
+            // A cage is written in its member's file; the row says how large it is, and edits nothing.
+            let entry = TextEntry(width: ShapePane.control, get: { [weak ctx] in
+                let now = written(field, ctx)
+                return now.multiple ? "" : FieldValue.cageText(now.value)
+            }, set: { _ in })
+            entry.isEditable = false
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .landings:
             return [entry({ FieldValue.landingsText($0) }) { FieldValue.landings($0) }]
 

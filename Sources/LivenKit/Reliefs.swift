@@ -143,9 +143,11 @@ extension Scene {
     /// measured alone first on the host as it is, so one that cannot stand on it is refused by its own name.
     static func relieved(_ base: Rooted, reliefs: [Int], specs: [ReliefSpec], regions: [Int] = [], carriedSpecs: [CarriedRegionSpec] = [],
                          carried: Carried? = nil, table: (Int) -> Table) throws -> Rooted {
+        // A cage has no loft and takes no relief or region, which are refused when it is read.
+        guard let host = base.loft else { return base }
         for (n, spec) in zip(reliefs, specs) {
             do {
-                _ = try SurfaceHeight(relief: spec, on: base.loft)
+                _ = try SurfaceHeight(relief: spec, on: host)
             } catch {
                 let t = table(n)
                 throw LivenError("\(t.here(WrittenRegion.key(t))): \(error)")
@@ -153,14 +155,14 @@ extension Scene {
         }
         for (n, spec) in zip(regions, carriedSpecs) {
             do {
-                let seam = try spec.seam.map { try SurfaceHeight(relief: specs[$0], on: base.loft) }
-                _ = try SurfaceHeight(carried: spec, on: base.loft, seam: seam)
+                let seam = try spec.seam.map { try SurfaceHeight(relief: specs[$0], on: host) }
+                _ = try SurfaceHeight(carried: spec, on: host, seam: seam)
             } catch {
                 let t = table(n)
                 throw LivenError("\(t.here(WrittenRegion.key(t))): \(error)")
             }
         }
-        var spec = base.loft.spec
+        var spec = host.spec
         spec.reliefs = specs
         spec.carried = carriedSpecs
         let (loft, surface): (Loft, SurfaceMesh)
@@ -226,7 +228,7 @@ extension Scene {
             return d
         }
         return risenKept.answer(n, step: step, rises: rises) {
-            guard let (loft, mesh) = base.loft.risen(rises, mesh: base.mesh) else { return base }
+            guard let (loft, mesh) = base.loft?.risen(rises, mesh: base.mesh) else { return base }
             var made = Rooted(loft: loft, mesh: mesh, bent: base.bent, carried: base.carried)
             // A bent host's box is its spine grown by how far its surface stands from it, which a rise moves.
             made.bent?.reach += zip(rises, written).reduce(0) { max($0, abs($1.0 - $1.1)) }
