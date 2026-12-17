@@ -2290,9 +2290,10 @@ a point cosine-weighted about its normal, and kept for every load whose
 triangles are the same, so an edit that moves none of them casts nothing
 again. It does not follow motion: a lid that closes carries the shares it
 had at rest, and a cage whose points move carries the shares of its points
-at rest, whether blended or smoothed again. A mesh whose own `frame.opacity` is set by a formula closes
-nothing for the others, so a skin faded away leaves no darkening on what
-it covered. Another use's surfaces close nothing; that is a cast shadow's
+at rest, whether blended or smoothed again. A mesh a `frame.opacity` formula draws at less than full
+opacity, one that moves or one held below 1, closes nothing for the others, so a skin faded away leaves
+no darkening on what it covered; one that holds at 1, a moving param left at its default, closes as any
+mesh does. Another use's surfaces close nothing; that is a cast shadow's
 work. A point buried inside another closed mesh of the use, as where two
 bones pass through each other, is read open: no light reaches it and no
 eye sees it, and read closed it would darken the surface beside it in a

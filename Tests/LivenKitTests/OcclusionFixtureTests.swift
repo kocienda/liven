@@ -6,7 +6,8 @@ import simd
 
 /// The bowl ball (`Fixtures/occlusion/`): a lit ball resting in an open bowl reads closed at its foot and darker in the
 /// picture than the same ball with no occlusion, a ball alone is darkened nowhere, a toned ball is drawn as it was, and
-/// the ball's surface buried in a bead pushed half into it reads open rather than closed.
+/// the ball's surface buried in a bead pushed half into it reads open rather than closed, and a bowl drawn at less than
+/// full opacity closes nothing while one whose opacity formula holds at 1 closes as any mesh does.
 final class OcclusionFixtureTests: XCTestCase {
     let movie = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/occlusion/bowl.liven")
 
@@ -80,6 +81,56 @@ final class OcclusionFixtureTests: XCTestCase {
             }
         }
         XCTAssertEqual(differ, 0)
+    }
+
+    /// The bowl's opacity by `bowl_fade`: left at its default it holds at 1 and closes the ball's foot as it does with
+    /// no formula; held at a half, or moving in time, it closes nothing, so a faded mesh leaves no darkening behind.
+    func testOnlyABowlDrawnBelowFullOpacityClosesNothing() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("occlusion-fade-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let props = movie.deletingLastPathComponent().appendingPathComponent("props/bowl-ball.toml")
+        try FileManager.default.copyItem(at: props, to: folder.appendingPathComponent("props/bowl-ball.toml"))
+        let text = """
+        size = [800, 300]
+        fps = 2
+        end = 1
+
+        [style]
+        name = "neomod"
+
+        [camera]
+        kind = "orthographic"
+
+        [[shape]]
+        cast-member = "bowl-ball"
+        id = "whole"
+        at = [150, 150]
+
+        [[shape]]
+        cast-member = "bowl-ball"
+        id = "half"
+        at = [400, 150]
+        with = { bowl_fade = 0.5 }
+
+        [[shape]]
+        cast-member = "bowl-ball"
+        id = "moving"
+        at = [650, 150]
+        with = { bowl_fade = "= 1 - 0.5 * t" }
+        """
+        let file = folder.appendingPathComponent("fade.liven")
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        let s = try XCTUnwrap(try loadDrawing(scene: file) as? Scene)
+        func foot(_ use: String) throws -> Float {
+            let surface = try ball(s, use)
+            let ys = surface.positions.map(\.y)
+            let i = try XCTUnwrap(ys.indices.min { ys[$0] < ys[$1] })
+            return surface.openShare?[i] ?? 1
+        }
+        XCTAssertLessThan(try foot("whole"), 0.25, "a bowl whose opacity holds at 1 closes the foot")
+        XCTAssertEqual(try foot("half"), 1, "a bowl held at half its opacity closes nothing")
+        XCTAssertEqual(try foot("moving"), 1, "a bowl whose opacity moves closes nothing")
     }
 
     /// The bead, a closed loft of radius 16 about the ball's front, pointed toward its poles as a loft of a ball's rings is,

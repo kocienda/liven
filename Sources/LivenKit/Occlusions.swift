@@ -19,7 +19,7 @@ extension Scene {
     /// Every mesh of the use mesh `n` is drawn in, itself among them, as each rests: its surface sampled for `step`
     /// with no shares cast (`sizedBare`), or a slab's as cut, placed into `n`'s own space by the member's skeleton at
     /// rest, `own` the place of that space in `n`'s part. In shape order, so a cast is the same each load, with the
-    /// place of `n`'s own among them. A mesh whose own opacity a `frame` formula sets is left out of the others' casts:
+    /// place of `n`'s own among them. A mesh a `frame` formula draws at less than full opacity is left out of the others' casts:
     /// the cast is made once, and a skin faded away to show what is under it must not leave its darkening there. Nil
     /// where `n` stands in no use. Beside each, its albedo: its written color's linear luminance, which is what its
     /// surface bounces back into the hollows it closes.
@@ -27,13 +27,27 @@ extension Scene {
         guard let place = formPlaces[n] else { return nil }
         let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
         func partRest(_ p: Int) -> Transform3 { rest.flatMap { p < $0.count ? $0[p] : nil } ?? .identity }
+        /// Whether mesh `m` is ever drawn at less than full opacity: a `frame` formula of its opacity that moves, or
+        /// still ones that hold it below 1. A still formula of 1, a moving param left at its default, fades nothing.
+        func fades(_ m: Int) -> Bool {
+            guard let chain = actors[m].frame["opacity"], !chain.isEmpty else { return false }
+            var pose = Bingo.Value.number(1)
+            for link in chain {
+                guard link.inputs.still,
+                      let value = try? link.evaluate(t: 0, pose: pose, read: { _ in throw LivenError("") }, strict: false)
+                else { return true }
+                pose = value
+            }
+            if case .number(let v) = pose { return v < 1 }
+            return true
+        }
         guard let into = (partRest(place.part) * own).inverse else { return nil }
         var sources: [WrapSource] = []
         var albedos: [Double] = []
         var itself: Int?
         for m in formPlaces.keys.sorted() {
             guard let at = formPlaces[m], at.use == place.use, let mesh = actors[m].shape as? MeshShape,
-                  m == n || actors[m].frame["opacity"] == nil else { continue }
+                  m == n || !fades(m) else { continue }
             let surface: SurfaceMesh
             var slab = Transform3.identity
             if let made = sizedBare(m, step: step) {

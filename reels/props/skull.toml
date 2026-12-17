@@ -1688,6 +1688,9 @@ brow_skin = 0
 # `skin_fade`: how much the eyes' still skin and the brow's skin show, with the lines and marks laid on them, 0 to 1;
 # 1, the default, is whole. A movie moves it in time to fade the skin away and show the muscles under it.
 skin_fade = 1
+# `muscle_fade`: how much the flesh under the skin shows, the muscles, the eyes and their lids, the lips, the tongue,
+# the nose and the ears, 0 to 1; 1, the default, is whole. A movie moves it in time to build a head up from its bone.
+muscle_fade = 1
 # Its measures. `brow_full`: the roll of flesh along the brow, 0 to 1, 5 mm over the rim at 0, 7 at the plain
 # person's 0.4 and 10 at 1. `temple_full`: the temple between the cheek's arch and the temporal line, 0 sunk 4 mm
 # under the straight span, 1 standing 2 mm proud of it, never nearer the bone than `bsd`. `temple_pit`: a
@@ -3882,6 +3885,7 @@ id = "nose-septum"
 in = "skull"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "septum"
 around = 24
 stations = 16
@@ -3898,6 +3902,7 @@ id = "nose-upper-r"
 in = "skull"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "ulcr"
 around = 32
 stations = 16
@@ -3914,6 +3919,7 @@ id = "nose-upper-l"
 in = "skull"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "ulcl"
 around = 32
 stations = 16
@@ -3930,6 +3936,7 @@ id = "nose-lower-r"
 in = "skull"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "lcmr"
 soften = 3
 around = "= if ($nose_ring) > 0 then 96 else 24"
@@ -3947,6 +3954,7 @@ id = "nose-lower-l"
 in = "skull"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "lcml"
 soften = 3
 around = "= if ($nose_ring) > 0 then 96 else 24"
@@ -3964,6 +3972,7 @@ id = "nose-outer-leg-r"
 in = "nostril-part-r"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "lcor"
 soften = 3
 around = "= if ($nose_ring) > 0 then 96 else 48"
@@ -3981,6 +3990,7 @@ id = "nose-outer-leg-l"
 in = "nostril-part-l"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 surface = "lcol"
 soften = 3
 around = "= if ($nose_ring) > 0 then 96 else 48"
@@ -3998,6 +4008,7 @@ id = "nose-grain-r"
 in = "nostril-part-r"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [lgr(1, 0) - 1.5 * psmm * lgT(1) - nzNc(1) + [0, 0, tR], lgr(1, 0) + 1.5 * psmm * lgT(1) - nzNc(1) + [0, 0, tR]]"
 front = "= lcNl(1, 1)"
 around = 12
@@ -4021,6 +4032,7 @@ id = "nose-grain-b-r"
 in = "nostril-part-r"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [lgr(1, 1) - 1.3 * psmm * lgT(1) - nzNc(1) + [0, 0, tR], lgr(1, 1) + 1.3 * psmm * lgT(1) - nzNc(1) + [0, 0, tR]]"
 front = "= lcNl(1, 1)"
 around = 12
@@ -4044,6 +4056,7 @@ id = "nose-grain-l"
 in = "nostril-part-l"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [lgr((0 - 1), 0) - 1.5 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR], lgr((0 - 1), 0) + 1.5 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR]]"
 front = "= lcNl((0 - 1), 1)"
 around = 12
@@ -4067,6 +4080,7 @@ id = "nose-grain-b-l"
 in = "nostril-part-l"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [lgr((0 - 1), 1) - 1.3 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR], lgr((0 - 1), 1) + 1.3 * psmm * lgT(0 - 1) - nzNc((0 - 1)) + [0, 0, tR]]"
 front = "= lcNl((0 - 1), 1)"
 around = 12
@@ -4090,6 +4104,7 @@ id = "nose-tip-pad"
 in = "skull"
 kind = "mesh"
 hide = "= if ($nose_frame) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [lpc - [max(0.6 * psmm, lgap - 0.5 * psmm), 0, 0], lpc + [max(0.6 * psmm, lgap - 0.5 * psmm), 0, 0]]"
 front = "= nzF0"
 around = 16
@@ -4502,6 +4517,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["masseter-o-$n", "masseter-h-$n", "= maI($s)"]
 around = 20
 steps = 5
@@ -4542,6 +4558,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($masseter_fan) > 0 then 0 else 1) else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["masseter-fo-$n", "masseter-fh-$n", "= foI($s)"]
 around = 24
 steps = 10
@@ -4567,6 +4584,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else 0) else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["temporalis-o-$n", "temporalis-h-$n", "= teI($s)"]
 around = 16
 steps = 5
@@ -4591,6 +4609,7 @@ in = "skull-bone"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 1 else 0) else 1"
+frame.opacity = "= $muscle_fade"
 over = "braincase"
 address = "= [0.66, $s * 96]"
 through = [
@@ -4621,6 +4640,7 @@ in = "skull-bone"
 each = "$sides"
 kind = "path"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 1 else 0) else 1"
+frame.opacity = "= $muscle_fade"
 over = "temporalis-fan-$n-$k"
 address = "= [0.66, $s * 96]"
 box = [1200, 1200]
@@ -4635,6 +4655,7 @@ in = "skull-bone"
 each = "$sides"
 kind = "path"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 1 else 0) else 1"
+frame.opacity = "= $muscle_fade"
 over = "temporalis-fan-$n-$k"
 address = "= [0.66, $s * 96]"
 box = [1200, 1200]
@@ -4649,6 +4670,7 @@ in = "skull-bone"
 each = "$sides"
 kind = "path"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 1 else 0) else 1"
+frame.opacity = "= $muscle_fade"
 over = "temporalis-fan-$n-$k"
 address = "= [0.66, $s * 96]"
 box = [1200, 1200]
@@ -4664,6 +4686,7 @@ in = "skull-bone"
 each = "$rays"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then (if $s == ($bare) then 1 else if ($fan_rays) > 0 then 0 else 1) else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [tfy($s, $k, 0), tfy($s, $k, 0.25), tfy($s, $k, 0.5), tfy($s, $k, 0.75), tfy($s, $k, 1)]"
 front = "= unit(tfP($s, mix(tff, tfe(tfu($k)), 0.5), 1) - tfP($s, mix(tff, tfe(tfu($k)), 0.5), 0))"
 around = 12
@@ -4690,6 +4713,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["digastric-o-$n", "digastric-h-$n", "= diI($s)"]
 around = 16
 steps = 6
@@ -4716,6 +4740,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($muscles) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["pterygoid-o-$n", "pterygoid-h-$n", "= ptI($s)"]
 around = 16
 steps = 4
@@ -4745,6 +4770,7 @@ id = "lip-upper-body"
 in = "skull"
 kind = "mesh"
 hide = "= if ($lip_above) > 0 then nofm else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-aim", "lip-ue-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 28
@@ -4788,6 +4814,7 @@ id = "lip-lower-body"
 in = "skull"
 kind = "mesh"
 hide = "= if ($lip_below) > 0 then nofm else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq-l-aim", "lip-le-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 20
@@ -4831,6 +4858,7 @@ id = "lip-upper"
 in = "skull"
 kind = "mesh"
 hide = "= nofm"
+frame.opacity = "= $muscle_fade"
 axis = ["corner-r-aim", "lip-ue-r-aim", "lip-uq-r-aim", "lip-u-aim", "lip-uq-l-aim", "lip-ue-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 24
@@ -4873,6 +4901,7 @@ id = "lip-lower"
 in = "skull"
 kind = "mesh"
 hide = "= nofm"
+frame.opacity = "= $muscle_fade"
 axis = ["corner-r-aim-low", "lip-le-r-aim", "lip-lq-r-aim", "lip-l-aim", "lip-lq-l-aim", "lip-le-l-aim", "corner-l", "= mC(-1) + [0, 0, 0 - 0.012 * U]"]
 front = [1, 0, 0.35]
 around = 24
@@ -4931,6 +4960,7 @@ id = "lip-plate"
 in = "skull"
 kind = "path"
 hide = "= if ($lip_plate) > 0 then (if ($lip_above) > 0 then nofm else 1) else 1"
+frame.opacity = "= $muscle_fade"
 over = "lip-upper-body"
 address = "= [lam, -24]"
 box = [600, 600]
@@ -4947,6 +4977,7 @@ id = "philtrum"
 in = "skull"
 kind = "path"
 hide = "= if ($lip_groove) > 0 then (if ($lip_above) > 0 then nofm else 1) else 1"
+frame.opacity = "= $muscle_fade"
 over = "lip-upper-body"
 address = "= [lam, 0]"
 box = [600, 600]
@@ -5016,6 +5047,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["zygomatic-o-$n", "corner-$n", "= mC($s) + 0.02 * U * unit(mC($s) - zyO($s))"]
 front = "= [$s * 0.6, 0, 0.8]"
 around = 12
@@ -5041,6 +5073,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["levator-o-$n", "lip-uq-$n", "= mUq($s) + 0.006 * U * unit(mUq($s) - leO($s))"]
 around = 12
 steps = 5
@@ -5065,6 +5098,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["buccinator-o-$n", "buccinator-m-$n", "corner-$n", "= mC($s) + [0, 0, 0.012 * U]"]
 front = [0, 1, 0]
 around = 12
@@ -5090,6 +5124,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["depressor-o-$n", "lip-le-$n", "= mLe($s) + 0.012 * U * unit(mLe($s) - dpO($s))"]
 front = "= cross(unit(mLe($s) - dpO($s)), unit(daO($s) - dlO($s)))"
 around = 12
@@ -5115,6 +5150,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["mentalis-o-$n", "chin-pad-$n", "= meP($s) + 0.02 * U * unit(meP($s) - meO($s))"]
 around = 12
 steps = 5
@@ -5140,6 +5176,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["risorius-o-$n", "risorius-m-$n", "corner-$n", "= mC($s) + [0, 0, 0.014 * U]"]
 front = "= [$s, 0, 0.2]"
 around = 12
@@ -5166,6 +5203,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["platysma-o-$n", "corner-$n", "= mC($s) + 0.014 * U * unit(mC($s) - pyO($s))"]
 front = "= [$s, 0, 0.3]"
 around = 12
@@ -5193,6 +5231,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = "= [rgP(0, $s), rgP(30, $s), rgP(60, $s), rgP(90, $s), rgP(120, $s), rgP(150, $s), rgP(180, $s), rgP(210, $s), rgP(240, $s), rgP(270, $s), rgP(300, $s), rgP(330, $s), rgP(360, $s), rgP(390, $s)]"
 front = "= mx(en, $s)"
 around = 12
@@ -5217,6 +5256,7 @@ id = "lid-upper-r"
 in = "lidcap-u-r"
 kind = "mesh"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(pU * lR * eKv, 1), mx(-1 * lss * pU * lR * eKv, 1)]"
 front = "= mx(eK, 1)"
 around = 48
@@ -5285,6 +5325,7 @@ id = "lid-lower-r"
 in = "lidcap-l-r"
 kind = "mesh"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(-1 * pL * lR * eKv, 1), mx(lss * pL * lR * eKv, 1)]"
 front = "= mx(eK, 1)"
 around = 48
@@ -5356,6 +5397,7 @@ id = "lid-upper-l"
 in = "lidcap-u-l"
 kind = "mesh"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(pU * lR * eKv, -1), mx(-1 * lss * pU * lR * eKv, -1)]"
 front = "= mx(eK, -1)"
 around = 48
@@ -5424,6 +5466,7 @@ id = "lid-lower-l"
 in = "lidcap-l-l"
 kind = "mesh"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(-1 * pL * lR * eKv, -1), mx(lss * pL * lR * eKv, -1)]"
 front = "= mx(eK, -1)"
 around = 48
@@ -5492,6 +5535,7 @@ id = "eyeball-r"
 in = "eye-r"
 kind = "mesh"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(-1 * eR * eGv, 1), mx(eR * eGv, 1)]"
 front = "= mx(eG, 1)"
 around = 24
@@ -5529,6 +5573,7 @@ rise = "= max(0.001, ($cornea)) * eR"
 in = "eye-r"
 kind = "path"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 over = "eyeball-r"
 address = [0.5, 0]
 box = [600, 600]
@@ -5542,6 +5587,7 @@ toned = true
 in = "eye-r"
 kind = "path"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 over = "eyeball-r"
 address = [0.5, 0]
 box = [600, 600]
@@ -5558,6 +5604,7 @@ id = "eyeball-l"
 in = "eye-l"
 kind = "mesh"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(-1 * eR * eGv, -1), mx(eR * eGv, -1)]"
 front = "= mx(eG, -1)"
 around = 24
@@ -5595,6 +5642,7 @@ rise = "= max(0.001, ($cornea)) * eR"
 in = "eye-l"
 kind = "path"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 over = "eyeball-l"
 address = [0.5, 0]
 box = [600, 600]
@@ -5608,6 +5656,7 @@ toned = true
 in = "eye-l"
 kind = "path"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 over = "eyeball-l"
 address = [0.5, 0]
 box = [600, 600]
@@ -5626,6 +5675,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($eye_corner) > 0 then nofe else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(cnC - cnR * eKv, $s), mx(cnC + cnR * eKv, $s)]"
 front = "= mx(eK, $s)"
 around = 12
@@ -5650,6 +5700,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($third_lid) > 0 then nofe else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(eC + tlR * cnI, $s), mx(eC + tlR * cos(max(2, tlA)) * cnI, $s)]"
 front = "= mx(eK, $s)"
 around = 24
@@ -5679,6 +5730,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($third_lid) > 0 then nofe else 1"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(eC + tlQ * cnI, $s), mx(eC + tlQ * cos(tlA + tlB) * cnI, $s)]"
 front = "= mx(eK, $s)"
 around = 24
@@ -5724,7 +5776,7 @@ rings = [
   { at = 1, size = "= [nr(1, nR, nH), nr(1, nR, nH)]" },
 ]
 color = "= mix(kli, '#efe6d6', 0.55)"
-frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
+frame.opacity = "= $muscle_fade * (if ($nictitans) > 0.002 then 1 else 0)"
 tones = "$tones"
 finish = "$finish"
 occlusion = "$occlusion"
@@ -5753,7 +5805,7 @@ rings = [
   { at = 1, size = "= [nr(1, nQ, nH + tlB), nr(1, nQ, nH + tlB)]" },
 ]
 color = "= mix(kli, '#2a1c1a', 0.8)"
-frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
+frame.opacity = "= $muscle_fade * (if ($nictitans) > 0.002 then 1 else 0)"
 tones = "$tones"
 finish = "$finish"
 occlusion = "$occlusion"
@@ -5782,7 +5834,7 @@ rings = [
   { at = 1, size = "= [nr(1, nR, nH), nr(1, nR, nH)]" },
 ]
 color = "= mix(kli, '#efe6d6', 0.55)"
-frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
+frame.opacity = "= $muscle_fade * (if ($nictitans) > 0.002 then 1 else 0)"
 tones = "$tones"
 finish = "$finish"
 occlusion = "$occlusion"
@@ -5811,7 +5863,7 @@ rings = [
   { at = 1, size = "= [nr(1, nQ, nH + tlB), nr(1, nQ, nH + tlB)]" },
 ]
 color = "= mix(kli, '#2a1c1a', 0.8)"
-frame.opacity = "= if ($nictitans) > 0.002 then 1 else 0"
+frame.opacity = "= $muscle_fade * (if ($nictitans) > 0.002 then 1 else 0)"
 tones = "$tones"
 finish = "$finish"
 occlusion = "$occlusion"
@@ -5826,6 +5878,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($eye_bare) > 0 then bwon else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["brow-i-$n", "brow-m-$n"]
 around = 8
 steps = 3
@@ -5847,6 +5900,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($eye_bare) > 0 then bwon else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["brow-e-$n", "brow-m-$n"]
 around = 8
 steps = 3
@@ -5869,6 +5923,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["frontalis-m-o-$n", "frontalis-m-m-$n", "brow-m-$n", "= brM($s) - [0, 0.02 * U, 0]"]
 front = "= unit(frM(3, $s) - skWc)"
 around = 12
@@ -5895,6 +5950,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["lifter-o-$n", "= mx(eC + lR * unit(eKv - 0.35 * eK), $s)"]
 front = "= mx(en, $s)"
 around = 12
@@ -5920,6 +5976,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["frontalis-i-o-$n", "frontalis-i-m-$n", "brow-i-$n", "= brI($s) - [0, 0.02 * U, 0]"]
 front = "= unit(frM(1, $s) - skWc)"
 around = 12
@@ -5945,6 +6002,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["frontalis-e-o-$n", "frontalis-e-m-$n", "brow-e-$n", "= brE($s) - [0, (0.02 - 0.014 * bwon) * U, 0] - bwon * U * ($brow) * unit(brE($s) - skWc)"]
 front = "= unit(frM(2, $s) - skWc)"
 around = 12
@@ -5970,6 +6028,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nof"
+frame.opacity = "= $muscle_fade"
 axis = ["corrugator-o-$n", "brow-i-$n", "= brI($s) + 0.02 * U * unit(brI($s) - coO($s))"]
 front = [0, 0.3, 1]
 around = 12
@@ -5995,6 +6054,7 @@ id = "nose"
 in = "skull"
 kind = "mesh"
 hide = "= nzx"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzA0, nzAa, nzAb, nzAk, nzA1]"
 front = "= nzF0"
 around = 48
@@ -6055,6 +6115,7 @@ id = "nose-pad"
 in = "skull"
 kind = "mesh"
 hide = "= if nzx > 0 then 1 else if ($nose_pad) > 0 then 0 else 1"
+frame.opacity = "= $muscle_fade"
 over = "nose"
 address = "= [mix(nzfk, 1, 0.4), 0]"
 through = [["= 0 - 9 * U", "= 0 - 9 * U"], ["= 9 * U", "= 0 - 9 * U"], ["= 9 * U", "= 0.75 * nzLe"], ["= 0 - 9 * U", "= 0.75 * nzLe"]]
@@ -6075,6 +6136,7 @@ id = "nose-lobe-r"
 in = "nostril-part-r"
 kind = "mesh"
 hide = "= if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzlB(1) - nzNc(1) + [0, 0, tR], nzlT(1) - nzNc(1) + [0, 0, tR]]"
 front = "= nzF0"
 around = 16
@@ -6099,6 +6161,7 @@ id = "nose-lobe-l"
 in = "nostril-part-l"
 kind = "mesh"
 hide = "= if nzx > 0 then 1 else if nzdm > 0.98 then 1 else 0"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzlB(0 - 1) - nzNc(0 - 1) + [0, 0, tR], nzlT(0 - 1) - nzNc(0 - 1) + [0, 0, tR]]"
 front = "= nzF0"
 around = 16
@@ -6140,6 +6203,7 @@ id = "nostril-r"
 in = "nostril-part-r"
 kind = "mesh"
 hide = "= nzx"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzNe(1, 0 - 1), [0, 0, tR], nzNe(1, 1)]"
 front = "= nzNf(1)"
 around = 14
@@ -6163,6 +6227,7 @@ id = "nostril-l"
 in = "nostril-part-l"
 kind = "mesh"
 hide = "= nzx"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzNe(0 - 1, 0 - 1), [0, 0, tR], nzNe(0 - 1, 1)]"
 front = "= nzNf(0 - 1)"
 around = 14
@@ -6187,6 +6252,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nzm"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzDO($s), nzS(0.97, 100, $s, 1.12)]"
 front = "= [$s * 0.6, 0, 0] + 0.6 * fOut"
 around = 12
@@ -6211,6 +6277,7 @@ id = "nasalis"
 in = "skull"
 kind = "mesh"
 hide = "= nzm"
+frame.opacity = "= $muscle_fade"
 axis = "= [nzNO(1), nzS(0.62, 100, 1, 1.25), nzS(0.62, 62, 1, 1.2), nzS(0.62, 25, 1, 1.15), nzS(0.62, 0, 1, 1.1), nzS(0.62, 25, 0 - 1, 1.15), nzS(0.62, 62, 0 - 1, 1.2), nzS(0.62, 100, 0 - 1, 1.25), nzNO(0 - 1)]"
 front = "= nzd0"
 around = 12
@@ -6236,6 +6303,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nzm"
+frame.opacity = "= $muscle_fade"
 axis = ["la-o-$n", "la-m-$n", "la-e-$n"]
 front = "= [$s * 0.5, 0, 0] + 0.8 * fOut"
 around = 12
@@ -6260,6 +6328,7 @@ id = "procerus"
 in = "skull"
 kind = "mesh"
 hide = "= nzm"
+frame.opacity = "= $muscle_fade"
 axis = "= [fS(min(0.85, ($nose_root_at) + 0.12) * unz, 0, U * ($nose_h) + 0.006 * U, 1), fS(0.3 * min(0.85, ($nose_root_at) + 0.12) * unz, 0, U * ($nose_h) + 0.006 * U, 1), nzG]"
 front = "= fOut"
 around = 12
@@ -6307,6 +6376,7 @@ id = "ear-plate-r"
 in = "ear-r"
 kind = "mesh"
 hide = "= auy"
+frame.opacity = "= $muscle_fade"
 hollow = "= U * ($hollow)"
 axis = "= if ($ear_bend) == 0 then [auC(1) - ($ear_low) * auL * auD(1), auC(1) + (1 - ($ear_low)) * auL * auD(1)] else [auQ(1, 0), auQ(1, auB0), auQ(1, auB0 + 0.25 * auBa), auQ(1, auB0 + 0.5 * auBa), auQ(1, auB0 + 0.75 * auBa), auQ(1, auB0 + auBa), auQ(1, 1)]"
 front = "= auF(1)"
@@ -6432,6 +6502,7 @@ id = "ear-plate-l"
 in = "ear-l"
 kind = "mesh"
 hide = "= auy"
+frame.opacity = "= $muscle_fade"
 hollow = "= U * ($hollow)"
 axis = "= if ($ear_bend) == 0 then [auC(-1) - ($ear_low) * auL * auD(-1), auC(-1) + (1 - ($ear_low)) * auL * auD(-1)] else [auQ(-1, 0), auQ(-1, auB0), auQ(-1, auB0 + 0.25 * auBa), auQ(-1, auB0 + 0.5 * auBa), auQ(-1, auB0 + 0.75 * auBa), auQ(-1, auB0 + auBa), auQ(-1, 1)]"
 front = "= auF(-1)"
@@ -6559,6 +6630,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= aux"
+frame.opacity = "= $muscle_fade"
 axis = ["au-a-o-$n", "ear-a-$n", "= auE($s, 1) + 0.012 * U * unit(auE($s, 1) - auAO($s))"]
 front = "= [$s, 0, 0]"
 around = 12
@@ -6584,6 +6656,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= aux"
+frame.opacity = "= $muscle_fade"
 axis = ["au-s-o-$n", "ear-s-$n", "= auE($s, 2) + 0.012 * U * unit(auE($s, 2) - auSO($s))"]
 front = "= [$s, 0, 0]"
 around = 12
@@ -6609,6 +6682,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= aux"
+frame.opacity = "= $muscle_fade"
 axis = ["au-p-o-$n", "ear-p-$n", "= auE($s, 3) + 0.012 * U * unit(auE($s, 3) - auPO($s))"]
 front = "= [$s, 0, 0]"
 around = 12
@@ -6634,6 +6708,7 @@ id = "tongue"
 in = "jaw"
 kind = "mesh"
 hide = "= not"
+frame.opacity = "= $muscle_fade"
 axis = ["tongue-root", "tongue-mid", "tongue-tip", "= pj(tgE, 0)"]
 front = [0, 1, 0]
 around = 20
@@ -6807,6 +6882,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nonm"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(bP(0.1, 28), $s), p3(nkB + 0.5 * nkL * nkD - 0.13 * U * nkF, $s * 0.16 * U), p3(nkC - 0.1 * U * nkF, $s * 0.3 * U), nkA($s) - [0, 0, 0.02 * U]]"
 front = "= [$s, 0, 0 - 0.6]"
 around = 12
@@ -6832,6 +6908,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nonm"
+frame.opacity = "= $muscle_fade"
 axis = "= [mx(bP(0.3, 56), $s) - [0, 0.01 * U, 0], p3(nkB + 0.45 * nkL * nkD + 0.2 * U * nkF, $s * 0.27 * U * ($neck_w) / 0.6), p3(nkS + 0.02 * U * nkF, $s * 0.06 * U)]"
 front = "= [$s, 0, 0.5]"
 around = 14
@@ -6857,6 +6934,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= nonm"
+frame.opacity = "= $muscle_fade"
 axis = "= [p3(nkH - 0.005 * U * nkF, $s * 0.035 * U), p3(nkY + 0.065 * U * nkF, $s * 0.045 * U), p3(nkS + 0.005 * U * nkF, $s * 0.035 * U)]"
 front = [0, 0, 1]
 around = 10
@@ -6883,6 +6961,7 @@ in = "skull"
 each = "$sides"
 kind = "mesh"
 hide = "= if ($neck) > 0 then nof else 1"
+frame.opacity = "= $muscle_fade"
 axis = ["= nkM($s) + [0, 0, 0.04 * U]", "= p3(nkH + 0.25 * (nkS - nkH) + 0.02 * U * nkF, $s * 0.3 * U * ($neck_w) / 0.6)", "platysma-o-$n"]
 front = "= [$s, 0, 0.3]"
 around = 12
@@ -7941,6 +8020,7 @@ id = "lash-u-r"
 in = "lidcap-u-r"
 kind = "path"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 over = "lid-upper-r"
 address = [1, 0]
 box = [2400, 2400]
@@ -7954,6 +8034,7 @@ id = "lash-u-l"
 in = "lidcap-u-l"
 kind = "path"
 hide = "= nofe"
+frame.opacity = "= $muscle_fade"
 over = "lid-upper-l"
 address = [1, 0]
 box = [2400, 2400]

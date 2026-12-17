@@ -1,7 +1,8 @@
 # The bowl ball: a ball of radius 50 resting 3 px above the floor of a bowl, a ball of radius 80 cut open 30 px
 # below its middle, so the bowl is an open sheet and the ball's foot is closed in by it. A bead of radius 16 is
 # half buried in the ball's front where `bead` is 1, so the ball's surface inside it is buried in a closed mesh. Only
-# the ball takes `finish` and `occlusion`; the bowl and the bead are lit with none. `OcclusionFixtureTests` reads it.
+# the ball takes `finish` and `occlusion`; the bowl and the bead are lit with none. The bowl is drawn at `bowl_fade`'s
+# opacity, 1 unless a use sets it. `OcclusionFixtureTests` reads it.
 
 about = "A ball in an open bowl, and a bead half buried in it, for occlusion by numbers"
 
@@ -13,6 +14,8 @@ reach = 40
 # Whether the bowl is drawn, and whether the bead is.
 bowl = 1
 bead = 0
+# The bowl's opacity, which a use may hold below 1 or move in time.
+bowl_fade = 1
 
 [group.body]
 joint = [0, 0, 0]
@@ -51,6 +54,7 @@ in = "body"
 id = "bowl"
 kind = "mesh"
 hide = "= 1 - $bowl"
+frame.opacity = "= $bowl_fade"
 axis = [[0, -80, 0], [0, 80, 0]]
 rings = [
   { at = 0.0, size = [0.0, 0.0] },
