@@ -1,0 +1,854 @@
+# Neomod's materials: what a thing is made of, which a thing names by `material = "<name>"` (`docs/liven.md`,
+# "Materials"). Every style is lent these where it writes none of its own name.
+#
+# A material is one table holding everything it is. Its physics: how it bounces and grips as one side of a contact,
+# how far it gives as a share of its size, how a deformation ends (0 eases back once, 1 wobbles), and how heavy it is
+# beside things of its size; a key left out is neutral (bounce 0.5, friction 0.2, give 0, ring 0, weight 1). Its look
+# under the lit finish (`finish = "lit"`), with the meanings and ranges a mesh's own keys have: `highlight` and
+# `highlight_size`, `scatter` toward `scatter_color`, `mottle` of `mottle_size` px and `grain` of `grain_size` px, px
+# of a member about 120 px tall, `sheen` in `sheen_color` and `wet`; and `color` and `opacity`, which a lit mesh takes
+# where it writes none. A key left out of the look is none, and a highlight left out is the finish's plain one.
+#
+# A material may name its family with `like` and take every key it leaves out from it: a key is found on the
+# material, then on its family, then on that one's family, and last at the neutral value.
+
+[material.metal]           # a bell, a coin, a key, a lock, a cart, a rocket
+bounce = 0.9
+friction = 0.3
+give = 0
+ring = 0
+weight = 4
+highlight = 0.9
+highlight_size = 0.15
+
+[material.glass]           # a screen, a lens, a bulb, an hourglass
+bounce = 0.9
+friction = 0.15
+give = 0
+ring = 0
+weight = 2
+highlight = 1
+highlight_size = 0.08
+
+[material.stone]           # a building, a hearth, a pot, a cup
+bounce = 0.6
+friction = 0.6
+give = 0
+ring = 0
+weight = 3
+highlight = 0.1
+highlight_size = 0.6
+mottle = 0.6
+mottle_size = 12
+
+[material.plastic]         # a phone, a keyboard, a controller, a case
+bounce = 0.7
+friction = 0.3
+give = 0.01
+ring = 0.2
+weight = 1
+highlight = 0.5
+highlight_size = 0.3
+
+[material.wood]            # a table, a board, a trunk, a handle
+bounce = 0.6
+friction = 0.5
+give = 0
+ring = 0
+weight = 1.5
+highlight = 0.15
+highlight_size = 0.5
+grain = 0.7
+grain_size = 60
+
+[material.paper]           # a document, a card, an envelope, a book
+bounce = 0.1
+friction = 0.5
+give = 0.03
+ring = 0
+weight = 0.3
+highlight = 0.03
+highlight_size = 0.8
+
+[material.cloth]           # a sofa, a bed, a flag, a rug
+bounce = 0.15
+friction = 0.8
+give = 0.12
+ring = 0.1
+weight = 0.5
+highlight = 0.03
+highlight_size = 0.8
+sheen = 0.5
+
+[material.rubber]          # a tire, a ball, a cable
+bounce = 0.85
+friction = 0.9
+give = 0.06
+ring = 0.4
+weight = 1
+highlight = 0.15
+highlight_size = 0.5
+
+[material.flesh]           # a person, an animal, a hand
+bounce = 0.3
+friction = 0.7
+give = 0.08
+ring = 0.5
+weight = 1
+highlight = 0.25
+highlight_size = 0.45
+scatter = 0.3
+scatter_color = "#b5463a"
+mottle = 0.2
+mottle_size = 10
+sheen = 0.15
+
+[material.bone]            # a skull, a jaw, a tooth, a bone under skin
+bounce = 0.55
+friction = 0.5
+give = 0.01
+ring = 0.3
+weight = 1.9
+highlight = 0.12
+highlight_size = 0.55
+scatter = 0.15
+scatter_color = "#c89a6a"
+mottle = 0.5
+mottle_size = 6
+
+[material.cartilage]       # a nose's and an ear's firm insides, a disc in a joint
+bounce = 0.6
+friction = 0.6
+give = 0.1
+ring = 0.5
+weight = 1.1
+highlight = 0.4
+highlight_size = 0.3
+scatter = 0.35
+scatter_color = "#c46a6a"
+mottle = 0.2
+mottle_size = 8
+wet = 0.4
+
+[material.muscle]          # the red meat under skin, a tongue
+bounce = 0.2
+friction = 0.75
+give = 0.12
+ring = 0.6
+weight = 1.05
+highlight = 0.35
+highlight_size = 0.3
+scatter = 0.45
+scatter_color = "#5a0f14"
+grain = 0.6
+grain_size = 40
+wet = 0.5
+
+[material.leaf]            # a leaf, a petal, a blade of grass, a feather
+bounce = 0.1
+friction = 0.4
+give = 0.1
+ring = 0.7
+weight = 0.2
+highlight = 0.2
+highlight_size = 0.4
+
+[material.clay]            # the dead soft pole: what stays where it is put
+bounce = 0
+friction = 0.9
+give = 0.2
+ring = 0
+weight = 2
+highlight = 0.05
+highlight_size = 0.7
+
+[material.jelly]           # the ringing soft pole: what quivers
+bounce = 0.4
+friction = 0.5
+give = 0.25
+ring = 1
+weight = 1
+highlight = 0.7
+highlight_size = 0.2
+
+[material.air]             # a cloud, a flame, a sparkle, a thought
+bounce = 0
+friction = 0
+give = 0
+ring = 0
+weight = 0.05
+highlight = 0
+highlight_size = 1
+
+# The families added for materials no material above stands for.
+
+[material.liquid]          # water, oil, milk, honey, a puddle, a drop
+bounce = 0
+friction = 0.05
+give = 0.3
+ring = 0.8
+weight = 1
+highlight = 0.9
+highlight_size = 0.08
+wet = 0.8
+
+[material.ceramic]         # a plate, a mug, a tile, a vase, a figurine
+bounce = 0.5
+friction = 0.4
+give = 0
+ring = 0
+weight = 2.4
+highlight = 0.7
+highlight_size = 0.15
+wet = 0.3
+
+[material.hide]            # leather, suede, a saddle, a belt, a shoe
+bounce = 0.25
+friction = 0.7
+give = 0.05
+ring = 0.2
+weight = 0.9
+highlight = 0.3
+highlight_size = 0.4
+mottle = 0.3
+mottle_size = 5
+sheen = 0.2
+
+[material.keratin]         # a horn, a hoof, a nail, a beak, a shell
+bounce = 0.6
+friction = 0.4
+give = 0.01
+ring = 0.3
+weight = 1.3
+highlight = 0.4
+highlight_size = 0.3
+grain = 0.3
+grain_size = 30
+
+# The library: materials each like a family above, writing only what makes them themselves. Their look is the
+# `materials-library` spike's, drawn on a lit ball 120 px tall, and their physics their family's but where the thing
+# plainly differs. The seven names the spike shares with the materials above (muscle, cartilage, bone, glass, rubber,
+# paper and jelly) keep the tables above as they stand, taking nothing of the spike's, not even its color, so a lit
+# mesh made of one draws as it did.
+
+# Like flesh.
+
+[material.skin-fair]
+like = "flesh"
+color = "#e3b9a0"
+scatter = 0.35
+scatter_color = "#c0503f"
+mottle = 0.25
+mottle_size = 5
+sheen = 0.2
+sheen_color = "#f4dccc"
+
+[material.skin-deep]
+like = "flesh"
+color = "#7a4a32"
+highlight = 0.3
+highlight_size = 0.4
+scatter_color = "#6a2418"
+mottle = 0.25
+mottle_size = 5
+sheen = 0.25
+sheen_color = "#c8987a"
+
+[material.fat]
+like = "flesh"
+give = 0.15
+weight = 0.9
+color = "#e8d08a"
+highlight = 0.35
+highlight_size = 0.35
+scatter = 0.5
+scatter_color = "#d6a24a"
+mottle = 0.3
+mottle_size = 12
+sheen = 0
+wet = 0.3
+
+[material.sclera]
+like = "flesh"
+color = "#f0ebe4"
+highlight = 0.8
+highlight_size = 0.1
+scatter_color = "#d08080"
+mottle = 0.1
+mottle_size = 12
+sheen = 0
+wet = 0.6
+
+[material.lip]
+like = "flesh"
+color = "#b55a5a"
+highlight = 0.5
+highlight_size = 0.2
+scatter = 0.5
+scatter_color = "#7a1a20"
+mottle_size = 4
+sheen = 0
+wet = 0.5
+
+
+# Like cartilage.
+
+[material.tendon]
+like = "cartilage"
+color = "#e6dccb"
+highlight = 0.5
+highlight_size = 0.25
+scatter = 0.25
+scatter_color = "#c8a080"
+mottle = 0
+grain = 0.5
+grain_size = 40
+sheen = 0.2
+wet = 0.3
+
+
+# Like bone.
+
+[material.enamel]
+like = "bone"
+color = "#f1ecdd"
+highlight = 0.6
+highlight_size = 0.15
+scatter = 0.2
+scatter_color = "#d8c8a0"
+mottle = 0.1
+mottle_size = 8
+wet = 0.2
+
+
+# Like keratin.
+
+[material.nail]
+like = "keratin"
+color = "#e9c9bb"
+highlight = 0.5
+highlight_size = 0.2
+scatter = 0.3
+scatter_color = "#c07a70"
+grain_size = 50
+
+[material.hair]
+like = "keratin"
+bounce = 0.1
+friction = 0.6
+give = 0.2
+ring = 0.4
+weight = 0.3
+color = "#3a2a20"
+highlight_size = 0.35
+grain = 0.8
+grain_size = 60
+sheen = 0.4
+sheen_color = "#a08060"
+
+
+# Like hide.
+
+[material.leather]
+like = "hide"
+color = "#6a3a20"
+
+[material.suede]
+like = "hide"
+color = "#a07050"
+highlight = 0.03
+highlight_size = 0.9
+mottle = 0.2
+mottle_size = 4
+sheen = 0.6
+sheen_color = "#e0b090"
+
+
+# Like cloth.
+
+[material.cotton]
+like = "cloth"
+color = "#e8e4da"
+mottle = 0.2
+mottle_size = 3
+sheen = 0.3
+
+[material.linen]
+like = "cloth"
+color = "#d9ceb6"
+highlight = 0.04
+mottle = 0.2
+mottle_size = 4
+grain = 0.4
+grain_size = 20
+sheen = 0.2
+
+[material.wool]
+like = "cloth"
+color = "#9a8f7d"
+highlight = 0.02
+highlight_size = 0.9
+mottle = 0.4
+mottle_size = 3
+sheen_color = "#e0d8c8"
+
+[material.felt]
+like = "cloth"
+color = "#7a2e2e"
+highlight = 0.01
+highlight_size = 0.95
+mottle = 0.3
+mottle_size = 4
+sheen = 0.4
+sheen_color = "#b06060"
+
+[material.silk]
+like = "cloth"
+friction = 0.3
+color = "#c8a0c8"
+highlight = 0.6
+highlight_size = 0.25
+grain = 0.2
+grain_size = 60
+sheen_color = "#f0d0f0"
+
+[material.satin]
+like = "cloth"
+friction = 0.3
+color = "#2a3a6a"
+highlight = 0.7
+highlight_size = 0.2
+sheen = 0.6
+sheen_color = "#8090c0"
+
+[material.velvet]
+like = "cloth"
+color = "#5a1030"
+highlight = 0.05
+highlight_size = 0.9
+sheen = 0.8
+sheen_color = "#d05080"
+
+[material.denim]
+like = "cloth"
+give = 0.06
+color = "#3a5070"
+highlight = 0.05
+mottle = 0.3
+mottle_size = 3
+grain = 0.5
+grain_size = 6
+sheen = 0.2
+
+[material.canvas]
+like = "cloth"
+give = 0.06
+color = "#c8b890"
+highlight_size = 0.85
+mottle = 0.3
+mottle_size = 3
+grain = 0.3
+grain_size = 8
+sheen = 0
+
+[material.nylon]
+like = "cloth"
+friction = 0.4
+color = "#303438"
+highlight = 0.4
+highlight_size = 0.35
+sheen = 0.3
+
+
+# Like metal.
+
+[material.steel]
+like = "metal"
+color = "#8a9098"
+grain = 0.2
+grain_size = 80
+
+[material.iron]
+like = "metal"
+color = "#5a5a5c"
+highlight = 0.5
+highlight_size = 0.35
+mottle = 0.3
+mottle_size = 6
+
+[material.aluminum]
+like = "metal"
+weight = 1.5
+color = "#b8bcc0"
+highlight = 0.7
+highlight_size = 0.3
+grain = 0.3
+grain_size = 80
+
+[material.chrome]
+like = "metal"
+color = "#c8ccd2"
+highlight = 1
+highlight_size = 0.05
+wet = 0.5
+
+[material.silver]
+like = "metal"
+color = "#d0d0d4"
+highlight = 0.95
+highlight_size = 0.1
+mottle = 0.05
+mottle_size = 10
+wet = 0.3
+
+[material.gold]
+like = "metal"
+weight = 7
+color = "#d4a838"
+wet = 0.3
+
+[material.brass]
+like = "metal"
+color = "#b89040"
+highlight = 0.8
+highlight_size = 0.2
+mottle = 0.1
+mottle_size = 10
+
+[material.copper]
+like = "metal"
+color = "#b8643a"
+highlight = 0.85
+highlight_size = 0.18
+mottle = 0.15
+mottle_size = 8
+
+[material.bronze]
+like = "metal"
+color = "#8a5a30"
+highlight = 0.6
+highlight_size = 0.3
+mottle = 0.3
+mottle_size = 8
+
+[material.pewter]
+like = "metal"
+color = "#8a8c88"
+highlight = 0.4
+highlight_size = 0.45
+mottle = 0.2
+mottle_size = 6
+
+[material.titanium]
+like = "metal"
+weight = 2.5
+color = "#7a7c84"
+highlight = 0.6
+highlight_size = 0.3
+grain = 0.2
+grain_size = 60
+
+[material.rust]
+like = "metal"
+bounce = 0.4
+friction = 0.7
+color = "#8a4020"
+highlight = 0.05
+highlight_size = 0.85
+mottle = 0.7
+mottle_size = 5
+
+
+# Like wood.
+
+[material.pine]
+like = "wood"
+weight = 1.1
+color = "#d8b07a"
+grain = 0.6
+grain_size = 50
+
+[material.oak]
+like = "wood"
+color = "#b08050"
+mottle = 0.2
+mottle_size = 4
+grain_size = 40
+
+[material.birch]
+like = "wood"
+color = "#e0cfa8"
+highlight = 0.12
+highlight_size = 0.55
+mottle = 0.2
+mottle_size = 3
+grain = 0.4
+
+[material.walnut]
+like = "wood"
+color = "#5a3a24"
+highlight = 0.2
+highlight_size = 0.45
+grain_size = 50
+
+[material.mahogany]
+like = "wood"
+color = "#6a2818"
+highlight = 0.3
+highlight_size = 0.4
+grain = 0.6
+
+[material.ebony]
+like = "wood"
+weight = 2.5
+color = "#2a2220"
+highlight = 0.4
+highlight_size = 0.35
+grain = 0.4
+grain_size = 70
+
+
+# Like stone.
+
+[material.marble]
+like = "stone"
+color = "#ece8e0"
+highlight = 0.35
+highlight_size = 0.3
+scatter = 0.2
+scatter_color = "#c8c0b8"
+mottle = 0.3
+mottle_size = 30
+
+[material.granite]
+like = "stone"
+color = "#8a8480"
+highlight = 0.15
+highlight_size = 0.5
+mottle = 0.8
+mottle_size = 3
+
+[material.slate]
+like = "stone"
+color = "#4a5058"
+highlight = 0.2
+highlight_size = 0.45
+mottle = 0.4
+mottle_size = 10
+grain = 0.3
+grain_size = 40
+
+[material.sandstone]
+like = "stone"
+friction = 0.8
+color = "#c8a070"
+highlight = 0.03
+highlight_size = 0.85
+mottle = 0.5
+mottle_size = 4
+
+[material.limestone]
+like = "stone"
+color = "#d8d0bc"
+highlight = 0.05
+highlight_size = 0.8
+mottle = 0.4
+mottle_size = 6
+
+[material.brick]
+like = "stone"
+color = "#9a4a34"
+highlight = 0.03
+highlight_size = 0.85
+mottle_size = 5
+
+
+# Like glass.
+
+[material.ice]
+like = "glass"
+friction = 0.03
+weight = 1
+color = "#d0e4f0"
+opacity = 0.6
+highlight = 0.7
+highlight_size = 0.15
+scatter = 0.2
+scatter_color = "#a0c8e8"
+mottle = 0.2
+mottle_size = 10
+wet = 0.6
+
+
+# Like liquid.
+
+[material.water]
+like = "liquid"
+color = "#a8c8e0"
+opacity = 0.35
+highlight = 1
+highlight_size = 0.05
+
+[material.seawater]
+like = "liquid"
+color = "#3a7a8a"
+opacity = 0.55
+highlight = 1
+highlight_size = 0.05
+
+[material.blood]
+like = "liquid"
+color = "#6a0a10"
+opacity = 0.9
+scatter = 0.4
+scatter_color = "#a01018"
+wet = 0.7
+
+[material.oil]
+like = "liquid"
+friction = 0.01
+color = "#2a2418"
+opacity = 0.95
+highlight = 1
+highlight_size = 0.06
+wet = 0.9
+
+[material.olive-oil]
+like = "liquid"
+friction = 0.01
+color = "#b8a030"
+opacity = 0.6
+
+[material.milk]
+like = "liquid"
+color = "#f0ece4"
+highlight = 0.6
+highlight_size = 0.15
+scatter = 0.4
+scatter_color = "#d8d0c0"
+wet = 0.4
+
+[material.honey]
+like = "liquid"
+friction = 0.6
+ring = 0.2
+color = "#c88a20"
+opacity = 0.75
+scatter = 0.3
+scatter_color = "#e0a030"
+
+[material.wine]
+like = "liquid"
+color = "#5a1020"
+opacity = 0.7
+highlight = 0.95
+highlight_size = 0.06
+
+[material.coffee]
+like = "liquid"
+color = "#3a2010"
+opacity = 0.95
+wet = 0.7
+
+[material.mercury]
+like = "liquid"
+weight = 6
+color = "#c0c4c8"
+highlight = 1
+highlight_size = 0.05
+wet = 0.5
+
+
+# Like ceramic.
+
+[material.porcelain]
+like = "ceramic"
+color = "#f4f2ee"
+scatter = 0.2
+scatter_color = "#e0d8d0"
+
+[material.glaze]
+like = "ceramic"
+color = "#2a6a8a"
+highlight = 0.9
+highlight_size = 0.1
+mottle = 0.1
+mottle_size = 20
+wet = 0.5
+
+[material.terracotta]
+like = "ceramic"
+friction = 0.6
+color = "#b86a44"
+highlight = 0.03
+highlight_size = 0.85
+mottle = 0.4
+mottle_size = 4
+wet = 0
+
+[material.plaster]
+like = "ceramic"
+friction = 0.6
+weight = 1.6
+color = "#ece6da"
+highlight = 0.02
+highlight_size = 0.9
+mottle = 0.2
+mottle_size = 6
+wet = 0
+
+
+# Like plastic.
+
+[material.matte-plastic]
+like = "plastic"
+friction = 0.5
+color = "#c84040"
+highlight = 0.2
+highlight_size = 0.5
+
+[material.gloss-plastic]
+like = "plastic"
+color = "#3070c0"
+highlight = 0.7
+highlight_size = 0.2
+wet = 0.3
+
+[material.lacquer]
+like = "plastic"
+color = "#8a1a1a"
+highlight = 0.95
+highlight_size = 0.1
+wet = 0.6
+
+
+# Like clay.
+
+[material.wax]
+like = "clay"
+bounce = 0.1
+friction = 0.4
+give = 0.05
+weight = 1
+color = "#e8dcb0"
+highlight = 0.3
+highlight_size = 0.45
+scatter = 0.5
+scatter_color = "#e0b070"
+mottle = 0.2
+mottle_size = 10
+
+
+# Like paper.
+
+[material.cardboard]
+like = "paper"
+give = 0.05
+weight = 0.4
+color = "#b89868"
+highlight = 0.02
+highlight_size = 0.9
+mottle = 0.3
+mottle_size = 4
+grain = 0.3
+grain_size = 10

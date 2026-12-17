@@ -442,6 +442,9 @@ extension Scene {
                 let parent = try group(s)
                 let light = env.light(ofShot: shot(under: parent))
                 var shadeDepth: Double?
+                // A lit mesh paints in its material's `color` and `opacity` where it writes neither, before its ramps
+                // and its shade are worked out from its color.
+                if kind.name == "mesh" { s = try Scene.litMaterialLook(s, madeOf: madeOf(s, parent: parent), style: env.style) }
                 // A mesh's tones past its shade, its pattern's tones and its shine, worked out in the style as written
                 // under its light, as its shade is below, before the shade is filled in.
                 if kind.name == "mesh" {
@@ -1007,7 +1010,7 @@ extension Scene {
             Scene.resolveMaterials(groups: &groups, actors: &actors)
             Scene.resolveJaunts(groups: &groups, actors: &actors, movie: writtenJaunt ?? env.style.motion.jaunt)
             Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
-            try Scene.checkScatter(actors)
+            try Scene.checkMaterialLook(actors, style: env.style)
             simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
             for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
             for i in groups.indices { groups[i].target = .group(i); groups[i].rests = Scene.restsThroughout(groups[i]) }
@@ -1319,6 +1322,19 @@ extension Scene {
                 up = groupRest[u].parent
             }
             return writtenJaunt ?? env.style.motion.jaunt
+        }
+
+        /// The name of the material a shape's table is made of as it is built, before the groups' acts are read: its
+        /// own `material`, else the nearest group's above it, as `Scene.resolveMaterials` resolves it afterwards.
+        func madeOf(_ s: Table, parent: Int?) -> String? {
+            if let own = s.values["material"] as? String { return own }
+            var up = parent
+            var seen: Set<Int> = []
+            while let u = up, seen.insert(u).inserted {
+                if let name = groupRest[u].table.values["material"] as? String { return name }
+                up = groupRest[u].parent
+            }
+            return nil
         }
 
         func made(_ own: String?, under parent: Int?, in t: Table) -> Material {

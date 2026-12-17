@@ -190,11 +190,16 @@ public struct CastMemberFile {
     }
 
     /// The line `liven check` prints of what a cast member is made of, after its rig: its own material and each part's
-    /// that names another, `material: wood; parts crown leaf`, or `material: none` for a member that names none.
-    public var materialLine: String {
-        var line = "material: " + (material ?? "none")
+    /// that names another, each with the chain it is found by in `style`, or in the materials laid under every style
+    /// with none (`Style.materialChain`), `material: oak ← wood; parts crown leaf`, or `material: none` for a member
+    /// that names none.
+    public func materialLine(in style: Style? = nil) -> String {
+        func said(_ name: String) -> String {
+            (style?.materialChain(name) ?? Material.chain(name, in: [Style.underlayTables])).joined(separator: " ← ")
+        }
+        var line = "material: " + (material.map(said) ?? "none")
         if !partMaterials.isEmpty {
-            line += "; parts " + partMaterials.keys.sorted().map { "\($0) \(partMaterials[$0]!)" }.joined(separator: ", ")
+            line += "; parts " + partMaterials.keys.sorted().map { "\($0) \(said(partMaterials[$0]!))" }.joined(separator: ", ")
         }
         return line
     }

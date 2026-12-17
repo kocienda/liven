@@ -24,12 +24,26 @@ final class MaterialFieldTests: XCTestCase {
         XCTAssertEqual(ShapeFields.material.label, "Material")
     }
 
-    /// The items are the materials the style may name, in name order: with no style read, the sixteen laid under
-    /// every style; in `neomod`, the same sixteen.
+    /// The items are the materials the style may name, in name order: with no style read, the library's laid under
+    /// every style; in `neomod`, the same.
     func testTheItemsAreTheStylesMaterials() throws {
         let laid = ShapeFields.materials(in: nil)
-        XCTAssertEqual(laid, ["air", "bone", "cartilage", "clay", "cloth", "flesh", "glass", "jelly", "leaf", "metal", "muscle", "paper", "plastic", "rubber", "stone", "wood"])
+        XCTAssertEqual(laid, ["air", "aluminum", "birch", "blood", "bone", "brass", "brick", "bronze", "canvas", "cardboard", "cartilage",
+                              "ceramic", "chrome", "clay", "cloth", "coffee", "copper", "cotton", "denim", "ebony", "enamel", "fat",
+                              "felt", "flesh", "glass", "glaze", "gloss-plastic", "gold", "granite", "hair", "hide", "honey", "ice",
+                              "iron", "jelly", "keratin", "lacquer", "leaf", "leather", "limestone", "linen", "lip", "liquid",
+                              "mahogany", "marble", "matte-plastic", "mercury", "metal", "milk", "muscle", "nail", "nylon", "oak",
+                              "oil", "olive-oil", "paper", "pewter", "pine", "plaster", "plastic", "porcelain", "rubber", "rust",
+                              "sandstone", "satin", "sclera", "seawater", "silk", "silver", "skin-deep", "skin-fair", "slate", "steel",
+                              "stone", "suede", "tendon", "terracotta", "titanium", "velvet", "walnut", "water", "wax", "wine", "wood",
+                              "wool"])
         XCTAssertEqual(ShapeFields.materials(in: try Style.load(name: "neomod", dir: nil, overrides: [:])), laid)
+        // By family, as the pop-up lays them out: every name once, a family before its members.
+        let families = ShapeFields.materialFamilies(in: nil)
+        XCTAssertEqual(families.count, 20)
+        XCTAssertEqual(families.flatMap { [$0.family] + $0.members }.sorted(), laid)
+        XCTAssertEqual(families.first { $0.family == "metal" }?.members, ["aluminum", "brass", "bronze", "chrome", "copper", "gold", "iron", "pewter", "rust", "silver", "steel", "titanium"])
+        XCTAssertEqual(families.first { $0.family == "air" }?.members, [])
     }
 
     /// One choice is one edit on the thing; "None" takes the key out, and on a thing with none changes nothing; the

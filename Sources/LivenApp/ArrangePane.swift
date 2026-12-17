@@ -148,8 +148,11 @@ import LivenKit
             return FieldValue.outlines(in: file, except: ctx.one)
         }, get: { [weak ctx] in ctx?.written("trace") as? String }, set: { [weak ctx] in ctx?.set("trace", named: "Trace", $0) }))
         // What it is made of, a shape's, a group's or a use's alike: the materials the style may name, None taking the key out.
+        // Its items a submenu a family, the family first and its members under it.
         let material = LabelRow(ShapeFields.material.label, NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
             ShapeFields.materials(in: ctx?.env?.style)
+        }, groups: { [weak ctx] in
+            ShapeFields.materialFamilies(in: ctx?.env?.style).map { ($0.family, $0.members) }
         }, get: { [weak ctx] in ctx?.written(ShapeFields.material.key) as? String }, set: { [weak ctx] name in
             guard let ctx, let one = ctx.one else { return }
             ctx.edit(ShapeFields.setMaterial(name, of: one))
@@ -465,13 +468,17 @@ final class Check: NSButton, Refreshing {
 final class NamesChoice: NSPopUpButton, Refreshing {
     private let none: String
     private let names: () -> [String]
+    /// The names grouped, where the pop-up lays them out a submenu a group: each group's head and the names under it.
+    private let groups: (() -> [(head: String, names: [String])])?
     private let get: () -> String?
     private let set: (String?) -> Void
     private var built: [String]?
 
-    init(width: CGFloat, none: String, names: @escaping () -> [String], get: @escaping () -> String?, set: @escaping (String?) -> Void) {
+    init(width: CGFloat, none: String, names: @escaping () -> [String], groups: (() -> [(head: String, names: [String])])? = nil,
+         get: @escaping () -> String?, set: @escaping (String?) -> Void) {
         self.none = none
         self.names = names
+        self.groups = groups
         self.get = get
         self.set = set
         super.init(frame: .zero, pullsDown: false)
@@ -485,6 +492,46 @@ final class NamesChoice: NSPopUpButton, Refreshing {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func refresh() {
+        guard let groups else { return refreshFlat() }
+        let now = get()
+        let grouped = groups()
+        let top = grouped.filter { $0.names.isEmpty }.map(\.head)
+        // A name chosen inside a submenu cannot be the pop-up's selected item, so it is shown as one of its own under None.
+        let shown = now.flatMap { top.contains($0) ? nil : $0 }
+        let key = grouped.flatMap { [$0.head] + $0.names + ["/"] } + ["|", shown ?? ""]
+        if key != built {
+            built = key
+            removeAllItems()
+            addItem(withTitle: none)
+            if let shown {
+                addItem(withTitle: shown)
+                lastItem?.representedObject = shown
+            }
+            if !grouped.isEmpty { menu?.addItem(.separator()) }
+            for group in grouped {
+                guard !group.names.isEmpty else {
+                    addItem(withTitle: group.head)
+                    lastItem?.representedObject = group.head
+                    continue
+                }
+                let sub = NSMenu(title: group.head)
+                for (i, name) in ([group.head] + group.names).enumerated() {
+                    if i == 1 { sub.addItem(.separator()) }
+                    let item = NSMenuItem(title: name, action: #selector(chose(_:)), keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = name
+                    item.state = name == now ? .on : .off
+                    sub.addItem(item)
+                }
+                let head = NSMenuItem(title: group.head, action: nil, keyEquivalent: "")
+                head.submenu = sub
+                menu?.addItem(head)
+            }
+        }
+        if let now, let i = itemArray.firstIndex(where: { $0.submenu == nil && ($0.representedObject as? String) == now }) { selectItem(at: i) } else { selectItem(at: 0) }
+    }
+
+    private func refreshFlat() {
         let now = get()
         let listed = names()
         let key = listed + ["|", now.flatMap { listed.contains($0) ? nil : $0 } ?? ""]
@@ -507,7 +554,8 @@ final class NamesChoice: NSPopUpButton, Refreshing {
     }
 
     @objc private func chose(_ sender: Any?) {
-        let chosen = selectedItem?.representedObject as? String
+        // An item of a submenu sends itself; the pop-up's own items send the pop-up.
+        let chosen = ((sender as? NSMenuItem) ?? selectedItem)?.representedObject as? String
         if chosen != get() { set(chosen) }
     }
 }

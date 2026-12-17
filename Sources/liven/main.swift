@@ -1047,7 +1047,7 @@ do {
     case "check":
         for line in drawing.summary { complain(line) }
         if isCastMember, let rig = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).rigLine { complain(rig) }
-        if isCastMember, let made = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).materialLine { complain(made) }
+        if isCastMember, let made = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).materialLine() { complain(made) }
         if isCastMember, let face = drawing.faces.first { complain(face.line) }
         if isCastMember, let set = (try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL))?.setLine { complain(set) }
         print(drawing.report)

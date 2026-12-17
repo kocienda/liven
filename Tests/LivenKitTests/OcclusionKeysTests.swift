@@ -7,6 +7,9 @@ import LivenEngine
 /// A lit mesh's `occlusion` and `occlusion_reach`: read with their refusals and set aside under the tones, cast once
 /// against the meshes of its use at rest onto the surface it is drawn with, and a warm load equal to a cold one.
 final class OcclusionKeysTests: XCTestCase {
+    /// The style a finish's material is found in: one that writes none, so every material is the one lent to all.
+    let lent = try! Style.load(name: "tug", dir: nil, overrides: [:])
+
     func env() throws -> Env {
         Env(width: 1080, height: 1920, fps: 30, style: try Style.load(name: "tug", dir: nil, overrides: [:]), bindings: Bindings(),
             folder: FileManager.default.temporaryDirectory, lenient: false)
@@ -41,7 +44,7 @@ final class OcclusionKeysTests: XCTestCase {
         XCTAssertEqual(finish.occlusion, 0)
         XCTAssertEqual(finish.reach, Occlusion.reach)
         let light = SceneLight(sky: "#336699", from: SceneLight.defaultFrom, amount: 0.6, shine: 0.5, isScene: true)
-        XCTAssertEqual(finish.lit(material: nil, light: light).occlusion, 0)
+        XCTAssertEqual(finish.lit(material: nil, style: lent, light: light).occlusion, 0)
     }
 
     func testTheKeysAreRead() throws {
@@ -49,7 +52,7 @@ final class OcclusionKeysTests: XCTestCase {
         XCTAssertEqual(finish.occlusion, 0.7)
         XCTAssertEqual(finish.reach, 30)
         let light = SceneLight(sky: "#336699", from: SceneLight.defaultFrom, amount: 0.6, shine: 0.5, isScene: true)
-        XCTAssertEqual(finish.lit(material: nil, light: light).occlusion, 0.7)
+        XCTAssertEqual(finish.lit(material: nil, style: lent, light: light).occlusion, 0.7)
     }
 
     func testNumbersOutsideTheirRangeAreRefused() {

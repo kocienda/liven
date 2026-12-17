@@ -368,6 +368,12 @@ public enum ShapeFields {
         style?.materialNames ?? Style.underlayMaterialNames
     }
 
+    /// The same materials by family, as the pop-up lays them out, a submenu a family with members: each family in
+    /// name order with its members in name order, or with no style read, the families laid under every style.
+    public static func materialFamilies(in style: Style?) -> [(family: String, members: [String])] {
+        style?.materialFamilies ?? Style.underlayMaterialFamilies
+    }
+
     /// The pop-up's one edit: the material named, written on the thing, or nil taking the key out.
     public static func setMaterial(_ name: String?, of thing: SceneFile.Address) -> Edit {
         FieldValue.set(material.key, named: material.label, to: name, of: thing)

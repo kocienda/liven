@@ -354,6 +354,7 @@ func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?)
     for tables in [try look?.table("material"), try t.table("material")].compactMap({ $0 }) {
         style.materials.merge(try Material.read(tables, source: url.path)) { _, movie in movie }
     }
+    try style.checkMaterials()
     return style
 }
 

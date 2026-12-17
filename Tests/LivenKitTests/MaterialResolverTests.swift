@@ -151,7 +151,7 @@ final class MaterialResolverTests: XCTestCase {
             XCTAssertThrowsError(try scene(body)) { error in
                 let said = "\(error)"
                 XCTAssertTrue(said.contains("`\(at).material` names `unobtainium`: no material `unobtainium` in style `neomod`"), said)
-                XCTAssertTrue(said.contains("(it has: air, bone, cartilage, clay, cloth, flesh, glass, jelly, leaf, metal, muscle, paper, plastic, rubber, stone, wood)"), said)
+                XCTAssertTrue(said.contains("(it has: air, aluminum, birch, blood, bone, brass, brick, bronze, canvas, cardboard, cartilage, ceramic, chrome, clay, cloth"), said)
             }
         }
         XCTAssertThrowsError(try scene("[[shape]]\nkind = \"disc\"\nat = [10, 10]\nsize = [4, 4]\ncolor = \"red\"\nmaterial = 3\n")) { error in
@@ -265,9 +265,14 @@ final class MaterialResolverTests: XCTestCase {
     func testTheMaterialLine() throws {
         let file = folder.appendingPathComponent("props/toy.toml")
         try toy.write(to: file, atomically: true, encoding: .utf8)
-        XCTAssertEqual(try CastMemberFile(contentsOf: file).materialLine, "material: plastic; parts wheel rubber")
+        XCTAssertEqual(try CastMemberFile(contentsOf: file).materialLine(), "material: plastic; parts wheel rubber")
         try "label = \"bare\"\n[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = [4, 4]\ncolor = \"red\"\n".write(to: file, atomically: true, encoding: .utf8)
-        XCTAssertEqual(try CastMemberFile(contentsOf: file).materialLine, "material: none")
+        XCTAssertEqual(try CastMemberFile(contentsOf: file).materialLine(), "material: none")
+        // A member of a family is said with the chain it is found by.
+        try "label = \"crate\"\nmaterial = \"oak\"\n[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = [4, 4]\ncolor = \"red\"\n".write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertEqual(try CastMemberFile(contentsOf: file).materialLine(), "material: oak ← wood")
+        let own = try Style.load(name: "neomod", dir: nil, overrides: [:])
+        XCTAssertEqual(try CastMemberFile(contentsOf: file).materialLine(in: own), "material: oak ← wood")
     }
 
     /// A member drawn alone takes its material as a use of it does.

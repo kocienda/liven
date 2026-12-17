@@ -67,7 +67,13 @@ public extension Style {
         }
         for name in materials.keys.sorted() {
             lines += ["", "[material.\(Self.key(name))]"]
-            for k in Material.keys { lines.append("\(k) = \(materials[name]![k]!)") }
+            let m = materials[name]!
+            if let like = m.like { lines.append("like = \(Self.quoted(like))") }
+            for k in Material.keys where m.written.contains(k) { lines.append("\(k) = \(m[k]!)") }
+            for k in Material.Look.keys where m.written.contains(k) {
+                if let word = m.look[k] as? String { lines.append("\(k) = \(Self.quoted(word))") }
+                else if let n = m.look[k] as? Double { lines.append("\(k) = \(n)") }
+            }
         }
         return lines.joined(separator: "\n") + "\n"
     }

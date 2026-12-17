@@ -581,6 +581,7 @@ public struct Style {
         }
         if let m = try t.table("material") {
             materials = try Material.read(m, source: source ?? "style `\(name)`")
+            try checkMaterials()
         }
     }
 
@@ -689,6 +690,20 @@ public struct Style {
         func readLook(_ found: (folder: StyleFolder, file: URL), named look: String) throws {
             values = deepMerge(try read(found.file), ["name": look])
             lookFolder = found.folder
+            // A library's style folder's `materials.toml` is its looks' own, under what a look writes; a carried
+            // folder's is lent to every style already (`underlayMaterials`).
+            guard !StyleCast.underlayFolders.contains(found.folder) else { return }
+            let shared = try found.folder.materialTables()
+            guard !shared.isEmpty else { return }
+            // Read against the file they are written in first, so a refusal of one names `materials.toml` and not
+            // the look they are merged under.
+            let file = found.folder.url.appendingPathComponent(StyleFolder.materialsFile).path
+            for (name, t) in shared where (values["material"] as? [String: Any])?[name] == nil {
+                _ = try Material.read(Table([name: t], path: "material"), source: file)
+            }
+            var all = shared
+            for (name, t) in values["material"] as? [String: Any] ?? [:] { all[name] = t }
+            values["material"] = all
         }
         if name.hasSuffix(".toml") {
             let path = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name)

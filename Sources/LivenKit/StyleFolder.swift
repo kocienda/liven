@@ -22,6 +22,21 @@ public struct StyleFolder: Equatable {
     static let dayFile = "style.toml"
     /// The file of the folder's second look, `<folder>-night`.
     static let nightFile = "style-night.toml"
+    /// The file of the folder's materials, every `[material.<name>]` its looks share.
+    static let materialsFile = "materials.toml"
+
+    /// The `[material.<name>]` tables of the folder's `materials.toml`, by name, as written; empty where it has
+    /// none. A file that does not read is refused, naming it.
+    func materialTables() throws -> [String: Any] {
+        let file = url.appendingPathComponent(Self.materialsFile)
+        guard FileManager.default.fileExists(atPath: file.path) else { return [:] }
+        let values: [String: Any]
+        do { values = try TOML.parse(try String(contentsOf: file, encoding: .utf8)) } catch { throw LivenError("\(file.path): \(error)") }
+        guard Set(values.keys).isSubset(of: ["material"]) else {
+            throw LivenError("\(file.path) holds `[material.<name>]` tables alone, not `\(values.keys.filter { $0 != "material" }.sorted().joined(separator: "`, `"))`")
+        }
+        return values["material"] as? [String: Any] ?? [:]
+    }
 
     /// The names of the folder's looks, its own first: `<folder>`, then `<folder>-night` where it has that file.
     public var looks: [String] {

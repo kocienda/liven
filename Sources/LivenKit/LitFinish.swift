@@ -6,8 +6,8 @@ import simd
 extension MeshShape {
     /// A mesh's `finish = "lit"`: painted smooth in linear light from its one color rather than stepped in tones, with
     /// a highlight `highlight` strong and `highlight_size` broad, each from 0 to 1 and each, where it writes none,
-    /// its material's (`Finish.highlights`), and a terminator widened and tinted toward `scatter_color` by `scatter`,
-    /// 0 to 1, each, where it writes none, its material's (`Finish.scatters`, none for most), and its light and sky darkened by `occlusion`, 0 to 1 (0, none), where the surfaces of its own use hide
+    /// its material's (`Material.Look`, found through its `like` chain), and a terminator widened and tinted toward `scatter_color` by `scatter`,
+    /// 0 to 1, each, where it writes none, its material's (none for most), and its light and sky darkened by `occlusion`, 0 to 1 (0, none), where the surfaces of its own use hide
     /// the hemisphere about a point within `occlusion_reach`, px in its member's own space (`Occlusion.reach`), cast once
     /// at rest (`Scene.opened`), and its light stepped into `bands`, 2 to 64 or 0 for smooth, for a lo-fi look, each
     /// step's edge as soft as `band_soft`, 0, hard, to 1, the smooth light again. `finish = "toned"`, or none, is the
@@ -20,7 +20,7 @@ extension MeshShape {
         var scatter: Double?
         var scatterColor: CGColor?
         /// Where a `scatter` written with no `scatter_color` stands, for the refusal made once the mesh's material is
-        /// known (`Scene.checkScatter`): nil where it writes a color or no scatter.
+        /// known (`Scene.checkMaterialLook`): nil where it writes a color or no scatter.
         var scatterWanting: String?
         /// How far its light and sky are darkened where its use's surfaces close it in, 0 for none, and how far, px in
         /// its member's own space, a ray looks for a surface that closes it.
@@ -31,7 +31,7 @@ extension MeshShape {
         var bandSoft: Double
         /// How much its color is varied by blotches (`mottle`) of `mottle_size` px and by streaks (`grain`) of
         /// `grain_size` px long, each 0 to 1 and in px of its member's own space, as written; nil takes its
-        /// material's (`Finish.variations`). `grain_way` is the way the streaks run in its member's space; nil runs
+        /// material's. `grain_way` is the way the streaks run in its member's space; nil runs
         /// them along its loft.
         var mottle: Double?
         var mottleSize: Double?
@@ -39,8 +39,8 @@ extension MeshShape {
         var grainSize: Double?
         var grainWay: SIMD3<Double>?
         /// How much light it takes where it turns edge-on to the eye (`sheen`), 0 to 1, in `sheen_color`, and how
-        /// bright a tight second highlight over its own is (`wet`), 0 to 1, as written; nil takes its material's
-        /// (`Finish.glosses`), and a sheen with no color is white.
+        /// bright a tight second highlight over its own is (`wet`), 0 to 1, as written; nil takes its material's,
+        /// and a sheen with no color is white.
         var sheen: Double?
         var sheenColor: CGColor?
         var wet: Double?
@@ -55,48 +55,18 @@ extension MeshShape {
         /// The keys of the stepped tones, which a lit finish paints nothing by and sets aside.
         static let toneKeys = ["tones", "smooth", "shine"]
 
-        /// A highlight's size and strength by the material a thing is made of: a material carries no finish
-        /// (`Material`), so the lit finish keeps its own table by the material's name. A name not in it, and a thing
-        /// made of none, takes `plain`. Settled by eye on the lit finish's reel.
-        static let highlights: [String: (size: Double, strength: Double)] = [
-            "metal": (0.15, 0.9), "glass": (0.08, 1), "plastic": (0.3, 0.5), "jelly": (0.2, 0.7),
-            "rubber": (0.5, 0.15), "flesh": (0.45, 0.25), "stone": (0.6, 0.1), "wood": (0.5, 0.15),
-            "clay": (0.7, 0.05), "paper": (0.8, 0.03), "cloth": (0.8, 0.03), "leaf": (0.4, 0.2), "air": (1, 0),
-            "bone": (0.55, 0.12), "cartilage": (0.3, 0.4), "muscle": (0.3, 0.35),
-        ]
+        /// The neutral highlight, a key a mesh and its material's chain both leave out: a thing made of no material,
+        /// or of one whose chain writes no highlight. The rest of the look's neutral values are none, and a blotch's or
+        /// a streak's size 1 px. A material's own look is data, its `[material.<name>]` table (`Material.Look`).
         static let plain = (size: 0.35, strength: 0.3)
-        /// How far a terminator is widened, and toward what color, by the material a thing is made of, for the
-        /// materials light passes into: the living tissues. A material not in it scatters nothing unless the mesh
-        /// writes `scatter`. A written `scatter` or `scatter_color` wins over its material's, each alone.
-        static let scatters: [String: (amount: Double, color: CGColor)] = [
-            "flesh": (0.3, srgb(0xb5_46_3a)), "muscle": (0.45, srgb(0x5a_0f_14)),
-            "cartilage": (0.35, srgb(0xc4_6a_6a)), "bone": (0.15, srgb(0xc8_9a_6a)),
-        ]
-        /// How its color is varied by the material a thing is made of: blotches for bone's pores, skin and stone,
-        /// streaks for muscle's fibers and wood, each an amount from 0 to 1 and a size in px of its member's own
-        /// space. A material not in it varies nothing unless the mesh writes `mottle` or `grain`, and a written key
-        /// wins over its material's, 0 among it. Settled by eye on the lit skull and the Lit reel.
-        struct Variation {
-            var mottle = 0.0, mottleSize = 1.0, grain = 0.0, grainSize = 1.0
-        }
-        static let variations: [String: Variation] = [
-            "bone": Variation(mottle: 0.5, mottleSize: 6),
-            "muscle": Variation(grain: 0.6, grainSize: 40),
-            "flesh": Variation(mottle: 0.2, mottleSize: 10),
-            "cartilage": Variation(mottle: 0.2, mottleSize: 8),
-            "stone": Variation(mottle: 0.6, mottleSize: 12),
-            "wood": Variation(grain: 0.7, grainSize: 60),
-        ]
-        /// How much sheen and how wet a thing is by the material it is made of: a film of water on muscle and
-        /// cartilage, the fine hair on flesh and the nap of cloth. A material not in it takes neither unless the mesh
-        /// writes `sheen` or `wet`, and a written key wins over its material's, 0 among it. Settled by eye on the lit
-        /// skull and the Lit reel.
-        static let glosses: [String: (sheen: Double, wet: Double)] = [
-            "muscle": (0, 0.5), "cartilage": (0, 0.4), "flesh": (0.15, 0), "cloth": (0.5, 0),
-        ]
-        private static func srgb(_ hex: UInt32) -> CGColor {
-            CGColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
-                    blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+        /// The neutral size of a blotch and of a streak, px, where neither the mesh nor its material writes one.
+        static let plainVariationSize = 1.0
+
+        /// A color a material's look names, read in `style`; nil where it names none or one the style cannot read,
+        /// which the load refuses first (`Scene.checkMaterialLook`).
+        static func color(_ name: String?, in style: Style) -> CGColor? {
+            guard let name, case .color(let c)? = try? Fill.named(name, style, at: "a material's color") else { return nil }
+            return c
         }
         /// How much of the sky fills the side turned from the light, at a light whose shade is none (`amount` 0); a
         /// light of `amount` 1 fills none.
@@ -177,26 +147,25 @@ extension MeshShape {
             }
         }
 
-        /// The finish as the painter takes it, for a thing made of `material` under `light`, its noise seeded by
+        /// The finish as the painter takes it, for a thing made of `material`, its look found through its `like`
+        /// chain in `style` and its colors read there, under `light`, its noise seeded by
         /// `seed` and its grain's way carried into its surface's own space by `place`, the mesh's place in its
         /// member for a slab.
         /// `axis` is the way its loft's axis runs from end to end in the surface's own space, which a grain with no
         /// written way runs along.
-        func lit(material: String?, light: SceneLight, seed: UInt32 = 0, place: Transform3? = nil, axis: Direction3? = nil) -> SurfacePaint.Lit {
-            let fallback = material.flatMap { Self.highlights[$0] } ?? Self.plain
-            let scattering = material.flatMap { Self.scatters[$0] }
-            let tint = scatterColor ?? scattering?.color
-            var lit = SurfacePaint.Lit(size: size ?? fallback.size, strength: strength ?? fallback.strength,
-                                    scatter: tint == nil ? 0 : scatter ?? scattering?.amount ?? 0,
+        func lit(material: String?, style: Style, light: SceneLight, seed: UInt32 = 0, place: Transform3? = nil, axis: Direction3? = nil) -> SurfacePaint.Lit {
+            let look = material.flatMap { style.material($0)?.look } ?? Material.Look()
+            let tint = scatterColor ?? Self.color(look.scatterColor, in: style)
+            var lit = SurfacePaint.Lit(size: size ?? look.highlightSize ?? Self.plain.size, strength: strength ?? look.highlight ?? Self.plain.strength,
+                                    scatter: tint == nil ? 0 : scatter ?? look.scatter ?? 0,
                                     scatterColor: tint, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)),
                                     occlusion: occlusion, soft: light.soft, bands: bands, bandSoft: bandSoft,
                                     fills: light.fills.map { .init(toward: Direction3($0.from), color: rgb($0.color), amount: $0.amount) })
-            let varied = material.flatMap { Self.variations[$0] } ?? Variation()
-            lit.mottle = mottle ?? varied.mottle
-            lit.mottleSize = mottleSize ?? varied.mottleSize
+            lit.mottle = mottle ?? look.mottle ?? 0
+            lit.mottleSize = mottleSize ?? look.mottleSize ?? Self.plainVariationSize
             // A material's grain is dropped on a mesh with no axis for it to run along and no written way.
-            lit.grain = grain ?? (axisless && grainWay == nil ? 0 : varied.grain)
-            lit.grainSize = grainSize ?? varied.grainSize
+            lit.grain = grain ?? (axisless && grainWay == nil ? 0 : look.grain ?? 0)
+            lit.grainSize = grainSize ?? look.grainSize ?? Self.plainVariationSize
             if let way = grainWay {
                 let d = Direction3(way)
                 lit.grainWay = place.flatMap { $0.inverse }.map { $0.applied(to: d) } ?? d
@@ -204,10 +173,9 @@ extension MeshShape {
                 lit.grainWay = axis
             }
             lit.seed = seed
-            let gloss = material.flatMap { Self.glosses[$0] }
-            lit.sheen = sheen ?? gloss?.sheen ?? 0
-            lit.sheenColor = sheenColor
-            lit.wet = wet ?? gloss?.wet ?? 0
+            lit.sheen = sheen ?? look.sheen ?? 0
+            lit.sheenColor = sheenColor ?? Self.color(look.sheenColor, in: style)
+            lit.wet = wet ?? look.wet ?? 0
             return lit
         }
     }
@@ -222,8 +190,26 @@ extension Scene {
         var h: UInt32 = 2_166_136_261
         let name = (actors[n].parent.map { groups[$0].name + "/" } ?? "") + actors[n].name
         for byte in name.utf8 { h = (h ^ UInt32(byte)) &* 16_777_619 }
-        return finish.lit(material: actors[n].madeOf, light: actors[n].light ?? SceneLight.panel(style: env.style), seed: h, place: mesh.place,
+        return finish.lit(material: actors[n].madeOf, style: env.style, light: actors[n].light ?? SceneLight.panel(style: env.style), seed: h, place: mesh.place,
                           axis: loft.flatMap { Scene.grainAxis($0.spec.axis) })
+    }
+
+    /// A mesh's table with its material's `color` and `opacity` written in where it is lit (`finish = "lit"`) and
+    /// writes neither itself: a material is its color as much as its numbers, so `material = "oak"` draws oak. A
+    /// mesh in its tones, and one made of no material or of one that gives neither, is its table as written. A
+    /// material's color is read in the mesh's style, and a color the style cannot read is refused naming the
+    /// material.
+    static func litMaterialLook(_ s: Table, madeOf name: String?, style: Style) throws -> Table {
+        guard s.values["finish"] as? String == "lit", let name, let m = style.material(name) else { return s }
+        var values = s.values
+        if !s.has("color"), let color = m.look.color {
+            do { _ = try Fill.named(color, style, at: "material `\(name)`'s `color`") } catch {
+                throw LivenError("\(s.path) is made of `\(name)`, whose `color` is `\(color)`: \(error)")
+            }
+            values["color"] = color
+        }
+        if !s.has("opacity"), let opacity = m.look.opacity { values["opacity"] = opacity }
+        return values.count == s.values.count ? s : Table(values, path: s.path, written: s.written)
     }
 
     /// The one way a loft's grain runs: its axis from its first point to its last, in the space it is built in, or
@@ -236,13 +222,23 @@ extension Scene {
         return simd_length(way.vector) > 1e-9 ? way : nil
     }
 
-    /// A lit mesh's `scatter` with no color to tint toward, refused once each thing's material is resolved: one that
-    /// writes no `scatter_color` takes its material's (`Finish.scatters`), so `scatter` alone is refused only where
-    /// neither the mesh nor what it is made of gives one.
-    static func checkScatter(_ actors: [Actor]) throws {
+    /// A lit mesh's material's look, checked once each thing's material is resolved: a `scatter` with no color to
+    /// tint toward is refused where neither the mesh nor its material's chain gives one (a mesh that writes no
+    /// `scatter_color` takes its material's), and a `scatter_color` or `sheen_color` the material names that the
+    /// style cannot read is refused naming the material, so the painter never meets one.
+    static func checkMaterialLook(_ actors: [Actor], style: Style) throws {
         for a in actors {
-            guard let here = (a.shape as? MeshShape)?.finish?.scatterWanting else { continue }
-            guard a.madeOf.flatMap({ MeshShape.Finish.scatters[$0] }) == nil else { continue }
+            guard let finish = (a.shape as? MeshShape)?.finish else { continue }
+            let look = a.madeOf.flatMap { style.material($0)?.look }
+            if let name = a.madeOf, let look {
+                for (key, color) in [("scatter_color", look.scatterColor), ("sheen_color", look.sheenColor)] {
+                    guard let color else { continue }
+                    do { _ = try Fill.named(color, style, at: "material `\(name)`'s `\(key)`") } catch {
+                        throw LivenError("the mesh `\(a.name)` is made of `\(name)`, whose `\(key)` is `\(color)`: \(error)")
+                    }
+                }
+            }
+            guard let here = finish.scatterWanting, look?.scatterColor == nil else { continue }
             throw LivenError("\(here) tints the terminator toward `scatter_color`, and \(a.madeOf.map { "its material, `\($0)`, gives none" } ?? "it is made of no material that gives one"): give the mesh one")
         }
     }

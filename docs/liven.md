@@ -5530,8 +5530,9 @@ main thread, and the window keeps the frames it has meanwhile ("The app").
 
 A material says what a thing is made of, and so how it behaves when it
 meets another: how much speed it gives back, how it grips, how far it
-gives and how that ends, and how heavy it is. It says nothing of how a
-thing looks: no color, finish, shine or tone comes from a material.
+gives and how that ends, and how heavy it is. It also says how a mesh with
+the lit finish looks where the mesh writes nothing of its own (its look,
+below); it gives no other kind of thing a color, a tone or a shine.
 
 **The five numbers.** A style writes its materials as `[material.<name>]`
 tables beside its palette; a movie may write its own, over its style's by
@@ -5555,11 +5556,56 @@ ring = 0.4
 weight = 1
 ```
 
-The fallback's materials, Neomod's sixteen (`docs/neomod.md`, "The
-palette"), are lent to every style as its colors are, so a member that
-says `material = "rubber"` loads in `tug` and in a look of your own. A name
-found nowhere is refused when the movie is read, with the names there are.
-`liven materials` prints them.
+**Its look.** A table may also write the lit finish's keys, which a mesh
+with `finish = "lit"` made of it takes where the mesh writes none (see
+"The lit finish", above): `color` and `opacity`, then `highlight`,
+`highlight_size`, `scatter`, `scatter_color`, `mottle`, `mottle_size`,
+`grain`, `grain_size`, `sheen`, `sheen_color` and `wet`, each in the range
+the mesh's own key takes. A color is a role of the style or a hex. A look
+key left out is the lit finish's neutral value: no scatter, mottle, grain,
+sheen or wet, a plain highlight, full opacity and a white sheen. A mesh's
+own key always wins, and a mesh with no lit finish takes nothing of it.
+`mottle_size` and `grain_size` are px of the member's own space, as a
+mesh's are, and the library's numbers are for a member about 120 px tall:
+a member drawn far larger or smaller writes its own sizes.
+
+**Families and `like`.** A table may name the material it is like with
+`like = "<name>"`, its family, and then takes every key it leaves out from
+that material, physics and look alike, so it writes only how it differs:
+
+```toml
+[material.oak]
+like = "wood"
+color = "#b08050"
+mottle = 0.2
+mottle_size = 4
+grain_size = 40
+```
+
+A key is found on the material's own table, else on its family's, else on
+that family's family, and so on up the chain, and else it is the neutral
+value. At every link the name is looked for first in the movie's and the
+style's own tables, then in those lent to every style, so a movie or a
+style that writes `wood` changes every lent material like it. A `like`
+naming the material's own name is the one of that name further down, so a
+movie's `[material.wood]` with `like = "wood"` changes the lent wood by the
+keys it writes and leaves the rest. A `like` naming no material, or a chain
+that comes back to itself, is refused when the movie is read, naming the
+file and the chain.
+
+**The library.** Neomod's `materials.toml` holds the materials lent to every
+style as its colors are, so a member that says `material = "rubber"` loads
+in `tug` and in a look of your own: twenty families, the sixteen of
+Neomod's palette (`docs/neomod.md`, "The palette") and `liquid`, `ceramic`,
+`hide` and `keratin`, and under them their members, `oak` and `walnut`
+under `wood`, `gold` and `steel` under `metal`, `water` and `honey` under
+`liquid`, `skin-fair` under `flesh` and the rest. A name found nowhere is
+refused when the movie is read, with the names there are. `liven materials`
+prints them by family, each family with its members indented under it,
+each line its five numbers as found and the look keys its own table writes;
+`liven check` on a cast member names the chain of what it is made of,
+`material: oak ← wood`; and the Property Inspector's Material pop-up offers
+a submenu a family, the family first and its members under it.
 
 **Who names one.** `material = "<name>"` is a key of a shape, a group, a
 cast member's part, a cast member's file (a top-level key) and a use. The
