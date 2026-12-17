@@ -1,0 +1,73 @@
+# OAK, round 2. The library's oak with its figure worked out from a log's rings, on the three things oak is made into
+# or judged on: a ball, a flat-sawn plank and a turned column. Each is drawn at five stops of the dial, from 0,
+# Neomod's caricature, to 1, the real wood. Lit as the materials notebook is lit, seen square on but for a small turn
+# that shows each thing has depth.
+
+size = [2400, 1700]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[stills]
+oak = 0
+
+[data]
+stops = [
+  { x = 300, dial = 0, name = "0: caricature" },
+  { x = 750, dial = 0.25, name = "0.25" },
+  { x = 1200, dial = 0.5, name = "0.5" },
+  { x = 1650, dial = 0.75, name = "0.75" },
+  { x = 2100, dial = 1, name = "1: real" },
+]
+
+[[shape]]
+kind = "text"
+color = "letter"
+shadow = false
+text = "oak: caricature to real"
+at = [1200, 60]
+size = [1600, 50]
+
+[[shape]]
+each = "stops"
+kind = "text"
+color = "letter"
+shadow = false
+text = "$name"
+at = "= [$x, 130]"
+size = [400, 34]
+
+[[shape]]
+each = "stops"
+cast-member = "oak-ball"
+material = "oak"
+at = "= [$x, 330]"
+size = 300
+with = { dial = "$dial" }
+
+[[shape]]
+each = "stops"
+cast-member = "oak-plank"
+material = "oak"
+at = "= [$x, 700]"
+size = 140
+turn = [0, 12, 0]
+with = { dial = "$dial" }
+
+[[shape]]
+each = "stops"
+cast-member = "oak-leg"
+material = "oak"
+at = "= [$x, 1220]"
+size = 820
+with = { dial = "$dial" }

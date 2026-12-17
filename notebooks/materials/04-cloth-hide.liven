@@ -1,0 +1,123 @@
+# FOLIO 4 OF THE MATERIALS NOTEBOOK, CLOTH AND HIDE: a survey (`docs/folios.md`). The cloth family and its ten
+# members, then the hide family and its two, each one lit ball that names its material and writes nothing of its own
+# look (`notebooks/props/material-ball.toml`), so what it shows is the library's alone
+# (`Sources/LivenKit/Styles/neomod/materials.toml`). A family gives no color, so it is drawn in the gray ball.
+#
+#   just notebook materials 04
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "cloth", ball = "material-ball-gray", like = "a family", says = "weight 0.5 · bounce 0.15" },
+  { col = 1, row = 0, name = "cotton", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 2, row = 0, name = "linen", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 3, row = 0, name = "canvas", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 4, row = 0, name = "denim", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 5, row = 0, name = "wool", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 6, row = 0, name = "felt", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 0, row = 1, name = "silk", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 1, row = 1, name = "satin", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 2, row = 1, name = "velvet", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 3, row = 1, name = "nylon", ball = "material-ball", like = "like cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 4, row = 1, name = "hide", ball = "material-ball-gray", like = "a family", says = "weight 0.9 · bounce 0.25" },
+  { col = 5, row = 1, name = "leather", ball = "material-ball", like = "like hide", says = "weight 0.9 · bounce 0.25" },
+  { col = 6, row = 1, name = "suede", ball = "material-ball", like = "like hide", says = "weight 0.9 · bounce 0.25" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "cloth and hide: a soft surface is told by its sheen, the light caught at its edge"
+at = "= title_at"
+
+# ---- a window a material, the ball in it, its name, its family and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 7, $row, 2)"
+size = "= window_size(7, 2)"
+
+[[shape]]
+each = "mats"
+cast-member = "$ball"
+material = "$name"
+at = "= window_at($col, 7, $row, 2) - [0, 50]"
+size = 300
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 7, $row, 2) + [0, 190]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 7, $row, 2)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "$like"
+at = "= statement_at($col, 7, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each ball names its material and writes nothing of its look: the color, the highlight, the mottle, the grain and the sheen are the library's alone."
+
+[[shape]]
+like = "point"
+text = "cloth gives a dull, broad highlight and a sheen; linen, canvas and denim add a weave's grain, and wool and felt a mottle."
+
+[[shape]]
+like = "point"
+text = "silk and satin shine; velvet's sheen is its own color, bright at the edge where the pile catches the light."
+
+[[shape]]
+like = "point"
+text = "hide is cloth's heavier cousin: leather is the family with a color, and suede adds a nap's sheen."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. Cloth on a ball is stretched taut; a fold, which is where cloth shows most, is not drawn here."
+
+[[shape]]
+like = "title-block"
+with = { name = "cloth and hide", drawn = "17 december 2026", state = "open" }

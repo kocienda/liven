@@ -1,0 +1,85 @@
+about = "an oak ball whose figure is worked out from a log's rings, from caricature at dial 0 to real oak at 1"
+category = "things"
+height = 200
+
+# THE OAK BALL. A ball 200 px across, lofted from 17 rings spaced by the cosine, turned from a log whose pith ran
+# through its middle, pointing 50 degrees to the right of the viewer. A ring of the log meets a ball as a small circle
+# round the pith's two ends, so the ball shows the end grain as nested ovals on its right and, where the rings
+# widen toward the pith's waist, as broad flames on its left. Each loop is worked out in the ball's space and laid
+# on it by its longitude and latitude. The same `dial` as the plank's (props/oak-plank.toml).
+
+bingo = """
+let d = $dial
+fn br(k) = min(99.4, 6 + sum(j, k, 4.8 * mix(1, 0.3 + 1.4 * rand(j, 29), d)))
+fn keep(k) = max(1 - step(0.5, mod(k, 4)), smooth(0.05 + 0.25 * mod(mod(k, 4), 2), 0.4 + 0.25 * mod(mod(k, 4), 2), d))
+# Ring k round the pith's near end (e = 0) or far end (e = 1), at its j-th place of 49 round the loop.
+fn loop(k, e, j, grow) = laid(ring(asin(min(0.999, (br(k) + grow) / 100)) + d * (2.4 * sin(j * 15 + k * 40) + 1.4 * sin(j * 22.5 + k * 77) + 0.8 * sin(j * 37.5 + k * 13) + 1.5 * cos(j * 7.5)), j * 7.5, 1 - 2 * e), 50 - 180 * e)
+fn ring(a, s, f) = [100 * (cos(a) * 0.766 * f - sin(a) * sin(s) * 0.643), 100 * sin(a) * cos(s), 100 * (cos(a) * 0.643 * f + sin(a) * sin(s) * 0.766)]
+fn laid(p, c) = [100 * rad(c + wrap(atan2(x(p), z(p)) - c, -180, 180)) + 400, 170 - 100 * rad(asin(clamp(y(p) / 100, -1, 1)))]
+"""
+
+[params]
+dial = 0   # 0 caricature to 1 real
+
+[template.figure]
+in = "body"
+kind = "path"
+over = "skin"
+address = [0.5, 0]
+toned = true
+box = [800, 340]
+size = [800, 340]
+at = [0, 0]
+fill = false
+joins = "smooth"
+closed = true
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = [[0, -100, 0], [0, 100, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.0096, size = [39, 39] },
+  { at = 0.0381, size = [76.5, 76.5] },
+  { at = 0.0843, size = [111.1, 111.1] },
+  { at = 0.1464, size = [141.4, 141.4] },
+  { at = 0.2222, size = [166.3, 166.3] },
+  { at = 0.3087, size = [184.8, 184.8] },
+  { at = 0.4025, size = [196.2, 196.2] },
+  { at = 0.5, size = [200, 200] },
+  { at = 0.5975, size = [196.2, 196.2] },
+  { at = 0.6913, size = [184.8, 184.8] },
+  { at = 0.7778, size = [166.3, 166.3] },
+  { at = 0.8536, size = [141.4, 141.4] },
+  { at = 0.9157, size = [111.1, 111.1] },
+  { at = 0.9619, size = [76.5, 76.5] },
+  { at = 0.9904, size = [39, 39] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"
+mottle = "= 0.2 * $dial"
+grain = "= 0.7 * $dial"
+
+[[shape]]
+like = "figure"
+id = "band"
+each = 40
+hide = "= 1 - step(0.05, $dial)"
+through = "= list(j, 49, loop(mod(i, 20), floor(i / 20), j, 2.4))"
+stroke = "#8a5a32"
+stroke_width = "= 0.5 + 5 * $dial"
+opacity = "= keep(mod(i, 20)) * 0.3 * $dial"
+
+[[shape]]
+like = "figure"
+id = "ring"
+each = 40
+through = "= list(j, 49, loop(mod(i, 20), floor(i / 20), j, 0))"
+stroke = "#6a4224"
+stroke_width = "= mix(2.2, 0.8, $dial)"
+opacity = "= keep(mod(i, 20)) * mix(0.9, 0.65, $dial)"

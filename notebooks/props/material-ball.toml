@@ -1,0 +1,28 @@
+about = "a lit ball that writes nothing of its look, so the material its use names gives all of it: its color, its highlight, its scatter, its mottle, its grain, its sheen, its wet and its opacity"
+category = "things"
+height = 120
+
+# THE MATERIAL BALL. The materials library's swatch (`spikes/materials-library/props/swatch.toml`) with every look key
+# taken out, for the materials notebook: a use writes `material = "<name>"` and the ball is drawn as that material
+# alone. A family that gives no color is drawn by `material-ball-gray.toml`, the same ball in one neutral gray.
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = [[0, -60, 0], [0, 60, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.03, size = [41, 41] },
+  { at = 0.146, size = [85, 85] },
+  { at = 0.309, size = [111, 111] },
+  { at = 0.5, size = [120, 120] },
+  { at = 0.691, size = [111, 111] },
+  { at = 0.854, size = [85, 85] },
+  { at = 0.97, size = [41, 41] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"

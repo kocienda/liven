@@ -1,0 +1,126 @@
+# FOLIO 5 OF THE MATERIALS NOTEBOOK, LIQUIDS AND GLASS: a survey (`docs/folios.md`). The liquid family and its ten
+# members, then the glass family and ice, each one lit ball that names its material and writes nothing of its own
+# look (`notebooks/props/material-ball.toml`), so what it shows, its opacity among it, is the library's alone
+# (`Sources/LivenKit/Styles/neomod/materials.toml`). A family gives no color, so it is drawn in the gray ball.
+#
+#   just notebook materials 05
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "liquid", ball = "material-ball-gray", like = "a family", says = "weight 1 · bounce 0" },
+  { col = 1, row = 0, name = "water", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 2, row = 0, name = "seawater", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 3, row = 0, name = "milk", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 4, row = 0, name = "coffee", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 5, row = 0, name = "wine", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 6, row = 0, name = "blood", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 0, row = 1, name = "oil", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 1, row = 1, name = "olive-oil", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 2, row = 1, name = "honey", ball = "material-ball", like = "like liquid", says = "weight 1 · bounce 0" },
+  { col = 3, row = 1, name = "mercury", ball = "material-ball", like = "like liquid", says = "weight 6 · bounce 0" },
+  { col = 4, row = 1, name = "glass", ball = "material-ball-gray", like = "a family", says = "weight 2 · bounce 0.9" },
+  { col = 5, row = 1, name = "ice", ball = "material-ball", like = "like glass", says = "weight 1 · bounce 0.9" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "liquids and glass: what light passes through is told by its opacity"
+at = "= title_at"
+
+# ---- a window a material, the ball in it, its name, its family and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 7, $row, 2)"
+size = "= window_size(7, 2)"
+
+[[shape]]
+each = "mats"
+cast-member = "$ball"
+material = "$name"
+at = "= window_at($col, 7, $row, 2) - [0, 50]"
+size = 300
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 7, $row, 2) + [0, 190]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 7, $row, 2)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "$like"
+at = "= statement_at($col, 7, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each ball names its material and writes nothing of its look: the color, the opacity, the highlight, the scatter and the wet are the library's alone."
+
+[[shape]]
+like = "point"
+text = "liquid gives a wet highlight and no bounce; water, seawater, wine, coffee and the oils are see-through by their opacity."
+
+[[shape]]
+like = "point"
+text = "milk and blood scatter light under their surface; honey is the one liquid that grips."
+
+[[shape]]
+like = "point"
+text = "mercury is a liquid that looks like a metal and weighs six times water."
+
+[[shape]]
+like = "point"
+text = "glass gives a sharp highlight; ice is glass that slips and is lighter."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. Opacity only fades a ball toward what is behind it: nothing bends the light, so water and glass read as tinted shells."
+
+[[shape]]
+like = "title-block"
+with = { name = "liquids and glass", drawn = "17 december 2026", state = "open" }

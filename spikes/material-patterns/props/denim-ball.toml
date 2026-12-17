@@ -1,0 +1,91 @@
+about = "a denim ball whose twill is laid in its own surface, from caricature at dial 0 to real denim at 1"
+category = "things"
+height = 200
+
+# THE DENIM BALL. The ball the other two materials use, with the drape's twill (props/denim-drape.toml) laid in its
+# surface by its address. Cloth is never one seamless piece over a ball, so this shows what a pattern laid by a
+# surface's own address does where the surface closes at a pole.
+
+bingo = """
+let d = $dial
+let pitch = mix(14, 4.5, d)
+fn rib(k, j, lift) = [220, 220] + [0.89, 0.45] * ((k - 75) * pitch + lift + d * 0.7 * noise(j * 0.8 + k * 1.3, 4)) + [0.45, -0.89] * (-330 + 82.5 * j)
+fn shown(k) = step(abs(k - 75) * pitch, 330)
+"""
+
+[params]
+dial = 0   # 0 caricature to 1 real
+
+[template.weave]
+in = "body"
+kind = "path"
+over = "skin"
+address = [0.5, 0]
+toned = true
+box = [440, 440]
+size = [440, 440]
+at = [0, 0]
+fill = false
+joins = "smooth"
+closed = false
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = [[0, -100, 0], [0, 100, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.0096, size = [39, 39] },
+  { at = 0.0381, size = [76.5, 76.5] },
+  { at = 0.0843, size = [111.1, 111.1] },
+  { at = 0.1464, size = [141.4, 141.4] },
+  { at = 0.2222, size = [166.3, 166.3] },
+  { at = 0.3087, size = [184.8, 184.8] },
+  { at = 0.4025, size = [196.2, 196.2] },
+  { at = 0.5, size = [200, 200] },
+  { at = 0.5975, size = [196.2, 196.2] },
+  { at = 0.6913, size = [184.8, 184.8] },
+  { at = 0.7778, size = [166.3, 166.3] },
+  { at = 0.8536, size = [141.4, 141.4] },
+  { at = 0.9157, size = [111.1, 111.1] },
+  { at = 0.9619, size = [76.5, 76.5] },
+  { at = 0.9904, size = [39, 39] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"
+mottle = "= 0.3 * $dial"
+grain = "= 0.5 * $dial"
+
+[[shape]]
+like = "weave"
+id = "streak"
+each = 40
+hide = "= 1 - step(0.05, $dial)"
+through = "= list(j, 9, [440 * rand(i, 2) + 3 * noise(j + i, 6), j * 55])"
+stroke = "#7088a8"
+stroke_width = "= 1.5 + 5 * rand(i, 3)"
+opacity = "= 0.22 * $dial"
+
+[[shape]]
+like = "weave"
+id = "shade"
+each = 150
+hide = "= 1 - shown(i)"
+through = "= list(j, 9, rib(i, j, 0))"
+stroke = "#22324a"
+stroke_width = "= 0.36 * pitch"
+opacity = "= mix(0.6, 0.4, $dial)"
+
+[[shape]]
+like = "weave"
+id = "light"
+each = 150
+hide = "= 1 - shown(i)"
+through = "= list(j, 9, rib(i, j, -0.32 * pitch))"
+stroke = "#8aa0c0"
+stroke_width = "= 0.2 * pitch"
+opacity = "= mix(0.55, 0.35, $dial)"

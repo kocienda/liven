@@ -1,0 +1,71 @@
+# MARBLE, round 2. The library's marble with its veins worked out as sheets through the block, on a ball, a
+# tabletop slab and a column, each at five stops of the dial from 0, Neomod's caricature, to 1, the real stone. Lit
+# as the materials notebook is lit, seen square on.
+
+size = [2400, 1700]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[stills]
+marble = 0
+
+[data]
+stops = [
+  { x = 300, dial = 0, name = "0: caricature" },
+  { x = 750, dial = 0.25, name = "0.25" },
+  { x = 1200, dial = 0.5, name = "0.5" },
+  { x = 1650, dial = 0.75, name = "0.75" },
+  { x = 2100, dial = 1, name = "1: real" },
+]
+
+[[shape]]
+kind = "text"
+color = "letter"
+shadow = false
+text = "marble: caricature to real"
+at = [1200, 60]
+size = [1600, 50]
+
+[[shape]]
+each = "stops"
+kind = "text"
+color = "letter"
+shadow = false
+text = "$name"
+at = "= [$x, 130]"
+size = [400, 34]
+
+[[shape]]
+each = "stops"
+cast-member = "marble-ball"
+material = "marble"
+at = "= [$x, 330]"
+size = 300
+with = { dial = "$dial" }
+
+[[shape]]
+each = "stops"
+cast-member = "marble-slab"
+material = "marble"
+at = "= [$x, 760]"
+size = 260
+with = { dial = "$dial" }
+
+[[shape]]
+each = "stops"
+cast-member = "marble-column"
+material = "marble"
+at = "= [$x, 1260]"
+size = 680
+with = { dial = "$dial" }

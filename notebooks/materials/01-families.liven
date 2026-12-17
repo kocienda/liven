@@ -1,0 +1,129 @@
+# FOLIO 1 OF THE MATERIALS NOTEBOOK, THE FAMILIES: a survey (`docs/folios.md`). The twenty families of the materials
+# library (`Sources/LivenKit/Styles/neomod/materials.toml`), each one lit ball in one neutral gray
+# (`notebooks/props/material-ball-gray.toml`) that names its family, so its highlight, scatter, mottle, grain, sheen and
+# wet are the family's alone. A family gives no color; its members do (folios 2 to 7).
+#
+#   just notebook materials 01
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "air", says = "weight 0.05 · bounce 0" },
+  { col = 1, row = 0, name = "bone", says = "weight 1.9 · bounce 0.55" },
+  { col = 2, row = 0, name = "cartilage", says = "weight 1.1 · bounce 0.6" },
+  { col = 3, row = 0, name = "ceramic", says = "weight 2.4 · bounce 0.5" },
+  { col = 4, row = 0, name = "clay", says = "weight 2 · bounce 0" },
+  { col = 5, row = 0, name = "cloth", says = "weight 0.5 · bounce 0.15" },
+  { col = 6, row = 0, name = "flesh", says = "weight 1 · bounce 0.3" },
+  { col = 0, row = 1, name = "glass", says = "weight 2 · bounce 0.9" },
+  { col = 1, row = 1, name = "hide", says = "weight 0.9 · bounce 0.25" },
+  { col = 2, row = 1, name = "jelly", says = "weight 1 · bounce 0.4" },
+  { col = 3, row = 1, name = "keratin", says = "weight 1.3 · bounce 0.6" },
+  { col = 4, row = 1, name = "leaf", says = "weight 0.2 · bounce 0.1" },
+  { col = 5, row = 1, name = "liquid", says = "weight 1 · bounce 0" },
+  { col = 6, row = 1, name = "metal", says = "weight 4 · bounce 0.9" },
+  { col = 0, row = 2, name = "muscle", says = "weight 1.05 · bounce 0.2" },
+  { col = 1, row = 2, name = "paper", says = "weight 0.3 · bounce 0.1" },
+  { col = 2, row = 2, name = "plastic", says = "weight 1 · bounce 0.7" },
+  { col = 3, row = 2, name = "rubber", says = "weight 1 · bounce 0.85" },
+  { col = 4, row = 2, name = "stone", says = "weight 3 · bounce 0.6" },
+  { col = 5, row = 2, name = "wood", says = "weight 1.5 · bounce 0.6" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the twenty families: one gray, each finished and weighed its own way"
+at = "= title_at"
+
+# ---- a window a family, the gray ball in it, its name and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 7, $row, 3)"
+size = "= window_size(7, 3)"
+
+[[shape]]
+each = "mats"
+cast-member = "material-ball-gray"
+material = "$name"
+at = "= window_at($col, 7, $row, 3) - [0, 30]"
+size = 250
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 7, $row, 3) + [0, 150]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 7, $row, 3)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "a family"
+at = "= statement_at($col, 7, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a family is a material's kind: its five numbers and how its surface takes the light, but no color. each ball here is one gray, so only the finish differs."
+
+[[shape]]
+like = "point"
+text = "a member names its family with like and leaves out what it shares, so oak is wood with a color and a grain of its own."
+
+[[shape]]
+like = "point"
+text = "metal and plastic shine hard; cloth, paper and clay are dull; flesh, bone and cartilage scatter light under their surface."
+
+[[shape]]
+like = "point"
+text = "the numbers, weight and bounce, are what a simulation reads; give and ring are in the library."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. Five families have no members yet: leaf, rubber, jelly, air and muscle."
+
+[[shape]]
+like = "title-block"
+with = { name = "the families", drawn = "17 december 2026", state = "open" }

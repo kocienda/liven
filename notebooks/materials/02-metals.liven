@@ -1,0 +1,126 @@
+# FOLIO 2 OF THE MATERIALS NOTEBOOK, THE METALS: a survey (`docs/folios.md`). The metal family and its twelve
+# members, each one lit ball that names its material and writes nothing of its own look
+# (`notebooks/props/material-ball.toml`), so the color, highlight, mottle, grain and wet are the library's alone
+# (`Sources/LivenKit/Styles/neomod/materials.toml`). The family gives no color, so it is drawn in the gray ball.
+#
+#   just notebook materials 02
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "metal", ball = "material-ball-gray", like = "a family", says = "weight 4 · bounce 0.9" },
+  { col = 1, row = 0, name = "steel", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 2, row = 0, name = "iron", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 3, row = 0, name = "aluminum", ball = "material-ball", like = "like metal", says = "weight 1.5 · bounce 0.9" },
+  { col = 4, row = 0, name = "chrome", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 5, row = 0, name = "titanium", ball = "material-ball", like = "like metal", says = "weight 2.5 · bounce 0.9" },
+  { col = 6, row = 0, name = "pewter", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 0, row = 1, name = "silver", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 1, row = 1, name = "gold", ball = "material-ball", like = "like metal", says = "weight 7 · bounce 0.9" },
+  { col = 2, row = 1, name = "brass", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 3, row = 1, name = "copper", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 4, row = 1, name = "bronze", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.9" },
+  { col = 5, row = 1, name = "rust", ball = "material-ball", like = "like metal", says = "weight 4 · bounce 0.4" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the metals: twelve members of one family, told apart by color, highlight, mottle and grain"
+at = "= title_at"
+
+# ---- a window a material, the ball in it, its name, its family and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 7, $row, 2)"
+size = "= window_size(7, 2)"
+
+[[shape]]
+each = "mats"
+cast-member = "$ball"
+material = "$name"
+at = "= window_at($col, 7, $row, 2) - [0, 50]"
+size = 300
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 7, $row, 2) + [0, 190]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 7, $row, 2)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "$like"
+at = "= statement_at($col, 7, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each ball names its material and writes nothing of its look: the color, the highlight and its size, the mottle, the grain and the wet are the library's alone."
+
+[[shape]]
+like = "point"
+text = "metal, the family, gives a sharp highlight and no color; it is drawn in the gray ball."
+
+[[shape]]
+like = "point"
+text = "steel, aluminum and titanium are brushed: grain runs along the ball."
+
+[[shape]]
+like = "point"
+text = "iron, pewter, brass, copper and bronze are mottled; rust most of all, and dull."
+
+[[shape]]
+like = "point"
+text = "chrome, silver and gold are wet: a second, sharper highlight."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. A metal's highlight is white and it reflects nothing round it; neither is drawn yet, so chrome and silver read close."
+
+[[shape]]
+like = "title-block"
+with = { name = "the metals", drawn = "17 december 2026", state = "open" }

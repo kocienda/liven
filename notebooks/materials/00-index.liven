@@ -1,0 +1,88 @@
+# FOLIO 0 OF THE MATERIALS NOTEBOOK, THE INDEX (`docs/folios.md`): every folio of the notebook as it was last drawn,
+# placed from `out/`, with its number, its name and whether it is open or settled. `just notebook materials` draws it
+# last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`, and takes its
+# tile by its place `k` among them, counted from 0, in three rows of three.
+#
+#   just notebook materials
+
+refer = "../folio.liven"
+end = 1
+
+[data]
+folios = [
+  { k = 0, file = "out/01-families.png", name = "1  the twenty families", state = "open" },
+  { k = 1, file = "out/02-metals.png", name = "2  the metals", state = "open" },
+  { k = 2, file = "out/03-woods-stones.png", name = "3  woods and stones", state = "open" },
+  { k = 3, file = "out/04-cloth-hide.png", name = "4  cloth and hide", state = "open" },
+  { k = 4, file = "out/05-liquids-glass.png", name = "5  liquids and glass", state = "open" },
+  { k = 5, file = "out/06-body.png", name = "6  the body", state = "open" },
+  { k = 6, file = "out/07-made-things.png", name = "7  the made things", state = "open" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the materials notebook: the library's eighty-five materials, each drawn from its name alone"
+at = "= title_at"
+
+[[shape]]
+each = "folios"
+like = "window"
+at = "= tile_at($k, 3, 3)"
+size = "= [tile_w(3, 3), tile_h(3, 3)]"
+
+[[shape]]
+each = "folios"
+kind = "picture"
+path = "$file"
+shadow = false
+depth = 950
+at = "= tile_at($k, 3, 3)"
+size = "= [tile_w(3, 3) - 20, (tile_w(3, 3) - 20) * 7 / 12]"
+
+[[shape]]
+each = "folios"
+like = "caption"
+text = "$name"
+at = "= tile_caption_at($k, 3, 3)"
+
+[[shape]]
+each = "folios"
+like = "statement"
+text = "$state"
+at = "= tile_caption_at($k, 3, 3) + [0, 38]"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "every material of the library, twenty families and sixty-five members, each a lit ball that names its material and writes nothing of its look, in one light and one view."
+
+[[shape]]
+like = "para"
+text = "a family is drawn in one gray, since it gives no color; a member stands beside its family and is named like it."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Begun the day the library joined, to see the whole of it at once. Each folio is open until the library's looks are settled by eye."
+
+[[shape]]
+like = "title-block"
+with = { name = "the index", drawn = "17 december 2026", state = "open" }

@@ -1,0 +1,123 @@
+# FOLIO 3 OF THE MATERIALS NOTEBOOK, THE WOODS AND STONES: a survey (`docs/folios.md`). The wood family and its six
+# members over the stone family and its six, each one lit ball that names its material and writes nothing of its own
+# look (`notebooks/props/material-ball.toml`), so what it shows is the library's alone
+# (`Sources/LivenKit/Styles/neomod/materials.toml`). A family gives no color, so it is drawn in the gray ball.
+#
+#   just notebook materials 03
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "wood", ball = "material-ball-gray", like = "a family", says = "weight 1.5 · bounce 0.6" },
+  { col = 1, row = 0, name = "pine", ball = "material-ball", like = "like wood", says = "weight 1.1 · bounce 0.6" },
+  { col = 2, row = 0, name = "birch", ball = "material-ball", like = "like wood", says = "weight 1.5 · bounce 0.6" },
+  { col = 3, row = 0, name = "oak", ball = "material-ball", like = "like wood", says = "weight 1.5 · bounce 0.6" },
+  { col = 4, row = 0, name = "walnut", ball = "material-ball", like = "like wood", says = "weight 1.5 · bounce 0.6" },
+  { col = 5, row = 0, name = "mahogany", ball = "material-ball", like = "like wood", says = "weight 1.5 · bounce 0.6" },
+  { col = 6, row = 0, name = "ebony", ball = "material-ball", like = "like wood", says = "weight 2.5 · bounce 0.6" },
+  { col = 0, row = 1, name = "stone", ball = "material-ball-gray", like = "a family", says = "weight 3 · bounce 0.6" },
+  { col = 1, row = 1, name = "limestone", ball = "material-ball", like = "like stone", says = "weight 3 · bounce 0.6" },
+  { col = 2, row = 1, name = "sandstone", ball = "material-ball", like = "like stone", says = "weight 3 · bounce 0.6" },
+  { col = 3, row = 1, name = "marble", ball = "material-ball", like = "like stone", says = "weight 3 · bounce 0.6" },
+  { col = 4, row = 1, name = "granite", ball = "material-ball", like = "like stone", says = "weight 3 · bounce 0.6" },
+  { col = 5, row = 1, name = "slate", ball = "material-ball", like = "like stone", says = "weight 3 · bounce 0.6" },
+  { col = 6, row = 1, name = "brick", ball = "material-ball", like = "like stone", says = "weight 3 · bounce 0.6" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the woods and the stones: a wood is told by its grain, a stone by its mottle"
+at = "= title_at"
+
+# ---- a window a material, the ball in it, its name, its family and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 7, $row, 2)"
+size = "= window_size(7, 2)"
+
+[[shape]]
+each = "mats"
+cast-member = "$ball"
+material = "$name"
+at = "= window_at($col, 7, $row, 2) - [0, 50]"
+size = 300
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 7, $row, 2) + [0, 190]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 7, $row, 2)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "$like"
+at = "= statement_at($col, 7, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each ball names its material and writes nothing of its look: the color, the highlight, the mottle and the grain are the library's alone."
+
+[[shape]]
+like = "point"
+text = "wood gives every member its grain, streaks along the ball; each member its own color, and some a mottle or a finer grain."
+
+[[shape]]
+like = "point"
+text = "stone gives a broad, soft highlight and a mottle; slate adds a grain, its layers, and marble a scatter under its surface."
+
+[[shape]]
+like = "point"
+text = "ebony is heavier than the other woods and pine lighter: the weight is what a simulation reads."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. Grain runs along the ball's axis, so on a ball it reads as streaks from pole to pole, not as rings."
+
+[[shape]]
+like = "title-block"
+with = { name = "the woods and stones", drawn = "17 december 2026", state = "open" }

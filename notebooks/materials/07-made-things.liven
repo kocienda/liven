@@ -1,0 +1,131 @@
+# FOLIO 7 OF THE MATERIALS NOTEBOOK, THE REST: a survey (`docs/folios.md`). The ceramic, clay, plastic and paper
+# families and their members, then the four families with none, leaf, rubber, jelly and air, each one lit ball that
+# names its material and writes nothing of its own look (`notebooks/props/material-ball.toml`), so what it shows is the
+# library's alone (`Sources/LivenKit/Styles/neomod/materials.toml`). A family gives no color, so it is drawn in the
+# gray ball.
+#
+#   just notebook materials 07
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "ceramic", ball = "material-ball-gray", like = "a family", says = "weight 2.4 · bounce 0.5" },
+  { col = 1, row = 0, name = "porcelain", ball = "material-ball", like = "like ceramic", says = "weight 2.4 · bounce 0.5" },
+  { col = 2, row = 0, name = "glaze", ball = "material-ball", like = "like ceramic", says = "weight 2.4 · bounce 0.5" },
+  { col = 3, row = 0, name = "terracotta", ball = "material-ball", like = "like ceramic", says = "weight 2.4 · bounce 0.5" },
+  { col = 4, row = 0, name = "plaster", ball = "material-ball", like = "like ceramic", says = "weight 1.6 · bounce 0.5" },
+  { col = 5, row = 0, name = "clay", ball = "material-ball-gray", like = "a family", says = "weight 2 · bounce 0" },
+  { col = 0, row = 1, name = "wax", ball = "material-ball", like = "like clay", says = "weight 1 · bounce 0.1" },
+  { col = 1, row = 1, name = "plastic", ball = "material-ball-gray", like = "a family", says = "weight 1 · bounce 0.7" },
+  { col = 2, row = 1, name = "gloss-plastic", ball = "material-ball", like = "like plastic", says = "weight 1 · bounce 0.7" },
+  { col = 3, row = 1, name = "matte-plastic", ball = "material-ball", like = "like plastic", says = "weight 1 · bounce 0.7" },
+  { col = 4, row = 1, name = "lacquer", ball = "material-ball", like = "like plastic", says = "weight 1 · bounce 0.7" },
+  { col = 5, row = 1, name = "paper", ball = "material-ball-gray", like = "a family", says = "weight 0.3 · bounce 0.1" },
+  { col = 0, row = 2, name = "cardboard", ball = "material-ball", like = "like paper", says = "weight 0.4 · bounce 0.1" },
+  { col = 1, row = 2, name = "leaf", ball = "material-ball-gray", like = "a family", says = "weight 0.2 · bounce 0.1" },
+  { col = 2, row = 2, name = "rubber", ball = "material-ball-gray", like = "a family", says = "weight 1 · bounce 0.85" },
+  { col = 3, row = 2, name = "jelly", ball = "material-ball-gray", like = "a family", says = "weight 1 · bounce 0.4" },
+  { col = 4, row = 2, name = "air", ball = "material-ball-gray", like = "a family", says = "weight 0.05 · bounce 0" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the made things, and the families with no members yet"
+at = "= title_at"
+
+# ---- a window a material, the ball in it, its name, its family and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 6, $row, 3)"
+size = "= window_size(6, 3)"
+
+[[shape]]
+each = "mats"
+cast-member = "$ball"
+material = "$name"
+at = "= window_at($col, 6, $row, 3) - [0, 30]"
+size = 250
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 6, $row, 3) + [0, 150]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 6, $row, 3)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "$like"
+at = "= statement_at($col, 6, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each ball names its material and writes nothing of its look: the color, the highlight, the scatter, the mottle, the grain and the wet are the library's alone."
+
+[[shape]]
+like = "point"
+text = "ceramic gives a wet glaze; porcelain scatters light, terracotta and plaster are mottled and dull."
+
+[[shape]]
+like = "point"
+text = "plastic is told by its highlight: gloss-plastic and lacquer sharp and wet, matte-plastic broad."
+
+[[shape]]
+like = "point"
+text = "wax is clay that scatters; cardboard is paper with a mottle and a grain."
+
+[[shape]]
+like = "point"
+text = "leaf, rubber, jelly and air are families with no members: each drawn in the gray ball, told apart by its numbers more than its look."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. Air's weight is what a balloon reads; it has no look of its own worth a ball."
+
+[[shape]]
+like = "title-block"
+with = { name = "the made things", drawn = "17 december 2026", state = "open" }

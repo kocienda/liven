@@ -1,0 +1,127 @@
+# FOLIO 6 OF THE MATERIALS NOTEBOOK, THE BODY: a survey (`docs/folios.md`). The families a creature is made of,
+# flesh, muscle, bone, cartilage and keratin, and their members, each one lit ball that names its material and writes
+# nothing of its own look (`notebooks/props/material-ball.toml`), so what it shows is the library's alone
+# (`Sources/LivenKit/Styles/neomod/materials.toml`). A family gives no color, so it is drawn in the gray ball.
+#
+#   just notebook materials 06
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+# Every folio of the notebook is lit alike, as the materials library's spike sheets were: one light, high and from the
+# left, over a cool sky, seen square on.
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[data]
+mats = [
+  { col = 0, row = 0, name = "flesh", ball = "material-ball-gray", like = "a family", says = "weight 1 · bounce 0.3" },
+  { col = 1, row = 0, name = "skin-fair", ball = "material-ball", like = "like flesh", says = "weight 1 · bounce 0.3" },
+  { col = 2, row = 0, name = "skin-deep", ball = "material-ball", like = "like flesh", says = "weight 1 · bounce 0.3" },
+  { col = 3, row = 0, name = "lip", ball = "material-ball", like = "like flesh", says = "weight 1 · bounce 0.3" },
+  { col = 4, row = 0, name = "fat", ball = "material-ball", like = "like flesh", says = "weight 0.9 · bounce 0.3" },
+  { col = 5, row = 0, name = "sclera", ball = "material-ball", like = "like flesh", says = "weight 1 · bounce 0.3" },
+  { col = 6, row = 0, name = "muscle", ball = "material-ball-gray", like = "a family", says = "weight 1.05 · bounce 0.2" },
+  { col = 0, row = 1, name = "bone", ball = "material-ball-gray", like = "a family", says = "weight 1.9 · bounce 0.55" },
+  { col = 1, row = 1, name = "enamel", ball = "material-ball", like = "like bone", says = "weight 1.9 · bounce 0.55" },
+  { col = 2, row = 1, name = "cartilage", ball = "material-ball-gray", like = "a family", says = "weight 1.1 · bounce 0.6" },
+  { col = 3, row = 1, name = "tendon", ball = "material-ball", like = "like cartilage", says = "weight 1.1 · bounce 0.6" },
+  { col = 4, row = 1, name = "keratin", ball = "material-ball-gray", like = "a family", says = "weight 1.3 · bounce 0.6" },
+  { col = 5, row = 1, name = "hair", ball = "material-ball", like = "like keratin", says = "weight 0.3 · bounce 0.1" },
+  { col = 6, row = 1, name = "nail", ball = "material-ball", like = "like keratin", says = "weight 1.3 · bounce 0.6" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the body: living stuff is told by the light it scatters under its surface"
+at = "= title_at"
+
+# ---- a window a material, the ball in it, its name, its family and its numbers under it
+
+[[shape]]
+each = "mats"
+like = "window"
+at = "= window_at($col, 7, $row, 2)"
+size = "= window_size(7, 2)"
+
+[[shape]]
+each = "mats"
+cast-member = "$ball"
+material = "$name"
+at = "= window_at($col, 7, $row, 2) - [0, 50]"
+size = 300
+depth = 900
+
+[[shape]]
+each = "mats"
+like = "param"
+text = "$says"
+at = "= window_at($col, 7, $row, 2) + [0, 190]"
+
+[[shape]]
+each = "mats"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 7, $row, 2)"
+
+[[shape]]
+each = "mats"
+like = "statement"
+text = "$like"
+at = "= statement_at($col, 7, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each ball names its material and writes nothing of its look: the color, the scatter and its color, the mottle, the grain, the sheen and the wet are the library's alone."
+
+[[shape]]
+like = "point"
+text = "flesh gives the scatter, light that goes in and comes out redder; each skin its own color and scatter color, the lip and the sclera a wet."
+
+[[shape]]
+like = "point"
+text = "muscle adds a grain, its fibers, and a wet; tendon is cartilage with a fiber's grain and sheen."
+
+[[shape]]
+like = "point"
+text = "bone scatters a little and is mottled; enamel is bone made wet and hard."
+
+[[shape]]
+like = "point"
+text = "keratin gives a grain: hair's is fine and its sheen colored, a nail's smooth."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn from the library as it joined. These are the materials the creatures' skins and skulls will take; hair on a ball is a surface, not strands."
+
+[[shape]]
+like = "title-block"
+with = { name = "the body", drawn = "17 december 2026", state = "open" }

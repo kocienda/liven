@@ -1,0 +1,29 @@
+about = "the material ball in one neutral gray, for a family that gives no color of its own"
+category = "things"
+height = 120
+
+# THE MATERIAL BALL IN GRAY. `material-ball.toml` with one color written, for the materials notebook's families: a
+# family gives its numbers and its look but no color, and a lit mesh needs one, so its color is the ball's and the
+# rest is the family's.
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+axis = [[0, -60, 0], [0, 60, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.03, size = [41, 41] },
+  { at = 0.146, size = [85, 85] },
+  { at = 0.309, size = [111, 111] },
+  { at = 0.5, size = [120, 120] },
+  { at = 0.691, size = [111, 111] },
+  { at = 0.854, size = [85, 85] },
+  { at = 0.97, size = [41, 41] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"
+color = "#8e8a82"
