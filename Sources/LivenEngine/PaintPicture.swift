@@ -649,6 +649,8 @@ final class PaintPicture {
             draw.mode = .onSurface
             draw.surface = .init(mesh: mesh, row: row, depthOnly: false, bones: bones, carriers: carriers, host: paint.host, morph: paint.morph, amounts: paint.amounts, fills: fills)
             if !paint.host.isEmpty { draw.surface?.hostCarriers = moving.flatMap { $0.carriers.isEmpty ? nil : $0.carrierRows } }
+            draw.surface?.hostMorph = paint.hostMorph
+            draw.surface?.hostAmounts = paint.hostAmounts
             s.add(draw)
         } else if row.color.w >= 1 {
             draw.mode = .solid
@@ -1254,7 +1256,7 @@ final class PaintPicture {
     static func sharesMark(_ first: MetalPainter.Draw, _ next: MetalPainter.Draw) -> Bool {
         guard let a = first.surface, let b = next.surface, next.mode == .onSurface, !b.host.isEmpty, first.stencil == next.stencil,
               first.scissor == next.scissor, first.page == next.page, a.host.map(\.id) == b.host.map(\.id), a.bones == b.bones,
-              a.hostCarriers == b.hostCarriers else { return false }
+              a.hostCarriers == b.hostCarriers, a.hostMorph === b.hostMorph, a.hostAmounts == b.hostAmounts else { return false }
         var x = a.hostRow, y = b.hostRow
         return withUnsafeBytes(of: &x) { p in withUnsafeBytes(of: &y) { q in p.elementsEqual(q) } }
     }
@@ -1265,7 +1267,9 @@ final class PaintPicture {
     func encodeHost(of art: MetalPainter.Draw.Surface, stencil: UInt32, clearing: Bool, in encoder: MTLRenderCommandEncoder, shaded: Bool) throws {
         let state = clearing ? painter.hostStencils.clear : painter.hostStencils.mark
         for host in art.host {
-            let surface = MetalPainter.Draw.Surface(mesh: host, row: art.hostRow, depthOnly: true, bones: art.bones, carriers: host.carried == nil ? nil : art.hostCarriers)
+            var surface = MetalPainter.Draw.Surface(mesh: host, row: art.hostRow, depthOnly: true, bones: art.bones, carriers: host.carried == nil ? nil : art.hostCarriers)
+            // A host blended between its shapes is marked where its blend paints it, not where its mesh rests.
+            if let morph = art.hostMorph, morph.base === host { surface.morph = morph; surface.amounts = art.hostAmounts }
             try encode(surface, state: state, bias: false, stencil: stencil | MetalPainter.hostBit, in: encoder, shaded: shaded)
         }
     }

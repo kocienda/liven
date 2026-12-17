@@ -88,6 +88,19 @@ extension Scene {
         }
     }
 
+    /// What `liven check` says of each cage whose chart strays from its cage's lengths past `CageChart.strayNoted`, a
+    /// line each in the order the cages are written.
+    var cageChartNotes: [String] {
+        var ids: [Int: String] = [:]
+        for (name, target) in named { if case .shape(let n) = target, ids[n].map({ name < $0 }) ?? true { ids[n] = name } }
+        return rootedMeshes.keys.sorted().compactMap { n in
+            guard let made = rootedMeshes[n]?.cage, let chart = made.chart else { return nil }
+            let stray = chart.lengthStray(over: made.cage.points)
+            guard stray > CageChart.strayNoted else { return nil }
+            return "chart: \(ids[n] ?? actors[n].name) strays \(Int((stray * 100).rounded()))% from its cage's lengths, past \(Int(CageChart.strayNoted * 100))%: a weave or a mark on it is drawn wider or narrower than written; give it more `seams` or pin its points with `chart`"
+        }
+    }
+
     private struct Refused: Error { var reason: CageMorphReason }
 
     /// Cage `n`'s shapes, or why it has none: its `frame.points` chain must read nothing but its use's moving params,
@@ -153,7 +166,7 @@ extension Scene {
             let points = p0.map(Point3.init)
             var placed = made.cage
             placed.points = points
-            let key = SurfaceCache.MorphKey(cage: placed, shapes: shapes, shares: made.shares)
+            let key = SurfaceCache.MorphKey(cage: placed, shapes: shapes, shares: made.shares, chart: made.chart)
             return .success(CageMorph(names: names, base: base, points: points, shapes: shapes, key: key))
         } catch let refused as Refused {
             return .failure(refused.reason)
@@ -218,13 +231,14 @@ extension Scene {
         let levels = made.level(step: step)
         let morph = morphsKept.answer(n, step: step, levels: levels) {
             let baked = SurfaceCache.shared.morph(for: found.key, levels: levels) {
-                SurfaceCache.shared.cageSurface(for: made.cage.arrangement, levels: levels).morph(base: found.points, shapes: found.shapes, shares: made.shares)
+                SurfaceCache.shared.cageSurface(for: made.cage.arrangement, levels: levels, chart: made.chart).morph(base: found.points, shapes: found.shapes, shares: made.shares)
             }
             // The pull toward what the cage is joined to, worked at rest, is applied to each normal the blend makes,
             // as the rebuilt mesh is pulled.
             var kept = baked
             if let joining = made.joining, !joining.joins.isEmpty {
-                kept = kept.pulled(SurfaceCache.shared.cagePull(for: made.cage.arrangement, levels: levels, joining: joining))
+                kept = kept.pulled(SurfaceCache.shared.cagePull(for: made.cage.arrangement, levels: levels, joining: joining,
+                                                                 chart: made.chart))
             }
             // The open shares cast at rest at this step ride each vertex as the shapes move it.
             guard let share = sized(n, step: step)?.mesh.openShare, share.count == kept.base.positions.count else { return kept }

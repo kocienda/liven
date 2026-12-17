@@ -9,6 +9,12 @@ import simd
 /// sector has a vertex of its own at the one limit point, its normal read off that sector's fan alone, so a crease
 /// is sharp in tone as it is in shape. A point with one sector, smooth, a dart or on a border, is one vertex. Which
 /// vertex each face corner takes depends on the arrangement alone, so the indices are the same for any points.
+///
+/// A surface made with a chart (`CageChart`) carries it as each vertex's `lay`: the chart's places smoothed by the cage
+/// cut open along its seams (`CageChart.cut`), level by level as the surface is and placed on that cut cage's limit,
+/// so a place on the surface has the same chart place at every level. A point a seam runs through is drawn once a side
+/// of the seam as of a crease, each vertex with its side's chart place, and the seam creases nothing: its sides take the
+/// one limit place and normal. The chart is the cage's at rest, so a surface whose points move keeps it.
 public struct CageSurface: Sendable {
     /// The limit the surface is drawn from.
     public let limit: CageLimit
@@ -21,6 +27,8 @@ public struct CageSurface: Sendable {
     /// fan normal; empty for a vertex that takes the limit's own normal.
     private let fanOffsets: [Int]
     private let fanPairs: [SIMD2<Int32>]
+    /// Each vertex's place on the chart the surface was made with, in px; nil for a surface made with none.
+    public let lay: [SIMD2<Float>]?
 
     /// The bytes it keeps: the subdivision's rows, the limit's three sets of rows, its arrangement's faces and
     /// topology, and its own vertex and triangle tables.
@@ -34,11 +42,17 @@ public struct CageSurface: Sendable {
         let arrangement = (2 * corners + 4 * a.edges.count + 2 * corners) * MemoryLayout<Int>.stride
         return rows(limit.map.rows) + rows(limit.positions) + rows(limit.tangents.across) + rows(limit.tangents.round)
             + arrangement + limit.fanPairs.count * 8 + vertexPoints.count * 4 + indices.count * 4
-            + fanOffsets.count * MemoryLayout<Int>.stride + fanPairs.count * 8
+            + fanOffsets.count * MemoryLayout<Int>.stride + fanPairs.count * 8 + (lay?.count ?? 0) * 8
     }
 
     /// The surface of a limit, its vertices and triangles laid out from its level's arrangement.
     public init(limit: CageLimit) {
+        self.init(limit: limit, charted: nil)
+    }
+
+    /// The surface of a limit, and where given the chart it carries with the limit of the cage cut along the chart's
+    /// seams to the same level.
+    private init(limit: CageLimit, charted: (chart: CageChart, cut: CageLimit)?) {
         let a = limit.map.arrangement
         var corner = [Int32](repeating: -1, count: a.faces.count * 4)
         var points: [Int32] = [], offsets = [0], pairs: [SIMD2<Int32>] = []
@@ -62,6 +76,11 @@ public struct CageSurface: Sendable {
         }
         var triangles: [UInt32] = []
         triangles.reserveCapacity(a.faces.count * 6)
+        var lay: [SIMD2<Float>]?
+        if let charted {
+            (points, offsets, pairs, lay) = Self.charted(charted.chart, cut: charted.cut, in: a, corners: &corner,
+                                                         points: points, offsets: offsets, pairs: pairs)
+        }
         for f in a.faces.indices {
             let c = (0..<4).map { UInt32(corner[4 * f + $0]) }
             triangles += [c[0], c[1], c[2], c[0], c[2], c[3]]
@@ -71,21 +90,62 @@ public struct CageSurface: Sendable {
         indices = triangles
         fanOffsets = offsets
         fanPairs = pairs
+        self.lay = lay
     }
 
-    /// The surface of an arrangement subdivided to `levels` levels.
-    public init(subdividing arrangement: Cage.Arrangement, levels: Int) {
-        self.init(limit: CageLimit(subdividing: arrangement, levels: levels))
+    /// The surface of an arrangement subdivided to `levels` levels, carrying `chart` where given, a chart of a cage of
+    /// that arrangement.
+    public init(subdividing arrangement: Cage.Arrangement, levels: Int, chart: CageChart? = nil) {
+        let limit = CageLimit(subdividing: arrangement, levels: levels)
+        self.init(limit: limit, charted: chart.map { ($0, CageLimit(subdividing: $0.cut(arrangement), levels: levels)) })
+    }
+
+    /// The vertices split again where the chart's cut cage parts a point's corners: one vertex for each pair of the
+    /// vertex a corner took and its point of the cut cage at the level, each keeping its point and fan, with its place
+    /// on the chart, the cut cage's limit applied to the chart's places. The cut cage's level faces are the cage's,
+    /// in order and corner for corner, since cutting moves no face.
+    private static func charted(_ chart: CageChart, cut: CageLimit, in a: Cage.Arrangement, corners: inout [Int32],
+                                points: [Int32], offsets: [Int], pairs: [SIMD2<Int32>])
+        -> (points: [Int32], offsets: [Int], pairs: [SIMD2<Int32>], lay: [SIMD2<Float>]) {
+        let cutFaces = cut.map.arrangement.faces
+        precondition(cutFaces.count == a.faces.count, "a cage cut along its seams has its faces at every level")
+        let placed = cut.positions.applied(to: chart.places.map { Point3($0.x, $0.y, 0) })
+        var made: [SIMD2<Int32>: Int32] = [:]
+        var outPoints: [Int32] = [], outOffsets = [0], outPairs: [SIMD2<Int32>] = [], lay: [SIMD2<Float>] = []
+        for (f, face) in a.faces.enumerated() {
+            for i in face.indices {
+                let old = corners[4 * f + i], c = Int32(cutFaces[f][i]), key = SIMD2(old, c)
+                if let v = made[key] {
+                    corners[4 * f + i] = v
+                    continue
+                }
+                let v = Int32(outPoints.count)
+                made[key] = v
+                corners[4 * f + i] = v
+                outPoints.append(points[Int(old)])
+                outPairs += pairs[offsets[Int(old)]..<offsets[Int(old) + 1]]
+                outOffsets.append(outPairs.count)
+                let p = placed[Int(c)].vector
+                lay.append(SIMD2<Float>(Float(p.x), Float(p.y)))
+            }
+        }
+        return (outPoints, outOffsets, outPairs, lay)
     }
 
     /// The runs of a point's ring faces, by their places in the ring, between its crease edges: one run of every face
     /// where fewer than two crease edges cut a closed ring, else a run between each two. A border's two edges are the
     /// ring's ends and cut nothing more.
     static func sectors(_ p: Int, _ a: Cage.Arrangement) -> [[Int]] {
+        sectors(p, a) { a.edgeCreased[$0] }
+    }
+
+    /// The runs of a point's ring faces between the edges `cut` names, by edge index: a crease for the surface's
+    /// sectors, a seam for a chart's.
+    static func sectors(_ p: Int, _ a: Cage.Arrangement, cutting cut: (Int) -> Bool) -> [[Int]] {
         let ring = a.rings[p], count = ring.faces.count
         // The edge to neighbor `i` lies between ring faces `i - 1` and `i`; on an open ring only the inner ones do.
         let inner = ring.isOpen ? Array(1..<ring.neighbors.count - 1) : Array(0..<ring.neighbors.count)
-        let cuts = inner.filter { i in a.edge(p, ring.neighbors[i]).map { a.edgeCreased[$0] } ?? false }
+        let cuts = inner.filter { i in a.edge(p, ring.neighbors[i]).map(cut) ?? false }
         if ring.isOpen {
             var runs: [[Int]] = [], run: [Int] = []
             for i in 0..<count {
@@ -161,7 +221,7 @@ public struct CageSurface: Sendable {
             }
             normals.append(SIMD3<Float>(normal.vector))
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, carried: shares.map(carried))
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, carried: shares.map(carried), lay: lay)
     }
 
     /// The surface at control points `points` and the shapes it moves between, each a change of every control point

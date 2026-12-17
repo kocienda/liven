@@ -293,11 +293,17 @@ struct MeshShape: Form {
         case (_?, false):
             throw LivenError("`\(t.path)` grows from the mesh `over` names: give it `address = [along, around]`, the share of the host's axis from 0 to 1 and degrees from its front")
         case (_?, true):
-            guard let a = try? t.numbers("address", count: [2]), a.allSatisfy(\.isFinite), (0...1).contains(a[0]) else {
-                throw LivenError("\(t.here("address")) is `[along, around]`: the share of the host's axis from 0 to 1, and degrees from its front")
+            // Over a cage the address is a place on its chart or a point's name, which `meshRoots` reads once it knows
+            // the host is a cage: an address no loft reads is kept unread here and refused there for a loft.
+            if t.values["address"] is String {
+                address = nil
+            } else {
+                guard let a = try? t.numbers("address", count: [2]), a.allSatisfy(\.isFinite) else {
+                    throw LivenError("\(t.here("address")) is `[along, around]`: the share of the host's axis from 0 to 1, and degrees from its front; over a cage, a place on its chart `[x, y]` in px or one of its points by name")
+                }
+                let turned = a[1].truncatingRemainder(dividingBy: 360)
+                address = (0...1).contains(a[0]) ? SurfaceAddress(a[0], turned < 0 ? turned + 360 : turned) : nil
             }
-            let turned = a[1].truncatingRemainder(dividingBy: 360)
-            address = SurfaceAddress(a[0], turned < 0 ? turned + 360 : turned)
             if axis[0] != Point3(0, 0, 0) {
                 throw LivenError("`\(t.path).axis[0]`: a mesh grown from another starts at its address, so its axis is written in the root's frame from `[0, 0, 0]`")
             }
@@ -875,8 +881,30 @@ extension Scene {
             }
             let hostMesh = actors[host].shape as? MeshShape
             if hostMesh?.cage != nil {
-                let what = relief?.what ?? ((actors[n].shape as! MeshShape).shell != nil ? "shell" : "lock")
-                throw LivenError("\(t.here("over")) names `\(over)`, a cage: a cage takes no \(what) yet")
+                // A relief re-lays its host's rows and columns, and a region and a shell are cut on its grid: a cage
+                // has neither.
+                if let relief {
+                    throw LivenError("\(t.here("over")) names `\(over)`, a cage: a \(relief.what) is laid on its host's rows and columns, which a cage has none of; lay it on a mesh lofted from rings")
+                }
+                if (actors[n].shape as! MeshShape).shell != nil {
+                    throw LivenError("\(t.here("over")) names `\(over)`, a cage: a shell is cut on its host's rows and columns, which a cage has none of; lay it on a mesh lofted from rings")
+                }
+                // A lock grows from a place on the cage's chart, its frame the chart's two ways on the surface there
+                // and the normal.
+                let caged = hostMesh!.cage!
+                guard caged.charted else {
+                    throw LivenError("\(t.here("over")) names `\(over)`, a cage with no chart: a mesh grows from a cage at a place on its chart, so give its `cage` the `seams` it is cut along (`seams = []` for one that lies flat uncut)")
+                }
+                if (actors[n].shape as! MeshShape).meld > 0 {
+                    throw LivenError("\(t.here("meld")): a mesh grown from a cage is not shaded into it; `meld` shades a mesh grown from a mesh lofted from rings")
+                }
+                places[n]?.root = host
+                places[n]?.chart = try Scene.chartAddress(t, caged)
+                continue
+            }
+            // Over a loft the address is `[along, around]`, read with the mesh; one it could not read is refused here.
+            if relief == nil, (actors[n].shape as! MeshShape).address == nil {
+                throw LivenError("\(t.here("address")) is `[along, around]`: the share of the host's axis from 0 to 1, and degrees from its front")
             }
             let lofted = hostMesh.map { $0.loft != nil || $0.bend != nil || $0.wrap != nil || $0.free != nil } ?? false
             if let relief {
@@ -960,6 +988,55 @@ extension Scene {
         let reliefs = reliefSpecs(actors: actors, places: places, regions: regions)
         let carriedSpecs = try regionSpecs(actors: actors, places: places, regions: regions, reliefs: reliefs, table: table)
         let relievable = Set(reliefs.keys).union(carriedSpecs.keys)
+        // Whether lock `n` grows from a cage, or from a lock that does.
+        func onCage(_ n: Int) -> Bool {
+            var up = places[n]?.root, steps = 0
+            while let h = up, steps <= rootChain {
+                if (actors[h].shape as? MeshShape)?.cage != nil { return true }
+                up = places[h]?.root
+                steps += 1
+            }
+            return false
+        }
+        // Each lock grown from a cage, hosts first: rooted in the frame the cage's chart gives at its place
+        // (`cageRoot`), and each lock grown from it as any lock is. One whose place is off the chart or on a seam is
+        // left for `checkChartArt` to refuse by name.
+        func growOnCages() throws {
+            for n in locks where onCage(n) {
+                guard let lock = actors[n].shape as? MeshShape, let host = places[n]?.root else { continue }
+                if var keys = lock.shell {
+                    // A shell on a lock that grows from a cage, made on the lock as on any loft.
+                    if !keys.of.isEmpty {
+                        guard let region = regions[n] else { continue }
+                        keys.path = region
+                    }
+                    guard let hostLoft = out[host]?.loft, let address = lock.address else { continue }
+                    do {
+                        out[n] = try shellRooted(keys, at: address, on: hostLoft, bent: out[host]?.bent, carried: out[host]?.carried)
+                    } catch {
+                        throw LivenError("\(table(n).here(WrittenRegion.key(table(n)))): \(error)")
+                    }
+                    continue
+                }
+                guard let own = lock.loft else { continue }
+                var spec: LoftSpec
+                if let made = out[host]?.cage {
+                    guard let root = cageRoot(n, made: made, places: places) else { continue }
+                    spec = own.spec.rooted(at: root.frame)
+                } else {
+                    guard let hostLoft = out[host]?.loft, let address = lock.address else { continue }
+                    spec = own.spec.rooted(on: hostLoft, at: address)
+                    if lock.meld > 0 { spec.meld = LoftSpec.Meld(reach: lock.meld, address: address, host: hostLoft) }
+                }
+                do {
+                    let (loft, mesh) = try SurfaceCache.shared.mesh(for: spec)
+                    out[n] = Rooted(loft: loft, mesh: mesh, carried: carried[n])
+                } catch {
+                    throw LivenError("\(table(n).here("address")): grown from there, \(error)")
+                }
+                try relieve(n)
+            }
+        }
         func relieved(_ host: Int, _ base: Rooted) throws -> Rooted {
             let r = reliefs[host] ?? ([], []), c = carriedSpecs[host] ?? ([], [])
             return try Scene.relieved(base, reliefs: r.reliefs, specs: r.specs, regions: c.regions, carriedSpecs: c.specs, carried: carried[host], table: table)
@@ -1052,6 +1129,8 @@ extension Scene {
             for (n, made) in joined { out[n] = made }
             for n in locks where member(n) {
                 if actors[n].shape is ReliefShape || actors[n].shape is RegionShape { continue }
+                // A lock grown from a cage, or from one that is, is grown once the cages are made.
+                if onCage(n) { continue }
                 let lock = actors[n].shape as! MeshShape, host = places[n]!.root!
                 if var keys = lock.shell {
                     if !keys.of.isEmpty {
@@ -1092,8 +1171,10 @@ extension Scene {
         // A cage's points land only on meshes that pass makes, so each cage is made now and a wrap, a landing or a
         // cast after it may read one.
         try makeCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
+        try growOnCages()
         guard !family.isEmpty else {
             joinCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
+            try checkChartArt(actors: actors, places: places, out: out, table: table)
             return out
         }
         for n in wraps.keys.sorted() {
@@ -1110,15 +1191,18 @@ extension Scene {
         try rootedPass(family.contains)
         // A cage's join reads the meshes it names as made, the wraps, landings and casts among them.
         joinCages(cages, actors: actors, places: places, useRigs: useRigs, into: &out)
+        try checkChartArt(actors: actors, places: places, out: out, table: table)
         return out
     }
 
     /// How lock `n` rides a host that bends, in `pose`: the one place the bent host's surface is carried to at the
-    /// address the lock, or the lock it grows from, grows at, so the lock stays whole and follows its place. Nil for a
-    /// lock whose hosts do not bend, and for any other mesh.
-    func meshRide(_ n: Int, pose: SkeletonPose) -> Transform3? {
+    /// address the lock, or the lock it grows from, grows at, so the lock stays whole and follows its place; over a
+    /// cage, its frame on the cage's surface as its points stand at `t` and its carriers carry it (`cageRide`). Nil
+    /// for a lock whose hosts do not bend or move, and for any other mesh.
+    func meshRide(_ n: Int, pose: SkeletonPose, at t: Double? = nil) -> Transform3? {
         var at = n, steps = 0
         while let host = formPlaces[at]?.root, steps <= Scene.rootChain {
+            if let rooted = rootedMeshes[host], rooted.cage != nil { return cageRide(at, host: host, rooted: rooted, pose: pose, at: t) }
             if let rooted = rootedMeshes[host], let hostLoft = rooted.loft, rooted.bent != nil || rooted.carried != nil {
                 guard let address = (actors[at].shape as? MeshShape)?.address, let bones = Scene.surfaceBones(rooted, pose: pose) else { return nil }
                 // Riding whole: the axis place and the carriers blended by the shares at its address, its foot
@@ -1385,6 +1469,8 @@ extension Scene {
         drawn.surface?.step = surface.step
         // The surfaces it lies on, as this frame paints them: its mesh's, and over a shell the shell's host's too.
         drawn.surface?.host = [surface.mesh] + surface.host
+        drawn.surface?.hostMorph = surface.morph
+        drawn.surface?.hostAmounts = surface.amounts
         if toned {
             drawn.surface?.smooth = surface.smooth
             drawn.surface?.shine = surface.shine
@@ -1491,7 +1577,7 @@ extension Scene {
                 let spare = max(0, deeper.count - (own - 2))
                 if surface.art { paint.deeper = Array(deeper.dropLast(spare)) } else { paint.hollow = spare }
             }
-            if surface.art { paint.host = surface.host }
+            if surface.art { paint.host = surface.host; paint.hostMorph = surface.hostMorph; paint.hostAmounts = surface.hostAmounts }
             if !surface.art || surface.toned { paint.lit = surface.lit }
             if !surface.art { paint.morph = surface.morph; paint.amounts = surface.amounts }
             return .surface(mesh, paint)

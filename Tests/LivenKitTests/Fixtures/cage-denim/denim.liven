@@ -1,0 +1,37 @@
+# The denim sleeve twice under one camera facing the frame and a light from the front left: at the left at rest, at
+# the right swelling as its `swell` moves in time, so its cage is blended on the GPU and wears the chart it unfolded
+# at rest. `CageDenimFixtureTests` reads it, and moves the camera round it by text.
+
+size = [600, 360]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+at = [300, 180, 900]
+look = [300, 180, 0]
+
+[material.fixture-denim]
+like = "cloth"
+color = "#4a5a78"
+grain = 0
+mottle = 0
+pattern = { kind = "weave", weave = "twill", twill_count = 3, pitch = 5, warp_color = "#2c3e66", weft_color = "#e8e2d0", profile = 0.3, bump = 0.6, seed = 3 }
+
+[[shape]]
+cast-member = "denim-sleeve"
+id = "still"
+at = [160, 180]
+
+[[shape]]
+cast-member = "denim-sleeve"
+id = "moving"
+at = [440, 180]
+with = { swell = "= 16 * t" }

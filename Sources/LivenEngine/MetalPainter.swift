@@ -743,6 +743,11 @@ package final class MetalPainter {
             /// For art, the places the carried regions of the surfaces it lies on ride, whether or not its own mesh
             /// keeps shares of them; nil where they carry none.
             package var hostCarriers: [PaintSurfaceCarrier]? = nil
+            /// For art, the shapes the surface it lies on moves between and each one's amount this frame
+            /// (`SurfacePaint.hostMorph`), by which that surface is marked where it is painted; nil for one that
+            /// stands as its mesh does.
+            package var hostMorph: SurfaceMorph? = nil
+            package var hostAmounts: [Float] = []
             /// For a surface that casts shade from the scene's light (`SurfacePaint.casts`), its own space to the world
             /// after its bones, by which the light's picture places it; nil for one that casts none.
             package var world: simd_float4x4? = nil

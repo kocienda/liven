@@ -64,7 +64,8 @@ extension MeshShape {
         /// none. Where it stands, for a refusal made once its material is known.
         var pattern: MaterialPattern?
         var patternHere: String?
-        /// Whether the mesh is a cage, which has no `lay` for a pattern laid on the surface.
+        /// Whether the mesh is a cage with no chart, so no `lay` for a pattern laid on the surface; a cage that writes
+        /// `seams` or pins a point on its chart has one (`MeshShape.writesChart`).
         var cage: Bool
 
         /// The keys of the finish beside `finish`, each read only under `finish = "lit"` and set aside under the tones,
@@ -176,7 +177,7 @@ extension MeshShape {
             let shape = MeshShape.writesShell(t) ? nil
                 : MeshShape.writesCage(t) ? "a cage" : t.has("surface") ? "a mesh of rings in space" : t.has("d") ? "a slab" : nil
             axisless = shape != nil
-            cage = MeshShape.writesCage(t)
+            cage = MeshShape.writesCage(t) && !MeshShape.writesChart(t)
             if MeshShape.writesMaterialPattern(t) {
                 guard let p = try? t.table("pattern") else { throw LivenError("\(t.here("pattern")) is an inline table of the pattern's numbers") }
                 pattern = try MaterialPattern(p, real: false)
@@ -429,7 +430,7 @@ extension Scene {
 
     /// A lit mesh's pattern, checked once its material is known: its own `pattern` table must name a kind or lay
     /// itself over a material that does, take only its kind's keys and name colors the style reads; and a pattern laid
-    /// on the surface is refused on a cage, which has no `lay` to lay it by.
+    /// on the surface is refused on a cage with no chart, which has no `lay` to lay it by.
     static func checkOwnPattern(_ a: Actor, _ finish: MeshShape.Finish, style: Style) throws {
         let p = MeshShape.Finish.pattern(of: a.madeOf, own: finish.pattern, real: a.realOf, style: style)
         if let own = finish.pattern, let here = finish.patternHere {
@@ -448,7 +449,7 @@ extension Scene {
             }
         }
         if let p, finish.cage, (p.place ?? PatternKind.named(p.kind ?? "")?.place) == "surface" {
-            throw LivenError("the mesh `\(a.name)` is a cage, which has no `lay` to lay its `\(p.kind ?? "")` pattern on its surface by: place it in space, `pattern = { place = \"space\" }`")
+            throw LivenError("the mesh `\(a.name)` is a cage, which has no `lay` to lay its `\(p.kind ?? "")` pattern on its surface by: give its `cage` a chart, `seams` along the edges it is cut at (`seams = []` for one that lies flat uncut), or place it in space, `pattern = { place = \"space\" }`")
         }
     }
 

@@ -23,6 +23,9 @@ extension Scene {
         /// The surfaces its `into` names, set down in its part's space at rest, with the cage as it rests: what its
         /// normals are blended toward in every frame. Nil for a cage that names none.
         var joining: CageJoining? = nil
+        /// Its surface laid flat, worked once from its points at rest, which every frame's surface carries as its `lay`
+        /// however its points move; nil for a cage with none.
+        var chart: CageChart? = nil
 
         /// The level the cage is smoothed to at drawn step `step`, px of the picture to one of its part's space.
         func level(step: Int) -> Int {
@@ -35,7 +38,7 @@ extension Scene {
         func mesh(step: Int, points: [Point3]? = nil) -> SurfaceMesh {
             var placed = cage
             if let points { placed.points = points }
-            return SurfaceCache.shared.mesh(for: placed, levels: level(step: step), shares: shares, joining: joining)
+            return SurfaceCache.shared.mesh(for: placed, levels: level(step: step), shares: shares, joining: joining, chart: chart)
         }
 
         /// The control points in the frame, for `framed` points given in its part's space as written: each moved by
@@ -67,8 +70,17 @@ extension Scene {
         }
         let one = SurfaceCache.shared.cageSurface(for: cage.arrangement, levels: 1).limit
         let two = SurfaceCache.shared.cageSurface(for: cage.arrangement, levels: 2).limit
+        var chart: CageChart? = nil
+        if caged.charted {
+            let name = { (p: Int) in caged.names[p].map { "`\($0)`" } ?? "point \(p)" }
+            do {
+                chart = try CageChart(unfolding: cage, seams: caged.seams, pins: caged.pins, naming: name)
+            } catch {
+                throw LivenError("`\(sources.path)`: \(error)")
+            }
+        }
         let made = CageMade(cage: cage, shares: resting.shares, sag: one.sag(for: cage.points, finer: two), rate: CageLimit.rate(of: one.map.arrangement),
-                            one: one.map.arrangement, landedBy: zip(resting.points, caged.cage.points).map { $0 - $1.vector })
+                            one: one.map.arrangement, landedBy: zip(resting.points, caged.cage.points).map { $0 - $1.vector }, chart: chart)
         return Rooted(loft: nil, mesh: made.mesh(step: 1), carried: resting.carried, cage: made)
     }
 

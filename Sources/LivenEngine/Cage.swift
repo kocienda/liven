@@ -43,13 +43,18 @@ public struct Cage: Equatable, Sendable {
     }
 
     /// The faces and creases of a cage and what they give: its edges, the faces each edge borders and each point's
-    /// ring of neighbors in order round it. Equal, and hashed, by the point count, the faces and the creases alone,
-    /// since the rest is worked out from them.
+    /// ring of neighbors in order round it. Equal, and hashed, by the point count, the faces, the creases and the
+    /// corners alone, since the rest is worked out from them.
     public struct Arrangement: Hashable, Sendable {
         public let pointCount: Int
         public let faces: [[Int]]
         /// The edges marked sharp, in order.
         public let creases: [Edge]
+        /// The points held where they stand at every level, in order: a point of three sharp edges or more is one of
+        /// its own, and these besides. A cage cut along a chart's seams holds the points where a seam turns a corner.
+        public let corners: [Int]
+        /// Each point's corner mark.
+        public let cornered: [Bool]
 
         /// Every edge, in the order the faces first name them.
         public let edges: [Edge]
@@ -80,7 +85,7 @@ public struct Cage: Equatable, Sendable {
 
         private let edgeIndex: [Edge: Int]
 
-        public init(pointCount: Int, faces: [[Int]], creases: [Edge] = []) throws {
+        public init(pointCount: Int, faces: [[Int]], creases: [Edge] = [], corners: [Int] = []) throws {
             try Self.checkFaces(faces, pointCount: pointCount)
             let built = try Self.edges(of: faces)
             var creased = [Bool](repeating: false, count: built.edges.count)
@@ -88,9 +93,18 @@ public struct Cage: Equatable, Sendable {
                 guard let e = built.index[crease] else { throw LivenError("a cage's crease \(crease) is no edge of its faces") }
                 creased[e] = true
             }
+            var held = [Bool](repeating: false, count: pointCount)
+            for p in corners {
+                guard p >= 0, p < pointCount else {
+                    throw LivenError("a cage's corner names point \(p), and the cage has points 0 to \(pointCount - 1)")
+                }
+                held[p] = true
+            }
             self.pointCount = pointCount
             self.faces = faces
             self.creases = Array(Set(creases)).sorted()
+            self.corners = Array(Set(corners)).sorted()
+            cornered = held
             edges = built.edges
             edgeFaces = built.faces
             edgeCreased = creased
@@ -100,13 +114,14 @@ public struct Cage: Equatable, Sendable {
         }
 
         public static func == (l: Arrangement, r: Arrangement) -> Bool {
-            l.pointCount == r.pointCount && l.faces == r.faces && l.creases == r.creases
+            l.pointCount == r.pointCount && l.faces == r.faces && l.creases == r.creases && l.corners == r.corners
         }
 
         public func hash(into hasher: inout Hasher) {
             hasher.combine(pointCount)
             hasher.combine(faces)
             hasher.combine(creases)
+            hasher.combine(corners)
         }
 
         /// A face of three or more corners, each a point of the cage, none twice.

@@ -3355,12 +3355,14 @@ patch, `liven measure`'s folds, crossings, clearance and sight, and
 a wrap, a landed ring and a cast sheet, which read it at the level their
 quarter px asks; it is made right after the meshes its points land on and
 before them. Its address is no loft's, so it takes none of what lies on
-one: art `over` a cage, a shell, a relief, a region and a lock grown from
-it are refused, art as "a cage takes no art yet". And each key a cage
+one's rows and columns: a shell, a relief and a region over a cage are
+refused, each saying a cage has no rows and columns to lay it on. Art and
+a lock are laid on a cage by its chart, below. And each key a cage
 takes none of is refused with its reason: `rings`, `wrap`, `surface` and
 `d`, since a mesh is made one way; `axis`, `front` and `blend`, since it
 has no axis; `around`, `steps` and `stations`, since it is smoothed to its
-drawn size; `pattern`; `over` and `address`; `hollow`, `soften` and `rim`;
+drawn size; the toned `pattern`, whose stripes are counted along an axis;
+`over` and `address`; `hollow`, `soften` and `rim`;
 the cuts, since a face it should not have is left out; `thick` and
 `rule`; `land` on the mesh, since each point lands by its own; `cast`,
 `bridge` and the `cast_` keys.
@@ -3400,6 +3402,54 @@ made; give a crown five or six neighbors where the shape allows. The
 fixture under `Tests/LivenKitTests/Fixtures/cage/` is a head's skin of 41
 named points and 39 faces landed on a ball and on a stick in a part that
 swings, with a hole the ball shows through.
+
+**A cage's chart.** A cage has no `(along, around)`, so what is laid on
+its surface is laid by its chart: the cage cut open along its `seams` and
+unfolded flat, in px of its own lengths as nearly as a flat sheet keeps
+them (a least-squares conformal flattening, worked once from the cage at
+rest). `seams` is a list of edges named as `creases` are, by place or
+name. A closed cage cannot lie flat uncut, nor can a sleeve, open at both
+ends, and one cut too little is refused, the refusal saying where a run of
+edges must be marked as `seams`; a patch with one border needs none, and
+`seams = []` asks for its chart with no cut. A point may pin its own place
+with `chart = [x, y]`, each a number or a formula of params as its `at`
+is; a pin moves its island so it holds, and a pin on a point a seam runs
+through, which has a place on each side, is refused. A cage with neither
+seams nor a pin has no chart, and needs none until something reads one.
+
+The chart is made on the control cage and carried to the surface by the
+cage's own smoothing, so a place on it is one place on the surface at
+every drawn size, and a cage whose points move keeps the chart it unfolded
+at rest. A seam is not a crease: the surface runs on smooth across it, and
+only the chart is cut there, a vertex a side. The surface carries the
+chart as its `lay`, so a lit material's pattern laid on the surface, a
+`weave` above all, is laid by it, and its threads break only at a seam,
+as cloth's do. A charted cage takes the lit pattern a cage with no chart
+is refused.
+
+Art lies `over` a cage at `address = [x, y]`, px on its chart, or
+`address = "<point>"`, one of its points by name, its place on the chart;
+it lies flat about that place in chart px, x across and y down as over a
+loft, with its `clip`, `op` and `toned`, and is lifted onto the surface
+through the chart triangle under each corner, cut to a quarter px at the
+size it is drawn, so it turns, narrows and hides with the surface and
+moves with its points, blended or smoothed again. A lock grows from a
+cage at an address written the same way, its frame at its foot the
+chart's two ways across the surface, x and y, and the surface's normal, z,
+and rides the cage's carriers there; a lock's `meld` is refused on a
+cage. An address that falls on no face of the chart, a point a seam runs
+through and a name that is no point are refused by name, and art or a
+lock over a cage with no chart is refused asking for its `seams`.
+
+A chart cannot keep every length of a surface that curves both ways.
+`liven check` notes a cage whose chart strays more than 30% from its
+cage's lengths (`chart: <id> strays …`), since a weave or a mark laid on
+it is drawn wider or narrower than written where it strays; give it more
+seams or pin its points. It is a note and never a refusal. The fixture
+under `Tests/LivenKitTests/Fixtures/cage-denim/` is an open sleeve of 60
+points cut down its back by one seam, a barrel whose chart strays 21%,
+wearing a twill denim laid on its surface, with a mark on its front and a
+post grown from its side, at rest and swelling.
 
 **Routes.** A route is a path a use of a member in depth rides by one
 number. `kind = "route"` is drawn nowhere: `through`, two or more points of
@@ -5600,8 +5650,9 @@ the surface stood at rest, so it goes with the surface as it bends, turns
 and moves, and a block of wood shows end grain on one face and long grain
 on another, as a real one does. One laid on the surface is laid by the
 mesh's own lengths round and along it, so a weave follows a sleeve; a cage
-has no such lengths, and a surface pattern on a cage is refused when the
-movie is read. `place = "space"` or `"surface"` overrides a kind's own
+has no such lengths, and is laid by its chart ("A cage's chart"), a
+surface pattern on a cage with no chart refused when the movie is read.
+`place = "space"` or `"surface"` overrides a kind's own
 placement, and `seed` chooses one board of an oak from another; a mesh's
 seed is worked from its name already, so two uses of one member are two
 boards with nothing written.

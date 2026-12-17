@@ -103,7 +103,7 @@ public struct CageMap: Sendable {
     private static func vertexRow(_ p: Int, _ a: Cage.Arrangement, into rows: inout Rows.Builder) {
         let ring = a.rings[p]
         let sharpEnds = ring.neighbors.filter { q in a.edge(p, q).map { sharp($0, a) } ?? false }
-        if ring.neighbors.isEmpty || sharpEnds.count > 2 {
+        if ring.neighbors.isEmpty || sharpEnds.count > 2 || a.cornered[p] {
             rows.add([(p, 1)])
         } else if sharpEnds.count == 2 {
             rows.add([(p, 0.75), (sharpEnds[0], 0.125), (sharpEnds[1], 0.125)])
@@ -132,7 +132,8 @@ public struct CageMap: Sendable {
             creases += [Cage.Edge(edge.a, n + e), Cage.Edge(n + e, edge.b)]
         }
         do {
-            return try Cage.Arrangement(pointCount: n + edges + a.faces.count, faces: faces, creases: creases)
+            // A point's vertex point keeps its index, so a corner is the same point at the next level.
+            return try Cage.Arrangement(pointCount: n + edges + a.faces.count, faces: faces, creases: creases, corners: a.corners)
         } catch {
             preconditionFailure("a subdivided cage is arranged as its cage is: \(error)")
         }

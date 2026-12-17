@@ -42,7 +42,8 @@ public final class SurfaceMesh {
     /// Each vertex's two lengths on the surface at rest, in px of the surface's own space: round its ring from the
     /// seam and down its column from the first ring on a loft, the path's own x and y on a slab's faces and the
     /// length round and the depth from the front face on its walls. A host's at their address for a shell and a
-    /// relief. Nil where the surface has none to give, a cage's, which is every vertex at 0.
+    /// relief. A cage's chart place where it has a chart (`CageChart`). Nil where the surface has none to give, a cage
+    /// with no chart, which is every vertex at 0.
     package let lay: [SIMD2<Float>]?
     /// Three to a triangle, into `positions`.
     package let indices: [UInt32]
@@ -61,6 +62,18 @@ public final class SurfaceMesh {
     private let lock = NSLock()
     private var uploaded: (device: ObjectIdentifier, vertices: MTLBuffer, indices: MTLBuffer)?
     private var uploadedShares: (device: ObjectIdentifier, shares: MTLBuffer)?
+    private var located: ChartLocator??
+
+    /// Where places on its chart lie on it (`ChartLocator`), made the first time it is asked for; nil for a surface
+    /// with no chart.
+    package var chartLocator: ChartLocator? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let located { return located }
+        let made = ChartLocator(self)
+        located = .some(made)
+        return made
+    }
 
     package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil,
                  carried: [CarriedShare]? = nil, openShare: [Float]? = nil, lay: [SIMD2<Float>]? = nil, bend: [Float]? = nil) {
@@ -302,6 +315,10 @@ public struct SurfacePaint {
     /// the shell's host's, their union. Each is placed, bent, carried and pressed as the art's own row is. Empty for
     /// a surface that is no art.
     package var host: [SurfaceMesh] = []
+    /// For art, the shapes the first of `host` moves between, whose `base` is that mesh, and each one's amount this
+    /// frame, so it is marked where it is painted; nil for a host painted as its mesh stands.
+    package var hostMorph: SurfaceMorph?
+    package var hostAmounts: [Float] = []
     /// The surface's own space to the world, by whose inverse transpose its normals reach the world.
     package var toWorld: Transform3
     /// The unit way toward the light in the world.
@@ -549,6 +566,15 @@ package final class SurfaceCache {
         var z: Double
     }
     private var faces: [FaceKey: Art] = [:]
+    /// Flat art laid on a surface by its chart, by the surface's id, the chart place it is laid about, a digest of its
+    /// triangles and the stray it is cut within.
+    private struct ChartArtKey: Hashable {
+        var surface: UInt64
+        var x: Double, y: Double
+        var digest: TriangleDigest
+        var tolerance: Double
+    }
+    private var chartArts: [ChartArtKey: Art] = [:]
     /// A shell made on a surface, by the surface's spec and the shell's.
     private struct ShellKey: Hashable {
         var host: LoftSpec
@@ -580,6 +606,7 @@ package final class SurfaceCache {
     private struct CageKey: Hashable {
         var arrangement: Cage.Arrangement
         var levels: Int
+        var chart: CageChart?
     }
     private var cageSurfaces: [CageKey: (surface: CageSurface, size: Int, used: UInt64)] = [:]
     /// A cage's mesh, by its surface's key and a digest of its points and of its shares, where it has any, and the
@@ -607,22 +634,26 @@ package final class SurfaceCache {
         let shares: SurfaceDigest?
         private let hashed: Int
 
-        package init(cage: Cage, shapes: [[SIMD3<Double>]], shares: [CarriedShare]?) {
+        let chart: CageChart?
+
+        package init(cage: Cage, shapes: [[SIMD3<Double>]], shares: [CarriedShare]?, chart: CageChart? = nil) {
             arrangement = cage.arrangement
             points = SurfaceDigest(positions: cage.points.map(\.vector), indices: [])
             self.shapes = SurfaceDigest(positions: shapes.flatMap { $0 }, indices: [UInt32(shapes.count)])
             self.shares = shares.map(SurfaceCache.digest(of:))
+            self.chart = chart
             var h = Hasher()
             h.combine(arrangement)
             h.combine(points)
             h.combine(self.shapes)
             h.combine(self.shares)
+            h.combine(chart)
             hashed = h.finalize()
         }
 
         package func hash(into hasher: inout Hasher) { hasher.combine(hashed) }
         package static func == (a: MorphKey, b: MorphKey) -> Bool {
-            a.hashed == b.hashed && a.points == b.points && a.shapes == b.shapes && a.shares == b.shares
+            a.hashed == b.hashed && a.points == b.points && a.shapes == b.shapes && a.shares == b.shares && a.chart == b.chart
                 && a.arrangement == b.arrangement
         }
     }
@@ -803,6 +834,42 @@ package final class SurfaceCache {
         guard size <= cap else { return mesh }
         tick += 1
         faces[key] = Art(mesh: mesh, size: size, used: tick)
+        artHeld += size
+        trim()
+        return mesh
+    }
+
+    /// Flat art laid on `surface` about the chart place `place` (`SurfaceArt.lift(triangles:chart:…)`). Art at rest on
+    /// a surface at rest is asked with `keep`: made the first time and shared after, by the surface it lies on, which
+    /// the cache hands out as one surface while it keeps it; art that moves, or lies on a surface that moves, is
+    /// lifted for the asking and stored nowhere. Nil where the surface has no chart.
+    package func chartArt(triangles: [SIMD2<Float>], on surface: SurfaceMesh, at place: SIMD2<Double>, tolerance: Double, keep: Bool) -> SurfaceMesh? {
+        guard let locator = surface.chartLocator else { return nil }
+        guard keep else {
+            let mesh = SurfaceArt.lift(triangles: triangles, chart: locator, at: place, tolerance: tolerance)
+            lock.lock()
+            count += 1
+            lock.unlock()
+            return mesh
+        }
+        let key = ChartArtKey(surface: surface.id, x: place.x, y: place.y, digest: TriangleDigest(triangles), tolerance: tolerance)
+        lock.lock()
+        tick += 1
+        if let kept = chartArts[key] {
+            chartArts[key]!.used = tick
+            lock.unlock()
+            return kept.mesh
+        }
+        lock.unlock()
+        let mesh = SurfaceArt.lift(triangles: triangles, chart: locator, at: place, tolerance: tolerance)
+        let size = Self.bytes(of: mesh) + MemoryLayout<ChartArtKey>.stride
+        lock.lock()
+        defer { lock.unlock() }
+        count += 1
+        if let kept = chartArts[key] { return kept.mesh }
+        guard size <= cap else { return mesh }
+        tick += 1
+        chartArts[key] = Art(mesh: mesh, size: size, used: tick)
         artHeld += size
         trim()
         return mesh
@@ -1082,9 +1149,9 @@ package final class SurfaceCache {
 
     /// A cage's arrangement subdivided to `levels` and laid out as a surface, made the first time the arrangement,
     /// its creases and the level are asked for and shared after, so a cage whose points move is placed again by the
-    /// kept map's sums alone.
-    package func cageSurface(for arrangement: Cage.Arrangement, levels: Int) -> CageSurface {
-        let key = CageKey(arrangement: arrangement, levels: levels)
+    /// kept map's sums alone. A cage with a chart is laid out with it, its own surface beside the same cage's uncharted.
+    package func cageSurface(for arrangement: Cage.Arrangement, levels: Int, chart: CageChart? = nil) -> CageSurface {
+        let key = CageKey(arrangement: arrangement, levels: levels, chart: chart)
         lock.lock()
         tick += 1
         if let kept = cageSurfaces[key] {
@@ -1093,7 +1160,7 @@ package final class SurfaceCache {
             return kept.surface
         }
         lock.unlock()
-        let surface = CageSurface(subdividing: arrangement, levels: levels)
+        let surface = CageSurface(subdividing: arrangement, levels: levels, chart: chart)
         // The key holds the arrangement as written, the surface the level's.
         let written = arrangement.faces.reduce(0) { $0 + $1.count } * MemoryLayout<Int>.stride * 4
         let size = surface.heldBytes + written + MemoryLayout<CageKey>.stride
@@ -1112,8 +1179,9 @@ package final class SurfaceCache {
     /// A cage's mesh at `levels`, with each control point's `shares` where given and its normals blended toward the
     /// surfaces `joining` names where given: made the first time its surface, points, shares and joins are asked for
     /// and shared after, its surface from `cageSurface(for:levels:)` and its pull from `cagePull(for:levels:joining:)`.
-    package func mesh(for cage: Cage, levels: Int, shares: [CarriedShare]? = nil, joining: CageJoining? = nil) -> SurfaceMesh {
-        let key = CageMeshKey(cage: CageKey(arrangement: cage.arrangement, levels: levels),
+    package func mesh(for cage: Cage, levels: Int, shares: [CarriedShare]? = nil, joining: CageJoining? = nil,
+                      chart: CageChart? = nil) -> SurfaceMesh {
+        let key = CageMeshKey(cage: CageKey(arrangement: cage.arrangement, levels: levels, chart: chart),
                               points: SurfaceDigest(positions: cage.points.map(\.vector), indices: []),
                               shares: shares.map(Self.digest(of:)), joining: joining.flatMap { $0.joins.isEmpty ? nil : $0 })
         lock.lock()
@@ -1124,8 +1192,10 @@ package final class SurfaceCache {
             return kept.mesh
         }
         lock.unlock()
-        var mesh = cageSurface(for: cage.arrangement, levels: levels).mesh(for: cage.points, shares: shares)
-        if let joining = key.joining { mesh = cagePull(for: cage.arrangement, levels: levels, joining: joining).applied(to: mesh) }
+        var mesh = cageSurface(for: cage.arrangement, levels: levels, chart: chart).mesh(for: cage.points, shares: shares)
+        if let joining = key.joining {
+            mesh = cagePull(for: cage.arrangement, levels: levels, joining: joining, chart: chart).applied(to: mesh)
+        }
         let size = Self.bytes(of: mesh) + MemoryLayout<CageMeshKey>.stride
         lock.lock()
         defer { lock.unlock() }
@@ -1140,9 +1210,10 @@ package final class SurfaceCache {
     }
 
     /// How a cage's mesh at `levels` is pulled toward the surfaces `joining` names, worked once from the cage as it
-    /// rests in `joining` and shared by every frame of that cage at that level, whatever its points do.
-    package func cagePull(for arrangement: Cage.Arrangement, levels: Int, joining: CageJoining) -> CagePull {
-        let key = CagePullKey(cage: CageKey(arrangement: arrangement, levels: levels), joining: joining)
+    /// rests in `joining` and shared by every frame of that cage at that level, whatever its points do. A cage with a
+    /// chart has a vertex a side of each seam, so its pull is worked over the surface laid out with the chart.
+    package func cagePull(for arrangement: Cage.Arrangement, levels: Int, joining: CageJoining, chart: CageChart? = nil) -> CagePull {
+        let key = CagePullKey(cage: CageKey(arrangement: arrangement, levels: levels, chart: chart), joining: joining)
         lock.lock()
         tick += 1
         if let kept = cagePulls[key] {
@@ -1151,7 +1222,7 @@ package final class SurfaceCache {
             return kept.pull
         }
         lock.unlock()
-        let resting = cageSurface(for: arrangement, levels: levels).mesh(for: joining.rest)
+        let resting = cageSurface(for: arrangement, levels: levels, chart: chart).mesh(for: joining.rest)
         let pull = CagePull(resting: resting, joins: joining.joins)
         let size = pull.pulls.count * MemoryLayout<SIMD3<Double>>.stride + MemoryLayout<CagePullKey>.stride
         lock.lock()
@@ -1215,12 +1286,12 @@ package final class SurfaceCache {
     private func trim() {
         guard loftHeld + artHeld > cap else { return }
         let floor = cap - cap / 8
-        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), cagePull(CagePullKey), morph(LeveledMorphKey), open(OcclusionKey) }
+        enum Key { case loft(LoftSpec), art(ArtKey), slab(ExtrusionSpec), face(FaceKey), shell(ShellKey), wrap(WrapKey), landing(LandingKey), sheet(SheetCastKey), cage(CageKey), cageMesh(CageMeshKey), cagePull(CagePullKey), morph(LeveledMorphKey), open(OcclusionKey), chartArt(ChartArtKey) }
         var all: [(used: UInt64, key: Key)] = entries.map { ($0.value.used, .loft($0.key)) } + arts.map { ($0.value.used, .art($0.key)) }
             + slabs.map { ($0.value.used, .slab($0.key)) } + faces.map { ($0.value.used, .face($0.key)) } + shells.map { ($0.value.used, .shell($0.key)) }
             + wraps.map { ($0.value.used, .wrap($0.key)) } + landings.map { ($0.value.used, .landing($0.key)) } + sheetCasts.map { ($0.value.used, .sheet($0.key)) }
             + cageSurfaces.map { ($0.value.used, .cage($0.key)) } + cageMeshes.map { ($0.value.used, .cageMesh($0.key)) } + opens.map { ($0.value.used, .open($0.key)) }
-            + cagePulls.map { ($0.value.used, .cagePull($0.key)) } + morphs.map { ($0.value.used, .morph($0.key)) }
+            + cagePulls.map { ($0.value.used, .cagePull($0.key)) } + morphs.map { ($0.value.used, .morph($0.key)) } + chartArts.map { ($0.value.used, .chartArt($0.key)) }
         all.sort { $0.used < $1.used }
         for old in all {
             guard loftHeld + artHeld > floor else { break }
@@ -1238,6 +1309,7 @@ package final class SurfaceCache {
             case .cagePull(let key): if let gone = cagePulls.removeValue(forKey: key) { loftHeld -= gone.size }
             case .morph(let key): if let gone = morphs.removeValue(forKey: key) { loftHeld -= gone.size }
             case .open(let key): if let gone = opens.removeValue(forKey: key) { loftHeld -= gone.size }
+            case .chartArt(let key): if let gone = chartArts.removeValue(forKey: key) { artHeld -= gone.size }
             }
         }
     }

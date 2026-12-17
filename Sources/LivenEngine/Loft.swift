@@ -161,7 +161,13 @@ public struct LoftSpec: Hashable, Sendable {
     /// This spec grown from an address on `host`: its axis, written in the frame there (x around, y along, z out of
     /// the surface) from `[0, 0, 0]`, carried into the host's space, and its first ring's front the host's way along.
     public func rooted(on host: Loft, at address: SurfaceAddress) -> LoftSpec {
-        let root = host.frame(at: address)
+        rooted(at: host.frame(at: address))
+    }
+
+    /// This spec grown from the frame `root` on a host's surface: x and y along the surface, z out of it, its origin
+    /// the foot. Its axis, written in that frame from `[0, 0, 0]`, is carried into the host's space, and its first
+    /// ring's front is the frame's y.
+    public func rooted(at root: Transform3) -> LoftSpec {
         var spec = self
         spec.axis = axis.map { root.moved($0) }
         spec.front = root.applied(to: Direction3.up)

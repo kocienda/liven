@@ -267,10 +267,12 @@ extension Scene {
         var toned = false
         /// For a mark on a slab, the face it lies on: 1 the front, -1 the back.
         var face: Double? = nil
+        /// For a mark over a cage, the place on the cage's chart its art is laid about.
+        var chart: ChartAddress? = nil
 
         /// Whether this is a mark laid as art over a mesh, about an address on a loft or on a slab's face: art is
         /// clipped and combined in its flat plane and lifted onto its surface.
-        var isArt: Bool { over != nil && (address != nil || face != nil) }
+        var isArt: Bool { over != nil && (address != nil || face != nil || chart != nil) }
     }
 
     /// One form or mark as it is drawn at a moment: its kind with its widths and radii on the picture, its box, the
@@ -344,6 +346,10 @@ extension Scene {
             /// For art, the surfaces it lies on, as they are painted in this frame (`SurfacePaint.host`); for a shell,
             /// its host's, which art over the shell lies on too. Empty for any other surface.
             var host: [SurfaceMesh] = []
+            /// For art over a cage blended between its baked shapes, those shapes and each one's amount now, by which
+            /// the cage is marked where it is painted (`SurfacePaint.hostMorph`); nil for any other.
+            var hostMorph: SurfaceMorph? = nil
+            var hostAmounts: [Float] = []
             /// Its lit finish, painted smooth in linear light; nil for its stepped tones.
             var lit: SurfacePaint.Lit? = nil
             /// For a cage blended between its baked shapes, the shapes, whose `base` is `mesh`, and each one's amount
@@ -456,8 +462,8 @@ extension Scene {
             // Over a mesh, a mark is flat art laid about an address on its surface or on a slab's face; over another
             // form, on a side.
             if let mesh = actors[form].shape as? MeshShape {
-                if mesh.cage != nil {
-                    throw LivenError("\(t.here("over")) names `\(name)`, a cage: a cage takes no art yet")
+                if let caged = mesh.cage, !caged.charted {
+                    throw LivenError("\(t.here("over")) names `\(name)`, a cage with no chart: art lies on a cage by its chart, so give its `cage` the `seams` it is cut along (`seams = []` for one that lies flat uncut)")
                 }
                 if mesh.thick == nil, t.has("side") {
                     throw LivenError("\(t.here("side")): a mark over a mesh is flat art laid on its surface at its `address`, and takes no `side`")
@@ -474,6 +480,10 @@ extension Scene {
                 if let v = t.values["toned"] {
                     guard let toned = v as? Bool else { throw LivenError("\(t.here("toned")) is true or false: whether the art is painted in its mesh's tones") }
                     out[n]?.toned = toned
+                }
+                if let caged = mesh.cage {
+                    out[n]?.chart = try Scene.chartAddress(t, caged)
+                    continue
                 }
                 if mesh.thick != nil {
                     // A slab's mark lies flat on its front or its back face, written as the slab's path is.
@@ -508,7 +518,9 @@ extension Scene {
         // the same mesh at the same address.
         for n in marks where out[n]?.isArt == true {
             let t = table(n)
-            func shares(_ m: Int) -> Bool { out[m]?.over == out[n]?.over && out[m]?.address == out[n]?.address && out[m]?.face == out[n]?.face }
+            func shares(_ m: Int) -> Bool {
+                out[m]?.over == out[n]?.over && out[m]?.address == out[n]?.address && out[m]?.face == out[n]?.face && out[m]?.chart == out[n]?.chart
+            }
             if let c = actors[n].clip, !shares(c) {
                 throw LivenError("\(t.here("clip")) names `\(try t.string("clip") ?? "")`, which is not art over the same mesh at the same `address`: art over a mesh is clipped only by art laid at its own address")
             }
@@ -695,7 +707,7 @@ extension Scene {
                     }
                 }
             }
-            return meshDrawn(mesh, rooted: rooted, use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
+            return meshDrawn(mesh, rooted: rooted, use: place.use, part: part, ride: meshRide(n, pose: pose, at: t), pose: pose, light: light, lens: lens,
                              step: step, finish: litFinish(n, mesh, loft: rooted?.loft), slab: openedSlab(n, mesh, step: step), morph: morphed, isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens, morph: morphed)
             }
@@ -722,6 +734,7 @@ extension Scene {
               let (formPose, _) = framePose(actors[over], t), let form = formDrawn(over, formPose, at: t, lens: lens) else { return nil }
         if let mesh = actors[over].shape as? MeshShape {
             if let face = formPlaces[n]?.face { return slabArtDrawn(n, mesh: mesh, form: form, face: face, at: t, lens: lens) }
+            if formPlaces[n]?.chart != nil { return cageArtDrawn(n, over: over, mesh: mesh, form: form, at: t, lens: lens) }
             guard let address else { return nil }
             return meshArtDrawn(n, over: over, mesh: mesh, form: form, address: address, at: t, lens: lens)
         }

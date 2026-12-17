@@ -211,6 +211,12 @@ extension Scene {
             }
             guard let seen = cameraStirs else { return nil }
             eased += seen
+            // A mark laid on a mesh and a mesh grown from one stand where their host stands as drawn: they stir
+            // wherever it does, a cage whose `frame.points` move it among them.
+            if let host = place.over ?? place.root, host != n {
+                guard let s = stirs(of: actors[host], memo: &memo, path: &path) else { return nil }
+                eased += s
+            }
             // A mesh pressed on its use's floor stands by where the floor is, and its art and the meshes grown from
             // it by how far it gives: it stirs wherever the floor does, and they wherever it does besides.
             if let top = pressHost(n), presses(top), let (_, floor) = pressFloor(ofUse: place.use) {

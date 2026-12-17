@@ -163,8 +163,8 @@ public struct CageLimit: Sendable {
         let ring = a.rings[p]
         guard !ring.neighbors.isEmpty else { return ([(p, 1)], [], [], []) }
         let sharpEnds = ring.neighbors.filter { q in a.edge(p, q).map { a.isBorder($0) || a.edgeCreased[$0] } ?? false }
-        if sharpEnds.count >= 2 {
-            let place: Terms = sharpEnds.count == 2
+        if sharpEnds.count >= 2 || a.cornered[p] {
+            let place: Terms = sharpEnds.count == 2 && !a.cornered[p]
                 ? [(p, 4.0 / 6), (sharpEnds[0], 1.0 / 6), (sharpEnds[1], 1.0 / 6)] : [(p, 1)]
             let m = ring.neighbors.count
             let fan = ring.faces.indices.map { i in

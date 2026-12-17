@@ -2619,6 +2619,7 @@ public final class Scene: Drawing {
         if let line = env.referral?.summary { out.append(line) }
         if let line = SceneCamera.summary(movie: env.camera, shots: env.shotCameras) { out.append(line) }
         out += cageMorphNotes
+        out += cageChartNotes
         if let shutter { out.append(shutter.line) }
         if let line = jauntLine { out.append(line) }
         if let line = realLine { out.append(line) }

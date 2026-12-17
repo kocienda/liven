@@ -8,11 +8,14 @@ extension MeshShape {
     /// place of `rings`, `wrap`, `surface` and `d`, as one table:
     ///
     ///     cage = { points = [[x, y, z], { name = "tip", at = [x, y, z] }, …],
-    ///              faces = [[0, 1, "tip"], …], creases = [["tip", 1], …] }
+    ///              faces = [[0, 1, "tip"], …], creases = [["tip", 1], …], seams = [["tip", 0], …] }
     ///
     /// Each point is three numbers or a table with its `at` and any of its `name`, its `land`, the meshes it is set
     /// down on with a depth each, and its `shares`, the parts it goes with and by how much; a face is three or more
-    /// corners and a crease two ends, each a point by its place in `points`, counted from 0, or by its name.
+    /// corners and a crease or a seam two ends, each a point by its place in `points`, counted from 0, or by its name.
+    /// A cage that writes `seams`, the edges its chart is cut along, or pins a point to a place on its chart with that
+    /// point's `chart = [x, y]`, has a chart (`CageChart`), its surface laid flat in px of its own lengths, unfolded
+    /// when it is made: the `lay` a pattern laid on its surface is drawn by.
     struct Caged {
         /// The points as written and the arrangement their faces and creases give, checked once.
         let cage: Cage
@@ -26,6 +29,12 @@ extension MeshShape {
         var shares: [[WrittenShare]?] = []
         /// The `id`s of the meshes it shades into across its border (`into`), in the order written; empty for none.
         var into: [String] = []
+        /// The edges its chart is cut along (`seams`), in the order written.
+        var seams: [Cage.Edge] = []
+        /// The points pinned to a place of their own on its chart (`chart` on a point), px, by their place in `points`.
+        var pins: [Int: SIMD2<Double>] = [:]
+        /// Whether it has a chart: it writes `seams`, even none, or pins a point.
+        var charted = false
 
         /// Whether any point is set down on other meshes, so the cage is made once those are.
         var waits: Bool { lands.contains { !$0.isEmpty } }
@@ -48,6 +57,13 @@ extension MeshShape {
 
     /// Whether a mesh is written as a cage.
     static func writesCage(_ t: Table) -> Bool { t.has("cage") }
+
+    /// Whether a mesh is written as a cage with a chart: its `cage` writes `seams`, even none, or a point that pins its
+    /// place on the chart with `chart`.
+    static func writesChart(_ t: Table) -> Bool {
+        guard let c = t.values["cage"] as? [String: Any] else { return false }
+        return c["seams"] != nil || (c["points"] as? [Any])?.contains { ($0 as? [String: Any])?["chart"] != nil } == true
+    }
 
     /// The keys a cage takes none of, each with the reason it says.
     static let cageRefusals: [(keys: [String], why: String)] = [
@@ -116,18 +132,19 @@ extension MeshShape {
             throw LivenError("\(t.here("cage")) is the cage's points and faces, \(shape)")
         }
         let c = Table(values, path: "\(t.path).cage")
-        try c.only(["points", "faces", "creases"])
+        try c.only(["points", "faces", "creases", "seams"])
         guard let rawPoints = c.values["points"] as? [Any], !rawPoints.isEmpty else {
             throw LivenError(c.has("points") ? "\(c.here("points")) is the cage's points, one or more, each `[x, y, z]` or `{ name = \"<name>\", at = [x, y, z] }`"
                                              : "\(t.here("cage")) needs `points`, the cage's points, each `[x, y, z]` or `{ name = \"<name>\", at = [x, y, z] }`")
         }
         var points: [Point3] = [], names: [String?] = []
         var lands: [[Wrapping.Source]] = [], shares: [[WrittenShare]?] = []
+        var pins: [Int: SIMD2<Double>] = [:]
         for (k, v) in rawPoints.enumerated() {
             let at = "\(c.path).points[\(k)]"
             if let entry = v as? [String: Any] {
                 let p = Table(entry, path: at)
-                try p.only(["name", "at", "land", "shares"])
+                try p.only(["name", "at", "land", "shares", "chart"])
                 let name = try p.string("name")
                 if let name {
                     guard !name.isEmpty else { throw LivenError("\(p.here("name")) is the point's name, a word a face or a crease may name it by") }
@@ -143,6 +160,12 @@ extension MeshShape {
                 names.append(name)
                 lands.append(try readPointLand(p))
                 shares.append(try readPointShares(p))
+                if p.has("chart") {
+                    guard let xy = try? p.numbers("chart", count: [2]), xy.allSatisfy(\.isFinite) else {
+                        throw LivenError("\(p.here("chart")) is where the point is pinned on the cage's chart, two numbers `[x, y]` in px")
+                    }
+                    pins[k] = SIMD2(xy[0], xy[1])
+                }
             } else {
                 guard let list = v as? [Any], list.count == 3, let xyz = list.map({ Table.double($0) }) as? [Double], xyz.allSatisfy(\.isFinite) else {
                     throw LivenError("`\(at)` is a point, three numbers `[x, y, z]` in its part, or `{ name = \"<name>\", at = [x, y, z] }`")
@@ -187,11 +210,32 @@ extension MeshShape {
                 return Cage.Edge(try corner(pair[0], at: "\(at)[0]"), try corner(pair[1], at: "\(at)[1]"))
             }
         }
+        var seams: [Cage.Edge] = []
+        if c.has("seams") {
+            guard let rawSeams = c.values["seams"] as? [Any] else {
+                throw LivenError("\(c.here("seams")) is the edges the cage's chart is cut along, each a pair of points `[a, b]`")
+            }
+            seams = try rawSeams.enumerated().map { e, v -> Cage.Edge in
+                let at = "\(c.path).seams[\(e)]"
+                guard let pair = v as? [Any], pair.count == 2 else { throw LivenError("`\(at)` is an edge the chart is cut along, a pair of points `[a, b]`") }
+                return Cage.Edge(try corner(pair[0], at: "\(at)[0]"), try corner(pair[1], at: "\(at)[1]"))
+            }
+        }
+        let cage: Cage
         do {
-            return Caged(cage: try Cage(points: points, faces: faces, creases: creases), names: names, lands: lands, shares: shares)
+            cage = try Cage(points: points, faces: faces, creases: creases)
         } catch {
             throw LivenError("\(t.here("cage")): \(error)" + Self.namesNote(names))
         }
+        let name = { (p: Int) in names[p].map { "`\($0)`" } ?? "point \(p)" }
+        for (e, seam) in seams.enumerated() where cage.arrangement.edge(seam.a, seam.b) == nil {
+            throw LivenError("`\(c.path).seams[\(e)]` runs from \(name(seam.a)) to \(name(seam.b)), which is no edge of the cage's faces: a seam cuts the chart along an edge")
+        }
+        if let twice = seams.enumerated().first(where: { k, s in seams[..<k].contains(s) }) {
+            throw LivenError("`\(c.path).seams[\(twice.offset)]` cuts the edge from \(name(twice.element.a)) to \(name(twice.element.b)) again: an edge is a seam once")
+        }
+        return Caged(cage: cage, names: names, lands: lands, shares: shares, seams: seams, pins: pins,
+                     charted: c.has("seams") || !pins.isEmpty)
     }
 
     /// A cage point's `land`, `[{ mesh = "<id>", depth = <px> }, …]`: the meshes of its member it is set down on, each

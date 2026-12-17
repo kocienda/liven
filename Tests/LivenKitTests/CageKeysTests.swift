@@ -141,12 +141,12 @@ final class CageKeysTests: XCTestCase {
         }
     }
 
-    func testArtAShellAReliefARegionAndALockOverACageAreRefused() {
+    func testArtOverACageWithNoChartAReliefAndALockOnOneWithNoChartAreRefused() {
         assertRefused(member(shapes: "\n[[shape]]\nin = \"body\"\nkind = \"disc\"\nover = \"skin\"\naddress = [0.5, 0]\nat = [0, 0]\nsize = [4, 4]\ncolor = \"#000000\""),
-                      says: ["names `skin`, a cage: a cage takes no art yet"])
+                      says: ["names `skin`, a cage with no chart: art lies on a cage by its chart", "`seams = []`"])
         assertRefused(member(shapes: "\n[[shape]]\nin = \"body\"\nkind = \"relief\"\nover = \"skin\"\naddress = [0.5, 0]\nwidth = 2\nrise = 1\nthrough = [[0, 0], [4, 0]]"),
-                      says: ["names `skin`, a cage: a cage takes no relief yet"])
+                      says: ["names `skin`, a cage: a relief is laid on its host's rows and columns, which a cage has none of"])
         assertRefused(member(shapes: "\n[[shape]]\nin = \"body\"\nkind = \"mesh\"\nover = \"skin\"\naddress = [0.5, 0]\naxis = [[0, 0, 0], [0, 0, 5]]\nrings = [{ at = 0, size = [2, 2] }, { at = 1, size = [1, 1] }]\ncolor = \"#000000\""),
-                      says: ["names `skin`, a cage: a cage takes no lock yet"])
+                      says: ["names `skin`, a cage with no chart: a mesh grows from a cage at a place on its chart"])
     }
 }
