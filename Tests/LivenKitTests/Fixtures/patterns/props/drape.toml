@@ -1,0 +1,25 @@
+# A cloth 300 px wide hanging in folds, made of whatever its use names: a mesh of rings in space, a sheet folded about
+# a vertical line, deeper folds toward its hem, its weave laid by the sheet's own lengths so it follows every fold.
+# Round 3's drape of `spikes/material-patterns/`. `WeaveThreadsFixtureTests` reads it.
+#
+# SPACE. The cloth's middle at the origin, hanging down y.
+
+about = "A lit cloth hanging in folds that wears its use's material"
+height = 400
+
+bingo = """
+fn drape(round, along) = [-150 * sin(360 * round), 200 - 400 * along, 4 * cos(360 * round) + (8 + 30 * along) * sin(-150 * sin(360 * round) * 4.5 + 20) + 4 * along * sin(-150 * sin(360 * round) * 9.1)]
+"""
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "cloth"
+kind = "mesh"
+surface = "drape"
+stations = 41
+around = 160
+finish = "lit"
+inside = "#2c3e58"

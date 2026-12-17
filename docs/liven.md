@@ -5679,20 +5679,64 @@ by kind:
   length), `width` (a ring, px), `spread` (how ring widths vary), `waver`
   (a strength an octave), `latewood` and `latewood_edge`, `early_color` and
   `late_color`, `sapwood` and `sapwood_color`, `pores`, `pore_length` and
-  `pore_dark`, `rays`, `ray_length` and `ray_dark`, and `knot_1` to
-  `knot_8`, each `[along, round, rise, size, start, dead]`.
+  `pore_dark`, `pore_size` (a pore's width across, a share of the ring where
+  it is left out), `rays`, `ray_length` and `ray_dark`, `taper` (how far a
+  ring's radius grows a px along the pith, so a face along it shows one
+  cathedral), `knot_flow` (how many of its own radii round a knot the
+  trunk's rings swirl into an eye; written, a knot's rise is measured along
+  its own way, so a face meets it stretched by 1 over the sine between
+  them), and `knot_1` to `knot_8`, each `[along, round, rise, size, start,
+  dead]` and, as a seventh number, its `check`, how dark a split along the
+  grain through its heart is.
 - `veins`: `way` (the way the sheets face), `spacing`, `veins` (a count a
   spacing), `warp` (a strength an octave), `width`, `swell`, `dark`,
   `vein_color`, `veinlets`, `veinlet_angle`, `veinlet_reach`, `cloud`,
-  `cloud_size`, `depth`, `ground_color` and `ground`.
+  `cloud_size`, `depth`, `ground_color`, `ground`, `breaks` (how far a
+  vein's strength falls along it, down to gaps), `bands` (the stretch
+  between two bands the veins gather into, clear stone between),
+  `band_width` and `band_cloud` (how far a band is clouded toward the vein's
+  color). The bands' layout never moves with `real`; `breaks` and
+  `band_cloud` do.
 - `weave`: `weave` (`plain`, `twill` or `satin`), `twill_count`,
   `twill_angle`, `pitch`, `turn`, `scale`, `warp_color`, `weft_color`,
-  `profile`, `slubs`, `streaks` and `fuzz`.
+  `profile`, `slubs`, `streaks`, `fuzz`, and `drawn`, `flecks` and `rib`.
+  `drawn = "threads"` draws a twill or a satin as threads rather than
+  cells: a twill at its written angle (held to 15 to 80 degrees), its picks
+  `pitch` times the angle's tangent long and each thread's float one pick on
+  from the one before, so its line runs smooth with no step of a whole
+  thread; each float round across itself and rising from its dips, lit by
+  the bump; the weft showing in each dip as a fleck, `flecks` the most of
+  it the seed hides under the warp beside it, so it scatters rather than
+  lines up; and a twill's `rib`, a ridge across its line lighter on its
+  crest and darker in its groove, its own feature, kept at its own width
+  once its threads are under the pixel. On a closed loft, laid unturned or
+  turned half round, its round is fitted to a whole count of its repeats,
+  the count nearest its widest ring, and each ring is drawn round by its
+  degrees, so the seam meets on a whole thread and the warp runs down the
+  surface as its degrees do, converging at a pole; a shell's weave is laid
+  by its host's lengths and never fitted. Left out, `drawn` is `cells` and
+  the weave is drawn as before; a plain weave draws its cells either way,
+  fitted round a closed loft when drawn as threads.
+  The dial moves `flecks` and `rib` from none, never `drawn`.
 - `cells`: `size`, `jitter`, `color_1` to `color_4`, `share_1` to
   `share_4`, `crease` and `crease_width`.
 
+**Millimeters.** A pattern's lengths are px of the member's own space,
+unless its material says `unit = "mm"`: then every length of its pattern
+(a ring's width, a pore's length, a spacing, a pitch, a cell's size and
+the rest), its pith's place and a knot's along, start and death are
+millimeters. A cast member says how many px a millimeter is at its
+written size with a top-level `mm`, which its use carries and a use, a
+part or a group may name in its place; the pattern is laid in the
+member's own space, so a use's scale scales it with the member. An oak
+written in millimeters keeps its true proportions on a board and a
+table leg alike. A material's `unit` is found through `like` as its other
+keys are, `unit = "px"` writes the default again, and a lit mesh made of
+a material in millimeters with no `mm` above it is refused when the
+movie is read.
+
 A lit mesh may write a `pattern` table of its own, which lays itself over
-its material's key by key; a param read there (`bump = "= $bump"`) lets a
+its material's key by key (its lengths always px); a param read there (`bump = "= $bump"`) lets a
 use change it. A mesh's `pattern` whose `kind` is `stripes`, `bands` or
 `checks` is still the toned finish's.
 
@@ -5736,6 +5780,36 @@ A whole 1080 frame of a pattern costs from about 4 ms (`weave`) to 27 ms
 (`veins`, `cells`) of GPU time over a plain lit surface on an M-series Mac
 (`Fixtures/patterns/cost.liven`, which `PatternCostTests` holds within
 120 ms).
+
+**The swatch stage.** `liven swatch <material>` draws a material as a flat
+swatch of a known size in millimeters under the stage's own studio light,
+so it is judged as a sample and not on whatever shape a movie gives it,
+and beside a photograph of the real thing:
+
+```sh
+liven swatch oak --out /tmp/oak.png                                        # 100 mm square at real 0, 0.3 and 1
+liven swatch denim --size 120,80 --density 3 --real 0,1 --out /tmp/denim.png
+liven swatch fixture-marble --scene Tests/LivenKitTests/Fixtures/patterns/veins.liven \
+    --picture spikes/material-patterns/reference/marble.jpg --picture-mm 150 --out /tmp/marble.png
+```
+
+Each swatch is a lit slab `--size` millimeters across, one number for a
+square or `<w>,<h>`, 100 unless given, drawn at `--density` px a
+millimeter, 4 unless given, which is its member's `mm`, so a material
+written in millimeters shows its true scale. It is drawn once at each stop
+of `--real`, 0, 0.3 and 1 unless given, left to right, each labeled. The
+stage's light is its own and fixed: a source 25 degrees wide from the upper
+left and front, a soft fill from the right, a quarter of the light returned
+from the light gray ground, two softboxes and a ceiling panel for a
+polished surface to show, and the tone curve's whole shoulder, all seen
+square on by an orthographic camera. `--picture` sets a picture beside the
+swatches at the same scale, `--picture-mm` millimeters across, the swatch's
+width unless given: it is read where it is, such as a spike's ignored
+`reference/`, and copied nowhere, so a photograph that may not be kept in
+the tree never enters it. A material is the style's (`--style`, else
+Neomod), or one written in a movie's `[material.<name>]` tables, which
+`--scene` lays in with their real ends, in that movie's style unless
+`--style` says. The sheet is written to `--out` and nothing else is.
 
 **Families and `like`.** A table may name the material it is like with
 `like = "<name>"`, its family, and then takes every key it leaves out from
@@ -6049,6 +6123,10 @@ from = [-0.3, 0.15, 0.8]   # toward the light: x right, y up, z toward the viewe
 amount = 1                 # 0 to 1, how deep its shade is; 1 is the palette's tones
 shine = 0.5                # 0 to 1, how strong a shine is
 soft = 6                   # px, how wide the edge of a shade one lit surface casts on another is; 0 is hard
+size = 0                   # degrees, the angle the light's source subtends; 0 is a point
+bounce = 0                 # 0 to 1, how much light the ground returns to a lit surface's shade side
+ground = "#5a5246"         # a role or hex, the ground's color where a thing names no floor
+tone = 0                   # 0 to 1, the tone curve's shoulder: bright lit light rolls into white
 
 [[light.lamp]]             # any number
 id = "lamp"
@@ -6062,29 +6140,74 @@ glass = "bulb"             # a shape or group whose opacity it shows at
 from = [0.15, 0.2, 1]      # required: toward the fill light, as `from` is
 color = "#ffffff"          # a role or hex, its color
 amount = 0.5               # 0 or more, how strong it is; 1 is as strong as the main light
+size = 0                   # degrees, as the light's own `size`
+
+[[light.panel]]            # any number: the surround a polished surface reflects
+from = [0.6, 0.5, 0.6]     # required: toward the panel's middle, as `from` is
+size = [40, 30]            # required: degrees it subtends, one for a square or [across, up]
+brightness = 1             # 0 or more, how bright it is; 1 is as bright as a white sky
+color = "#ffffff"          # a role or hex, its color
 ```
 
 `sky` is required; `from` is three numbers, not all 0, and is made of
 length 1, the manner's upper left when left out; `amount` and `shine` lie
 from 0 to 1, 1 and 0.5 when left out. Every value is fixed for the movie,
 read before any formula is worked out, so a `=` value there is refused,
-and so is a key outside these seven. `soft` is 0 or more, 6 when left out:
+and so is a key outside these twelve. `soft` is 0 or more, 6 when left out:
 every surface in depth casts a shade on a surface painted with
 `finish = "lit"`, from this light along its `from`, and `soft` is how
 wide that shade's edge is in the world's px. A surface drawn at less
 than its whole opacity casts as much shade as it is opaque, the shades of
 several such surfaces multiplying, so a mesh faded away by
-`frame.opacity` takes its shade away with it. A `[[light.fill]]` is a
+`frame.opacity` takes its shade away with it. `size`, from 0 to below 180,
+0 when left out, is how wide the light's source is, as the angle it
+subtends: a softbox near a thing is tens of degrees, the sun half of one.
+A surface painted with `finish = "lit"` takes a highlight widened and
+softened to match, its peak lowered as it spreads, and its wet lobe and
+clear coat alike; where `soft` is not written, a shade's edge widens with
+it too, by the penumbra a caster 60 px over its receiver throws under that
+source. 0 is the point the light always was. `bounce`, 0 to 1 and 0 when
+left out, is the light the ground returns: a surface painted with
+`finish = "lit"` is lit from straight below as by a fill as strong as
+the light's `amount` times `bounce`, a source 120 degrees wide, so its
+shade side and underside take the ground's color rather than only the
+sky's. Its color is the floor the thing stands on, the flat `color` of
+the shape its own `floor` or its use's names, else the light's `ground`,
+else the sky at a third of its strength, the ground a reflection shows.
+A `[[light.fill]]` is a
 light beside the main one, as many as a scene states: each lights every
 surface painted with `finish = "lit"` from its own `from` by the same
 wrapped diffuse and highlight, in its `color` at its `amount`, white and
-0.5 when left out, and casts no shade, so a fill from the front lifts what
+0.5 when left out, its highlight widened by its own `size` as the main
+light's is, and casts no shade, so a fill from the front lifts what
 the main light leaves in shade, such as eyes under a brow. A surface in
-its tones takes no fill. A set's light takes none; the movie's own
-`[light]` writes them. A lamp's `id` is its light's own, used
+its tones takes no fill. A `[[light.panel]]` is a panel of the surround,
+a bright soft-edged rectangle on the sphere round the scene, as many as a
+scene states: it lights nothing, and is seen only in what a polished
+surface reflects. A surface whose `reflection` is above 0 sees the sky,
+the ground and every panel along the way the eye's ray leaves it, each
+panel laid over the sky behind it in its `color` at its `brightness`,
+white and 1 when left out, its edges level and plumb as seen from the
+scene's middle (a panel straight overhead or underfoot squared to x),
+softened by a share of its lesser side and blurred as the reflection's
+horizon is; and under a surround the clear coat reflects them too, by its
+unbumped normal at its own strength and size, so a varnish or a lacquer
+shows the studio's softboxes. A scene that states no panel reflects as it
+always did, and its coat is the highlight alone. `size` is one angle or
+two, each more than 0 and below 170. `tone`, 0 to 1, is the tone curve: a
+filmic shoulder laid on once where a surface painted with `finish = "lit"`
+has its color encoded, so light past its knee, three quarters of white at
+`tone = 1` and nearer white as `tone` falls, rolls into white and never
+clips, a bright highlight fading out with no flat disc, and light below the
+knee is kept as it was. It touches nothing else: flat art, a mesh in its
+tones and the ground keep their exact colors beside a toned thing. Where
+the light writes none it takes its style's `[material] tone`, which a
+movie's own top-level `[material] tone` sets for it as `real` is set, and
+else 0, the light clipped as it always was. A set's light takes no fill and no
+panel; the movie's own `[light]` writes them. A lamp's `id` is its light's own, used
 once. A movie with shots may give a shot its own light,
 `[shot.<name>.light]`, read by the same rules: its keys stand over the
-movie's, and a `lamp` or `fill` list it gives replaces the movie's whole. A shot
+movie's, and a `lamp`, `fill` or `panel` list it gives replaces the movie's whole. A shot
 whose movie states no light, and gives none of its own, is on a panel.
 
 #### What a formula reads

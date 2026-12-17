@@ -1,0 +1,41 @@
+# One oak written in millimeters on two boards of one size: above, a board written at 2 px a millimeter, and below
+# the same board written at half the size, 1 px a millimeter, drawn at scale 2. The rings are laid by each member's
+# `mm`, so both boards show the same figure; the oak's pith runs behind the face and tilts toward it, so its rings
+# cross the face in arches, and one knot rises through it. Every length of the pattern is the rings fixture's
+# halved, so at 2 px a millimeter the top board's rings are that fixture's. `MillimeterPatternTests` reads it.
+
+size = [800, 340]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.fixture-mm-oak]
+like = "wood"
+unit = "mm"
+color = "#b08050"
+grain = 0
+mottle = 0
+highlight = 0.3
+highlight_size = 0.4
+pattern = { kind = "rings", pith = [0, 0, -80], way = [1, 0, 0.12], width = 5, spread = 0.4, waver = [0.3, 0.15], latewood = 0.35, latewood_edge = 0.6, early_color = "#c89a64", late_color = "#7a4f2c", knot_1 = [20, 90, 10, 0.35, 10, 0], seed = 5 }
+
+[[shape]]
+cast-member = "mm-board"
+id = "whole"
+at = [400, 90]
+
+[[shape]]
+cast-member = "mm-board-half"
+id = "half"
+at = [400, 250]
+scale = 2

@@ -78,7 +78,7 @@ public struct CastMemberFile {
     }
 
     /// The keys a cast member file holds at its top level.
-    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "light", "lines", "look", "mark", "material", "params", "pose", "reach", "shape", "slot", "template", "view"]
+    static let keys = ["about", "bingo", "category", "drawn", "face", "form", "gesture", "group", "haze", "height", "label", "light", "lines", "look", "mark", "material", "mm", "params", "pose", "reach", "shape", "slot", "template", "view"]
 
     /// Whether the file at `url` is a cast member rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no cast member.
@@ -222,6 +222,9 @@ public struct CastMemberFile {
         }
         if let height = values["height"], !((Table.double(height) ?? 0) > 0) {
             throw LivenError("cast member `\(name)`: `height` is the height in pixels it is drawn at, a number above 0")
+        }
+        if let mm = values["mm"], !((Table.double(mm) ?? 0) > 0) {
+            throw LivenError("cast member `\(name)`: `mm` is how many pixels a millimeter is at its written size, a number above 0")
         }
         if let drawn = values["drawn"] {
             guard (Table.double(drawn) ?? 0) > 0 else {
@@ -981,9 +984,7 @@ enum CastMembers {
             let form = try drawnHeight.flatMap { h in try CastMemberFile.forms(files[name]!, name: name).filter { $0.under > h }.min { $0.under < $1.under } }
             let designHeight = form?.height ?? castMemberHeight
             var groupValues = use.values.filter { Scene.groupKeys.contains($0.key) }
-            // What the member is made of, its top-level `material`, unless the use names its own in its place; a
-            // part that names its own keeps it either way.
-            if groupValues["material"] == nil, let made = files[name]!["material"] { groupValues["material"] = made }
+            CastMembers.carryMemberKeys(files[name]!, into: &groupValues)
             // The scale the use is drawn at, from the height it asks for over the height its form is designed at.
             if let size, let designHeight {
                 groupValues["scale"] = size / designHeight
@@ -2344,6 +2345,15 @@ enum CastMembers {
             case let d as [String: Any]: return "{" + d.keys.sorted().map { "\(mark($0))=\(mark(d[$0]!))" }.joined(separator: ",") + "}"
             default: return "?\(type(of: v)):\(v)"
             }
+        }
+    }
+
+    /// The member's top-level keys its use carries unless it names its own in their place: `material`, what it is
+    /// made of, which a part that names its own keeps either way, and `mm`, how many px a millimeter is at its written
+    /// size, by which a material in millimeters is laid in the member's own space, so the use's scale scales it.
+    static func carryMemberKeys(_ file: [String: Any], into groupValues: inout [String: Any]) {
+        for key in ["material", "mm"] where groupValues[key] == nil {
+            if let v = file[key] { groupValues[key] = v }
         }
     }
 

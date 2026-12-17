@@ -221,6 +221,48 @@ final class RingsTests: XCTestCase {
         XCTAssertLessThan((spread.max() ?? 0) - (spread.min() ?? 0), 0.02, "no speckle when every feature is under the pixel")
     }
 
+    /// A row of pores under the pixel is a darker band in the earlywood where the pores lie, as dark as the pores
+    /// sampled one by one average there, and none in the latewood past it.
+    func testARowOfPoresIsABandUnderThePixel() {
+        var r = PatternPaint.Rings()
+        r.width = 8
+        r.latewood = 0.3
+        r.latewoodEdge = 1
+        r.earlyColor = SIMD3(1, 1, 1)
+        r.lateColor = SIMD3(1, 1, 1)
+        r.pores = 100
+        r.poreLength = 6
+        r.poreDark = 1
+        let words = r.words
+        let width: Float = 8
+        func at(_ rings: Float, _ round: Float, _ along: Float) -> SIMD3<Float> {
+            SIMD3(rings * width * cos(round), along, rings * width * sin(round))
+        }
+        var g = SystemRandomNumberGenerator()
+        // In the band: the pores' darkening averaged one by one, against the band's at a footprint past a pore.
+        let n = 20000
+        var sum: Float = 0
+        for _ in 0 ..< n {
+            let p = at(10.3, Float.random(in: 0 ..< 6.2831853, using: &g), Float.random(in: -300 ... 300, using: &g))
+            sum += 1 - PatternField.rings(p, fp: 0.01, seed: 2, words: words, base: base).color.x
+        }
+        let pores = sum / Float(n)
+        XCTAssertGreaterThan(pores, 0.03, "the pores darken the earlywood")
+        let band = 1 - PatternField.rings(at(10.3, 1.1, 17), fp: 1, seed: 2, words: words, base: base).color.x
+        XCTAssertEqual(band, pores, accuracy: 0.2 * pores, "the band is the pores' own mean where they lie")
+        // The band does not move as the place moves round or along: it has no speckle.
+        for k in 0 ..< 50 {
+            let q = at(10.3, Float(k) * 0.37, Float(k) * 11.3)
+            XCTAssertEqual(1 - PatternField.rings(q, fp: 1, seed: 2, words: words, base: base).color.x, band, accuracy: 1e-4)
+        }
+        // Past the pores, in the latewood, the band leaves the wood its own.
+        XCTAssertEqual(PatternField.rings(at(10.85, 1.1, 17), fp: 1, seed: 2, words: words, base: base).color.x, 1, accuracy: 1e-4)
+        // And under a pixel wider than a ring it is the ring's mean, the band's darkening spread over the ring.
+        let ring = 1 - PatternField.rings(at(10.3, 1.1, 17), fp: 40, seed: 2, words: words, base: base).color.x
+        XCTAssertGreaterThan(ring, 0)
+        XCTAssertLessThan(ring, band)
+    }
+
     /// The same seed gives the same field, and another seed another.
     func testTheSeedFixesTheRings() {
         let words = log().words

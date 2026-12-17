@@ -1,0 +1,20 @@
+# The same oak board as `mm-board`, 300 mm long, written at half the size: every length halved and one px a
+# millimeter, so a use at scale 2 draws the board `mm-board` draws, and its rings, laid in millimeters, the same.
+# `MillimeterPatternTests` reads it.
+#
+# SPACE. The board's middle at the origin, its length along x, its face at z = 7.5 toward the viewer.
+
+about = "A lit oak board 300 mm long at 1 px a millimeter"
+material = "fixture-mm-oak"
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "board"
+kind = "mesh"
+d = "M -150 -30 L 150 -30 L 150 30 L -150 30 Z"
+thick = 15
+finish = "lit"

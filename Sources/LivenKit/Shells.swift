@@ -214,6 +214,8 @@ extension Scene {
         drawn.surface?.smooth = mesh.smooth
         drawn.surface?.shine = mesh.shine
         drawn.surface?.lit = litFinish(n, mesh, loft: made.loft)
+        // Its lay is its host's at its addresses, so a weave on it is never fitted round its own vertices.
+        drawn.surface?.lit?.pattern?.fits = false
         drawn.surface?.bones = under.bones
         drawn.surface?.press = under.press
         drawn.surface?.step = under.step

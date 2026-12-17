@@ -328,8 +328,9 @@ package enum Shaders {
                            // wide the edge of a shade another surface casts on it is, the world's length
         float4x4 world;    // lit: the surface's space to the world for a point, after its bones
         uint fills;        // lit: how many fill lights the draw's fill buffer holds for it; 0 for none
-        uint fillPad0;
-        uint fillPad1;
+        uint panels;       // lit: how many panels of the surround the draw's buffer holds after its pattern's numbers,
+                           // two fill lights' places each; 0 for none
+        float tone;        // lit: its tone curve's shoulder, 0 to 1, laid on once as it is encoded; 0 lays none
         uint fillPad2;
         float4 variation;  // lit: its mottle's amount and one over its size, then its grain's amount and one over its
                            // length, read in the surface's own space at rest; zeros vary nothing
@@ -349,7 +350,8 @@ package enum Shaders {
                            // how far it moves the highlight
         float4 patternLay; // lit: on the surface, `lay` to the pattern's units, its turn's cosine and sine over its scale
         float4 polish;     // lit: its anisotropy, its coat's strength and size, and its highlight's Fresnel, 0 to 1
-        float4 mirror;     // lit: in x how much of the sky above and the ground below it reflects, 0 to 1
+        float4 mirror;     // lit: in x how much of the sky above and the ground below it reflects, 0 to 1; in y the angle
+                           // the light's source subtends, radians, 0 a point
         float4 wear;       // lit: in x how worn it is where it stands proud and how much grime its hollows hold, 0 to 1;
                            // in y 1 where `wearColor` is the worn tone, 0 where it is its own color lifted
         float4 wearColor;  // lit: the tone a worn place eases toward, sRGB-encoded
@@ -669,6 +671,23 @@ package enum Shaders {
         return select(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, c <= 0.0031308);
     }
 
+    // The tone curve, a filmic shoulder: at strength `tone` light up to its knee, `litToneReach` times the strength
+    // below 1, is kept exactly, and brighter light rolls toward white and never reaches it, its hue kept and the share
+    // of it the roll takes given back as white, so a bright highlight fades into white with no clipped disc. 0 leaves
+    // the light as it was, clipped where it passes 1.
+    constant float litToneReach = 0.25;
+
+    float3 lit_toned(float3 c, float tone) {
+        if (tone <= 0.0) { return c; }
+        float knee = 1.0 - litToneReach * clamp(tone, 0.0, 1.0);
+        float m = max(c.r, max(c.g, c.b));
+        if (m <= knee) { return c; }
+        float room = 1.0 - knee;
+        float rolled = knee + room * (1.0 - exp(-(m - knee) / room));
+        float kept = rolled / m;
+        return mix(c * kept, float3(rolled), 1.0 - kept);
+    }
+
     // How far past the terminator the diffuse term wraps, in the dot of the normal with the light; how much further
     // a skin's scatter carries it at full amount; and the highlight's exponents at size 0 and at size 1. Settled by eye
     // on the Lit reel (`reels/lit.liven`) as first set.
@@ -719,7 +738,21 @@ package enum Shaders {
     PatternFrame pattern_frame(SurfaceRaster in, constant SurfaceRow &row, uint by) {
         PatternFrame f;
         float3 rest = in.rest;
-        if (row.patternPlace == 1u) {
+        if (row.patternPlace == 1u && row.patternLay.z > 0.0) {
+            // Fitted round a closed surface (`PatternPaint.fitted`): round each ring by its degrees over the fitted
+            // length, which jumps by that length at the seam where the degrees jump by 360, taken as no step; the
+            // footprint from the place itself, which runs closer toward a pole than the surface does.
+            float2 r = row.patternLay.xy;
+            float2 lay = float2(in.address.y / 360.0 * row.patternLay.z, in.lay.y);
+            f.p = float3(r.x * lay.x - r.y * lay.y, r.y * lay.x + r.x * lay.y, 0.0);
+            float ax = dfdx(in.address.y), ay = dfdy(in.address.y);
+            float2 lx = float2(abs(ax) > 180.0 ? 0.0 : ax / 360.0 * row.patternLay.z, dfdx(in.lay.y));
+            float2 ly = float2(abs(ay) > 180.0 ? 0.0 : ay / 360.0 * row.patternLay.z, dfdy(in.lay.y));
+            f.dpx = float3(r.x * lx.x - r.y * lx.y, r.y * lx.x + r.x * lx.y, 0.0);
+            f.dpy = float3(r.x * ly.x - r.y * ly.y, r.y * ly.x + r.x * ly.y, 0.0);
+            float rx = length(dfdx(rest)), ry = length(dfdy(rest));
+            f.fp = max(max(length(f.dpx), length(f.dpy)), max(rx, ry) * length(r)) * float(by);
+        } else if (row.patternPlace == 1u) {
             float2 r = row.patternLay.xy;
             f.p = float3(r.x * in.lay.x - r.y * in.lay.y, r.y * in.lay.x + r.x * in.lay.y, 0.0);
             float rx = length(dfdx(rest)), ry = length(dfdy(rest));
@@ -941,6 +974,18 @@ package enum Shaders {
         return mix(albedo, tone, clamp(worn.x, 0.0, 1.0)) * (1.0 - litGrimeDark * clamp(worn.y, 0.0, 1.0));
     }
 
+    // What a polished surface sees along `r` in linear light: the sky above and the ground below (`lit_reflected`),
+    // and over them each panel of the surround, two fill lights' places each in `panels`, laid on at the share of it
+    // seen there in its color at its brightness, so a panel hides the sky behind it; all blurred by `width`.
+    float3 lit_surround(float3 r, float3 sky, constant FillLight *panels, uint count, float width) {
+        float3 seen = lit_reflected(r, sky, sky * litGround, width);
+        for (uint k = 0u; k < count; k++) {
+            float cover = lit_panel(r, panels[2u * k].toward.xyz, panels[2u * k + 1u].toward.x, panels[2u * k + 1u].toward.y, width);
+            seen = mix(seen, surface_decoded(panels[2u * k].color.rgb) * panels[2u * k].toward.w, cover);
+        }
+        return seen;
+    }
+
     // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, varied where the surface stands
     // at rest, then lit in linear light by four terms, a diffuse that wraps a little past the terminator, the sky's
     // fill, a skin's scatter that widens and tints the terminator, and a highlight from the way to the eye; then
@@ -989,27 +1034,31 @@ package enum Shaders {
             float3 fh = normalize(fl + v);
             float bright = dot(fcolor, float3(0.2126, 0.7152, 0.0722));
             float frise = mix(1.0, lit_fresnel_rise(litFresnelFacing, dot(fh, v), litFresnelMost), row.polish.w);
-            fillSpot += fills[k].toward.w * bright * strength * frise * lit_lobe(n, fh, way, e, aniso) * clamp(fd * 4.0, 0.0, 1.0);
+            // A fill's source widens its own highlight by its size, in its color's w.
+            float2 fe = lit_sized(e, fills[k].color.w);
+            fillSpot += fills[k].toward.w * bright * strength * fe.y * frise * lit_lobe(n, fh, way, fe.x, aniso) * clamp(fd * 4.0, 0.0, 1.0);
         }
         // Where its use's surfaces close the hemisphere over it, the diffuse and the sky are darkened by what is
         // closed, at the row's strength; the highlight, light off the eye's side, is left.
         light *= mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
         // The highlight: Blinn's half way between the light and the eye, its exponent by the size on a log scale,
-        // drawn out across its way by its anisotropy, grown toward grazing by its Fresnel, and faded out as the
-        // surface turns from the light.
+        // widened and lowered by the light's own size (`row.mirror.y`, radians), drawn out across its way by its
+        // anisotropy, grown toward grazing by its Fresnel, and faded out as the surface turns from the light.
         float3 h = normalize(l + v);
         float facing = clamp(d * 4.0, 0.0, 1.0) * reached;
         float rise = mix(1.0, lit_fresnel_rise(litFresnelFacing, dot(h, v), litFresnelMost), row.polish.w);
-        float spot = strength * rise * lit_lobe(n, h, way, e, aniso) * facing + fillSpot;
+        float2 se = lit_sized(e, row.mirror.y);
+        float spot = strength * se.y * rise * lit_lobe(n, h, way, se.x, aniso) * facing + fillSpot;
         // The wet lobe: a second, tight Blinn highlight over the broad one, at the row's strength.
-        spot += row.wet * pow(max(dot(n, h), 0.0), litWet) * facing;
+        float2 we = lit_sized(litWet, row.mirror.y);
+        spot += row.wet * we.y * pow(max(dot(n, h), 0.0), we.x) * facing;
         // The clear coat: a smooth lobe lit by the normal the pattern did not tilt, so a varnish stays glassy over
         // open pores and figure, its strength at facing grown toward grazing by Fresnel.
         if (row.polish.y > 0.0) {
             float3 n0 = normalize(in.normal);
-            float ec = exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.polish.z, 0.0, 1.0)));
+            float2 ec = lit_sized(exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.polish.z, 0.0, 1.0))), row.mirror.y);
             float facing0 = clamp(dot(n0, l) * 4.0, 0.0, 1.0) * reached;
-            spot += row.polish.y * lit_fresnel_rise(litFresnelFacing, dot(h, v), litFresnelMost) * pow(max(dot(n0, h), 0.0), ec) * facing0;
+            spot += row.polish.y * lit_fresnel_rise(litFresnelFacing, dot(h, v), litFresnelMost) * ec.y * pow(max(dot(n0, h), 0.0), ec.x) * facing0;
         }
         // The sheen: light where the surface turns edge-on to the eye, on the side the light reaches, in its tint.
         float graze = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), litSheenPower) * diffuse * reached;
@@ -1029,17 +1078,30 @@ package enum Shaders {
         // The reflection, at the real end alone: the sky above and the ground below seen along the way the eye's ray
         // leaves the surface, its share grown toward grazing by Fresnel, its horizon blurred by the highlight's size
         // and the faded bump's spread, and closed in where the use's surfaces close the surface in.
+        // Under a surround its panels are seen along the same ray, over the sky and the ground.
         float3 body = albedo * light;
+        constant FillLight *panels = fills + row.fills + (row.patternWords + 1u) / 2u;
+        float closed = mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
         if (row.mirror.x > 0.0) {
             float3 r = reflect(-v, n);
             float share = row.mirror.x * lit_schlick(litMirrorFacing, dot(n, v));
             float3 sky = surface_decoded(row.sky.rgb);
             float width = mix(litHorizonSharpest, litHorizonBroadest, clamp(row.highlight.x, 0.0, 1.0)) + 0.5 * sqrt(max(pattern.variance, 0.0));
-            float3 seen = lit_reflected(r, sky, sky * litGround, width) * mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
+            float3 seen = lit_surround(r, sky, panels, row.panels, width) * closed;
             body = mix(body, seen, share);
         }
+        // The coat, under a surround alone, reflects the same sky, ground and panels along the way its unbumped normal
+        // sends the eye's ray, at its strength by Schlick's Fresnel and blurred by its own size; with no surround it
+        // is the highlight above and nothing more, as it always was.
+        if (row.panels > 0u && row.polish.y > 0.0) {
+            float3 n0 = normalize(in.normal);
+            float3 rc = reflect(-v, n0);
+            float width = mix(litHorizonSharpest, litHorizonBroadest, clamp(row.polish.z, 0.0, 1.0));
+            float3 seen = lit_surround(rc, surface_decoded(row.sky.rgb), panels, row.panels, width) * closed;
+            body = mix(body, seen, row.polish.y * lit_schlick(litFresnelFacing, dot(n0, v)));
+        }
         float3 lit = body + float3(spot) + sheen * surface_decoded(row.sheen.rgb) + fuzz * mix(albedo, float3(1.0), 0.5);
-        return float4(surface_encoded(lit) * color.a, color.a);
+        return float4(surface_encoded(lit_toned(lit, row.tone)) * color.a, color.a);
     }
 
     // The light's read: texels out along the normal it is read from, texels toward the light it is moved besides
@@ -1544,7 +1606,11 @@ package struct PaintSurfaceRow {
     package var world = matrix_identity_float4x4
     /// Under the lit finish: how many fill lights the draw's fill buffer holds for it (`PaintFillLight`); 0 for none.
     package var fills: UInt32 = 0
-    package var fillPad0: UInt32 = 0, fillPad1: UInt32 = 0, fillPad2: UInt32 = 0
+    /// Under the lit finish: how many panels of the surround ride the fill buffer after the pattern's numbers.
+    package var panels: UInt32 = 0
+    /// Under the lit finish: its tone curve's shoulder, 0 to 1, laid on once as its color is encoded; 0 lays none.
+    package var tone: Float = 0
+    package var fillPad2: UInt32 = 0
     /// Under the lit finish: its mottle's amount and one over its size, its grain's amount and one over its length,
     /// in the surface's own space at rest; the way its grain runs there, w 0 along its loft; and the noise's seed.
     package var variation = SIMD4<Float>(0, 0, 0, 0)
@@ -1572,7 +1638,7 @@ package struct PaintSurfaceRow {
     /// Under the lit finish, the terms the real end needs, each 0 to 1 and 0 for none: how far its highlight is
     /// drawn out across its way (`anisotropy`), how strong its clear coat's highlight is and how broad, and how much its
     /// highlight grows toward grazing by Schlick's Fresnel; then how much of the sky above and the ground below it
-    /// reflects.
+    /// reflects, and the angle the light's source subtends, radians, 0 a point.
     package var polish = SIMD4<Float>(0, 0, 0, 0)
     package var mirror = SIMD4<Float>(0, 0, 0, 0)
     /// Under the lit finish: how worn it is where it stands proud and how much grime its hollows hold, 0 to 1, and in y
@@ -1605,12 +1671,12 @@ package struct PaintSurfaceRow {
 }
 
 /// A fill light as the lit finish reads it: 32 bytes. `toward` is the unit way toward it in the world and in w how
-/// strong it is; `color` its color, sRGB-encoded.
+/// strong it is; `color` its color, sRGB-encoded, and in w the angle its source subtends, radians, 0 a point.
 package struct PaintFillLight: Equatable {
     package var toward = SIMD4<Float>(0, 0, 1, 0)
-    package var color = SIMD4<Float>(1, 1, 1, 1)
+    package var color = SIMD4<Float>(1, 1, 1, 0)
 
-    package init(toward: SIMD4<Float> = SIMD4(0, 0, 1, 0), color: SIMD4<Float> = SIMD4(1, 1, 1, 1)) {
+    package init(toward: SIMD4<Float> = SIMD4(0, 0, 1, 0), color: SIMD4<Float> = SIMD4(1, 1, 1, 0)) {
         self.toward = toward
         self.color = color
     }

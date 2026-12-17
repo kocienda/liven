@@ -1,0 +1,56 @@
+# The veins' breaks and bands (`[B10]`), on three planks of one marble, each a veins pattern whose sheets face along
+# the plank, so each vein crosses its face as an upright line, one in every 40 px, under a light from the front:
+# - `plain`, the veins whole, as before;
+# - `broken`, the same veins with `breaks`, each vein's strength falling along it down to gaps;
+# - `banded`, the broken veins gathered into bands 200 px apart and 70 px wide, clear stone between, each band
+#   clouded toward the veins' color.
+# `MarbleFixtureTests` reads it.
+
+size = [800, 440]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [0, 0.2, 1]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.marble-plain]
+like = "stone"
+color = "#e4e0d8"
+grain = 0
+mottle = 0
+highlight = 0
+pattern = { kind = "veins", way = [1, 0, 0], spacing = 40, veins = 1, width = 4, dark = 1, vein_color = "#2a2c30", ground_color = "#e8e4dc", seed = 5 }
+
+[material.marble-broken]
+like = "marble-plain"
+pattern = { breaks = 1 }
+
+[material.marble-banded]
+like = "marble-plain"
+pattern = { breaks = 1, bands = 200, band_width = 70, band_cloud = 1 }
+
+[[shape]]
+cast-member = "plank"
+id = "plain"
+at = [400, 80]
+material = "marble-plain"
+
+[[shape]]
+cast-member = "plank"
+id = "broken"
+at = [400, 220]
+material = "marble-broken"
+
+[[shape]]
+cast-member = "plank"
+id = "banded"
+at = [400, 360]
+material = "marble-banded"

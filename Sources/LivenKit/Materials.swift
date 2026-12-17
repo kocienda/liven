@@ -20,6 +20,10 @@ public struct Material: Equatable, Sendable {
     public var look = Look()
     /// The material it is like, its family, which gives every key it leaves out; nil for none.
     public var like: String?
+    /// The unit its pattern's lengths are written in: `mm`, millimeters, converted by its member's `mm` (px per
+    /// millimeter at the member's written size), or nil for px of the member's own space, as every material was written
+    /// before it (`[B07]`). Taken from its family where its own table leaves it out.
+    public var unit: String?
     /// Its pattern, `pattern = { kind = … }`, at its caricature end, its `like` chain followed key by key; nil for none.
     public var pattern: MaterialPattern?
     /// Its real end, `[material.<name>.real]`: the look keys it writes there, each moved from the caricature's by the
@@ -161,8 +165,10 @@ public struct Material: Equatable, Sendable {
 
     /// The five physics keys, in the order they are written and printed.
     public static let keys = ["bounce", "friction", "give", "ring", "weight"]
-    /// Every key a table takes: `like`, the five, the look's, then its pattern and its real end.
-    static let tableKeys = ["like"] + keys + Look.keys + ["pattern", "real"]
+    /// Every key a table takes: `like`, the five, the look's, then its pattern's unit, its pattern and its real end.
+    static let tableKeys = ["like"] + keys + Look.keys + ["unit", "pattern", "real"]
+    /// The units a pattern's lengths may be written in.
+    static let units = ["px", "mm"]
     /// Every key its real end takes: the look's and its pattern; the physics are what it is, at both ends.
     static let realKeys = Look.keys + ["pattern"]
 
@@ -170,7 +176,7 @@ public struct Material: Equatable, Sendable {
     /// itself, are no part of what they are.
     public static func == (a: Material, b: Material) -> Bool {
         a.bounce == b.bounce && a.friction == b.friction && a.give == b.give && a.ring == b.ring && a.weight == b.weight
-            && a.look == b.look && a.like == b.like && a.pattern == b.pattern && a.realLook == b.realLook && a.realPattern == b.realPattern
+            && a.look == b.look && a.like == b.like && a.unit == b.unit && a.pattern == b.pattern && a.realLook == b.realLook && a.realPattern == b.realPattern
     }
 
     /// What each key says, for a refusal and the listing.
@@ -232,6 +238,15 @@ public struct Material: Equatable, Sendable {
         }
         look = own
         written.formUnion(keys)
+        let unit: String?
+        do { unit = try t.string("unit") } catch { throw LivenError("\(source): \(error)") }
+        if let unit {
+            guard Material.units.contains(unit) else {
+                throw LivenError("\(source): \(t.here("unit")) is `\(unit)`: a pattern's lengths are written in `px`, of the member's own space, or in `mm`, millimeters, which its member's `mm` converts")
+            }
+            self.unit = unit == "px" ? nil : unit
+            written.insert("unit")
+        }
         if t.has("pattern") {
             guard let p = try? t.table("pattern") else {
                 throw LivenError("\(source): \(t.here("pattern")) is an inline table, `pattern = { kind = \"rings\", … }`")
@@ -300,6 +315,7 @@ public struct Material: Equatable, Sendable {
             }
         }
         for key in Look.keys where !written.contains(key) { out.look[key] = family.look[key] }
+        if !written.contains("unit") { out.unit = family.unit }
         for key in Look.keys where realLook[key] == nil { out.realLook[key] = family.realLook[key] }
         // A pattern of another kind than its family's takes none of its family's numbers, at either end.
         let sameKind = pattern?.kind == nil || family.pattern?.kind == nil || pattern?.kind == family.pattern?.kind
@@ -360,7 +376,11 @@ public struct Material: Equatable, Sendable {
     static func read(_ t: Table, source: String) throws -> [String: Material] {
         var out: [String: Material] = [:]
         for name in t.values.keys.sorted() {
-            // `[material] real` is the style's dial, not a material.
+            // `[material] real` is the style's dial and `[material] tone` its tone curve, neither a material.
+            if name == "tone" {
+                guard t.values[name] is [String: Any] else { continue }
+                throw LivenError("\(source): \(t.here(name)) is the tone curve a style sets, a number from 0 to 1; name the material otherwise")
+            }
             if name == "real" {
                 guard t.values[name] is [String: Any] else { continue }
                 throw LivenError("\(source): \(t.here(name)) is the `real` dial a style sets, a number from 0 to 1; name the material otherwise")
@@ -381,7 +401,7 @@ public struct Material: Equatable, Sendable {
         let real = Look.keys.filter { realLook[$0] != nil } + realPattern.keys.sorted().map { "pattern." + $0 }
         return "\(name.padding(toLength: max(width, name.count), withPad: " ", startingAt: 0)) \(numbers)"
             + (look.isEmpty ? "" : "  look " + look.joined(separator: ", "))
-            + (pattern?.kind.map { "  pattern \($0)" } ?? "")
+            + (pattern?.kind.map { "  pattern \($0)" + (unit.map { " in \($0)" } ?? "") } ?? "")
             + (real.isEmpty ? "" : "  real " + real.joined(separator: ", "))
     }
 
@@ -510,6 +530,7 @@ public extension Style {
             "a shape, a group, a part, a cast member or a use names one with material = \"<name>\"; the nearest wins",
             "a member stands under its family, which gives each key its own table leaves out; look: the look keys its own table writes",
             "pattern: the kind its pattern is; real: the keys its real end, [material.<name>.real], moves toward as the `real` dial rises",
+            "unit: what its pattern's lengths are written in, px of its member's own space unless it says `mm`, millimeters, which a cast member's top-level `mm`, px per millimeter at its written size, converts",
             "real: \(Jaunt.written(real)), how far toward its real end a thing is drawn where neither it nor its movie sets `real`, 0 to 1",
         ] + Material.keys.map { "\($0): \(Material.meanings[$0]!), \(Style.Drawing.shown(Material.neutral[$0]!)) where a table leaves it out" }
             + PatternKind.listing

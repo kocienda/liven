@@ -34,7 +34,7 @@ final class LitSurfaceTests: XCTestCase {
     }
 
     /// The ball at the frame's middle, under a light from the left and in front, seen by a camera at `camera`.
-    func movie(camera: String) -> String {
+    func movie(camera: String, light: String = "", use: String = "") -> String {
         """
         size = [800, 600]
         fps = 2
@@ -46,6 +46,7 @@ final class LitSurfaceTests: XCTestCase {
         [light]
         sky = "#202020"
         from = [-1, 0, 1]
+        \(light)
 
         [camera]
         \(camera)
@@ -54,16 +55,17 @@ final class LitSurfaceTests: XCTestCase {
         cast-member = "orb"
         id = "o"
         at = [400, 300]
+        \(use)
         """
     }
 
-    func draw(member: String, camera: String = "") throws -> LookBitmap {
+    func draw(member: String, camera: String = "", light: String = "", use: String = "") throws -> LookBitmap {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lit-surface-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
         try member.write(to: folder.appendingPathComponent("props/orb.toml"), atomically: true, encoding: .utf8)
         let url = folder.appendingPathComponent("orb.liven")
-        try movie(camera: camera).write(to: url, atomically: true, encoding: .utf8)
+        try movie(camera: camera, light: light, use: use).write(to: url, atomically: true, encoding: .utf8)
         guard let s = try loadDrawing(scene: url) as? Scene else { throw LivenError("not a scene") }
         return try LookBitmap(try s.image(at: 0, scale: 1, ground: true))
     }
@@ -121,5 +123,58 @@ final class LitSurfaceTests: XCTestCase {
         let aside = brightest(try draw(member: shiny, camera: "at = [1400, 300, 1000]\nlook = [400, 300, 0]"))
         XCTAssertEqual(aside.x, -0.707, accuracy: 0.12)
         XCTAssertGreaterThan(ahead.x - aside.x, 0.2)
+    }
+
+    /// How many pixels a highlight covers at half its peak: the ball drawn with its highlight less the ball drawn
+    /// with none, under the same light, each pixel's excess in luminance, counted where it is at least half the most.
+    func highlightSpread(size: Double) throws -> (pixels: Int, peak: Double) {
+        let light = "size = \(size)"
+        let shiny = try draw(member: ball("finish = \"lit\"\nhighlight = 1\nhighlight_size = 0"), light: light)
+        let matte = try draw(member: ball("finish = \"lit\"\nhighlight = 0"), light: light)
+        var excess: [Double] = []
+        for y in 0..<shiny.height {
+            for x in 0..<shiny.width {
+                excess.append(simd_dot(rgb(shiny, x, y) - rgb(matte, x, y), SIMD3(0.2126, 0.7152, 0.0722)))
+            }
+        }
+        let peak = excess.max() ?? 0
+        return (excess.filter { $0 >= peak / 2 && $0 > 0 }.count, peak)
+    }
+
+    /// A sized light widens and softens the highlight: the patch at half its peak grows with the source's angle and
+    /// its peak falls, while size 0 draws exactly what a light with no size does.
+    func testASizedLightsHighlightGrowsWithItsSize() throws {
+        let member = ball("finish = \"lit\"\nhighlight = 1\nhighlight_size = 0")
+        XCTAssertEqual(try draw(member: member, light: "size = 0").bytes, try draw(member: member).bytes)
+        let point = try highlightSpread(size: 0)
+        let small = try highlightSpread(size: 10)
+        let large = try highlightSpread(size: 40)
+        XCTAssertGreaterThan(point.pixels, 0)
+        XCTAssertGreaterThan(small.pixels, point.pixels)
+        XCTAssertGreaterThan(large.pixels, 2 * small.pixels)
+        XCTAssertLessThan(large.peak, point.peak)
+    }
+
+    /// Light returned by the ground fills the shade side in the ground's hue: the light's `ground` where the ball names
+    /// no floor, and its floor's own color where it stands on one, while a bounce of 0 draws exactly what no key does.
+    func testABounceFillsTheShadeSideInTheGroundsHue() throws {
+        let member = ball("finish = \"lit\"\nhighlight = 0")
+        XCTAssertEqual(try draw(member: member, light: "bounce = 0").bytes, try draw(member: member).bytes)
+        // The lower right, turned from the light at the left and toward the ground.
+        func shade(_ b: LookBitmap) -> SIMD3<Double> { rgb(b, 450, 360) }
+        let plain = shade(try draw(member: member))
+        let greenLight = "bounce = 1\nground = \"#20e020\""
+        let green = shade(try draw(member: member, light: greenLight))
+        XCTAssertGreaterThan(green.y - plain.y, 20, "the ground's green fills the shade side")
+        XCTAssertLessThan(abs(green.z - plain.z), green.y - plain.y, "and the hue it adds is the ground's")
+        // A blue deck along the frame's foot, written before the ball so its floor names it.
+        let deck = greenLight + "\n\n[[shape]]\nkind = \"rect\"\nid = \"deck\"\nat = [400, 580]\nsize = [780, 20]\ncolor = \"#3050ff\"\n"
+        let blue = shade(try draw(member: member, light: deck, use: "floor = \"deck\""))
+        XCTAssertGreaterThan(blue.z - plain.z, 20, "standing on the deck, the ball takes its blue")
+        XCTAssertGreaterThan(blue.z - plain.z, blue.y - plain.y, "and not the light's ground")
+        // The lit side, turned from the ground, takes less of it than the shade side.
+        let litPlain = rgb(try draw(member: member), 340, 250)
+        let litGreen = rgb(try draw(member: member, light: greenLight), 340, 250)
+        XCTAssertLessThan(litGreen.y - litPlain.y, green.y - plain.y)
     }
 }

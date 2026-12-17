@@ -189,6 +189,73 @@ final class MaterialPatternTests: XCTestCase {
         XCTAssertTrue(weave.contains("`knit`, not one of `plain`, `twill`, `satin`"), weave)
     }
 
+    /// A knot takes a seventh number, its check, from 0 to 1, and no eighth; `taper`, `knot_flow` and `pore_size`
+    /// are held to their ranges; and the rings take them as their numbers.
+    func testTheRingsKeysOfTaperKnotsAndPores() throws {
+        let check = refusal("[material.w]\npattern = { kind = \"rings\", knot_1 = [10, 90, 20, 0.3, 5, 0, 1.5] }\n")
+        XCTAssertTrue(check.contains("a check of 1.5, not from 0 to 1"), check)
+        let eight = refusal("[material.w]\npattern = { kind = \"rings\", knot_1 = [10, 90, 20, 0.3, 5, 0, 0.5, 1] }\n")
+        XCTAssertTrue(eight.contains("not six or seven numbers"), eight)
+        let taper = refusal("[material.w]\npattern = { kind = \"rings\", taper = 2 }\n")
+        XCTAssertTrue(taper.contains("`taper` is 2, not from 0 to 1"), taper)
+        let pore = refusal("[material.w]\npattern = { kind = \"rings\", pore_size = 0 }\n")
+        XCTAssertTrue(pore.contains("not a length more than 0"), pore)
+        let p = MaterialPattern(kind: "rings", values: [
+            "taper": .number(0.05), "knot_flow": .number(3), "pore_size": .number(1.5), "knot_1": .list([10, 90, 20, 0.3, 5, 0, 0.7]),
+        ])
+        let r = MeshShape.Finish.rings(p, style: try style(woods))
+        XCTAssertEqual(r.taper, 0.05)
+        XCTAssertEqual(r.knotFlow, 3)
+        XCTAssertEqual(r.poreSize, 1.5)
+        XCTAssertEqual(r.knots.first?.check, 0.7)
+        let plain = MeshShape.Finish.rings(MaterialPattern(kind: "rings", values: ["knot_1": .list([10, 90, 20, 0.3, 5, 0])]), style: try style(woods))
+        XCTAssertEqual([plain.taper, plain.knotFlow, plain.poreSize, plain.knots.first?.check ?? -1], [0, 0, 0, 0], "left out, they are none")
+    }
+
+    func testTheVeinsKeysOfBreaksAndBands() throws {
+        let breaks = refusal("[material.w]\npattern = { kind = \"veins\", breaks = 2 }\n")
+        XCTAssertTrue(breaks.contains("`breaks` is 2, not from 0 to 1"), breaks)
+        let bands = refusal("[material.w]\npattern = { kind = \"veins\", bands = 0 }\n")
+        XCTAssertTrue(bands.contains("not a length more than 0"), bands)
+        let cloud = refusal("[material.w]\npattern = { kind = \"veins\", band_cloud = -1 }\n")
+        XCTAssertTrue(cloud.contains("`band_cloud` is -1, not from 0 to 1"), cloud)
+        let p = MaterialPattern(kind: "veins", values: [
+            "breaks": .number(0.6), "bands": .number(240), "band_width": .number(80), "band_cloud": .number(0.5),
+        ])
+        let v = MeshShape.Finish.veins(p, style: try style(woods))
+        XCTAssertEqual([v.breaks, v.bands, v.bandWidth, v.bandCloud], [0.6, 240, 80, 0.5])
+        let plain = MeshShape.Finish.veins(MaterialPattern(kind: "veins", values: [:]), style: try style(woods))
+        XCTAssertEqual([plain.breaks, plain.bands, plain.bandWidth, plain.bandCloud], [0, 0, 0, 0], "left out, they are none")
+        XCTAssertEqual(PatternKind.neutral("veins", "breaks"), 0, "the dial moves breaks from none")
+        XCTAssertEqual(PatternKind.neutral("veins", "band_cloud"), 0)
+        XCTAssertEqual(PatternKind.named("veins")?.keys["bands"]?.curve, .field, "the bands' layout never moves with the dial")
+    }
+
+    /// A weave's `drawn` is `cells` or `threads`, its `flecks` and `rib` held from 0 to 1, and the weave takes them;
+    /// left out, it is drawn in cells as before, and the dial moves `flecks` and `rib` and never `drawn`.
+    func testTheWeaveKeysOfThreads() throws {
+        let drawn = refusal("[material.w]\npattern = { kind = \"weave\", drawn = \"yarn\" }\n")
+        XCTAssertTrue(drawn.contains("`yarn`, not one of `cells`, `threads`"), drawn)
+        let flecks = refusal("[material.w]\npattern = { kind = \"weave\", flecks = 2 }\n")
+        XCTAssertTrue(flecks.contains("`flecks` is 2, not from 0 to 1"), flecks)
+        let rib = refusal("[material.w]\npattern = { kind = \"weave\", rib = -1 }\n")
+        XCTAssertTrue(rib.contains("`rib` is -1, not from 0 to 1"), rib)
+        let p = MaterialPattern(kind: "weave", values: [
+            "weave": .word("twill"), "drawn": .word("threads"), "flecks": .number(0.6), "rib": .number(0.4),
+        ])
+        let w = MeshShape.Finish.weave(p, style: try style(woods))
+        XCTAssertTrue(w.threads)
+        XCTAssertEqual([w.flecks, w.rib], [0.6, 0.4])
+        XCTAssertEqual(w.words.count, Shaders.weaveThreadWords)
+        let plain = MeshShape.Finish.weave(MaterialPattern(kind: "weave", values: ["weave": .word("twill")]), style: try style(woods))
+        XCTAssertFalse(plain.threads, "left out, drawn in cells")
+        XCTAssertEqual([plain.flecks, plain.rib], [0, 0])
+        XCTAssertEqual(plain.words.count, Shaders.weaveWords, "and laid out as before")
+        XCTAssertEqual(PatternKind.neutral("weave", "flecks"), 0, "the dial moves flecks from none")
+        XCTAssertEqual(PatternKind.neutral("weave", "rib"), 0)
+        XCTAssertEqual(PatternKind.named("weave")?.keys["drawn"]?.curve, .field, "how it is drawn never moves with the dial")
+    }
+
     func testTheDialIsHeldFromZeroToOne() {
         let why = refusal("[material]\nreal = 1.5\n")
         XCTAssertTrue(why.contains("`style.material.real` is how far from a material's caricature toward its real end"), why)

@@ -124,6 +124,59 @@ final class LightTermsTests: XCTestCase {
         XCTAssertEqual(simd_length(level - (sky + ground) / 2), 0, accuracy: 1e-6)
     }
 
+    /// A panel of the surround is seen whole along its own way, not at all past its edges or behind its plane, and
+    /// held equal to the shader's `lit_panel` at sample ways.
+    func testAPanelIsSeenWithinItsEdges() throws {
+        let f = simd_normalize(SIMD3<Float>(0.4, 0.3, 1))
+        let tw = tan(Float(20 * Double.pi / 180)), th = tan(Float(10 * Double.pi / 180))
+        XCTAssertEqual(PatternField.panel(f, toward: f, tw: tw, th: th, width: 0.02), 1, accuracy: 1e-6)
+        XCTAssertEqual(PatternField.panel(-f, toward: f, tw: tw, th: th, width: 0.02), 0)
+        // Its right runs level: past its half width across, and past its half height up, it is gone.
+        let right = simd_normalize(simd_cross(SIMD3<Float>(0, 1, 0), f)), up = simd_cross(f, right)
+        XCTAssertEqual(PatternField.panel(simd_normalize(f + 1.5 * tw * right), toward: f, tw: tw, th: th, width: 0.02), 0)
+        XCTAssertGreaterThan(PatternField.panel(simd_normalize(f + 0.5 * tw * right), toward: f, tw: tw, th: th, width: 0.02), 0.99)
+        XCTAssertEqual(PatternField.panel(simd_normalize(f + 1.5 * th * up), toward: f, tw: tw, th: th, width: 0.02), 0)
+        XCTAssertGreaterThan(PatternField.panel(simd_normalize(f + 1.5 * th * right), toward: f, tw: tw, th: th, width: 0.02), 0.99)
+        // A plumb panel is squared to x.
+        XCTAssertGreaterThan(PatternField.panel(simd_normalize(SIMD3(0.5 * tw, 1, 0)), toward: SIMD3(0, 1, 0), tw: tw, th: th, width: 0.02), 0.99)
+        XCTAssertEqual(PatternField.panel(simd_normalize(SIMD3(1.5 * tw, 1, 0)), toward: SIMD3(0, 1, 0), tw: tw, th: th, width: 0.02), 0)
+
+        let device = try XCTUnwrap(MTLCreateSystemDefaultDevice(), "no Metal device")
+        let kernel = """
+        #include <metal_stdlib>
+        using namespace metal;
+        \(Shaders.patternMath)
+        kernel void answer(const device packed_float3 *r [[buffer(0)]], device float *out [[buffer(1)]], uint i [[thread_position_in_grid]]) {
+            out[i] = lit_panel(float3(r[i]), normalize(float3(0.4, 0.3, 1.0)), \(tw), \(th), 0.05);
+        }
+        """
+        let library = try device.makeLibrary(source: kernel, options: MTLCompileOptions())
+        let pipeline = try device.makeComputePipelineState(function: try XCTUnwrap(library.makeFunction(name: "answer")))
+        let ways = samples().map { simd_normalize($0.n * 0.4 + f) }
+        var packed: [Float] = []
+        for w in ways { packed += [w.x, w.y, w.z] }
+        let input = try XCTUnwrap(device.makeBuffer(bytes: packed, length: packed.count * 4))
+        let output = try XCTUnwrap(device.makeBuffer(length: ways.count * 4))
+        let queue = try XCTUnwrap(device.makeCommandQueue())
+        let commands = try XCTUnwrap(queue.makeCommandBuffer())
+        let encoder = try XCTUnwrap(commands.makeComputeCommandEncoder())
+        encoder.setComputePipelineState(pipeline)
+        encoder.setBuffer(input, offset: 0, index: 0)
+        encoder.setBuffer(output, offset: 0, index: 1)
+        encoder.dispatchThreads(MTLSize(width: ways.count, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
+        encoder.endEncoding()
+        commands.commit()
+        commands.waitUntilCompleted()
+        let floats = output.contents().bindMemory(to: Float.self, capacity: ways.count)
+        var seen = 0
+        for (k, w) in ways.enumerated() {
+            let cpu = PatternField.panel(w, toward: f, tw: tw, th: th, width: 0.05)
+            XCTAssertEqual(cpu, floats[k], accuracy: 2e-3, "at \(w)")
+            if cpu > 0.5 { seen += 1 }
+        }
+        XCTAssertGreaterThan(seen, 10, "the sample ways meet the panel")
+    }
+
     // MARK: Painted
 
     func ball() -> SurfaceMesh {
@@ -133,9 +186,10 @@ final class LightTermsTests: XCTestCase {
 
     /// A lit ball lit from the front, its look's new terms set by `more`, sampled at the places given in px of the
     /// world from its middle.
-    func painted(_ more: (inout SurfacePaint.Lit) -> Void, at places: [SIMD2<Double>]) throws -> [[Int]] {
+    func painted(_ more: (inout SurfacePaint.Lit) -> Void, at places: [SIMD2<Double>],
+                 color: CGColor = CGColor(srgbRed: 0.5, green: 0.45, blue: 0.4, alpha: 1)) throws -> [[Int]] {
         let painting = SurfacePainting()
-        var paint = SurfacePaint(color: CGColor(srgbRed: 0.5, green: 0.45, blue: 0.4, alpha: 1), light: Direction3(0, 0, 1))
+        var paint = SurfacePaint(color: color, light: Direction3(0, 0, 1))
         var lit = SurfacePaint.Lit(size: 0.3, strength: 0.5, sky: CGColor(srgbRed: 0.9, green: 0.95, blue: 1, alpha: 1), ambient: 0.4)
         more(&lit)
         paint.lit = lit
@@ -176,6 +230,74 @@ final class LightTermsTests: XCTestCase {
         let coated = try painted({ $0.coat = 1; $0.coatSize = 0.1 }, at: places)
         XCTAssertGreaterThan(brightness(coated[0]), brightness(bare[0]) + 30, "\(bare[0]) → \(coated[0])")
         XCTAssertLessThan(abs(brightness(coated[1]) - brightness(bare[1])), 6, "a tight coat leaves the side as it was")
+    }
+
+    /// The tone curve rolls a bright highlight into white with no clipped disc: a white ball under a strong, tight
+    /// highlight has a disc of pixels at full white with no curve and next to none with it, its brightest pixel still
+    /// near white, and every pixel the curve leaves below its knee is the pixel it was.
+    func testTheToneCurveRollsAHighlightIntoWhiteWithNoClippedDisc() throws {
+        let places = (-18 ... 18).flatMap { y in (-18 ... 18).map { x in SIMD2(Double(x) * 2, Double(y) * 2) } }
+        let white = CGColor(srgbRed: 0.95, green: 0.93, blue: 0.9, alpha: 1)
+        func bright(_ lit: inout SurfacePaint.Lit) { lit.strength = 1; lit.size = 0.15 }
+        let clipped = try painted({ bright(&$0) }, at: places, color: white)
+        let toned = try painted({ bright(&$0); $0.tone = 1 }, at: places, color: white)
+        func full(_ shot: [[Int]]) -> Int { shot.filter { $0.prefix(3).allSatisfy { $0 >= 254 } }.count }
+        XCTAssertGreaterThan(full(clipped), 8, "with no curve the highlight clips to a disc")
+        XCTAssertLessThanOrEqual(full(toned), 2, "with it the highlight rolls into white")
+        XCTAssertGreaterThan(toned.map { brightness($0) }.max() ?? 0, 3 * 235, "its brightest is still near white")
+        // Below the knee, 0.75 in linear light, about 225 encoded, nothing moves.
+        var kept = 0
+        for (a, b) in zip(clipped, toned) where a.prefix(3).allSatisfy({ $0 < 220 }) {
+            XCTAssertEqual(Array(a.prefix(3)), Array(b.prefix(3)))
+            kept += 1
+        }
+        XCTAssertGreaterThan(kept, 50, "the ball's darker side is sampled")
+        // A strength of 0 is no curve at all.
+        XCTAssertEqual(try painted({ bright(&$0); $0.tone = 0 }, at: places, color: white), clipped)
+    }
+
+    /// Where on a ball seen from the front the eye's ray is reflected toward `way`: the half way between it and the eye,
+    /// in px of the world from the ball's middle at radius 40.
+    func mirrored(_ way: SIMD3<Double>) -> SIMD2<Double> {
+        let n = simd_normalize(simd_normalize(way) + SIMD3(0, 0, 1))
+        return SIMD2(40 * n.x, 40 * n.y)
+    }
+
+    /// A polished ball under a surround shows each panel where its reflected ray meets it, in the panel's color: a
+    /// white one above and to the right, a red one below and to the left, and nothing at the places mirrored across
+    /// the ball, which see the sky and the ground as before. With no panels, nothing changes.
+    func testAPolishedBallShowsEachPanelWhereItsReflectedRayMeetsIt() throws {
+        let white = SIMD3<Double>(0.8, 0.5, 0.6), red = SIMD3<Double>(-0.7, -0.4, 0.7)
+        let places = [mirrored(white), mirrored(red), mirrored(SIMD3(-white.x, white.y, white.z)), mirrored(SIMD3(-red.x, red.y, red.z))]
+        let polished = try painted({ $0.reflection = 1 }, at: places)
+        XCTAssertEqual(try painted({ $0.reflection = 1; $0.panels = [] }, at: places), polished)
+        let surround = try painted({
+            $0.reflection = 1
+            $0.panels = [.init(toward: Direction3(white), width: 40, height: 30, brightness: 4, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)),
+                         .init(toward: Direction3(red), width: 40, height: 30, brightness: 4, color: CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))]
+        }, at: places)
+        XCTAssertGreaterThan(brightness(surround[0]), brightness(polished[0]) + 60, "the white panel above and right: \(polished[0]) → \(surround[0])")
+        XCTAssertGreaterThan(surround[1][0] - polished[1][0], 40, "the red panel below and left: \(polished[1]) → \(surround[1])")
+        XCTAssertLessThan(abs(surround[1][1] - polished[1][1]) + abs(surround[1][2] - polished[1][2]), surround[1][0] - polished[1][0], "in its own red")
+        XCTAssertLessThan(abs(brightness(surround[2]) - brightness(polished[2])), 6, "the mirrored places see the sky: \(polished[2]) → \(surround[2])")
+        XCTAssertLessThan(abs(brightness(surround[3]) - brightness(polished[3])), 6, "and the ground: \(polished[3]) → \(surround[3])")
+        // A ball that reflects nothing shows no panel.
+        let dull = try painted({ $0.panels = [.init(toward: Direction3(white), width: 40, height: 30, brightness: 4, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))] }, at: places)
+        XCTAssertEqual(dull, try painted({ _ in }, at: places))
+    }
+
+    /// Under a surround a clear coat reflects its panels too, though the ball itself reflects nothing; with no surround
+    /// the coat is its highlight alone, as it was.
+    func testACoatReflectsTheSurround() throws {
+        let way = SIMD3<Double>(0.8, 0.5, 0.6)
+        let places = [mirrored(way), mirrored(SIMD3(-way.x, way.y, way.z))]
+        let coated = try painted({ $0.coat = 1; $0.coatSize = 0 }, at: places)
+        let surround = try painted({
+            $0.coat = 1; $0.coatSize = 0
+            $0.panels = [.init(toward: Direction3(way), width: 40, height: 30, brightness: 12, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))]
+        }, at: places)
+        XCTAssertGreaterThan(brightness(surround[0]), brightness(coated[0]) + 40, "\(coated[0]) → \(surround[0])")
+        XCTAssertLessThan(brightness(surround[1]), brightness(coated[1]) + 40, "away from the panel the coat shows the sky: \(coated[1]) → \(surround[1])")
     }
 
     /// A highlight drawn out across a grain running left to right reaches further up and down than across, where a

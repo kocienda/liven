@@ -211,6 +211,40 @@ final class VeinsTests: XCTestCase {
         XCTAssertEqual(coarse.color.x, 1 - 2 * 6 / 60, accuracy: 0.02)
     }
 
+    /// Veinlets under the pixel leave a cloud beside their vein, as dark at each distance from it as the veinlets
+    /// sampled one by one average there, fading to nothing at their reach.
+    func testVeinletsLeaveACloudUnderThePixel() {
+        var v = plain()
+        v.spacing = 400
+        v.width = 6
+        v.veinlets = 8
+        v.veinletAngle = 30
+        v.veinletReach = 40
+        var bare = v
+        bare.veinlets = 0
+        var g = SystemRandomNumberGenerator()
+        var clouds: [Float] = []
+        for out: Float in [8, 16, 28] {
+            var sum: Float = 0
+            let n = 20000
+            for _ in 0 ..< n {
+                let p = SIMD3<Float>(200 + (Bool.random(using: &g) ? out : -out), Float.random(in: 0 ... 6000, using: &g), Float.random(in: 0 ... 6000, using: &g))
+                sum += sample(p, bare).color.x - sample(p, v).color.x
+            }
+            let lets = sum / Float(n)
+            let p = SIMD3<Float>(200 + out, 123, 456)
+            let cloud = sample(p, bare, fp: 3).color.x - sample(p, v, fp: 3).color.x
+            XCTAssertGreaterThan(cloud, 0, "a cloud \(out) px from the vein")
+            XCTAssertEqual(cloud, lets, accuracy: 0.35 * lets, "the cloud is the veinlets' own mean \(out) px out")
+            let q = SIMD3<Float>(200 - out, 789, 12)
+            XCTAssertEqual(sample(q, bare, fp: 3).color.x - sample(q, v, fp: 3).color.x, cloud, accuracy: 1e-5, "on either side alike")
+            clouds.append(cloud)
+        }
+        XCTAssertGreaterThan(clouds[0], clouds[1])
+        XCTAssertGreaterThan(clouds[1], clouds[2])
+        XCTAssertEqual(sample(SIMD3(245, 7, 7), v, fp: 3).color.x, sample(SIMD3(245, 7, 7), bare, fp: 3).color.x, accuracy: 1e-6, "none past the reach")
+    }
+
     /// Fine veins fade under the pixel, so a small stone is its own color and not a speckle.
     func testNoSpeckleUnderThePixel() {
         let v = stone()

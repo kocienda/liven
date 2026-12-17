@@ -98,6 +98,24 @@ public struct MaterialPattern: Equatable, Sendable {
         return out
     }
 
+    /// This pattern written in millimeters, laid in px of its member's own space at `perMillimeter` px a millimeter:
+    /// each value its kind's key table marks a length multiplied, a knot's along, start and death and nothing else of
+    /// it, so the figure is the same at any `mm`, scaled (`[B07]`).
+    func inPx(perMillimeter k: Double) -> MaterialPattern {
+        guard let name = kind, let kind = PatternKind.named(name) else { return self }
+        var out = self
+        for (key, v) in values where kind.keys[key]?.millimeters == true {
+            switch (kind.keys[key]!.shape, v) {
+            case (.knot, .list(let l)) where l.count == 6 || l.count == 7:
+                out.values[key] = .list([l[0] * k, l[1], l[2], l[3], l[4] * k, l[5] * k] + l.dropFirst(6))
+            case (_, .number(let n)): out.values[key] = .number(n * k)
+            case (_, .list(let l)): out.values[key] = .list(l.map { $0 * k })
+            default: break
+            }
+        }
+        return out
+    }
+
     /// The pattern's real end's values over `values`, each key `real` leaves out the same at both ends.
     func checked(real: [String: Value], at here: String) throws {
         guard let name = kind else {
@@ -176,6 +194,9 @@ public struct PatternKind: Sendable {
         let shape: Shape
         let curve: Curve
         let meaning: String
+        /// Whether a material in millimeters writes it in millimeters (`[B07]`): every `length` but a weave's `scale`,
+        /// which is a factor, the pith's place and a knot's three lengths; a way and every other number are as written.
+        let millimeters: Bool
 
         /// What a value may be.
         enum Shape: Sendable {
@@ -195,7 +216,8 @@ public struct PatternKind: Sendable {
             case point
             /// A knot: how far along the pith it leaves, px, which way round it, degrees, how far it rises toward the
             /// pith's way, degrees, its size, the knot's radius over the trunk's past its start, from 0 to 1, the
-            /// trunk's radius where it springs, px, and where it died, px, 0 for one that lives.
+            /// trunk's radius where it springs, px, where it died, px, 0 for one that lives, and, as a seventh number
+            /// if written, its check, how dark a split through its heart is, from 0 to 1.
             case knot
         }
 
@@ -219,10 +241,11 @@ public struct PatternKind: Sendable {
             case (.point, .list(let l)):
                 return l.count == 3 && l.allSatisfy(\.isFinite) ? nil : "not three numbers, `[x, y, z]` in its member's space"
             case (.knot, .list(let l)):
-                guard l.count == 6, l.allSatisfy(\.isFinite) else { return "not six numbers, `[along, round, rise, size, start, dead]`" }
+                guard l.count == 6 || l.count == 7, l.allSatisfy(\.isFinite) else { return "not six or seven numbers, `[along, round, rise, size, start, dead]` and its `check`" }
                 guard (-90...90).contains(l[2]) else { return "a rise of \(Style.Drawing.shown(l[2])), not from -90 to 90 degrees" }
                 guard l[3] > 0, l[3] <= 1 else { return "a size of \(Style.Drawing.shown(l[3])), not more than 0 and at most 1" }
                 guard l[4] >= 0, l[5] >= 0 else { return "a start or a death less than 0 px" }
+                guard l.count < 7 || (0...1).contains(l[6]) else { return "a check of \(Style.Drawing.shown(l[6])), not from 0 to 1" }
                 return l[5] == 0 || l[5] > l[4] ? nil : "dead at \(Style.Drawing.shown(l[5])) px, not past its start at \(Style.Drawing.shown(l[4])) px"
             default:
                 return "\(v.written), the wrong kind of value"
@@ -303,7 +326,16 @@ public struct PatternKind: Sendable {
         let all = list + common
         order = all.map(\.0)
         var keys: [String: Key] = [:]
-        for (key, shape, curve, meaning) in all { keys[key] = Key(shape: shape, curve: curve, meaning: meaning) }
+        for (key, shape, curve, meaning) in all {
+            let millimeters: Bool
+            switch shape {
+            case .length: millimeters = key != "scale"
+            case .knot: millimeters = true
+            case .point: millimeters = key == "pith"
+            default: millimeters = false
+            }
+            keys[key] = Key(shape: shape, curve: curve, meaning: meaning, millimeters: millimeters)
+        }
         self.keys = keys
     }
 
@@ -324,15 +356,16 @@ public struct PatternKind: Sendable {
         case "rings":
             let r = PatternPaint.Rings()
             return ["width": r.width, "spread": r.spread, "latewood": r.latewood, "latewood_edge": r.latewoodEdge, "sapwood": r.sapwood,
-                    "pores": r.pores, "pore_length": r.poreLength, "pore_dark": r.poreDark, "rays": r.rays, "ray_length": r.rayLength,
+                    "pores": r.pores, "pore_size": r.poreSize, "pore_length": r.poreLength, "pore_dark": r.poreDark, "rays": r.rays, "ray_length": r.rayLength,
                     "ray_dark": r.rayDark][key]
         case "veins":
             let v = PatternPaint.Veins()
             return ["veins": v.veins, "width": v.width, "swell": v.swell, "dark": v.dark, "veinlets": v.veinlets, "veinlet_angle": v.veinletAngle,
-                    "veinlet_reach": v.veinletReach, "cloud": v.cloud, "cloud_size": v.cloudSize, "depth": v.depth][key]
+                    "veinlet_reach": v.veinletReach, "cloud": v.cloud, "cloud_size": v.cloudSize, "depth": v.depth,
+                    "breaks": v.breaks, "band_cloud": v.bandCloud][key]
         case "weave":
             let w = PatternPaint.Weave()
-            return ["profile": w.profile, "slubs": w.slubs, "streaks": w.streaks, "fuzz": w.fuzz][key]
+            return ["profile": w.profile, "slubs": w.slubs, "streaks": w.streaks, "fuzz": w.fuzz, "flecks": w.flecks, "rib": w.rib][key]
         case "cells":
             if key.hasPrefix("share_") { return 0 }
             let c = PatternPaint.Cells()
@@ -359,13 +392,16 @@ public struct PatternKind: Sendable {
             ("sapwood", .length, .blend, "the radius past which the wood is sapwood, px"),
             ("sapwood_color", .color, .blend, "sapwood's color"),
             ("pores", .count(64), .count, "pores in the earlywood, a count a ring"),
+            ("pore_size", .length, .blend, "a pore's width across, px; a share of the ring where it is left out"),
             ("pore_length", .length, .blend, "a pore's length along the fiber, px"),
             ("pore_dark", .number(0...1), .blend, "how dark a pore is"),
             ("rays", .count(64), .count, "rays across the rings, a count round the pith"),
             ("ray_length", .length, .blend, "a ray's length across the rings, px"),
             ("ray_dark", .number(0...1), .fade(0.4, 1), "how dark a ray is"),
+            ("taper", .number(0...1), .field, "how far a ring's radius grows a px along the pith, so rings are cones and a face along it shows one cathedral"),
+            ("knot_flow", .number(0...16), .field, "how far round a knot the trunk's rings swirl, in the knot's own sizes; written, a knot's rise is measured along its own way, so a face stretches it by 1 over the sine between them"),
         ] + (1...8).map { k -> (String, Key.Shape, Curve, String) in
-            ("knot_\(k)", .knot, .field, "a knot, a branch from the pith: `[along, round, rise, size, start, dead]`, px along the pith, degrees round it and up toward its way, its radius over the trunk's, the trunk's radius it springs at and where it died, 0 for alive")
+            ("knot_\(k)", .knot, .field, "a knot, a branch from the pith: `[along, round, rise, size, start, dead]` and a `check` if written, px along the pith, degrees round it and up toward its way, its radius over the trunk's, the trunk's radius it springs at and where it died, 0 for alive, and how dark a split through its heart is")
         }),
         PatternKind("veins", surface: false, "sheets of vein through a stone", [
             ("way", .point, .field, "the way the main veins' sheets face, in its member's space"),
@@ -384,11 +420,16 @@ public struct PatternKind: Sendable {
             ("depth", .number(0...1), .fade(0.3, 1), "how far a vein lying deeper in the stone is softened"),
             ("ground_color", .color, .blend, "the stone's own color between veins"),
             ("ground", .octaves, .octaves, "how far the ground's color varies, a strength an octave"),
+            ("breaks", .number(0...1), .blend, "how far a vein's strength falls along it, down to gaps"),
+            ("bands", .length, .field, "the stretch along the way between two bands the veins gather into, px, clear stone between"),
+            ("band_width", .length, .field, "a band's width, px; 0.35 of the stretch between bands where it is left out"),
+            ("band_cloud", .number(0...1), .blend, "how far a band is clouded toward the vein's color"),
         ]),
         PatternKind("weave", space: false, "threads in a sheet, laid on its surface", [
             ("weave", .word(["plain", "twill", "satin"]), .field, "how the threads cross: `plain`, `twill` or `satin`"),
             ("twill_count", .count(8), .field, "how many threads a twill's or a satin's float passes; a satin's passes 4 at least"),
-            ("twill_angle", .number(-90...90), .field, "the angle a twill's line runs at from the weft, degrees, 45 unless written; drawn at the nearest whole step a row"),
+            ("twill_angle", .number(-90...90), .field, "the angle a twill's line runs at from the weft, degrees, 45 unless written; drawn at the nearest whole step a row, or as threads at its angle, held to 15 to 80"),
+            ("drawn", .word(["cells", "threads"]), .field, "how a twill or a satin is drawn: `cells`, as before, or `threads`, round floats at the twill's angle with the weft in flecks, a rib of its own and its round fitted to a whole count of threads on a closed surface"),
             ("pitch", .length, .field, "the space between two threads, px"),
             ("turn", .number(-360...360), .field, "how far the weave is turned on the surface, degrees"),
             ("scale", .length, .field, "how far the weave's lengths are scaled, 1 as written"),
@@ -398,6 +439,8 @@ public struct PatternKind: Sendable {
             ("slubs", .number(0...1), .blend, "how much a thread thickens and thins along its length"),
             ("streaks", .number(0...1), .blend, "how much the dye streaks down the warp"),
             ("fuzz", .number(0...1), .fade(0.5, 1), "how much loose fiber lifts off the threads, through `sheen`"),
+            ("flecks", .number(0...1), .blend, "drawn as threads, how much of each dip's weft the seed may hide under the warp beside it, so the weft shows in scattered flecks"),
+            ("rib", .number(0...1), .blend, "drawn as threads, how strongly a twill's rib stands, a ridge across its line kept once its threads are under the pixel"),
         ]),
         PatternKind("cells", "cells, for granite, sandstone, terrazzo and pebbled leather", [
             ("size", .length, .field, "a cell's size, px"),
@@ -421,7 +464,8 @@ public struct PatternKind: Sendable {
     /// The lines `liven materials` ends with: each kind, what it is and where it is laid, and under it each key it
     /// takes, in the table's order, with what it means.
     static var listing: [String] {
-        var lines = ["", "pattern = { kind = \"<kind>\", place = \"space\" | \"surface\", seed = <n>, … }, a kind's keys under it:"]
+        var lines = ["", "pattern = { kind = \"<kind>\", place = \"space\" | \"surface\", seed = <n>, … }, a kind's keys under it:",
+                     "a length and the pith's place are px, or millimeters in a material whose `unit` is `mm`, converted by its member's `mm`"]
         for kind in all {
             lines.append("\(kind.name): \(kind.meaning); laid \(kind.space ? "in space" : "on the surface") unless it says")
             lines += kind.order.map { "  \($0): \(kind.keys[$0]!.meaning)" }
@@ -439,6 +483,20 @@ public enum Real {
         guard t.has(key) else { return nil }
         guard let r = Table.double(t.values[key]), r.isFinite, (0...1).contains(r) else {
             throw LivenError("\(t.here(key)) is how far from a material's caricature toward its real end a thing is drawn, a number from 0 (the caricature) to 1 (the real end)" + t.note(key))
+        }
+        return r
+    }
+}
+
+/// The tone curve (`[B06]`): a filmic shoulder laid on once where the lit finish's color is encoded, so light past its
+/// knee rolls into white rather than clipping. Its strength is a light's `tone`, else its style's `[material] tone`,
+/// else 0, none. Flat art is never toned.
+public enum Tone {
+    /// The `tone` a table writes, checked: a number from 0 to 1; nil where it writes none.
+    static func read(_ t: Table, _ key: String = "tone") throws -> Double? {
+        guard t.has(key) else { return nil }
+        guard let r = Table.double(t.values[key]), r.isFinite, (0...1).contains(r) else {
+            throw LivenError("\(t.here(key)) is the tone curve's shoulder, how far bright light under the lit finish rolls into white, a number from 0 (none, clipped as it always was) to 1" + t.note(key))
         }
         return r
     }

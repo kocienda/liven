@@ -178,7 +178,8 @@ final class WeaveTests: XCTestCase {
     }
 
     /// Under the pixel the weave is its mean exactly: the warp's share of the cells in its color and the rest in the
-    /// weft's, darkened by the sides' mean, with no slope, no way and its slope's variance passed to the highlight.
+    /// weft's, darkened by the sides' mean, with no slope and its slope's variance passed to the highlight; and its
+    /// way the rib's, so a twill keeps its diagonal sheen once its threads are gone, while a plain weave has none.
     func testUnderThePixelTheWeaveIsItsMean() {
         let w = denim()
         let share = Float(w.warpShare)
@@ -189,9 +190,11 @@ final class WeaveTests: XCTestCase {
             let k = sample(p, w, fp: 10)
             XCTAssertEqual(simd_distance(k.color, mean), 0, accuracy: 1e-6)
             XCTAssertEqual(k.slope, .zero)
-            XCTAssertEqual(k.way, .zero)
+            XCTAssertEqual(simd_length(k.way), 1, accuracy: 1e-6, "a twill keeps a way under the pixel")
+            XCTAssertEqual(k.way.x * Float(w.rule.a) - k.way.y * Float(w.rule.b), 0, accuracy: 1e-6, "along the line of cells the rule steps")
             XCTAssertGreaterThan(k.variance, 0)
         }
+        XCTAssertEqual(sample(SIMD3(3, 7, 0), plain(profile: 0.5), fp: 10).way, .zero, "a plain weave has no rib")
     }
 
     /// That mean is the average of the weave's detail: sampled on a fine grid across many repeats, a plain weave, a

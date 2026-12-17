@@ -763,6 +763,7 @@ extension Scene {
                 groups[groups.count - 1].material = try Scene.readMaterial(r.table, env.style)
                 groups[groups.count - 1].jaunt = try Jaunt.read(r.table)
                 groups[groups.count - 1].real = try Real.read(r.table)
+                groups[groups.count - 1].mm = try Scene.readMillimeters(r.table)
                 groups[groups.count - 1].light = env.light(ofShot: acts.timeShot)
                 groups[groups.count - 1].pull = pull(in: i, light: groups[groups.count - 1].light)
                 if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink; groups[groups.count - 1].patchInk = f.patch }
@@ -1012,6 +1013,7 @@ extension Scene {
             Scene.resolveMaterials(groups: &groups, actors: &actors)
             Scene.resolveJaunts(groups: &groups, actors: &actors, movie: writtenJaunt ?? env.style.motion.jaunt)
             Scene.resolveReals(groups: &groups, actors: &actors, movie: try Real.read(t) ?? env.style.real)
+            Scene.resolveMillimeters(groups: &groups, actors: &actors)
             Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
             try Scene.checkMaterialLook(actors, style: env.style)
             simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil

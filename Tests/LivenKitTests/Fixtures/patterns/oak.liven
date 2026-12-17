@@ -1,0 +1,78 @@
+# The rings' taper, knots and pores (`[B09]`), on five planks of one oak, each a rings pattern about a pith 115 px
+# behind its face and running along it, under a light from the front:
+# - `cathedral`, whose rings taper, so the flat-sawn face shows one cathedral of nested arches;
+# - `knot`, a knot rising 20 degrees through the face with `knot_flow`, the rings swirling round it into an eye, and
+#   a check through its heart;
+# - `before`, the same knot with no `knot_flow` and no check, as knots were drawn before;
+# - `clear`, the same oak with no knot;
+# - `pores`, rings 20 px wide with pores 2 px across in their earlywood, an oak's proportions.
+# `OakFixtureTests` reads it.
+
+size = [800, 720]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [0, 0.2, 1]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.oak-clear]
+like = "wood"
+color = "#b08050"
+grain = 0
+mottle = 0
+highlight = 0
+pattern = { kind = "rings", pith = [0, 0, -100], way = [1, 0, 0], width = 5, latewood = 0.35, latewood_edge = 0.6, early_color = "#d0a26c", late_color = "#6e4426", seed = 5 }
+
+[material.oak-cathedral]
+like = "oak-clear"
+pattern = { width = 6, taper = 0.06 }
+
+[material.oak-before]
+like = "oak-clear"
+pattern = { knot_1 = [0, 90, 20, 0.3, 10, 0] }
+
+[material.oak-knot]
+like = "oak-clear"
+pattern = { knot_1 = [0, 90, 20, 0.3, 10, 0, 0.8], knot_flow = 3 }
+
+[material.oak-pores]
+like = "oak-clear"
+pattern = { width = 20, latewood = 0.3, pores = 64, pore_size = 2, pore_length = 10, pore_dark = 0.7 }
+
+[[shape]]
+cast-member = "plank"
+id = "cathedral"
+at = [400, 80]
+material = "oak-cathedral"
+
+[[shape]]
+cast-member = "plank"
+id = "knot"
+at = [400, 220]
+material = "oak-knot"
+
+[[shape]]
+cast-member = "plank"
+id = "before"
+at = [400, 360]
+material = "oak-before"
+
+[[shape]]
+cast-member = "plank"
+id = "clear"
+at = [400, 500]
+material = "oak-clear"
+
+[[shape]]
+cast-member = "plank"
+id = "pores"
+at = [400, 640]
+material = "oak-pores"

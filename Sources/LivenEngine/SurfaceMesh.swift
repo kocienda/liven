@@ -63,6 +63,7 @@ public final class SurfaceMesh {
     private var uploaded: (device: ObjectIdentifier, vertices: MTLBuffer, indices: MTLBuffer)?
     private var uploadedShares: (device: ObjectIdentifier, shares: MTLBuffer)?
     private var located: ChartLocator??
+    private var widest: Float??
 
     /// Where places on its chart lie on it (`ChartLocator`), made the first time it is asked for; nil for a surface
     /// with no chart.
@@ -73,6 +74,21 @@ public final class SurfaceMesh {
         let made = ChartLocator(self)
         located = .some(made)
         return made
+    }
+
+    /// The length of its widest ring round, in px of its lay: the most a vertex at 360° lies round its ring, so a
+    /// closed loft's; nil for a surface with no ring closed on a vertex at 360°, a slab's, a cage's or one with no
+    /// lay. Worked out the first time it is asked for.
+    package var widestRound: Float? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let widest { return widest }
+        var most: Float?
+        if let lay {
+            for k in addresses.indices where addresses[k].y == 360 { most = max(most ?? 0, lay[k].x) }
+        }
+        widest = .some(most)
+        return most
     }
 
     package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil,
@@ -401,6 +417,9 @@ public struct SurfacePaint {
         package var occlusion: Double
         /// How wide the edge of the shade another surface casts on it is, in the world's length; 0 is hard.
         package var soft: Double
+        /// The angle the main light's source subtends, degrees: its highlight is widened and softened by the spread
+        /// of half ways the source sends, 0, a point, leaving it as it was.
+        package var lightSize: Double = 0
         /// How many bands its light is stepped into, for a lo-fi look: 0 paints it smooth, else 2 or more, evenly
         /// spaced in the encoded tone, the highlight stepped with them. `bandSoft` dials each step's edge from 0, hard
         /// but for a pixel's blend, to 1, the smooth light again.
@@ -446,6 +465,30 @@ public struct SurfacePaint {
         /// worn place eases toward; nil lifts its own color.
         package var wear: Double = 0
         package var wearColor: CGColor? = nil
+        /// The surround's panels, any number, which `reflection` reads along its reflected ray beside the sky and the
+        /// ground, and, where there is one or more, the coat reads too. None leaves both as they were.
+        package var panels: [Panel] = []
+        /// The tone curve's shoulder, 0 to 1, laid on once as its color is encoded: light past its knee rolls toward
+        /// white rather than clipping. 0, the default, lays none.
+        package var tone: Double = 0
+
+        /// A panel of the surround: the unit way toward its middle in the world, the angles it subtends across and up,
+        /// degrees, how bright it is in linear light and its color.
+        package struct Panel: Equatable {
+            package var toward: Direction3
+            package var width: Double
+            package var height: Double
+            package var brightness: Double
+            package var color: CGColor
+
+            package init(toward: Direction3, width: Double, height: Double, brightness: Double, color: CGColor) {
+                self.toward = toward
+                self.width = width
+                self.height = height
+                self.brightness = brightness
+                self.color = color
+            }
+        }
 
         /// A light beside the main one: the unit way toward it in the world, its color, and how strong it is, from 0,
         /// none, to 1, as strong as the main light.
@@ -453,11 +496,14 @@ public struct SurfacePaint {
             package var toward: Direction3
             package var color: CGColor
             package var amount: Double
+            /// The angle its source subtends, degrees, as the main light's `lightSize` is.
+            package var size: Double
 
-            package init(toward: Direction3, color: CGColor, amount: Double) {
+            package init(toward: Direction3, color: CGColor, amount: Double, size: Double = 0) {
                 self.toward = toward
                 self.color = color
                 self.amount = amount
+                self.size = size
             }
         }
 

@@ -65,7 +65,9 @@ public extension Style {
             lines += ["", "[gradient.\(Self.key(name))]"]
             for (k, v) in gradients[name]!.pairs { lines.append("\(k) = \(Self.value(v))") }
         }
-        if real != 0 { lines += ["", "[material]", "real = \(real)"] }
+        if real != 0 || tone != 0 {
+            lines += ["", "[material]"] + (real != 0 ? ["real = \(real)"] : []) + (tone != 0 ? ["tone = \(tone)"] : [])
+        }
         for name in materials.keys.sorted() {
             lines += ["", "[material.\(Self.key(name))]"]
             let m = materials[name]!

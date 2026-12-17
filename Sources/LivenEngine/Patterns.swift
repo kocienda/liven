@@ -2,8 +2,9 @@ import simd
 
 /// A pattern as the lit finish paints it (`SurfacePaint.Lit.pattern`): its kind, where it is laid, its seed, how much
 /// of its color, slope and gloss is laid on the surface, and its numbers as its kind lays them out, worked out in the
-/// fragment at every point painted by the shaders' `Patterns` part (`Shaders.patternMath`). Its features fade toward
-/// their mean below about 2 px of the picture, so nothing shimmers.
+/// fragment at every point painted by the shaders' `Patterns` part (`Shaders.patternMath`). Below about 2 px of the
+/// picture each feature is its own mean over the footprint, kept where it lies, so nothing shimmers and a fine row of
+/// pores still reads as a band; a feature with no mean of its own fades.
 package struct PatternPaint: Equatable {
     /// What is worked out: a log's rings, a stone's veins, a cloth's weave or cells.
     package enum Kind: UInt32 {
@@ -24,11 +25,36 @@ package struct PatternPaint: Equatable {
     package var gloss: Double = 0
     /// Its numbers, as its kind lays them out; read by the fragment after the draw's fill lights.
     package var words: [SIMD4<Float>] = []
+    /// Whether a weave drawn as threads may be fitted round a closed surface it lies on (`fitted(round:)`); false
+    /// where its surface's lay is another's, a shell's.
+    package var fits = true
+    /// On a fitted surface, the length in px of the surface's own lay that its round is drawn over, a whole count of
+    /// the weave's repeats; 0 where it is laid by its lay as it stands.
+    package var round: Double = 0
 
     package init(kind: Kind, onSurface: Bool, seed: UInt32) {
         self.kind = kind
         self.onSurface = onSurface
         self.seed = seed
+    }
+}
+
+extension PatternPaint {
+    /// The pattern fitted round a closed surface whose widest ring is `girth` px of its lay round (`[B11]`): a weave
+    /// drawn as threads, laid on the surface unturned or turned half round, is drawn round each ring by the ring's
+    /// degrees over a whole count of its repeats, the count that comes nearest the widest ring, so its seam meets on a
+    /// whole thread and its warp runs down the surface as the lines of its degrees do. Anything else is as it was.
+    package func fitted(round girth: Float?) -> PatternPaint {
+        guard fits, kind == .weave, onSurface, words.count >= Shaders.weaveThreadWords, let girth, girth > 0 else { return self }
+        let half = (turn / 180).rounded()
+        guard abs(turn - half * 180) < 1e-6 else { return self }
+        let scale = self.scale > 0 && self.scale.isFinite ? self.scale : 1
+        let R = max(Int(words[0].x), 2), pitch = Double(max(words[0].w, 1e-3))
+        let repeats = max(1, Int((Double(girth) / (scale * pitch * Double(R))).rounded()))
+        var out = self
+        out.words[4].z = Float(repeats * R)
+        out.round = Double(repeats * R) * pitch * scale
+        return out
     }
 }
 
@@ -198,10 +224,38 @@ extension Shaders {
         return pow(nh, x);
     }
 
+    // A highlight's exponent under a source that subtends `size` radians, and what its peak is multiplied by: a
+    // lobe of exponent `e` spreads its half ways by a variance of about 1 / e, and a disc of sources `size` across
+    // sends half ways over a disc a quarter of it in radius, whose variance a side is that radius squared over 4,
+    // so the two are summed and the exponent read back; the peak falls by the same ratio, so the widened lobe
+    // carries the light the point's did. At size 0 the exponent and the peak are what they were exactly.
+    float2 lit_sized(float e, float size) {
+        if (size <= 0.0) { return float2(e, 1.0); }
+        float r = 0.25 * size;
+        float wide = 1.0 / (1.0 / max(e, 1e-6) + 0.25 * r * r);
+        return float2(wide, wide / max(e, 1e-6));
+    }
+
     // What a polished surface reflects along `r`, a unit way in the world with y up: the sky above the horizon and
     // the ground below it, the horizon blurred over `width` of the way's rise either side.
     float3 lit_reflected(float3 r, float3 sky, float3 ground, float width) {
         return mix(ground, sky, smoothstep(-width, width, r.y));
+    }
+
+    // How much of a panel of the surround a polished surface sees along `r`, from 0 to 1: the panel a rectangle about
+    // the unit way `f`, `tw` across and `th` up as tangents of its half angles, read on the plane square to `f` with
+    // its edges level and plumb (squared to x where `f` is plumb), its edge softened by a share of its lesser side
+    // and blurred by `width`, the reflection's own blur; none behind the panel's plane.
+    float lit_panel(float3 r, float3 f, float tw, float th, float width) {
+        float c = dot(r, f);
+        if (c <= 0.0) { return 0.0; }
+        float3 right = cross(float3(0.0, 1.0, 0.0), f);
+        float lr = length(right);
+        right = lr > 1e-4 ? right / lr : float3(1.0, 0.0, 0.0);
+        float3 up = cross(f, right);
+        float x = abs(dot(r, right)) / c, y = abs(dot(r, up)) / c;
+        float s = 0.15 * min(tw, th) + width;
+        return (1.0 - smoothstep(tw - s, tw + s, x)) * (1.0 - smoothstep(th - s, th + s, y)) * smoothstep(0.0, 0.05, c);
     }
 
     // A number from 0 to 1 fixed by a lattice cell, a draw `k` of it and the seed.
@@ -276,6 +330,10 @@ extension Shaders {
         float3 q = d - W * s - U * (lean * s + bend * s * s / \(ringsBow));
         float qx = dot(q, U), qy = dot(q, V);
         float rr = length(q);
+        // A taper grows every ring's radius by `taper` px a px along the pith, so a ring is a cone and a face along
+        // the pith meets the rings as nested arches, one cathedral. `knotReach`, a knot's `knot_flow`, written,
+        // gives the knots their reach in their own sizes and measures each along its own way.
+        float taper = w[10].z, knotReach = w[10].w;
         // The rings' waver, an octave a strength, each faded as its lattice nears the pixel.
         float cell = \(ringsWaverCell) * width;
         float3 lp = float3(qx, qy, s * \(ringsWaverAlong)) / cell;
@@ -286,9 +344,9 @@ extension Shaders {
             lp *= 2.0;
             cell *= 0.5;
         }
-        float T = (rr + width * \(ringsWaverDepth) * wav) / width;
-        float3 g = rr > 1e-6 ? q / (rr * width) : float3(0.0);
-        float knot = 0.0, heart = 0.0, bark = 0.0, deadShare = 0.0;
+        float T = (max(rr - taper * s, 0.0) + width * \(ringsWaverDepth) * wav) / width;
+        float3 g = (rr > 1e-6 ? q / rr - taper * W : -taper * W) / width;
+        float knot = 0.0, heart = 0.0, bark = 0.0, deadShare = 0.0, crack = 0.0;
         float3 fiber = W;
         uint knots = min(uint(w[8].z), 8u);
         for (uint k = 0; k < knots; k++) {
@@ -298,15 +356,23 @@ extension Shaders {
             float3 D = w[i + 1].xyz;
             float start = w[i + 1].w;
             float dead = w[i + 2].x;
+            float check = w[i + 2].y;
             float3 e = p - w[i].xyz;
             float t = dot(e, D);
             if (t <= 0.0) { continue; }
             float3 b3 = e - D * t;
             float rb = length(b3);
-            float flow = \(knotFlow);
+            // Measured along its own way, a knot's time is its trunk's at the radius where it stands, so its cone
+            // keeps its angle whatever its rise and a face meets it stretched by 1 over the sine between the two.
+            // Past its edge, its radius `R` here, its time grows as the trunk's does, a ring a ring's width, so the
+            // blend bends the trunk's own rings round it over `knotReach` of its radii into an eye, and the knot's
+            // tight rings stay inside its edge.
+            float cr = knotReach > 0.0 ? max(sqrt(max(1.0 - dot(D, W) * dot(D, W), 0.0)), \(knotLeastCos)) : 1.0;
+            float R = size * max(t - start, 0.0);
+            float flow = knotReach > 0.0 ? knotReach * max(R, width) / width : \(knotFlow);
             bool died = dead > 0.0 && rr > dead;
             if (died) {
-                float rd = size * max(dead - start, 0.0);
+                float rd = size * max(dead / cr - start, 0.0);
                 if (rb >= rd) {
                     bark = max(bark, pattern_ramp(rb, rd, rd, fp) - pattern_ramp(rb, rd + \(knotBark) * width, rd + \(knotBark) * width, fp));
                     continue;
@@ -314,11 +380,20 @@ extension Shaders {
                 flow = \(knotDeadFlow);
             }
             float h;
-            T = pattern_smin(T, (start + rb / size) / width, flow, h);
-            float3 gb = rb > 1e-6 ? b3 / (rb * size * width) : float3(0.0);
+            bool past = knotReach > 0.0 && !died && rb > R;
+            float kt = past ? (cr * (start + R / size) + rb - R) / width : cr * (start + rb / size) / width;
+            T = pattern_smin(T, kt, flow, h);
+            float3 gb = rb > 1e-6 ? (past ? 1.0 : cr / size) * b3 / (rb * width) : float3(0.0);
             g = mix(gb, g, h);
             fiber = mix(D, fiber, h);
-            float share = 1.0 - h;
+            float share = knotReach > 0.0 && !died ? (1.0 - h) * (1.0 - pattern_ramp(rb, R, R, fp)) : 1.0 - h;
+            // A check: a split along the trunk's grain through the knot's heart, as wide as a share of a ring.
+            float3 nc = cross(D, W);
+            float lc = length(nc);
+            if (check > 0.0 && lc > 1e-3) {
+                float x = dot(b3, nc / lc), hw = \(knotCheckWidth) * width;
+                crack = max(crack, check * share * (pattern_ramp(x, -hw, -hw, fp) - pattern_ramp(x, hw, hw, fp)));
+            }
             if (share > knot) {
                 knot = share;
                 heart = share * (1.0 - pattern_ramp(rb, \(knotHeart) * width, 2.0 * \(knotHeart) * width, fp));
@@ -354,7 +429,7 @@ extension Shaders {
         if (pc >= 1.0 && pd > 0.0) {
             float ang = theta * floor(pc);
             int3 at = int3(int(floor(y)), int(floor(ang)), int(floor(s / (2.0 * pl))));
-            float pr = max(\(poreWidth) * width, 0.25);
+            float pr = w[8].w > 0.0 ? 0.5 * w[8].w : max(\(poreWidth) * width, 0.25);
             float f0 = pr / width + pattern_hash(at, 1u, seed) * max(\(poreReach) * b - pr / width, 0.0);
             float dr = (frac - f0) * width;
             float dt = (ang - floor(ang) - 0.2 - 0.6 * pattern_hash(at, 2u, seed)) * 6.2831853 * rr / floor(pc);
@@ -362,8 +437,14 @@ extension Shaders {
             float dist = sqrt((dr / pr) * (dr / pr) + (dt / pr) * (dt / pr) + (ds / (0.5 * pl)) * (ds / (0.5 * pl)));
             float soft = max(fp / pr, 1e-3);
             float mask = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, dist);
-            float covered = clamp(pr * pr * floor(pc) / (3.0 * width * max(rr, width)), 0.0, 1.0);
-            pore = pd * mix(covered, mask, pattern_keep(2.0 * pr, fp));
+            // Under the pixel a pore is its row's mean kept where the row lies: a darker band in the earlywood where
+            // the pores' middles fall, widened by a pore's reach either side, as dark as their share of the wood
+            // there, filtered across the ring and the ring's mean once a ring is under the pixel.
+            float h = pr / width;
+            float span = clamp(\(poreReach) * b - h, 0.01, max(1.0 - 2.0 * h, 0.01));
+            float share = clamp(pr * pr * floor(pc) / (6.0 * span * width * max(rr, width)), 0.0, 1.0);
+            float row = share * (pattern_ramps(y, 0.0, 2.0 * h, fy) - pattern_ramps(y, span, span + 2.0 * h, fy));
+            pore = pd * mix(row, mask, pattern_keep(2.0 * pr, fp));
         }
         float ray = 0.0;
         float rc = w[7].w, rl = max(w[8].x, 1e-3), rd = w[8].y;
@@ -379,8 +460,12 @@ extension Shaders {
             float across = 1.0 - smoothstep(rt - soft, rt + soft, abs(dt));
             float outward = 1.0 - smoothstep(reach - soft, reach + soft, abs(dr));
             float tall = 1.0 - smoothstep(\(rayTall) * rl - soft, \(rayTall) * rl + soft, abs(ds));
-            float covered = clamp(rt * floor(rc) / (6.2831853 * max(rr, width)) * 2.0 * \(rayReach) * 0.8 * 2.0 * \(rayTall), 0.0, 1.0);
-            ray = rd * mix(covered, across * outward * tall, pattern_keep(2.0 * rt, fp));
+            // Under the pixel a ray thinner than it is its flake's mean kept where the flake lies, its share round the
+            // pith; and once the flake itself is under the pixel, the rays' mean over the whole face.
+            float roundShare = clamp(2.0 * rt * floor(rc) / (6.2831853 * max(rr, width)), 0.0, 1.0);
+            float covered = roundShare * 2.0 * \(rayReach) * 0.8 * 2.0 * \(rayTall);
+            float flake = mix(covered, roundShare * outward * tall, pattern_keep(2.0 * \(rayTall) * rl, fp));
+            ray = rd * mix(flake, across * outward * tall, pattern_keep(2.0 * rt, fp));
         }
         // A knot is the branch's own wood, which the trunk's pores and rays do not cross.
         pore *= 1.0 - knot;
@@ -388,8 +473,9 @@ extension Shaders {
         c *= (1.0 - pore) * (1.0 - ray);
         c *= 1.0 - \(knotDark) * knot - \(knotHeartDark) * heart - \(knotDeadDark) * deadShare;
         c *= 1.0 - \(barkDark) * bark;
+        c *= 1.0 - \(knotCheckDark) * crack;
         r.color = max(c, float3(0.0));
-        r.gloss = 0.5 * (lw - mean) - 0.6 * pore + 0.3 * ray;
+        r.gloss = 0.5 * (lw - mean) - 0.6 * pore + 0.3 * ray - 0.6 * crack;
         float gg = dot(g, g);
         float3 way = gg > 1e-20 ? fiber - g * (dot(fiber, g) / gg) : fiber;
         float lway = length(way);
@@ -422,7 +508,9 @@ extension Shaders {
     // sheet, its width swelling and thinning along it by noise; one lying deeper is softer and lighter. Its cloud is
     // a bell either side, uneven along it. Its veinlets each leave the nearest main vein within an angle of it and
     // reach out to one side, thinning to nothing. Each count's extra features pass a threshold of their own, so
-    // fewer veins are always some of more.
+    // fewer veins are always some of more. With `breaks` a vein's strength falls along it by noise, down to gaps;
+    // with `bands` the veins and their clouds gather into bands across the warped way, clear stone between, a band
+    // clouded toward the vein's color by `band_cloud`.
     KindSample pattern_veins(float3 p, float fp, uint seed, constant float4 *w, uint count, float3 base) {
         KindSample r;
         r.sheen = 0.0;
@@ -459,6 +547,21 @@ extension Shaders {
             cell *= 0.5;
         }
         float3 stone = ground * max(1.0 + \(veinsGroundDepth) * gv, 0.0);
+        // The bands the veins gather into, a share at each place: 1 everywhere with none.
+        float breaks = clamp(w[6].y, 0.0, 1.0), bands = max(w[6].z, 0.0), bandCloud = clamp(w[8].z, 0.0, 1.0);
+        float inBand = 1.0, bw = 0.0;
+        if (bands > 0.0) {
+            bw = min(w[6].w > 0.0 ? w[6].w : \(veinsBandShare) * bands, bands);
+            float bc = 0.5 * bw * (1.0 - \(veinsBandSoft)), bs = bw * \(veinsBandSoft);
+            int b0 = int(floor(x / bands));
+            float best = 0.0;
+            for (int k = -1; k <= 1; k++) {
+                int b = b0 + k;
+                float off = 0.5 + \(veinsBandJitter) * (pattern_hash(int3(b, 0, 0), 16u, seed) - 0.5);
+                best = max(best, pattern_band(x - (float(b) + off) * bands, bc, bs, fp));
+            }
+            inBand = mix(bw / bands, best, pattern_keep(bands, fp));
+        }
         uint n = uint(ceil(veins));
         float sigma = 0.5 * cloudSize;
         float lineReach = width * (1.0 + \(veinsSwellDepth) * swell) + fp;
@@ -470,8 +573,15 @@ extension Shaders {
         int nm = 0;
         uint nj = 0u;
         for (uint j = 0; j < n; j++) {
-            float pres = clamp(veins - float(j), 0.0, 1.0);
-            lineMean += pres * dark * (1.0 - 0.5 * \(veinsDeepLight) * depth) * (1.0 - 0.5 * \(veinsCloudLine) * cloud) * width / spacing;
+            float pres = clamp(veins - float(j), 0.0, 1.0) * inBand;
+            // How whole the vein is here: its noise along it past a threshold, its mean below the pixel.
+            float brk = 1.0;
+            if (breaks > 0.0) {
+                float bcell = \(veinsBreakCell) * spacing;
+                float h = 0.5 + 0.5 * lit_noise(p / bcell, seed + 111u + j);
+                brk = mix(1.0, mix(\(veinsBreakMean), smoothstep(\(veinsBreakLow), \(veinsBreakHigh), h), pattern_keep(bcell, fp)), breaks);
+            }
+            lineMean += pres * brk * dark * (1.0 - 0.5 * \(veinsDeepLight) * depth) * (1.0 - 0.5 * \(veinsCloudLine) * cloud) * width / spacing;
             cloudMean += pres * cloud * sigma * 2.5066283 / spacing;
             for (int k = -span; k <= span; k++) {
                 int m = m0 + k;
@@ -489,7 +599,7 @@ extension Shaders {
                     }
                     float soft = \(veinsSoft) + (1.0 - \(veinsSoft)) * hd;
                     float c = 0.5 * wv * (1.0 - soft), s = wv * soft;
-                    float strength = pres * dark * (1.0 - \(veinsDeepLight) * hd) * (1.0 - \(veinsCloudLine) * cloud * hc);
+                    float strength = pres * brk * dark * (1.0 - \(veinsDeepLight) * hd) * (1.0 - \(veinsCloudLine) * cloud * hc);
                     line *= 1.0 - strength * pattern_band(dx, c, s, fp);
                     // A vein lies a little below the polish beside it, so its slope runs out of it on both sides.
                     float kv = pattern_keep(wv, fp);
@@ -505,15 +615,24 @@ extension Shaders {
         }
         // The veinlets of the nearest main vein: each a tilted sheet leaving it along a line through a point on it,
         // reaching out to one side as far as its reach and thinning to nothing there, laid in cells on the sheet
-        // long enough to hold the longest.
+        // long enough to hold the longest. Under the pixel they are their mean kept where they lie: a cloud beside
+        // the vein, as dark as their share of the stone at that distance from it, fading out at their reach.
         float lets = 1.0;
         float tilt = max(0.5 * angle, \(veinletLeast));
         if (veinlets > 0.0 && npres > 0.0 && angle > 0.0 && abs(x0) < reach) {
             float C = min(reach / tan(tilt), \(veinletLongest) * reach);
+            float vw = \(veinletWidth) * width;
+            float o = abs(x0) / reach;
+            float m = max(0.5, o);
+            float fall = 2.0 * ((1.0 - m) + o * log(m));
+            float th0 = max(0.75 * angle, \(veinletLeast));
+            float letsCloud = min(veinlets * npres * dark * 0.4 * vw * fall / (C * sin(th0)), 1.0);
+            float keepLets = pattern_keep(2.0 * vw, fp);
+            float detail = 1.0;
             float pu = dot(p, U), pv = dot(p, V);
             int2 c0 = int2(int(floor(pu / C)), int(floor(pv / C)));
-            uint nk = uint(ceil(veinlets));
-            float vw = \(veinletWidth) * width;
+            // Drawn one by one only where they are not wholly their mean.
+            uint nk = keepLets > 0.0 ? uint(ceil(veinlets)) : 0u;
             for (int a = -1; a <= 1; a++) {
                 for (int b = -1; b <= 1; b++) {
                     int2 cc = c0 + int2(a, b);
@@ -538,15 +657,21 @@ extension Shaders {
                         float xk = out * cos(th) - t * sin(th);
                         float wk = vw * (1.0 - out / rk);
                         float ends = 1.0 - smoothstep(0.3 * C, 0.5 * C, side2);
-                        lets *= 1.0 - pres * dark * ends * pattern_band(xk, 0.25 * wk, 0.5 * wk, fp);
+                        detail *= 1.0 - pres * dark * ends * pattern_band(xk, 0.25 * wk, 0.5 * wk, fp);
                     }
                 }
             }
+            lets = mix(1.0 - letsCloud, detail, keepLets);
         }
         // Below a pixel a stretch of `spacing`, the veins and their clouds are their mean.
         float keepAll = pattern_keep(spacing, fp);
         float vl = mix(min(lineMean, 1.0), 1.0 - line * lets, keepAll);
         float cl = mix(min(cloudMean, 1.0), 1.0 - clear, keepAll);
+        if (bands > 0.0 && bandCloud > 0.0) {
+            float bcell = \(veinsCloudCell) * bw;
+            float along = max(1.0 + \(veinsCloudWaver) * pattern_keep(bcell, fp) * lit_noise(p / bcell, seed + 131u), 0.0);
+            cl = 1.0 - (1.0 - cl) * (1.0 - min(bandCloud * inBand * along, 1.0));
+        }
         float3 col = mix(stone, veinColor, \(veinsCloudShade) * cl);
         col = mix(col, veinColor, vl);
         r.color = max(col, float3(0.0));
@@ -569,6 +694,15 @@ extension Shaders {
         return n < R - 1;
     }
 
+    // The way a weave's rib runs on the cloth: along the line of cells where a i - b j holds, the diagonal a twill's
+    // floats step along; none for a plain weave, which has no rib.
+    float3 pattern_rib_way(int R, int a, int b) {
+        if (R < 3) { return float3(0.0); }
+        float3 v = float3(float(b), float(a), 0.0);
+        float l = length(v);
+        return l > 1e-6 ? v / l : float3(0.0);
+    }
+
     // How far a thread's end dips under the one it crosses at `t`, 0 to 1 along its cell, where `low` and `high` say
     // whether the thread runs on past each end: its rise, and its change along the cell.
     float2 pattern_dip(float t, bool low, bool high) {
@@ -579,6 +713,106 @@ extension Shaders {
         return float2(e0 * e1, d0 * e1 + e0 * d1);
     }
 
+    // `k` taken round `n`, from 0 to n - 1 whatever its sign.
+    int pattern_wrap(int k, int n) {
+        int m = k % n;
+        return m < 0 ? m + n : m;
+    }
+
+    // How far a float's end dips under the thread it passes beneath at `t`, 0 to 1 along it, dipping over `d` of it at
+    // each end: its rise, and its change along it.
+    float2 pattern_float_dip(float t, float d) {
+        float x0 = clamp(t / d, 0.0, 1.0), x1 = clamp((1.0 - t) / d, 0.0, 1.0);
+        float e0 = x0 * x0 * (3.0 - 2.0 * x0), e1 = x1 * x1 * (3.0 - 2.0 * x1);
+        float d0 = 6.0 * x0 * (1.0 - x0) / d, d1 = -6.0 * x1 * (1.0 - x1) / d;
+        return float2(e0 * e1, d0 * e1 + e0 * d1);
+    }
+
+    // A twill or a satin drawn as threads (`[B11]`), its numbers `w` as `PatternPaint.Weave` lays them out with
+    // `drawn = "threads"`. The warp runs along y, a thread every `pitch` across x, and the weft along x, a pick every
+    // `L` down y, so a twill's line runs at its written angle by the pick's length and steps one pick a thread: each
+    // warp floats over R - 1 picks, round across itself and dipping at both its ends, and under one, its dip `binv`
+    // times its thread taken round R, where the weft shows as a fleck, hidden under the warp beside it by a share the
+    // seed picks for each dip. A twill's rib is a feature of its own, a ridge across its line, lighter on its crest
+    // and darker in its groove, kept at its own width once its threads are under the pixel. Round a fitted surface the
+    // threads are counted round `Nx`, so its seam meets on a whole thread. Below the pixel the threads are their mean:
+    // the warp's share in its color, the dips' in the weft's as much as shows of it and the rest in the warp's side.
+    KindSample pattern_weave_threads(float3 p, float fp, uint seed, constant float4 *w, float3 base) {
+        KindSample r;
+        int R = max(int(w[0].x), 3);
+        float pitch = max(w[0].w, 1e-3), L = max(w[4].x, 1e-3);
+        int binv = int(w[4].y), Nx = int(w[4].z);
+        float flecks = clamp(w[4].w, 0.0, 1.0), rib = clamp(w[5].x, 0.0, 1.0);
+        float3 warpColor = w[1].w > 0.0 ? w[1].xyz : base;
+        float3 weftColor = w[2].w > 0.0 ? w[2].xyz : base * \(weaveWeftShade);
+        float profile = clamp(w[3].x, 0.0, 1.0), slubs = clamp(w[3].y, 0.0, 1.0);
+        float streaks = clamp(w[3].z, 0.0, 1.0), fuzz = clamp(w[3].w, 0.0, 1.0);
+        float edge = \(weaveEdge) * profile;
+        float fR = float(R);
+        float share = (fR - 1.0) / fR;
+        float shown = 1.0 - 0.5 * flecks;
+        float3 side = warpColor * (1.0 - edge);
+        float3 mean = share * warpColor * (1.0 - edge / 3.0) + (1.0 - share) * mix(side, weftColor * (1.0 - edge / 3.0), shown * (1.0 - \(weaveDip)));
+        float gx = p.x / pitch, fy = p.y / L;
+        int i = int(floor(gx));
+        int iw = Nx > 0 ? pattern_wrap(i, Nx) : i;
+        int jd = pattern_wrap(binv * (iw - (R - 1)), R);
+        float m = fy - float(jd) - 1.0;
+        m -= fR * floor(m / fR);
+        bool warp = m < fR - 1.0;
+        float u = gx - float(i) - 0.5;
+        float3 detail;
+        float2 slope;
+        if (warp) {
+            float sl = slubs > 0.0 ? lit_noise(float3(float(iw) * 0.731 + 0.3, p.y / (\(weaveSlubCell) * pitch), 1.5), seed + 111u) : 0.0;
+            float3 top = warpColor;
+            if (streaks > 0.0) {
+                top *= max(1.0 + \(weaveStreak) * streaks * lit_noise(float3(float(iw) * 0.618 + 0.5, p.y / (\(weaveStreakCell) * pitch), 0.5), seed + 101u), 0.0);
+            }
+            detail = top * (1.0 - edge * 4.0 * u * u) * max(1.0 + \(weaveSlubLift) * slubs * sl, 0.0);
+            float A = \(weaveRise) * pitch * profile * max(1.0 + \(weaveSlubRise) * slubs * sl, 0.0);
+            float run = (fR - 1.0) * L;
+            float2 e = pattern_float_dip(m / (fR - 1.0), min(\(weaveDip) / (fR - 1.0), 0.5));
+            slope = float2(-A * 3.14159265 * sin(3.14159265 * u) * e.x / pitch, A * cos(3.14159265 * u) * e.y / run);
+        } else {
+            float v = m - (fR - 1.0) - 0.5;
+            int jp = int(floor(fy));
+            float hidden = flecks * pattern_hash(int3(iw, jp, 7), 0u, seed + 151u);
+            float3 weft = weftColor * (1.0 - edge * 4.0 * v * v);
+            float2 e = pattern_dip(gx - float(i), false, false);
+            detail = mix(side, weft, e.x * (1.0 - hidden));
+            float A = \(weaveRise) * L * profile * (1.0 - hidden);
+            slope = float2(A * cos(3.14159265 * v) * e.y / pitch, -A * 3.14159265 * sin(3.14159265 * v) * e.x / L);
+        }
+        float keep = pattern_keep(pitch, fp);
+        float3 color = mix(mean, detail, keep * (1.0 - \(weaveFuzzSoft) * fuzz));
+        float g = \(weaveRise) * profile * 3.14159265;
+        r.variance = (1.0 - keep) * 0.5 * g * g;
+        r.slope = keep * float3(slope, 0.0);
+        // The rib, a twill's alone: its phase across the line the dips run along, its groove where they lie.
+        float3 ribWay = float3(0.0);
+        if (rib > 0.0 && (binv == 1 || binv == -1)) {
+            float gxp = 1.0 / (fR * pitch), gyp = 1.0 / (fR * L);
+            float across = sqrt(gxp * gxp + gyp * gyp);
+            float keepRib = pattern_keep(1.0 / across, fp);
+            float phase = (fy - float(binv) * gx) / fR - (binv > 0 ? 1.0 / fR : 0.0);
+            float c = cos(6.28318531 * phase), s = sin(6.28318531 * phase);
+            color *= max(1.0 - \(weaveRibShade) * rib * c * keepRib, 0.0);
+            float Ar = \(weaveRibRise) * pitch * rib;
+            r.slope += keepRib * Ar * 6.28318531 * s * float3(-float(binv) * gxp, gyp, 0.0);
+            float gr = Ar * 6.28318531 * across;
+            r.variance += (1.0 - keepRib) * 0.5 * gr * gr;
+            ribWay = normalize(float3(pitch, float(binv) * L, 0.0));
+        }
+        r.color = max(color, float3(0.0));
+        r.way = keep >= 1.0 ? (warp ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)) : ribWay;
+        r.gloss = 0.0;
+        r.place = float3(p.x, 0.0, p.y);
+        r.along = 1.0;
+        r.sheen = \(weaveFuzzSheen) * fuzz;
+        return r;
+    }
+
     // A cloth's weave at `p`, a place on its surface in px (its `lay` turned and scaled, or in space its x and y),
     // `fp` px of it a pixel, its numbers `w` laid out as `PatternPaint.Weave` lays them, and `base` the surface's own
     // color in linear light. The warp runs along y, a thread every `pitch` across x, the weft along x; at each cell
@@ -587,8 +821,10 @@ extension Shaders {
     // about its mean. Below the pixel the weave is its exact mean: the warp's share of the cells in its color, the
     // rest in the weft's, darkened by the sides' mean; its fuzz softens it and adds a grazing sheen.
     KindSample pattern_weave(float3 p, float fp, uint seed, constant float4 *w, uint count, float3 base) {
+        if (count >= \(weaveThreadWords)u && int(w[0].x) >= 3) { return pattern_weave_threads(p, fp, seed, w, base); }
         KindSample r;
         int R = max(int(w[0].x), 2), a = int(w[0].y), b = int(w[0].z);
+        int Nx = count >= \(weaveThreadWords)u ? int(w[4].z) : 0;
         float pitch = max(w[0].w, 1e-3);
         float3 warpColor = w[1].w > 0.0 ? w[1].xyz : base;
         float3 weftColor = w[2].w > 0.0 ? w[2].xyz : base * \(weaveWeftShade);
@@ -608,7 +844,7 @@ extension Shaders {
             u = gx - float(i) - 0.5;
             t = gy - float(j);
             along = p.y;
-            strand = i;
+            strand = Nx > 0 ? pattern_wrap(i, Nx) : i;
             low = pattern_warp_up(i, j - 1, R, a, b);
             high = pattern_warp_up(i, j + 1, R, a, b);
         } else {
@@ -622,7 +858,7 @@ extension Shaders {
         float sl = slubs > 0.0 ? lit_noise(float3(float(strand) * 0.731 + 0.3, along / (\(weaveSlubCell) * pitch), warp ? 1.5 : 2.5), seed + 111u) : 0.0;
         float3 top = warp ? warpColor : weftColor;
         if (warp && streaks > 0.0) {
-            top *= max(1.0 + \(weaveStreak) * streaks * lit_noise(float3(float(i) * 0.618 + 0.5, p.y / (\(weaveStreakCell) * pitch), 0.5), seed + 101u), 0.0);
+            top *= max(1.0 + \(weaveStreak) * streaks * lit_noise(float3(float(strand) * 0.618 + 0.5, p.y / (\(weaveStreakCell) * pitch), 0.5), seed + 101u), 0.0);
         }
         float3 detail = top * (1.0 - edge * 4.0 * u * u) * max(1.0 + \(weaveSlubLift) * slubs * sl, 0.0);
         float keep = pattern_keep(pitch, fp);
@@ -635,7 +871,9 @@ extension Shaders {
         r.slope = keep * (warp ? float3(across, run, 0.0) : float3(run, across, 0.0));
         float g = \(weaveRise) * profile * 3.14159265;
         r.variance = (1.0 - keep) * 0.5 * g * g;
-        r.way = keep > 0.0 ? (warp ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)) : float3(0.0);
+        // A whole thread's way is its own; under the pixel the weave keeps its rib's, so a twill's diagonal sheen
+        // outlives its threads.
+        r.way = keep >= 1.0 ? (warp ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)) : pattern_rib_way(R, a, b);
         r.gloss = 0.0;
         // The noise is read on the cloth, a streak running down the warp.
         r.place = float3(p.x, 0.0, p.y);
@@ -768,6 +1006,11 @@ extension Shaders {
     package static let knotDark: Float = 0.25
     package static let knotHeartDark: Float = 0.3
     package static let knotDeadDark: Float = 0.2
+    /// The least cosine a knot's rise is measured by, so one rising nearly along the pith keeps a cone; a check's half
+    /// width, a share of a ring, and how much it darkens.
+    package static let knotLeastCos: Float = 0.1
+    package static let knotCheckWidth: Float = 0.1
+    package static let knotCheckDark: Float = 0.6
     package static let barkDark: Float = 0.7
     /// The words a rings pattern holds before its knots, three a knot after them.
     package static let ringsWords = 11
@@ -799,6 +1042,17 @@ extension Shaders {
     package static let veinletWidth: Float = 0.35
     package static let veinletLeast: Float = 0.035
     package static let veinletLongest: Float = 20
+    /// A vein's breaks: the lattice its strength wavers on, a share of `spacing`; the noise's span, from 0 to 1, over
+    /// which it comes from a gap to whole; and its whole strength's mean, which it is below the pixel.
+    package static let veinsBreakCell: Float = 0.4
+    package static let veinsBreakLow: Float = 0.42
+    package static let veinsBreakHigh: Float = 0.55
+    package static let veinsBreakMean: Float = 0.6
+    /// A band's width where none is written, a share of the stretch between bands; the share of its width that is
+    /// its soft side; and how far its middle strays from the stretch's middle, a share of the stretch.
+    package static let veinsBandShare: Float = 0.35
+    package static let veinsBandSoft: Float = 0.4
+    package static let veinsBandJitter: Float = 0.3
     /// The words a veins pattern holds.
     package static let veinsWords = 11
     /// The weft's color where none is written, the surface's own times this.
@@ -822,6 +1076,15 @@ extension Shaders {
     package static let weaveFuzzSheen: Float = 0.6
     /// The words a weave pattern holds.
     package static let weaveWords = 4
+    /// The words a weave drawn as threads holds (`[B11]`): its pick's length, the inverse of its rule's step, the
+    /// threads round a fitted surface and its flecks, then its rib.
+    package static let weaveThreadWords = 6
+    /// How far a twill's rib at `rib` 1 lightens its crest and darkens its groove, a share of the color, and how high
+    /// it stands, a share of the pitch.
+    package static let weaveRibShade: Float = 0.18
+    package static let weaveRibRise: Float = 0.25
+    /// The angles a twill drawn as threads is held between, degrees from the weft.
+    package static let weaveThreadAngles: ClosedRange<Double> = 15 ... 80
     /// The palette's second, third and fourth colors where none is written, the surface's own times these.
     package static let cellsShades: [Float] = [0.8, 1.15, 0.65]
     /// How high a cell's dome stands, a share of its size, from its seed to where it is half a cell out.
@@ -991,6 +1254,19 @@ package enum PatternField {
         return ground + (sky - ground) * s
     }
 
+    /// How much of a panel of the surround a polished surface sees along a way, as `lit_panel` works it.
+    package static func panel(_ r: SIMD3<Float>, toward f: SIMD3<Float>, tw: Float, th: Float, width: Float) -> Float {
+        let c = simd_dot(r, f)
+        if c <= 0 { return 0 }
+        var right = simd_cross(SIMD3<Float>(0, 1, 0), f)
+        let lr = simd_length(right)
+        right = lr > 1e-4 ? right / lr : SIMD3(1, 0, 0)
+        let up = simd_cross(f, right)
+        let x = abs(simd_dot(r, right)) / c, y = abs(simd_dot(r, up)) / c
+        let s = 0.15 * min(tw, th) + width
+        return (1 - smoothstep(tw - s, tw + s, x)) * (1 - smoothstep(th - s, th + s, y)) * smoothstep(0, 0.05, c)
+    }
+
     /// A number from 0 to 1 fixed by a lattice cell, a draw and the seed, as `pattern_hash` works it.
     package static func hash(_ c: SIMD3<Int32>, _ k: UInt32, seed: UInt32) -> Float {
         var h = UInt32(bitPattern: c.x) &* 0x8da6_b343 ^ UInt32(bitPattern: c.y) &* 0xd816_3841 ^ UInt32(bitPattern: c.z) &* 0xcb1a_b31f ^ (seed &+ k &* 0x9e37_79b9) &* 0x1656_67b1
@@ -1049,6 +1325,7 @@ package enum PatternField {
         let q = d - W * s - U * (lean * s + bend * s * s / S.ringsBow)
         let qx = simd_dot(q, U), qy = simd_dot(q, V)
         let rr = simd_length(q)
+        let taper = w[10].z, knotReach = w[10].w
         var cell = S.ringsWaverCell * width
         var lp = SIMD3<Float>(qx, qy, s * S.ringsWaverAlong) / cell
         var wav: Float = 0
@@ -1058,25 +1335,28 @@ package enum PatternField {
             lp *= 2
             cell *= 0.5
         }
-        var T = (rr + width * S.ringsWaverDepth * wav) / width
-        var g: SIMD3<Float> = rr > 1e-6 ? q / (rr * width) : .zero
-        var knot: Float = 0, heart: Float = 0, bark: Float = 0, deadShare: Float = 0
+        var T = (max(rr - taper * s, 0) + width * S.ringsWaverDepth * wav) / width
+        var g: SIMD3<Float> = (rr > 1e-6 ? q / rr - taper * W : -taper * W) / width
+        var knot: Float = 0, heart: Float = 0, bark: Float = 0, deadShare: Float = 0, crack: Float = 0
         var fiber = W
         let knots = min(Int(max(w[8].z, 0)), 8)
         for k in 0 ..< knots {
             let i = S.ringsWords + 3 * k
             if i + 2 >= w.count { break }
             let size = max(w[i].w, 1e-3)
-            let D = xyz(w[i + 1]), start = w[i + 1].w, dead = w[i + 2].x
+            let D = xyz(w[i + 1]), start = w[i + 1].w, dead = w[i + 2].x, check = w[i + 2].y
             let e = p - xyz(w[i])
             let t = simd_dot(e, D)
             if t <= 0 { continue }
             let b3 = e - D * t
             let rb = simd_length(b3)
-            var flow = S.knotFlow
+            let dw = simd_dot(D, W)
+            let cr: Float = knotReach > 0 ? max(max(1 - dw * dw, 0).squareRoot(), S.knotLeastCos) : 1
+            let R = size * max(t - start, 0)
+            var flow = knotReach > 0 ? knotReach * max(R, width) / width : S.knotFlow
             let died = dead > 0 && rr > dead
             if died {
-                let rd = size * max(dead - start, 0)
+                let rd = size * max(dead / cr - start, 0)
                 if rb >= rd {
                     let outer = rd + S.knotBark * width
                     bark = max(bark, ramp(rb, rd, rd, fx: fp) - ramp(rb, outer, outer, fx: fp))
@@ -1084,12 +1364,20 @@ package enum PatternField {
                 }
                 flow = S.knotDeadFlow
             }
-            let (value, h) = smin(T, (start + rb / size) / width, flow)
+            let past = knotReach > 0 && !died && rb > R
+            let kt = past ? (cr * (start + R / size) + rb - R) / width : cr * (start + rb / size) / width
+            let (value, h) = smin(T, kt, flow)
             T = value
-            let gb: SIMD3<Float> = rb > 1e-6 ? b3 / (rb * size * width) : .zero
+            let gb: SIMD3<Float> = rb > 1e-6 ? (past ? 1 : cr / size) * b3 / (rb * width) : .zero
             g = gb + (g - gb) * h
             fiber = D + (fiber - D) * h
-            let share = 1 - h
+            let share = knotReach > 0 && !died ? (1 - h) * (1 - ramp(rb, R, R, fx: fp)) : 1 - h
+            let nc = simd_cross(D, W)
+            let lc = simd_length(nc)
+            if check > 0, lc > 1e-3 {
+                let x = simd_dot(b3, nc / lc), hw = S.knotCheckWidth * width
+                crack = max(crack, check * share * (ramp(x, -hw, -hw, fx: fp) - ramp(x, hw, hw, fx: fp)))
+            }
             if share > knot {
                 knot = share
                 heart = share * (1 - ramp(rb, S.knotHeart * width, 2 * S.knotHeart * width, fx: fp))
@@ -1123,7 +1411,7 @@ package enum PatternField {
             let count = pc.rounded(.down)
             let ang = theta * count
             let at = SIMD3<Int32>(Int32(y.rounded(.down)), Int32(ang.rounded(.down)), Int32((s / (2 * pl)).rounded(.down)))
-            let pr = max(S.poreWidth * width, 0.25)
+            let pr = w[8].w > 0 ? 0.5 * w[8].w : max(S.poreWidth * width, 0.25)
             let f0 = pr / width + hash(at, 1, seed: seed) * max(S.poreReach * b - pr / width, 0)
             let dr = (frac - f0) * width
             let dt = (ang - ang.rounded(.down) - 0.2 - 0.6 * hash(at, 2, seed: seed)) * 6.2831853 * rr / count
@@ -1131,8 +1419,11 @@ package enum PatternField {
             let dist = ((dr / pr) * (dr / pr) + (dt / pr) * (dt / pr) + (ds / (0.5 * pl)) * (ds / (0.5 * pl))).squareRoot()
             let soft = max(fp / pr, 1e-3)
             let mask = 1 - step(1 - soft, 1 + soft, dist)
-            let covered = min(max(pr * pr * count / (3 * width * max(rr, width)), 0), 1)
-            pore = pd * (covered + (mask - covered) * keep(2 * pr, fp: fp))
+            let h = pr / width
+            let span = min(max(S.poreReach * b - h, 0.01), max(1 - 2 * h, 0.01))
+            let share = min(max(pr * pr * count / (6 * span * width * max(rr, width)), 0), 1)
+            let row = share * (ramps(y, 0, 2 * h, fx: fy) - ramps(y, span, span + 2 * h, fx: fy))
+            pore = pd * (row + (mask - row) * keep(2 * pr, fp: fp))
         }
         var ray: Float = 0
         let rc = w[7].w, rl = max(w[8].x, 1e-3), rd = w[8].y
@@ -1149,29 +1440,33 @@ package enum PatternField {
             let across = 1 - step(rt - soft, rt + soft, abs(dt))
             let outward = 1 - step(reach - soft, reach + soft, abs(dr))
             let tall = 1 - step(S.rayTall * rl - soft, S.rayTall * rl + soft, abs(ds))
-            let covered = min(max(rt * count / (6.2831853 * max(rr, width)) * 2 * S.rayReach * 0.8 * 2 * S.rayTall, 0), 1)
-            ray = rd * (covered + (across * outward * tall - covered) * keep(2 * rt, fp: fp))
+            let roundShare = min(max(2 * rt * count / (6.2831853 * max(rr, width)), 0), 1)
+            let covered = roundShare * 2 * S.rayReach * 0.8 * 2 * S.rayTall
+            let flake = covered + (roundShare * outward * tall - covered) * keep(2 * S.rayTall * rl, fp: fp)
+            ray = rd * (flake + (across * outward * tall - flake) * keep(2 * rt, fp: fp))
         }
         pore *= 1 - knot
         ray *= 1 - knot
         c *= (1 - pore) * (1 - ray)
         c *= 1 - S.knotDark * knot - S.knotHeartDark * heart - S.knotDeadDark * deadShare
         c *= 1 - S.barkDark * bark
+        c *= 1 - S.knotCheckDark * crack
         let gg = simd_dot(g, g)
         let way = gg > 1e-20 ? fiber - g * (simd_dot(fiber, g) / gg) : fiber
         let lway = simd_length(way)
         return KindSample(color: simd_max(c, .zero), slope: slope, way: lway > 1e-6 ? way / lway : W,
-                          gloss: 0.5 * (lw - mean) - 0.6 * pore + 0.3 * ray, variance: variance,
+                          gloss: 0.5 * (lw - mean) - 0.6 * pore + 0.3 * ray - 0.6 * crack, variance: variance,
                           place: SIMD3((rr > 1e-6 ? qx / rr : 1) * T * width, (rr > 1e-6 ? qy / rr : 0) * T * width, s), along: 1)
     }
 
-    /// The trunk's own time at a place, in rings from the pith, with no waver, spread or knot: what a knot deflects.
+    /// The trunk's own time at a place, in rings from the pith, with its taper and no waver, spread or knot: what a
+    /// knot deflects.
     package static func trunkRings(_ p: SIMD3<Float>, words w: [SIMD4<Float>]) -> Float {
         let width = max(w[0].w, 1e-3)
         let W = SIMD3(w[1].x, w[1].y, w[1].z), U = SIMD3(w[2].x, w[2].y, w[2].z)
         let d = p - SIMD3(w[0].x, w[0].y, w[0].z)
         let s = simd_dot(d, W)
-        return simd_length(d - W * s - U * (w[2].w * s + w[3].x * s * s / Shaders.ringsBow)) / width
+        return max(simd_length(d - W * s - U * (w[2].w * s + w[3].x * s * s / Shaders.ringsBow)) - w[10].z * s, 0) / width
     }
 
     /// A soft line's mean over a footprint, as `pattern_band` works it.
@@ -1219,6 +1514,20 @@ package enum PatternField {
             cell *= 0.5
         }
         let stone = ground * max(1 + S.veinsGroundDepth * gv, 0)
+        let breaks = clamp(w[6].y, 0, 1), bands = max(w[6].z, 0), bandCloud = clamp(w[8].z, 0, 1)
+        var inBand: Float = 1, bw: Float = 0
+        if bands > 0 {
+            bw = min(w[6].w > 0 ? w[6].w : S.veinsBandShare * bands, bands)
+            let bc = 0.5 * bw * (1 - S.veinsBandSoft), bs = bw * S.veinsBandSoft
+            let b0 = Int32((x / bands).rounded(.down))
+            var best: Float = 0
+            for k in Int32(-1) ... 1 {
+                let b = b0 &+ k
+                let off = 0.5 + S.veinsBandJitter * (hash(SIMD3(b, 0, 0), 16, seed: seed) - 0.5)
+                best = max(best, band(x - (Float(b) + off) * bands, bc, bs, fx: fp))
+            }
+            inBand = mix(bw / bands, best, keep(bands, fp: fp))
+        }
         let n = Int(veins.rounded(.up))
         let sigma = 0.5 * cloudSize
         let lineReach = width * (1 + S.veinsSwellDepth * swell) + fp
@@ -1229,8 +1538,14 @@ package enum PatternField {
         var near: Float = 1e30, x0: Float = 0, npres: Float = 0
         var nm: Int32 = 0, nj: Int32 = 0
         for j in 0 ..< n {
-            let pres = clamp(veins - Float(j), 0, 1)
-            lineMean += pres * dark * (1 - 0.5 * S.veinsDeepLight * depth) * (1 - 0.5 * S.veinsCloudLine * cloud) * width / spacing
+            let pres = clamp(veins - Float(j), 0, 1) * inBand
+            var brk: Float = 1
+            if breaks > 0 {
+                let bcell = S.veinsBreakCell * spacing
+                let h = 0.5 + 0.5 * noise(p / bcell, seed: seed &+ 111 &+ UInt32(j))
+                brk = mix(1, mix(S.veinsBreakMean, smoothstep(S.veinsBreakLow, S.veinsBreakHigh, h), keep(bcell, fp: fp)), breaks)
+            }
+            lineMean += pres * brk * dark * (1 - 0.5 * S.veinsDeepLight * depth) * (1 - 0.5 * S.veinsCloudLine * cloud) * width / spacing
             cloudMean += pres * cloud * sigma * 2.5066283 / spacing
             for k in -span ... span {
                 let m = m0 &+ Int32(k)
@@ -1248,7 +1563,7 @@ package enum PatternField {
                     }
                     let soft = S.veinsSoft + (1 - S.veinsSoft) * hd
                     let c = 0.5 * wv * (1 - soft), s = wv * soft
-                    let strength = pres * dark * (1 - S.veinsDeepLight * hd) * (1 - S.veinsCloudLine * cloud * hc)
+                    let strength = pres * brk * dark * (1 - S.veinsDeepLight * hd) * (1 - S.veinsCloudLine * cloud * hc)
                     line *= 1 - strength * band(dx, c, s, fx: fp)
                     let kv = keep(wv, fp: fp)
                     let g = S.veinsRise * width / max(s, 1e-3)
@@ -1265,10 +1580,17 @@ package enum PatternField {
         let tilt = max(0.5 * angle, S.veinletLeast)
         if veinlets > 0, npres > 0, angle > 0, abs(x0) < reach {
             let C = min(reach / tan(tilt), S.veinletLongest * reach)
+            let vw = S.veinletWidth * width
+            let o = abs(x0) / reach
+            let m = max(0.5, o)
+            let fall = 2 * ((1 - m) + o * log(m))
+            let th0 = max(0.75 * angle, S.veinletLeast)
+            let letsCloud = min(veinlets * npres * dark * 0.4 * vw * fall / (C * sin(th0)), 1)
+            let keepLets = keep(2 * vw, fp: fp)
+            var detail: Float = 1
             let pu = simd_dot(p, U), pv = simd_dot(p, V)
             let c0 = SIMD2<Int32>(Int32((pu / C).rounded(.down)), Int32((pv / C).rounded(.down)))
-            let nk = Int(veinlets.rounded(.up))
-            let vw = S.veinletWidth * width
+            let nk = keepLets > 0 ? Int(veinlets.rounded(.up)) : 0
             for a in Int32(-1) ... 1 {
                 for b in Int32(-1) ... 1 {
                     let cc = c0 &+ SIMD2(a, b)
@@ -1293,14 +1615,20 @@ package enum PatternField {
                         let xk = out * cos(th) - t * sin(th)
                         let wk = vw * (1 - out / rk)
                         let ends = 1 - smoothstep(0.3 * C, 0.5 * C, side2)
-                        lets *= 1 - pres * dark * ends * band(xk, 0.25 * wk, 0.5 * wk, fx: fp)
+                        detail *= 1 - pres * dark * ends * band(xk, 0.25 * wk, 0.5 * wk, fx: fp)
                     }
                 }
             }
+            lets = mix(1 - letsCloud, detail, keepLets)
         }
         let keepAll = keep(spacing, fp: fp)
         let vl = mix(min(lineMean, 1), 1 - line * lets, keepAll)
-        let cl = mix(min(cloudMean, 1), 1 - clear, keepAll)
+        var cl = mix(min(cloudMean, 1), 1 - clear, keepAll)
+        if bands > 0, bandCloud > 0 {
+            let bcell = S.veinsCloudCell * bw
+            let along = max(1 + S.veinsCloudWaver * keep(bcell, fp: fp) * noise(p / bcell, seed: seed &+ 131), 0)
+            cl = 1 - (1 - cl) * (1 - min(bandCloud * inBand * along, 1))
+        }
         var col = stone + (veinColor - stone) * (S.veinsCloudShade * cl)
         col += (veinColor - col) * vl
         return KindSample(color: simd_max(col, .zero), slope: slopeN * keepAll * N, way: .zero,
@@ -1328,10 +1656,12 @@ package enum PatternField {
     /// surface's own color in linear light.
     package static func weave(_ p: SIMD3<Float>, fp: Float, seed: UInt32, words w: [SIMD4<Float>], base: SIMD3<Float>) -> KindSample {
         typealias S = Shaders
+        if w.count >= S.weaveThreadWords && Int32(w[0].x) >= 3 { return weaveThreads(p, fp: fp, seed: seed, words: w, base: base) }
         func xyz(_ v: SIMD4<Float>) -> SIMD3<Float> { SIMD3(v.x, v.y, v.z) }
         func clamp(_ x: Float) -> Float { min(max(x, 0), 1) }
         let pi: Float = 3.14159265
         let R = max(Int32(w[0].x), 2), a = Int32(w[0].y), b = Int32(w[0].z)
+        let Nx = w.count >= S.weaveThreadWords ? Int32(w[4].z) : 0
         let pitch = max(w[0].w, 1e-3)
         let warpColor = w[1].w > 0 ? xyz(w[1]) : base
         let weftColor = w[2].w > 0 ? xyz(w[2]) : base * S.weaveWeftShade
@@ -1344,7 +1674,7 @@ package enum PatternField {
         let warp = warpUp(i, j, R, a, b)
         let u: Float, t: Float, along: Float, thread: Int32, low: Bool, high: Bool
         if warp {
-            (u, t, along, thread) = (gx - Float(i) - 0.5, gy - Float(j), p.y, i)
+            (u, t, along, thread) = (gx - Float(i) - 0.5, gy - Float(j), p.y, Nx > 0 ? wrap(i, Nx) : i)
             low = warpUp(i, j - 1, R, a, b)
             high = warpUp(i, j + 1, R, a, b)
         } else {
@@ -1355,7 +1685,7 @@ package enum PatternField {
         let sl: Float = slubs > 0 ? noise(SIMD3(Float(thread) * 0.731 + 0.3, along / (S.weaveSlubCell * pitch), warp ? 1.5 : 2.5), seed: seed &+ 111) : 0
         var top = warp ? warpColor : weftColor
         if warp && streaks > 0 {
-            top *= max(1 + S.weaveStreak * streaks * noise(SIMD3(Float(i) * 0.618 + 0.5, p.y / (S.weaveStreakCell * pitch), 0.5), seed: seed &+ 101), 0)
+            top *= max(1 + S.weaveStreak * streaks * noise(SIMD3(Float(thread) * 0.618 + 0.5, p.y / (S.weaveStreakCell * pitch), 0.5), seed: seed &+ 101), 0)
         }
         let detail = top * (1 - edge * 4 * u * u) * max(1 + S.weaveSlubLift * slubs * sl, 0)
         let kept = keep(pitch, fp: fp)
@@ -1365,9 +1695,105 @@ package enum PatternField {
         let across = -A * pi * sin(pi * u) * e.x / pitch, run = A * cos(pi * u) * e.y / pitch
         let slope = kept * (warp ? SIMD3(across, run, 0) : SIMD3(run, across, 0))
         let g = S.weaveRise * profile * pi
-        let way: SIMD3<Float> = kept > 0 ? (warp ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)) : .zero
+        let way: SIMD3<Float> = kept >= 1 ? (warp ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)) : ribWay(R, a, b)
         return KindSample(color: color, slope: slope, way: way, gloss: 0, variance: (1 - kept) * 0.5 * g * g,
                           sheen: S.weaveFuzzSheen * fuzz, place: SIMD3(p.x, 0, p.y), along: 1)
+    }
+
+    /// `k` taken round `n`, as `pattern_wrap` takes it.
+    package static func wrap(_ k: Int32, _ n: Int32) -> Int32 {
+        let m = k % n
+        return m < 0 ? m + n : m
+    }
+
+    /// A float's end dipping under the thread it passes beneath, as `pattern_float_dip` works it.
+    package static func floatDip(_ t: Float, _ d: Float) -> SIMD2<Float> {
+        let x0 = min(max(t / d, 0), 1), x1 = min(max((1 - t) / d, 0), 1)
+        let e0 = x0 * x0 * (3 - 2 * x0), e1 = x1 * x1 * (3 - 2 * x1)
+        let d0 = 6 * x0 * (1 - x0) / d, d1 = -6 * x1 * (1 - x1) / d
+        return SIMD2(e0 * e1, d0 * e1 + e0 * d1)
+    }
+
+    /// A twill or a satin drawn as threads, as `pattern_weave_threads` works it (`[B11]`).
+    package static func weaveThreads(_ p: SIMD3<Float>, fp: Float, seed: UInt32, words w: [SIMD4<Float>], base: SIMD3<Float>) -> KindSample {
+        typealias S = Shaders
+        func xyz(_ v: SIMD4<Float>) -> SIMD3<Float> { SIMD3(v.x, v.y, v.z) }
+        func clamp(_ x: Float) -> Float { min(max(x, 0), 1) }
+        let pi: Float = 3.14159265, tau: Float = 6.28318531
+        let R = max(Int32(w[0].x), 3)
+        let pitch = max(w[0].w, 1e-3), L = max(w[4].x, 1e-3)
+        let binv = Int32(w[4].y), Nx = Int32(w[4].z)
+        let flecks = clamp(w[4].w), rib = clamp(w[5].x)
+        let warpColor = w[1].w > 0 ? xyz(w[1]) : base
+        let weftColor = w[2].w > 0 ? xyz(w[2]) : base * S.weaveWeftShade
+        let profile = clamp(w[3].x), slubs = clamp(w[3].y), streaks = clamp(w[3].z), fuzz = clamp(w[3].w)
+        let edge = S.weaveEdge * profile
+        let fR = Float(R)
+        let share = (fR - 1) / fR
+        let shown = 1 - 0.5 * flecks
+        let side = warpColor * (1 - edge)
+        let weftMean = weftColor * (1 - edge / 3)
+        let mean = share * warpColor * (1 - edge / 3) + (1 - share) * (side + (weftMean - side) * (shown * (1 - S.weaveDip)))
+        let gx = p.x / pitch, fy = p.y / L
+        let i = Int32(gx.rounded(.down))
+        let iw = Nx > 0 ? wrap(i, Nx) : i
+        let jd = wrap(binv &* (iw - (R - 1)), R)
+        var m = fy - Float(jd) - 1
+        m -= fR * (m / fR).rounded(.down)
+        let warp = m < fR - 1
+        let u = gx - Float(i) - 0.5
+        let detail: SIMD3<Float>, slope: SIMD2<Float>
+        if warp {
+            let sl: Float = slubs > 0 ? noise(SIMD3(Float(iw) * 0.731 + 0.3, p.y / (S.weaveSlubCell * pitch), 1.5), seed: seed &+ 111) : 0
+            var top = warpColor
+            if streaks > 0 {
+                top *= max(1 + S.weaveStreak * streaks * noise(SIMD3(Float(iw) * 0.618 + 0.5, p.y / (S.weaveStreakCell * pitch), 0.5), seed: seed &+ 101), 0)
+            }
+            detail = top * (1 - edge * 4 * u * u) * max(1 + S.weaveSlubLift * slubs * sl, 0)
+            let A = S.weaveRise * pitch * profile * max(1 + S.weaveSlubRise * slubs * sl, 0)
+            let run = (fR - 1) * L
+            let e = floatDip(m / (fR - 1), min(S.weaveDip / (fR - 1), 0.5))
+            slope = SIMD2(-A * pi * sin(pi * u) * e.x / pitch, A * cos(pi * u) * e.y / run)
+        } else {
+            let v = m - (fR - 1) - 0.5
+            let jp = Int32(fy.rounded(.down))
+            let hidden = flecks * hash(SIMD3(iw, jp, 7), 0, seed: seed &+ 151)
+            let weft = weftColor * (1 - edge * 4 * v * v)
+            let e = dip(gx - Float(i), low: false, high: false)
+            detail = side + (weft - side) * (e.x * (1 - hidden))
+            let A = S.weaveRise * L * profile * (1 - hidden)
+            slope = SIMD2(A * cos(pi * v) * e.y / pitch, -A * pi * sin(pi * v) * e.x / L)
+        }
+        let kept = keep(pitch, fp: fp)
+        var color = mean + (detail - mean) * (kept * (1 - S.weaveFuzzSoft * fuzz))
+        let g = S.weaveRise * profile * pi
+        var variance = (1 - kept) * 0.5 * g * g
+        var slope3 = kept * SIMD3(slope.x, slope.y, 0)
+        var ribWay = SIMD3<Float>.zero
+        if rib > 0 && (binv == 1 || binv == -1) {
+            let gxp = 1 / (fR * pitch), gyp = 1 / (fR * L)
+            let across = (gxp * gxp + gyp * gyp).squareRoot()
+            let keepRib = keep(1 / across, fp: fp)
+            let phase = (fy - Float(binv) * gx) / fR - (binv > 0 ? 1 / fR : 0)
+            let c = cos(tau * phase), s = sin(tau * phase)
+            color *= max(1 - S.weaveRibShade * rib * c * keepRib, 0)
+            let Ar = S.weaveRibRise * pitch * rib
+            slope3 += keepRib * Ar * tau * s * SIMD3(-Float(binv) * gxp, gyp, 0)
+            let gr = Ar * tau * across
+            variance += (1 - keepRib) * 0.5 * gr * gr
+            ribWay = simd_normalize(SIMD3(pitch, Float(binv) * L, 0))
+        }
+        let way: SIMD3<Float> = kept >= 1 ? (warp ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)) : ribWay
+        return KindSample(color: simd_max(color, .zero), slope: slope3, way: way, gloss: 0, variance: variance,
+                          sheen: S.weaveFuzzSheen * fuzz, place: SIMD3(p.x, 0, p.y), along: 1)
+    }
+
+    /// The way a weave's rib runs, as `pattern_rib_way` works it.
+    package static func ribWay(_ R: Int32, _ a: Int32, _ b: Int32) -> SIMD3<Float> {
+        if R < 3 { return .zero }
+        let v = SIMD3<Float>(Float(b), Float(a), 0)
+        let l = simd_length(v)
+        return l > 1e-6 ? v / l : .zero
     }
 
     /// A cell's seed in a lattice cell, as `pattern_cell_seed` works it.
@@ -1467,17 +1893,25 @@ extension PatternPaint {
         /// The radius past which the wood is sapwood, px; 0 for none.
         package var sapwood: Double = 0
         package var pores: Double = 0
+        /// A pore's width across, px; 0 for a share of the ring, as before `pore_size` was written.
+        package var poreSize: Double = 0
         package var poreLength: Double = 8
         package var poreDark: Double = 0
         package var rays: Double = 0
         package var rayLength: Double = 12
         package var rayDark: Double = 0
+        /// How far a ring's radius grows a px along the pith, so rings are cones; 0 for cylinders.
+        package var taper: Double = 0
+        /// How far round a knot the trunk's rings flow, in the knot's own sizes; 0 for the fixed two rings of before,
+        /// with each knot's cone measured across the pith rather than along its own way.
+        package var knotFlow: Double = 0
         package var knots: [Knot] = []
 
         /// A branch from the pith: how far along the pith from its point it leaves, px, which way round it, degrees
         /// from the way the pith leans, how far it rises toward the pith's way, degrees, its `size`, the knot's
         /// radius over the trunk's radius past its start, its `start`, the trunk's radius where it springs, px, and
-        /// `dead`, the trunk's radius where it died, px, 0 for a branch that lives.
+        /// `dead`, the trunk's radius where it died, px, 0 for a branch that lives, and its `check`, how dark a split
+        /// along the grain through its heart is, 0 for none.
         package struct Knot: Equatable {
             package var along: Double
             package var round: Double
@@ -1485,9 +1919,11 @@ extension PatternPaint {
             package var size: Double
             package var start: Double
             package var dead: Double
+            package var check: Double = 0
 
-            package init(along: Double, round: Double, rise: Double, size: Double, start: Double, dead: Double) {
+            package init(along: Double, round: Double, rise: Double, size: Double, start: Double, dead: Double, check: Double = 0) {
                 (self.along, self.round, self.rise, self.size, self.start, self.dead) = (along, round, rise, size, start, dead)
+                self.check = check
             }
         }
 
@@ -1516,9 +1952,9 @@ extension PatternPaint {
                 SIMD4(f(bend), f(latewood), f(latewoodEdge), f(sapwood)),
                 color(earlyColor), color(lateColor), color(sapwoodColor),
                 SIMD4(f(pores), f(poreLength), f(poreDark), f(rays)),
-                SIMD4(f(rayLength), f(rayDark), f(Double(min(knots.count, 8))), 0),
+                SIMD4(f(rayLength), f(rayDark), f(Double(min(knots.count, 8))), f(max(poreSize, 0))),
                 SIMD4(octaves[0], octaves[1], octaves[2], octaves[3]),
-                SIMD4(octaves[4], octaves[5], 0, 0),
+                SIMD4(octaves[4], octaves[5], f(taper), f(max(knotFlow, 0))),
             ]
             for k in knots.prefix(8) {
                 let origin = pith + w * k.along + u * (lean * k.along + bend * k.along * k.along / Double(Shaders.ringsBow))
@@ -1526,7 +1962,7 @@ extension PatternPaint {
                 let d = simd_normalize(cos(rise) * (cos(turn) * u + sin(turn) * v) + sin(rise) * w)
                 out.append(SIMD4(f(origin.x), f(origin.y), f(origin.z), f(max(k.size, 1e-3))))
                 out.append(SIMD4(f(d.x), f(d.y), f(d.z), f(k.start)))
-                out.append(SIMD4(f(k.dead), 0, 0, 0))
+                out.append(SIMD4(f(k.dead), f(k.check), 0, 0))
             }
             return out
         }
@@ -1558,6 +1994,13 @@ extension PatternPaint {
         package var cloudSize: Double = 30
         /// How far a vein lying deeper is softened, 0 to 1.
         package var depth: Double = 0
+        /// How far a vein's strength falls along it to gaps, 0 to 1.
+        package var breaks: Double = 0
+        /// The stretch along the way between two bands the veins gather into, px, 0 for none; a band's width, px, 0
+        /// for a share of the stretch; and how far a band is clouded toward the vein's color, 0 to 1.
+        package var bands: Double = 0
+        package var bandWidth: Double = 0
+        package var bandCloud: Double = 0
         /// The ground's variation, a strength an octave, at most six.
         package var ground: [Double] = []
 
@@ -1585,9 +2028,9 @@ extension PatternPaint {
                 SIMD4(f(veins), f(swell), f(dark), f(veinlets)),
                 SIMD4(f(veinletAngle * .pi / 180), f(veinletReach), f(cloud), f(cloudSize)),
                 color(veinColor), color(groundColor),
-                SIMD4(f(depth), 0, 0, 0),
+                SIMD4(f(depth), f(breaks), f(bands), f(bandWidth)),
                 SIMD4(warps[0], warps[1], warps[2], warps[3]),
-                SIMD4(warps[4], warps[5], 0, 0),
+                SIMD4(warps[4], warps[5], f(bandCloud), 0),
                 SIMD4(grounds[0], grounds[1], grounds[2], grounds[3]),
                 SIMD4(grounds[4], grounds[5], 0, 0),
             ]
@@ -1616,8 +2059,31 @@ extension PatternPaint {
         package var slubs: Double = 0
         package var streaks: Double = 0
         package var fuzz: Double = 0
+        /// Whether a twill or a satin is drawn as threads (`[B11]`): a twill at its written angle by its pick's
+        /// length, round floats lit by the bump, the weft in flecks, its rib a feature of its own, and its round
+        /// fitted to a whole count of threads on a closed surface. False draws the cells as before.
+        package var threads = false
+        /// Drawn as threads, how much of each dip's weft the seed hides under the warp beside it at most, and how
+        /// strongly a twill's rib stands, each 0 to 1.
+        package var flecks: Double = 0
+        package var rib: Double = 0
 
         package init() {}
+
+        /// Drawn as threads, the rule a twill steps by, one pick a thread its angle's way, its pick's length in px
+        /// and the inverse of its step taken round its repeat; a satin keeps its own rule and square picks.
+        package var threadRule: (repeat: Int, a: Int, b: Int, pick: Double, inverse: Int) {
+            let (r, a, b) = rule
+            switch cross {
+            case .twill:
+                let degrees = min(max(abs(angle), Shaders.weaveThreadAngles.lowerBound), Shaders.weaveThreadAngles.upperBound)
+                let step = angle < 0 ? -1 : 1
+                return (r, 1, step, pitch * tan(degrees * .pi / 180), step)
+            default:
+                let inverse = (1 ..< max(r, 2)).first { (b * $0) % r == 1 } ?? 1
+                return (r, a, b, pitch, inverse)
+            }
+        }
 
         /// The repeat and the rule the shader's `pattern_warp_up` reads: the warp is up where a i - b j, taken round
         /// `repeat`, is short of its last.
@@ -1655,10 +2121,20 @@ extension PatternPaint {
             let (r, a, b) = rule
             func f(_ x: Double) -> Float { Float(x) }
             func color(_ c: SIMD3<Double>?) -> SIMD4<Float> { c.map { SIMD4(f($0.x), f($0.y), f($0.z), 1) } ?? .zero }
+            guard threads else {
+                return [
+                    SIMD4(Float(r), Float(a), Float(b), f(max(pitch, 1e-3))),
+                    color(warpColor), color(weftColor),
+                    SIMD4(f(profile), f(slubs), f(streaks), f(fuzz)),
+                ]
+            }
+            let t = threadRule
             return [
-                SIMD4(Float(r), Float(a), Float(b), f(max(pitch, 1e-3))),
+                SIMD4(Float(t.repeat), Float(t.a), Float(t.b), f(max(pitch, 1e-3))),
                 color(warpColor), color(weftColor),
                 SIMD4(f(profile), f(slubs), f(streaks), f(fuzz)),
+                SIMD4(f(max(t.pick, 1e-3)), Float(t.inverse), 0, f(flecks)),
+                SIMD4(f(cross == .twill ? rib : 0), 0, 0, 0),
             ]
         }
     }

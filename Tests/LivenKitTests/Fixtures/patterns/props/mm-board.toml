@@ -1,0 +1,20 @@
+# A board of the millimeters fixture's oak: a slab 600 px long, 120 px wide and 30 px thick, its face toward the
+# viewer, made of the movie's `fixture-mm-oak`, whose lengths are written in millimeters. Two px are a millimeter at
+# its written size, so the board is 300 mm long. `MillimeterPatternTests` reads it beside `mm-board-half`.
+#
+# SPACE. The board's middle at the origin, its length along x, its face at z = 15 toward the viewer.
+
+about = "A lit oak board 300 mm long at 2 px a millimeter"
+material = "fixture-mm-oak"
+mm = 2
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "board"
+kind = "mesh"
+d = "M -300 -60 L 300 -60 L 300 60 L -300 60 Z"
+thick = 30
+finish = "lit"

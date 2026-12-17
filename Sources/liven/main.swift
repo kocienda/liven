@@ -104,6 +104,15 @@
 //                                             each state of each part over
 //                                             the neutral face and then a row each expression, each cell the
 //                                             member's head drawn large
+//     liven swatch <material> --out <png> [--size <w>[,<h>]] [--density <px>] [--real <a>,<b>,…]
+//                          [--picture <file> [--picture-mm <w>]] [--scene <movie>] [--style <s>]
+//                                             a material drawn as flat swatches `--size` millimeters (100 unless given)
+//                                             at `--density` px a millimeter (4) under the stage's own studio light,
+//                                             a sized light, a fill, panels and a light gray ground, one at each stop
+//                                             of `real` (0, 0.3 and 1 unless given); with `--picture`, that picture
+//                                             beside them at the same scale, showing `--picture-mm` across (the
+//                                             swatch's width unless given), read where it is and copied nowhere. A
+//                                             material is the style's, or one `--scene`'s `[material.*]` tables write
 //     liven spike <name> [--round] [--spikes <dir>]
 //                                             a spike's round drawn as sheets into its `out/r<n>/`: one sheet a movie,
 //                                             of its `[stills]` by name or else a strip across its length, and
@@ -223,6 +232,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven grants [--request | --open screen-recording|accessibility] [--json]
        liven sheet --style <s>[,<s>…] --out <png> [--category <word> | <member>…] [--size <px> | --sizes] [--columns <n>] [--styles <dir>]
        liven sheet --faces --style <s> --out <png> [<member>…] [--styles <dir>]
+       liven swatch <material> --out <png> [--size <w>[,<h>]] [--density <px>] [--real <a>,<b>,…] [--picture <file> [--picture-mm <w>]] [--scene <movie>] [--style <s>]
        liven spike <name> [--round] [--spikes <dir>]
        liven spike --list [--spikes <dir>]
        liven looks [--set <looks.toml>] [--references <dir>] [--out <dir>] [--sheets <dir>] [--only <name>]… [--accept | --list]
@@ -284,6 +294,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
     + (["check", "still", "render", "measure"].contains(command) ? ["--size", "--with", "--expression", "--view", "--jaunt"] : []) + (command == "measure" ? ["--surface", "--over", "--floor", "--angle", "--mm", "--light", "--area", "--window", "--depth", "--also", "--seam", "--reach", "--places", "--except", "--from", "--sweep", "--section"] : [])
     + (command == "sheet" ? ["--size", "--category", "--columns"] : []) + (command == "spike" ? ["--spikes"] : [])
+    + (command == "swatch" ? ["--size", "--density", "--real", "--picture", "--picture-mm", "--scene"] : [])
     + (command == "looks" ? ["--set", "--references", "--only", "--sheets"] : [])
     + (command == "timing" ? ["--repeat", "--moved", "--workers"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides", "--folio"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
@@ -536,6 +547,56 @@ if command == "sheet" {
         print("\(out): \(sheet.names.count) members in \(looks.joined(separator: ", ")), \(drawn.image.width) × \(drawn.image.height) px")
         for failure in drawn.failures { complain("liven: `\(failure.member)` in `\(failure.look)` was not drawn: \(failure.reason)") }
         exit(drawn.failures.isEmpty ? 0 : 1)
+    } catch {
+        fail("\(error)")
+    }
+}
+// `swatch` draws a material as a flat swatch of a known size in millimeters under the stage's own studio light, once a
+// stop of the `real` dial, with a picture beside it at the same scale; the stage is the engine's (`Swatch`).
+if command == "swatch" {
+    if let one = options.keys.sorted().first(where: { !["--out", "--size", "--density", "--real", "--picture", "--picture-mm", "--scene", "--style", "--styles", "--library"].contains($0) }) {
+        fail("\(one) is not for swatch: it draws a material on the swatch stage and nothing else", code: 2)
+    }
+    guard positional.count == 1 else { fail(usage, code: 2) }
+    guard let out = options["--out"]?.last else { fail("swatch needs --out <png>", code: 2) }
+    func numbers(_ option: String, _ what: String) -> [Double]? {
+        guard let text = options[option]?.last else { return nil }
+        let parts = text.split(separator: ",", omittingEmptySubsequences: false).map { Double($0.trimmingCharacters(in: .whitespaces)) }
+        guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else { fail("\(option) is \(what), not `\(text)`", code: 2) }
+        return parts.map { $0! }
+    }
+    var swatch = Swatch(material: positional[0])
+    if let size = numbers("--size", "the swatch's width in millimeters, or its width and height as <w>,<h>") {
+        guard size.count <= 2 else { fail("--size is <w> or <w>,<h> in millimeters", code: 2) }
+        swatch.width = size[0]
+        swatch.height = size.count == 2 ? size[1] : size[0]
+    }
+    if let d = numbers("--density", "px a millimeter") {
+        guard d.count == 1 else { fail("--density is one number, px a millimeter", code: 2) }
+        swatch.density = d[0]
+    }
+    if let stops = numbers("--real", "the stops of the `real` dial, as <a>,<b>,…") { swatch.reals = stops }
+    if let w = numbers("--picture-mm", "how many millimeters across the picture shows") {
+        guard w.count == 1 else { fail("--picture-mm is one number of millimeters", code: 2) }
+        swatch.pictureWidth = w[0]
+    }
+    if let path = options["--picture"]?.last {
+        guard FileManager.default.fileExists(atPath: path) else { fail("the picture \(path) is not there") }
+        swatch.picture = URL(fileURLWithPath: path).standardizedFileURL
+    }
+    if let path = options["--scene"]?.last {
+        guard FileManager.default.fileExists(atPath: path) else { fail("the movie \(path) is not there") }
+        swatch.scene = URL(fileURLWithPath: path).standardizedFileURL
+    }
+    swatch.style = options["--style"]?.last
+    let folder = options["--styles"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("styles") }
+    _ = readTreeStyles()
+    do {
+        let image = try swatch.image(styles: folder)
+        try writePNG(image, to: URL(fileURLWithPath: out))
+        let n = swatch.reals.count
+        print("\(out): `\(swatch.material)` at \(n) stop\(n == 1 ? "" : "s") of real" + (swatch.picture.map { " beside \($0.lastPathComponent)" } ?? "") + ", \(image.width) × \(image.height) px")
+        exit(0)
     } catch {
         fail("\(error)")
     }

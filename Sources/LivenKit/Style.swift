@@ -426,6 +426,9 @@ public struct Style {
     /// How far from each material's caricature toward its real end a thing in this style is drawn where neither it
     /// nor its movie sets a `real`: `[material] real`, 0 to 1, 0 where the style writes none (`Real`).
     public var real = 0.0
+    /// The tone curve's shoulder a light in this style takes where it writes no `tone`: `[material] tone`, 0 to 1, 0
+    /// where the style writes none (`Tone`).
+    public var tone = 0.0
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
     /// the `underlay` (`neomod`'s whole palette, then `formerRoles`), but for the pair a light ground takes
     /// (`lightPair`). A role is looked up in `palette` first and here
@@ -585,6 +588,7 @@ public struct Style {
         if let m = try t.table("material") {
             materials = try Material.read(m, source: source ?? "style `\(name)`")
             do { real = try Real.read(m) ?? real } catch { throw LivenError("\(source ?? "style `\(name)`"): \(error)") }
+            do { tone = try Tone.read(m) ?? tone } catch { throw LivenError("\(source ?? "style `\(name)`"): \(error)") }
             try checkMaterials()
         }
     }

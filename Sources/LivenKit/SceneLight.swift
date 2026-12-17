@@ -54,9 +54,50 @@ public struct SceneLight: Equatable, Sendable {
     public var lamps: [Lamp] = []
     /// How wide the edge of the shade one lit surface casts on another is, px of the world; 0 is hard.
     public var soft: Double = SceneLight.defaultSoft
+    /// The angle the light's source subtends, degrees, from 0 to below `mostSize`: a lit surface's highlight is
+    /// widened and softened to match it, and where `soft` is not written the shade's edge follows it
+    /// (`soft(forSize:)`). 0 is a point, the light as it always was.
+    public var size: Double = 0
     /// Its fill lights (`[[light.fill]]`), as many as it states: each lights a lit surface beside the main light, from
     /// its own way, in its own color, and casts no shade.
     public var fills: [Fill] = []
+    /// How much light the ground returns to a lit surface's shade side, a share of the main light's `amount`, 0 to
+    /// 1; 0, none, the light as it always was. It is a fill from straight below (`bounceFill(floor:)`), in the color
+    /// of the floor the thing stands on, or else of `ground`.
+    public var bounce: Double = 0
+    /// The ground's color, as hex, where a lit thing names no floor: what `bounce` is colored by. Nil takes the sky
+    /// at `groundShare`, the ground a lit surface's reflection already shows.
+    public var ground: String? = nil
+    /// Its surround (`[[light.panel]]`), as many as it states: bright soft-edged rectangles on the sphere round the
+    /// scene that a polished surface reflects, beside the sky and the ground. A panel lights nothing directly; it is
+    /// seen only along a reflected ray, by `reflection` and, under a surround, the coat.
+    public var panels: [Panel] = []
+    /// The tone curve's shoulder, 0 to 1, laid on once where the lit finish's color is encoded: light past its knee
+    /// rolls into white rather than clipping, and flat art is untouched. The light's `tone`, else its style's
+    /// `[material] tone`; 0, none, the light as it always was.
+    public var tone: Double = 0
+
+    /// A panel of the surround: the way toward its middle, its width and height as the angles it subtends, how bright
+    /// it is and its color.
+    public struct Panel: Equatable, Sendable {
+        /// The direction toward its middle, unit, in depth as `from` is.
+        public var from: SIMD3<Double>
+        /// The angles it subtends across and up, degrees, each more than 0 and below `mostPanel`. Its edges run
+        /// level and plumb as seen from the scene's middle; a panel straight overhead or underfoot is squared to x.
+        public var width: Double
+        public var height: Double
+        /// How bright it is in linear light, 0 or more; 1 is as bright as a white sky.
+        public var brightness: Double
+        /// Its color, as hex.
+        public var color: String
+
+        static let keys = ["from", "size", "brightness", "color"]
+        public static let defaultColor = "#ffffff"
+        public static let defaultBrightness = 1.0
+        /// The angle a panel may subtend across or up must stay below, degrees: a rectangle is read on the plane
+        /// square to its way, which a half turn can no longer be laid on.
+        public static let mostPanel = 170.0
+    }
 
     /// A fill light: a way toward it, a color and how strong it is.
     public struct Fill: Equatable, Sendable {
@@ -66,8 +107,10 @@ public struct SceneLight: Equatable, Sendable {
         public var color: String
         /// How strong it is beside the main light, 0 or more; 1 is as strong as the main light.
         public var amount: Double
+        /// The angle its source subtends, degrees, as the main light's `size` is; 0 a point.
+        public var size: Double = 0
 
-        static let keys = ["from", "color", "amount"]
+        static let keys = ["from", "color", "amount", "size"]
         public static let defaultColor = "#ffffff"
         public static let defaultAmount = 0.5
     }
@@ -103,21 +146,39 @@ public struct SceneLight: Equatable, Sendable {
     public static let defaultShine = 0.5
     /// The width of a cast shade's edge where a light states none, px.
     public static let defaultSoft = 6.0
+    /// The angle a light's source subtends must stay below, degrees: a source a half turn wide is no longer a light
+    /// from a way.
+    public static let mostSize = 180.0
+    /// How far over its receiver a caster is taken to stand when a sized light's shade edge is worked out with no
+    /// `soft` written, px of the world: the edge widens by the penumbra a caster this high throws.
+    public static let softReach = 60.0
+
+    /// The width of a cast shade's edge under a source `size` degrees wide where no `soft` is written: the default's
+    /// edge, widened by the penumbra a caster `softReach` over its receiver throws under that source. Size 0 gives
+    /// the default exactly.
+    public static func soft(forSize size: Double) -> Double {
+        defaultSoft + softReach * 2 * tan(min(max(size, 0), mostSize - 1) * .pi / 360)
+    }
 
     /// The keys a `[light]` table takes.
-    static let keys = ["sky", "from", "amount", "shine", "soft", "lamp", "fill"]
+    static let keys = ["sky", "from", "amount", "shine", "soft", "size", "bounce", "ground", "lamp", "fill", "panel", "tone"]
 
     /// The manner's fixed light, which a panel's things read: the default direction, the palette's tones, the
     /// style's ground as its sky.
     public static func panel(style: Style) -> SceneLight {
         let ground = (try? style.hex(style.ground.color)) ?? style.ground.color
-        return SceneLight(sky: ground, from: defaultFrom, amount: defaultAmount, shine: defaultShine, isScene: false)
+        var light = SceneLight(sky: ground, from: defaultFrom, amount: defaultAmount, shine: defaultShine, isScene: false)
+        light.tone = style.tone
+        return light
     }
 
     /// A string of its values, for a memo's key: two lights that give one key read the same.
     public var key: String {
-        "\(sky)|\(from.x),\(from.y),\(from.z)|\(amount)|\(shine)|\(soft)|\(isScene)" + lamps.map { "|\($0.id)@\($0.x),\($0.y),\($0.color),\($0.reach),\($0.steps),\($0.glass ?? "")" }.joined()
-            + fills.map { "|fill\($0.from.x),\($0.from.y),\($0.from.z),\($0.color),\($0.amount)" }.joined()
+        "\(sky)|\(from.x),\(from.y),\(from.z)|\(amount)|\(shine)|\(soft)|\(size)|\(isScene)" + lamps.map { "|\($0.id)@\($0.x),\($0.y),\($0.color),\($0.reach),\($0.steps),\($0.glass ?? "")" }.joined()
+            + fills.map { "|fill\($0.from.x),\($0.from.y),\($0.from.z),\($0.color),\($0.amount),\($0.size)" }.joined()
+            + (bounce > 0 ? "|bounce\(bounce),\(ground ?? "")" : "")
+            + panels.map { "|panel\($0.from.x),\($0.from.y),\($0.from.z),\($0.width),\($0.height),\($0.brightness),\($0.color)" }.joined()
+            + (tone > 0 ? "|tone\(tone)" : "")
     }
 
     static func unit(_ v: SIMD3<Double>) -> SIMD3<Double> {
@@ -233,6 +294,39 @@ public struct SceneLight: Equatable, Sendable {
                 try fixed(fill)
             }
         }
+        if let panels = t.values["panel"] {
+            guard let list = panels as? [Any], list.allSatisfy({ $0 is [String: Any] }) else {
+                throw LivenError("\(t.here("panel")) is a list of the surround's panels: `[[\(t.path).panel]]` tables")
+            }
+            for (k, p) in list.enumerated() {
+                let panel = Table(p as! [String: Any], path: "\(t.path).panel[\(k)]")
+                try panel.only(Panel.keys)
+                try fixed(panel)
+            }
+        }
+    }
+
+    /// A light's panels, each checked: a `from` of three numbers not all 0, a `size` of one angle or two, each more
+    /// than 0 and below `Panel.mostPanel`, a `brightness` of 0 or more and a `color`.
+    static func panels(_ t: Table, style: Style) throws -> [Panel] {
+        guard let list = t.values["panel"] as? [Any] else { return [] }
+        var out: [Panel] = []
+        for (k, p) in list.enumerated() {
+            let panel = Table(p as! [String: Any], path: "\(t.path).panel[\(k)]")
+            let from = try panel.require("from", try panel.numbers("from", count: [3]))
+            let v = SIMD3(from[0], from[1], from[2])
+            guard (v * v).sum() > 0 else { throw LivenError("\(panel.here("from")) is the way toward the panel's middle, so not all 0") }
+            let size: [Double]
+            if let one = try? panel.number("size") { size = [one, one] } else { size = try panel.require("size", try panel.numbers("size", count: [2])) }
+            guard size.allSatisfy({ $0 > 0 && $0 < Panel.mostPanel }) else {
+                throw LivenError("\(panel.here("size")) is the angles the panel subtends, degrees, one or [across, up], each more than 0 and below \(Int(Panel.mostPanel))")
+            }
+            let brightness = try panel.number("brightness", or: Panel.defaultBrightness)
+            guard brightness >= 0 else { throw LivenError("\(panel.here("brightness")) is how bright the panel is, 0 or more") }
+            out.append(Panel(from: unit(v), width: size[0], height: size[1], brightness: brightness,
+                             color: try style.hex(try panel.string("color") ?? Panel.defaultColor)))
+        }
+        return out
     }
 
     /// A light's fill lights, each checked: a `from` of three numbers not all 0, a `color` and an `amount` of 0 or more.
@@ -246,7 +340,8 @@ public struct SceneLight: Equatable, Sendable {
             guard (v * v).sum() > 0 else { throw LivenError("\(fill.here("from")) is the way toward the fill light, so not all 0") }
             let amount = try fill.number("amount", or: Fill.defaultAmount)
             guard amount >= 0 else { throw LivenError("\(fill.here("amount")) is how strong the fill light is, 0 or more") }
-            out.append(Fill(from: unit(v), color: try style.hex(try fill.string("color") ?? Fill.defaultColor), amount: amount))
+            out.append(Fill(from: unit(v), color: try style.hex(try fill.string("color") ?? Fill.defaultColor), amount: amount,
+                            size: try size(fill)))
         }
         return out
     }
@@ -288,10 +383,30 @@ public struct SceneLight: Equatable, Sendable {
         }
         let sky = try style.hex(skyName)
         let n = try numbers(t)
-        let soft = try t.number("soft", or: defaultSoft)
+        let size = try size(t)
+        let soft = try t.number("soft", or: soft(forSize: size))
         guard soft >= 0 else { throw LivenError("\(t.here("soft")) is how wide a cast shade's edge is, px, 0 or more") }
         return SceneLight(sky: sky, from: n.from, amount: n.amount, shine: n.shine, isScene: true, lamps: try lamps(t, style: style), soft: soft,
-                          fills: try fills(t, style: style))
+                          size: size, fills: try fills(t, style: style), bounce: try bounce(t), ground: try t.string("ground").map { try style.hex($0) },
+                          panels: try panels(t, style: style), tone: try Tone.read(t) ?? style.tone)
+    }
+
+    /// A light's `bounce`, checked: a share from 0 to 1, 0 when left out.
+    static func bounce(_ t: Table) throws -> Double {
+        let bounce = try t.number("bounce", or: 0)
+        guard (0...1).contains(bounce) else {
+            throw LivenError("\(t.here("bounce")) is how much light the ground returns to a lit surface's shade side, a share of the light's `amount`, from 0 to 1")
+        }
+        return bounce
+    }
+
+    /// A light's or a fill's `size`, checked: degrees from 0 to below `mostSize`, 0 when left out.
+    static func size(_ t: Table) throws -> Double {
+        let size = try t.number("size", or: 0)
+        guard size >= 0, size < mostSize else {
+            throw LivenError("\(t.here("size")) is the angle the light's source subtends, degrees, from 0, a point, to below \(Int(mostSize))")
+        }
+        return size
     }
 
     /// A light's direction, amount and shine, each checked, a key left out at its default.

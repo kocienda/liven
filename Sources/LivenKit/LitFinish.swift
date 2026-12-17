@@ -194,14 +194,16 @@ extension MeshShape {
         /// which a written grain's way, in the member's space, is carried into the surface's own.
         /// `axis` is the way its loft's axis runs from end to end in the surface's own space, which a grain with no
         /// written way runs along.
-        func lit(material: String?, real: Double = 0, style: Style, light: SceneLight, seed: UInt32 = 0, restToMember: Transform3 = .identity, axis: Direction3? = nil) -> SurfacePaint.Lit {
+        func lit(material: String?, real: Double = 0, mm: Double? = nil, style: Style, light: SceneLight, seed: UInt32 = 0, restToMember: Transform3 = .identity, axis: Direction3? = nil) -> SurfacePaint.Lit {
             let look = material.flatMap { style.material($0)?.dialed(real, style: style).look } ?? Material.Look()
             let tint = scatterColor ?? Self.color(look.scatterColor, in: style)
             var lit = SurfacePaint.Lit(size: size ?? look.highlightSize ?? Self.plain.size, strength: strength ?? look.highlight ?? Self.plain.strength,
                                     scatter: tint == nil ? 0 : scatter ?? look.scatter ?? 0,
                                     scatterColor: tint, sky: rgb(light.sky), ambient: Self.skyShare * (1 - min(max(light.amount, 0), 1)),
                                     occlusion: occlusion, soft: light.soft, bands: bands, bandSoft: bandSoft,
-                                    fills: light.fills.map { .init(toward: Direction3($0.from), color: rgb($0.color), amount: $0.amount) })
+                                    fills: light.fills.map { .init(toward: Direction3($0.from), color: rgb($0.color), amount: $0.amount, size: $0.size) })
+            lit.tone = light.tone
+            lit.panels = light.panels.map { .init(toward: Direction3($0.from), width: $0.width, height: $0.height, brightness: $0.brightness, color: rgb($0.color)) }
             lit.mottle = mottle ?? look.mottle ?? 0
             lit.mottleSize = mottleSize ?? look.mottleSize ?? Self.plainVariationSize
             // A material's grain is dropped on a mesh with no axis for it to run along and no written way.
@@ -214,6 +216,7 @@ extension MeshShape {
                 lit.grainWay = axis
             }
             lit.seed = seed
+            lit.lightSize = light.size
             lit.restToMember = restToMember
             lit.sheen = sheen ?? look.sheen ?? 0
             lit.sheenColor = sheenColor ?? Self.color(look.sheenColor, in: style)
@@ -227,14 +230,17 @@ extension MeshShape {
             lit.reflection = reflection.map { $0 * min(max(real, 0), 1) } ?? look.reflection ?? 0
             lit.wear = wear ?? look.wear ?? 0
             lit.wearColor = wearColor ?? Self.color(look.wearColor, in: style)
-            lit.pattern = Self.pattern(of: material, own: pattern, real: real, style: style).flatMap { Self.paint($0, seed: seed, style: style) }
+            lit.pattern = Self.pattern(of: material, own: pattern, real: real, mm: mm, style: style).flatMap { Self.paint($0, seed: seed, style: style) }
             return lit
         }
 
         /// The pattern a mesh made of `material` at `real` is painted with: its material's, dialed, with the mesh's own
-        /// laid over it key by key; nil where neither names a kind.
-        static func pattern(of material: String?, own: MaterialPattern?, real: Double, style: Style) -> MaterialPattern? {
-            let dialed = material.flatMap { style.material($0)?.dialed(real, style: style).pattern }
+        /// laid over it key by key; nil where neither names a kind. A material written in millimeters is laid in px at
+        /// `mm` px a millimeter, its member's, before the mesh's own px are laid over it (`[B07]`).
+        static func pattern(of material: String?, own: MaterialPattern?, real: Double, mm: Double? = nil, style: Style) -> MaterialPattern? {
+            let m = material.flatMap { style.material($0) }
+            var dialed = m?.dialed(real, style: style).pattern
+            if m?.unit == "mm" { dialed = dialed?.inPx(perMillimeter: mm ?? 1) }
             let p = own.map { $0.filled(from: dialed) } ?? dialed
             return p?.kind == nil ? nil : p
         }
@@ -287,14 +293,19 @@ extension MeshShape {
             r.sapwoodColor = color("sapwood_color")
             r.sapwood = number("sapwood") ?? 0
             r.pores = number("pores") ?? 0
+            r.poreSize = number("pore_size") ?? 0
             r.poreLength = number("pore_length") ?? r.poreLength
             r.poreDark = number("pore_dark") ?? 0
             r.rays = number("rays") ?? 0
             r.rayLength = number("ray_length") ?? r.rayLength
             r.rayDark = number("ray_dark") ?? 0
+            r.taper = number("taper") ?? 0
+            r.knotFlow = number("knot_flow") ?? 0
             r.knots = (1...8).compactMap { k in
                 list("knot_\(k)").flatMap { l in
-                    l.count == 6 ? PatternPaint.Rings.Knot(along: l[0], round: l[1], rise: l[2], size: l[3], start: l[4], dead: l[5]) : nil
+                    l.count == 6 || l.count == 7
+                        ? PatternPaint.Rings.Knot(along: l[0], round: l[1], rise: l[2], size: l[3], start: l[4], dead: l[5], check: l.count == 7 ? l[6] : 0)
+                        : nil
                 }
             }
             return r
@@ -335,6 +346,10 @@ extension MeshShape {
             v.cloud = number("cloud") ?? 0
             v.cloudSize = number("cloud_size") ?? v.cloudSize
             v.depth = number("depth") ?? 0
+            v.breaks = number("breaks") ?? 0
+            v.bands = number("bands") ?? 0
+            v.bandWidth = number("band_width") ?? 0
+            v.bandCloud = number("band_cloud") ?? 0
             v.ground = list("ground") ?? []
             return v
         }
@@ -358,6 +373,12 @@ extension MeshShape {
             w.slubs = number("slubs") ?? 0
             w.streaks = number("streaks") ?? 0
             w.fuzz = number("fuzz") ?? 0
+            switch p.values["drawn"] {
+            case .word(let drawn)?, .color(let drawn)?: w.threads = drawn == "threads"
+            default: break
+            }
+            w.flecks = number("flecks") ?? 0
+            w.rib = number("rib") ?? 0
             return w
         }
 
@@ -395,9 +416,38 @@ extension Scene {
         var h: UInt32 = 2_166_136_261
         let name = (actors[n].parent.map { groups[$0].name + "/" } ?? "") + actors[n].name
         for byte in name.utf8 { h = (h ^ UInt32(byte)) &* 16_777_619 }
-        return finish.lit(material: actors[n].madeOf, real: actors[n].realOf, style: env.style, light: actors[n].light ?? SceneLight.panel(style: env.style), seed: h,
-                          restToMember: restToMember(n, mesh),
-                          axis: loft.flatMap { Scene.grainAxis($0.spec.axis) })
+        let light = actors[n].light ?? SceneLight.panel(style: env.style)
+        var lit = finish.lit(material: actors[n].madeOf, real: actors[n].realOf, mm: actors[n].mmOf, style: env.style, light: light, seed: h,
+                             restToMember: restToMember(n, mesh),
+                             axis: loft.flatMap { Scene.grainAxis($0.spec.axis) })
+        if let bounce = Scene.bounceFill(light, floor: bounceFloor(n)) { lit.fills.append(bounce) }
+        return lit
+    }
+
+    /// How wide the ground's bounce is as a source, degrees: the ground is a broad lamp under a thing, so its
+    /// highlight is a soft glow along the underside and never a pin.
+    static let bounceSize = 120.0
+    /// The share of the sky the ground returns where a thing names no floor and its light names no `ground`: the
+    /// ground a lit surface's reflection shows (`litGround` in the shader).
+    static let groundShare = 0.3
+
+    /// The light a lit surface takes back from the ground under `light`: a fill from straight below, as strong as the
+    /// light's `amount` times its `bounce`, in the floor's color where the thing stands on one, else in the light's
+    /// `ground`, else in its sky at `groundShare`. Nil where the light has no bounce.
+    static func bounceFill(_ light: SceneLight, floor: CGColor?) -> SurfacePaint.Lit.FillLight? {
+        guard light.bounce > 0 else { return nil }
+        let amount = light.amount * light.bounce
+        if let floor { return .init(toward: Direction3(0, -1, 0), color: floor, amount: amount, size: bounceSize) }
+        if let ground = light.ground { return .init(toward: Direction3(0, -1, 0), color: rgb(ground), amount: amount, size: bounceSize) }
+        return .init(toward: Direction3(0, -1, 0), color: rgb(light.sky), amount: amount * groundShare, size: bounceSize)
+    }
+
+    /// The color of the floor mesh `n` stands on, which its bounce takes: the floor its own `floor` names, else its
+    /// use's or the nearest use's holding it (`pressFloor`), the floor's own flat color; nil where none names one.
+    func bounceFloor(_ n: Int) -> CGColor? {
+        let floor = actors[n].floor ?? formPlaces[n].flatMap { pressFloor(ofUse: $0.use)?.floor }
+        guard let floor, let outlined = actors[floor].shape as? Outlined, case .color(let c)? = outlined.paint.fill else { return nil }
+        return c
     }
 
     /// Mesh `n`'s own space at rest carried into its member's: the rest skeleton's place of the part it stands in,
@@ -432,7 +482,10 @@ extension Scene {
     /// itself over a material that does, take only its kind's keys and name colors the style reads; and a pattern laid
     /// on the surface is refused on a cage with no chart, which has no `lay` to lay it by.
     static func checkOwnPattern(_ a: Actor, _ finish: MeshShape.Finish, style: Style) throws {
-        let p = MeshShape.Finish.pattern(of: a.madeOf, own: finish.pattern, real: a.realOf, style: style)
+        let p = MeshShape.Finish.pattern(of: a.madeOf, own: finish.pattern, real: a.realOf, mm: a.mmOf, style: style)
+        if a.mmOf == nil, let name = a.madeOf, let m = style.material(name), m.unit == "mm", m.pattern?.kind != nil {
+            throw LivenError("the mesh `\(a.name)` is made of `\(name)`, whose pattern is written in millimeters, and nothing above it says how many px a millimeter is: give its cast member a top-level `mm`, or its use or a group above it one")
+        }
         if let own = finish.pattern, let here = finish.patternHere {
             guard let p else {
                 throw LivenError("\(here) writes a pattern with no `kind`, and \(a.madeOf.map { "its material, `\($0)`, names none" } ?? "it is made of no material that names one") (there are: \(PatternKind.all.map(\.name).joined(separator: ", ")))")

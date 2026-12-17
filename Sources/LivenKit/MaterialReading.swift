@@ -33,6 +33,36 @@ extension Scene {
         for i in actors.indices { actors[i].madeOf = actors[i].material ?? actors[i].parent.flatMap(ofGroup) }
     }
 
+    /// The `mm` a group's table writes, px per millimeter of its own space, checked: a number more than 0; nil where it
+    /// writes none.
+    static func readMillimeters(_ t: Table) throws -> Double? {
+        guard t.has("mm") else { return nil }
+        guard let mm = Table.double(t.values["mm"]), mm.isFinite, mm > 0 else {
+            throw LivenError("\(t.here("mm")) is how many px a millimeter is in its own space, a number more than 0")
+        }
+        return mm
+    }
+
+    /// Each thing's `mmOf`: the nearest group's `mm` at or above it, nil under none. A cast member's use carries the
+    /// member's top-level `mm` unless it writes its own, so every part and shape of it is laid by it.
+    static func resolveMillimeters(groups: inout [Actor], actors: inout [Actor]) {
+        var known: [Int: Double?] = [:]
+        func ofGroup(_ g: Int) -> Double? {
+            if let k = known[g] { return k }
+            var seen: Set<Int> = []
+            var up: Int? = g
+            var found: Double?
+            while let u = up, seen.insert(u).inserted {
+                if let own = groups[u].mm { found = own; break }
+                up = groups[u].parent
+            }
+            known[g] = found
+            return found
+        }
+        for g in groups.indices { groups[g].mmOf = ofGroup(g) }
+        for i in actors.indices { actors[i].mmOf = actors[i].parent.flatMap(ofGroup) }
+    }
+
     /// Each thing's material laid into its `physics`, once, before the simulation is made: a `mass` it does not write
     /// is its material's `weight`, and where it collides a `bounce` or `friction` it does not write is its material's,
     /// and its `collide` is marked made of one, which is what lets a pair of two such things meet by `pairBounce`. A

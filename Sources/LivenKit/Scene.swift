@@ -217,6 +217,12 @@ public final class Scene: Drawing {
         /// How far toward its material's real end it is drawn: its own `real`, else the nearest group's above it,
         /// else the movie's or its style's, else 0 (`Scene.resolveReals`). Fixed for the movie.
         var realOf: Double = 0
+        /// The `mm` a group sets itself, px per millimeter of its own space: a cast member's top-level `mm`, carried
+        /// onto its use; nil for none.
+        var mm: Double? = nil
+        /// How many px of its member's own space a millimeter is: the nearest group's `mm` above it, nil for a thing
+        /// under none (`Scene.resolveMillimeters`). A material written in millimeters is laid by it (`[B07]`).
+        var mmOf: Double? = nil
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
         /// The nearest cast member use at or above it with params that move in time, by group index: whose params
@@ -646,7 +652,7 @@ public final class Scene: Drawing {
     /// The keys every shape takes, beside its kind's own.
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt", "real", "carriage"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt", "real", "carriage"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt", "real", "carriage", "mm"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.

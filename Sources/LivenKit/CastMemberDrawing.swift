@@ -355,6 +355,8 @@ func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?)
         style.materials.merge(try Material.read(tables, source: url.path)) { _, movie in movie }
         // A `[material] real` there sets the style's dial for this movie, under the movie's own top-level `real`.
         do { style.real = try Real.read(tables) ?? style.real } catch { throw LivenError("\(url.path): \(error)") }
+        // A `[material] tone` sets the tone curve a light of this movie takes where it writes none of its own.
+        do { style.tone = try Tone.read(tables) ?? style.tone } catch { throw LivenError("\(url.path): \(error)") }
     }
     try style.checkMaterials()
     return style

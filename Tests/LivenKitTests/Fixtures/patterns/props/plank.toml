@@ -1,0 +1,18 @@
+# A plank for the oak fixture: a slab 600 px long, 120 px wide and 30 px thick, its face toward the viewer, made of
+# whatever material its use names, whose rings are a field in the member's space about a pith behind the face.
+# `OakFixtureTests` reads it.
+#
+# SPACE. The plank's middle at the origin, its length along x, its face at z = 15 toward the viewer.
+
+about = "A lit plank whose rings are worked out where it is painted"
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "plank"
+kind = "mesh"
+d = "M -300 -60 L 300 -60 L 300 60 L -300 60 Z"
+thick = 30
+finish = "lit"

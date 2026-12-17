@@ -341,6 +341,223 @@ final class LitFinishKeysTests: XCTestCase {
         XCTAssertTrue(lightRefusal([["from": [0, 0, 1] as [Any], "amount": "= t"]]).contains("fixed for the movie"))
     }
 
+    // MARK: A light's size
+
+    func sizedLight(_ more: [String: Any]) throws -> SceneLight {
+        var v: [String: Any] = ["sky": "#d9cdb4"]
+        for (k, x) in more { v[k] = x }
+        return try SceneLight.read(Table(v, path: "light"), style: try env().style)
+    }
+
+    /// A light and each fill take a `size`, degrees, 0 when left out, carried to the painter as written; where `soft`
+    /// is not written the shade's edge follows the size, and size 0 leaves it at the default.
+    func testALightsSizeIsReadAndCarriedAndItsShadeFollowsIt() throws {
+        let point = try sizedLight([:])
+        XCTAssertEqual(point.size, 0)
+        XCTAssertEqual(point.soft, SceneLight.defaultSoft)
+        XCTAssertEqual(try sizedLight(["size": 0]).soft, SceneLight.defaultSoft)
+        let wide = try sizedLight(["size": 20, "fill": [["from": [0, 0, 1] as [Any], "size": 40]] as [Any]])
+        XCTAssertEqual(wide.size, 20)
+        XCTAssertEqual(wide.fills[0].size, 40)
+        // A caster 60 px over its receiver under a source 20° across throws a penumbra 2 · 60 · tan 10° wide.
+        XCTAssertEqual(wide.soft, SceneLight.defaultSoft + 120 * tan(10 * Double.pi / 180), accuracy: 1e-9)
+        XCTAssertGreaterThan(try sizedLight(["size": 40]).soft, wide.soft)
+        // A written `soft` wins over the size.
+        XCTAssertEqual(try sizedLight(["size": 20, "soft": 2]).soft, 2)
+        XCTAssertNotEqual(wide.key, try sizedLight(["size": 21, "fill": [["from": [0, 0, 1] as [Any], "size": 40]] as [Any]]).key)
+        XCTAssertNotEqual(wide.key, try sizedLight(["size": 20, "fill": [["from": [0, 0, 1] as [Any], "size": 41]] as [Any]]).key)
+        let lit = try XCTUnwrap(try read(tube(["finish": "lit"])).finish).lit(material: nil, style: lent, light: wide)
+        XCTAssertEqual(lit.lightSize, 20)
+        XCTAssertEqual(lit.fills[0].size, 40)
+        XCTAssertEqual(try XCTUnwrap(try read(tube(["finish": "lit"])).finish).lit(material: nil, style: lent, light: point).lightSize, 0)
+    }
+
+    func testALightsSizeOutsideItsRangeIsRefused() {
+        func refusal(_ v: [String: Any]) -> String {
+            do { _ = try sizedLight(v); return "" } catch { return "\(error)" }
+        }
+        XCTAssertTrue(refusal(["size": -1]).contains("angle the light's source subtends"))
+        XCTAssertTrue(refusal(["size": 180]).contains("below 180"))
+        XCTAssertTrue(refusal(["size": "= t"]).contains("fixed for the movie"))
+        XCTAssertTrue(refusal(["fill": [["from": [0, 0, 1] as [Any], "size": -2]] as [Any]]).contains("light.fill[0].size"))
+    }
+
+    /// A light's `bounce` and `ground` are read as written, none when left out, and the bounce is a fill from straight
+    /// below at the light's amount times its share, in the floor's color, else the ground's, else the sky's at its share.
+    func testALightsBounceIsReadAndMadeAFillFromBelow() throws {
+        let plain = try sizedLight([:])
+        XCTAssertEqual(plain.bounce, 0)
+        XCTAssertNil(plain.ground)
+        XCTAssertNil(Scene.bounceFill(plain, floor: rgb("#ff0000")))
+        let half = try sizedLight(["bounce": 0.5, "amount": 0.8, "ground": "#20e020"])
+        XCTAssertEqual(half.bounce, 0.5)
+        XCTAssertEqual(half.ground, "#20e020")
+        XCTAssertNotEqual(half.key, try sizedLight(["bounce": 0.6, "amount": 0.8, "ground": "#20e020"]).key)
+        XCTAssertNotEqual(half.key, try sizedLight(["bounce": 0.5, "amount": 0.8, "ground": "#20e021"]).key)
+        let ground = try XCTUnwrap(Scene.bounceFill(half, floor: nil))
+        XCTAssertEqual(ground.toward.y, -1, accuracy: 1e-12)
+        XCTAssertEqual(ground.amount, 0.4, accuracy: 1e-12)
+        XCTAssertEqual(ground.color, rgb("#20e020"))
+        let floor = try XCTUnwrap(Scene.bounceFill(half, floor: rgb("#3050ff")))
+        XCTAssertEqual(floor.color, rgb("#3050ff"))
+        XCTAssertEqual(floor.amount, 0.4, accuracy: 1e-12)
+        let sky = try XCTUnwrap(Scene.bounceFill(try sizedLight(["bounce": 1]), floor: nil))
+        XCTAssertEqual(sky.color, rgb("#d9cdb4"))
+        XCTAssertEqual(sky.amount, Scene.groundShare, accuracy: 1e-12)
+    }
+
+    func testALightsBounceOutsideItsRangeIsRefused() {
+        func refusal(_ v: [String: Any]) -> String {
+            do { _ = try sizedLight(v); return "" } catch { return "\(error)" }
+        }
+        XCTAssertTrue(refusal(["bounce": 1.5]).contains("light.bounce"))
+        XCTAssertTrue(refusal(["bounce": -0.1]).contains("returns to a lit surface's shade side"))
+        XCTAssertFalse(refusal(["ground": "not-a-color"]).isEmpty)
+    }
+
+    /// A light's `[[light.panel]]` entries are read as written, with one size for a square or two for across and up,
+    /// a brightness of 1 and white when left out, move the light's key, and reach the lit finish as written.
+    func testALightsPanelsAreReadAndCarried() throws {
+        XCTAssertTrue(try sizedLight([:]).panels.isEmpty)
+        let light = try sizedLight(["panel": [["from": [0, 0, 2] as [Any], "size": 30],
+                                              ["from": [1, 1, 0] as [Any], "size": [40, 10] as [Any], "brightness": 3, "color": "#ff8000"]] as [Any]])
+        XCTAssertEqual(light.panels.count, 2)
+        XCTAssertEqual(light.panels[0].from, SIMD3(0, 0, 1))
+        XCTAssertEqual([light.panels[0].width, light.panels[0].height, light.panels[0].brightness], [30, 30, 1])
+        XCTAssertEqual(light.panels[0].color, "#ffffff")
+        XCTAssertEqual(light.panels[1].from.x, 0.5.squareRoot(), accuracy: 1e-12)
+        XCTAssertEqual([light.panels[1].width, light.panels[1].height, light.panels[1].brightness], [40, 10, 3])
+        XCTAssertEqual(light.panels[1].color, "#ff8000")
+        XCTAssertNotEqual(light.key, try sizedLight([:]).key)
+        let lit = try XCTUnwrap(try read(tube(["finish": "lit", "reflection": 1])).finish).lit(material: nil, real: 1, style: try env().style, light: light)
+        XCTAssertEqual(lit.panels.count, 2)
+        XCTAssertEqual(lit.panels[1].width, 40)
+        XCTAssertEqual(lit.panels[1].height, 10)
+        XCTAssertEqual(lit.panels[1].brightness, 3)
+        XCTAssertEqual(lit.panels[1].toward.vector.y, 0.5.squareRoot(), accuracy: 1e-12)
+        XCTAssertEqual(lit.panels[1].color, rgb("#ff8000"))
+    }
+
+    func testALightsPanelsAreRefusedWhereTheyCannotBeRead() {
+        func refusal(_ panel: [String: Any]) -> String {
+            do { _ = try sizedLight(["panel": [panel] as [Any]]); return "" } catch { return "\(error)" }
+        }
+        XCTAssertTrue(refusal(["size": 30]).contains("light.panel[0].from"))
+        XCTAssertTrue(refusal(["from": [0, 0, 0] as [Any], "size": 30]).contains("so not all 0"))
+        XCTAssertTrue(refusal(["from": [0, 0, 1] as [Any]]).contains("light.panel[0].size"))
+        XCTAssertTrue(refusal(["from": [0, 0, 1] as [Any], "size": 0]).contains("each more than 0"))
+        XCTAssertTrue(refusal(["from": [0, 0, 1] as [Any], "size": [30, 170] as [Any]]).contains("below 170"))
+        XCTAssertTrue(refusal(["from": [0, 0, 1] as [Any], "size": 30, "brightness": -1]).contains("how bright the panel is"))
+        XCTAssertTrue(refusal(["from": [0, 0, 1] as [Any], "size": 30, "way": 1]).contains("way"))
+        XCTAssertTrue(refusal(["from": [0, 0, 1] as [Any], "size": "= t"]).contains("fixed for the movie"))
+        do { _ = try sizedLight(["panel": 3]); XCTFail("a panel that is no table") } catch {
+            XCTAssertTrue("\(error)".contains("`[[light.panel]]` tables"))
+        }
+    }
+
+    // MARK: The tone curve
+
+    /// A light's `tone` is read and carried to the painter, 0 when left out; where the light writes none it takes its
+    /// style's `[material] tone`, and its own wins over the style's.
+    func testALightsToneIsReadCarriedAndDefaultsToItsStyles() throws {
+        XCTAssertEqual(try sizedLight([:]).tone, 0)
+        let light = try sizedLight(["tone": 0.6])
+        XCTAssertEqual(light.tone, 0.6)
+        XCTAssertNotEqual(light.key, try sizedLight([:]).key)
+        let lit = try XCTUnwrap(try read(tube(["finish": "lit"])).finish).lit(material: nil, style: try env().style, light: light)
+        XCTAssertEqual(lit.tone, 0.6)
+        var style = try env().style
+        style.tone = 0.8
+        let styled = try SceneLight.read(Table(["sky": "#d9cdb4"], path: "light"), style: style)
+        XCTAssertEqual(styled.tone, 0.8)
+        XCTAssertEqual(SceneLight.panel(style: style).tone, 0.8)
+        XCTAssertEqual(try SceneLight.read(Table(["sky": "#d9cdb4", "tone": 0], path: "light"), style: style).tone, 0)
+    }
+
+    func testAToneOutsideItsRangeIsRefused() {
+        func refusal(_ tone: Any) -> String {
+            do { _ = try sizedLight(["tone": tone]); return "" } catch { return "\(error)" }
+        }
+        XCTAssertTrue(refusal(1.5).contains("tone curve's shoulder"))
+        XCTAssertTrue(refusal(-0.1).contains("tone curve's shoulder"))
+        XCTAssertTrue(refusal("filmic").contains("tone curve's shoulder"))
+    }
+
+    /// A movie's tone curve moves its lit ball's pixels and leaves its flat art's exactly as they were, the style's
+    /// `[material] tone` the same as the light's own.
+    func testTheToneCurveLeavesFlatArtUntouched() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tone-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try """
+        [group.body]
+        joint = [0, 0, 0]
+
+        [[shape]]
+        in = "body"
+        id = "ball"
+        kind = "mesh"
+        axis = [[0, -60, 0], [0, 60, 0]]
+        rings = [{ at = 0, size = [0, 0] }, { at = 0.5, size = [120, 120] }, { at = 1, size = [0, 0] }]
+        color = "#f2eee6"
+        finish = "lit"
+        highlight = 1
+        highlight_size = 0.15
+        """.write(to: folder.appendingPathComponent("props/orb.toml"), atomically: true, encoding: .utf8)
+        func image(_ light: String, _ material: String = "") throws -> CGImage {
+            let url = folder.appendingPathComponent("tone-\(UUID().uuidString).liven")
+            try """
+            size = [400, 200]
+            fps = 2
+            end = 1
+            \(material)
+
+            [style]
+            name = "neomod"
+
+            [light]
+            sky = "#9fb4c8"
+            from = [-0.3, 0.4, 0.85]
+            amount = 1
+            \(light)
+
+            [[light.fill]]
+            from = [0.6, 0.2, 0.7]
+            amount = 0.6
+
+            [[shape]]
+            kind = "rect"
+            at = [300, 100]
+            size = [120, 120]
+            color = "#ffffff"
+
+            [[shape]]
+            kind = "rect"
+            at = [300, 100]
+            size = [60, 60]
+            color = "#e8d8b0"
+
+            [[shape]]
+            cast-member = "orb"
+            id = "o"
+            at = [100, 100]
+            """.write(to: url, atomically: true, encoding: .utf8)
+            return try loadDrawing(scene: url).image(at: 0, panels: [])
+        }
+        func region(_ image: CGImage, _ xs: Range<Int>) throws -> [UInt8] {
+            let data = try XCTUnwrap(image.dataProvider?.data as Data?)
+            let row = image.bytesPerRow, px = image.bitsPerPixel / 8
+            return (0 ..< image.height).flatMap { y in xs.flatMap { x in (0 ..< px).map { data[y * row + x * px + $0] } } }
+        }
+        let plain = try image("")
+        let toned = try image("tone = 1")
+        let styled = try image("", "[material]\ntone = 1")
+        let flat = 230 ..< 370, lit = 30 ..< 170
+        XCTAssertEqual(try region(toned, flat), try region(plain, flat), "the flat art keeps its exact colors")
+        XCTAssertNotEqual(try region(toned, lit), try region(plain, lit), "the lit ball is toned")
+        XCTAssertEqual(try region(styled, 0 ..< 400), try region(toned, 0 ..< 400), "the style's tone is the light's")
+    }
+
     // MARK: Variation
 
     func slab(_ more: [String: Any] = [:]) -> [String: Any] {

@@ -570,7 +570,7 @@ final class PaintPicture {
             row.sheen = SIMD4(sheen.x, sheen.y, sheen.z, Float(min(max(lit.sheen, 0), 1)))
             func share(_ v: Double) -> Float { Float(v.isFinite ? min(max(v, 0), 1) : 0) }
             row.polish = SIMD4(share(lit.anisotropy), share(lit.coat), share(lit.coatSize), share(lit.fresnel))
-            row.mirror = SIMD4(share(lit.reflection), 0, 0, 0)
+            row.mirror = SIMD4(share(lit.reflection), Self.sourceRadians(lit.lightSize), 0, 0)
             // Its wear, read off its bend and open share; art keeps its color whole.
             if !paint.art {
                 row.wear = SIMD4(share(lit.wear), lit.wearColor == nil ? 0 : 1, 0, 0)
@@ -597,12 +597,15 @@ final class PaintPicture {
                 guard length > 0, f.amount > 0 else { return nil }
                 let c = MetalPainter.flat(f.color, opacity: 1)
                 return PaintFillLight(toward: SIMD4(Float(v.x / length), Float(v.y / length), Float(v.z / length), Float(f.amount)),
-                                      color: SIMD4(c.x, c.y, c.z, 1))
+                                      color: SIMD4(c.x, c.y, c.z, Self.sourceRadians(f.size)))
             }
             row.fills = UInt32(fills.count)
+            row.tone = Float(min(max(lit.tone, 0), 1))
             // Its pattern's numbers ride the fill lights' buffer after them, two float4s to a light's place, so a
             // draw binds one buffer and two draws alike but for their meshes are told apart by it as by their lights.
-            if !paint.art, let pattern = lit.pattern {
+            if !paint.art, let laid = lit.pattern {
+                // A weave drawn as threads is fitted round the closed surface it lies on, so its seam meets.
+                let pattern = laid.fitted(round: laid.kind == .weave && laid.fits ? mesh.widestRound : nil)
                 row.patternLit = pattern.kind.rawValue
                 row.patternPlace = pattern.onSurface ? 1 : 0
                 row.patternSeed = pattern.seed
@@ -610,10 +613,22 @@ final class PaintPicture {
                 row.patternWeights = SIMD4(Float(min(max(pattern.color, 0), 1)), Float(min(max(pattern.bump, 0), 1)), Float(min(max(pattern.gloss, 0), 1)), 0)
                 let scale = pattern.scale > 0 && pattern.scale.isFinite ? pattern.scale : 1
                 let turn = pattern.turn * .pi / 180
-                row.patternLay = SIMD4(Float(cos(turn) / scale), Float(sin(turn) / scale), 0, 0)
+                row.patternLay = SIMD4(Float(cos(turn) / scale), Float(sin(turn) / scale), Float(pattern.round), 0)
                 var words = pattern.words
                 if words.count % 2 == 1 { words.append(SIMD4(0, 0, 0, 0)) }
                 for k in stride(from: 0, to: words.count, by: 2) { fills.append(PaintFillLight(toward: words[k], color: words[k + 1])) }
+            }
+            // The surround's panels ride after the pattern's numbers, two fill lights' places each: the way toward the
+            // panel and its brightness, its color, then the tangents of its half angles across and up.
+            for p in lit.panels {
+                let v = p.toward.vector, length = simd_length(v)
+                guard length > 0, p.brightness > 0, p.width > 0, p.height > 0 else { continue }
+                let c = MetalPainter.flat(p.color, opacity: 1)
+                fills.append(PaintFillLight(toward: SIMD4(Float(v.x / length), Float(v.y / length), Float(v.z / length), Float(p.brightness)),
+                                            color: SIMD4(c.x, c.y, c.z, 0)))
+                fills.append(PaintFillLight(toward: SIMD4(Float(tan(min(p.width, 179) * .pi / 360)), Float(tan(min(p.height, 179) * .pi / 360)), 0, 0),
+                                            color: SIMD4(0, 0, 0, 0)))
+                row.panels += 1
             }
         } else if let shade = paint.shade {
             // Two tones or more stepped by the light.
@@ -679,6 +694,13 @@ final class PaintPicture {
             let back = -camera.axes.forward.vector
             return SIMD4(Float(back.x), Float(back.y), Float(back.z), 0)
         }
+    }
+
+    /// A light's source, the angle it subtends in degrees, as the lit fragment reads it: radians, held below a half
+    /// turn, 0 for anything not a finite positive angle.
+    static func sourceRadians(_ degrees: Double) -> Float {
+        guard degrees.isFinite, degrees > 0 else { return 0 }
+        return Float(min(degrees, 179) * .pi / 180)
     }
 
     /// The matrix that carries a mesh's normals into the world: the inverse transpose of the upper 3×3 of its

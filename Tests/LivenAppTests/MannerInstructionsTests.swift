@@ -339,10 +339,10 @@ final class MannerInstructionsTests: XCTestCase {
     let moved: [(String, String)] = [(ClaudeCode.moving + "\n\n", "")]
 
     /// What a moved thing carries, `carriage`, joined the keys every shape and every group takes after `jaunt`, and
-    /// the `real` dial after it, between the two.
+    /// the `real` dial after it, between the two, and a group's `mm`, px a millimeter, after `carriage`.
     let carried: [(String, String)] = [
         ("glow, material, jaunt, real, carriage", "glow, material, jaunt"),
-        ("ahead, material, jaunt, real, carriage;", "ahead, material, jaunt;"),
+        ("ahead, material, jaunt, real, carriage, mm;", "ahead, material, jaunt;"),
     ]
 
     /// `liven behaviors`' listing, which both connections carry, as the built-ins give it now and as the goldens hold

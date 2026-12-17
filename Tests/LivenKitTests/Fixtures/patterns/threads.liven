@@ -1,0 +1,68 @@
+# The weave drawn as threads (`[B11]`), under a light from the front left:
+# - top left, `cells`, a ball 280 px across in a steep three-one denim twill drawn in cells as before, turned so the
+#   seam where its rings close faces the viewer;
+# - top right, `threads`, the same ball and twill drawn as threads, its round fitted to a whole count of threads, so
+#   no seam;
+# - below, `drape` and `plain-drape`, the hanging cloth at a fifth of its size in the twill drawn as threads, with
+#   its rib and with none, its threads under the pixel and its rib not.
+# `WeaveThreadsFixtureTests` reads it.
+
+size = [800, 560]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.cells-denim]
+like = "cloth"
+color = "#3a4c70"
+grain = 0
+mottle = 0
+pattern = { kind = "weave", weave = "twill", twill_count = 3, twill_angle = 63, pitch = 4, warp_color = "#26365c", weft_color = "#c8c4b6", profile = 0.6, bump = 0.6, seed = 3 }
+
+[material.thread-denim]
+like = "cells-denim"
+pattern = { drawn = "threads", flecks = 0.7, rib = 0.6 }
+
+[material.ribless-denim]
+like = "thread-denim"
+pattern = { rib = 0 }
+
+[[shape]]
+cast-member = "orb"
+id = "cells"
+at = [200, 170]
+size = 280
+material = "cells-denim"
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "orb"
+id = "threads"
+at = [600, 170]
+size = 280
+material = "thread-denim"
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "drape"
+id = "drape"
+at = [250, 450]
+size = 160
+material = "thread-denim"
+
+[[shape]]
+cast-member = "drape"
+id = "plain-drape"
+at = [550, 450]
+size = 160
+material = "ribless-denim"
