@@ -23,6 +23,10 @@ shine = 0         # the shine cap's width, 0 for none
 bands = 0         # 1 lays the manner's pair of shine bands on the egg by hand, as flat art
 press = 0         # how far the egg gives where it rests on the use's floor, px; a use may move it in time
 finish = "toned"  # "toned", its stepped tones, or "lit", smooth in linear light
+mottle = 0        # under the lit finish, how far blotches lighten and darken its color, 0 to 1
+mottle_size = 12  # the blotches' size, px of the egg's own
+sheen = 0         # under the lit finish, the grazing light at its silhouette, 0 to 1
+wet = 0           # under the lit finish, a tight second highlight over its own, 0 to 1
 
 [group.head]
 joint = [0, 0, 0]
@@ -48,6 +52,10 @@ tones = "$tones"
 smooth = "$smooth"
 shine = "$shine"
 finish = "$finish"
+mottle = "$mottle"
+mottle_size = "$mottle_size"
+sheen = "$sheen"
+wet = "$wet"
 frame.press = "= $press"
 
 # ---- the face: flat art on the egg

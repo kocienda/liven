@@ -2270,7 +2270,8 @@ neither its `shade` nor its deeper tones, and a pattern's first color stands
 in for the color where the pattern lies. Each finish sets the other's keys
 aside rather than refusing them, so a member may offer both by one param:
 `highlight`, `highlight_size`, `scatter`, `scatter_color`, `occlusion`,
-`occlusion_reach`, `bands` and `band_soft` are not read on
+`occlusion_reach`, `bands`, `band_soft`, `mottle`, `mottle_size`, `grain`,
+`grain_size`, `grain_way`, `sheen`, `sheen_color` and `wet` are not read on
 a mesh in its tones, and `tones`, `smooth` and `shine` are not read under
 the lit finish. `hollow` is taken and does nothing under it; what darkens a
 recess there is `occlusion`, 0 to 1 (0, none): each point's light and sky
@@ -2322,6 +2323,39 @@ and the light is smooth again, so the two together are a dial from a
 poster's few flat tones to the smooth finish. Unlike a mesh's `tones`,
 which step its own colors by where it faces the light, bands step all of
 the light the finish works out.
+
+The lit finish's one color may vary across the surface, as bone's pores,
+a skin's blotches, muscle's fibers or wood's grain do. `mottle`, 0 to 1, is
+how far blotches `mottle_size` px across (1) lighten and darken it, and
+`grain`, 0 to 1, how far streaks `grain_size` px long (1), about an eighth as
+wide, do; each size is in the member's own px and must be more than 0. Both
+are smooth noise seeded by the shape, read where the surface stands at rest,
+so the pattern goes with the surface as it moves, bends, turns, morphs
+and is pressed, and two meshes of one color do not wear one pattern. A
+surface made again in a frame is read where it stands in that frame, so
+there the pattern slides as it moves: a cage whose points move by anything
+but a blend of its params, and the stretch a relief's moving `frame.rise`
+reaches. Only the
+color's lightness changes, by a quarter of it at a full `mottle` and three
+tenths at a full `grain`, before it is lit, and art laid over the mesh keeps
+its own color whole. A grain runs one way over the whole mesh: along a
+loft's axis, from its first point to its last as it stands at rest, unless
+`grain_way = [x, y, z]`, a way in the member's own space, turns it; a loft
+that curves far from that line wants a `grain_way` of its own. A slab, a cage and a
+mesh of rings in space have no axis, so a `grain` written on one with no
+`grain_way` is refused, and one its material gives it is left out. Two more
+terms light it: `sheen`, 0 to 1, adds light where the surface turns edge-on
+to the eye, on the side the light reaches, in `sheen_color` (white where it
+writes none), for velvet, cloth and the fine hair on skin; and `wet`, 0 to 1,
+adds a second, tight highlight over its own, for a film of water on muscle,
+a lip or an eye. Both are stepped with the light by `bands`. Where a mesh
+writes none of these, each is its material's: `bone` a mottle of 0.5 at 6
+px, `flesh` 0.2 at 10 with a sheen of 0.15, `cartilage` a mottle of 0.2 at 8
+and a wet of 0.4, `muscle` a grain of 0.6 at 40 and a wet of 0.5, `stone` a
+mottle of 0.6 at 12, `wood` a grain of 0.7 at 60 and `cloth` a sheen of 0.5;
+every other material, and a thing made of none, takes none of them and is
+painted as it was. A written key wins, 0 among it, so `wet = 0` dries a
+muscle.
 
 `soften`, a distance in px, works a mesh's tones from normals smoothed over
 that distance on its own surface, so a bump, a dent or a facet smaller than

@@ -696,7 +696,7 @@ extension Scene {
                 }
             }
             return meshDrawn(mesh, rooted: rooted, use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,
-                             step: step, finish: litFinish(n, mesh), slab: openedSlab(n, mesh, step: step), morph: morphed, isFar: isFar) {
+                             step: step, finish: litFinish(n, mesh, loft: rooted?.loft), slab: openedSlab(n, mesh, step: step), morph: morphed, isFar: isFar) {
                 meshPress(n, p, mesh: $0, bones: $1, solid: $2, at: t, lens: lens, morph: morphed)
             }
         default:

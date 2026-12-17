@@ -12,6 +12,8 @@ height = 240
 finish = "toned"  # "toned", its stepped tones, or "lit", smooth in linear light
 bands = 0         # under the lit finish, how many flat steps its light is cut into, 2 to 64, 0 for smooth
 band_soft = 0     # how soft each step's edge is, 0 to 1
+grain = 0         # under the lit finish, how far streaks along its axis lighten and darken its color, 0 to 1
+grain_size = 40   # the streaks' length, px of the vase's own
 
 [group.body]
 joint = [0, 0, 0]
@@ -34,4 +36,6 @@ color = "orange"
 finish = "$finish"
 bands = "$bands"
 band_soft = "$band_soft"
+grain = "$grain"
+grain_size = "$grain_size"
 lit = 0.55

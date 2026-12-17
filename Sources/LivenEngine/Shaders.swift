@@ -285,7 +285,7 @@ package enum Shaders {
         float open;             // its share of the hemisphere its use's surfaces leave open; 1 where none was cast
     };
 
-    // How one surface is painted in one picture: 560 bytes.
+    // How one surface is painted in one picture: 624 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -328,6 +328,14 @@ package enum Shaders {
         uint fillPad0;
         uint fillPad1;
         uint fillPad2;
+        float4 variation;  // lit: its mottle's amount and one over its size, then its grain's amount and one over its
+                           // length, read in the surface's own space at rest; zeros vary nothing
+        float4 grainWay;   // lit: the way its grain runs in the surface's own space at rest; w 0 gives it no way
+        uint seed;         // lit: the noise's seed, the shape's own
+        float wet;         // lit: the strength of its tight second highlight, 0 to 1; 0 adds none
+        uint seedPad1;
+        uint seedPad2;
+        float4 sheen;      // lit: its grazing sheen's tint, sRGB-encoded, and in w how much; 0 adds none
     };
 
     // A fill light beside the main one, as the lit finish reads it: the unit way toward it in the world and in w how
@@ -341,6 +349,8 @@ package enum Shaders {
         float4 position [[position, invariant]];
         float3 normal;     // in the world
         float3 world;      // where the sample stands in the world; read by the lit finish alone
+        float3 rest;       // where the sample stands in the surface's own space before its bones, its shapes and its
+                           // press, so what is read there sticks to the surface; read by the lit finish alone
         float2 address;
         float sunk;        // how far under its ringed surface the sample stands, in hollows; 0 where the row tones none
         float open;        // its share of the hemisphere left open, blended between its vertices; 1 where none was cast
@@ -349,15 +359,15 @@ package enum Shaders {
     };
 
     // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
-    // surface's own space.
-    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame);
+    // surface's own space, and where it stood there at rest, before its bones, its shapes and its press.
+    SurfaceRaster surface_raster(float3 rest, float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame);
 
     vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
                                         const device SurfaceVertex *vertices [[buffer(0)]],
                                         constant SurfaceRow &row [[buffer(1)]],
                                         constant Frame &frame [[buffer(2)]]) {
         SurfaceVertex v = vertices[id];
-        return surface_raster(float3(v.position), float3(v.normal), float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), float3(v.position), float3(v.normal), float2(v.address), v.sunk, v.open, row, frame);
     }
 
     // One joint of a bent surface (`SurfaceBones`): 96 bytes.
@@ -424,7 +434,7 @@ package enum Shaders {
         float3 m;
         bone_place(v.address[0], bones, count, q, m);
         float3 p = bone_turned(q, float3(v.position)) + m;
-        return surface_raster(p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, v.open, row, frame);
     }
 
     // One carrier of a surface's regions (`SurfaceBones.carriers`): its place from rest, a quaternion and a move.
@@ -474,7 +484,7 @@ package enum Shaders {
         float3 n = (1.0 - total) * na + nc;
         float l = length(n);
         if (l > 1e-12) { n = n / l; }
-        return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, row, frame);
     }
 
     // A vertex's rest frame in a surface's baked shapes (`SurfaceMorph`): its two tangents, or for a fan vertex its
@@ -539,7 +549,7 @@ package enum Shaders {
         SurfaceVertex v = vertices[id];
         float3 p, n;
         morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, pulls, p, n);
-        return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, row, frame);
     }
 
     // A surface with baked shapes whose regions ride carriers: the shapes added first, then the carried blend of
@@ -582,10 +592,10 @@ package enum Shaders {
         float3 n = (1.0 - total) * na + nc;
         float l = length(n);
         if (l > 1e-12) { n = n / l; }
-        return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, row, frame);
     }
 
-    SurfaceRaster surface_raster(float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame) {
+    SurfaceRaster surface_raster(float3 rest, float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame) {
         // Pressed on its floor (`SurfacePress.pressed`), the last thing done before its row places it: lowered by the
         // press, laid on the floor where that puts it below, and within the band over the floor moved out along the
         // level part of its normal, by a share of the press that falls to nothing at the band's top.
@@ -612,6 +622,7 @@ package enum Shaders {
         }
         out.normal = (row.normals * float4(normal, 0.0)).xyz;
         out.world = (row.world * float4(position, 1.0)).xyz;
+        out.rest = rest;
         out.address = address;
         out.sunk = row.hollow != 0u ? sunk : 0.0;
         out.open = open;
@@ -644,6 +655,58 @@ package enum Shaders {
     constant float litScatterReach = 0.6;
     constant float litSharpest = 512.0;
     constant float litBroadest = 4.0;
+    // How far a full `mottle` and a full `grain` move the color's lightness either way, as a share of it in OKLab,
+    // and how much narrower a grain's streak is than it is long. Settled by eye on the Lit reel.
+    constant float litMottleDepth = 0.25;
+    constant float litGrainDepth = 0.3;
+    constant float litGrainNarrow = 8.0;
+    // The wet lobe's exponent, fixed narrower than the sharpest highlight a size gives, and the power the sheen rises
+    // by toward the silhouette. Settled by eye on the Lit reel.
+    constant float litWet = 2048.0;
+    constant float litSheenPower = 3.0;
+
+    // Gradient noise in three dimensions, from about -1 to 1, smooth everywhere and 0 at every lattice point: each
+    // corner's gradient picked by a hash of the corner and the seed, blended by the quintic fade. Read in the lit
+    // finish alone, in the surface's own space at rest, so it sticks to the surface.
+    float3 lit_gradient(int3 c, uint seed) {
+        uint h = uint(c.x) * 0x8da6b343u ^ uint(c.y) * 0xd8163841u ^ uint(c.z) * 0xcb1ab31fu ^ seed * 0x165667b1u;
+        h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
+        float a = float(h & 0xffffu) / 65535.0 * 6.2831853;
+        float z = float(h >> 16) / 65535.0 * 2.0 - 1.0;
+        float r = sqrt(max(1.0 - z * z, 0.0));
+        return float3(r * cos(a), r * sin(a), z);
+    }
+
+    float lit_noise(float3 p, uint seed) {
+        float3 f = floor(p);
+        float3 t = p - f;
+        int3 c = int3(f);
+        float3 u = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+        float n000 = dot(lit_gradient(c, seed), t);
+        float n100 = dot(lit_gradient(c + int3(1, 0, 0), seed), t - float3(1, 0, 0));
+        float n010 = dot(lit_gradient(c + int3(0, 1, 0), seed), t - float3(0, 1, 0));
+        float n110 = dot(lit_gradient(c + int3(1, 1, 0), seed), t - float3(1, 1, 0));
+        float n001 = dot(lit_gradient(c + int3(0, 0, 1), seed), t - float3(0, 0, 1));
+        float n101 = dot(lit_gradient(c + int3(1, 0, 1), seed), t - float3(1, 0, 1));
+        float n011 = dot(lit_gradient(c + int3(0, 1, 1), seed), t - float3(0, 1, 1));
+        float n111 = dot(lit_gradient(c + int3(1, 1, 1), seed), t - float3(1, 1, 1));
+        float x00 = mix(n000, n100, u.x), x10 = mix(n010, n110, u.x);
+        float x01 = mix(n001, n101, u.x), x11 = mix(n011, n111, u.x);
+        return 1.7 * mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
+    }
+
+    // The noise summed over `octaves`, 1 to 3, each twice as fine and half as strong as the one before, held to
+    // about -1 to 1.
+    float lit_fractal(float3 p, uint seed, uint octaves) {
+        float sum = 0.0, weight = 1.0, total = 0.0;
+        for (uint o = 0; o < clamp(octaves, 1u, 3u); o++) {
+            sum += weight * lit_noise(p, seed + o);
+            total += weight;
+            weight *= 0.5;
+            p *= 2.0;
+        }
+        return sum / total;
+    }
 
     // A tone from 0 to 1 stepped into the row's bands, evenly from 0 to 1 inclusive: each step's edge blended over a
     // pixel, so it is not ragged, or over as much of the step as the row's softness asks, which at 1 is the tone
@@ -658,12 +721,60 @@ package enum Shaders {
         return mix(stepped, x, soft) / steps;
     }
 
-    // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, lit in linear light by four
-    // terms, a diffuse that wraps a little past the terminator, the sky's fill, a skin's scatter that widens and
-    // tints the terminator, and a highlight from the way to the eye; then encoded and premultiplied again.
+    // Linear sRGB to OKLab and back, for the variation's lightness.
+    float3 lit_oklab(float3 c) {
+        float l = 0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b;
+        float m = 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b;
+        float s = 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b;
+        l = pow(max(l, 0.0), 1.0 / 3.0); m = pow(max(m, 0.0), 1.0 / 3.0); s = pow(max(s, 0.0), 1.0 / 3.0);
+        return float3(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                      0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s);
+    }
+
+    float3 lit_linear(float3 lab) {
+        float l = lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z;
+        float m = lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z;
+        float s = lab.x - 0.0894841775 * lab.y - 1.2914855480 * lab.z;
+        l = l * l * l; m = m * m * m; s = s * s * s;
+        return float3(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                      -0.0041960771 * l - 0.7034186147 * m + 1.7076147010 * s);
+    }
+
+    // The color varied where the surface stands at rest: its lightness in OKLab moved either way by blotches of the
+    // mottle's size and by streaks of the grain's length, narrow across, its hue kept. A grain runs the row's one
+    // way, fixed for the surface: a way that turned from place to place would move the noise by its turn times the
+    // distance from the space's origin, in steps at every triangle. Read on a row that is not art, which keeps its
+    // color whole.
+    float3 lit_varied(float3 albedo, SurfaceRaster in, constant SurfaceRow &row) {
+        float4 v = row.variation;
+        float3 p = in.rest;
+        if ((row.flags & 4u) || (v.x <= 0.0 && v.z <= 0.0)) { return albedo; }
+        float lift = 0.0;
+        if (v.x > 0.0) { lift += v.x * litMottleDepth * lit_fractal(p * v.y, row.seed, 3u); }
+        if (v.z > 0.0) {
+            float3 way = row.grainWay.w != 0.0 ? row.grainWay.xyz : float3(0.0);
+            float lw = length(way);
+            float3 q = p * (v.w * litGrainNarrow);
+            if (lw > 1e-12) {
+                way /= lw;
+                q -= way * (dot(p, way) * v.w * (litGrainNarrow - 1.0));
+            }
+            lift += v.z * litGrainDepth * lit_fractal(q, row.seed + 7u, 2u);
+        }
+        float3 lab = lit_oklab(albedo);
+        lab.x *= max(1.0 + lift, 0.0);
+        return max(lit_linear(lab), float3(0.0));
+    }
+
+    // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, varied where the surface stands
+    // at rest, then lit in linear light by four terms, a diffuse that wraps a little past the terminator, the sky's
+    // fill, a skin's scatter that widens and tints the terminator, and a highlight from the way to the eye; then
+    // encoded and premultiplied again.
     float4 surface_lit(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, constant FillLight *fills, float4 color, float reached) {
         if (color.a <= 0.0) { return color; }
-        float3 albedo = surface_decoded(color.rgb / color.a);
+        float3 albedo = lit_varied(surface_decoded(color.rgb / color.a), in, row);
         float3 n = normalize(in.normal);
         float3 l = row.light.xyz;
         float d = dot(n, l);
@@ -697,7 +808,12 @@ package enum Shaders {
         // The highlight: Blinn's half way between the light and the eye, its exponent by the size on a log scale,
         // faded out as the surface turns from the light.
         float3 h = normalize(l + v);
-        float spot = row.highlight.y * pow(max(dot(n, h), 0.0), e) * clamp(d * 4.0, 0.0, 1.0) * reached + fillSpot;
+        float facing = clamp(d * 4.0, 0.0, 1.0) * reached;
+        float spot = row.highlight.y * pow(max(dot(n, h), 0.0), e) * facing + fillSpot;
+        // The wet lobe: a second, tight Blinn highlight over the broad one, at the row's strength.
+        spot += row.wet * pow(max(dot(n, h), 0.0), litWet) * facing;
+        // The sheen: light where the surface turns edge-on to the eye, on the side the light reaches, in its tint.
+        float sheen = row.sheen.w * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), litSheenPower) * diffuse * reached;
         // Banded: the light's brightness, and the highlight's, stepped evenly in the encoded tone, the hue the light
         // gives kept, so the surface reads in flat steps with no change of color. The branch is the row's, whole
         // across a draw, so the steps' derivatives are read in step.
@@ -705,8 +821,9 @@ package enum Shaders {
             float y = max(dot(light, float3(0.2126, 0.7152, 0.0722)), 1e-6);
             light *= surface_decoded(float3(lit_banded(surface_encoded(float3(y)).x, row))).x / y;
             spot = surface_decoded(float3(lit_banded(surface_encoded(float3(spot)).x, row))).x;
+            sheen = surface_decoded(float3(lit_banded(surface_encoded(float3(sheen)).x, row))).x;
         }
-        float3 lit = albedo * light + float3(spot);
+        float3 lit = albedo * light + float3(spot) + sheen * surface_decoded(row.sheen.rgb);
         return float4(surface_encoded(lit) * color.a, color.a);
     }
 
@@ -1154,7 +1271,7 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 560 bytes. Made as it is, it paints a surface
+/// How one surface is painted in one picture, as the shaders read it: 624 bytes. Made as it is, it paints a surface
 /// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
@@ -1213,6 +1330,16 @@ package struct PaintSurfaceRow {
     /// Under the lit finish: how many fill lights the draw's fill buffer holds for it (`PaintFillLight`); 0 for none.
     package var fills: UInt32 = 0
     package var fillPad0: UInt32 = 0, fillPad1: UInt32 = 0, fillPad2: UInt32 = 0
+    /// Under the lit finish: its mottle's amount and one over its size, its grain's amount and one over its length,
+    /// in the surface's own space at rest; the way its grain runs there, w 0 along its loft; and the noise's seed.
+    package var variation = SIMD4<Float>(0, 0, 0, 0)
+    package var grainWay = SIMD4<Float>(0, 0, 0, 0)
+    package var seed: UInt32 = 0
+    /// Under the lit finish: the strength of its tight second highlight, 0 to 1.
+    package var wet: Float = 0
+    package var seedPad1: UInt32 = 0, seedPad2: UInt32 = 0
+    /// Under the lit finish: its grazing sheen's tint, sRGB-encoded, and in w how much of it.
+    package var sheen = SIMD4<Float>(0, 0, 0, 0)
 
     package init() {}
 

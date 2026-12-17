@@ -213,7 +213,7 @@ extension Scene {
         drawn.surface = FormDrawn.Surface(mesh: made.mesh, threshold: 1 - 2 * mesh.lit, toWorld: under.toWorld, light: under.light, band: under.band)
         drawn.surface?.smooth = mesh.smooth
         drawn.surface?.shine = mesh.shine
-        drawn.surface?.lit = litFinish(n, mesh)
+        drawn.surface?.lit = litFinish(n, mesh, loft: made.loft)
         drawn.surface?.bones = under.bones
         drawn.surface?.press = under.press
         drawn.surface?.step = under.step

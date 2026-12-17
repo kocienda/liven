@@ -296,4 +296,161 @@ final class LitFinishKeysTests: XCTestCase {
         XCTAssertTrue(lightRefusal([["from": [0, 0, 1] as [Any], "reach": 3]]).contains("reach"))
         XCTAssertTrue(lightRefusal([["from": [0, 0, 1] as [Any], "amount": "= t"]]).contains("fixed for the movie"))
     }
+
+    // MARK: Variation
+
+    func slab(_ more: [String: Any] = [:]) -> [String: Any] {
+        var v: [String: Any] = ["kind": "mesh", "id": "slab", "in": "body", "color": "#cc8866", "shade": "#884433",
+                                "d": "M0,0 L40,0 L40,40 Z", "thick": 4, "finish": "lit"]
+        for (k, x) in more { v[k] = x }
+        return v
+    }
+
+    /// `mottle` and `grain` with their sizes and `grain_way` are read as written and carried to the painter.
+    func testMottleAndGrainAreReadAndCarriedToThePainter() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "mottle": 0.4, "mottle_size": 5, "grain": 0.7, "grain_size": 30,
+                                                  "grain_way": [0, 2, 0] as [Any]])).finish)
+        XCTAssertEqual(finish.mottle, 0.4)
+        XCTAssertEqual(finish.mottleSize, 5)
+        XCTAssertEqual(finish.grain, 0.7)
+        XCTAssertEqual(finish.grainSize, 30)
+        let lit = finish.lit(material: nil, light: light, seed: 99)
+        XCTAssertEqual(lit.mottle, 0.4)
+        XCTAssertEqual(lit.mottleSize, 5)
+        XCTAssertEqual(lit.grain, 0.7)
+        XCTAssertEqual(lit.grainSize, 30)
+        XCTAssertEqual(try XCTUnwrap(lit.grainWay).vector.y, 2)
+        XCTAssertEqual(lit.seed, 99)
+        // A loft with no written way runs its grain along its axis, one way from its first point to its last, and a
+        // written way wins over it.
+        let unwritten = try XCTUnwrap(try read(tube(["finish": "lit", "grain": 0.5])).finish)
+        XCTAssertNil(unwritten.lit(material: nil, light: light).grainWay, "with no axis it has no way")
+        let axis = try XCTUnwrap(Scene.grainAxis([Point3(0, -200, 0), Point3(30, 0, 0), Point3(0, 200, 0)]))
+        XCTAssertEqual(axis.vector, SIMD3(0, 400, 0), "from end to end, whatever the axis does between")
+        XCTAssertEqual(try XCTUnwrap(unwritten.lit(material: nil, light: light, axis: axis).grainWay).vector, SIMD3(0, 400, 0))
+        XCTAssertEqual(try XCTUnwrap(finish.lit(material: nil, light: light, axis: axis).grainWay).vector.x, 0)
+        XCTAssertEqual(try XCTUnwrap(finish.lit(material: nil, light: light, axis: axis).grainWay).vector.y, 2, "the written way wins")
+        XCTAssertNil(Scene.grainAxis([Point3(5, 5, 5), Point3(0, 9, 0), Point3(5, 5, 5)]), "an axis whose ends meet gives none")
+    }
+
+    /// A mesh that writes neither is varied by its material, and most materials and a mesh of none vary nothing.
+    func testVariationLeftOutIsItsMaterials() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        let bone = finish.lit(material: "bone", light: light), muscle = finish.lit(material: "muscle", light: light)
+        XCTAssertEqual(bone.mottle, MeshShape.Finish.variations["bone"]!.mottle)
+        XCTAssertEqual(bone.mottleSize, MeshShape.Finish.variations["bone"]!.mottleSize)
+        XCTAssertGreaterThan(bone.mottle, 0)
+        XCTAssertEqual(bone.grain, 0)
+        XCTAssertGreaterThan(muscle.grain, 0)
+        XCTAssertEqual(muscle.grainSize, MeshShape.Finish.variations["muscle"]!.grainSize)
+        for material in [nil, "metal", "rubber", "glass", "no such"] as [String?] {
+            let plain = finish.lit(material: material, light: light)
+            XCTAssertEqual(plain.mottle, 0, "\(material ?? "none") varies nothing")
+            XCTAssertEqual(plain.grain, 0, "\(material ?? "none") varies nothing")
+        }
+    }
+
+    /// A written key wins over the material's, 0 among it.
+    func testWrittenVariationWinsOverTheMaterial() throws {
+        let none = try XCTUnwrap(try read(tube(["finish": "lit", "mottle": 0, "grain": 0])).finish)
+        XCTAssertEqual(none.lit(material: "bone", light: light).mottle, 0)
+        XCTAssertEqual(none.lit(material: "muscle", light: light).grain, 0)
+        let sized = try XCTUnwrap(try read(tube(["finish": "lit", "mottle_size": 3])).finish).lit(material: "bone", light: light)
+        XCTAssertEqual(sized.mottleSize, 3)
+        XCTAssertEqual(sized.mottle, MeshShape.Finish.variations["bone"]!.mottle)
+    }
+
+    /// A grain runs along a loft's axis: a mesh with none refuses a written `grain` unless it writes `grain_way`,
+    /// and its material's grain is dropped rather than drawn with no meaning.
+    func testAGrainWithNoWayIsRefusedWhereThereIsNoAxis() throws {
+        XCTAssertTrue(refusal(slab(["grain": 0.5])).contains("give it `grain_way"))
+        XCTAssertTrue(refusal(slab(["grain": 0.5])).contains("a slab"))
+        let wayed = try XCTUnwrap(try read(slab(["grain": 0.5, "grain_way": [1, 0, 0] as [Any]])).finish).lit(material: nil, light: light)
+        XCTAssertEqual(wayed.grain, 0.5)
+        XCTAssertNotNil(wayed.grainWay)
+        let bare = try XCTUnwrap(try read(slab()).finish)
+        XCTAssertTrue(bare.axisless)
+        XCTAssertEqual(bare.lit(material: "muscle", light: light).grain, 0, "a slab of muscle wears no grain it could not run")
+        XCTAssertEqual(bare.lit(material: "bone", light: light).mottle, MeshShape.Finish.variations["bone"]!.mottle, "but its mottle")
+        XCTAssertFalse(try XCTUnwrap(try read(tube(["finish": "lit"])).finish).axisless)
+    }
+
+    func testVariationOutsideItsRangeIsRefused() {
+        XCTAssertTrue(refusal(tube(["finish": "lit", "mottle": 1.5])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "grain": -0.1])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "mottle_size": 0])).contains("more than 0"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "grain_size": -3])).contains("more than 0"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "grain_way": [0, 0, 0] as [Any]])).contains("not all 0"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "grain_way": [1, 0] as [Any]])).contains("`[x, y, z]`"))
+    }
+
+    /// The variation's keys are the lit finish's, set aside in the tones.
+    func testVariationIsSetAsideInTheTones() throws {
+        XCTAssertNil(try read(tube(["finish": "toned", "mottle": 0.5, "grain": 0.5, "grain_way": [0, 1, 0] as [Any]])).finish)
+        for key in ["mottle", "mottle_size", "grain", "grain_size", "grain_way"] {
+            XCTAssertTrue(MeshShape.Finish.keys.contains(key), key)
+        }
+    }
+
+    // MARK: Sheen and wet
+
+    func testSheenAndWetAreReadAndCarriedToThePainter() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "sheen": 0.6, "sheen_color": "#ffeedd", "wet": 0.8])).finish)
+        XCTAssertEqual(finish.sheen, 0.6)
+        XCTAssertEqual(finish.wet, 0.8)
+        let lit = finish.lit(material: nil, light: light)
+        XCTAssertEqual(lit.sheen, 0.6)
+        XCTAssertEqual(lit.wet, 0.8)
+        let tint = try XCTUnwrap(lit.sheenColor?.components)
+        XCTAssertEqual(Double(tint[0]), 1, accuracy: 0.002)
+        XCTAssertEqual(Double(tint[2]), Double(0xdd) / 255, accuracy: 0.002)
+        // A sheen with no color is white, which the painter supplies.
+        XCTAssertNil(try XCTUnwrap(try read(tube(["finish": "lit", "sheen": 0.3])).finish).lit(material: nil, light: light).sheenColor)
+    }
+
+    /// A mesh that writes neither takes its material's: muscle and cartilage wet, flesh and cloth with a sheen, and
+    /// every other material and a mesh of none with neither, so it draws as it did.
+    func testSheenAndWetLeftOutAreTheMaterials() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        for material in ["muscle", "cartilage"] {
+            let lit = finish.lit(material: material, light: light)
+            XCTAssertEqual(lit.wet, MeshShape.Finish.glosses[material]!.wet, material)
+            XCTAssertGreaterThan(lit.wet, 0, material)
+            XCTAssertEqual(lit.sheen, 0, material)
+        }
+        for material in ["flesh", "cloth"] {
+            let lit = finish.lit(material: material, light: light)
+            XCTAssertGreaterThan(lit.sheen, 0, material)
+            XCTAssertEqual(lit.wet, 0, material)
+        }
+        XCTAssertLessThan(finish.lit(material: "flesh", light: light).sheen, finish.lit(material: "cloth", light: light).sheen)
+        for material in [nil, "bone", "metal", "rubber", "stone", "wood", "no such"] as [String?] {
+            let plain = finish.lit(material: material, light: light)
+            XCTAssertEqual(plain.sheen, 0, "\(material ?? "none") has no sheen")
+            XCTAssertEqual(plain.wet, 0, "\(material ?? "none") is not wet")
+        }
+    }
+
+    /// A written key wins over the material's, 0 among it.
+    func testWrittenSheenAndWetWinOverTheMaterial() throws {
+        let dry = try XCTUnwrap(try read(tube(["finish": "lit", "wet": 0, "sheen": 0])).finish)
+        XCTAssertEqual(dry.lit(material: "muscle", light: light).wet, 0)
+        XCTAssertEqual(dry.lit(material: "cloth", light: light).sheen, 0)
+        let wet = try XCTUnwrap(try read(tube(["finish": "lit", "wet": 0.9])).finish)
+        XCTAssertEqual(wet.lit(material: "metal", light: light).wet, 0.9)
+    }
+
+    func testSheenAndWetOutsideTheirRangeAreRefused() {
+        XCTAssertTrue(refusal(tube(["finish": "lit", "sheen": 1.2])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "wet": -0.5])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "sheen_color": "no-such-role"])) != "")
+    }
+
+    /// The new keys are the lit finish's, set aside in the tones.
+    func testSheenAndWetAreSetAsideInTheTones() throws {
+        XCTAssertNil(try read(tube(["finish": "toned", "sheen": 0.5, "sheen_color": "#ffffff", "wet": 0.5])).finish)
+        for key in ["sheen", "sheen_color", "wet"] {
+            XCTAssertTrue(MeshShape.Finish.keys.contains(key), key)
+        }
+    }
 }

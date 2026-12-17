@@ -564,6 +564,22 @@ final class PaintPicture {
             // Its bands, in the two fields the stepped tones use and a lit row reads no other way.
             row.tones = lit.bands >= 2 ? UInt32(min(lit.bands, 64)) : 0
             row.threshold = Float(min(max(lit.bandSoft, 0), 1))
+            // Its sheen and its wet lobe, light rather than color, so art over it takes them too.
+            row.wet = Float(min(max(lit.wet, 0), 1))
+            let sheen = MetalPainter.flat(lit.sheenColor ?? CGColor(red: 1, green: 1, blue: 1, alpha: 1), opacity: 1)
+            row.sheen = SIMD4(sheen.x, sheen.y, sheen.z, Float(min(max(lit.sheen, 0), 1)))
+            // Its variation, read in the surface's own space at rest; art keeps its color whole.
+            if !paint.art {
+                let mottle = lit.mottleSize > 0 ? min(max(lit.mottle, 0), 1) : 0
+                let grain = lit.grainSize > 0 ? min(max(lit.grain, 0), 1) : 0
+                row.variation = SIMD4(Float(mottle), Float(mottle > 0 ? 1 / lit.mottleSize : 0),
+                                      Float(grain), Float(grain > 0 ? 1 / lit.grainSize : 0))
+                if let way = lit.grainWay {
+                    let v = way.vector, length = simd_length(v)
+                    if length > 0 { row.grainWay = SIMD4(Float(v.x / length), Float(v.y / length), Float(v.z / length), 1) }
+                }
+                row.seed = lit.seed
+            }
             fills = lit.fills.compactMap { f in
                 let v = f.toward.vector, length = simd_length(v)
                 guard length > 0, f.amount > 0 else { return nil }

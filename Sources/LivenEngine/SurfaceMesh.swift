@@ -359,6 +359,22 @@ public struct SurfacePaint {
         /// The scene's fill lights, any number, each adding its own diffuse and highlight to the main light's. They
         /// cast no shade: only the main light has a picture of what stands in its way.
         package var fills: [FillLight] = []
+        /// How much its color is varied by blotches, from 0, none, to 1, and their size; and by streaks, and their
+        /// length, each in the length of its surface's own space at rest, where the noise is read so it sticks.
+        package var mottle: Double = 0
+        package var mottleSize: Double = 1
+        package var grain: Double = 0
+        package var grainSize: Double = 1
+        /// The way its streaks run in its surface's own space, one way for the whole surface; nil gives them none,
+        /// so they are drawn as fine blotches.
+        package var grainWay: Direction3? = nil
+        /// The noise's seed, so two surfaces of one color do not wear one pattern.
+        package var seed: UInt32 = 0
+        /// How much light it takes where it turns edge-on to the eye, from 0, none, to 1, and its tint; nil is white.
+        package var sheen: Double = 0
+        package var sheenColor: CGColor? = nil
+        /// How bright a tight second highlight over its own is, from 0, none, to 1.
+        package var wet: Double = 0
 
         /// A light beside the main one: the unit way toward it in the world, its color, and how strong it is, from 0,
         /// none, to 1, as strong as the main light.

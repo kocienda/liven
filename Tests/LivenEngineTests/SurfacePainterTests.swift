@@ -9,7 +9,7 @@ import XCTest
 final class SurfacePainterTests: XCTestCase {
     /// The row is laid out as the shaders read it.
     func testTheSurfaceRowIsTheShadersOwn() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 560)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 624)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.fills), 544)
         XCTAssertEqual(MemoryLayout<PaintFillLight>.stride, 32)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.place), 0)
@@ -41,6 +41,11 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.scatter), 448)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.highlight), 464)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.world), 480)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.variation), 560)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.grainWay), 576)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.seed), 592)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.wet), 596)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.sheen), 608)
         XCTAssertEqual(SurfaceMesh.vertexStride, 40)
     }
 

@@ -9,11 +9,15 @@
 # Shade, is the skull lit under a raking light of its shot's own, with no cast shade beside the shade one surface casts
 # on another; its Before is the still `stills/lit-shade-before.png`, drawn from `before-lit-shade.liven`. The sixth,
 # Occlusion, shows the same skull lit beside it with `occlusion`, darkened where the skull's own surfaces close it in.
+# The last four are the lit finish's variation, each lit plain beside lit with one term: Mottle, the egg's color
+# blotched; Grain, the vase streaked along its axis; Sheen, the egg's silhouette catching a grazing light; and Wet, a
+# tight second highlight over the egg's own.
 #
 #     Scripts/make-reel.sh lit        (or `just reel lit`)
 #
 # renders this movie to `reels/out/lit.mp4` and writes the middle frame of each passage as `reels/out/lit.png`. The
-# cast is `props/` beside this file: the skull, the egg and the vase, each with a `finish` param, and the skull's skin
+# cast is `props/` beside this file: the skull, the egg and the vase, each with a `finish` param, the egg with `mottle`,
+# `sheen` and `wet` and the vase with `grain`, and the skull's skin
 # with `skin_scatter`.
 
 refer = "skull-castings.liven"
@@ -395,5 +399,241 @@ length = 8
   color = "letter"
   shadow = false
   text = "After: lit with occlusion"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 7. MOTTLE: the egg lit plain beside the same with its color blotched, the blotches read where it rests.
+[shot.mottle]
+kind = "graphic"
+note = "The egg lit beside the same with a mottle"
+length = 8
+
+  [[shot.mottle.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Mottle"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.mottle.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "mottle = 0.8, mottle_size = 12"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.mottle.shape]]
+  cast-member = "egg"
+  id = "before"
+  at = [480, 590]
+  size = 700
+  with = { finish = "lit" }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.mottle.shape]]
+  cast-member = "egg"
+  id = "after"
+  at = [1440, 590]
+  size = 700
+  with = { finish = "lit", mottle = 0.8 }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.mottle.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: lit"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.mottle.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit with a mottle"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 8. GRAIN: the vase lit plain beside the same streaked along its axis, as wood or a muscle's fibers are.
+[shot.grain]
+kind = "graphic"
+note = "The vase lit beside the same with a grain along its axis"
+length = 8
+
+  [[shot.grain.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Grain"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.grain.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "grain = 0.8, grain_size = 40"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.grain.shape]]
+  cast-member = "vase"
+  id = "before"
+  at = [480, 590]
+  size = 620
+  with = { finish = "lit" }
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.grain.shape]]
+  cast-member = "vase"
+  id = "after"
+  at = [1440, 590]
+  size = 620
+  with = { finish = "lit", grain = 0.8 }
+  frame.turn = "= [15 * sin(90 * t), 45 * t, 0]"
+
+  [[shot.grain.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: lit"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.grain.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit with a grain"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 9. SHEEN: the egg lit plain beside the same catching a grazing light at its silhouette, as velvet or fine hair.
+[shot.sheen]
+kind = "graphic"
+note = "The egg lit beside the same with a sheen"
+length = 8
+
+  [[shot.sheen.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Sheen"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.sheen.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "sheen = 0.8"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.sheen.shape]]
+  cast-member = "egg"
+  id = "before"
+  at = [480, 590]
+  size = 700
+  with = { finish = "lit" }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.sheen.shape]]
+  cast-member = "egg"
+  id = "after"
+  at = [1440, 590]
+  size = 700
+  with = { finish = "lit", sheen = 0.8 }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.sheen.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: lit"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.sheen.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit with a sheen"
+  at = [1440, 1020]
+  size = [800, 36]
+
+# ---- 10. WET: the egg lit plain beside the same with a tight second highlight, as a film of water.
+[shot.wet]
+kind = "graphic"
+note = "The egg lit beside the same wet"
+length = 8
+
+  [[shot.wet.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Wet"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.wet.shape]]
+  kind = "text"
+  id = "keys"
+  color = "orange"
+  shadow = false
+  font = "IBMPlexMono-Bold"
+  text = "wet = 0.8"
+  at = [960, 140]
+  size = [1600, 32]
+
+  [[shot.wet.shape]]
+  cast-member = "egg"
+  id = "before"
+  at = [480, 590]
+  size = 700
+  with = { finish = "lit" }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.wet.shape]]
+  cast-member = "egg"
+  id = "after"
+  at = [1440, 590]
+  size = 700
+  with = { finish = "lit", wet = 0.8 }
+  frame.turn = "= [0, 45 * t, 0]"
+
+  [[shot.wet.shape]]
+  kind = "text"
+  id = "before-label"
+  color = "letter"
+  shadow = false
+  text = "Before: lit"
+  at = [480, 1020]
+  size = [800, 36]
+
+  [[shot.wet.shape]]
+  kind = "text"
+  id = "after-label"
+  color = "letter"
+  shadow = false
+  text = "After: lit and wet"
   at = [1440, 1020]
   size = [800, 36]
