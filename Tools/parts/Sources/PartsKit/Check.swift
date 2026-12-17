@@ -19,9 +19,16 @@ import UniformTypeIdentifiers
 /// `views.spec`:
 ///
 ///     ground <#rrggbb>                                the still's ground, which is not the model
+///     inside <#rrggbb>                                the color a hole shows of the model's inside, not the model either
 ///     view <view> <origin x> <origin y> <unit x> <unit y>   where the contour's origin and unit fall on the still, px
 ///     edge <view> <curve> [<curve> …]                 curves the model shows as an edge in that view
-///     bound <mean> <most>                             the stray allowed, in units (0.04 and 0.10 unless said)
+///     bound <mean> <most>                             the stray allowed, in units (0.04 and 0.10 unless said; 0.08 and 0.20 at most)
+///
+/// A still may show only part of a curve: points that fall off the picture are left out, and a curve with fewer
+/// than half its points on the picture fails. The fit may move the origin a quarter of a unit and change the unit
+/// by a fifth, no more, so a model whose proportions differ from the trace fails and is not fitted away. A curve
+/// marked `closed` is a hole: it is read both ways, the trace to the model's rim and the rim back to the trace, so a
+/// hole that is too large fails as one that is misplaced does.
 public struct ContourCheck {
     public struct Reading {
         public var view: String
@@ -49,6 +56,7 @@ public struct ContourCheck {
             return
         }
         var ground: (Double, Double, Double)?
+        var inside: (Double, Double, Double)?
         var views: [String: View] = [:]
         var order: [String] = []
         var bound = (mean: 0.04, most: 0.10)
@@ -60,6 +68,9 @@ public struct ContourCheck {
             case "ground":
                 guard words.count == 2, let color = Self.color(words[1]) else { throw PartsError("\(place): `ground <#rrggbb>`") }
                 ground = color
+            case "inside":
+                guard words.count == 2, let color = Self.color(words[1]) else { throw PartsError("\(place): `inside <#rrggbb>`") }
+                inside = color
             case "view":
                 let numbers = words.dropFirst(2).compactMap(Double.init)
                 guard words.count == 6, numbers.count == 4 else {
@@ -73,9 +84,12 @@ public struct ContourCheck {
             case "bound":
                 let numbers = words.dropFirst().compactMap(Double.init)
                 guard numbers.count == 2 else { throw PartsError("\(place): `bound <mean> <most>`") }
+                guard numbers[0] <= 0.08, numbers[1] <= 0.20 else {
+                    throw PartsError("\(place): a bound looser than mean 0.08, most 0.20 is no check; mend the maquette")
+                }
                 bound = (numbers[0], numbers[1])
             default:
-                throw PartsError("\(place): a line is `ground`, `view`, `edge` or `bound`")
+                throw PartsError("\(place): a line is `ground`, `inside`, `view`, `edge` or `bound`")
             }
         }
         guard let ground else { throw PartsError("\(files.viewsSpec): wants a `ground` line") }
@@ -96,29 +110,52 @@ public struct ContourCheck {
                 continue
             }
             let file = try ContourFile(text: text, file: contourPath)
-            let edge = picture.edge(ground: ground)
+            let edge = picture.edge(not: [ground] + (inside.map { [$0] } ?? []))
             guard edge.count > 20 else {
                 problems.append("\(still): the model shows no edge against the ground")
                 continue
             }
             var curves: [(String, [(x: Double, y: Double)])] = []
-            for curve in view.edges { curves.append((curve, try file.curve(curve, file: contourPath).points)) }
-            let fit = Self.fit(points: curves.flatMap(\.1), to: edge, view: view)
+            var closed: Set<String> = []
+            for curve in view.edges {
+                let read = try file.curve(curve, file: contourPath)
+                curves.append((curve, read.points))
+                if read.marks.contains("closed") { closed.insert(curve) }
+            }
+            let size = (Double(picture.width), Double(picture.height))
+            let fit = Self.fit(points: curves.flatMap(\.1), to: edge, view: view, size: size)
             notes.append(String(
                 format: "%@: fitted at origin %.0f %.0f, unit %.0f %.0f", name, fit.origin.x, fit.origin.y, fit.unit.x,
                 fit.unit.y))
             var marks: [(x: Double, y: Double)] = []
             for (curve, points) in curves {
-                var sum = 0.0, most = 0.0
+                var sum = 0.0, most = 0.0, count = 0
                 for point in points {
                     let placed = (x: fit.origin.x + point.x * fit.unit.x, y: fit.origin.y + point.y * fit.unit.y)
+                    guard Self.shows(placed, size: size) else { continue }
+                    count += 1
                     marks.append(placed)
                     let near = Self.nearest(placed, in: edge)
                     let stray = hypot((near.x - placed.x) / fit.unit.x, (near.y - placed.y) / fit.unit.y)
                     sum += stray
                     most = max(most, stray)
                 }
-                let mean = sum / Double(max(points.count, 1))
+                if count * 2 < points.count {
+                    problems.append("\(name) \(curve): only \(count) of its \(points.count) points fall on \(still)")
+                    continue
+                }
+                let mean = sum / Double(max(count, 1))
+                if closed.contains(curve) {
+                    let placed = points.map { (x: fit.origin.x + $0.x * fit.unit.x, y: fit.origin.y + $0.y * fit.unit.y) }
+                    guard let rim = picture.rim(around: placed, not: [ground] + (inside.map { [$0] } ?? [])) else {
+                        problems.append("\(name) \(curve): the model shows no closed hole where the trace has one")
+                        continue
+                    }
+                    for pixel in rim {
+                        let stray = Self.distance(pixel, to: placed) / abs(fit.unit.x)
+                        most = max(most, stray)
+                    }
+                }
                 readings.append(Reading(
                     view: name, curve: curve, mean: mean, most: most, ok: mean <= bound.mean && most <= bound.most))
             }
@@ -202,9 +239,30 @@ public struct ContourCheck {
 
     /// The origin and unit that lay the points nearest the edge, started from the view's own and held within a
     /// fifth of its unit either way: each round pairs every point with its nearest edge pixel and solves each axis.
-    static func fit(points: [(x: Double, y: Double)], to edge: [(x: Double, y: Double)], view: View) -> View {
+    /// How far a point stands from a closed line through the given points.
+    static func distance(_ p: (x: Double, y: Double), to line: [(x: Double, y: Double)]) -> Double {
+        var least = Double.infinity
+        for k in line.indices {
+            let a = line[k], b = line[(k + 1) % line.count]
+            let dx = b.x - a.x, dy = b.y - a.y
+            let length = dx * dx + dy * dy
+            let s = length > 0 ? min(max(((p.x - a.x) * dx + (p.y - a.y) * dy) / length, 0), 1) : 0
+            least = min(least, hypot(p.x - (a.x + s * dx), p.y - (a.y + s * dy)))
+        }
+        return least
+    }
+
+    static func shows(_ point: (x: Double, y: Double), size: (Double, Double)) -> Bool {
+        point.x >= 8 && point.y >= 8 && point.x <= size.0 - 8 && point.y <= size.1 - 8
+    }
+
+    static func fit(
+        points all: [(x: Double, y: Double)], to edge: [(x: Double, y: Double)], view: View, size: (Double, Double)
+    ) -> View {
         var now = view
         for _ in 0..<40 {
+            let points = all.filter { shows((now.origin.x + $0.x * now.unit.x, now.origin.y + $0.y * now.unit.y), size: size) }
+            guard points.count >= 3 else { break }
             let targets = points.map { nearest((now.origin.x + $0.x * now.unit.x, now.origin.y + $0.y * now.unit.y), in: edge) }
             func solve(_ source: [Double], _ target: [Double], unit: Double) -> (origin: Double, unit: Double) {
                 let n = Double(source.count)
@@ -213,13 +271,15 @@ public struct ContourCheck {
                 var scale = unit
                 if spread > 1e-6 {
                     scale = zip(source, target).reduce(0) { $0 + ($1.0 - ms) * ($1.1 - mt) } / spread
-                    scale = min(max(scale, unit * 0.8), unit * 1.2)
+                    scale = min(max(scale, min(unit * 0.8, unit * 1.2)), max(unit * 0.8, unit * 1.2))
                 }
                 return (mt - scale * ms, scale)
             }
             let x = solve(points.map(\.x), targets.map(\.x), unit: view.unit.x)
             let y = solve(points.map(\.y), targets.map(\.y), unit: view.unit.y)
-            now.origin = (x.origin, y.origin)
+            now.origin = (
+                min(max(x.origin, view.origin.x - abs(view.unit.x) / 4), view.origin.x + abs(view.unit.x) / 4),
+                min(max(y.origin, view.origin.y - abs(view.unit.y) / 4), view.origin.y + abs(view.unit.y) / 4))
             now.unit = (x.unit, y.unit)
         }
         return now
@@ -257,22 +317,45 @@ struct Picture {
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
     }
 
-    func isModel(_ x: Int, _ y: Int, ground: (Double, Double, Double)) -> Bool {
+    func isModel(_ x: Int, _ y: Int, not grounds: [(Double, Double, Double)]) -> Bool {
         let at = (y * width + x) * 4
-        let far = abs(Double(bytes[at]) - ground.0) + abs(Double(bytes[at + 1]) - ground.1) + abs(Double(bytes[at + 2]) - ground.2)
-        return far > 36
+        return grounds.allSatisfy { ground in
+            abs(Double(bytes[at]) - ground.0) + abs(Double(bytes[at + 1]) - ground.1) + abs(Double(bytes[at + 2]) - ground.2) > 36
+        }
     }
 
     /// The model's pixels that touch the ground: its outline and the rims of its holes.
-    func edge(ground: (Double, Double, Double)) -> [(x: Double, y: Double)] {
+    func edge(not ground: [(Double, Double, Double)]) -> [(x: Double, y: Double)] {
         var out: [(x: Double, y: Double)] = []
         for y in 1..<(height - 1) {
-            for x in 1..<(width - 1) where isModel(x, y, ground: ground) {
-                if !isModel(x - 1, y, ground: ground) || !isModel(x + 1, y, ground: ground)
-                    || !isModel(x, y - 1, ground: ground) || !isModel(x, y + 1, ground: ground) {
+            for x in 1..<(width - 1) where isModel(x, y, not: ground) {
+                if !isModel(x - 1, y, not: ground) || !isModel(x + 1, y, not: ground)
+                    || !isModel(x, y - 1, not: ground) || !isModel(x, y + 1, not: ground) {
                     out.append((Double(x), Double(y)))
                 }
             }
+        }
+        return out
+    }
+
+    /// The rim of the hole a closed line lies over: the ground reached from the line's middle, where it touches the
+    /// model. Nil where the middle is on the model, or the ground there runs out to the picture's edge and so is
+    /// no hole.
+    func rim(around line: [(x: Double, y: Double)], not ground: [(Double, Double, Double)]) -> [(x: Double, y: Double)]? {
+        let cx = Int(line.map(\.x).reduce(0, +) / Double(line.count)), cy = Int(line.map(\.y).reduce(0, +) / Double(line.count))
+        guard cx > 0, cy > 0, cx < width - 1, cy < height - 1, !isModel(cx, cy, not: ground) else { return nil }
+        var seen = [Bool](repeating: false, count: width * height)
+        var stack = [(cx, cy)]
+        seen[cy * width + cx] = true
+        var out: [(x: Double, y: Double)] = []
+        while let (x, y) = stack.popLast() {
+            if x == 0 || y == 0 || x == width - 1 || y == height - 1 { return nil }
+            var touches = false
+            for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                if isModel(nx, ny, not: ground) { touches = true; continue }
+                if !seen[ny * width + nx] { seen[ny * width + nx] = true; stack.append((nx, ny)) }
+            }
+            if touches { out.append((Double(x), Double(y))) }
         }
         return out
     }

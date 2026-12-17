@@ -23,6 +23,16 @@ One command runs one step, in a session of its own, and stops; the one exception
 3. **Muscles move it.** Each motion has one mover: a muscle with a fixed end, pulling on a part that turns or slides and carries its skin with it. A form that will move is built as a part of its own from the start.
 4. **A caricature, not an anatomy.** An inner piece is there only if it makes a form seen on the surface or drives a motion: the least that looks and moves as the real thing does. The one test of every step: shown cold, with no caption, does the picture look like the real thing?
 
+## Held by commands
+
+The chain failed three times as pages: a rule written as a sentence was read once, lost at the next compaction, and checked by the one who broke it. So a rule that matters is a command that fails (`parts/tools.md`, "The commands"; `Tools/parts/`):
+
+- **`just parts next <part>`** says the one next thing to do, from what is on disk. A step starts with it and returns to it, and a step's page is one screen: its question, what it reads and writes, its ladder, its gate.
+- **`just parts state <part> pass`** is each step's gate. The state moves only through it.
+- **`just parts check <part>`** holds a maquette to the contours that were traced, and **`just parts look <part>`** holds the looks: the user's raw look first, the cold look's words given whole, and no third mend of one construction.
+
+A gate holds what has been shown to need holding. Where a page still says "not yet held by a command", that is a debt, paid at Close by the part that shows what the check is.
+
 ## A new region starts with a map
 
 A region with nothing built (the upper body, an arm, a wing) is not a part: it has no skeleton to sit on and is too much for one baton. It starts with **Map** (`parts/steps/map.md`), run once, which writes `parts/<region>.map.md`:
@@ -40,14 +50,14 @@ You approve the map before any part starts. Each part then runs the nine steps b
 | 1 | Gather | What do we have to work from? | Photographs by view, end of the range, motion and creature; everything already on record | **The layers**, looked up: what each makes on the surface. **The movers**: each motion, its muscle, from where to what, what the surface does | Every row has photographs; every fact its source |
 | 2 | Look | What is the real thing, seen plainly? | One photograph chosen a row; the large forms in plain words | Each form names the layer that makes it; each motion is looked at, rest beside full | Each form pointed to in two photographs |
 | 3 | Measure | What numbers say its shape? | Ten proportions at most, with ranges; each view's contours, traced as points | How far each motion goes | Each read on three photographs or more; each contour drawn back over its photograph |
-| 4 | Visualize | What exactly are we aiming to make? | A maquette, a rough model made for a quick look, and the aim folio that shows it, `notebooks/<part>/` | A layers window, bone to skin, and each mover driving the maquette, drawn as an arrow | A cold look with a list, beside the photographs, then **you** |
+| 4 | Visualize | What exactly are we aiming to make? | A maquette, a sketch in depth generated from Measure's contours, and the aim folio that shows it, `notebooks/<part>/` | A layers window, bone to skin, and each mover driving the maquette, drawn as an arrow | `just parts check`, **your raw look**, a cold look with a list, then **you** |
 | 5 | Design | How is it made with our engine, on what is built? | What failed before; the construction; what it leans on, tried small | **The stack**, one row a piece with why it is there; the construction in the stack's order; **the movers** table: muscle, what it carries, its param | Each thing leaned on shown working, then **you** |
 | 6 | Block | Does the whole read as the thing? | The large forms and nothing finer, on one sheet beside the folio and the photographs | Inner pieces first, then skin over them; every part that will move is its own part, at rest; a second picture with the skin off | Proportions in range, a paired look each pass and a cold look, then **you** |
 | 7 | Refine | What is the next fault a stranger would see? | One fault removed a pass | The fault is traced to its layer and mended there; the numbers hold with each mover at full | The numbers and a paired look each pass; at the end two cold looks that say yes, and a stranger who names it uncaptioned |
 | 8 | Vary | Does it hold across its range, moving, on each creature? | The measures and limits; each creature set by measures | Each motion driven by its mover alone, judged beside photographs of the real motion | Cold looks and the captionless look, then **you** |
 | 9 | Close | What did this teach? | Tests, the standing gate, one lesson placed in a step's page | The gate holds each mover at full; shared muscles are handed to the neighbors | The tests pass |
 
-**You are asked at four places a part:** the maquette and its folio (4), the design (5), the block-in (6) and the finished part (8); **and three a region:** the map, the skeleton look and the whole look. Nothing is shown to you that a cold look refused.
+**You are asked at four places a part:** the maquette and its folio (4), the design (5), the block-in (6) and the finished part (8); **and three a region:** the map, the skeleton look and the whole look. Nothing is shown to you for approval that a cold look refused. **And you are shown the first form raw, twice:** the maquette's first stills (4) and the first skin sheet (6), before any other look, with what the worker sees wrong, for a steer and not for approval.
 
 **A cold look** is a fresh agent shown only the picture and asked whether it reads as the real thing, yes or no, and what is wrong. A pass is kept or taken out by **a paired look**: a fresh agent shown the sheet before and the sheet after, unlabeled and in random order, and asked which is closer to the photograph. Refine ends when two fresh agents both say yes; what they still name is written down and not chased. Last, **a captionless look**, the charter's own test: the model's picture alone, and "what is this?" How each is run is in `parts/tools.md`.
 
@@ -59,7 +69,7 @@ You approve the map before any part starts. Each part then runs the nine steps b
 
 - **It is all a step must read**, with its own page, `parts/tools.md` and the batons of the parts beneath this one; and a step reads only its head, the sections its page names and "Sent back", never the whole. Only Close reads it whole. Studies, readings and scratch folders are appendices the baton points to.
 - **A step distills.** It turns what it learned into its section, short enough to read in a minute, and puts the rest in an appendix.
-- **A step does not start** while the section before it is empty or its check is not met, and it does not run on into the next step. The "State" line says which step is next: a step's name, `<step>, for the user` while your word is waited on, or `done`. It is the only place a part's standing is said.
+- **A step does not start** while the section before it is empty or its check is not met, and it does not run on into the next step. The "State" line says which step is next: a step's name, `<step>, for the user` while your word is waited on, or `done`. It is the only place a part's standing is said, and it is moved only by `just parts state`, which runs the step's gate; a hook refuses a hand edit of it.
 - **Any step may send the baton back** to an earlier step, with one line under "Sent back" saying why.
 - **A baton older than the template catches up.** Where the template has a table an earlier section lacks (the layers, the movers, the motions), the baton goes back to the earliest step that fills one, and each step from there adds only what is missing, redoing nothing, and passes the state on in order. A catch-up is the one thing that runs several steps in one session: it goes on through each step that has something to add and stops when the state is back where it was, without running that step.
 - **One baton holds the person and the creatures.** A dog's nose is the nose's model at other settings, so it rides in the nose's baton from the first step. The person leads through Block and Refine; each creature is set in Vary, on its own skull and frame, and waits there on any that is not built.
@@ -84,8 +94,9 @@ The views are judged beside the photographs, against a short list of yes-or-no s
 |---|---|
 | `parts/TEMPLATE.md` | The baton's form |
 | `parts/MAP-TEMPLATE.md`, `parts/steps/map.md` | A region's map, and the step that writes it and keeps it |
-| `parts/tools.md` | What the steps share: where things go, the model and its layers, drawing, measuring, the cold, paired and captionless looks, and fetching photographs with `collage` |
+| `parts/tools.md` | What the steps share: where things go, the model and its layers, drawing, the commands, the maquette's files, measuring, the cold, paired and captionless looks, and fetching photographs with `collage` |
+| `Tools/parts/` | The commands, `just parts …`, and their tests, `just test-parts` |
 | `parts/steps/gather.md` … `close.md` | One screen a step: its question, what it reads and writes, what to do in order, its check, where it stops |
 | `.claude/skills/part/SKILL.md` | The `/part` command |
 
-A lesson learned is placed in the page of the step that uses it; each page has a size limit, so adding one means merging or removing another.
+A lesson learned becomes a command in `Tools/parts` where it can be one; only what no command can hold is placed in the page of the step that uses it, and each page is one screen, so adding a line means merging or removing another.

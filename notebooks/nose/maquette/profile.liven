@@ -1,0 +1,26 @@
+# The nose's maquette in profile, the plain nose. `draw.sh` draws it.
+
+size = [1000, 1000]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#6a6a70"
+from = [-0.25, 0.45, 0.85]
+amount = 0.8
+soft = 30
+
+[camera]
+kind = "orthographic"
+at = [500, 500, 10000]
+look = [500, 500, 0]
+lens = 360
+
+[[shape]]
+cast-member = "nose"
+at = [543, -23]
+size = 890
+turn = [0, 90, 0]

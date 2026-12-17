@@ -204,6 +204,21 @@ collage *ARGS:
 test-collage:
     @Scripts/collage.sh test
 
+# The parts chain's tools (parts/README.md): a rule of the chain that matters is a command here that fails. Its own
+# package, Tools/parts/. `just parts lists nose` writes a part's traced contours into its maquette.
+[positional-arguments]
+[group('generate')]
+parts *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    swift build --package-path Tools/parts -c release -q
+    exec Tools/parts/.build/release/parts "$@"
+
+# The parts tools' tests.
+[group('test')]
+test-parts:
+    swift test --package-path Tools/parts
+
 # Draw the app's, the debug app's and the scene files' icons from their scenes in App/.
 [group('generate')]
 icon:
