@@ -1,7 +1,7 @@
-# WOODS AND STONES. Six woods and six stones on one lit ball each. Grain and mottle are not drawn: they wait on the
-# keys of `briefs/lit-variation-brief.md` (notes.md, Faked).
+# WOODS AND STONES. Six woods and six stones on one lit ball each, the woods by grain and the stones by mottle. Rings,
+# knots and veins as patterns are not drawn (notes.md, Faked).
 
-size = [1920, 1080]
+size = [2400, 1800]
 fps = 30
 end = 1
 
@@ -21,18 +21,18 @@ woods_stones = 0
 
 [data]
 mats = [
-  { name = "pine", family = "wood", color = "#d8b07a", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
-  { name = "oak", family = "wood", color = "#b08050", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
-  { name = "birch", family = "wood", color = "#e0cfa8", hl = 0.12, hls = 0.55, sc = 0, scc = "#000000", op = 1 },
-  { name = "walnut", family = "wood", color = "#5a3a24", hl = 0.2, hls = 0.45, sc = 0, scc = "#000000", op = 1 },
-  { name = "mahogany", family = "wood", color = "#6a2818", hl = 0.3, hls = 0.4, sc = 0, scc = "#000000", op = 1 },
-  { name = "ebony", family = "wood", color = "#2a2220", hl = 0.4, hls = 0.35, sc = 0, scc = "#000000", op = 1 },
-  { name = "marble", family = "stone", color = "#ece8e0", hl = 0.35, hls = 0.3, sc = 0.2, scc = "#c8c0b8", op = 1 },
-  { name = "granite", family = "stone", color = "#8a8480", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
-  { name = "slate", family = "stone", color = "#4a5058", hl = 0.2, hls = 0.45, sc = 0, scc = "#000000", op = 1 },
-  { name = "sandstone", family = "stone", color = "#c8a070", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
-  { name = "limestone", family = "stone", color = "#d8d0bc", hl = 0.05, hls = 0.8, sc = 0, scc = "#000000", op = 1 },
-  { name = "brick", family = "stone", color = "#9a4a34", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
+  { name = "pine", family = "wood", color = "#d8b07a", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0.6, grs = 50, sh = 0, shc = "#ffffff", wet = 0, says = "grain .6" },
+  { name = "oak", family = "wood", color = "#b08050", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 4, gr = 0.7, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .2, grain .7" },
+  { name = "birch", family = "wood", color = "#e0cfa8", hl = 0.12, hls = 0.55, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 3, gr = 0.4, grs = 60, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .2, grain .4" },
+  { name = "walnut", family = "wood", color = "#5a3a24", hl = 0.2, hls = 0.45, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0.7, grs = 50, sh = 0, shc = "#ffffff", wet = 0, says = "grain .7" },
+  { name = "mahogany", family = "wood", color = "#6a2818", hl = 0.3, hls = 0.4, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0.6, grs = 60, sh = 0, shc = "#ffffff", wet = 0, says = "grain .6" },
+  { name = "ebony", family = "wood", color = "#2a2220", hl = 0.4, hls = 0.35, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0.4, grs = 70, sh = 0, shc = "#ffffff", wet = 0, says = "grain .4" },
+  { name = "marble", family = "stone", color = "#ece8e0", hl = 0.35, hls = 0.3, sc = 0.2, scc = "#c8c0b8", op = 1, mo = 0.3, mos = 30, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .3 large, scatter" },
+  { name = "granite", family = "stone", color = "#8a8480", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1, mo = 0.8, mos = 3, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .8 fine" },
+  { name = "slate", family = "stone", color = "#4a5058", hl = 0.2, hls = 0.45, sc = 0, scc = "#000000", op = 1, mo = 0.4, mos = 10, gr = 0.3, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .4, grain .3" },
+  { name = "sandstone", family = "stone", color = "#c8a070", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1, mo = 0.5, mos = 4, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .5" },
+  { name = "limestone", family = "stone", color = "#d8d0bc", hl = 0.05, hls = 0.8, sc = 0, scc = "#000000", op = 1, mo = 0.4, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .4" },
+  { name = "brick", family = "stone", color = "#9a4a34", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1, mo = 0.6, mos = 5, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .6" },
 ]
 
 [[shape]]
@@ -41,20 +41,20 @@ id = "title"
 color = "letter"
 shadow = false
 text = "Woods and stones"
-at = [960, 90]
-size = [1600, 64]
+at = [1200, 90]
+size = [2000, 72]
 
 [group.cell]
 each = "mats"
-at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+at = "= [300 + 600 * (i - 4 * floor(i / 4)), 400 + 520 * floor(i / 4)]"
 
 [[shape]]
 in = "cell"
 cast-member = "swatch"
 id = "ball"
 at = [0, 0]
-size = 220
-with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+size = 380
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op", mo = "$mo", mos = "$mos", gr = "$gr", grs = "$grs", sh = "$sh", shc = "$shc", wet = "$wet" }
 
 [[shape]]
 kind = "text"
@@ -64,16 +64,16 @@ color = "letter"
 shadow = false
 font = "IBMPlexMono-Bold"
 text = "$name"
-at = [0, 150]
-size = [280, 30]
+at = [0, 232]
+size = [560, 44]
 
 [[shape]]
 kind = "text"
 in = "cell"
-id = "family"
+id = "says"
 color = "letter"
 shadow = false
 font = "IBMPlexMono"
-text = "$family"
-at = [0, 182]
-size = [280, 26]
+text = "$family: $says"
+at = [0, 276]
+size = [540, 23]

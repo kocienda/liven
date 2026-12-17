@@ -1,6 +1,6 @@
 # CERAMICS, PLASTICS AND THE REST. Twelve made things on one lit ball each.
 
-size = [1920, 1080]
+size = [2400, 1800]
 fps = 30
 end = 1
 
@@ -20,18 +20,18 @@ ceramics_plastics = 0
 
 [data]
 mats = [
-  { name = "porcelain", family = "ceramic", color = "#f4f2ee", hl = 0.7, hls = 0.15, sc = 0.2, scc = "#e0d8d0", op = 1 },
-  { name = "glaze", family = "ceramic", color = "#2a6a8a", hl = 0.9, hls = 0.1, sc = 0, scc = "#000000", op = 1 },
-  { name = "terracotta", family = "ceramic", color = "#b86a44", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
-  { name = "plaster", family = "ceramic", color = "#ece6da", hl = 0.02, hls = 0.9, sc = 0, scc = "#000000", op = 1 },
-  { name = "matte-plastic", family = "plastic", color = "#c84040", hl = 0.2, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
-  { name = "gloss-plastic", family = "plastic", color = "#3070c0", hl = 0.7, hls = 0.2, sc = 0, scc = "#000000", op = 1 },
-  { name = "lacquer", family = "paint", color = "#8a1a1a", hl = 0.95, hls = 0.1, sc = 0, scc = "#000000", op = 1 },
-  { name = "rubber", family = "rubber", color = "#2a2a2c", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
-  { name = "wax", family = "wax", color = "#e8dcb0", hl = 0.3, hls = 0.45, sc = 0.5, scc = "#e0b070", op = 1 },
-  { name = "paper", family = "paper", color = "#f0ece0", hl = 0.03, hls = 0.8, sc = 0, scc = "#000000", op = 1 },
-  { name = "cardboard", family = "paper", color = "#b89868", hl = 0.02, hls = 0.9, sc = 0, scc = "#000000", op = 1 },
-  { name = "jelly", family = "jelly", color = "#50c060", hl = 0.7, hls = 0.2, sc = 0.3, scc = "#80e080", op = 0.7 },
+  { name = "porcelain", family = "ceramic", color = "#f4f2ee", hl = 0.7, hls = 0.15, sc = 0.2, scc = "#e0d8d0", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.3, says = "wet .3, scatter" },
+  { name = "glaze", family = "ceramic", color = "#2a6a8a", hl = 0.9, hls = 0.1, sc = 0, scc = "#000000", op = 1, mo = 0.1, mos = 20, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.5, says = "mottle .1, wet .5" },
+  { name = "terracotta", family = "ceramic", color = "#b86a44", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1, mo = 0.4, mos = 4, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .4" },
+  { name = "plaster", family = "ceramic", color = "#ece6da", hl = 0.02, hls = 0.9, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .2" },
+  { name = "matte-plastic", family = "plastic", color = "#c84040", hl = 0.2, hls = 0.5, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "none" },
+  { name = "gloss-plastic", family = "plastic", color = "#3070c0", hl = 0.7, hls = 0.2, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.3, says = "wet .3" },
+  { name = "lacquer", family = "paint", color = "#8a1a1a", hl = 0.95, hls = 0.1, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.6, says = "wet .6" },
+  { name = "rubber", family = "rubber", color = "#2a2a2c", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1, mo = 0.1, mos = 4, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .1" },
+  { name = "wax", family = "wax", color = "#e8dcb0", hl = 0.3, hls = 0.45, sc = 0.5, scc = "#e0b070", op = 1, mo = 0.2, mos = 10, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .2, scatter" },
+  { name = "paper", family = "paper", color = "#f0ece0", hl = 0.03, hls = 0.8, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 3, gr = 0.1, grs = 20, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .2, grain .1" },
+  { name = "cardboard", family = "paper", color = "#b89868", hl = 0.02, hls = 0.9, sc = 0, scc = "#000000", op = 1, mo = 0.3, mos = 4, gr = 0.3, grs = 10, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .3, grain .3" },
+  { name = "jelly", family = "jelly", color = "#50c060", hl = 0.7, hls = 0.2, sc = 0.3, scc = "#80e080", op = 0.7, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.6, says = "wet .6, scatter, opacity .7" },
 ]
 
 [[shape]]
@@ -40,20 +40,20 @@ id = "title"
 color = "letter"
 shadow = false
 text = "Ceramics, plastics and the rest"
-at = [960, 90]
-size = [1600, 64]
+at = [1200, 90]
+size = [2000, 72]
 
 [group.cell]
 each = "mats"
-at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+at = "= [300 + 600 * (i - 4 * floor(i / 4)), 400 + 520 * floor(i / 4)]"
 
 [[shape]]
 in = "cell"
 cast-member = "swatch"
 id = "ball"
 at = [0, 0]
-size = 220
-with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+size = 380
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op", mo = "$mo", mos = "$mos", gr = "$gr", grs = "$grs", sh = "$sh", shc = "$shc", wet = "$wet" }
 
 [[shape]]
 kind = "text"
@@ -63,16 +63,16 @@ color = "letter"
 shadow = false
 font = "IBMPlexMono-Bold"
 text = "$name"
-at = [0, 150]
-size = [280, 30]
+at = [0, 232]
+size = [560, 44]
 
 [[shape]]
 kind = "text"
 in = "cell"
-id = "family"
+id = "says"
 color = "letter"
 shadow = false
 font = "IBMPlexMono"
-text = "$family"
-at = [0, 182]
-size = [280, 26]
+text = "$family: $says"
+at = [0, 276]
+size = [540, 23]

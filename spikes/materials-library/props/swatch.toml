@@ -13,6 +13,13 @@ hls = 0.35          # highlight size
 sc = 0              # scatter
 scc = "#000000"     # scatter color
 op = 1              # opacity, standing in for a liquid's or glass's see-through
+mo = 0              # mottle
+mos = 6             # mottle size, px of this member's 120
+gr = 0              # grain, streaks along the ball's axis
+grs = 40            # grain size
+sh = 0              # sheen
+shc = "#ffffff"     # sheen color
+wet = 0             # wet highlight
 
 [group.body]
 joint = [0, 0, 0]
@@ -40,3 +47,10 @@ highlight_size = "$hls"
 scatter = "$sc"
 scatter_color = "$scc"
 opacity = "$op"
+mottle = "$mo"
+mottle_size = "$mos"
+grain = "$gr"
+grain_size = "$grs"
+sheen = "$sh"
+sheen_color = "$shc"
+wet = "$wet"

@@ -1,7 +1,8 @@
 # TISSUES. Twelve living materials, each a row of data drawn on one lit ball: name, family, color, highlight strength
-# and size, scatter and its color, opacity. The rows are the material table the engine would read (notes.md, Faked).
+# and size, scatter and its color, opacity, mottle and its size, grain and its size, sheen and its color, wet, and a
+# line saying what it uses. The rows are the material table the engine would read (notes.md, Faked).
 
-size = [1920, 1080]
+size = [2400, 1800]
 fps = 30
 end = 1
 
@@ -19,146 +20,42 @@ kind = "orthographic"
 [stills]
 tissues = 0
 
+[data]
+mats = [
+  { name = "skin-fair", family = "skin", color = "#e3b9a0", hl = 0.25, hls = 0.45, sc = 0.35, scc = "#c0503f", op = 1, mo = 0.25, mos = 5, gr = 0, grs = 40, sh = 0.2, shc = "#f4dccc", wet = 0, says = "mottle .25, sheen .2, scatter" },
+  { name = "skin-deep", family = "skin", color = "#7a4a32", hl = 0.3, hls = 0.4, sc = 0.3, scc = "#6a2418", op = 1, mo = 0.25, mos = 5, gr = 0, grs = 40, sh = 0.25, shc = "#c8987a", wet = 0, says = "mottle .25, sheen .25, scatter" },
+  { name = "fat", family = "tissue", color = "#e8d08a", hl = 0.35, hls = 0.35, sc = 0.5, scc = "#d6a24a", op = 1, mo = 0.3, mos = 12, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.3, says = "mottle .3, wet .3, scatter" },
+  { name = "muscle", family = "tissue", color = "#8e3b36", hl = 0.35, hls = 0.3, sc = 0.45, scc = "#5a0f14", op = 1, mo = 0, mos = 6, gr = 0.6, grs = 30, sh = 0, shc = "#ffffff", wet = 0.4, says = "grain .6, wet .4, scatter" },
+  { name = "tendon", family = "tissue", color = "#e6dccb", hl = 0.5, hls = 0.25, sc = 0.25, scc = "#c8a080", op = 1, mo = 0, mos = 6, gr = 0.5, grs = 40, sh = 0.2, shc = "#ffffff", wet = 0.3, says = "grain .5, sheen .2, wet .3" },
+  { name = "cartilage", family = "tissue", color = "#d6c9c2", hl = 0.4, hls = 0.3, sc = 0.35, scc = "#c46a6a", op = 1, mo = 0.2, mos = 8, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.3, says = "mottle .2, wet .3, scatter" },
+  { name = "bone", family = "bone", color = "#ddd2b8", hl = 0.12, hls = 0.55, sc = 0.15, scc = "#c89a6a", op = 1, mo = 0.5, mos = 4, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .5" },
+  { name = "enamel", family = "bone", color = "#f1ecdd", hl = 0.6, hls = 0.15, sc = 0.2, scc = "#d8c8a0", op = 1, mo = 0.1, mos = 8, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.2, says = "mottle .1, wet .2" },
+  { name = "nail", family = "keratin", color = "#e9c9bb", hl = 0.5, hls = 0.2, sc = 0.3, scc = "#c07a70", op = 1, mo = 0, mos = 6, gr = 0.3, grs = 50, sh = 0, shc = "#ffffff", wet = 0, says = "grain .3" },
+  { name = "sclera", family = "eye", color = "#f0ebe4", hl = 0.8, hls = 0.1, sc = 0.3, scc = "#d08080", op = 1, mo = 0.1, mos = 12, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.6, says = "mottle .1, wet .6" },
+  { name = "lip", family = "skin", color = "#b55a5a", hl = 0.5, hls = 0.2, sc = 0.5, scc = "#7a1a20", op = 1, mo = 0.2, mos = 4, gr = 0, grs = 40, sh = 0, shc = "#ffffff", wet = 0.5, says = "mottle .2, wet .5, scatter" },
+  { name = "hair", family = "keratin", color = "#3a2a20", hl = 0.4, hls = 0.35, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0.8, grs = 60, sh = 0.4, shc = "#a08060", wet = 0, says = "grain .8, sheen .4" },
+]
+
 [[shape]]
 kind = "text"
 id = "title"
 color = "letter"
 shadow = false
 text = "Tissues"
-at = [960, 90]
-size = [1600, 64]
-
-[[data.mats]]
-name = "skin-fair"
-family = "skin"
-color = "#e3b9a0"
-hl = 0.25
-hls = 0.45
-sc = 0.35
-scc = "#c0503f"
-op = 1
-
-[[data.mats]]
-name = "skin-deep"
-family = "skin"
-color = "#7a4a32"
-hl = 0.3
-hls = 0.4
-sc = 0.3
-scc = "#6a2418"
-op = 1
-
-[[data.mats]]
-name = "fat"
-family = "tissue"
-color = "#e8d08a"
-hl = 0.35
-hls = 0.35
-sc = 0.5
-scc = "#d6a24a"
-op = 1
-
-[[data.mats]]
-name = "muscle"
-family = "tissue"
-color = "#8e3b36"
-hl = 0.35
-hls = 0.3
-sc = 0.45
-scc = "#5a0f14"
-op = 1
-
-[[data.mats]]
-name = "tendon"
-family = "tissue"
-color = "#e6dccb"
-hl = 0.5
-hls = 0.25
-sc = 0.25
-scc = "#c8a080"
-op = 1
-
-[[data.mats]]
-name = "cartilage"
-family = "tissue"
-color = "#d6c9c2"
-hl = 0.4
-hls = 0.3
-sc = 0.35
-scc = "#c46a6a"
-op = 1
-
-[[data.mats]]
-name = "bone"
-family = "bone"
-color = "#ddd2b8"
-hl = 0.12
-hls = 0.55
-sc = 0.15
-scc = "#c89a6a"
-op = 1
-
-[[data.mats]]
-name = "enamel"
-family = "bone"
-color = "#f1ecdd"
-hl = 0.6
-hls = 0.15
-sc = 0.2
-scc = "#d8c8a0"
-op = 1
-
-[[data.mats]]
-name = "nail"
-family = "keratin"
-color = "#e9c9bb"
-hl = 0.5
-hls = 0.2
-sc = 0.3
-scc = "#c07a70"
-op = 1
-
-[[data.mats]]
-name = "sclera"
-family = "eye"
-color = "#f0ebe4"
-hl = 0.8
-hls = 0.1
-sc = 0.3
-scc = "#d08080"
-op = 1
-
-[[data.mats]]
-name = "lip"
-family = "skin"
-color = "#b55a5a"
-hl = 0.5
-hls = 0.2
-sc = 0.5
-scc = "#7a1a20"
-op = 1
-
-[[data.mats]]
-name = "hair"
-family = "keratin"
-color = "#3a2a20"
-hl = 0.4
-hls = 0.35
-sc = 0
-scc = "#000000"
-op = 1
+at = [1200, 90]
+size = [2000, 72]
 
 [group.cell]
 each = "mats"
-at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+at = "= [300 + 600 * (i - 4 * floor(i / 4)), 400 + 520 * floor(i / 4)]"
 
 [[shape]]
 in = "cell"
 cast-member = "swatch"
 id = "ball"
 at = [0, 0]
-size = 220
-with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+size = 380
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op", mo = "$mo", mos = "$mos", gr = "$gr", grs = "$grs", sh = "$sh", shc = "$shc", wet = "$wet" }
 
 [[shape]]
 kind = "text"
@@ -168,16 +65,16 @@ color = "letter"
 shadow = false
 font = "IBMPlexMono-Bold"
 text = "$name"
-at = [0, 150]
-size = [280, 30]
+at = [0, 232]
+size = [560, 44]
 
 [[shape]]
 kind = "text"
 in = "cell"
-id = "family"
+id = "says"
 color = "letter"
 shadow = false
 font = "IBMPlexMono"
-text = "$family"
-at = [0, 182]
-size = [280, 26]
+text = "$family: $says"
+at = [0, 276]
+size = [540, 23]

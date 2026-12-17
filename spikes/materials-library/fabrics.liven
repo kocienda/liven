@@ -1,6 +1,7 @@
-# FABRICS. Twelve cloths on one lit ball each. Velvet's and suede's rim is faked by a light scatter (notes.md, Faked).
+# FABRICS. Twelve cloths on one lit ball each, their nap drawn by `sheen` and their weave hinted by mottle and grain.
+# A weave as a pattern is not drawn (notes.md, Faked).
 
-size = [1920, 1080]
+size = [2400, 1800]
 fps = 30
 end = 1
 
@@ -20,18 +21,18 @@ fabrics = 0
 
 [data]
 mats = [
-  { name = "cotton", family = "cloth", color = "#e8e4da", hl = 0.03, hls = 0.8, sc = 0, scc = "#000000", op = 1 },
-  { name = "linen", family = "cloth", color = "#d9ceb6", hl = 0.04, hls = 0.8, sc = 0, scc = "#000000", op = 1 },
-  { name = "wool", family = "cloth", color = "#9a8f7d", hl = 0.02, hls = 0.9, sc = 0.2, scc = "#cfc4b0", op = 1 },
-  { name = "felt", family = "cloth", color = "#7a2e2e", hl = 0.01, hls = 0.95, sc = 0, scc = "#000000", op = 1 },
-  { name = "silk", family = "cloth", color = "#c8a0c8", hl = 0.6, hls = 0.25, sc = 0, scc = "#000000", op = 1 },
-  { name = "satin", family = "cloth", color = "#2a3a6a", hl = 0.7, hls = 0.2, sc = 0, scc = "#000000", op = 1 },
-  { name = "velvet", family = "cloth", color = "#5a1030", hl = 0.05, hls = 0.9, sc = 0.4, scc = "#c04070", op = 1 },
-  { name = "denim", family = "cloth", color = "#3a5070", hl = 0.05, hls = 0.8, sc = 0, scc = "#000000", op = 1 },
-  { name = "canvas", family = "cloth", color = "#c8b890", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
-  { name = "nylon", family = "cloth", color = "#303438", hl = 0.4, hls = 0.35, sc = 0, scc = "#000000", op = 1 },
-  { name = "leather", family = "hide", color = "#6a3a20", hl = 0.3, hls = 0.4, sc = 0, scc = "#000000", op = 1 },
-  { name = "suede", family = "hide", color = "#a07050", hl = 0.03, hls = 0.9, sc = 0.2, scc = "#d0a080", op = 1 },
+  { name = "cotton", family = "cloth", color = "#e8e4da", hl = 0.03, hls = 0.8, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 3, gr = 0, grs = 40, sh = 0.3, shc = "#ffffff", wet = 0, says = "mottle .2, sheen .3" },
+  { name = "linen", family = "cloth", color = "#d9ceb6", hl = 0.04, hls = 0.8, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 4, gr = 0.4, grs = 20, sh = 0.2, shc = "#ffffff", wet = 0, says = "mottle .2, grain .4, sheen .2" },
+  { name = "wool", family = "cloth", color = "#9a8f7d", hl = 0.02, hls = 0.9, sc = 0, scc = "#000000", op = 1, mo = 0.4, mos = 3, gr = 0, grs = 40, sh = 0.5, shc = "#e0d8c8", wet = 0, says = "mottle .4, sheen .5" },
+  { name = "felt", family = "cloth", color = "#7a2e2e", hl = 0.01, hls = 0.95, sc = 0, scc = "#000000", op = 1, mo = 0.3, mos = 4, gr = 0, grs = 40, sh = 0.4, shc = "#b06060", wet = 0, says = "mottle .3, sheen .4" },
+  { name = "silk", family = "cloth", color = "#c8a0c8", hl = 0.6, hls = 0.25, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0.2, grs = 60, sh = 0.5, shc = "#f0d0f0", wet = 0, says = "grain .2, sheen .5" },
+  { name = "satin", family = "cloth", color = "#2a3a6a", hl = 0.7, hls = 0.2, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0.6, shc = "#8090c0", wet = 0, says = "sheen .6" },
+  { name = "velvet", family = "cloth", color = "#5a1030", hl = 0.05, hls = 0.9, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0.8, shc = "#d05080", wet = 0, says = "sheen .8" },
+  { name = "denim", family = "cloth", color = "#3a5070", hl = 0.05, hls = 0.8, sc = 0, scc = "#000000", op = 1, mo = 0.3, mos = 3, gr = 0.5, grs = 6, sh = 0.2, shc = "#ffffff", wet = 0, says = "mottle .3, grain .5, sheen .2" },
+  { name = "canvas", family = "cloth", color = "#c8b890", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1, mo = 0.3, mos = 3, gr = 0.3, grs = 8, sh = 0, shc = "#ffffff", wet = 0, says = "mottle .3, grain .3" },
+  { name = "nylon", family = "cloth", color = "#303438", hl = 0.4, hls = 0.35, sc = 0, scc = "#000000", op = 1, mo = 0, mos = 6, gr = 0, grs = 40, sh = 0.3, shc = "#ffffff", wet = 0, says = "sheen .3" },
+  { name = "leather", family = "hide", color = "#6a3a20", hl = 0.3, hls = 0.4, sc = 0, scc = "#000000", op = 1, mo = 0.3, mos = 5, gr = 0, grs = 40, sh = 0.2, shc = "#ffffff", wet = 0, says = "mottle .3, sheen .2" },
+  { name = "suede", family = "hide", color = "#a07050", hl = 0.03, hls = 0.9, sc = 0, scc = "#000000", op = 1, mo = 0.2, mos = 4, gr = 0, grs = 40, sh = 0.6, shc = "#e0b090", wet = 0, says = "mottle .2, sheen .6" },
 ]
 
 [[shape]]
@@ -40,20 +41,20 @@ id = "title"
 color = "letter"
 shadow = false
 text = "Fabrics"
-at = [960, 90]
-size = [1600, 64]
+at = [1200, 90]
+size = [2000, 72]
 
 [group.cell]
 each = "mats"
-at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+at = "= [300 + 600 * (i - 4 * floor(i / 4)), 400 + 520 * floor(i / 4)]"
 
 [[shape]]
 in = "cell"
 cast-member = "swatch"
 id = "ball"
 at = [0, 0]
-size = 220
-with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+size = 380
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op", mo = "$mo", mos = "$mos", gr = "$gr", grs = "$grs", sh = "$sh", shc = "$shc", wet = "$wet" }
 
 [[shape]]
 kind = "text"
@@ -63,16 +64,16 @@ color = "letter"
 shadow = false
 font = "IBMPlexMono-Bold"
 text = "$name"
-at = [0, 150]
-size = [280, 30]
+at = [0, 232]
+size = [560, 44]
 
 [[shape]]
 kind = "text"
 in = "cell"
-id = "family"
+id = "says"
 color = "letter"
 shadow = false
 font = "IBMPlexMono"
-text = "$family"
-at = [0, 182]
-size = [280, 26]
+text = "$family: $says"
+at = [0, 276]
+size = [540, 23]

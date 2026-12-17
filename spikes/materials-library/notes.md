@@ -44,6 +44,21 @@ Questions for the user:
 2. **Naming:** yes. A material names its family and takes every number it leaves out from the family's table; the scheme is to be broken down in the brief.
 3. **Round 2** waits for `lit-variation` (entry 10) to land. It is then drawn again with every sheet larger, so each ball can be judged.
 
+## Round 2
+
+The same 72 materials, drawn after `lit-variation` landed (`1ae329db`), with its keys given to every row: `mottle` and `mottle_size`, `grain` and `grain_size`, `sheen` and `sheen_color`, and `wet`. Each sheet is drawn larger, 2400 by 1800 with twelve balls 380 px across, and each caption says what the material uses. The spike's own sheets are thumbnails (376 px wide), so each family is also drawn whole into `out/r2/full/`.
+
+What the sheets show:
+
+- **The variation keys carry most families from plastic to material.** Bone is porous, granite is flecked, and sandstone, limestone and brick are rough. Pine, oak, walnut and mahogany read as wood by their grain, with no other help. Muscle and tendon are fibrous. Skin has a soft mottle under its scatter.
+- **Sheen gives fabric its nap.** Velvet, suede, wool and felt now read as cloth. Velvet is the clearest, with a light rim and a dark middle. Satin and silk read as sheened and glossy.
+- **Wet makes liquids, lips, sclera and lacquer read as slick.** The tight second highlight sits over the broad one.
+- **Metals are better but still the weakest family.** Brushed steel and aluminum read as worked metal, and rust reads as rust. Gold, brass, copper, chrome and silver are still colored plastic: their highlight is white, and they reflect nothing.
+- **Liquids and glass are still smoked plastic.** Wet helps, but what shows through is unbent and nothing is reflected. That is the liquids spike's question.
+- **Marble wants veins, not blotches.** A large mottle reads as clouded stone, not as marble. Wood has streaks but no rings or knots. Denim and canvas want a weave. Each of those is a structured pattern, which is the texture work after this.
+
+The answer: a material is a row of data, and with the variation keys a library this wide reads as its materials in Neomod's caricature, everywhere but metals and liquids. Those two families need engine work of their own: a highlight in the metal's color and a reflection for metals, and refraction and reflection for liquids and glass.
+
 ## Faked
 
 - **A material's lit numbers are read from the movie's data and handed to the ball by params.** The engine has no such table. Today a material's highlight and scatter are Swift tables (`MeshShape.Finish.highlights`, `scatters` in `Sources/LivenKit/LitFinish.swift`), and only its physics numbers are data (`[material.<name>]` in `Sources/LivenKit/Styles/neomod/style.toml`). The engine would have to read the lit numbers from the `[material.<name>]` table too, so one material is one table of data.
