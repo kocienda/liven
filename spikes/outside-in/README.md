@@ -21,7 +21,7 @@ The method under test has three parts:
 | 2026-12-17 | One-photo networks (image to mesh, depth from one photo) are set aside: what they give is soft, and a soft form can be made without them. | the user |
 | 2026-12-17 | An image Kagi serves may be used in measure mode, whatever site it came from. | the user |
 | 2026-12-17 | Python would be allowed in a tool outside Liven if a library were good enough to earn it. None has yet. | the user |
-| 2026-12-17 | The prior comes from open 3D data whose license allows it: public domain or CC0 first. | proposed, awaiting the survey |
+| 2026-12-17 | The prior comes from open 3D data whose license allows it: public domain or CC0 first. | proposed; MakeHuman's assets are the first that passed |
 
 ## Where it stands
 
@@ -30,9 +30,9 @@ The method under test has three parts:
 | 1. Recover a known setting from the model's own pictures | done | Works with cameras known; with cameras unknown it needs a feature inside the outline |
 | 2. Fit a rigid thing to a real photograph | done, one photo | A chess pawn to 0.66 px rms; a solid in views the photo did not show |
 | 2b. Perspective camera; a second photo of the same thing | not started | |
-| 3a. Survey the open 3D sources | next | |
-| 3b. Bring one template into Liven and draw it | not started | |
-| 3c. Fit a template's params to photographs of a head | not started | |
+| 3a. Survey the open 3D sources | MakeHuman done; the rest not started | MakeHuman's license read and its data in hand |
+| 3b. Bring one template into Liven and draw it | done for MakeHuman's head | Reads as a head from every view; its sliders and expressions work |
+| 3c. Fit a template's params to photographs of a head | next | |
 | 4. Rig a fitted surface | not started | |
 | 5. A second kind of thing (an animal) | not started | |
 
@@ -42,7 +42,7 @@ What is claimed, from web searches on 2026-12-17. Nothing here has been download
 
 | Source | Claimed license | What it would give | To settle |
 |---|---|---|---|
-| MakeHuman assets | CC0 for the base mesh and targets since September 2020 (its license page and FAQ) | One human mesh, head and body, and a library of sliders with meanings, each a set of offsets from the base | The current license file; which target folders are CC0 and which packs are CC-BY; the mesh's size and whether it is all quads; whether expressions are among the targets |
+| MakeHuman assets | **Settled: CC0**, read from `LICENSE.md` and each target's own header | One human mesh, head and body, and 1,280 sliders with meanings | Settled; see "MakeHuman" under Findings. The community's separate asset packs are licensed pack by pack and were not looked at |
 | Smithsonian Open Access 3D | CC0, about 2,200 models at launch, OBJ and glTF | Dense real scans: sculpture, specimens, objects | Whether it has busts and animal specimens worth fitting to; the download path; mesh sizes |
 | Objaverse | Per object: about 3,500 CC0, 721,000 CC-BY, the rest non-commercial or share-alike | A large pool of objects and creatures | How the CC0 subset is listed and fetched; its quality; the report that some objects were gathered against a NoAI tag |
 | Grab3D | Says CC0; 19 rigged four-legged animals | Animal templates with skeletons | Who made the models and whether the CC0 claim holds; formats |
@@ -60,6 +60,7 @@ All Swift, each one file, built with `swiftc -O <file> -o .build/fit/<name>`. Tr
 | `tools/fit.swift` | Recovers a movie's params from pictures. The movie is a template with `{{name}}` holes; each trial is drawn by `liven still --no-ground`, read as numbers (the outline's reach along rays, its left and right edge on rows, the box of a named inside color) and moved by Levenberg-Marquardt. A `--cell-param` is a value per view, all views stepped in one draw. |
 | `tools/mask.swift` | Lifts a photograph's subject off its background with Vision's `VNGenerateForegroundInstanceMaskRequest`, and prints the 24 rows where its outline turns most, a first guess at a turned thing's rings. |
 | `tools/face.swift` | Prints what Vision's `VNDetectFaceLandmarksRequest` says of a photograph's faces and draws its points on the photo. |
+| `tools/obj2cage.swift` | Writes part of an OBJ mesh as a cast member whose meshes are cages: the groups named, above a height, with MakeHuman targets added at the weights given, scaled to 240 tall. |
 
 Where each kind of tool belongs:
 
@@ -107,17 +108,31 @@ Two photographs, a front view and a profile.
 - Profile: Vision finds the face and says yaw -90, but its points are a front face's pattern laid on the profile and are not to be trusted. The yaw it reports is coarse (0 and -90 on these two) and it gave no pitch.
 - The mask of the profile is clean and holds the brow, nose, lips and chin in its outline. It also holds the neck and the collar, which a fit must cut off.
 
+### MakeHuman
+
+Cloned from `github.com/makehumancommunity/makehuman` into `scratch/outside-in/sources/makehuman/`, 2026-12-17.
+
+- **License.** `LICENSE.md` says the source code is AGPL and the assets are CC0: the base mesh and proxies, targets and modifiers, textures, clothes, and poses and expressions. Each target file's header says it was released as CC0 in September 2020. Only the assets are used here; none of its code is read or run.
+- **The mesh.** `data/3dobjs/base.obj`: 19,158 points and 18,486 faces, every face a quad. The group `body` is 13,378 faces; the rest are helpers (eyes, teeth, tongue, lashes, guides for clothes) and small cubes marking joints. It is about 17 units tall, a unit a decimeter. The head and neck above y 6.25 are 4,591 points.
+- **The sliders.** 1,280 targets under `data/targets/`, each a text file of `index x y z` lines, an offset for each point it moves. By folder: nose 42, eyes 68, mouth 44, ears 44, head 27, cheek 16, chin 15, forehead 8, eyebrows 6, neck 16, expression 102 (34 units in three variants), and 348 of age, sex, weight and proportion under `macrodetails`. The bare base is not a person: a person is the base with macro targets added.
+- **Drawn in Liven.** `tools/obj2cage.swift` writes the head as a cage member. It loaded with no refusal and draws lit, four views at 480 px, in 0.7 s. Drawn cold it reads as a human head from the front, three-quarters, profile and below. A longer nose with a stronger chin, an old woman, and a smile with one eye shut and a brow raised each drew as meant.
+- **What it lacks, seen so far.** The eyes are blank balls with no iris, and there is no hair. The joints' cubes say where MakeHuman puts each joint, which is a start on the rig.
+
+For a fit, no engine work is needed yet: the converter writes a member at any weights in a fraction of a second, so the fitter can call it for each trial. Moving the sliders in time, in the engine, needs a mesh this size as a cage with more than 16 moving shapes, which `SurfaceMorph.most` does not allow today.
+
 ### Why one photograph is not enough, and what fills the gap
 
 One photograph does not fix a shape in depth. Every system that makes a face from one photo fills the gap with a prior learned from many 3D examples. Steps 1 and 2 had no prior but the model's own params, which is why the pawn worked (a turned thing is fixed by its outline) and a head would not. The prior this work will use is a template from open data, fitted by the solver above.
 
 ## Open questions
 
-- Is MakeHuman's head good enough, drawn lit in Liven, to pass a cold look as a head? Nothing else matters until this is seen.
+- Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
 - Can the engine draw a mesh of that size, and move more than 16 of its shapes at once? `SurfaceMorph.most` is 16.
 - How far from true can a camera start and still be found?
 - What stands in for sliders on an animal, where no library of them exists?
 
 ## What is next
 
-Step 3a, the survey: for each source above, read its license text, fetch one sample, and write down what the data is. MakeHuman first, since it is the only one that brings params with meanings; then the Smithsonian, since its scans are the dense real evidence a template is checked against. The table above is filled in as each is settled, and the choice of template is made from it.
+Step 3c: fit MakeHuman's head to photographs of one head. The fitter fills weights for a chosen few sliders of large form (the head's and the jaw's shape, the nose's depth and length, the chin), `obj2cage` writes the member for each trial, and the error is read from the profile's outline and the front view's points. The camera of each photograph is fitted with them.
+
+The rest of the survey waits until a template is needed for something that is not a human: the Smithsonian first.
