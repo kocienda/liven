@@ -163,6 +163,15 @@ Widths are over the width across the wings unless named. Carried rows name their
 
 On the model, Block reads each row between the same two things, in the same view, with the camera square to it, as the photographs were read.
 
+**The contours.** One row a view, traced on 2026-12-17 by the grid; each drawn back over its photograph, `scratch/nose/out/measure/contours/over-<view>.png`, and lying on its form. Points in pixels are in `scratch/nose/contours/raw/`; `scratch/nose/tools/contour` writes the shares and the overlay from them.
+
+| View | Photograph | What is traced | Unit and origin | File |
+|---|---|---|---|---|
+| Front | `scratch/nose/pairs/front.jpg` | each side from the eyes' level down the wall's foot and round the wing (13 and 12 points); the back's two edges; the two nostrils; the base's line; the tip's highlight | the width across the wings; from the middle of the line between the eyes' inner corners | `scratch/nose/contours/front.txt` |
+| Three-quarter | `scratch/nose/pairs/three-quarter.jpg` | the far outline, back to tip to base (12); the near wing's lobe (15); the nostril's rim; the near wall's foot; the base's line | the eyes' line down to the base; from the base | `scratch/nose/contours/three-quarter.txt` |
+| Profile | `scratch/nose/pairs/profile.jpg` | the outline from the root down the back, round the tip, along the strip and down the lip (28); the wing's lobe (23); the nostril (11) | the tip's stand-off (P1's upper term); from the base | `scratch/nose/contours/profile.txt` |
+| From below | `scratch/nose/pairs/below.jpg` | the outline round the wings and tip (22); the two nostrils (13 and 12); the wings' feet beside the strip | the width across the wings; from the strip's foot | `scratch/nose/contours/below.txt` |
+
 **The motions.** Each is ruled over the distance between the pupils, so that a pair's two pictures need not be at one scale. Grids are `scratch/nose/out/measure/m-*.png`.
 
 | Motion | Ruled as | At rest | At its end | Read on |
@@ -193,6 +202,8 @@ On the model, Block reads each row between the same two things, in the same view
 - **The motions rest on three pairs each, and they spread.** Flare reads 1.07 to 1.24 times wider and sneer lifts the wing 0.04 to 0.25 of its way to the eyes: the motions differ by person and by strength, so each is a param with a range, not one figure. The record's flare (2.4 mm a side, about 1.15 on a plain nose) sits at the middle and stands; its sneer (0.24 of the end's length) is the strong end. The anger pair mixes the two motions and is the widest on both; `flare-e` has no eyes and is ruled direct. Gather has spent all six runs on both rows.
 - **In a sneer the lines matter more than the lift.** On both front pairs the wing's rise is small; what a stranger sees is the fan of lines on the side wall and the bunched root.
 
+- **The contours are one nose a view, not the plain nose.** Each is its photograph's own shape, so Visualize takes shape from the contour and size from the rows, scaling where they differ. Sharp and sure: the profile's outline, the view from below, every nostril, the front's left side. Soft, good to about 0.03 to 0.05: the front's right side and the back's right edge (lit flat), the grooves above the wing in profile and at three-quarters. The front's head is turned a few degrees, so its two sides differ and their mean is used. The profile's crop does not hold the eyes' line, so its unit is the tip's stand-off.
+
 *Serves the charter by:* ten numbers, each read on real faces, say the whole shape, so the folio and the block-in are judged against the real thing and not against memory.
 
 ## 4. Visualize
@@ -216,6 +227,8 @@ Next must know: the chain changed on this evidence (the user's word, 2026-12-16)
 ## 9. Close
 
 ## Sent back
+
+- 2026-12-17, from Visualize to Measure: catching up with the template: the contours (Measure). The aim is now a maquette built from traced contours (`parts/steps/visualize.md`), and section 3 has none.
 
 - 2026-12-16, from Visualize to Gather: catching up with the template: the layers and the movers (Gather), the motions seen (Look), the motions' table (Measure). Gather added the two tables and seven rows of photographs, fetched by `just imagefind` into `scratch/nose/photos/` (flare, sneer, pinch, root-line, smile, horse-flare, dog-snarl).
  Look added "The motions, seen". Measure added the motions' table.
