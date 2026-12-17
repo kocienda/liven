@@ -65,6 +65,7 @@ What it lacks: the source list is fixed in code, and nothing reads an image's ow
 
 **[B05] Liven calls collage as an outside tool.**
 - `just collage …` builds and runs the checkout named by `COLLAGE_REPO`, or else `../collage` beside this checkout, as `vids` finds Liven [F07].
+  - *Resolved in the arc:* "beside this checkout" means beside Liven's **main** checkout, found through git's common directory (`Scripts/collage.sh`), not beside the folder the command runs in. From an arc's worktree, `.tug/worktrees/<name>/../collage` would name another Liven worktree, or the worktree itself when the arc is called `collage`. The script also checks that the folder holds collage's `Package.swift` before it builds anything.
 - If neither is there, it stops with one line naming where it looked.
 - `just test-collage` runs collage's own tests.
 - `Tools/imagefind/` and the `imagefind` and `test-imagefind` recipes are deleted.
@@ -96,13 +97,24 @@ Today's sources move under the protocol unchanged. Adding a provider means one f
 
 For each image, the gate reads the license from the provider's metadata where there is any (Commons, Openverse and the museum APIs give it), and otherwise from the file's IPTC or XMP `UsageTerms` and `WebStatement`. Each refusal is named in the report with its reason. The tool still never retries, never waits, and never poses as a browser.
 
+How the gate reads the cases this decision did not spell out (settled while building it):
+- The TDM file is read for the image's own host, unless a search engine's proxy relays the image, and for its page's host. A TDM file that cannot be read (a server error, a stall) refuses that host's images, as an unreadable `robots.txt` does: the reservation is unknown, so it is honored.
+- A candidate's page is read for its directives when `robots.txt` lets the page be read. A page that cannot be read refuses nothing, since it has stated nothing.
+- The image's own response is gated on its `X-Robots-Tag` and `tdm-reservation` headers before any of its body is read.
+- A site on the barring list is never asked, by the gate or by anything else: its `robots.txt`, TDM file and pages are not read, so it states nothing, and an image of a `refuses` site relayed by a search engine's proxy is used, as the list says (settled at the audit).
+- The shipped list is `Resources/barred-sites.txt`, each site `terms` (never used however reached) or `refuses` (never asked). A user adds to it in `~/.config/collage/barred-sites.txt`, written the same way.
+
 **[B09] `--purpose` decides what a known license must allow.**
 - `measure`, the default: what `parts/tools.md` allows today. Any license is fine, because the image is looked at, kept in `scratch/` and deleted.
 - `reuse`: keeps only images whose license is known and compatible with MIT. No non-commercial, no share-alike, no all-rights-reserved, and no unknown. This is the license rule Liven itself is held to.
+  - Compatible with MIT is read as CC0, public domain, CC BY, and a collection's statement that it knows of no restriction (the Library of Congress's "No known restrictions on publication"). CC BY asks for credit, and the manifest records the license and source that give it.
+  - A license the source states that forbids the purpose skips the candidate before any request. An image whose source states none is fetched, then read for its file's license, and set aside unwritten if that license does not allow the purpose.
 
 In both modes, every image's license and source (known or `unknown`) is written into `manifest.md` and `manifest.json`.
 
 **[B10] Open providers are added where licenses are clean.** At least Openverse, plus museum and library collections with public APIs that state each image's license (the Smithsonian's open access and the Met's among them). These are what `--purpose reuse` relies on.
+
+*Settled in the arc (2026-12-17):* the first set is the Art Institute of Chicago, the Cleveland Museum of Art and the Metropolitan Museum of Art, each asked with no key, each stating per image whether it is public domain and releasing those works as CC0, and each with a `robots.txt` that allows the API and the images. Openverse and the Smithsonian are not added, though this decision named both: Openverse's `robots.txt` disallows `/v1/images/` to every agent, and the Smithsonian's API answers but its image host, `ids.si.edu`, disallows every agent its `robots.txt` does not name. Collage obeys `robots.txt` [B08], and that rule is the purpose this one serves, so both are named in every run's report as not asked, with why. A work the museum holds in copyright is kept as a candidate, its license stated as reserved, so a run for measuring may still look at it and `--purpose reuse` sets it aside.
 
 ---
 

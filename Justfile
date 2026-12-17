@@ -192,20 +192,17 @@ ci:
     echo "ci: every lane green"
 
 # Find and fetch reference photographs from across the open web into a scratch folder, with a manifest and a contact
-# sheet (`just imagefind "dog nose close up profile" --out scratch/nose/photos`). Its own package, Tools/imagefind/,
-# so network code stays out of the engine; `--help` lists its flags.
+# sheet (`just collage "dog nose close up profile" --out scratch/nose/photos`). collage is a tool of its own, in the
+# checkout COLLAGE_REPO names, else `collage` beside Liven's main checkout; `--help` lists its flags.
 [positional-arguments]
 [group('generate')]
-imagefind *ARGS:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    swift build --package-path Tools/imagefind -c release -q
-    exec Tools/imagefind/.build/release/imagefind "$@"
+collage *ARGS:
+    @Scripts/collage.sh run "$@"
 
-# imagefind's tests: its parsers against saved pages and its filters on generated pictures, with no network.
+# collage's own tests: its parsers against saved pages and its filters on generated pictures, with no network.
 [group('test')]
-test-imagefind:
-    swift test --package-path Tools/imagefind
+test-collage:
+    @Scripts/collage.sh test
 
 # Draw the app's, the debug app's and the scene files' icons from their scenes in App/.
 [group('generate')]

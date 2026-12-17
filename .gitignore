@@ -16,8 +16,6 @@ notebooks/out/
 notebooks/*/out/
 # Scratch work (trials, probes and the pictures they draw) lives in `scratch/`, never tracked and never in `/tmp`.
 scratch/
-# API keys, one `NAME=value` a line, kept on the user's disk alone.
-.secrets
 .DS_Store
 Liven.app/
 xcuserdata/

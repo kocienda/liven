@@ -16,7 +16,7 @@ Run once for a region, before any of its parts has a baton: the upper body, an a
 
 2. **List what is on record.** Notes, folios, scratch folders and pieces of the model that touch the region (`find notes notebooks scratch parts -maxdepth 2 -iname '*<word>*'` for the region's name and each likely part's). A part of the map that is already built says so.
 
-3. **Look the anatomy up, from the inside out.** Never recalled; each fact with its source, in our own words. Enough to split the region and no more: the bones and how they join; the muscles and cartilages by what they do; the fat and skin where they make a form of their own. Detail belongs to each part's Gather. Twenty photographs at most, of the whole region at rest and in its main motions, fetched with `just imagefind` into `scratch/<region>/photos/<run>/` as `parts/tools.md` says, three runs at most, to see what a stranger sees.
+3. **Look the anatomy up, from the inside out.** Never recalled; each fact with its source, in our own words. Enough to split the region and no more: the bones and how they join; the muscles and cartilages by what they do; the fat and skin where they make a form of their own. Detail belongs to each part's Gather. Twenty photographs at most, of the whole region at rest and in its main motions, fetched with `just collage` into `scratch/<region>/photos/<run>/` as `parts/tools.md` says, three runs at most, to see what a stranger sees.
 
 4. **List the motions** a stranger would notice, ten at most, each with its joint and what the surface is seen to do.
 

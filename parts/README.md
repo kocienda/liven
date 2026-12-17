@@ -84,7 +84,7 @@ The views are judged beside the photographs, against a short list of yes-or-no s
 |---|---|
 | `parts/TEMPLATE.md` | The baton's form |
 | `parts/MAP-TEMPLATE.md`, `parts/steps/map.md` | A region's map, and the step that writes it and keeps it |
-| `parts/tools.md` | What the steps share: where things go, the model and its layers, drawing, measuring, the cold, paired and captionless looks, and fetching photographs with `imagefind` |
+| `parts/tools.md` | What the steps share: where things go, the model and its layers, drawing, measuring, the cold, paired and captionless looks, and fetching photographs with `collage` |
 | `parts/steps/gather.md` … `close.md` | One screen a step: its question, what it reads and writes, what to do in order, its check, where it stops |
 | `.claude/skills/part/SKILL.md` | The `/part` command |
 
