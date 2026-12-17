@@ -192,8 +192,8 @@ ci:
     echo "ci: every lane green"
 
 # Find and fetch reference photographs from across the open web into a scratch folder, with a manifest and a contact
-# sheet (`just collage "dog nose close up profile" --out scratch/nose/photos`). collage is a tool of its own, in the
-# checkout COLLAGE_REPO names, else `collage` beside Liven's main checkout; `--help` lists its flags.
+# sheet (`just collage "dog nose close up profile" --out scratch/nose/photos`). collage is a tool of its own: the checkout
+# COLLAGE_REPO names, else the `collage` installed on PATH, else the checkout beside Liven's; `--help` lists its flags.
 [positional-arguments]
 [group('generate')]
 collage *ARGS:
