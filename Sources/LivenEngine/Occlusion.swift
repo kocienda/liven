@@ -3,8 +3,10 @@ import simd
 
 /// Ambient occlusion baked per vertex: how open the hemisphere above each vertex of a surface is, cast against
 /// every surface of its use at rest. Each vertex casts the same fixed set of rays, cosine-weighted about its normal,
-/// and keeps the share that meet nothing within the reach, 1 wholly open and 0 wholly closed. It is deterministic,
-/// so a cast made twice gives the same floats.
+/// and keeps the share that meet nothing within the reach, 1 wholly open and 0 wholly closed. Given each source's
+/// albedo, a ray that meets a surface is not wholly closed but gives back the light that surface bounces, its
+/// albedo times `bounce`, so a narrow gap closed by a bright surface, a lid's margin against its eyeball, stays partly
+/// lit while a recess closed by a dark one stays dark. It is deterministic, so a cast made twice gives the same floats.
 package enum Occlusion {
     /// The rays each vertex casts unless a caller says otherwise: within a fortieth of 64 on average, measured on
     /// the skull's skin.
@@ -16,6 +18,11 @@ package enum Occlusion {
     /// The reach, px in a member's own space, a mesh casts within unless it writes its own: about the depth of an
     /// eye's socket on the skull at the size it is written.
     package static let reach = 16.0
+
+    /// The share of a closing surface's albedo, its linear luminance, a ray that meets it gives back: one bounce of
+    /// light off a neighbor lit as the vertex itself would be were it open, which is 1, held lower since what closes a
+    /// hollow is commonly turned from the light. Settled by eye on the lit blink reel (`reels/skull-blink-lit.liven`).
+    package static let bounce = 0.6
 
     /// How near, px, two crossings of one source along a probe are read as one.
     static let together = 1e-6
@@ -72,13 +79,14 @@ package enum Occlusion {
     /// darken the visible surface beside it wherever two meshes pass through each other (`buried`).
     package static func open(positions: [SIMD3<Double>], normals: [SIMD3<Double>], against caster: MeshRays,
                              reach: Double, rays count: Int = Occlusion.rays,
-                             sourceOf: [Int32]? = nil, own: Int32? = nil) -> [Float] {
+                             sourceOf: [Int32]? = nil, own: Int32? = nil, albedos: [Double]? = nil) -> [Float] {
         let n = min(positions.count, normals.count)
         guard reach > 0, count > 0 else { return Array(repeating: 1, count: n) }
         let set = directions(count)
         let lifted = reach * lift
+        let giving = Giving(albedos, sourceOf: sourceOf)
         let shares = Wrap.across(n) { i -> Double in
-            let share = cast(positions[i], normals[i], against: caster, reach: reach, lifted: lifted, set: set)
+            let share = cast(positions[i], normals[i], against: caster, reach: reach, lifted: lifted, set: set, giving: giving)
             if share < 1, let sourceOf, buried(positions[i], in: caster, sourceOf: sourceOf, own: own) { return 1 }
             return share
         }
@@ -87,30 +95,61 @@ package enum Occlusion {
 
     /// Each vertex of `surface` given its open share, cast against `sources`, every surface of its use at rest placed
     /// in the same space as `surface`, itself among them as `sources[own]`, and a vertex buried in another of them open.
+    /// Given `albedos`, one a source, each closed ray gives back what the surface it meets bounces (`bounce`).
     package static func open(_ surface: SurfaceMesh, against sources: [WrapSource], own: Int? = nil, reach: Double,
-                             rays count: Int = Occlusion.rays) -> [Float] {
+                             rays count: Int = Occlusion.rays, albedos: [Double]? = nil) -> [Float] {
         let (caster, sourceOf, positions, normals) = prepared(surface, against: sources)
+        let albedos = albedos.flatMap { $0.count == sources.count ? $0 : nil }
         let shares = open(positions: positions, normals: normals, against: caster, reach: reach, rays: count,
-                          sourceOf: sourceOf, own: own.map(Int32.init))
+                          sourceOf: sourceOf, own: own.map(Int32.init), albedos: albedos)
         return mended(shares, indices: surface.indices, positions: positions, normals: normals, against: caster,
-                      sourceOf: sourceOf, own: own.map(Int32.init), reach: reach, rays: count)
+                      sourceOf: sourceOf, own: own.map(Int32.init), reach: reach, rays: count, albedos: albedos)
+    }
+
+    /// What a closed ray gives back: the light bounced by the source each of the caster's triangles came from, its
+    /// albedo times `bounce` held to 1; none where no albedos are given.
+    struct Giving {
+        let back: [Double]
+        let sourceOf: [Int32]
+
+        init?(_ albedos: [Double]?, sourceOf: [Int32]?) {
+            guard let albedos, let sourceOf, albedos.contains(where: { $0 > 0 }) else { return nil }
+            back = albedos.map { min(max($0 * Occlusion.bounce, 0), 1) }
+            self.sourceOf = sourceOf
+        }
+
+        /// What the nearest surface `ray` meets within `reach` gives back, nil where it meets none.
+        func met(_ ray: Ray, on caster: MeshRays, within reach: Double) -> Double? {
+            var nearest: (at: Double, owner: Int32)?
+            for crossing in caster.crossings(ray, within: reach) where crossing.at <= reach {
+                if nearest.map({ crossing.at < $0.at }) ?? true { nearest = (crossing.at, crossing.owner) }
+            }
+            guard let owner = nearest?.owner, Int(owner) < sourceOf.count else { return nil }
+            let source = Int(sourceOf[Int(owner)])
+            return source < back.count ? back[source] : 0
+        }
     }
 
     /// The share of the hemisphere about `normal` at `point` whose rays meet nothing within `reach`, the rays started
-    /// `lifted` off the surface; 1 for a normal of no length.
+    /// `lifted` off the surface, a ray that meets a surface counted for what it gives back where `giving` says; 1 for
+    /// a normal of no length.
     static func cast(_ point: SIMD3<Double>, _ normal: SIMD3<Double>, against caster: MeshRays, reach: Double,
-                     lifted: Double, set: [SIMD3<Double>]) -> Double {
+                     lifted: Double, set: [SIMD3<Double>], giving: Giving? = nil) -> Double {
         let length = simd_length(normal)
         guard length > 0, length.isFinite, !set.isEmpty else { return 1 }
         let z = normal / length
         let (x, y) = basis(z)
         let origin = Point3(point + z * lifted)
-        var escaped = 0
+        var escaped = 0.0
         for d in set {
             guard let ray = Ray(from: origin, along: Direction3(x * d.x + y * d.y + z * d.z)) else { continue }
-            if !caster.blocked(ray, within: reach) { escaped += 1 }
+            if let giving {
+                escaped += giving.met(ray, on: caster, within: reach) ?? 1
+            } else if !caster.blocked(ray, within: reach) {
+                escaped += 1
+            }
         }
-        return Double(escaped) / Double(set.count)
+        return escaped / Double(set.count)
     }
 
     /// The shares a surface's vertices are painted with, mended where one of its edges passes through another source.
@@ -121,7 +160,8 @@ package enum Occlusion {
     /// crossing is darker than that, the darker end is raised, and no more, until the blend there meets it. No share is
     /// lowered and none away from a crossing moves, so a point under an open sheet with no edge through it stays as cast.
     static func mended(_ shares: [Float], indices: [UInt32], positions: [SIMD3<Double>], normals: [SIMD3<Double>],
-                       against caster: MeshRays, sourceOf: [Int32], own: Int32?, reach: Double, rays count: Int) -> [Float] {
+                       against caster: MeshRays, sourceOf: [Int32], own: Int32?, reach: Double, rays count: Int,
+                       albedos: [Double]? = nil) -> [Float] {
         guard reach > 0, count > 0, shares.count == positions.count, normals.count == positions.count else { return shares }
         let step = 1 / Float(count)
         var edges = Set<SIMD2<UInt32>>()
@@ -135,6 +175,7 @@ package enum Occlusion {
         let list = Array(edges)
         let set = directions(count)
         let lifted = reach * lift
+        let giving = Giving(albedos, sourceOf: sourceOf)
         func ends(_ e: Int) -> (dark: Int, light: Int) {
             let a = Int(list[e].x), b = Int(list[e].y)
             return shares[a] > shares[b] ? (b, a) : (a, b)
@@ -153,7 +194,7 @@ package enum Occlusion {
             let t = at / length
             let point = from + span * t
             let normal = normals[light] * (1 - t) + normals[dark] * t
-            let line = cast(point, normal, against: caster, reach: reach, lifted: lifted, set: set)
+            let line = cast(point, normal, against: caster, reach: reach, lifted: lifted, set: set, giving: giving)
             let sl = Double(shares[light]), sd = Double(shares[dark])
             guard sd * t + sl * (1 - t) < line, t > 0 else { return -1 }
             let need = min(1, (line - sl * (1 - t)) / t)
@@ -235,8 +276,8 @@ package enum Occlusion {
 }
 
 /// What a surface's open shares are cast from: its own vertices and normals, every surface of its use placed beside
-/// it with which of them is its own, the reach and the rays. Two casts with equal keys give the same shares, so
-/// `SurfaceCache` keeps one for both.
+/// it with which of them is its own and the albedo of each, the reach and the rays. Two casts with equal keys give the
+/// same shares, so `SurfaceCache` keeps one for both.
 package struct OcclusionKey: Hashable, Sendable {
     var surface: SurfaceDigest
     var normals: SurfaceDigest
@@ -244,13 +285,17 @@ package struct OcclusionKey: Hashable, Sendable {
     var own: Int?
     var reach: Double
     var rays: Int
+    /// Each source's albedo, its linear luminance, which a closed ray gives back a share of; empty for none.
+    var albedos: [Double]
 
-    package init(surface: SurfaceMesh, sources: [WrapSource], own: Int? = nil, reach: Double, rays: Int = Occlusion.rays) {
+    package init(surface: SurfaceMesh, sources: [WrapSource], own: Int? = nil, reach: Double, rays: Int = Occlusion.rays,
+                 albedos: [Double] = []) {
         self.own = own
         self.surface = SurfaceDigest(positions: surface.positions.map { SIMD3(Double($0.x), Double($0.y), Double($0.z)) }, indices: surface.indices)
         normals = SurfaceDigest(positions: surface.normals.map { SIMD3(Double($0.x), Double($0.y), Double($0.z)) }, indices: [])
         self.sources = sources.map { SurfaceDigest(positions: $0.positions, indices: $0.indices) }
         self.reach = reach
         self.rays = rays
+        self.albedos = albedos
     }
 }

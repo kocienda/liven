@@ -1,6 +1,6 @@
 # Nose
 
-**State:** Measure · **Sits on:** no batons yet; the skull (`reels/props/skull.toml`), the eye (B1), the brow (B2), the nose's frame of bone and cartilage (B3a) and its nostril ring (B3b), each in its readings (Appendices) · **Next asks the user at:** Visualize
+**State:** Visualize · **Sits on:** no batons yet; the skull (`reels/props/skull.toml`), the eye (B1), the brow (B2), the nose's frame of bone and cartilage (B3a) and its nostril ring (B3b), each in its readings (Appendices) · **Next asks the user at:** Visualize
 
 ## The charter
 
@@ -17,8 +17,9 @@ We make high-quality, fully rigged puppets of people and animals, seen from any 
 | Front | `nose-rules/human-front` | 10 | `SOURCES.md` |
 | Three-quarter | `nose-rules/human-three-quarter`, and profile's c19 and c24 | 11 + 2 | `SOURCES.md` |
 | Profile | `nose-rules/human-profile` | 26 | `SOURCES.md` |
-| From below | `nose-rules/human-base`, and `scratch/nose-skin/photos/below` | 5 + 44 | `SOURCES.md` in each |
-| Narrow | front 17, and `nose/narrow` | 1 + 3 | `nose/manifest.md` |
+| From below | `nose-rules/human-base` 09 and 12, and `nose/below` | 2 + 3 | `SOURCES.md`; `nose/manifest.md` |
+| Front, side-lit | `nose/side-lit` | 3 | `nose/manifest.md` |
+| Narrow | `nose/narrow` | 3 | `nose/manifest.md` |
 | Broad | front 15 and 22, three-quarter 10, and `nose/broad` | 3 + 1 | `nose/manifest.md` |
 | Upturned and small | profile c01 and c20, and `nose/upturned` | 2 + 4 | `nose/manifest.md` |
 | Long and fleshy | profile c03, c04 and c05, and three-quarter 08 | 4 | `SOURCES.md` |
@@ -53,7 +54,8 @@ Four things are on record as never found. Each has a best guess, recorded in `no
 - The weakest rows are narrow and upturned, with four and six usable photographs. Most of the fetched ones are portraits with the nose small in the frame.
 - Some photographs appear in two folders. Profile c01 is three-quarter 01, and c20 is three-quarter 03. Profile c02, c03 and c04 are close to three-quarter 04, 02 and 06.
 - Front 20 and 23 are smiling.
-- `scratch/nose-skin/photos/below` mixes angles. Its steepest views are nearer 70 degrees than 60.
+- From below, only base 09 is square. Base 12 and the three in `nose/below` are 30 to 50 degrees off square, so only widths can be ruled on them. Base 08, 11 and 15 are turned. `scratch/nose-skin/photos/below` holds whole bodies with the head back and the nose tiny; none is used.
+- Front 17 is not narrow (index 0.85, section 3) and is out of the narrow row.
 
 *Serves the charter by:* every view, every end of the range and every creature has real photographs on hand before anything is looked at or drawn.
 
@@ -102,6 +104,43 @@ Four things are on record as never found. Each has a best guess, recorded in `no
 *Serves the charter by:* one plain example of each view and each creature sets the single target every later step is judged against.
 
 ## 3. Measure
+
+Widths are over the width across the wings unless named. Carried rows name their note. The fronts ruled here are 15, 17, 07, `nose/narrow/p8727441` and `nose/broad/u-MphctUUI9vA`, and `nose/narrow/u-NTjSR3zYpsY`. Refused: 22 (rolled 15 degrees), 10 (turned), `u-FUcupae92P4` (a wing in shadow, the lens near), and for the root 15 and p87 (the back's edges unseen), and of a second fetch for it, `side-lit/u-X8xRBoeJ8xM` and p16762656 (one edge in shadow), `u-0fN7Fxv1eWA` (smiling), p3234369 (lit flat), p8727554, p6756275 and p3754430 (the lens near; the last rolled) and `u-vzc6DYsZQ8I` (too small).
+
+| Proportion | Ruled between, in which view | Plain | Range | Read on |
+|---|---|---|---|---|
+| Index: width across the wings over height | the wings' outer edges; the root to the strip's foot. F | 0.73 | 0.59 to 0.91 | 5 ruled here; group means 0.64 to 0.88 carried (`nose-study-range.md`) |
+| F8: width across the wings over the mouth's width | the wings' outer edges; the mouth's corners. F | 0.66 | 0.53 to 0.81 | 6 people carried (`nose.md` §5); 5 here read 0.67 to 0.81 |
+| F9: the base's height | the eyes' line to the base, over the eyes' line to the mouth's line. F | 0.69 | 0.62 to 0.75 | 6 carried; 5 here read 0.67 to 0.74 |
+| The root's width | the side walls' turn at the level of the eyes' inner corners. F, side light | 0.40 | 0.35 to 0.47 | 5 ruled here (17, 07, NTjSR, Mphct, `side-lit/p11830378`) |
+| Nostril showing from the front | the nostrils' seen height. F | 0.09 | 0.03 to 0.10 | 6 ruled here |
+| P1: the tip's stand-off | the tip forward of the base, over the eyes' line to the base. P | 0.30 | 0.17 to 0.56 | 8: 4 people carried (`nose.md` §5); 4 ruled here (c15, c05, `upturned/p7552687`, `upturned/p5178109`) |
+| The tip's rise | the tip above the base, over the same. P | 0.26 | 0.17 to 0.29 | 8: 4 carried, 4 ruled here |
+| The angle at the root | the brow's line down to the root, and the back's line. P | 136 degrees | 120 to 150 | 60 X-rays carried (`nose-study-range.md` §7) |
+| The angle from strip to lip | the strip's line and the upper lip's. P | 100 degrees | 70 to 130 | 60 X-rays carried |
+| The strip's width | the nostrils' inner rims at the strip's middle. B | 0.20 | 0.14 to 0.29 | 5 ruled here (base 09 and 12, the three in `nose/below`) |
+
+On the model, Block reads each row between the same two things, in the same view, with the camera square to it, as the photographs were read.
+
+**The creatures.** From `nose.md` §6 and Look's photographs. A creature ends in a dome as wide as its muzzle, `nose_dome` 1, on every row.
+
+| Creature | The measures that take a person to it | A form of its own |
+|---|---|---|
+| Dog | `nose_pad` 1, `nostril_hook` 0.6, `nostril_long` 1.8, `nose_cleft` 0.006, `lip_split` 0.6 | the bare pebbled pad, and its furrow to the lip |
+| Cat | `nose_pad` 1, `nostril_hook` 0.5, `nose_cleft` 0.005, `lip_split` 1 | the small bare pad |
+| Cow | `lip_plate` 1, `nose_w` 0.28, `nostril` 0.05, `nose_at` 0.97 | one wet plate shared with the lip |
+| Horse | `nose_w` 0.22, `nostril` 0.06, `nose_at` 0.93, `wing_crease` 0.2, `wing_above` 0 | none built: haired skin, soft wings; no false nostril (the user, 2026-12-14) |
+| Mouse | `nose_w` 0.1, `nostril` 0.018, `lip_split` 1 | none built; the nostril's shape was not found |
+
+→ *Next must know:*
+- **Firm:** the index, F8 and F9. The fronts ruled here agree with the record, but F8 reads a little higher.
+- **Sent back to Gather** on 2026-12-15, for the base from below and the root's width. Five views from below were found and the base ruled as a width; one usable front was found, bringing the root to five. Every row now stands on five or more.
+- **Still thinnest:** the root's width. Its five are one more than the floor, and its edges are soft on every front.
+- **The base's length over its width** (0.93 on base 09) is left out of the table. Only 09 is square from below. The other views from below are 30 to 50 degrees off, which shortens a length but not a width, so the base row is ruled as a width.
+- **Gather mislabeled front 17.** It is not narrow: index 0.85, F8 0.77. Its nostrils show at 0.10, so it reads as a short tip turned up. Look's narrow end, p87 (index 0.66), and broad end, 15 (index 0.91), hold.
+- **One finding against the record.** The root's width on the skin is about 0.40 of the wings. The record's "two thirds" (`nose-study-human.md` §8) is a guess and is not borne out.
+
+*Serves the charter by:* ten numbers, each read on real faces, say the whole shape, so the folio and the block-in are judged against the real thing and not against memory.
 
 ## 4. Visualize
 

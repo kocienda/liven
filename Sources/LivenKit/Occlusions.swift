@@ -5,12 +5,13 @@ import LivenEngine
 extension Scene {
     /// Mesh `n`'s `surface`, made for `step` in its own space (its part's, or a slab's own), given each vertex's open
     /// share: the hemisphere about its normal cast within `reach`, px in its member's own space, against every mesh of
-    /// its use as it rests (`occluders`). The cast is made once for what it is cast from and kept by `SurfaceCache`, so
+    /// its use as it rests (`occluders`), each ray that meets one of them giving back the light that mesh bounces by
+    /// its albedo (`Occlusion.bounce`). The cast is made once for what it is cast from and kept by `SurfaceCache`, so
     /// a load that moves none of those triangles, warm or cold, casts nothing again. It stands still while the use's
     /// parts move: a lid that closes carries the shares it had at rest.
     func opened(_ n: Int, _ surface: SurfaceMesh, step: Int, reach: Double, own: Transform3 = .identity) -> SurfaceMesh {
-        guard !surface.positions.isEmpty, let (sources, itself) = occluders(of: n, step: step, own: own) else { return surface }
-        let key = OcclusionKey(surface: surface, sources: sources, own: itself, reach: reach)
+        guard !surface.positions.isEmpty, let (sources, itself, albedos) = occluders(of: n, step: step, own: own) else { return surface }
+        let key = OcclusionKey(surface: surface, sources: sources, own: itself, reach: reach, albedos: albedos)
         let shares = SurfaceCache.shared.open(for: key, surface: surface) { sources }
         return shares.count == surface.positions.count ? surface.opened(shares) : surface
     }
@@ -20,13 +21,15 @@ extension Scene {
     /// rest, `own` the place of that space in `n`'s part. In shape order, so a cast is the same each load, with the
     /// place of `n`'s own among them. A mesh whose own opacity a `frame` formula sets is left out of the others' casts:
     /// the cast is made once, and a skin faded away to show what is under it must not leave its darkening there. Nil
-    /// where `n` stands in no use.
-    func occluders(of n: Int, step: Int, own: Transform3 = .identity) -> (sources: [WrapSource], itself: Int?)? {
+    /// where `n` stands in no use. Beside each, its albedo: its written color's linear luminance, which is what its
+    /// surface bounces back into the hollows it closes.
+    func occluders(of n: Int, step: Int, own: Transform3 = .identity) -> (sources: [WrapSource], itself: Int?, albedos: [Double])? {
         guard let place = formPlaces[n] else { return nil }
         let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
         func partRest(_ p: Int) -> Transform3 { rest.flatMap { p < $0.count ? $0[p] : nil } ?? .identity }
         guard let into = (partRest(place.part) * own).inverse else { return nil }
         var sources: [WrapSource] = []
+        var albedos: [Double] = []
         var itself: Int?
         for m in formPlaces.keys.sorted() {
             guard let at = formPlaces[m], at.use == place.use, let mesh = actors[m].shape as? MeshShape,
@@ -44,8 +47,16 @@ extension Scene {
             guard !surface.indices.isEmpty else { continue }
             if m == n { itself = sources.count }
             sources.append(WrapSource(mesh: surface, place: (into * partRest(at.part) * slab).matrix, depth: 0))
+            albedos.append(Self.albedo(of: mesh.paint))
         }
-        return (sources, itself)
+        return (sources, itself, albedos)
+    }
+
+    /// A paint's albedo, its fill's linear luminance from 0 to 1; 0 for a paint with no flat color.
+    static func albedo(of paint: Paint) -> Double {
+        guard case .color(let c)? = paint.fill else { return 0 }
+        let k = Ink.components(c).prefix(3).map(Shade.linear)
+        return min(max(0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2], 0), 1)
     }
 
     /// Slab `n` as it is drawn for `step`: its surface with its open shares where its lit finish casts them, else nil

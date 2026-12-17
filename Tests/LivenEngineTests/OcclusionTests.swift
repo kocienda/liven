@@ -121,6 +121,44 @@ final class OcclusionTests: XCTestCase {
                        Occlusion.open(positions: ball.points, normals: ballNormals, against: inBowl, reach: 60))
     }
 
+    /// A gap closed by a surface gives back that surface's bounce: a vertex 2 px under a wide plate, nearly wholly
+    /// closed, keeps a share of its light near the plate's albedo times `bounce` where the plate is bright, as a lid's
+    /// margin does against its eyeball, and stays dark where the plate is dark; with no albedos it is cast as before.
+    /// A recess half open, its walls bright, is lifted but still darker than open.
+    func testAGapClosedByABrightSurfaceIsLitByItsBounce() {
+        func plate(_ z: Double, _ size: Double) -> [Triangle] {
+            let a = SIMD3(-size, -size, z), b = SIMD3(size, -size, z), c = SIMD3(size, size, z), d = SIMD3(-size, size, z)
+            return [(a, b, c), (a, c, d)]
+        }
+        let floor = plate(0, 200), cap = plate(2, 200)
+        let caster = MeshRays(triangles: floor + cap)
+        let owners: [Int32] = [0, 0, 1, 1]
+        func share(_ albedo: Double?) -> Float {
+            Occlusion.open(positions: [.zero], normals: [SIMD3(0, 0, 1)], against: caster, reach: 16,
+                           sourceOf: owners, own: 0, albedos: albedo.map { [0.5, $0] })[0]
+        }
+        XCTAssertEqual(share(nil), 0, "cast bare, the gap is wholly closed")
+        let bright = share(0.8), dark = share(0.04)
+        XCTAssertGreaterThan(bright, 0.4, "a gap closed by a bright surface is lit by its bounce")
+        XCTAssertEqual(Double(bright), 0.8 * Occlusion.bounce, accuracy: 0.01)
+        XCTAssertLessThan(dark, 0.05, "a gap closed by a dark surface stays dark")
+
+        // A ball in a bowl: its foot is lifted by the bowl's bounce, and still darker than its open crown.
+        let bowl = band(center: .zero, radius: 120, from: .pi / 2, to: .pi, rings: 16, around: 48)
+        let center = SIMD3<Double>(0, -68, 0)
+        let ball = band(center: center, radius: 50, from: 0, to: .pi, rings: 24, around: 48)
+        let inBowl = MeshRays(triangles: bowl.triangles + ball.triangles)
+        let sources = [Int32](repeating: 0, count: bowl.triangles.count) + [Int32](repeating: 1, count: ball.triangles.count)
+        let normals = ball.points.map { ($0 - center) / 50 }
+        let plain = Occlusion.open(positions: ball.points, normals: normals, against: inBowl, reach: 60, sourceOf: sources, own: 1)
+        let lifted = Occlusion.open(positions: ball.points, normals: normals, against: inBowl, reach: 60, sourceOf: sources,
+                                    own: 1, albedos: [0.8, 0.8])
+        let foot = ball.points.indices.min { ball.points[$0].y < ball.points[$1].y }!
+        XCTAssertGreaterThan(lifted[foot], plain[foot], "the foot is lifted by the bowl's bounce")
+        XCTAssertLessThan(lifted[foot], 0.75, "and still darkened")
+        for i in ball.points.indices { XCTAssertGreaterThanOrEqual(lifted[i], plain[i], "vertex \(i): a bounce darkens nothing") }
+    }
+
     func testNoReachOrNoNormalIsOpen() {
         let ball = band(center: .zero, radius: 50, from: 0, to: .pi, rings: 8, around: 16)
         let caster = MeshRays(triangles: ball.triangles)

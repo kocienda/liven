@@ -2278,7 +2278,13 @@ are darkened by that much of the share of the hemisphere about it that the
 meshes of its own use close within `occlusion_reach`, px in the member's
 own space (16, about an eye's socket on the skull), so a socket under a
 brow and the crease beside a nostril go darker while a cheek does not; the
-highlight is left as it is. The share is cast once, from every point of the
+highlight is left as it is. A closed ray is not wholly dark: it gives back
+the light the mesh it meets bounces, that mesh's albedo (the linear
+luminance of its written color) times 0.6 (`Occlusion.bounce`), so a
+narrow gap closed by a bright surface, a lid's margin against its eyeball,
+stays partly lit, while every recess still reads darker than a cheek, and
+darkest where a dark surface closes it. The bounce is fixed, the same for
+every mesh: `occlusion` is the dial. The share is cast once, from every point of the
 surface as it is drawn, against every mesh of the use as it rests, 16 rays
 a point cosine-weighted about its normal, and kept for every load whose
 triangles are the same, so an edit that moves none of them casts nothing

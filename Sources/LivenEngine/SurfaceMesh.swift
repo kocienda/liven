@@ -853,7 +853,8 @@ package final class SurfaceCache {
             flight.broadcast()
             flight.unlock()
         }
-        let shares = Occlusion.open(surface, against: sources(), own: key.own, reach: key.reach, rays: key.rays)
+        let shares = Occlusion.open(surface, against: sources(), own: key.own, reach: key.reach, rays: key.rays,
+                                    albedos: key.albedos.isEmpty ? nil : key.albedos)
         let size = shares.count * MemoryLayout<Float>.stride + MemoryLayout<OcclusionKey>.stride
             + key.sources.count * MemoryLayout<SurfaceDigest>.stride
         lock.lock()
