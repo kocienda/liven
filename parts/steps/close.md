@@ -24,7 +24,7 @@
 
 5. **Place one lesson.** The thing this part taught that the next part's worker would otherwise learn again. Put it in the page of the step it belongs to, under `parts/steps/`, in a sentence or two, or in `parts/tools.md` if it is a fact about a tool. If that page no longer fits one screen, merge or remove an older line to make room. A lesson about this part alone goes in its baton.
 
-6. **Settle the folio** if it is still open, and add a dated note saying the part was built.
+6. **Settle the folio** if it is still open, and add a dated note saying the part was built. Draw its views' stills from the model in the maquette's place, and delete `notebooks/<part>/maquette/`: the maquette was the aim, and the part now stands for itself.
 
 7. **The photographs.** Where no creature in section 8 still waits, delete `scratch/<part>/photos/`, `pairs/`, `ends/` and `creatures/`, and any older scratch folder of photographs the Appendices list for this part. Keep the manifests. Where a creature waits, keep its photographs and say so in section 9.
 

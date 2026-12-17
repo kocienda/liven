@@ -39,15 +39,15 @@ You approve the map before any part starts. Each part then runs the nine steps b
 |---|---|---|---|---|---|
 | 1 | Gather | What do we have to work from? | Photographs by view, end of the range, motion and creature; everything already on record | **The layers**, looked up: what each makes on the surface. **The movers**: each motion, its muscle, from where to what, what the surface does | Every row has photographs; every fact its source |
 | 2 | Look | What is the real thing, seen plainly? | One photograph chosen a row; the large forms in plain words | Each form names the layer that makes it; each motion is looked at, rest beside full | Each form pointed to in two photographs |
-| 3 | Measure | What numbers say its shape? | Ten proportions at most, with ranges | How far each motion goes | Each read on three photographs or more |
-| 4 | Visualize | What exactly are we aiming to make? | The aim folio, `notebooks/<part>/` | A layers window, bone to skin, and a motion window with each mover as an arrow | A cold look, then **you** |
+| 3 | Measure | What numbers say its shape? | Ten proportions at most, with ranges; each view's contours, traced as points | How far each motion goes | Each read on three photographs or more; each contour drawn back over its photograph |
+| 4 | Visualize | What exactly are we aiming to make? | A maquette, a rough model made for a quick look, and the aim folio that shows it, `notebooks/<part>/` | A layers window, bone to skin, and each mover driving the maquette, drawn as an arrow | A cold look with a list, beside the photographs, then **you** |
 | 5 | Design | How is it made with our engine, on what is built? | What failed before; the construction; what it leans on, tried small | **The stack**, one row a piece with why it is there; the construction in the stack's order; **the movers** table: muscle, what it carries, its param | Each thing leaned on shown working, then **you** |
 | 6 | Block | Does the whole read as the thing? | The large forms and nothing finer, on one sheet beside the folio and the photographs | Inner pieces first, then skin over them; every part that will move is its own part, at rest; a second picture with the skin off | Proportions in range, a paired look each pass and a cold look, then **you** |
 | 7 | Refine | What is the next fault a stranger would see? | One fault removed a pass | The fault is traced to its layer and mended there; the numbers hold with each mover at full | The numbers and a paired look each pass; at the end two cold looks that say yes, and a stranger who names it uncaptioned |
 | 8 | Vary | Does it hold across its range, moving, on each creature? | The measures and limits; each creature set by measures | Each motion driven by its mover alone, judged beside photographs of the real motion | Cold looks and the captionless look, then **you** |
 | 9 | Close | What did this teach? | Tests, the standing gate, one lesson placed in a step's page | The gate holds each mover at full; shared muscles are handed to the neighbors | The tests pass |
 
-**You are asked at four places a part:** the folio (4), the design (5), the block-in (6) and the finished part (8); **and three a region:** the map, the skeleton look and the whole look. Nothing is shown to you that a cold look refused.
+**You are asked at four places a part:** the maquette and its folio (4), the design (5), the block-in (6) and the finished part (8); **and three a region:** the map, the skeleton look and the whole look. Nothing is shown to you that a cold look refused.
 
 **A cold look** is a fresh agent shown only the picture and asked whether it reads as the real thing, yes or no, and what is wrong. A pass is kept or taken out by **a paired look**: a fresh agent shown the sheet before and the sheet after, unlabeled and in random order, and asked which is closer to the photograph. Refine ends when two fresh agents both say yes; what they still name is written down and not chased. Last, **a captionless look**, the charter's own test: the model's picture alone, and "what is this?" How each is run is in `parts/tools.md`.
 
@@ -67,16 +67,16 @@ You approve the map before any part starts. Each part then runs the nine steps b
 
 ## The aim folio
 
-A flat drawing in the notebooks' manner (`docs/folios.md`) of what the part is to be once modeled, parameterized and rigged, made from the photographs and to Measure's numbers, never from the model as it stands. One sheet where every window still reads, else two. The same windows for every part:
+The aim is a quick look you can say yes or no to before anything is designed. It is a **maquette**: a rough model of the part in depth, made in Visualize from Measure's contours and numbers, its measures params under the model's own names. One object seen through four cameras, so its views agree; the range, the motions and the creatures are settings of it. It is not the model, is never drawn from the part as the model has it, and is thrown away when the part is built (`parts/tools.md`, "The maquette").
 
-- **The views:** front, three-quarter, profile and from below, the large forms outlined and named.
-- **The layers:** the part built up inside out, bone, then cartilage and muscle, then skin; only the pieces we mean to build.
-- **The sections:** a few cuts through it, showing the layers under the skin's line.
-- **The range:** the ends of two or three main measures, drawn small.
-- **The creatures:** each drawn small beside the person, with the measures that take one to the other.
-- **The motion:** each mover as an arrow from its fixed end to what it pulls, with the part at rest and at its full end.
-- **The seat:** how it meets its neighbors.
-- **The measures:** each named measure with an arrow showing what it changes.
+The folio (`docs/folios.md`) shows it. One sheet where every window still reads, else two. The same windows for every part:
+
+- **The views:** the maquette from the front, three-quarter, profile and below, the large forms named.
+- **The range and the creatures:** the maquette at the ends of its main measures and at each creature's.
+- **The motion:** the maquette at rest and with each mover at full, the mover an arrow from its fixed end to what it pulls.
+- **The layers, the sections, the seat and the measures:** flat diagrams over a still: the part built up inside out, only the pieces we mean to build; a few cuts; how it meets its neighbors; each named measure with an arrow showing what it changes. These are held to being correct, not to looking real.
+
+The views are judged beside the photographs, against a short list of yes-or-no statements, two views first and then all four.
 
 ## The pages
 

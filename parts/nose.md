@@ -197,6 +197,14 @@ On the model, Block reads each row between the same two things, in the same view
 
 ## 4. Visualize
 
+**In progress, 2026-12-16.** The folio is drawn, `notebooks/nose/13-aim-views.liven` and `14-aim-motion.liven` (pictures in `notebooks/nose/out/`), from `scratch/nose/tools/aim.swift` by `scratch/nose/tools/aim.sh`, with no `folio:` warning, and the index takes both. Proportions read on the drawing's own points agree with section 3: index 0.73, root 0.40 of the wings, nostrils 0.09, stand-off 0.30, rise 0.26, the root's angle 136 and the strip's 100.
+
+The cold look, five rounds, every one no. The fifth's answers, as given. Sheet 13: the front's wings read as "C-shaped curls standing out beside a small round ball of a tip"; the cut across the back is "a bell with a flat bottom and flanges"; the profile is "too slight". Sheet 14: "the nose has no base"; the wings "are not attached to the nose"; the upturned and long profiles have no rounded tip or strip into the lip.
+
+Diagnosis: the readers now contradict each other from round to round (round 4 found the front's nostrils too open, round 5 not open enough), because every view is plotted from points chosen by hand, fitted to section 3's numbers but traced from no nose. Mending one reader's fault moves another part off a real nose.
+
+Next must know: the chain changed on this evidence (the user's word, 2026-12-16). The aim is now a maquette, built from contours Measure traces, and judged beside the photographs against a list (`parts/steps/visualize.md`, `parts/tools.md`, "The maquette"). Section 3 has no contours yet, so the next `/part nose` catches up through Measure first. Folios 13 and 14 are the flat attempt: their layers, cuts and measures windows may be carried over the maquette's stills; their views are not carried.
+
 ## 5. Design
 
 ## 6. Block

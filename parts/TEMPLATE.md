@@ -67,6 +67,12 @@ Ten rows at most: the numbers that say the whole shape.
 |---|---|---|---|---|
 | | | | | <how many photographs> |
 
+**The contours.** One row a view: the outlines of its large forms, traced as points.
+
+| View | Photograph | What is traced | Unit and origin | File |
+|---|---|---|---|---|
+| | | | | `scratch/<part>/contours/<view>.txt` |
+
 **The motions.** One row each: how far it goes.
 
 | Motion | Ruled as | At rest | At its end | Read on |
@@ -83,9 +89,11 @@ Ten rows at most: the numbers that say the whole shape.
 
 ## 4. Visualize
 
-**The aim folio:** `notebooks/<part>/…` · **Proportions read on it:** <each against its range> · **Cold look:** <yes or no, and what it named> · **The user:** <approved, with the date, or the faults given>
+**The maquette:** `notebooks/<part>/maquette/…` · **The aim folio:** `notebooks/<part>/…` · **The judge sheet:** `scratch/<part>/out/aim/judge.png` · **Proportions read on it:** <each against its range> · **The user:** <approved, with the date, or the faults given>
 
-**What the folio commits us to,** six lines at most: the layers, the forms, the measures, what moves and what pulls it.
+**The list,** eight statements at most, with the last cold look's answer to each, as given.
+
+**What the aim commits us to,** six lines at most: the layers, the forms, the measures, what moves and what pulls it.
 
 → *Next must know:* · *Serves the charter by:*
 

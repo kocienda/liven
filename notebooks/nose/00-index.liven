@@ -22,6 +22,8 @@ folios = [
   { k = 9, file = "out/10-mouse.png", name = "10  a mouse", state = "failed: no frame to lay skin on" },
   { k = 10, file = "out/11-parts.png", name = "11  the parts every nose has", state = "open: the design, on paper" },
   { k = 11, file = "out/12-six-settings.png", name = "12  one nose, six settings", state = "open: waits on the user's word" },
+  { k = 12, file = "out/13-aim-views.png", name = "13  the aim: views", state = "open: waits on the user" },
+  { k = 13, file = "out/14-aim-motion.png", name = "14  the aim: motion", state = "open: waits on the user" },
 ]
 
 [[shape]]
@@ -35,8 +37,8 @@ at = "= title_at"
 [[shape]]
 each = "folios"
 like = "window"
-at = "= tile_at($k, 4, 3)"
-size = "= [tile_w(4, 3), tile_h(4, 3)]"
+at = "= tile_at($k, 5, 3)"
+size = "= [tile_w(5, 3), tile_h(5, 3)]"
 
 [[shape]]
 each = "folios"
@@ -44,20 +46,20 @@ kind = "picture"
 path = "$file"
 shadow = false
 depth = 950
-at = "= tile_at($k, 4, 3)"
-size = "= [tile_w(4, 3) - 20, (tile_w(4, 3) - 20) * 7 / 12]"
+at = "= tile_at($k, 5, 3)"
+size = "= [tile_w(5, 3) - 20, (tile_w(5, 3) - 20) * 7 / 12]"
 
 [[shape]]
 each = "folios"
 like = "caption"
 text = "$name"
-at = "= tile_caption_at($k, 4, 3)"
+at = "= tile_caption_at($k, 5, 3)"
 
 [[shape]]
 each = "folios"
 like = "statement"
 text = "$state"
-at = "= tile_caption_at($k, 4, 3) + [0, 38]"
+at = "= tile_caption_at($k, 5, 3) + [0, 38]"
 
 # ---- the column
 
@@ -87,6 +89,15 @@ text = "The notebook begun, as the flat proof of the quest nose-rules: the gate 
 [[shape]]
 like = "column-note"
 text = "Folios 11 and 12 answer that with one frame of bone and cartilage for all six, drawn on paper, nothing modeled."
+
+[[shape]]
+like = "column-note-head"
+text = "16 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Folios 13 and 14 are the aim of the parts chain: the nose to be made, drawn from the photographs to the measured numbers, inside out, with its motions and its range."
 
 [[shape]]
 like = "title-block"

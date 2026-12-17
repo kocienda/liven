@@ -28,11 +28,14 @@
 
 8. **The creatures.** One row each: the measures that take a person to it, and any form or motion a person does not have.
 
-9. **Write the two closing lines.** "Next must know": which numbers are firm and which rest on few photographs. "Serves the charter by": one line.
+9. **The contours.** The numbers say how big; a contour says what shape, and Visualize builds from both. For each view of section 2, on its chosen photograph, read off the grid the outline of each large form that view shows (in profile the line from brow to lip, the wing and the nostril; from the front the two sides, the wings and the tip's lobe; and so on), twelve to thirty points a line, in the same unit as the rows: a share of one named length of that view, x across and y down from one named point. Write each view's as `scratch/<part>/contours/<view>.txt`, a line a point under the form's name, and one row for it in section 3's contours table: the view, the photograph, what was traced, the unit and origin. Then draw each contour back over its photograph and look: a line that does not lie on the form is read again.
+
+10. **Write the two closing lines.** "Next must know": which numbers are firm and which rest on few photographs. "Serves the charter by": one line.
 
 ## The check
 
 - Ten rows at most, each a ratio or an angle with a range and a count, and at least one for each view. Every motion has its row.
+- Every view has its contours, each drawn back over its photograph and lying on the form.
 - No row rests on fewer than three photographs; a row that would is under "Sent back".
 - Each row can be read on the model as it is read on a photograph.
 - No number is recalled: each was ruled here or carried from a named note.
