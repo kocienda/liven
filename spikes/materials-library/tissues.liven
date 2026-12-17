@@ -1,0 +1,183 @@
+# TISSUES. Twelve living materials, each a row of data drawn on one lit ball: name, family, color, highlight strength
+# and size, scatter and its color, opacity. The rows are the material table the engine would read (notes.md, Faked).
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[stills]
+tissues = 0
+
+[[shape]]
+kind = "text"
+id = "title"
+color = "letter"
+shadow = false
+text = "Tissues"
+at = [960, 90]
+size = [1600, 64]
+
+[[data.mats]]
+name = "skin-fair"
+family = "skin"
+color = "#e3b9a0"
+hl = 0.25
+hls = 0.45
+sc = 0.35
+scc = "#c0503f"
+op = 1
+
+[[data.mats]]
+name = "skin-deep"
+family = "skin"
+color = "#7a4a32"
+hl = 0.3
+hls = 0.4
+sc = 0.3
+scc = "#6a2418"
+op = 1
+
+[[data.mats]]
+name = "fat"
+family = "tissue"
+color = "#e8d08a"
+hl = 0.35
+hls = 0.35
+sc = 0.5
+scc = "#d6a24a"
+op = 1
+
+[[data.mats]]
+name = "muscle"
+family = "tissue"
+color = "#8e3b36"
+hl = 0.35
+hls = 0.3
+sc = 0.45
+scc = "#5a0f14"
+op = 1
+
+[[data.mats]]
+name = "tendon"
+family = "tissue"
+color = "#e6dccb"
+hl = 0.5
+hls = 0.25
+sc = 0.25
+scc = "#c8a080"
+op = 1
+
+[[data.mats]]
+name = "cartilage"
+family = "tissue"
+color = "#d6c9c2"
+hl = 0.4
+hls = 0.3
+sc = 0.35
+scc = "#c46a6a"
+op = 1
+
+[[data.mats]]
+name = "bone"
+family = "bone"
+color = "#ddd2b8"
+hl = 0.12
+hls = 0.55
+sc = 0.15
+scc = "#c89a6a"
+op = 1
+
+[[data.mats]]
+name = "enamel"
+family = "bone"
+color = "#f1ecdd"
+hl = 0.6
+hls = 0.15
+sc = 0.2
+scc = "#d8c8a0"
+op = 1
+
+[[data.mats]]
+name = "nail"
+family = "keratin"
+color = "#e9c9bb"
+hl = 0.5
+hls = 0.2
+sc = 0.3
+scc = "#c07a70"
+op = 1
+
+[[data.mats]]
+name = "sclera"
+family = "eye"
+color = "#f0ebe4"
+hl = 0.8
+hls = 0.1
+sc = 0.3
+scc = "#d08080"
+op = 1
+
+[[data.mats]]
+name = "lip"
+family = "skin"
+color = "#b55a5a"
+hl = 0.5
+hls = 0.2
+sc = 0.5
+scc = "#7a1a20"
+op = 1
+
+[[data.mats]]
+name = "hair"
+family = "keratin"
+color = "#3a2a20"
+hl = 0.4
+hls = 0.35
+sc = 0
+scc = "#000000"
+op = 1
+
+[group.cell]
+each = "mats"
+at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+
+[[shape]]
+in = "cell"
+cast-member = "swatch"
+id = "ball"
+at = [0, 0]
+size = 220
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "name"
+color = "letter"
+shadow = false
+font = "IBMPlexMono-Bold"
+text = "$name"
+at = [0, 150]
+size = [280, 30]
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "family"
+color = "letter"
+shadow = false
+font = "IBMPlexMono"
+text = "$family"
+at = [0, 182]
+size = [280, 26]

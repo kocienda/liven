@@ -1,0 +1,79 @@
+# WOODS AND STONES. Six woods and six stones on one lit ball each. Grain and mottle are not drawn: they wait on the
+# keys of `briefs/lit-variation-brief.md` (notes.md, Faked).
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[stills]
+woods_stones = 0
+
+[data]
+mats = [
+  { name = "pine", family = "wood", color = "#d8b07a", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
+  { name = "oak", family = "wood", color = "#b08050", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
+  { name = "birch", family = "wood", color = "#e0cfa8", hl = 0.12, hls = 0.55, sc = 0, scc = "#000000", op = 1 },
+  { name = "walnut", family = "wood", color = "#5a3a24", hl = 0.2, hls = 0.45, sc = 0, scc = "#000000", op = 1 },
+  { name = "mahogany", family = "wood", color = "#6a2818", hl = 0.3, hls = 0.4, sc = 0, scc = "#000000", op = 1 },
+  { name = "ebony", family = "wood", color = "#2a2220", hl = 0.4, hls = 0.35, sc = 0, scc = "#000000", op = 1 },
+  { name = "marble", family = "stone", color = "#ece8e0", hl = 0.35, hls = 0.3, sc = 0.2, scc = "#c8c0b8", op = 1 },
+  { name = "granite", family = "stone", color = "#8a8480", hl = 0.15, hls = 0.5, sc = 0, scc = "#000000", op = 1 },
+  { name = "slate", family = "stone", color = "#4a5058", hl = 0.2, hls = 0.45, sc = 0, scc = "#000000", op = 1 },
+  { name = "sandstone", family = "stone", color = "#c8a070", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
+  { name = "limestone", family = "stone", color = "#d8d0bc", hl = 0.05, hls = 0.8, sc = 0, scc = "#000000", op = 1 },
+  { name = "brick", family = "stone", color = "#9a4a34", hl = 0.03, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
+]
+
+[[shape]]
+kind = "text"
+id = "title"
+color = "letter"
+shadow = false
+text = "Woods and stones"
+at = [960, 90]
+size = [1600, 64]
+
+[group.cell]
+each = "mats"
+at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+
+[[shape]]
+in = "cell"
+cast-member = "swatch"
+id = "ball"
+at = [0, 0]
+size = 220
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "name"
+color = "letter"
+shadow = false
+font = "IBMPlexMono-Bold"
+text = "$name"
+at = [0, 150]
+size = [280, 30]
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "family"
+color = "letter"
+shadow = false
+font = "IBMPlexMono"
+text = "$family"
+at = [0, 182]
+size = [280, 26]

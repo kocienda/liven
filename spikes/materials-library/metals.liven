@@ -1,0 +1,79 @@
+# METALS. Twelve metals on one lit ball each. A metal's highlight should take its own color and it reflects its
+# surroundings; neither is drawn (notes.md, Faked).
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[stills]
+metals = 0
+
+[data]
+mats = [
+  { name = "steel", family = "metal", color = "#8a9098", hl = 0.9, hls = 0.15, sc = 0, scc = "#000000", op = 1 },
+  { name = "iron", family = "metal", color = "#5a5a5c", hl = 0.5, hls = 0.35, sc = 0, scc = "#000000", op = 1 },
+  { name = "aluminum", family = "metal", color = "#b8bcc0", hl = 0.7, hls = 0.3, sc = 0, scc = "#000000", op = 1 },
+  { name = "chrome", family = "metal", color = "#c8ccd2", hl = 1, hls = 0.05, sc = 0, scc = "#000000", op = 1 },
+  { name = "silver", family = "metal", color = "#d0d0d4", hl = 0.95, hls = 0.1, sc = 0, scc = "#000000", op = 1 },
+  { name = "gold", family = "metal", color = "#d4a838", hl = 0.9, hls = 0.15, sc = 0, scc = "#000000", op = 1 },
+  { name = "brass", family = "metal", color = "#b89040", hl = 0.8, hls = 0.2, sc = 0, scc = "#000000", op = 1 },
+  { name = "copper", family = "metal", color = "#b8643a", hl = 0.85, hls = 0.18, sc = 0, scc = "#000000", op = 1 },
+  { name = "bronze", family = "metal", color = "#8a5a30", hl = 0.6, hls = 0.3, sc = 0, scc = "#000000", op = 1 },
+  { name = "pewter", family = "metal", color = "#8a8c88", hl = 0.4, hls = 0.45, sc = 0, scc = "#000000", op = 1 },
+  { name = "titanium", family = "metal", color = "#7a7c84", hl = 0.6, hls = 0.3, sc = 0, scc = "#000000", op = 1 },
+  { name = "rust", family = "metal", color = "#8a4020", hl = 0.05, hls = 0.85, sc = 0, scc = "#000000", op = 1 },
+]
+
+[[shape]]
+kind = "text"
+id = "title"
+color = "letter"
+shadow = false
+text = "Metals"
+at = [960, 90]
+size = [1600, 64]
+
+[group.cell]
+each = "mats"
+at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+
+[[shape]]
+in = "cell"
+cast-member = "swatch"
+id = "ball"
+at = [0, 0]
+size = 220
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "name"
+color = "letter"
+shadow = false
+font = "IBMPlexMono-Bold"
+text = "$name"
+at = [0, 150]
+size = [280, 30]
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "family"
+color = "letter"
+shadow = false
+font = "IBMPlexMono"
+text = "$family"
+at = [0, 182]
+size = [280, 26]

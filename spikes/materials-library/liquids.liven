@@ -1,0 +1,98 @@
+# LIQUIDS AND GLASS. Twelve on one lit ball each, over bars far behind them so what shows through can be seen.
+# See-through is faked by opacity: nothing bends what is behind, and nothing is reflected (notes.md, Faked). The
+# liquids spike that follows asks what reflection and refraction would look like.
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[stills]
+liquids = 0
+
+[data]
+mats = [
+  { name = "water", family = "liquid", color = "#a8c8e0", hl = 1, hls = 0.05, sc = 0, scc = "#000000", op = 0.35 },
+  { name = "seawater", family = "liquid", color = "#3a7a8a", hl = 1, hls = 0.05, sc = 0, scc = "#000000", op = 0.55 },
+  { name = "blood", family = "liquid", color = "#6a0a10", hl = 0.9, hls = 0.08, sc = 0.4, scc = "#a01018", op = 0.9 },
+  { name = "oil", family = "liquid", color = "#2a2418", hl = 1, hls = 0.06, sc = 0, scc = "#000000", op = 0.95 },
+  { name = "olive-oil", family = "liquid", color = "#b8a030", hl = 0.9, hls = 0.08, sc = 0, scc = "#000000", op = 0.6 },
+  { name = "milk", family = "liquid", color = "#f0ece4", hl = 0.6, hls = 0.15, sc = 0.4, scc = "#d8d0c0", op = 1 },
+  { name = "honey", family = "liquid", color = "#c88a20", hl = 0.9, hls = 0.08, sc = 0.3, scc = "#e0a030", op = 0.75 },
+  { name = "wine", family = "liquid", color = "#5a1020", hl = 0.95, hls = 0.06, sc = 0, scc = "#000000", op = 0.7 },
+  { name = "coffee", family = "liquid", color = "#3a2010", hl = 0.9, hls = 0.08, sc = 0, scc = "#000000", op = 0.95 },
+  { name = "mercury", family = "liquid metal", color = "#c0c4c8", hl = 1, hls = 0.05, sc = 0, scc = "#000000", op = 1 },
+  { name = "ice", family = "solid water", color = "#d0e4f0", hl = 0.7, hls = 0.15, sc = 0.2, scc = "#a0c8e8", op = 0.6 },
+  { name = "glass", family = "glass", color = "#e0eef0", hl = 1, hls = 0.05, sc = 0, scc = "#000000", op = 0.25 },
+]
+
+[[shape]]
+kind = "text"
+id = "title"
+color = "letter"
+shadow = false
+text = "Liquids and glass"
+at = [960, 90]
+size = [1600, 64]
+
+[[shape]]
+kind = "rect"
+id = "bar-a"
+color = "orange"
+shadow = false
+z = -10
+at = [960, 330]
+size = [1920, 36]
+
+[[shape]]
+kind = "rect"
+id = "bar-b"
+color = "cream"
+shadow = false
+z = -10
+at = [960, 730]
+size = [1920, 36]
+
+[group.cell]
+each = "mats"
+at = "= [235 + 290 * (i - 6 * floor(i / 6)), 360 + 400 * floor(i / 6)]"
+
+[[shape]]
+in = "cell"
+cast-member = "swatch"
+id = "ball"
+at = [0, 0]
+size = 220
+with = { color = "$color", hl = "$hl", hls = "$hls", sc = "$sc", scc = "$scc", op = "$op" }
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "name"
+color = "letter"
+shadow = false
+font = "IBMPlexMono-Bold"
+text = "$name"
+at = [0, 150]
+size = [280, 30]
+
+[[shape]]
+kind = "text"
+in = "cell"
+id = "family"
+color = "letter"
+shadow = false
+font = "IBMPlexMono"
+text = "$family"
+at = [0, 182]
+size = [280, 26]
