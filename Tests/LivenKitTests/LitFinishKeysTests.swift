@@ -151,8 +151,80 @@ final class LitFinishKeysTests: XCTestCase {
     }
 
     func testAScatterWithNoColorIsRefused() {
-        XCTAssertTrue(refusal(tube(["finish": "lit", "scatter": 0.3])).contains("give the mesh one"))
         XCTAssertTrue(refusal(tube(["finish": "lit", "scatter_color": "nowhere"])).contains("no color or gradient `nowhere`"))
+    }
+
+    /// A lit ball made of `material`, if any, writing `keys`, loaded as a movie.
+    func load(material: String?, _ keys: String) throws -> Scene {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lit-scatter-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        let member = """
+        \(material.map { "material = \"\($0)\"" } ?? "")
+
+        [group.body]
+        joint = [0, 0, 0]
+
+        [[shape]]
+        in = "body"
+        id = "ball"
+        kind = "mesh"
+        axis = [[0, -50, 0], [0, 50, 0]]
+        rings = [{ at = 0, size = [10, 10] }, { at = 0.5, size = [100, 100] }, { at = 1, size = [10, 10] }]
+        color = "#c06040"
+        finish = "lit"
+        \(keys)
+        """
+        try member.write(to: folder.appendingPathComponent("props/orb.toml"), atomically: true, encoding: .utf8)
+        let url = folder.appendingPathComponent("orb.liven")
+        try """
+        size = [400, 300]
+        fps = 2
+        end = 1
+
+        [style]
+        name = "neomod"
+
+        [[shape]]
+        cast-member = "orb"
+        id = "o"
+        at = [200, 150]
+        """.write(to: url, atomically: true, encoding: .utf8)
+        guard let s = try loadDrawing(scene: url) as? Scene else { throw LivenError("not a scene") }
+        return s
+    }
+
+    func loadRefusal(material: String?, _ keys: String) -> String {
+        do {
+            _ = try load(material: material, keys)
+            return ""
+        } catch {
+            return "\(error)"
+        }
+    }
+
+    /// `scatter` alone takes the color its material scatters toward: a `flesh` ball writing only `scatter` loads
+    /// and is tinted toward flesh's color by the amount it writes.
+    func testAScatterAloneTakesItsMaterialsColor() throws {
+        let s = try load(material: "flesh", "scatter = 0.6")
+        let n = try XCTUnwrap(s.actors.indices.first { s.actors[$0].shape is MeshShape })
+        let lit = try XCTUnwrap(s.litFinish(n, try XCTUnwrap(s.actors[n].shape as? MeshShape)))
+        XCTAssertEqual(lit.scatter, 0.6, "the amount written wins")
+        let flesh = MeshShape.Finish.scatters["flesh"]!.color
+        XCTAssertEqual(Ink.components(try XCTUnwrap(lit.scatterColor)).prefix(3).map { ($0 * 255).rounded() },
+                       Ink.components(flesh).prefix(3).map { ($0 * 255).rounded() })
+    }
+
+    /// Where neither the mesh nor its material gives a color, `scatter` alone is refused when the movie is read, by
+    /// its key and with the way out.
+    func testAScatterWithNoColorAnywhereIsRefusedOnLoad() {
+        for material in [nil, "metal"] as [String?] {
+            let why = loadRefusal(material: material, "scatter = 0.3")
+            XCTAssertTrue(why.contains("scatter"), why)
+            XCTAssertTrue(why.contains("give the mesh one"), why)
+        }
+        XCTAssertEqual(loadRefusal(material: "metal", "scatter = 0"), "", "a scatter of 0 asks for no color")
+        XCTAssertEqual(loadRefusal(material: "metal", "scatter = 0.3\nscatter_color = \"#ff0000\""), "")
     }
 
     // MARK: Bands

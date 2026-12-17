@@ -1,0 +1,26 @@
+# The moving patch once, under one camera facing the frame and a light from the left: a raised patch written as a cage
+# on a lofted ball, shaded into the ball by its `into`, darkened where the ball closes it in by its `occlusion`, and
+# raised by `bulge`, which moves in time, so its cage is blended on the GPU. `CageMovingFixtureTests` draws it so, with
+# the blend withheld so the cage is smoothed again in each frame, and with its `with` changed: the still patch at the
+# amount the moving one stands at half a second in, with no join and with no occlusion. The light's `soft` is 1 px, so
+# the shade the patch casts on its ball stays under its border and the border reads by its normals alone.
+
+size = [400, 240]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.6]
+soft = 1
+
+[camera]
+
+[[shape]]
+cast-member = "moving-patch"
+id = "patch"
+at = [200, 120]
+with = { bulge = "= 16 * t" }

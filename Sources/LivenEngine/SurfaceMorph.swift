@@ -19,6 +19,8 @@ package final class SurfaceMorph {
     package static let restStride = 28
     /// The bytes of a vertex's change for one shape: its place, its first tangent and its second, three floats each.
     package static let deltaStride = 36
+    /// The bytes of a vertex's pull: three floats.
+    package static let pullStride = 12
 
     /// The surface at rest, with its shares of the carriers where it keeps them.
     package let base: SurfaceMesh
@@ -34,19 +36,24 @@ package final class SurfaceMorph {
     package let dPosition: [[SIMD3<Float>]]
     package let dA: [[SIMD3<Float>]]
     package let dB: [[SIMD3<Float>]]
+    /// For each vertex, its pull toward the surfaces its cage is joined to (`CagePull`), worked at rest: the way the
+    /// joined surfaces' normals point there, its length the share the blended normal takes of them. Nil for a cage
+    /// joined to nothing, whose vertices read none.
+    package let pull: [SIMD3<Float>]?
     /// For each shape, the most any vertex moves on each axis for one unit of its amount.
     private let reach: [SIMD3<Float>]
 
     private let lock = NSLock()
-    private var uploaded: (device: ObjectIdentifier, rest: MTLBuffer, deltas: MTLBuffer)?
+    private var uploaded: (device: ObjectIdentifier, rest: MTLBuffer, deltas: MTLBuffer, pull: MTLBuffer?)?
 
     package init(base: SurfaceMesh, restA: [SIMD3<Float>], restB: [SIMD3<Float>], fan: [Bool],
-                 dPosition: [[SIMD3<Float>]], dA: [[SIMD3<Float>]], dB: [[SIMD3<Float>]]) {
+                 dPosition: [[SIMD3<Float>]], dA: [[SIMD3<Float>]], dB: [[SIMD3<Float>]], pull: [SIMD3<Float>]? = nil) {
         let n = base.positions.count
         precondition((1...Self.most).contains(dPosition.count), "a morph blends 1 to \(Self.most) shapes")
         precondition(restA.count == n && restB.count == n && fan.count == n, "a morph has one rest frame a vertex")
         precondition(dA.count == dPosition.count && dB.count == dPosition.count, "a morph has one change a shape")
         precondition((dPosition + dA + dB).allSatisfy { $0.count == n }, "a shape has one change a vertex")
+        precondition(pull.map { $0.count == n } ?? true, "a morph has one pull a vertex")
         self.base = base
         count = dPosition.count
         self.restA = restA
@@ -55,7 +62,34 @@ package final class SurfaceMorph {
         self.dPosition = dPosition
         self.dA = dA
         self.dB = dB
+        self.pull = pull
         reach = dPosition.map { shape in shape.reduce(SIMD3<Float>.zero) { simd_max($0, simd_abs($1)) } }
+    }
+
+    /// The same morph with each vertex's open share on its rest mesh: the shares are cast once at rest and ride the
+    /// vertex as it moves, so the shapes are kept and only the rest mesh is made again.
+    package func opened(_ share: [Float]) -> SurfaceMorph {
+        SurfaceMorph(base: base.opened(share), restA: restA, restB: restB, fan: fan, dPosition: dPosition, dA: dA, dB: dB, pull: pull)
+    }
+
+    /// The same morph with each vertex's normal pulled toward the surfaces its cage is joined to, as a rebuilt mesh
+    /// of the cage is (`CagePull.applied(to:)`): the pull is worked at rest and applied to the normal the blend makes,
+    /// before the carriers turn it. A pull with no vertex pulled gives the morph back.
+    package func pulled(_ by: CagePull) -> SurfaceMorph {
+        precondition(by.pulls.count == base.positions.count, "a cage's pull has one vector a vertex of its mesh at its level")
+        guard !by.isEmpty else { return self }
+        return SurfaceMorph(base: base, restA: restA, restB: restB, fan: fan, dPosition: dPosition, dA: dA, dB: dB,
+                            pull: by.pulls.map { SIMD3<Float>($0) })
+    }
+
+    /// A unit normal `n` pulled by `pull`: blended toward the pull's way by its length, as `CagePull.applied(to:)`
+    /// blends a rebuilt mesh's, and left as it is where there is no pull.
+    static func pulled(_ n: SIMD3<Float>, by pull: SIMD3<Float>) -> SIMD3<Float> {
+        let w = simd_length(pull)
+        guard w > 0 else { return n }
+        let blended = (1 - w) * n + pull
+        let l = simd_length(blended)
+        return l > 1e-12 ? blended / l : pull / w
     }
 
     /// Each vertex's place at `amounts`, one a shape, as the vertex function places it.
@@ -79,7 +113,7 @@ package final class SurfaceMorph {
             var n = fan[v] ? a : simd_cross(a, b)
             let l = simd_length(n)
             if l > 1e-12 { n /= l }
-            return n
+            return pull.map { Self.pulled(n, by: $0[v]) } ?? n
         }
     }
 
@@ -96,14 +130,16 @@ package final class SurfaceMorph {
     package var heldBytes: Int {
         let n = base.positions.count
         return n * (2 * MemoryLayout<SIMD3<Float>>.stride + 1) + 3 * count * n * MemoryLayout<SIMD3<Float>>.stride
+            + (pull == nil ? 0 : n * MemoryLayout<SIMD3<Float>>.stride)
     }
 
     /// Its rest frames, `restStride` bytes a vertex, and its changes, `deltaStride` bytes a vertex and shape, shape
-    /// by shape, as buffers on `device`: made the first time a device asks and kept.
-    package func buffers(on device: MTLDevice) throws -> (rest: MTLBuffer, deltas: MTLBuffer) {
+    /// by shape, and its pulls, `pullStride` bytes a vertex where it has them, as buffers on `device`: made the first
+    /// time a device asks and kept.
+    package func buffers(on device: MTLDevice) throws -> (rest: MTLBuffer, deltas: MTLBuffer, pull: MTLBuffer?) {
         lock.lock()
         defer { lock.unlock() }
-        if let uploaded, uploaded.device == ObjectIdentifier(device) { return (uploaded.rest, uploaded.deltas) }
+        if let uploaded, uploaded.device == ObjectIdentifier(device) { return (uploaded.rest, uploaded.deltas, uploaded.pull) }
         let n = base.positions.count
         var rest = [UInt8](repeating: 0, count: n * Self.restStride)
         rest.withUnsafeMutableBytes { raw in
@@ -130,8 +166,17 @@ package final class SurfaceMorph {
               let deltaBuffer = deltas.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }) else {
             throw LivenError("the GPU painter could not make a surface's shapes' buffers")
         }
-        uploaded = (ObjectIdentifier(device), restBuffer, deltaBuffer)
-        return (restBuffer, deltaBuffer)
+        var pullBuffer: MTLBuffer?
+        if let pull {
+            var bytes = [UInt8](repeating: 0, count: n * Self.pullStride)
+            bytes.withUnsafeMutableBytes { raw in
+                for v in 0..<n { Self.store(pull[v], raw, v * Self.pullStride) }
+            }
+            pullBuffer = bytes.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }
+            guard pullBuffer != nil else { throw LivenError("the GPU painter could not make a surface's pulls' buffer") }
+        }
+        uploaded = (ObjectIdentifier(device), restBuffer, deltaBuffer, pullBuffer)
+        return (restBuffer, deltaBuffer, pullBuffer)
     }
 
     /// Three floats packed at `at`.
@@ -141,8 +186,9 @@ package final class SurfaceMorph {
         raw.storeBytes(of: v.z, toByteOffset: at + 8, as: Float.self)
     }
 
-    /// The count the vertex function reads beside the amounts: how many shapes, and the rest mesh's vertices.
-    var counts: SIMD2<UInt32> { SIMD2(UInt32(count), UInt32(base.positions.count)) }
+    /// The counts the vertex function reads beside the amounts: how many shapes, the rest mesh's vertices, and 1
+    /// where it has pulls to read.
+    var counts: SIMD4<UInt32> { SIMD4(UInt32(count), UInt32(base.positions.count), pull == nil ? 0 : 1, 0) }
 }
 
 /// A vertex's rest frame as the shaders' `MorphRest` lays it out: `SurfaceMorph.restStride` bytes.

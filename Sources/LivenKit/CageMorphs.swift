@@ -216,28 +216,40 @@ extension Scene {
     func cageMorphDrawn(_ n: Int, made: CageMade, step: Int, at t: Double) -> (morph: SurfaceMorph, amounts: [Float])? {
         guard morphsCages, let found = cageMorphs[n], let amounts = morphAmounts(n, at: t) else { return nil }
         let levels = made.level(step: step)
-        let morph = morphsKept.answer(n, levels: levels) {
-            SurfaceCache.shared.morph(for: found.key, levels: levels) {
+        let morph = morphsKept.answer(n, step: step, levels: levels) {
+            let baked = SurfaceCache.shared.morph(for: found.key, levels: levels) {
                 SurfaceCache.shared.cageSurface(for: made.cage.arrangement, levels: levels).morph(base: found.points, shapes: found.shapes, shares: made.shares)
             }
+            // The pull toward what the cage is joined to, worked at rest, is applied to each normal the blend makes,
+            // as the rebuilt mesh is pulled.
+            var kept = baked
+            if let joining = made.joining, !joining.joins.isEmpty {
+                kept = kept.pulled(SurfaceCache.shared.cagePull(for: made.cage.arrangement, levels: levels, joining: joining))
+            }
+            // The open shares cast at rest at this step ride each vertex as the shapes move it.
+            guard let share = sized(n, step: step)?.mesh.openShare, share.count == kept.base.positions.count else { return kept }
+            return kept.opened(share)
         }
         return (morph, amounts)
     }
 
-    /// A scene's baked morphs by cage and level. The engine's cache shares one between loads of a movie, and evicts
-    /// past its cap by least recent use; a scene whose blended cages hold more than that cap draws every one of them
-    /// in every frame, so it keeps its own, as `SizedKeep` keeps its sized meshes.
+    /// A scene's baked morphs by cage, drawn step and level. The engine's cache shares one between loads of a movie,
+    /// and evicts past its cap by least recent use; a scene whose blended cages hold more than that cap draws every
+    /// one of them in every frame, so it keeps its own, as `SizedKeep` keeps its sized meshes. Kept by step and not
+    /// by level alone, since the open shares it carries are cast at the step (`sized`) against meshes sampled for it,
+    /// so a frame takes the same shares whichever step drew the level first; the baked shapes stay shared by level.
     final class MorphKeep {
         private struct Key: Hashable {
             var shape: Int
+            var step: Int
             var levels: Int
         }
 
         private let lock = NSLock()
         private var kept: [Key: SurfaceMorph] = [:]
 
-        func answer(_ n: Int, levels: Int, _ make: () -> SurfaceMorph) -> SurfaceMorph {
-            let key = Key(shape: n, levels: levels)
+        func answer(_ n: Int, step: Int, levels: Int, _ make: () -> SurfaceMorph) -> SurfaceMorph {
+            let key = Key(shape: n, step: step, levels: levels)
             lock.lock()
             if let known = kept[key] {
                 lock.unlock()

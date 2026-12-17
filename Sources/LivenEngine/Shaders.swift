@@ -493,9 +493,12 @@ package enum Shaders {
     };
 
     // A vertex of a surface with its shapes added by their amounts, in the surface's own space: its place, and its
-    // normal crossed from the blended tangents or, for a fan vertex, the blended fan sum, a zero normal kept zero.
+    // normal crossed from the blended tangents or, for a fan vertex, the blended fan sum, a zero normal kept zero, and
+    // where `counts.z` says it has them pulled toward the surfaces its cage is joined to by its pull, worked at rest
+    // (`SurfaceMorph.pulled`).
     void morph_vertex(uint id, float3 position, const device MorphRest *rest, const device MorphDelta *deltas,
-                      constant float *amounts, uint2 counts, thread float3 &p, thread float3 &n) {
+                      constant float *amounts, uint4 counts, const device packed_float3 *pulls,
+                      thread float3 &p, thread float3 &n) {
         MorphRest r = rest[id];
         p = position;
         float3 a = float3(r.a);
@@ -512,6 +515,15 @@ package enum Shaders {
         n = r.fan != 0 ? a : cross(a, b);
         float l = length(n);
         if (l > 1e-12) { n = n / l; }
+        if (counts.z != 0) {
+            float3 pull = float3(pulls[id]);
+            float w = length(pull);
+            if (w > 0.0) {
+                float3 blended = (1.0 - w) * n + pull;
+                float lb = length(blended);
+                n = lb > 1e-12 ? blended / lb : pull / w;
+            }
+        }
     }
 
     // A surface with baked shapes: each vertex's shapes added by their amounts before its row places it.
@@ -522,10 +534,11 @@ package enum Shaders {
                                               const device MorphRest *rest [[buffer(7)]],
                                               const device MorphDelta *deltas [[buffer(8)]],
                                               constant float *amounts [[buffer(9)]],
-                                              constant uint2 &counts [[buffer(10)]]) {
+                                              constant uint4 &counts [[buffer(10)]],
+                                              const device packed_float3 *pulls [[buffer(11)]]) {
         SurfaceVertex v = vertices[id];
         float3 p, n;
-        morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, p, n);
+        morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, pulls, p, n);
         return surface_raster(p, n, float2(v.address), v.sunk, v.open, row, frame);
     }
 
@@ -542,10 +555,11 @@ package enum Shaders {
                                                       const device MorphRest *rest [[buffer(7)]],
                                                       const device MorphDelta *deltas [[buffer(8)]],
                                                       constant float *amounts [[buffer(9)]],
-                                                      constant uint2 &counts [[buffer(10)]]) {
+                                                      constant uint4 &counts [[buffer(10)]],
+                                                      const device packed_float3 *pulls [[buffer(11)]]) {
         SurfaceVertex v = vertices[id];
         float3 p0, n0;
-        morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, p0, n0);
+        morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, pulls, p0, n0);
         float4 q;
         float3 m;
         bone_place(v.address[0], bones, count, q, m);

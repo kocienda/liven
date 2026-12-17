@@ -1242,9 +1242,9 @@ final class PaintPicture {
     }
 
     /// A surface's vertices and everything its vertex function reads past its row and frame, bound: its bones and
-    /// carriers at 3 to 6, and its baked shapes and their amounts at 7 to 10. Every buffer the function it is drawn
-    /// by names is bound; for a carried one, no joints is one zeroed row and a count of 0. A surface with shapes and
-    /// no carriers is drawn by the shapes alone, its bones unread: a cage has none.
+    /// carriers at 3 to 6, and its baked shapes, their amounts and its pulls at 7 to 11. Every buffer the function it
+    /// is drawn by names is bound; for a carried one, no joints is one zeroed row and a count of 0. A surface with
+    /// shapes and no carriers is drawn by the shapes alone, its bones unread: a cage has none.
     func bindSurface(_ surface: MetalPainter.Draw.Surface, in encoder: MTLRenderCommandEncoder) throws -> (kind: SurfaceVertex, indices: MTLBuffer) {
         let buffers = try surface.mesh.buffers(on: device)
         encoder.setVertexBuffer(buffers.vertices, offset: 0, index: 0)
@@ -1272,7 +1272,9 @@ final class PaintPicture {
         for (s, a) in surface.amounts.prefix(morph.count).enumerated() { amounts[s] = a }
         encoder.setVertexBytes(&amounts, length: MemoryLayout<Float>.stride * amounts.count, index: 9)
         var counts = morph.counts
-        encoder.setVertexBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 10)
+        encoder.setVertexBytes(&counts, length: MemoryLayout<SIMD4<UInt32>>.stride, index: 10)
+        // Its pulls, or, for a morph with none, a buffer the function never reads, so every index it names is bound.
+        encoder.setVertexBuffer(baked.pull ?? baked.rest, offset: 0, index: 11)
         return (shares != nil ? .morphCarried : .morph, buffers.indices)
     }
 

@@ -99,6 +99,67 @@ final class SurfaceMorphTests: XCTestCase {
         }
     }
 
+    /// A sheet of six by six quads, 10 px each, joined at its left edge to a wall leaning up out of it, and a bulge
+    /// that raises its middle.
+    private func joinedSheet() throws -> (cage: Cage, joining: CageJoining, bulge: [SIMD3<Double>]) {
+        let s = CageShapes.sheet(6)
+        let cage = try Cage(points: s.points.map { Point3($0.vector * 10) }, faces: s.faces)
+        let n = simd_normalize(SIMD3<Float>(-1, 0, 1))
+        let wall = SurfaceMesh(positions: [SIMD3(0, -20, -20), SIMD3(0, 80, -20), SIMD3(0, 80, 20), SIMD3(0, -20, 20)],
+                               normals: [n, n, n, n], indices: [0, 1, 2, 0, 2, 3])
+        let joining = CageJoining(rest: cage.points, joins: [CageJoin(surface: PaintedNearness(wall), reach: 12)])
+        let bulge = cage.points.map { p in SIMD3<Double>(0, 0, 4 * sin(.pi * p.x / 60) * sin(.pi * p.y / 60)) }
+        return (cage, joining, bulge)
+    }
+
+    func testAPulledBlendIsTheRebuiltJoinedSurface() throws {
+        let cache = SurfaceCache()
+        let (cage, joining, bulge) = try joinedSheet()
+        for levels in 1...3 {
+            let pull = cache.cagePull(for: cage.arrangement, levels: levels, joining: joining)
+            XCTAssertFalse(pull.isEmpty)
+            let morph = CageSurface(subdividing: cage.arrangement, levels: levels).morph(base: cage.points, shapes: [bulge]).pulled(pull)
+            XCTAssertNotNil(morph.pull)
+            var pulled = 0
+            for amounts: [Float] in [[0], [1], [2.5], [-0.6]] {
+                let moved = try Cage(points: cage.points.indices.map { Point3(cage.points[$0].vector + Double(amounts[0]) * bulge[$0]) },
+                                     faces: cage.arrangement.faces)
+                let rebuilt = cache.mesh(for: moved, levels: levels, joining: joining)
+                let bare = cache.mesh(for: moved, levels: levels)
+                let normals = morph.normals(amounts: amounts)
+                for v in normals.indices {
+                    let at = "level \(levels) amounts \(amounts) vertex \(v)"
+                    let turn = degrees(normals[v], rebuilt.normals[v])
+                    XCTAssertLessThan(turn, morph.fan[v] ? 3 : 0.1, at)
+                    if degrees(rebuilt.normals[v], bare.normals[v]) > 1 { pulled += 1 }
+                }
+            }
+            XCTAssertGreaterThan(pulled, 4, "level \(levels): the join turns some normals")
+        }
+    }
+
+    func testAMorphJoinedToNothingCarriesNoPull() throws {
+        let cache = SurfaceCache()
+        let (cage, joining, bulge) = try joinedSheet()
+        let morph = CageSurface(subdividing: cage.arrangement, levels: 2).morph(base: cage.points, shapes: [bulge])
+        XCTAssertNil(morph.pull)
+        XCTAssertEqual(morph.counts.z, 0)
+        // A wall 40 px past the sheet's edge, out of its 12 px reach, pulls no vertex.
+        let n = SIMD3<Float>(0, 0, 1)
+        let away = SurfaceMesh(positions: [SIMD3(-40, -20, -20), SIMD3(-40, 80, -20), SIMD3(-40, 80, 20), SIMD3(-40, -20, 20)],
+                               normals: [n, n, n, n], indices: [0, 1, 2, 0, 2, 3])
+        let far = CageJoining(rest: cage.points, joins: [CageJoin(surface: PaintedNearness(away), reach: 12)])
+        let none = morph.pulled(cache.cagePull(for: cage.arrangement, levels: 2, joining: far))
+        XCTAssertTrue(none === morph, "a pull that pulls no vertex gives the morph back")
+        let pulled = morph.pulled(cache.cagePull(for: cage.arrangement, levels: 2, joining: joining))
+        XCTAssertEqual(pulled.counts.z, 1)
+        XCTAssertEqual(pulled.opened([Float](repeating: 0.5, count: pulled.base.positions.count)).pull, pulled.pull,
+                       "the open shares keep the pull")
+        let buffers = try pulled.buffers(on: try MetalPainter.shared.device)
+        XCTAssertEqual(buffers.pull?.length, pulled.base.positions.count * SurfaceMorph.pullStride)
+        XCTAssertNil(try morph.buffers(on: try MetalPainter.shared.device).pull)
+    }
+
     func testTheCacheKeepsAMorphByItsKeyAndLevel() throws {
         let cache = SurfaceCache()
         let cage = try CageShapes.nose()

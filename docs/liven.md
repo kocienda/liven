@@ -2248,7 +2248,9 @@ to the eye, white, `highlight` strong (0 to 1) and `highlight_size` broad
 (0 to 1, a pin to the whole lit side), faded out as the surface turns from
 the light; and, for skin, `scatter` (0 to 1, 0 by default), which carries
 the wrap up to 0.6 further at full amount and gives the extra light there
-the color `scatter_color`, required where `scatter` is above 0. Where the
+the color `scatter_color`, its material's where it writes none, and
+required where `scatter` is above 0 and the mesh is made of no material
+that scatters, which is refused when the movie is read. Where the
 mesh writes no `highlight` or `highlight_size`, each is its material's:
 `metal` 0.15 and 0.9, `glass` 0.08 and 1, `plastic` 0.3 and 0.5, `jelly`
 0.2 and 0.7, `rubber` 0.5 and 0.15, `flesh` 0.45 and 0.25, `stone` 0.6 and
@@ -2260,7 +2262,8 @@ living tissues scatter by their material, the rest not at all: `flesh` 0.3
 toward `#b5463a`, `muscle` 0.45 toward `#5a0f14`, `cartilage` 0.35 toward
 `#c46a6a` and `bone` 0.15 toward `#c89a6a`; a written `scatter`, 0 among
 it, wins, and a `scatter_color` written alone retints the material's
-amount; the tissues' were set by eye on the lit skull. The rest were settled on the Lit
+amount, as a `scatter` written alone takes the material's color; the
+tissues' were set by eye on the lit skull. The rest were settled on the Lit
 reel (`reels/lit.liven`), and no dither is added: a ramp encoded from linear
 light pixel by pixel showed no band on an egg 700 px tall. A lit mesh reads
 neither its `shade` nor its deeper tones, and a pattern's first color stands
@@ -2280,7 +2283,8 @@ surface as it is drawn, against every mesh of the use as it rests, 16 rays
 a point cosine-weighted about its normal, and kept for every load whose
 triangles are the same, so an edit that moves none of them casts nothing
 again. It does not follow motion: a lid that closes carries the shares it
-had at rest. A mesh whose own `frame.opacity` is set by a formula closes
+had at rest, and a cage whose points move carries the shares of its points
+at rest, whether blended or smoothed again. A mesh whose own `frame.opacity` is set by a formula closes
 nothing for the others, so a skin faded away leaves no darkening on what
 it covered. Another use's surfaces close nothing; that is a cast shadow's
 work. A point buried inside another closed mesh of the use, as where two
@@ -3274,7 +3278,10 @@ straight. A number param is one amount and a point param two, at most 16
 in all. A cage that reads `t`, the clock, another moment, another thing,
 its place or more than 16 amounts, or whose points bend with their
 params, is smoothed again in each frame as above, and the picture is the
-same either way. `liven check` says which path each moving cage takes, a
+same either way, its occlusion and its join with it: a moving cage keeps
+the darkening it has at rest, and its `into` blends each moved normal
+toward what it meets by the pull worked at rest, on the GPU as on the
+CPU. `liven check` says which path each moving cage takes, a
 line each, `morph: <head>/skin blended on the GPU, 2 shapes` or
 `morph: <head>/skin rebuilt in each frame: <why>`, and
 `liven timing --rebuild-cages` times a movie with every moving cage
@@ -3340,6 +3347,9 @@ naming it in its own `into`. Six px over a patch 60 px across brings the
 step in light across its border down to the ball's own; the fixture under
 `Tests/LivenKitTests/Fixtures/cage-join/` holds a raised patch on a lofted
 ball and on a wrapped one, joined beside plain.
+`Tests/LivenKitTests/Fixtures/cage-moving/` holds such a patch joined,
+occluded and moved by a param, drawn still, blended and smoothed again,
+which `CageMovingFixtureTests` holds alike and to the still patch.
 
 A point of many neighbors keeps the level high: the sag falls by about
 0.6 a level beside a point of eight (0.25 where every point has four), so

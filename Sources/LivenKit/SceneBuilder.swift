@@ -1007,6 +1007,7 @@ extension Scene {
             Scene.resolveMaterials(groups: &groups, actors: &actors)
             Scene.resolveJaunts(groups: &groups, actors: &actors, movie: writtenJaunt ?? env.style.motion.jaunt)
             Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
+            try Scene.checkScatter(actors)
             simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
             for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
             for i in groups.indices { groups[i].target = .group(i); groups[i].rests = Scene.restsThroughout(groups[i]) }

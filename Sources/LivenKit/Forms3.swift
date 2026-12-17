@@ -686,7 +686,13 @@ extension Scene {
                     morphed = found
                     rooted?.mesh = found.morph.base
                 } else if let points = framedCagePoints(n, p) {
-                    rooted?.mesh = cage.mesh(step: step, points: points)
+                    // The open shares cast at rest at this step ride each vertex where its points move it.
+                    let moved = cage.mesh(step: step, points: points)
+                    if let share = rooted?.mesh.openShare, share.count == moved.positions.count {
+                        rooted?.mesh = moved.opened(share)
+                    } else {
+                        rooted?.mesh = moved
+                    }
                 }
             }
             return meshDrawn(mesh, rooted: rooted, use: place.use, part: part, ride: meshRide(n, pose: pose), pose: pose, light: light, lens: lens,

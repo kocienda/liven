@@ -18,6 +18,9 @@ extension MeshShape {
         /// How much its terminator is widened toward `scatterColor` as written; nil takes its material's.
         var scatter: Double?
         var scatterColor: CGColor?
+        /// Where a `scatter` written with no `scatter_color` stands, for the refusal made once the mesh's material is
+        /// known (`Scene.checkScatter`): nil where it writes a color or no scatter.
+        var scatterWanting: String?
         /// How far its light and sky are darkened where its use's surfaces close it in, 0 for none, and how far, px in
         /// its member's own space, a ray looks for a surface that closes it.
         var occlusion: Double
@@ -94,10 +97,8 @@ extension MeshShape {
                 }
                 scatterColor = c
             } else {
-                guard (scatter ?? 0) == 0 else {
-                    throw LivenError("\(t.here("scatter")) tints the terminator toward `scatter_color`: give the mesh one")
-                }
                 scatterColor = nil
+                scatterWanting = (scatter ?? 0) == 0 ? nil : t.here("scatter")
             }
         }
 
@@ -119,5 +120,16 @@ extension Scene {
     /// Mesh `n`'s lit finish as the painter takes it, by its material and its light; nil for one in its tones.
     func litFinish(_ n: Int, _ mesh: MeshShape) -> SurfacePaint.Lit? {
         mesh.finish?.lit(material: actors[n].madeOf, light: actors[n].light ?? SceneLight.panel(style: env.style))
+    }
+
+    /// A lit mesh's `scatter` with no color to tint toward, refused once each thing's material is resolved: one that
+    /// writes no `scatter_color` takes its material's (`Finish.scatters`), so `scatter` alone is refused only where
+    /// neither the mesh nor what it is made of gives one.
+    static func checkScatter(_ actors: [Actor]) throws {
+        for a in actors {
+            guard let here = (a.shape as? MeshShape)?.finish?.scatterWanting else { continue }
+            guard a.madeOf.flatMap({ MeshShape.Finish.scatters[$0] }) == nil else { continue }
+            throw LivenError("\(here) tints the terminator toward `scatter_color`, and \(a.madeOf.map { "its material, `\($0)`, gives none" } ?? "it is made of no material that gives one"): give the mesh one")
+        }
     }
 }
