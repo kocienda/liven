@@ -23,7 +23,7 @@
 
 ## The gate
 
-`just parts state <part> pass`: section 1 has no blank and no empty row, and every folder it names exists. It sets the state to `Look`. Not yet held by a command, so hold them yourself: three usable photographs a row; a source for every fact; nothing of ours drawn or changed.
+`just parts state <part> pass`: section 1 has no blank and no empty row, every file and folder it names is there and holds something, and every folder of photographs it names holds at least one picture. It sets the state to `Look`. Not yet held by a command, so hold them yourself: three usable photographs a row; a source for every fact; nothing of ours drawn or changed.
 
 ## Cannot do it
 

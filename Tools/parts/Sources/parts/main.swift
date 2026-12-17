@@ -3,14 +3,19 @@ import PartsKit
 
 // parts: the commands the parts chain is held by. Run from the checkout's root, through `just parts`.
 //
-//   parts lists <part>   write the part's traced contours into its maquette, as the lists its points read
-//   parts cage <part>    write the maquette's cage, its points and faces, from its grid of rows
-//   parts check <part>   is the maquette the shape that was traced? Fails where a contour is unread or strays
-//   parts look <part> …  the ledger of looks: the user's raw look, and a cold look's prompt and answers
+//   parts lists <part>   (cage-grid) write the part's traced contours into its maquette, as the lists its points read
+//   parts cage <part>    (cage-grid) write the maquette's cage, its points and faces, from its grid of rows
+//   parts check <part>   the part's method checks its aim, and says what it cannot check
+//   parts sheet <part> [<pass>]  draw the aim's stills and judge sheet, or a pass's model stills and its sheets
+//   parts pair <part> <before> <after>  the paired sheets, a.png and b.png, in an order the ledger keeps
+//   parts look <part> cold | paired <pass> | captionless <pass>  the tool runs a fresh agent's look and records it
 //   parts state <part> … a part's state, moved only through its step's gate
 //   parts next <part>    the one next thing to do, from what is on disk
 //   parts hold <part>    take the model file for a building step
-//   parts hook           a PreToolUse hook: refuses a hand edit of a baton's state line
+//   parts pass begin | keep | drop "<why>" | diagnose "<words>" <part>  a building step's passes, each recorded (`Passes`)
+//   parts carry <part> <looks.txt>  once: a part begun before the ledger carried onto it, at the step it stands
+//   parts hook [<root>]  a PreToolUse hook: refuses an edit of a ledger, and of this tool outside Close
+//   parts word [<root>]  a UserPromptSubmit hook: records the user's word from their own prompt (`UserWord`)
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("parts: \(message)\n".utf8))
@@ -23,162 +28,157 @@ func today() -> String {
     return format.string(from: Date())
 }
 
-/// Reads a PreToolUse event on stdin and denies a tool call that would write a baton's state line by hand.
-func hook() -> Never {
+/// Reads a PreToolUse event on stdin and denies, by `Hook`'s rule, a call that would write a ledger or the tool. The
+/// checkout's root is the argument the hook's script passes, else the event's `cwd`, else this process's.
+func hook(root given: String?) -> Never {
     let input = FileHandle.standardInput.readDataToEndOfFile()
-    guard let event = try? JSONSerialization.jsonObject(with: input) as? [String: Any],
-          let tool = event["tool_input"] as? [String: Any]
-    else { exit(0) }
-    let name = event["tool_name"] as? String ?? ""
-    let path = tool["file_path"] as? String ?? ""
-    let isBaton = path.contains("/parts/") && path.hasSuffix(".md") && !path.contains("/steps/")
-        && !["README.md", "TEMPLATE.md", "MAP-TEMPLATE.md", "tools.md"].contains((path as NSString).lastPathComponent)
-    var deny = false
-    func state(_ text: String) -> String? {
-        guard let from = text.range(of: "**State:** ") else { return nil }
-        let rest = text[from.upperBound...]
-        return String(rest[..<(rest.range(of: " · ")?.lowerBound ?? rest.firstIndex(of: "\n") ?? rest.endIndex)])
-    }
-    switch name {
-    case "Edit", "MultiEdit":
-        let old = (tool["old_string"] as? String ?? "") + ((tool["edits"] as? [[String: Any]])?.map { "\($0["old_string"] ?? "")" }.joined() ?? "")
-        deny = isBaton && old.contains("**State:**")
-    case "Write":
-        if isBaton, let now = try? String(contentsOfFile: path, encoding: .utf8) {
-            deny = state(now) != state(tool["content"] as? String ?? "")
-        }
-    case "Bash":
-        let command = tool["command"] as? String ?? ""
-        deny = command.contains("**State:**") && command.contains("parts/") && command.contains("file edit")
-    default:
-        break
-    }
-    guard deny else { exit(0) }
+    guard let event = try? JSONSerialization.jsonObject(with: input) as? [String: Any] else { exit(0) }
+    let root = given ?? event["cwd"] as? String ?? FileManager.default.currentDirectoryPath
+    guard let reason = Hook.refusal(event, root: root) else { exit(0) }
     let answer: [String: Any] = ["hookSpecificOutput": [
-        "hookEventName": "PreToolUse", "permissionDecision": "deny",
-        "permissionDecisionReason": "A baton's state line is moved only by `just parts state <part> pass | approved | faults | back <step> \"<why>\"`, which runs the step's gate. Run `just parts next <part>` to see what the gate wants.",
+        "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason,
     ]]
     FileHandle.standardOutput.write(try! JSONSerialization.data(withJSONObject: answer))
     exit(0)
 }
 
+/// Reads a UserPromptSubmit event on stdin and records the user's word where their prompt starts with one
+/// (`UserWord`). A recorded word is told the session as context; a refused one blocks the prompt with the reason, so
+/// the user sees it and the session never acts on a word that was not recorded.
+func word(root given: String?) -> Never {
+    let input = FileHandle.standardInput.readDataToEndOfFile()
+    guard let event = try? JSONSerialization.jsonObject(with: input) as? [String: Any],
+          event["hook_event_name"] as? String == "UserPromptSubmit",
+          let prompt = event["prompt"] as? String, let said = UserWord.parse(prompt)
+    else { exit(0) }
+    let root = given ?? event["cwd"] as? String ?? FileManager.default.currentDirectoryPath
+    FileManager.default.changeCurrentDirectoryPath(root)
+    let answer: [String: Any]
+    do {
+        let done = try UserWord.record(said, date: today())
+        answer = ["hookSpecificOutput": ["hookEventName": "UserPromptSubmit", "additionalContext": done]]
+    } catch {
+        answer = ["decision": "block", "reason": "parts: nothing was recorded. \(error)"]
+    }
+    FileHandle.standardOutput.write(try! JSONSerialization.data(withJSONObject: answer))
+    exit(0)
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
-guard let command = arguments.first else { fail("usage: parts lists <part>") }
+guard let command = arguments.first else { fail("usage: parts <command> <part> …") }
+
+func subject(_ usage: String, count: ClosedRange<Int>) throws -> Subject {
+    guard count.contains(arguments.count) else { fail("usage: parts \(usage)") }
+    return try Subject(name: arguments[1])
+}
 
 do {
     switch command {
-    case "lists":
-        guard arguments.count == 2 else { fail("usage: parts lists <part>") }
-        let part = arguments[1]
-        let folder = "notebooks/\(part)/maquette"
-        let specPath = "\(folder)/contours.spec"
-        let memberPath = "\(folder)/\(part).toml"
-        guard let spec = try? String(contentsOfFile: specPath, encoding: .utf8) else { fail("no \(specPath)") }
-        guard let member = try? String(contentsOfFile: memberPath, encoding: .utf8) else { fail("no \(memberPath)") }
-        let lists = try ContourLists.lines(spec: spec, specPath: specPath, contoursFolder: "scratch/\(part)/contours")
-        let written = try ContourLists.written(member: member, memberPath: memberPath, lists: lists)
-        if written != member { try written.write(toFile: memberPath, atomically: true, encoding: .utf8) }
-        print("\(memberPath): \(lists.count / 2) lists from \(specPath)")
-    case "cage":
-        guard arguments.count == 2 else { fail("usage: parts cage <part>") }
-        let part = arguments[1]
-        let folder = "notebooks/\(part)/maquette"
-        let specPath = "\(folder)/cage.spec"
-        let memberPath = "\(folder)/\(part).toml"
-        guard let spec = try? String(contentsOfFile: specPath, encoding: .utf8) else { fail("no \(specPath)") }
-        guard let member = try? String(contentsOfFile: memberPath, encoding: .utf8) else { fail("no \(memberPath)") }
-        let grid = try CageGrid(spec: spec, specPath: specPath)
-        let written = try ContourLists.written(
-            member: member, memberPath: memberPath, lists: grid.lines(), begin: CageGrid.begin, end: CageGrid.end)
-        if written != member { try written.write(toFile: memberPath, atomically: true, encoding: .utf8) }
-        print("\(memberPath): a cage of \(grid.pointCount) points and \(grid.faceCount) faces from \(specPath)")
+    case "lists", "cage":
+        let subject = try subject("\(command) <part>", count: 2...2)
+        let method = try subject.requireMethod()
+        guard method.commands.contains(command) else { fail("the method \(method.name) has no command `\(command)`") }
+        try method.run(command).forEach { print($0) }
     case "check":
-        guard arguments.count == 2 else { fail("usage: parts check <part>") }
-        let files = PartFiles(part: arguments[1])
-        try FileManager.default.createDirectory(atPath: files.scratch, withIntermediateDirectories: true)
-        let check = try ContourCheck(part: files.part, files: files)
-        let report = check.report()
+        let subject = try subject("check <part>", count: 2...2)
+        let method = try subject.requireMethod()
+        try FileManager.default.createDirectory(atPath: subject.scratch, withIntermediateDirectories: true)
+        let (report, passed) = try method.check()
         report.forEach { print($0) }
-        let verdict = "\(check.passed ? "pass" : "fail") \(files.digest())"
-        try ([verdict] + report).joined(separator: "\n").write(toFile: files.checkRecord, atomically: true, encoding: .utf8)
-        print(check.passed ? "check: pass" : "check: FAIL")
-        if !check.passed { exit(1) }
-    case "look":
-        // parts look <part> ask | raw "<words>" | cold 1=yes 2=no …
-        guard arguments.count >= 3 else { fail("usage: parts look <part> ask | raw \"<the user's words>\" | cold 1=yes 2=no …") }
-        let files = PartFiles(part: arguments[1])
-        var looks = Looks(files: files)
-        switch arguments[2] {
-        case "ask":
-            if let refusal = try looks.refusal() { fail("look refused: \(refusal)") }
-            print(try looks.prompt(judge: FileManager.default.currentDirectoryPath + "/\(files.scratch)/judge.png"))
-        case "raw":
-            guard arguments.count == 4, arguments[3].count > 3 else { fail("usage: parts look <part> raw \"<the user's words>\"") }
-            guard !looks.entries.contains(where: { $0.kind == "cold" && $0.construction == files.construction() }) else {
-                fail("look refused: this construction has had a cold look; a raw look comes before any")
-            }
-            try looks.record(kind: "raw", rest: arguments[3], date: today())
-            print("recorded the user's raw look of construction \(files.construction())")
-        case "cold":
-            if let refusal = try looks.refusal() { fail("look refused: \(refusal)") }
-            let count = try looks.statements().count
-            let answers = arguments.dropFirst(3)
-            let numbers = answers.compactMap { word -> Int? in
-                let pair = word.split(separator: "=")
-                return pair.count == 2 && (pair[1] == "yes" || pair[1] == "no") ? Int(pair[0]) : nil
-            }
-            guard numbers.sorted() == Array(1...count) else { fail("a cold look answers every statement, 1 to \(count), each `<n>=yes` or `<n>=no`") }
-            try looks.record(kind: "cold", rest: answers.joined(separator: " "), date: today())
-            print(answers.allSatisfy { $0.hasSuffix("=yes") } ? "recorded: every statement yes" : "recorded: not every statement is yes")
-        default:
-            fail("usage: parts look <part> ask | raw \"<the user's words>\" | cold 1=yes 2=no …")
+        var ledger = Ledger(subject: subject)
+        try ledger.recordCheck(passed: passed, digest: subject.digest(), date: today())
+        print("cannot check, by the method \(method.name):")
+        method.cannotCheck.forEach { print("  - \($0)") }
+        print(passed ? "check: pass" : "check: FAIL")
+        if !passed { exit(1) }
+    case "sheet":
+        let subject = try subject("sheet <part> [<pass>]", count: 2...3)
+        let sheets = Sheets(subject: subject)
+        if arguments.count == 2 {
+            print(try sheets.aimJudge())
+        } else {
+            try sheets.pass(arguments[2]).forEach { print($0) }
         }
+    case "pair":
+        let subject = try subject("pair <part> <before> <after>", count: 4...4)
+        _ = try Ledger.agreeing(subject)
+        let (a, b) = try Sheets(subject: subject).pair(before: arguments[2], after: arguments[3], date: today())
+        print(a)
+        print(b)
+    case "look":
+        // parts look <part> cold | paired <pass> | captionless <pass>: the tool starts the agent and records its answer
+        let usage = "look <part> cold | paired <pass> | captionless <pass>"
+        guard arguments.count >= 3 else { fail("usage: parts \(usage)") }
+        let subject = try Subject(name: arguments[1])
+        _ = try Ledger.agreeing(subject)
+        var looks = Looks(subject: subject)
+        let entry: Looks.Entry
+        switch (arguments[2], arguments.count) {
+        case ("raw", _):
+            fail("look refused: \(UserWord.refusal(subject, verb: "raw"))")
+        case ("cold", 3):
+            entry = try looks.cold(agent: HeadlessAgent(), date: today())
+            print(entry.answers.values.allSatisfy { $0 } ? "recorded: every statement yes" : "recorded: not every statement is yes")
+        case ("paired", 4):
+            entry = try looks.paired(pass: arguments[3], agent: HeadlessAgent(), date: today())
+            print("recorded: the \(entry.field("better") ?? "?") pass looks more real; its first fault: \(entry.fault ?? "")")
+        case ("captionless", 4):
+            entry = try looks.captionless(pass: arguments[3], agent: HeadlessAgent(), date: today())
+            print("recorded: \(entry.field("real") == "yes" ? "it reads as real" : "it does not read as real"): \(entry.rest.components(separatedBy: " -- ").last ?? "")")
+        case ("cold", _), ("ask", _):
+            fail("look refused: a look's answer is never typed and its words are never handed out; `just parts look \(subject.name) cold` starts the agent and records what it answers")
+        default:
+            fail("usage: parts \(usage)")
+        }
+        print(entry.field("secs").map { "took \($0) s, cost $\(entry.field("cost") ?? "?"), by \(entry.field("model") ?? "?")" } ?? "")
     case "next":
-        guard arguments.count == 2 else { fail("usage: parts next <part>") }
-        try Gate.next(files: PartFiles(part: arguments[1])).forEach { print($0) }
+        try Gate.next(subject: try subject("next <part>", count: 2...2)).forEach { print($0) }
     case "state":
         // parts state <part> [pass | approved | faults | back <step> "<why>"]
-        guard arguments.count >= 2 else { fail("usage: parts state <part> [pass | approved | faults | back <step> \"<why>\"]") }
-        let files = PartFiles(part: arguments[1])
-        var baton = try Baton(files: files)
-        let standing = try baton.standing()
+        let subject = try subject("state <part> [pass | approved | faults | back <step> \"<why>\"]", count: 2...5)
+        let (_, standing) = try Ledger.agreeing(subject)
         guard arguments.count > 2 else { print(standing.text); break }
-        switch (arguments[2], standing) {
-        case ("pass", .at(let step)):
-            let faults = Gate.faults(step: step, files: files, baton: baton)
-            if !faults.isEmpty {
-                faults.forEach { print("FAIL \($0)") }
-                fail("\(step.title)'s gate refuses; the state stays `\(standing.text)`")
-            }
-            try baton.set(step.asksUser ? .forUser(step) : step.next.map { .at($0) } ?? .done)
-            if step.builds { try? FileManager.default.removeItem(atPath: "scratch/building.txt") }
-        case ("approved", .forUser(let step)):
-            try baton.set(step.next.map { .at($0) } ?? .done)
-        case ("faults", .forUser(let step)):
-            try baton.set(.at(step))
-        case ("back", .at(let step)), ("back", .forUser(let step)):
-            guard arguments.count == 5, let to = Step(named: arguments[3]), to.number < step.number, arguments[4].count > 3 else {
-                fail("usage: parts state <part> back <an earlier step> \"<why>\"")
-            }
-            try baton.sendBack(from: step, to: to, why: arguments[4], date: today())
-            try baton.set(.at(to))
-        default:
-            fail("`\(arguments[2])` does not apply while the state is `\(standing.text)`")
-        }
-        try baton.write()
-        print("\(files.baton): \(standing.text) -> \(try baton.standing().text)")
+        let moved = try Ledger.move(subject, verb: arguments[2], Array(arguments.dropFirst(3)), date: today())
+        print("\(subject.baton): \(moved.from.text) -> \(moved.to.text)")
     case "hold":
-        guard arguments.count == 2 else { fail("usage: parts hold <part>") }
-        let files = PartFiles(part: arguments[1])
-        guard case .at(let step) = try Baton(files: files).standing(), step.builds else { fail("only a building step holds the model file") }
+        let subject = try subject("hold <part>", count: 2...2)
+        guard case .at(let step) = try Ledger.agreeing(subject).1, step.builds else { fail("only a building step holds the model file") }
         let held = ((try? String(contentsOfFile: "scratch/building.txt", encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !held.isEmpty, !held.hasPrefix("\(files.part),") { fail("another part holds the model file: \(held)") }
-        try "\(files.part), \(step.title), \(today())\n".write(toFile: "scratch/building.txt", atomically: true, encoding: .utf8)
-        print("scratch/building.txt: \(files.part), \(step.title)")
+        if !held.isEmpty, !held.hasPrefix("\(subject.name),") { fail("another part holds the model file: \(held)") }
+        try "\(subject.name), \(step.title), \(today())\n".write(toFile: "scratch/building.txt", atomically: true, encoding: .utf8)
+        print("scratch/building.txt: \(subject.name), \(step.title)")
+    case "pass":
+        // parts pass begin <part> | keep <part> | drop <part> "<why>" | diagnose <part> "<words>"
+        let usage = "pass begin <part> | keep <part> | drop <part> \"<why>\" | diagnose <part> \"<words>\""
+        guard arguments.count >= 3 else { fail("usage: parts \(usage)") }
+        let subject = try Subject(name: arguments[2])
+        var passes = Passes(subject: subject)
+        let draw: (String) throws -> Void = { _ = try Sheets(subject: subject).pass($0) }
+        switch (arguments[1], arguments.count) {
+        case ("begin", 3):
+            let pass = try passes.begin(date: today(), draw: draw)
+            print("pass \(pass.name) begun, judged against `\(pass.before)`; the model file is held and copied. Make one change, then `just parts pass keep \(subject.name)`.")
+        case ("keep", 3):
+            let (kept, fault) = try passes.keep(agent: HeadlessAgent(), date: today(), draw: draw)
+            print(kept ? "kept: the paired look picked this pass. Its first fault: \(fault)" : "dropped: the paired look picked the pass before, and the model file is put back. Its first fault: \(fault)")
+        case ("drop", 4):
+            try passes.drop(why: arguments[3], date: today())
+            print("dropped, and the model file is put back")
+        case ("diagnose", 4):
+            try passes.diagnose(arguments[3], date: today())
+            print("diagnosis recorded; a pass may begin")
+        default:
+            fail("usage: parts \(usage)")
+        }
+    case "carry":
+        let subject = try subject("carry <part> <the old looks.txt>", count: 3...3)
+        try Ledger.carry(subject, looks: arguments[2], date: today()).forEach { print($0) }
     case "hook":
-        hook()
+        hook(root: arguments.count > 1 ? arguments[1] : nil)
+    case "word":
+        word(root: arguments.count > 1 ? arguments[1] : nil)
     default:
-        fail("no command `\(command)`; there are `lists`, `cage`, `check`, `look`, `state`, `next` and `hold`")
+        fail("no command `\(command)`; there are `lists`, `cage`, `check`, `sheet`, `pair`, `look`, `state`, `next`, `hold`, `pass` and `carry`")
     }
 } catch let error as PartsError {
     fail(error.description)

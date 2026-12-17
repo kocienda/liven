@@ -14,13 +14,12 @@
 
 1. **Clean the work:** take out of the model what the passes left and nothing uses. Draw the judge sheet again: it is the picture that was approved.
 2. **Hold it by the gate:** a measure file under `reels/measure/` with its bounds in `Scripts/check-skin.sh`, at rest and with each mover at full; tests for anything added to the engine; a look where it should be held by how it looks.
-3. **Run** `./check-tests` and `./check-looks`. A red is fixed, or its test changed or deleted with the reason said.
-4. **The documents:** `docs/liven.md`, `CLAUDE.md`'s layout, the part's row in `docs/creatures.md`.
-5. **Place one lesson, as a command where it can be one.** What this part taught that the next would learn again goes first into `Tools/parts` as something that fails, with its test; only what cannot be checked by a command goes into a step's page, in a sentence, with an older line merged or removed to make room.
-6. **The folio:** settled, with a dated note; its stills drawn from the model, and `notebooks/<part>/maquette/` deleted.
-7. **The photographs:** where no creature waits, delete `scratch/<part>/photos/`, `pairs/`, `ends/`, `creatures/` and `contours/`; keep the manifests.
-8. **Section 9:** the tests and the gate; the lesson and where it was placed; what this part assumes of work not yet done; the creatures that wait.
+3. **The documents:** `docs/liven.md`, `CLAUDE.md`'s layout, the part's row in `docs/creatures.md`.
+4. **Place one lesson, as a command where it can be one.** What this part taught that the next would learn again goes first into `Tools/parts` as something that fails, with its test; only what cannot be checked by a command goes into a step's page, in a sentence, with an older line merged or removed to make room.
+5. **The folio:** settled, with a dated note; its stills drawn from the model, and `notebooks/<part>/maquette/` deleted.
+6. **The photographs:** where no creature waits, delete `scratch/<part>/photos/`, `pairs/`, `ends/`, `creatures/` and `contours/`; keep the manifests.
+7. **Section 9:** the tests and the gate; the lesson and where it was placed; what this part assumes of work not yet done; the creatures that wait.
 
 ## The gate
 
-`just parts state <part> pass`: section 9 has no blank and every file it names exists; it frees the model file and sets the state to `done`. Not yet held by a command: `./check-tests`, `./check-looks` and `just skin` green.
+`just parts state <part> pass`: section 9 one screen with no blank and every file it names there and not empty, naming the test or measure file the part's standing gate is in, under `Tests/`, `Tools/` or `reels/measure/`; a pass kept on the model; and the model file held; then the gate runs `./check-tests`, `./check-looks` and `just skin` itself. A red is fixed, or its test changed or deleted with the reason said, and the gate run again. It frees the model file and sets the state to `done`.

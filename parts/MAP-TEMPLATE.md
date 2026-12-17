@@ -1,6 +1,6 @@
 # <Region>: the map
 
-**State:** <"Map", "Map, for the user", "parts", "skeleton look, for the user", "whole look, for the user" or "done"> · **Meets what is built at:** <the joint or edge where the region joins finished work> · **The user:** <approved, with the date, or the faults given>
+**State:** <"Map", "Map, for the user", "Skeleton look", "Skeleton look, for the user", "Whole look", "Whole look, for the user" or "done"> · **Meets what is built at:** <the joint or edge where the region joins finished work> · **The user:** <approved, with the date, or the faults given>
 
 ## What the region is
 
@@ -44,9 +44,9 @@ One row each: what differs in the region as a whole (a part it has and a person 
 
 ## The region's looks
 
-**Skeleton look,** when every bone part has passed Block: <the sheet · cold look · the user>
+**Skeleton look,** when every bone part has passed Block: <the sheet, its path in backticks · cold look · the user>
 
-**Whole look,** when every part has passed Vary: <the sheet · the motions' sheet · cold look · the user>
+**Whole look,** when every part has passed Vary: <the sheet at rest and the motions' sheet, their paths in backticks · cold look · the user>
 
 ## Where the parts stand
 

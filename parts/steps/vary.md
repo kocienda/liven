@@ -2,7 +2,7 @@
 
 **The question:** does it hold across its range, moving, on each creature?
 
-**Start, and after every compaction:** `just parts next <part>`. **Take the model file first:** `just parts hold <part>`.
+**Start, and after every compaction:** `just parts next <part>`, which names the pass in flight.
 
 **You read:** this page; of the baton its head, sections 3, 5, 7 and 8 and "Sent back"; the aim folio's picture; `parts/tools.md`.
 
@@ -16,13 +16,13 @@
 2. **Two measures at once,** the pairs most likely to fight.
 3. **The motions:** each mover driven by its one param and nothing else, at rest, half and full, from two views, beside the photographs. Section 3's motion row is read on the model at full. What the skin fails to do is mended as section 5 says it is made, by passes as in Refine; a motion that cannot be made by its mover goes back to Design.
 4. **The creatures:** each one whose skull and frame are built, set by its measures alone, beside its photograph. One whose base is not built "waits on" it.
-5. **Cold looks,** a fresh agent each, of the range, each motion and each creature; a no is mended by passes, each kept by a paired look.
-6. **The person again:** Block's sheet and Refine's cold look once more, then the captionless look of the person and of each built creature.
+5. **Every mend is a pass,** `just parts pass begin`, one change, `just parts pass keep`, as in Refine.
+6. **The person again:** `just parts look <part> captionless <the last kept pass>`, which the user is shown first at the stop.
 7. **Fill section 8.**
 
 ## The gate
 
-`just parts state <part> pass`: section 8 has no blank and every sheet it names exists; it frees the model file and sets the state to `Vary, for the user`. Not yet held by a command: the numbers at every end and every mover's full, the cold looks, `just skin` green, `./check-looks` unchanged. A sheet a cold look refused is never shown for approval.
+`just parts state <part> pass`: section 8 one screen with no blank and every sheet it names there; the model file held, no pass in flight, a pass kept in this stay, the model changed, and the captionless look of the last kept pass recorded. It frees the model file and sets the state to `Vary, for the user`, where `next` shows the model alone first with the stranger's sentence.
 
 ## Cannot do it
 

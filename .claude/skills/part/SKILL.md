@@ -9,20 +9,19 @@ A part of a creature is made by nine steps joined by one file, its baton, `parts
 
 ## Read the arguments
 
-**No argument.** For every `parts/*.map.md`, the region, its state and its parts in order; then every other baton; each with `just parts state <part>`. For a state that ends "for the user", the path of what waits. Last, who holds the model file (`scratch/building.txt`). Run nothing.
+**No argument.** For every `parts/*.map.md`, the region, its state (`just parts state <region>.map`) and its parts in order; then every other baton; each with `just parts state <part>`. For a state that ends "for the user", the path of what waits. Last, who holds the model file (`scratch/building.txt`). Run nothing.
 
-**A region and `map`**, or a region's name alone: `parts/steps/map.md`, as it says, to its stop. A region's name alone runs the next step of its first part that is not done and not waiting on the user, or the skeleton look or the whole look where one is due.
+**A region and `map`**, or a region's name alone: `parts/steps/map.md`, as it says, to its stop. The map is the subject `<region>.map`: `just parts next <region>.map` and `just parts state <region>.map pass`. A region's name alone runs the next step of its first part that is not done and not waiting on the user, or the skeleton look or the whole look where one is due.
 
 **A part's name alone** (`/part nose`). Run `just parts next <part>` and do what it says.
 - No baton, and a map names the part or it sits on something built: the step is Gather, which starts the baton.
 - No baton, no map and nothing to sit on: run nothing; say it wants `/part <region> map`.
 - Waiting on the user: run nothing; say what waits, by path, and that the answer is `/part <part> approved` or `/part <part> faults: …`.
 
-**A part and `raw: <words>`.** The user's answer to a raw look. `just parts look <part> raw "<their words>"`, then go on with the step, steering by what they said.
-
-**A part and `approved`.** `just parts state <part> approved`. Write the date in the step's section. Run nothing more; say the next command is `/part <part>`.
-
-**A part and `faults: …`.** `just parts state <part> faults`, write the faults in the user's words into the step's section, and carry the step out again to its stop.
+**A part and `raw: <words>`, `approved` or `faults: …`,** or a region's `map approved` or `map faults: …`. This is the user's word, and their prompt's hook has already recorded it in the ledger and moved the state; the context says so, or the prompt was refused and they saw why. Never record it yourself: the session's commands for it refuse. Then:
+- `raw`: go on with the step, steering by what they said; `just parts next <part>` prints their words back.
+- `approved`: write the date in the step's section. Run nothing more; say the next command is `/part <part>`.
+- `faults`: write the faults in the user's words into the step's section, and carry the step out again to its stop.
 
 **A part and `<step>: <why>`.** `just parts state <part> back <step> "<why, in the user's words>"`, then run that step.
 

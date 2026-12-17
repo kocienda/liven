@@ -49,7 +49,7 @@ public struct ContourCheck {
         var edges: [String] = []
     }
 
-    public init(part: String, files: PartFiles) throws {
+    public init(method files: CageGridMethod) throws {
         try coverage(files: files)
         guard let spec = try? String(contentsOfFile: files.viewsSpec, encoding: .utf8) else {
             problems.append("no \(files.viewsSpec): it says which curves the model shows as an edge in each view")
@@ -76,6 +76,9 @@ public struct ContourCheck {
                 guard words.count == 6, numbers.count == 4 else {
                     throw PartsError("\(place): `view <view> <origin x> <origin y> <unit x> <unit y>`")
                 }
+                guard files.subject.views.contains(words[1]) else {
+                    throw PartsError("\(place): `\(words[1])` is no view \(files.subject.spec) declares")
+                }
                 views[words[1]] = View(origin: (numbers[0], numbers[1]), unit: (numbers[2], numbers[3]))
                 order.append(words[1])
             case "edge":
@@ -93,15 +96,24 @@ public struct ContourCheck {
             }
         }
         guard let ground else { throw PartsError("\(files.viewsSpec): wants a `ground` line") }
+        for view in files.subject.views where views[view] == nil {
+            problems.append("\(files.viewsSpec): the declared view `\(view)` has no `view` line")
+        }
+        let stale = files.staleStills()
+        for view in stale {
+            problems.append("\(files.still(view)) is missing or older than \(files.member) or \(files.movie(view)): draw it again with `just parts sheet \(files.subject.name)`")
+        }
+        // A still older than what it should show is not read at all: a fit to it would check the model as it was.
+        if !stale.isEmpty { return }
         for name in order {
             guard let view = views[name] else { continue }
             if view.edges.isEmpty {
                 notes.append("\(name): no curve is an edge in this view, so its shape is not checked here")
                 continue
             }
-            let still = "\(files.stills)/\(name).png"
+            let still = files.still(name)
             guard let picture = Picture(path: still) else {
-                problems.append("no still \(still): draw it with `sh \(files.folder)/draw.sh`")
+                problems.append("no still \(still): draw it with `just parts sheet \(files.subject.name)`")
                 continue
             }
             let contourPath = "\(files.contours)/\(name).txt"
@@ -165,7 +177,7 @@ public struct ContourCheck {
     }
 
     /// Every traced curve is read or set aside, and every list written is used.
-    mutating func coverage(files: PartFiles) throws {
+    mutating func coverage(files: CageGridMethod) throws {
         guard let spec = try? String(contentsOfFile: files.contoursSpec, encoding: .utf8) else {
             problems.append("no \(files.contoursSpec)")
             return
@@ -362,14 +374,21 @@ struct Picture {
 
     /// The still again with the fitted points marked, for the eye.
     func write(marking points: [(x: Double, y: Double)], to path: String) {
+        write(marking: [(points, (255, 235, 0))], to: path)
+    }
+
+    /// The still again with each group of points marked in its color.
+    func write(marking groups: [([(x: Double, y: Double)], (UInt8, UInt8, UInt8))], to path: String) {
         var copy = bytes
-        for point in points {
-            for dy in -3...3 {
-                for dx in -3...3 where abs(dx) + abs(dy) <= 4 {
-                    let x = Int(point.x) + dx, y = Int(point.y) + dy
-                    guard x >= 0, y >= 0, x < width, y < height else { continue }
-                    let at = (y * width + x) * 4
-                    (copy[at], copy[at + 1], copy[at + 2], copy[at + 3]) = (255, 235, 0, 255)
+        for (points, color) in groups {
+            for point in points {
+                for dy in -3...3 {
+                    for dx in -3...3 where abs(dx) + abs(dy) <= 4 {
+                        let x = Int(point.x) + dx, y = Int(point.y) + dy
+                        guard x >= 0, y >= 0, x < width, y < height else { continue }
+                        let at = (y * width + x) * 4
+                        (copy[at], copy[at + 1], copy[at + 2], copy[at + 3]) = (color.0, color.1, color.2, 255)
+                    }
                 }
             }
         }

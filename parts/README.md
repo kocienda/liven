@@ -12,6 +12,8 @@ How a part of a creature is made. This is the one page to work from: what the me
 | start a whole new region | `/part upper-body map` |
 | see a region's parts in order, and run its next one | `/part upper-body` |
 | answer where a step stopped for you | `/part nose approved`, or `/part nose faults: <what is wrong>` |
+| answer a region's map or one of its looks | `/part upper-body map approved`, or `/part upper-body map faults: <what is wrong>` |
+| give your raw look at a first form | `/part nose raw: <what you see>` |
 | send a part back to an earlier step | `/part nose gather: <what is missing>` |
 
 One command runs one step, in a session of its own, and stops; the one exception is a baton catching up with the template, below. The step that runs is the one the baton's "State" line names; you never have to say which. Without the skill, the same thing is: "Read `parts/steps/<step>.md` and carry it out for the part `<part>`."
@@ -29,13 +31,15 @@ The chain failed three times as pages: a rule written as a sentence was read onc
 
 - **`just parts next <part>`** says the one next thing to do, from what is on disk. A step starts with it and returns to it, and a step's page is one screen: its question, what it reads and writes, its ladder, its gate.
 - **`just parts state <part> pass`** is each step's gate. The state moves only through it.
-- **`just parts check <part>`** holds a maquette to the contours that were traced, and **`just parts look <part>`** holds the looks: the user's raw look first, the cold look's words given whole, and no third mend of one construction.
+- **`just parts check <part>`** holds a maquette to the contours that were traced, and **`just parts look <part>`** runs the looks itself: a fresh agent it starts, the words given whole, the answer it records, the user's raw look first and no third mend of one construction. **`just parts sheet`** draws every picture a looker or you are shown, and **`just parts pass`** keeps or drops a building step's pass by the paired look it runs.
+- **Your word is yours.** `approved`, `faults` and your raw look are recorded only from your own `/part` prompt, by a hook; the session cannot type them.
+- **One ledger a subject,** `parts/<part>.ledger`, tracked beside the baton: every move, check, look, pass and word, written by the tool alone. The baton's state line is a copy of its last move; a hook refuses a hand edit of the ledger, and every command refuses while the state line disagrees with it.
 
 A gate holds what has been shown to need holding. Where a page still says "not yet held by a command", that is a debt, paid at Close by the part that shows what the check is.
 
 ## A new region starts with a map
 
-A region with nothing built (the upper body, an arm, a wing) is not a part: it has no skeleton to sit on and is too much for one baton. It starts with **Map** (`parts/steps/map.md`), run once, which writes `parts/<region>.map.md`:
+A region with nothing built (the upper body, an arm, a wing) is not a part: it has no skeleton to sit on and is too much for one baton. It starts with **Map** (`parts/steps/map.md`), run once, which writes `parts/<region>.map.md`. The map is a subject of its own, `<region>.map`, with its own ledger and three stops, Map, Skeleton look and Whole look, moved by `just parts state <region>.map pass` and your word:
 
 - **The parts, inside out, in the order they are made:** the bones first, each a part of its own, then the muscles and cartilages, then the skin. Twelve at most. This is where the caricature is decided for the region: a structure that makes no form a stranger sees and drives no motion is left out here, once.
 - **Each part's charge,** its row: what it sits on, the forms it must give, the joints and motions it owns, what is on record. A part's Gather starts from its charge.
@@ -69,7 +73,7 @@ You approve the map before any part starts. Each part then runs the nine steps b
 
 - **It is all a step must read**, with its own page, `parts/tools.md` and the batons of the parts beneath this one; and a step reads only its head, the sections its page names and "Sent back", never the whole. Only Close reads it whole. Studies, readings and scratch folders are appendices the baton points to.
 - **A step distills.** It turns what it learned into its section, short enough to read in a minute, and puts the rest in an appendix.
-- **A step does not start** while the section before it is empty or its check is not met, and it does not run on into the next step. The "State" line says which step is next: a step's name, `<step>, for the user` while your word is waited on, or `done`. It is the only place a part's standing is said, and it is moved only by `just parts state`, which runs the step's gate; a hook refuses a hand edit of it.
+- **A step does not start** while the section before it is empty or its check is not met, and it does not run on into the next step. The "State" line says which step is next: a step's name, `<step>, for the user` while your word is waited on, or `done`. It is a copy of the last move in the part's ledger, `parts/<part>.ledger`, moved only by `just parts state`, which runs the step's gate, and by your word; a hand edit of it is caught by the ledger, since every command refuses while the two disagree, and a hook refuses an edit of the ledger.
 - **Any step may send the baton back** to an earlier step, with one line under "Sent back" saying why.
 - **A baton older than the template catches up.** Where the template has a table an earlier section lacks (the layers, the movers, the motions), the baton goes back to the earliest step that fills one, and each step from there adds only what is missing, redoing nothing, and passes the state on in order. A catch-up is the one thing that runs several steps in one session: it goes on through each step that has something to add and stops when the state is back where it was, without running that step.
 - **One baton holds the person and the creatures.** A dog's nose is the nose's model at other settings, so it rides in the nose's baton from the first step. The person leads through Block and Refine; each creature is set in Vary, on its own skull and frame, and waits there on any that is not built.

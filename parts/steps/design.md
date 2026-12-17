@@ -23,7 +23,7 @@
 
 ## The gate
 
-`just parts state <part> pass`: section 5 has no blank and no empty row, and every trial member it names exists. It sets the state to `Design, for the user`. Not yet held by a command: that each piece makes a form or drives a motion, and that each thing leaned on was shown at rest and at full.
+`just parts state <part> pass`: section 5 has no blank and no empty row, it names at least one trial member under `scratch/<part>/small/`, and every file it names is there and not empty. It sets the state to `Design, for the user`. Not yet held by a command: that each piece makes a form or drives a motion, and that each thing leaned on was shown at rest and at full.
 
 ## Stop, for the user
 

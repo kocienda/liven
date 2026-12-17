@@ -2,13 +2,13 @@
 
 **The question:** what is the next fault a stranger would see?
 
-**Start, and after every compaction:** `just parts next <part>`, then the baton's last row. **Take the model file first:** `just parts hold <part>`.
+**Start, and after every compaction:** `just parts next <part>`, which names the pass in flight.
 
 **You read:** this page; of the baton its head, sections 3, 5, 6 and 7 and "Sent back"; the aim folio's picture; `parts/tools.md`.
 
-**You write:** the part in the working tree, uncommitted; sheets in `scratch/<part>/out/`; a row a pass in section 7.
+**You write:** the part in the working tree, uncommitted; a row a pass in section 7. The tool draws every sheet.
 
-**First line of your reply:** "Refine, `<part>`. I stop when two cold looks say yes and a stranger names it uncaptioned."
+**First line of your reply:** "Refine, `<part>`. I stop when a stranger, shown it uncaptioned, reads it as real."
 
 ## The order
 
@@ -20,20 +20,16 @@ The measure file, `scratch/<part>/<part>.measure.toml`: the part's surfaces, wha
 
 ## A pass
 
-1. Take the first fault the last cold look named. One sentence: its layer, what will be done, which line of the construction.
-2. Copy the model's file to `scratch/<part>/passes/<pass>.before.toml`, then make the one change.
-3. Run the measure file before drawing: a new fault of number, at rest or with any mover at full, is mended or the change taken out.
-4. Draw the whole sheet, look at it whole, read the proportions.
-5. A paired look keeps the pass or takes it out. A kept sheet gets a fresh cold look.
-6. Write the row. Go on; do not stop to report or ask.
+1. Take the first fault the last paired look named. `just parts pass begin <part>`, and one sentence: its layer, what will be done, which line of the construction.
+2. Make the one change. Run the measure file: a new fault of number, at rest or with any mover at full, is mended or the pass dropped.
+3. `just parts pass keep <part>`: the tool draws, runs the paired look, and keeps or drops the pass.
+4. Write the row. Go on; do not stop to report or ask. When `begin` says diagnose, record it with `just parts pass diagnose`; ask there whether the construction, the engine or an earlier part is the cause.
 
-**The end:** when a kept sheet's cold look says yes, a second fresh agent is asked the same. Both yes: what they still named goes under "Left standing". Then the captionless look of `alone.png`; a stranger who does not name the part gives the next fault.
-
-**Limits:** two failed passes at one fault, then measure its cause; the same fault first for three kept passes, then ask whether the construction, the engine or an earlier part is the cause; twenty passes that move nothing, stop and say so. Past fifteen rows, move the older to `notes/<part>-passes.md`.
+**The end:** `just parts look <part> captionless <the last kept pass>`. A stranger who does not read it as real gives the next fault. Past fifteen rows, move the older to `notes/<part>-passes.md`.
 
 ## The gate
 
-`just parts state <part> pass`: section 7 has no blank and every sheet it names exists; it frees the model file and sets the state to `Vary`. Not yet held by a command: the two yeses and the captionless look, the measure file clean at rest and at every mover's full, every proportion in range, `just skin` green.
+`just parts state <part> pass`: section 7 one screen with no blank and every sheet it names there; the model file held, no pass in flight, a pass kept in this stay, the model changed, and the captionless look of the last kept pass reading it as real. It frees the model file and sets the state to `Vary`.
 
 ## Cannot do it
 
