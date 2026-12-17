@@ -73,11 +73,7 @@ Each was run in the sandbox, `scratch/parts-vetting/root/`, unless marked.
 
 **[B10] What holds is kept as it is.** The ledger and its disagreement check, the refusing word commands, the digests, the looker's whole answer, the passes and `next` are not reworked ([F15]).
 
----
-
-## Open Questions {#open-questions}
-
-- **Whether Close stops for the user.** Close is the one step where the session changes the tool that judges every later part, and it ends at `done` unasked. A stop there is one entry in the kind's table with [B06]'s audit listing what changed. It makes five stops a part instead of four, so it is the user's call. It changes one table entry and nothing else here.
+**[B11] Close stops for the user.** Close is the one step where the session changes the tool that judges every later part, and it ended at `done` unasked. It becomes a stop in the kind's table, for a part and for a map alike: Close's gate passes to `Close, for the user`, and the user's `approved` moves the subject to `done` after [B06]'s audit, which lists what changed under `Tools/parts`, the hook scripts and the gate scripts since the subject reached Close. A part has five stops, not four. The user settled this on 2026-12-17 ([F07], [F09]).
 
 ---
 
@@ -102,7 +98,7 @@ Each was run in the sandbox, `scratch/parts-vetting/root/`, unless marked.
 4. Pictures drawn at the moment of the look, with their digests in the look's line ([B04]).
 5. The method's report of what it held, in the check's line and the Visualize gate ([B05]).
 6. The audit at the user's word, and `parts show` ([B06]).
-7. Raw stops in the kind's table, and a yes before a stop for the user ([B07]).
+7. Raw stops in the kind's table, a yes before a stop for the user, and Close a stop for the user ([B07], [B11]).
 8. The tool's root, home and environment fixed ([B08]).
 9. The pages cut to what is gated ([B09]).
 
