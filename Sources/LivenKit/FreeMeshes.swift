@@ -368,8 +368,9 @@ extension BingoValues {
     /// The grid of a mesh written as a surface of rings in space, worked out in `scope`, its member's use's own: for
     /// a worked shape `values` whose `kind` is `mesh` and whose `surface` names a `fn`, that function at
     /// `(c / around, r / (stations - 1))` for each of `around` places round each of `stations` rings, row by row.
-    /// Nil for any other shape. One formula works the whole grid out, in a copy of the scope that keeps no call by
-    /// its arguments, since nothing reads those answers again; the scope's kept `let`s still answer.
+    /// Nil for any other shape. The `fn`'s flat routine is run at each place (`sampled`), in a copy of the scope that
+    /// keeps no call by its arguments, since nothing reads those answers again; the scope's kept `let`s still
+    /// answer. Where that gives no whole grid of points, one formula works the grid out, and words every refusal.
     static func surfaceGrid(_ values: [String: Any], at place: String, in scope: Bingo.Scope) throws -> FreePoints? {
         guard values["kind"] as? String == "mesh", let name = values["surface"] as? String else { return nil }
         let t = Table(values, path: place)
@@ -387,7 +388,7 @@ extension BingoValues {
             throw LivenError("\(t.here("surface")) is `\(name)`, written `fn \(function.signature)`: a surface is a `fn` of two numbers, `(round, along)`, each a share from 0 to 1")
         }
         var quiet = scope
-        quiet.keptToken = nil
+        quiet.keepsCalls = false
         func spot(_ c: String, _ r: String) -> String { "\(name)(\(c) / \(around), \(r) / (\(stations) - 1))" }
         func refusal(_ why: String, ring: Int, round: Int) -> LivenError {
             LivenError("\(t.here("surface")) is `\(name)`: at ring \(ring), place \(round) round, \(name)(\(CastMembers.written(Double(round) / Double(around))), \(CastMembers.written(Double(ring) / Double(stations - 1)))) \(why)")
@@ -406,12 +407,22 @@ extension BingoValues {
             guard x.isFinite, y.isFinite, z.isFinite else { return .failure(Kind("a point that is not finite")) }
             return .success(SIMD3(x, y, z))
         }
+        var points: [SIMD3<Double>] = []
+        points.reserveCapacity(stations * around)
+        let stopped = sampled(name, around: around, rows: stations, in: quiet) { v in
+            guard case .point3(let x, let y, let z) = v else { return false }
+            points.append(SIMD3(x, y, z))
+            return true
+        }
+        guard let stopped else { return FreePoints(points) }
+        points.removeAll(keepingCapacity: true)
         let worked: Bingo.Value
         do {
             worked = try Bingo.evaluate("= list(surfacerow, \(stations), list(surfacespot, \(around), \(spot("surfacespot", "surfacerow"))))", in: quiet)
         } catch let failure as Bingo.Failure {
-            // The one formula says only that it failed: find the first place that does, a ring and then a place.
-            for r in 0 ..< stations {
+            // The one formula says only that it failed: find the first place that does, a ring and then a place,
+            // from the ring the flat routine stopped at, since every ring before it gave its points.
+            for r in stopped.ring ..< stations {
                 guard (try? Bingo.evaluate("= list(surfacespot, \(around), \(spot("surfacespot", "\(r)")))", in: quiet)) == nil else { continue }
                 for c in 0 ..< around {
                     do { _ = try Bingo.evaluate("= " + spot("\(c)", "\(r)"), in: quiet) } catch let inner as Bingo.Failure {
@@ -424,8 +435,6 @@ extension BingoValues {
         guard case .list(let rows) = worked, rows.count == stations else {
             throw LivenError("\(t.here("surface")) is `\(name)`: it gives no grid of \(stations) rings")
         }
-        var points: [SIMD3<Double>] = []
-        points.reserveCapacity(stations * around)
         for (r, row) in rows.enumerated() {
             guard case .list(let spots) = row, spots.count == around else {
                 // A ring worked out as one value: every place round it gave a number, which `list` made a point of.
@@ -478,15 +487,22 @@ extension BingoValues {
             throw LivenError("\(t.here("cast_offset")) is `\(name)`, written `fn \(function.signature)`: \(what)")
         }
         var quiet = scope
-        quiet.keptToken = nil
+        quiet.keepsCalls = false
+        var distances: [Double] = []
+        distances.reserveCapacity(rows * around)
+        let stopped = sampled(name, around: around, rows: rows, in: quiet) { v in
+            guard case .number(let d) = v else { return false }
+            distances.append(d)
+            return true
+        }
+        if stopped == nil { return MeshShape.CastOffsets(distances: distances) }
+        distances.removeAll(keepingCapacity: true)
         let worked: Bingo.Value
         do {
             worked = try Bingo.evaluate("= list(castrow, \(rows), list(castspot, \(around), \(name)(castspot / \(around), castrow / (\(rows) - 1))))", in: quiet)
         } catch {
             throw LivenError("\(t.here("cast_offset")) is `\(name)`: \(error)")
         }
-        var distances: [Double] = []
-        distances.reserveCapacity(rows * around)
         if case .list(let lines) = worked {
             for line in lines {
                 guard case .list(let spots) = line else { continue }
@@ -529,15 +545,22 @@ extension BingoValues {
             throw LivenError("\(t.here("soften")) is `\(name)`, written `fn \(function.signature)`: \(what)")
         }
         var quiet = scope
-        quiet.keptToken = nil
+        quiet.keepsCalls = false
+        var distances: [Double] = []
+        distances.reserveCapacity(rows * around)
+        let stopped = sampled(name, around: around, rows: rows, in: quiet) { v in
+            guard case .number(let d) = v, d >= 0 else { return false }
+            distances.append(d)
+            return true
+        }
+        if stopped == nil, let map = SoftenMap(rows: rows, around: around, distances: distances) { return map }
+        distances.removeAll(keepingCapacity: true)
         let worked: Bingo.Value
         do {
             worked = try Bingo.evaluate("= list(softenrow, \(rows), list(softenspot, \(around), \(name)(softenspot / \(around), softenrow / (\(rows) - 1))))", in: quiet)
         } catch {
             throw LivenError("\(t.here("soften")) is `\(name)`: \(error)")
         }
-        var distances: [Double] = []
-        distances.reserveCapacity(rows * around)
         if case .list(let lines) = worked {
             for line in lines {
                 guard case .list(let spots) = line else { continue }
@@ -553,6 +576,16 @@ extension BingoValues {
             throw LivenError("\(t.here("soften")) is `\(name)`: it gives no distance at each of \(around) places round \(rows) rows; a distance is a number of 0 or more")
         }
         return map
+    }
+
+    /// The file's `fn` `name` of two numbers run at each place of a grid on the flat program `scope` holds, row by
+    /// row, each value handed to `take` (`Bingo.Compiled.sample`): nil where every place was taken, and else the
+    /// first place that was not, the grid then worked out by its one formula on the tree. A scope that holds no
+    /// flat program, and a grid whose rings one `list` would not hold or would read as a point, stop at once.
+    private static func sampled(_ name: String, around: Int, rows: Int, in scope: Bingo.Scope, _ take: (Bingo.Value) -> Bool) -> (ring: Int, round: Int)? {
+        guard scope.flat, scope.now == nil, let token = scope.keptToken, around > 3, around <= Bingo.totalLimit, rows <= Bingo.totalLimit else { return (0, 0) }
+        let held = Bingo.Context.Held(scope)
+        return token.compiled(held.scope).sample(Bingo.Symbol(name), around: around, rows: rows, held, take)
     }
 
     /// What a surface's function gave that is no point in depth, in words.

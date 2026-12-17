@@ -96,7 +96,7 @@ extension Bingo.Program {
             switch e.kind {
             case .name(let symbol), .local(_, let symbol):
                 let s = symbol.text
-                if bound.contains(s) || s.hasPrefix("$") { return false }
+                if bound.contains(s) || symbol.hole { return false }
                 guard let l = self.lets[s] else { return true }
                 guard !busy.contains("list " + s) else { return false }
                 busy.insert("list " + s)
@@ -126,7 +126,7 @@ extension Bingo.Program {
                 let s = symbol.text
                 if bound.contains(s) { return true }
                 // A param a use moves in time is the frame's: never kept for the movie, kept for a moment as `t` is.
-                if s.hasPrefix("$") { return time }
+                if symbol.hole { return time }
                 if self.lets[s] != nil { return keeps(letNamed: s) }
                 return beats.contains(s)
             case .call(let callee, let args):
@@ -174,24 +174,48 @@ extension Bingo.Program {
 extension Bingo.Scope {
     /// This scope with `kept` holding the value of each `let` `keepable` names, worked out once in order with no
     /// frame, no copy and no `missing`. A `let` that fails there is left out and worked out where it is read, so its
-    /// refusal is the read's, in today's words.
-    func keepingLets() -> Bingo.Scope {
+    /// refusal is the read's, in today's words. Where `flat`, the scope's flat program (`Bingo.Compiled`) is made
+    /// first, from the program, beats, frame, lists and light alone, and each `let` is worked out through it, on the
+    /// tree only where it yields; the values are the tree's either way.
+    func keepingLets(flat: Bool = false) -> Bingo.Scope {
         var out = self
         var base = self
         base.now = nil
         base.each = nil
         base.missing = nil
         base.kept = [:]
+        let names = program.keepable(beats: Set(beats.keys), frame: frame != nil)
+        let frameNames = program.frameKeepable(beats: Set(beats.keys), frame: frame != nil)
+        let frameLets = frameNames.isEmpty ? nil : FrameLets(names: Set(frameNames.map { Bingo.Symbol($0) }))
+        let token = KeptToken(fns: Set(program.keepableFunctions(beats: Set(beats.keys), frame: frame != nil).map { Bingo.Symbol($0) }))
+        var compiled: Bingo.Compiled? = nil
+        if flat, !names.isEmpty {
+            var shared = base
+            shared.frameLets = frameLets
+            compiled = token.compiling(shared)
+        }
         var table: [Bingo.Symbol: Bingo.Value] = [:]
-        for name in program.keepable(beats: Set(beats.keys), frame: frame != nil) {
+        for name in names {
             base.kept = table
-            var context = Bingo.Context(scope: base, active: [.init(fn: false, name: Bingo.Symbol(name))])
-            if let v = try? context.value(program.lets[name]!.body) { table[Bingo.Symbol(name)] = v }
+            let symbol = Bingo.Symbol(name)
+            if let compiled, let v = compiled.work(symbol, Bingo.Context.Held(base)) {
+                table[symbol] = v
+                compiled.keep(v, for: symbol)
+                continue
+            }
+            var context = Bingo.Context(scope: base, active: [.init(fn: false, name: symbol)])
+            if let v = try? context.value(program.lets[name]!.body) {
+                table[symbol] = v
+                compiled?.keep(v, for: symbol)
+            }
+        }
+        if let compiled {
+            base.kept = table
+            compiled.seal(Bingo.Context.Held(base))
         }
         out.kept = table
-        let frameLets = program.frameKeepable(beats: Set(beats.keys), frame: frame != nil)
-        out.frameLets = frameLets.isEmpty ? nil : FrameLets(names: Set(frameLets.map { Bingo.Symbol($0) }))
-        out.keptToken = KeptToken(fns: Set(program.keepableFunctions(beats: Set(beats.keys), frame: frame != nil).map { Bingo.Symbol($0) }))
+        out.frameLets = frameLets
+        out.keptToken = token
         return out
     }
 

@@ -1016,7 +1016,7 @@ enum CastMembers {
                 if let table = memos.kept(keptKey) {
                     scope = scope.keeping(table)
                 } else {
-                    scope = scope.keepingLets()
+                    scope = scope.keepingLets(flat: env.compiles)
                     memos.keep(kept: scope, for: keptKey)
                 }
                 // Laid on after what uses share, which may differ between them: the params it moves, and whether it runs flat.

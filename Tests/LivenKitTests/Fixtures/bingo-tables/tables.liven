@@ -1,0 +1,29 @@
+# The Bingo tables member, twice, the second turned: its kept tables and its sampled grids are worked out when this
+# is read. `BingoTablesTests` loads it on the flat program and on the tree and holds the two equal. It is no look.
+
+size = [400, 200]
+fps = 4
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "tables"
+id = "front"
+at = [100, 100]
+size = 150
+
+[[shape]]
+cast-member = "tables"
+id = "side"
+at = [300, 100]
+size = 150
+turn = [0, 90, 0]

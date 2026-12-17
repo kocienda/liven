@@ -1,0 +1,19 @@
+# The Bingo tables member with `fault` set, so a mesh reads the `let` that divides by zero: the movie is refused, and
+# `BingoTablesTests` holds the refusal's words equal on the flat program and on the tree. It is no look.
+
+size = [200, 200]
+fps = 4
+end = 1
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "tables"
+id = "it"
+at = [100, 100]
+size = 150
+with = { fault = 1 }

@@ -38,7 +38,7 @@ extension Bingo {
             var fits = true
             func walk(_ e: Expression) {
                 switch e.kind {
-                case .name(let s) where s.text.hasPrefix("$"):
+                case .name(let s) where s.hole:
                     let name = String(s.text.dropFirst())
                     if params.contains(name) { bareHoles.insert(name) } else { fits = false }
                 case .quoted(let s) where s.contains("$"):
@@ -92,7 +92,7 @@ extension Bingo {
             func filled(_ e: Expression) -> Expression {
                 guard !failed, Template.holed(e) else { return e }
                 switch e.kind {
-                case .name(let s) where s.text.hasPrefix("$"):
+                case .name(let s) where s.hole:
                     if live.contains(String(s.text.dropFirst())) { return e }
                     switch numbers[String(s.text.dropFirst())]! {
                     case .negate(let inner):
@@ -145,7 +145,7 @@ extension Bingo {
         static func holed(_ e: Expression) -> Bool {
             e.contains { x in
                 switch x.kind {
-                case .name(let s): return s.text.hasPrefix("$")
+                case .name(let s): return s.hole
                 case .quoted(let s): return s.contains("$")
                 default: return false
                 }

@@ -109,8 +109,9 @@ public enum Bingo {
             /// `v[k]`: part `k` of a list, a point or a point in three dimensions.
             case index(Expression, Expression)
             case negate(Expression)
-            case binary(Character, Expression, Expression)
-            case compare(String, Expression, Expression)
+            /// The operator is read once, when the formula is parsed.
+            case binary(Arith, Expression, Expression)
+            case compare(Comparison, Expression, Expression)
             case choose(Expression, Expression, Expression)
             /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added. The
             /// index takes the slot after the locals around it.
@@ -212,6 +213,8 @@ public enum Bingo {
     public struct Symbol: Hashable, Comparable, ExpressibleByStringLiteral, CustomStringConvertible, Sendable {
         let id: Int
         public let text: String
+        /// Whether it is a hole, `$name`, a param its use moves in time: read off its text once, when it is interned.
+        let hole: Bool
 
         /// `text`'s symbol, the same for every call with that text.
         public init(_ text: String) {
@@ -225,6 +228,7 @@ public enum Bingo {
         fileprivate init(id: Int, text: String) {
             self.id = id
             self.text = text
+            self.hole = text.hasPrefix("$")
         }
 
         public static func == (a: Symbol, b: Symbol) -> Bool { a.id == b.id }
@@ -329,10 +333,13 @@ public enum Bingo {
 
         let symbol: Symbol
         let kind: Kind
+        /// The numeric body a built-in of this name is called on first, where it has one (`Compiled.Native`).
+        let native: Compiled.Native?
         var name: String { symbol.text }
 
         init(_ name: String) {
             symbol = Symbol(name)
+            var native: Compiled.Native? = nil
             if Bingo.readers.contains(name) { kind = .reader }
             else if Bingo.listFunctions.contains(name) { kind = .list }
             else if Bingo.outlineReaders.contains(name) { kind = .outline }
@@ -348,8 +355,9 @@ public enum Bingo {
             else if Bingo.velReaders.contains(name) || Bingo.strikeReaders.contains(name) { kind = .vel }
             else if Bingo.routeReaders.contains(name) { kind = .route }
             else if Bingo.jointReaders.contains(name) { kind = .joint }
-            else if let f = Bingo.functions[name] { kind = .builtIn(f) }
+            else if let f = Bingo.functions[name] { kind = .builtIn(f); native = Compiled.Native.byName[name] }
             else { kind = .unknown }
+            self.native = native
         }
     }
 
@@ -504,7 +512,7 @@ public enum Bingo {
 
         mutating func compare() throws -> Expression {
             let l = try sum()
-            for op in ["<", "<=", ">", ">=", "==", "!="] where peek(op) {
+            for op in Comparison.allCases where peek(op.text) {
                 let at = here
                 p += 1
                 let r = try sum()
@@ -517,7 +525,7 @@ public enum Bingo {
             var v = try product()
             while peek("+") || peek("-") {
                 let at = here
-                let op: Character = tokens[p].symbol == "+" ? "+" : "-"
+                let op: Arith = tokens[p].symbol == "+" ? .add : .subtract
                 p += 1
                 v = Expression(.binary(op, v, try product()), at: at)
             }
@@ -528,7 +536,7 @@ public enum Bingo {
             var v = try unary()
             while peek("*") || peek("/") {
                 let at = here
-                let op: Character = tokens[p].symbol == "*" ? "*" : "/"
+                let op: Arith = tokens[p].symbol == "*" ? .multiply : .divide
                 p += 1
                 v = Expression(.binary(op, v, try unary()), at: at)
             }
@@ -1038,6 +1046,10 @@ public enum Bingo {
         /// holds (`Bingo.Compiled.load`): set for a cast member's use from the load's `BingoCompiling` switch, read
         /// on the loading thread (`Env.compiles`). False everywhere else, where the tree works every formula out.
         var flat = false
+        /// Whether a call of a kept `fn` with numbers is answered from, and kept in, the token's table
+        /// (`KeptToken.Answers`). False for a caller that reads no answer again, a grid's sampler: it keeps the
+        /// token, and so the flat program, and keeps no call.
+        var keepsCalls = true
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
@@ -1530,7 +1542,7 @@ public enum Bingo {
         if let top = binding.map(\.slot).max() {
             context.stack = Array(repeating: nil, count: top + 1)
             for b in binding { context.stack[b.slot] = b.value }
-            context.paramNames = binding.map(\.name).sorted()
+            context.rootNames = binding.map(\.name)
         }
         return try context.value(e)
     }
@@ -1552,8 +1564,12 @@ public enum Bingo {
         /// index at its. Nil at a slot nothing bound, which a formula worked out alone may leave.
         var stack: [Value?] = []
         var base = 0
-        /// The names of the current `fn`'s or formula's locals, as a refusal of an unknown name lists them.
-        var paramNames: [String] = []
+        /// The names a formula worked out alone was given its locals under, which a refusal of an unknown name lists
+        /// at the formula's own level.
+        var rootNames: [String] = []
+        /// The names of the `sum` and `list` indices bound so far, the current `fn`'s or formula's from `indexBase`.
+        var indexNames: [String] = []
+        var indexBase = 0
         /// A `let` or `fn` being worked out.
         struct Active: Equatable {
             let fn: Bool
@@ -1561,6 +1577,8 @@ public enum Bingo {
         }
         /// The `let`s and `fn`s being worked out, outermost first.
         var active: [Active] = []
+        /// How many of `active` the context was made with: the formula's own level.
+        var rootDepth = 0
         /// Lists of values put back once read, for a call's values to be worked out into.
         var buffers: [[Value]] = []
 
@@ -1568,6 +1586,7 @@ public enum Bingo {
         init(scope: consuming Scope, active: [Active] = []) {
             self.held = Held(scope)
             self.active = active
+            self.rootDepth = active.count
         }
 
         /// A context over a scope already held.
@@ -1599,18 +1618,33 @@ public enum Bingo {
             return out
         }
 
-        /// `body` worked out as the `let` or `fn` `entry`, with `locals` its own from `mark` on the stack.
-        mutating func inside<T>(_ entry: Active, from mark: Int, locals: [String], _ body: (inout Context) throws -> T) rethrows -> T {
-            let outerBase = base, outerNames = paramNames
+        /// `body` worked out as the `let` or `fn` `entry`, with its locals its own from `mark` on the stack. The names
+        /// of those locals are not carried: a refusal reads them off `entry` (`localNames`).
+        mutating func inside<T>(_ entry: Active, from mark: Int, _ body: (inout Context) throws -> T) rethrows -> T {
+            let outerBase = base, outerIndices = indexBase
             base = mark
-            paramNames = locals
+            indexBase = indexNames.count
             active.append(entry)
             defer {
                 base = outerBase
-                paramNames = outerNames
+                indexBase = outerIndices
                 active.removeLast()
             }
             return try body(&self)
+        }
+
+        /// The names of the current `fn`'s or formula's locals, as a refusal of an unknown name lists them: a `fn`'s
+        /// parameters, or at a formula's own level the names it was given, and the indices bound around the read.
+        /// Worked out only for the refusal.
+        var localNames: [String] {
+            var names: [String]
+            if let entry = active.last, active.count > rootDepth {
+                names = entry.fn ? (scope.program.functionIndex[entry.name]?.params ?? []) : []
+            } else {
+                names = rootNames
+            }
+            names.append(contentsOf: indexNames[indexBase...])
+            return names
         }
 
         func finite(_ v: Value, at offset: Int) throws -> Value {
@@ -1685,35 +1719,30 @@ public enum Bingo {
                 return try finite(try Bingo.arithmetic(op, try value(a), try value(b), at: e.offset), at: e.offset)
             case .compare(let op, let a, let b):
                 let lv = try value(a), rv = try value(b)
+                // Two numbers, nearly every comparison, need none of the checks below.
+                if case .number(let l) = lv, case .number(let r) = rv { return .number(op.holds(l, r) ? 1 : 0) }
                 if case .list = lv { throw Failure(offset: e.offset, expected: Bingo.listTaken) }
                 if case .list = rv { throw Failure(offset: e.offset, expected: Bingo.listTaken) }
-                for v in [lv, rv] {
-                    switch v {
-                    case .turn, .transform: throw Failure(offset: e.offset, expected: "numbers for `\(op)`, not \(v.kind): a turn or a transform is not compared")
-                    default: break
-                    }
+                switch lv {
+                case .turn, .transform: throw Failure(offset: e.offset, expected: "numbers for `\(op.text)`, not \(lv.kind): a turn or a transform is not compared")
+                default: break
+                }
+                switch rv {
+                case .turn, .transform: throw Failure(offset: e.offset, expected: "numbers for `\(op.text)`, not \(rv.kind): a turn or a transform is not compared")
+                default: break
                 }
                 if case .word(let l) = lv, case .word(let r) = rv {
-                    guard op == "==" || op == "!=" else {
-                        throw Failure(offset: e.offset, expected: "numbers for `\(op)`: words are compared by == and != alone")
+                    guard op == .equal || op == .notEqual else {
+                        throw Failure(offset: e.offset, expected: "numbers for `\(op.text)`: words are compared by == and != alone")
                     }
-                    return .number((l == r) == (op == "==") ? 1 : 0)
+                    return .number((l == r) == (op == .equal) ? 1 : 0)
                 }
-                if case .word = lv, case .number = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op)`: a word cannot be compared with a number") }
-                if case .word = lv, case .point = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op)`: a word cannot be compared with a point") }
-                if case .word = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op)`: \(lv.kind) cannot be compared with a word") }
-                guard case .number(let l) = lv else { throw Failure(offset: a.offset, expected: "a number for `\(op)`, not \(lv.kind) (\(lv))") }
-                guard case .number(let r) = rv else { throw Failure(offset: b.offset, expected: "a number for `\(op)`, not \(rv.kind) (\(rv))") }
-                let yes: Bool
-                switch op {
-                case "<": yes = l < r
-                case "<=": yes = l <= r
-                case ">": yes = l > r
-                case ">=": yes = l >= r
-                case "==": yes = l == r
-                default: yes = l != r
-                }
-                return .number(yes ? 1 : 0)
+                if case .word = lv, case .number = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op.text)`: a word cannot be compared with a number") }
+                if case .word = lv, case .point = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op.text)`: a word cannot be compared with a point") }
+                if case .word = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op.text)`: \(lv.kind) cannot be compared with a word") }
+                guard case .number(let l) = lv else { throw Failure(offset: a.offset, expected: "a number for `\(op.text)`, not \(lv.kind) (\(lv))") }
+                guard case .number(let r) = rv else { throw Failure(offset: b.offset, expected: "a number for `\(op.text)`, not \(rv.kind) (\(rv))") }
+                return .number(op.holds(l, r) ? 1 : 0)
             case .choose(let c, let a, let b):
                 let yes = try number(c, "`if`") != 0
                 let taken = try value(yes ? a : b)
@@ -1796,7 +1825,7 @@ public enum Bingo {
                 }
             }
             // A param the use moves in time, left as its hole `$name`: its value is the frame's, which the scene gives.
-            if s.hasPrefix("$") {
+            if symbol.hole {
                 guard let now = scope.now else {
                     throw Failure(offset: offset, expected: Bingo.movingReadOnce(s))
                 }
@@ -1843,7 +1872,7 @@ public enum Bingo {
                 }
                 // A `let` is worked out where it is used, in the scope of that use, but not inside a `fn`'s parameters.
                 do {
-                    let v = try inside(entry, from: stack.count, locals: []) { try $0.value(l.body) }
+                    let v = try inside(entry, from: stack.count) { try $0.value(l.body) }
                     if let frameKey, let memo { memo.values[frameKey] = v }
                     if let stampedKey, let store, let lets = scope.frameLets { store.set(stampedKey, (lets, v)) }
                     return v
@@ -1872,7 +1901,7 @@ public enum Bingo {
             // read them as a beat its host did not give, worth 0 [P02].
             if reserved == .t || reserved == .pose { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
             if let missing = scope.missing, let v = missing(s) { return .number(v) }
-            let there = scope.names(params: paramNames)
+            let there = scope.names(params: localNames)
             throw Failure(offset: offset, expected: "`\(s)` is not a name here (there are: \(there.joined(separator: ", ")))")
         }
 
@@ -1893,7 +1922,7 @@ public enum Bingo {
                 // A `fn` that reads nothing a kept `let` may not, called with numbers, has one answer for every
                 // scope that shares this kept table: worked out once and kept with it.
                 var keptCall: KeptToken.Call? = nil
-                if let token = scope.keptToken, scope.missing == nil, token.fns.contains(callee.symbol) {
+                if scope.keepsCalls, let token = scope.keptToken, scope.missing == nil, token.fns.contains(callee.symbol) {
                     var numbers: [Double] = []
                     numbers.reserveCapacity(bound.count)
                     for v in bound { if case .number(let n) = v { numbers.append(n) } }
@@ -1921,7 +1950,7 @@ public enum Bingo {
                     profile?.leave(callee.symbol, fn: true, started)
                 }
                 do {
-                    let answer = try inside(entry, from: mark, locals: fn.params) { try $0.value(fn.body) }
+                    let answer = try inside(entry, from: mark) { try $0.value(fn.body) }
                     if let keptCall {
                         let stored = profile?.enter(BingoProfile.keptStore) ?? 0
                         scope.keptToken?.keep(answer, for: keptCall)
@@ -1963,6 +1992,13 @@ public enum Bingo {
                 profile?.leave(callee.symbol, fn: false, started)
             }
             do {
+                // A common numeric built-in is called on its numeric body, with no list of numbers made; where its
+                // values are not the kinds that body takes, or it would refuse them, the boxed call below answers.
+                if let native = callee.native, !given.isEmpty {
+                    let count = given.count
+                    let quick = given.withUnsafeMutableBufferPointer { Compiled.Row.native(native, $0.baseAddress!, count) }
+                    if let quick { return quick }
+                }
                 // Borrowed from the box: through the `scope` accessor the call took a copy of the whole scope.
                 let box = held
                 return try builtIn.apply(given, box.scope)
@@ -1980,14 +2016,14 @@ public enum Bingo {
                 throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `sum`'s count, not \(CastMembers.written(c))")
             }
             // The index is bound at its slot for the length of the total, and the stack and the names put back after.
-            let outerNames = paramNames, mark = stack.count, at = base + slot
-            if !paramNames.contains(k) { paramNames.append(k) }
+            let mark = stack.count, at = base + slot
+            indexNames.append(k)
             while stack.count <= at { stack.append(nil) }
             let before = stack[at]
             defer {
                 stack[at] = before
                 stack.removeLast(stack.count - mark)
-                paramNames = outerNames
+                indexNames.removeLast()
             }
             var out: Value?
             for j in 0..<Int(c) {
@@ -2016,14 +2052,14 @@ public enum Bingo {
             guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
                 throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `list`'s count, not \(CastMembers.written(c))")
             }
-            let outerNames = paramNames, mark = stack.count, at = base + slot
-            if !paramNames.contains(k) { paramNames.append(k) }
+            let mark = stack.count, at = base + slot
+            indexNames.append(k)
             while stack.count <= at { stack.append(nil) }
             let before = stack[at]
             defer {
                 stack[at] = before
                 stack.removeLast(stack.count - mark)
-                paramNames = outerNames
+                indexNames.removeLast()
             }
             var out: [Value] = []
             out.reserveCapacity(Int(c))
@@ -2076,7 +2112,7 @@ public enum Bingo {
                 if let l = scope.program.letIndex[s] {
                     let entry = Active(fn: false, name: s)
                     guard !active.contains(entry) else { throw Failure(offset: e.offset, expected: "`let \(s.text)` reads itself: Bingo has no recursion") }
-                    guard let found = try inside(entry, from: stack.count, locals: [], { try $0.list(l.body) }) else { return nil }
+                    guard let found = try inside(entry, from: stack.count, { try $0.list(l.body) }) else { return nil }
                     return (found.list, s.text)
                 }
                 return scope.lists[s.text].map { ($0, s.text) }
@@ -2508,31 +2544,86 @@ public enum Bingo {
         }
     }
 
-    static func arithmetic(_ op: Character, _ a: Value, _ b: Value, at offset: Int) throws -> Value {
+    /// An arithmetic operator, read when a formula is parsed.
+    enum Arith {
+        case add, subtract, multiply, divide
+
+        /// It as written.
+        var text: String {
+            switch self {
+            case .add: "+"
+            case .subtract: "-"
+            case .multiply: "*"
+            case .divide: "/"
+            }
+        }
+    }
+
+    /// A comparison, read when a formula is parsed.
+    enum Comparison: CaseIterable {
+        case less, lessOrEqual, greater, greaterOrEqual, equal, notEqual
+
+        /// It as written.
+        var text: String {
+            switch self {
+            case .less: "<"
+            case .lessOrEqual: "<="
+            case .greater: ">"
+            case .greaterOrEqual: ">="
+            case .equal: "=="
+            case .notEqual: "!="
+            }
+        }
+
+        /// Whether it holds of two numbers.
+        func holds(_ l: Double, _ r: Double) -> Bool {
+            switch self {
+            case .less: l < r
+            case .lessOrEqual: l <= r
+            case .greater: l > r
+            case .greaterOrEqual: l >= r
+            case .equal: l == r
+            case .notEqual: l != r
+            }
+        }
+    }
+
+    static func arithmetic(_ op: Arith, _ a: Value, _ b: Value, at offset: Int) throws -> Value {
+        // Two numbers, nearly all arithmetic, first.
+        if case .number(let x) = a, case .number(let y) = b {
+            switch op {
+            case .add: return .number(x + y)
+            case .subtract: return .number(x - y)
+            case .multiply: return .number(x * y)
+            case .divide: return .number(x / y)
+            }
+        }
         switch (op, a, b) {
         case (_, .list, _), (_, _, .list): throw Failure(offset: offset, expected: listTaken)
-        case ("+", .number(let x), .number(let y)): return .number(x + y)
-        case ("-", .number(let x), .number(let y)): return .number(x - y)
-        case ("*", .number(let x), .number(let y)): return .number(x * y)
-        case ("/", .number(let x), .number(let y)): return .number(x / y)
-        case ("+", .point(let x, let y), .point(let u, let v)): return .point(x + u, y + v)
-        case ("-", .point(let x, let y), .point(let u, let v)): return .point(x - u, y - v)
-        case ("*", .point(let x, let y), .number(let k)), ("*", .number(let k), .point(let x, let y)): return .point(x * k, y * k)
-        case ("/", .point(let x, let y), .number(let k)): return .point(x / k, y / k)
-        case ("+", .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x + u, y + v, z + w)
-        case ("-", .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x - u, y - v, z - w)
-        case ("*", .point3(let x, let y, let z), .number(let k)), ("*", .number(let k), .point3(let x, let y, let z)): return .point3(x * k, y * k, z * k)
-        case ("/", .point3(let x, let y, let z), .number(let k)): return .point3(x / k, y / k, z / k)
+        case (.add, .point(let x, let y), .point(let u, let v)): return .point(x + u, y + v)
+        case (.subtract, .point(let x, let y), .point(let u, let v)): return .point(x - u, y - v)
+        case (.multiply, .point(let x, let y), .number(let k)), (.multiply, .number(let k), .point(let x, let y)): return .point(x * k, y * k)
+        case (.divide, .point(let x, let y), .number(let k)): return .point(x / k, y / k)
+        case (.add, .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x + u, y + v, z + w)
+        case (.subtract, .point3(let x, let y, let z), .point3(let u, let v, let w)): return .point3(x - u, y - v, z - w)
+        case (.multiply, .point3(let x, let y, let z), .number(let k)), (.multiply, .number(let k), .point3(let x, let y, let z)): return .point3(x * k, y * k, z * k)
+        case (.divide, .point3(let x, let y, let z), .number(let k)): return .point3(x / k, y / k, z / k)
         // A turn or a transform composes with one of its own kind by `*`, `x * y` doing `y` first, as `Transform3` does.
-        case ("*", .turn(let x), .turn(let y)): return .turn(x * y)
-        case ("*", .transform(let x), .transform(let y)): return .transform(x * y)
+        case (.multiply, .turn(let x), .turn(let y)): return .turn(x * y)
+        case (.multiply, .transform(let x), .transform(let y)): return .transform(x * y)
         case (_, .turn, _), (_, _, .turn), (_, .transform, _), (_, _, .transform):
             let kind = { (v: Value) -> Bool in if case .turn = v { return true }; if case .transform = v { return true }; return false }
             let which = kind(a) ? a : b
-            throw Failure(offset: offset, expected: "values that go together: \(which.kind) takes no arithmetic but `*` with another \(which.kind == "a turn" ? "turn" : "transform"), which composes the two, not \(a.kind) \(op) \(b.kind)")
+            throw Failure(offset: offset, expected: "values that go together: \(which.kind) takes no arithmetic but `*` with another \(which.kind == "a turn" ? "turn" : "transform"), which composes the two, not \(a.kind) \(op.text) \(b.kind)")
         default:
-            let verb = ["+": "added to", "-": "taken from", "*": "multiplied by", "/": "divided by"][String(op)]!
-            if op == "-" { throw Failure(offset: offset, expected: "values of one kind: \(b.kind) cannot be \(verb) \(a.kind)") }
+            let verb: String
+            switch op {
+            case .add: verb = "added to"
+            case .subtract: verb = "taken from"
+            case .multiply: verb = "multiplied by"
+            case .divide: verb = "divided by"
+            }
+            if op == .subtract { throw Failure(offset: offset, expected: "values of one kind: \(b.kind) cannot be \(verb) \(a.kind)") }
             throw Failure(offset: offset, expected: "values that go together: \(a.kind) cannot be \(verb) \(b.kind)")
         }
     }
