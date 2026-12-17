@@ -1,10 +1,10 @@
 # Nose
 
-**State:** Visualize · **Sits on:** no batons yet; the skull (`reels/props/skull.toml`), the eye (B1), the brow (B2), the nose's frame of bone and cartilage (B3a) and its nostril ring (B3b), each in its readings (Appendices) · **Next asks the user at:** Visualize
+**Region:** none · **State:** Visualize · **Sits on:** no batons yet; the skull (`reels/props/skull.toml`), the eye (B1), the brow (B2), the nose's frame of bone and cartilage (B3a) and its nostril ring (B3b), each in its readings (Appendices) · **Next asks the user at:** Visualize
 
 ## The charter
 
-We make high-quality, fully rigged puppets of people and animals, seen from any view and animated. Each component is one model, flexible and parameterized; a person, a creature and a named individual are each a setting of it. A model is sculpted a step at a time, by math and procedure within what the engine can do, toward a naturalistic result. Every step is measured by one question: **shown cold, with no caption, does the picture look like the real thing?** Large forms come first. A step that improves a number while that answer is still no has not moved the work. Where the engine or an earlier part is in the way, it is changed, not worked round.
+We make high-quality, fully rigged puppets of people and animals, seen from any view and animated. Each component is one model, flexible and parameterized; a person, a creature and a named individual are each a setting of it. Each is built **from the inside out**: bone, then cartilage and muscle, then skin, and whatever moves is moved by a muscle pulling on bone, cartilage or skin. It is a caricature of the anatomy and never a copy of it: an inner piece is there only because it makes a form seen on the surface or drives a motion, the least that moves as the real thing moves. A model is sculpted a step at a time, by math and procedure within what the engine can do, toward a naturalistic result. Every step is measured by one question: **shown cold, with no caption, does the picture look like the real thing?** Large forms come first. A step that improves a number while that answer is still no has not moved the work. Where the engine or an earlier part is in the way, it is changed, not worked round.
 
 ## 1. Gather
 
@@ -28,6 +28,13 @@ We make high-quality, fully rigged puppets of people and animals, seen from any 
 | Cow | `nose-rules/cow` | 17 | `SOURCES.md` |
 | Horse | `nose-rules/horse`, and `horse-open` | 19 + 2 | `SOURCES.md` |
 | Mouse | `nose-rules/mouse` | 12 | `SOURCES.md` |
+| Flare, at rest and full | `nose/flare/face` 09, 13, 17; `nose/pinch/compressor` 08; `nose/flare/au38` 11 (two pairs from below and at three-quarters, no eyes); `nose/flare/angry` 20 (anger beside rest, from the front) | 6 pairs | each run's `manifest.md` |
+| Sneer (wing and lip lifted) | `nose/sneer/disgust` 01, 04, 06, 17; `nose/sneer/bunny` 04, 07, 08, 13; `nose/sneer/closeup` 17; `nose/smile/comparison` 03; `nose/sneer/au9` 01 (FACS AU9 beside rest, from the front); `nose/flare/angry` 20 | 12, of them 5 pairs | each run's `manifest.md` |
+| Pinch | `nose/pinch/compressor` 06 | 1 pair | its `manifest.md` |
+| The root's line | `nose/root-line/procerus` 03, 06, 10, 17 | 4, of them 3 pairs | its `manifest.md` |
+| Smile | `nose/flare/before-after` 11, 12, 13; `nose/sneer/bunny` 20; `nose/smile/comparison` 01, 02; fronts 20 and 23 | 8, of them 5 pairs | each run's `manifest.md` |
+| Horse, flared | `nose/horse-flare/flared` 03, 05, 08, 10, 12, 20 | 6 | its `manifest.md` |
+| Dog, snarling | `nose/dog-snarl/snarl` 02, 06, 07, 10, 12, 17, 20 | 7 | its `manifest.md` |
 
 **What it is made of.** All of this is in `notes/skin/nose.md`; sizes are in mm on the plain person.
 
@@ -39,6 +46,27 @@ We make high-quality, fully rigged puppets of people and animals, seen from any 
 6. **What moves it.** `dilator_naris` flares the wing and `nasalis` pinches it in. `levator_alae` lifts the wing and the lip. `procerus` draws the root's skin down (section 8).
 7. **Where it ends.** At the root, the brow's border. At the side walls, the eye's inner corner and the cheek. Behind each wing, the crease. Under the strip, the lip (section 1).
 8. **The creatures.** The face runs on to the nose as its end, a dome as wide as the muzzle. A dog's and a cat's is a bare pad. A cow's is one wet plate with the lip. A horse's has soft wings and no pad (forms 10 and 11; `notes/skin/nose-study-creatures.md`).
+
+**The layers,** inside out. Sizes in mm on the plain person; all from `notes/skin/nose.md` form 0 and `nose-study-human.md`.
+
+| Layer | What is there | The form it makes on the surface | Source |
+|---|---|---|---|
+| bone | the two nasal bones, 21 to 26 long, and the opening under them with its spine | the root and the hard upper third of the back; the corner where the back's line can break | `nose.md` form 0 |
+| cartilage | the middle wall; the two upper side cartilages on it; the two lower cartilages, each a U (outer leg, bend, middle leg) | the back's lower two thirds and the side walls; the tip (the two bends); the strip (the middle legs); the nostril's front and inner rim | `nose.md` form 0; B3a, B3b |
+| muscle and fat | the wing's lobe, dense skin woven with muscle and a little fat, no cartilage; a pad of fat between the bends; fat just above the tip | the wings, whole; the tip's roundness; the soft fullness above the tip | `nose-study-human.md` (abstracts, unconfirmed) |
+| skin | about 4 at the root, 2 at the bones' end (its thinnest), 4.8 just above the tip, 3.3 on the tip and strip; loose and sliding on the upper two thirds, thick and bound to what is under it on the lower third | it shows the bone and cartilage plainly where thin and rounds them where thick; the crease behind each wing, where the bound wing meets the loose cheek | `nose-study-human.md`; `nose.md` form 1 |
+
+**The movers.** All from `nose.md` §8 and the skull's own notes on its nose muscles (`reels/props/skull.toml`); each stands in the skull now.
+
+| Motion | The muscle | Pulls from, to | What the surface does | Source |
+|---|---|---|---|---|
+| Flare | `dilator_naris` | the face beside the wing, to the wing | each wing stands out and its nostril widens, 2.4 a side at full; the crease behind the wing opens a little | `nose.md` §8 |
+| Sneer | `levator_alae` | beside the root, at the orbit's inner edge, to the wing and the upper lip | the wing rises by 0.24 of the end's length and out a little, the lip with it; the crease behind the wing deepens and rises; the side wall's skin gathers into slanted lines | `nose.md` §8 |
+| Pinch | `nasalis` | the face on one side, over the bridge, to the face on the other | each wing drawn in by a quarter of the nostril's width; the side wall above it pressed | `nose.md` §8 |
+| The root's line | `procerus`, the brow's (B2), leaned on | the nasal bones, to the skin between the brows | the root's skin comes down and one line forms across the root | `nose.md` §8; `brow.md` |
+| Smile | `zygomatic`, the mouth's, leaned on | the cheekbone, to the mouth's corner | the wings widen by a tenth and rise a little; the tip dips about 2 | `nose.md` §8 (50 people measured) |
+
+Left out: the tip's depressor (it may be absent on a person). The creatures have the same pulls at their own measures: a horse's soft outer wing flares far, a dog's wing lifts up and out in a snarl, a mouse's whole nose tips and slides (`nose-study-creatures.md`).
 
 **Not found.** Two rows were short when this step began, and both are now filled from the web:
 - A narrow nose, from the front, at rest: three photographs fetched.
@@ -56,6 +84,9 @@ Four things are on record as never found. Each has a best guess, recorded in `no
 - Front 20 and 23 are smiling.
 - From below, only base 09 is square. Base 12 and the three in `nose/below` are 30 to 50 degrees off square, so only widths can be ruled on them. Base 08, 11 and 15 are turned. `scratch/nose-skin/photos/below` holds whole bodies with the head back and the nose tiny; none is used.
 - Front 17 is not narrow (index 0.85, section 3) and is out of the narrow row.
+- The motion rows were fetched on 2026-12-16 (eleven runs). Most pairs are clinic before-and-after pictures, where "before" is the motion at full and "after" is the same face at rest. Their sites' terms were not read; the manifests say so.
+- Pinch has one pair only, and it was sought once: it is barely seen on a face. The smile run was cut short by the search's rate limit; its row is filled from other runs' pictures.
+- Flare and sneer were sought again on 2026-12-16 and have spent their six runs each. The FACS and expression-study pictures (`sneer/au9/01`, `flare/angry/20`) are the squarest pairs on hand; the anger pair carries a flare and a sneer at once, so it cannot tell the two apart.
 
 *Serves the charter by:* every view, every end of the range and every creature has real photographs on hand before anything is looked at or drawn.
 
@@ -77,6 +108,16 @@ Four things are on record as never found. Each has a best guess, recorded in `no
 3. **The tip:** a round lobe at the wedge's lower end, the most forward point, standing between and a little ahead of the wings.
 4. **The base:** the underside, from the tip back to the lip: two nostrils as dark teardrops with the strip between them.
 5. **The root:** the saddle between the eyes where the forehead's line turns into the back's.
+
+**The motions, seen.** Pairs are in `scratch/nose/motions/`, each one picture with rest and full side by side.
+
+| Motion | Photographs, at rest and at its end | What the surface does, in one plain line |
+|---|---|---|
+| Flare | `flare-a.jpg`, `flare-b.jpg` (`flare-c.webp` may be two noses; `flare-d.jpg` is a render) | each wing stands out sideways and a little up, the nostrils open from slits to rounded holes and more of them shows from the front; the groove above each wing deepens; the back and tip stay still |
+| Sneer | `sneer-a.jpg`, `sneer-c.jpg` from the front; `sneer-b.jpg`, `sneer-d.jpg` at three-quarters | slanted lines fan over the side wall and the upper back toward the eye's inner corner, the strongest thing seen; the wing's top is drawn up and the fold from wing to mouth deepens at its top; the root bunches into a cross line; the nose reads shorter |
+| Pinch | `pinch-a.jpg`, a render, one pair | the wings draw in a little and the nostrils narrow; on a face it is barely seen: a candidate to leave out |
+| The root's line | `root-a.jpg`, `root-b.jpg`, `root-c.jpg`, and `sneer-a.jpg` | the skin between the brows comes down and one or two lines cross the root; in a frown the upright lines between the brows are stronger than it |
+| Smile | `smile-a.jpg` and `smile-c.png` from the front, `smile-b.jpg` in profile, `smile-d.jpg`, `smile-e.webp` | the wings widen and rise, the nostrils flatten to slits seen from the front, the crease behind each wing runs on into the cheek's fold; in profile the tip dips a little |
 
 **The ends of the range:**
 
@@ -122,6 +163,16 @@ Widths are over the width across the wings unless named. Carried rows name their
 
 On the model, Block reads each row between the same two things, in the same view, with the camera square to it, as the photographs were read.
 
+**The motions.** Each is ruled over the distance between the pupils, so that a pair's two pictures need not be at one scale. Grids are `scratch/nose/out/measure/m-*.png`.
+
+| Motion | Ruled as | At rest | At its end | Read on |
+|---|---|---|---|---|
+| Flare | the width across the wings at rest and at full, each over its own scale (the gap between the eyes' inner corners, or the pupils'). F | 1.0 | 1.07 to 1.24 times wider; plain 1.15 | 3 pairs: `flare-b` 1.07 (over the corners, 1.24 to 1.33); `flare-e` 1.15 (one frame, from a little below, no eyes, so ruled direct; edges soft); `anger-a` 1.24 (over the pupils, 0.50 to 0.62; anger, so the sneer adds to it). Refused: `flare-a` (two lenses), `flare-c` (may be two noses), `flare-d` (a render), `flare/angry/12` (retouched) |
+| Sneer | the eyes' line down to the wings' feet, over the gap between the pupils (by their glints where the eyes squint). F | 0.72 | 0.54 to 0.74; the wing rises 0.04 to 0.25 of its way to the eyes, plain about a sixth | 3 pairs: `sneer-c` 0.69 to 0.60; `sneer-e` (FACS AU9) 0.72 to 0.54; `anger-a` 0.77 to 0.74. `sneer-a` reads no rise within the grid's error (0.63 to 0.71 against 0.70) |
+| Pinch | seen, not ruled | | | one render |
+| The root's line | seen, not ruled: a line appears, nothing moves far enough to rule | | | 4 |
+| Smile | the width across the wings, at a full smile over at rest. F | 1.0 | 1.10; the wings' joinings with the lip part by about 4 mm and the tip dips about 2 | 50 people, carried (`nose.md` §8) |
+
 **The creatures.** From `nose.md` §6 and Look's photographs. A creature ends in a dome as wide as its muzzle, `nose_dome` 1, on every row.
 
 | Creature | The measures that take a person to it | A form of its own |
@@ -139,6 +190,8 @@ On the model, Block reads each row between the same two things, in the same view
 - **The base's length over its width** (0.93 on base 09) is left out of the table. Only 09 is square from below. The other views from below are 30 to 50 degrees off, which shortens a length but not a width, so the base row is ruled as a width.
 - **Gather mislabeled front 17.** It is not narrow: index 0.85, F8 0.77. Its nostrils show at 0.10, so it reads as a short tip turned up. Look's narrow end, p87 (index 0.66), and broad end, 15 (index 0.91), hold.
 - **One finding against the record.** The root's width on the skin is about 0.40 of the wings. The record's "two thirds" (`nose-study-human.md` §8) is a guess and is not borne out.
+- **The motions rest on three pairs each, and they spread.** Flare reads 1.07 to 1.24 times wider and sneer lifts the wing 0.04 to 0.25 of its way to the eyes: the motions differ by person and by strength, so each is a param with a range, not one figure. The record's flare (2.4 mm a side, about 1.15 on a plain nose) sits at the middle and stands; its sneer (0.24 of the end's length) is the strong end. The anger pair mixes the two motions and is the widest on both; `flare-e` has no eyes and is ruled direct. Gather has spent all six runs on both rows.
+- **In a sneer the lines matter more than the lift.** On both front pairs the wing's rise is small; what a stranger sees is the fan of lines on the side wall and the bunched root.
 
 *Serves the charter by:* ten numbers, each read on real faces, say the whole shape, so the folio and the block-in are judged against the real thing and not against memory.
 
@@ -155,6 +208,12 @@ On the model, Block reads each row between the same two things, in the same view
 ## 9. Close
 
 ## Sent back
+
+- 2026-12-16, from Visualize to Gather: catching up with the template: the layers and the movers (Gather), the motions seen (Look), the motions' table (Measure). Gather added the two tables and seven rows of photographs, fetched by `just imagefind` into `scratch/nose/photos/` (flare, sneer, pinch, root-line, smile, horse-flare, dog-snarl).
+ Look added "The motions, seen". Measure added the motions' table.
+- 2026-12-16, from Measure to Gather: the flare and the sneer each have one pair that can be ruled; three are wanted. Wanted for each: one person, one camera and distance, square from the front, at rest and at full, both eyes in the frame. Three runs of each row's six are spent. When they are ruled the state goes to Visualize.
+ Fetched, three runs a row, all six now spent: flare `au38` (kept 11), `dilation` (none) and `angry` (kept 20); sneer `au9` (kept 01), `wrinkler` (none) and `levator` (none). Two square front pairs with both eyes came: `sneer/au9/01` and `flare/angry/20`, the second an anger that flares and lifts both, so it serves both rows. `flare/au38/11` is one nose at rest and dilated in one frame but shows no eyes. Refused: `flare/angry/12`, a video thumbnail whose flared half looks retouched.
+ Measure ruled both rows on three pairs each (grids `m-sneer-e-*`, `m-anger-a-*`, `m-flare-e*`; pairs copied into `scratch/nose/motions/` as `sneer-e`, `anger-a`, `flare-e`), and the state went to Visualize.
 
 ## Appendices
 
