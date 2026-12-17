@@ -194,6 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ note: Notification) {
         NSApp.mainMenu = MainMenu.make()
+        DiskCaching.useStandard()
         showAppearance()
         appearanceObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
                                                                     queue: .main) { [weak self] _ in

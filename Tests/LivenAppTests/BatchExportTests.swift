@@ -50,6 +50,7 @@ final class BatchExportTests: XCTestCase {
         try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: tool.path), "no liven command is built beside the tests")
         let process = Process()
         process.executableURL = tool
+        process.environment = ProcessInfo.processInfo.environment.merging(["LIVEN_DISK_CACHE": "off"]) { $1 }
         process.arguments = arguments
         let said = Pipe()
         process.standardOutput = said

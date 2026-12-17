@@ -40,6 +40,7 @@ final class ShootRunTests: XCTestCase {
     func process(_ arguments: [String]) -> (Process, Pipe, Pipe) {
         let process = Process()
         process.executableURL = built.appendingPathComponent("liven")
+        process.environment = ProcessInfo.processInfo.environment.merging(["LIVEN_DISK_CACHE": "off"]) { $1 }
         process.arguments = arguments
         process.currentDirectoryURL = scratch
         let out = Pipe(), err = Pipe()

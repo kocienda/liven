@@ -235,6 +235,8 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
 var args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { fail(usage, code: 2) }
 args.removeFirst()
+// Work that survives a relaunch, occlusion among it, is kept on disk by content (`DiskCaching`).
+DiskCaching.useStandard()
 
 // `liven measure --help` prints the command's own usage, and nothing else, as a request rather than a refusal.
 if command == "measure", args.contains("--help") {

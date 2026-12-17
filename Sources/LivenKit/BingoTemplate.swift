@@ -17,6 +17,9 @@ extension Bingo {
         let holedFunctions: Set<String>
         /// The params a bare hole names, each exactly.
         let bareHoles: Set<String>
+        /// Whether a quoted literal of a definition holds a hole, which no reach names: a use's kept table is then
+        /// keyed by every param the block reads rather than by the holes its definitions name.
+        let quotedHoles: Bool
         /// The memo of each formula's inputs given to every program filled with the same holes made numbers: those
         /// programs share one table of reaches, so a formula of the member is joined once for them all.
         private let families = InputsFamilies()
@@ -69,6 +72,9 @@ extension Bingo {
             self.holedLets = Set(own.lets.values.filter { Template.holed($0.body) }.map(\.name))
             self.holedFunctions = Set(own.functions.values.filter { Template.holed($0.body) }.map(\.name))
             self.bareHoles = bareHoles
+            self.quotedHoles = (own.lets.values.map(\.body) + own.functions.values.map(\.body)).contains { body in
+                body.contains { x in if case .quoted(let s) = x.kind { return s.contains("$") } else { return false } }
+            }
         }
 
         /// The program for a use whose params are `values`: the template with each hole filled, or nil where a value

@@ -298,4 +298,24 @@ package struct OcclusionKey: Hashable, Sendable {
         self.rays = rays
         self.albedos = albedos
     }
+
+    /// The name the key's shares are kept under on disk: every field's bits, a digest's counts and hashes among them.
+    package var diskName: String {
+        var key = DiskKey("occlusion")
+        func digest(_ d: SurfaceDigest) {
+            key.int(d.count)
+            key.word(d.a)
+            key.word(d.b)
+        }
+        digest(surface)
+        digest(normals)
+        key.int(sources.count)
+        sources.forEach(digest)
+        key.int(own ?? -1)
+        key.number(reach)
+        key.int(rays)
+        key.int(albedos.count)
+        albedos.forEach { key.number($0) }
+        return key.name
+    }
 }

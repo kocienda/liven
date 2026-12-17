@@ -401,21 +401,40 @@ extension Bingo {
         /// out so far and no frame: its value exactly as the tree gives it, or nil where it yields, and the caller
         /// works it out on the tree. No call is kept by its arguments, as the tree keeps none here.
         func work(_ s: Symbol, _ held: Context.Held) -> Value? {
-            guard let n = letNumbers[s], let l = program.letIndex[s] else { return nil }
+            guard let n = letNumbers[s] else { return nil }
             lock.lock()
-            if listHeld != nil { listHeld = held }
-            if letRoutines[n] == nil {
-                var b = Builder()
-                let r = operand(l.body, &b, params: nil)!
-                letRoutines[n] = Routine(b, result: r, fn: -1)
+            routineOf(n, held)
+            guard let routine = letRoutines[n] else {
+                lock.unlock()
+                return nil
             }
-            let routine = letRoutines[n]!
             lock.unlock()
             // A `let` on the tree whole gains nothing flat.
             if routine.code.count == 1, case .tree = routine.code[0] { return nil }
             guard let v = run(routine, LoadHost(held: held, answers: false)) else { return nil }
+            // Counted under the lock: the `let`s of one wave are worked out at once (`Scope.keepingLets`).
+            lock.lock()
             flatLets += 1
+            lock.unlock()
             return v
+        }
+
+        /// Gives each of `names`, kept `let`s worked out next and at once on several threads (`Scope.keepingLets`),
+        /// its routine now, in `held`'s scope, so that no routine is made while another thread runs one: a run reads
+        /// the routines with no lock.
+        func prepare(_ names: [Symbol], _ held: Context.Held) {
+            lock.lock()
+            defer { lock.unlock() }
+            for s in names { if let n = letNumbers[s] { routineOf(n, held) } }
+        }
+
+        /// Makes `let` `n`'s routine where it has none, its list calls resolved in `held`'s scope; called under `lock`.
+        private func routineOf(_ n: Int, _ held: Context.Held) {
+            guard letRoutines[n] == nil, let l = program.letIndex[letSymbols[n]] else { return }
+            if listHeld != nil { listHeld = held }
+            var b = Builder()
+            let r = operand(l.body, &b, params: nil)!
+            letRoutines[n] = Routine(b, result: r, fn: -1)
         }
 
         /// Keeps `value` as the kept `let` `s`'s, read from here on by every routine that reads the `let`.

@@ -123,6 +123,12 @@ public final class Env {
     /// Whether a cast member's formulas are worked out on the flat program where the movie is read
     /// (`BingoCompiling`), read on the loading thread when the render is made, since the expansion runs on workers.
     let compiles = BingoCompiling.isOn
+    /// Whether a cast member's kept `let`s are shared between uses whose inputs to each are the same (`KeptSharing`),
+    /// read on the loading thread when the render is made, as `compiles` is.
+    let sharesKept = KeptSharing.isOn
+    /// The workers a cast member's kept `let`s are worked out on in waves (`Bingo.Scope.keptTable`): the load's
+    /// `Cores.workers`, read on the loading thread when the render is made, since a worker never reads it.
+    let keptWorkers = Cores.workers
     /// The carriage the movie's style gives a thing a named move moves (`Scene.standingCarriage`), set as the movie
     /// is read and before anything of it is expanded.
     var standing: [Any] = []

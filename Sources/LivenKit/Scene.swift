@@ -435,8 +435,8 @@ public final class Scene: Drawing {
     private(set) var formShadowSettles: [Target: Double] = [:]
     /// The draw order kept from when everything and the camera stop (`orderSettle`).
     let orderKept = OrderKeep()
-    /// Whether this scene's forms have been made across the cores once (`warmForms`).
-    let formsWarm = Once()
+    /// The shots whose forms have been made across the cores once, -1 for a scene with none (`warmForms`).
+    let formsWarm = OnceEach<Int>()
     /// Each lofted mesh sampled for a step of the size it is drawn at (`sized`).
     let sizedKept = SizedKeep()
     /// Each lit slab that casts its open shares, as drawn at each step (`openedSlab`).
@@ -1253,14 +1253,29 @@ public final class Scene: Drawing {
     /// The least forms a scene makes across the cores before its first order is worked out.
     static let warmFloor = 24
 
+    /// The shot drawn at `t`, nil in a scene with none: a picture draws no thing of another shot.
+    func liveShot(at t: Double) -> Int? {
+        shotOf.isEmpty ? nil : env.shots.map { $0.shot(at: t) }
+    }
+
+    /// Whether form `n` may be drawn in a picture of the shot `shot`: not another shot's, and not hidden. A form
+    /// that is not is never lofted, lifted or sorted for that picture, so a picture builds the meshes it draws alone.
+    func drawsForm(_ n: Int, inShot shot: Int?) -> Bool {
+        if let shot, let k = shotOf[n], k != shot { return false }
+        return !hidden(actors[n])
+    }
+
     /// Makes every form's surface and resting art as it is drawn at `t`, across the cores, the first time a picture
-    /// of this scene asks for its order: the walk that follows finds each made, where it would have lofted and
-    /// lifted them one after another on its own thread. What a worker makes is kept where the walk looks for it
-    /// (`SurfaceCache`, the scene's keeps), and its poses are its own pass's, so the picture is the one the walk
-    /// alone would have drawn. A second call does nothing.
+    /// of this scene, or of its shot at `t`, asks for its order: the walk that follows finds each made, where it would
+    /// have lofted and lifted them one after another on its own thread. Only the forms a picture at `t` draws are
+    /// made (`drawsForm`); another shot's are made when a picture of it asks. What a worker makes is kept where the
+    /// walk looks for it (`SurfaceCache`, the scene's keeps), and its poses are its own pass's, so the picture is the
+    /// one the walk alone would have drawn. A second call for the same shot does nothing.
     func warmForms(at t: Double) {
-        guard formPlaces.count >= Scene.warmFloor, Cores.workers > 1, formsWarm.claim() else { return }
-        let forms = formPlaces.keys.sorted()
+        let shot = liveShot(at: t)
+        guard formPlaces.count >= Scene.warmFloor, Cores.workers > 1, formsWarm.claim(shot ?? -1) else { return }
+        let forms = formPlaces.keys.filter { drawsForm($0, inShot: shot) }.sorted()
+        guard forms.count >= Scene.warmFloor else { return }
         // Runs of neighbors, so a use's forms share one pass's poses and skeleton.
         let run = max(1, forms.count / (Cores.workers * 6))
         let starts = Array(stride(from: 0, to: forms.count, by: run))
@@ -1274,9 +1289,12 @@ public final class Scene: Drawing {
     /// The draw order at `t`, worked out from each live member's pose and each form's nearness.
     func workedOrder(_ depthOrder: DrawOrder, at t: Double) -> [Int]? {
         warmForms(at: t)
+        let shot = liveShot(at: t)
         return depthOrder.frameOrder { thing in
             // A form with no `z` of its own: nearer in front.
             if case .shape(let n) = thing, let place = formPlaces[n], actors[n].frame["z"] == nil, actors[n].z == nil {
+                // A form the picture does not draw takes no place of its own, and nothing of it is made to sort it.
+                guard drawsForm(n, inShot: shot) else { return nil }
                 // A mark with none, over a form that gives one, is just in front of its form: on the one sheet such a
                 // use's forms share, the order alone keeps it over its form.
                 if let f = place.over, f >= 0, actors[f].frame["z"] != nil || actors[f].z != nil,

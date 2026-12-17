@@ -59,6 +59,9 @@ fi
 [[ "$shards" =~ ^[1-9][0-9]*$ ]] || { echo "check-tests: --shards takes a whole number above 0, not '$shards'" >&2; exit 2; }
 
 started=$(date +%s)
+# No test reads the user's cache on disk: a test that wants one makes its own folder, and the built `liven` a test runs
+# keeps none.
+export LIVEN_DISK_CACHE=off
 
 # The build, once, for every shard: optimized but file by file, the debug configuration (which keeps `@testable`)
 # with -O, in .build/incremental, the scratch folder `./build` and `./check-looks` build in with the same flags. The

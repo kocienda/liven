@@ -24,6 +24,8 @@ set -e
 root=$(cd "$(dirname "$0")" && pwd -P)
 cd "$root"
 label=check-looks
+# The looks are drawn with no cache on disk, so a verdict never rests on what an earlier run left.
+export LIVEN_DISK_CACHE=off
 # liven is built optimized but file by file, the debug configuration with -O, in .build/incremental, the scratch
 # folder `./build` and `./check-tests` build in with the same flags, so the three share what they compile. A
 # one-file change to the engine builds in about 10 s and the looks draw several times faster than an unoptimized

@@ -679,6 +679,13 @@ extension Scene {
         private let lock = NSLock()
         private var kept: [Key: Rooted?] = [:]
 
+        /// The shapes sampled for some step so far.
+        var shapes: Set<Int> {
+            lock.lock()
+            defer { lock.unlock() }
+            return Set(kept.keys.map(\.shape))
+        }
+
         func answer(_ n: Int, step: Int, opened: Bool = false, _ make: () -> Rooted?) -> Rooted? {
             let key = Key(shape: n, step: step, opened: opened)
             lock.lock()

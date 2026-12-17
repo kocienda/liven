@@ -139,6 +139,7 @@ final class ExportShotsTests: XCTestCase {
         let out = scratch.appendingPathComponent("shots shots")
         let process = Process()
         process.executableURL = tool
+        process.environment = ProcessInfo.processInfo.environment.merging(["LIVEN_DISK_CACHE": "off"]) { $1 }
         process.arguments = ["export-shots", package.appendingPathComponent("Examples/shots.liven").path, "--out", out.path]
         let said = Pipe()
         process.standardOutput = said
@@ -170,6 +171,7 @@ final class ExportShotsTests: XCTestCase {
         ] {
             let refused = Process()
             refused.executableURL = tool
+            refused.environment = ProcessInfo.processInfo.environment.merging(["LIVEN_DISK_CACHE": "off"]) { $1 }
             refused.arguments = arguments
             let error = Pipe()
             refused.standardOutput = Pipe()

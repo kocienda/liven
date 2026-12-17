@@ -923,8 +923,16 @@ package final class SurfaceCache {
             flight.broadcast()
             flight.unlock()
         }
-        let shares = Occlusion.open(surface, against: sources(), own: key.own, reach: key.reach, rays: key.rays,
+        let disk = DiskCache.shared
+        let name = disk.map { _ in key.diskName }
+        let shares: [Float]
+        if let disk, let name, let kept = Self.shares(disk.read(kind: Self.opensKind, name: name), count: surface.positions.count) {
+            shares = kept
+        } else {
+            shares = Occlusion.open(surface, against: sources(), own: key.own, reach: key.reach, rays: key.rays,
                                     albedos: key.albedos.isEmpty ? nil : key.albedos)
+            if let disk, let name { disk.write(kind: Self.opensKind, name: name, payload: shares.withUnsafeBytes { Data($0) }) }
+        }
         let size = shares.count * MemoryLayout<Float>.stride + MemoryLayout<OcclusionKey>.stride
             + key.sources.count * MemoryLayout<SurfaceDigest>.stride
         lock.lock()
@@ -937,6 +945,23 @@ package final class SurfaceCache {
         loftHeld += size
         trim()
         return shares
+    }
+
+    /// The kind a surface's open shares are kept under in the disk cache.
+    static let opensKind = "occlusion"
+
+    /// The shares a disk entry holds, nil where it holds none or not one a vertex.
+    static func shares(_ payload: Data?, count: Int) -> [Float]? {
+        guard let payload, payload.count == count * MemoryLayout<Float>.stride else { return nil }
+        return payload.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+    }
+
+    /// Forgets every open share this cache holds, so the next ask casts or reads the disk again; for a test.
+    package func forgetOpens() {
+        lock.lock()
+        defer { lock.unlock() }
+        for (_, kept) in opens { loftHeld -= kept.size }
+        opens.removeAll()
     }
 
     /// `art` with its host's open shares as `make` gives it, made once for each art and host.

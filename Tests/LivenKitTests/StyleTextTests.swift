@@ -106,6 +106,7 @@ final class StyleTextTests: XCTestCase {
         func run(_ arguments: [String]) throws -> (out: String, status: Int32) {
             let process = Process()
             process.executableURL = tool
+            process.environment = ProcessInfo.processInfo.environment.merging(["LIVEN_DISK_CACHE": "off"]) { $1 }
             process.arguments = arguments
             process.currentDirectoryURL = scratch
             let pipe = Pipe()

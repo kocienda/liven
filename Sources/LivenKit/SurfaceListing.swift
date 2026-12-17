@@ -60,10 +60,10 @@ extension Scene {
             if case .shape(let n) = target { return (n, name) }
             return nil
         }, uniquingKeysWith: { a, b in min(a, b) })
-        let lens = formLens(at: t)
+        let lens = formLens(at: t), shot = liveShot(at: t)
         var listing = SurfaceListing()
         for (n, a) in actors.enumerated() where formPlaces[n] != nil {
-            if hidden(a) { continue }
+            if !drawsForm(n, inShot: shot) { continue }
             if let i = a.parent, groupPose(i, t) == nil { continue }
             guard let (p, _) = framePose(a, t), let drawn = formDrawn(n, p, at: t, lens: lens), let surface = drawn.surface else { continue }
             let name = idOf[n] ?? "shape \(n)"

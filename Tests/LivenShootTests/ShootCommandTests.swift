@@ -26,6 +26,7 @@ final class ShootCommandTests: XCTestCase {
     func run(_ arguments: [String]) throws -> Run {
         let process = Process()
         process.executableURL = liven
+        process.environment = ProcessInfo.processInfo.environment.merging(["LIVEN_DISK_CACHE": "off"]) { $1 }
         process.arguments = arguments
         process.currentDirectoryURL = scratch
         let out = Pipe(), err = Pipe()

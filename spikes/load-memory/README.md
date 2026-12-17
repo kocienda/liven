@@ -502,3 +502,155 @@ The sheet, 30,121 busy samples:
 | The sixteen stills against the base | the references, drawn on `3b7f559e` | equal | equal: met |
 
 Every target is met. What stands in the way of more is in the samples. On the moving figure the flat program is a tenth of the load and the scope each formula is worked out in, copied and destroyed whole with its `Style` and its simulation store, is three tenths: the next frame's cost is that copy, which the flat program does not need. On the sheet, whose figures rest, the formulas are worked out once each on the tree, and the load's processor time is still in the rest poses, about half, and the expansion, about a quarter, as the resting sprite's load left it.
+
+## The skull's load
+
+The movies being worked on now are the creature work's, built on `reels/props/skull.toml`, an 8,314-line member in depth with lofted, wrapped and occluded meshes. Opening one is where loading is slow, and none of the work above measured one. The targets are two:
+
+- `reels/lit.liven`, the Lit reel: ten `graphic` shots holding seven uses of the skull, each placed by the casting `human` of `reels/skull-castings.liven`, beside eight eggs and four vases.
+- `notebooks/skull/07-muscles.liven`, one folio: one skull use.
+
+These readings are taken on the same Mac from `.build/incremental/debug/liven`, built by `swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liven`, the optimized file-by-file build `./check-tests` and `./check-looks` share, not the app's. Neither movie has a use with a number param in its `with` or a shape at a written place, so the second load is the same movie again with the first's memory and the third is the first again with none: its `load cold` is the process's second, with the fonts and the Bingo names already made. The first picture is `liven timing <movie> --at 0`, a fresh process, so it includes the load's work that a picture needs and the load has not done.
+
+### Before, 2026-12-17, on `664754f923`
+
+`liven timing <movie> --load`, wall and then processor milliseconds:
+
+| Movie | Load | `expand` | `build` | `sweep` | `rest` |
+|---|---|---|---|---|---|
+| Lit reel, cold, first in the process | 18,517 / 25,542 | 17,344 / 23,706 | 268 / 618 | 889 / 1,195 | 9 / 18 |
+| Lit reel, warm, no edit (69 entries from the memory) | 5,322 / 9,026 | 4,394 / 7,687 | 128 / 209 | 785 / 1,107 | 8 / 16 |
+| Lit reel, cold, second in the process | 12,603 / 24,552 | 11,946 / 23,245 | 104 / 195 | 544 / 1,094 | 6 / 14 |
+| muscles folio, cold, first | 1,234 / 1,491 | 1,094 / 1,090 | 119 / 345 | 12 / 47 | 8 / 8 |
+| muscles folio, warm, no edit (44 entries) | 252 / 301 | 207 / 207 | 28 / 60 | 10 / 26 | 6 / 6 |
+| muscles folio, cold, second | 1,090 / 1,159 | 1,043 / 1,041 | 28 / 68 | 12 / 43 | 6 / 6 |
+
+The Lit reel's cold load wanders: the brief read 9,575 ms on `24afdfb248` the same morning, this reading 18,517 and then 12,603 in one process, its processor time steadier at 24,500 to 25,500. Compare readings by processor time and by `expand` first. The muscles folio's `expand` spends its wall time on one thread, processor equal to wall.
+
+The first picture, `liven timing <movie> --at 0`:
+
+| Movie | Picture | `plan` | Surfaces at t = 0 |
+|---|---|---|---|
+| Lit reel | 14,776 ms | 14,663 ms | 362 of 2,741,438 triangles, 316 made, 294 cast |
+| muscles folio | 1,429 ms | 1,245 ms | 336 of 2,930,881 triangles, 308 made |
+
+So the Lit reel is about 33 s from a cold process to its first picture, 18.5 s of load and 14.8 s of picture.
+
+Where the expansion's time goes, by `--bingo-calls`, which slows the load by counting (the Lit reel's cold load reads 23,340 / 34,355 under it):
+
+| Movie, cold | Calls worked out | Answered from kept | ms in calls | ms in the file's own `fn`s |
+|---|---|---|---|---|
+| Lit reel | 36,210,961 | 69,949 | 49,870 | 46,170 |
+| muscles folio | 1,862,825 | 15,796 | 1,914 | 1,706 |
+
+The skull's own `fn`s lead both: `fRh`, `fdp`, `pc`, `fw0`, `rwr`, `ryt`, `fw` and `chk`, each called 220,000 to 760,000 times on the Lit reel and 17,000 to 60,000 on the folio, and none answered from kept. On the Lit reel `fRh` is called 219,750 times, 12.5 times the folio's 17,569, where seven uses would be seven times: what the seven uses do not share is worked out again, and then some.
+
+### Each kept `let` shared by what it reads, 2026-12-17
+
+A use's kept `let`s were one table under one key: its filled program, every beat's value and its light. A use in another shot reads its own markers' times and may stand under its own light, so the Lit reel's seven skull uses made seven tables of the same values. Each kept `let`'s value is now kept in a cell of its own, keyed by what that `let` reads through everything it reaches (`Program.letReads`): the member, the holes it reads with their values, the beats it reads, the lists it reads and the light where it reads the light. The first use to ask works it out and any other asking at once waits. The scope's tokens, its time-reading `let`s and its kept `fn`s' answers and flat program, stay keyed as before, since they read the scope's own beats, light and program.
+
+| Movie | Load, cold, first | `expand` | Load, cold, second | `expand` |
+|---|---|---|---|---|
+| Lit reel, before | 18,517 / 25,542 | 17,344 / 23,706 | 12,603 / 24,552 | 11,946 / 23,245 |
+| Lit reel, after | 8,104 / 12,412 | 7,220 / 10,708 | 7,714 / 11,986 | 6,934 / 10,673 |
+| muscles folio, after | 1,319 / 1,583 | 1,172 / 1,155 | | |
+
+Processor time on the Lit reel's cold load halves. Its wall time read 6.1 to 8.1 s across runs. The folio, one use, is unchanged, as it should be. The warm load now takes 1,258 entries from the memory, the cells among them, so an edit that changes a use's beats or light still finds every `let` that does not read them.
+
+The seven tables did not all come out the same. The skull's block reads `$brow_skin`, which the uses set to 0 and 1, so a `let` that reaches it is worked out once for each value. What is left of the expansion is not the kept pass: `--bingo-calls` still counts 19,236,256 calls worked out, led by the brow's `fn`s (`bwdA`, `bwd2`, `bwdL`, `bwfs`) and `fRh` at 55,762 calls, about three times the folio's. These are worked out per use outside the kept pass, which the next steps read.
+
+### Two readings of the code
+
+**`TextIDs` is a number handed out in the process.** `TextIDs` (`Sources/LivenKit/LoadMemory.swift`) gives each cast member text a load reads the next serial number the first time it is seen, and a later load continues the numbering where the memory left it. Every key that names a member is built from `<name>@<id>`. So an id is equal across loads only within one process, and nothing keyed by one can be read after a relaunch: the disk cache needs a digest of the text in its place.
+
+**`workedOrder` visits every form, in every shot.** `Scene.workedOrder(_:at:)` calls `warmForms(at:)` and then `DrawOrder.frameOrder`, which asks a value of every framed member of every live stack, and a form with no `z` of its own is framed (`Scene.init`, where the depth order is built: `formPlaces[n] != nil && a.z == nil`). For a form the value is `formNear(n, at:)`, which works the form's `formDrawn` out wherever `framePose` gives a pose. Neither path asks whether the form's shot is the one on screen or whether the form is drawn at all, so at t = 0 of the Lit reel both build every other shot's skulls: the picture paints 362 surfaces of its own shot, but 316 were made for it. Making the picture build only what it draws means narrowing both.
+
+### A picture builds only the forms it draws, 2026-12-17
+
+`warmForms` and the draw order now take only the forms a picture at `t` draws (`Scene.drawsForm`): not another shot's, and not hidden. A form the picture does not draw takes no place of its own in the order, so nothing of it is lofted, sized or lifted to sort it. Each shot is warmed across the cores the first time a picture of it asks (`Scene.formsWarm`, one claim a shot). `liven timing --surfaces` lists the same forms. `ShotFormsTests` holds that a picture of one shot sizes none of another's meshes and is the same picture drawn first, after the other shot, or with the other shot empty.
+
+| First picture, cold | Before | After |
+|---|---|---|
+| Lit reel, t = 0 | 14,068 ms (plan 13,958; 316 made) | 627 ms (plan 519; 162 made) |
+| Lit reel, t = 9, after t = 0 | | 54 ms (plan 36; 0 made) |
+| muscles folio, t = 0 | 1,429 ms | 1,432 ms |
+
+The picture paints the same 362 surfaces either way. The folio has no shots, so it is unchanged.
+
+### A use's kept `let`s in waves across the cores, 2026-12-17
+
+A probe that timed each kept table on its thread found the kept pass at 5,767 ms of processor time over the three loads of the Lit reel's reading, 54 tables in all. Nearly all of it was the first skull table of each load: 2,755, 1,528 and 937 ms, each on one thread while the other uses waited on its cells. Its 543 kept `let`s are now worked out in waves (`Program.keptWaves`): each `let` one wave past the kept `let`s before it that it reaches, each wave across the load's workers (`Env.keptWorkers`). Every `let` finds in the table what one thread in order would have found, so the values are one thread's. `KeptWavesTests` holds the skull loaded on one worker and on eight to the same tables.
+
+| Movie | Load, cold, first | `expand` | Load, cold, second | `expand` |
+|---|---|---|---|---|
+| Lit reel, before | 6,642 / 12,193 | 5,915 / 10,608 | 5,850 / 10,942 | 5,220 / 9,716 |
+| Lit reel, after | 5,680 / 11,775 | 4,962 / 10,262 | 5,574 / 11,331 | 4,946 / 10,121 |
+| muscles folio, before | 1,319 / 1,583 | 1,172 / 1,155 | | |
+| muscles folio, after | 1,258 / 1,561 | 1,118 / 1,161 | | |
+
+Two more readings of the Lit reel gave 5,747 and 5,751 ms for the first cold load, so the gain of about 0.9 s of wall time is steady. Processor time falls a little too, since fewer uses sit waiting. Kept.
+
+### The kept pass through the flat program, 2026-12-17
+
+Each kept `let` is now worked out first as the flat program (`Bingo.Compiled.keptLet`), on the load's `BingoCompiling` switch (`Env.compiles`), and on the tree only where that yields. The program is made once for a pass, from the scope with no kept values, and only when some `let` of the pass is not taken from a shared cell (`KeptPassProgram`). It reads each kept `let` from the table as it stands (`KeptPassHost`), so a `let` is never worked out twice. In this pass a list call yields rather than being folded when compiled. The first attempt folded them, and compiling then worked each list's chain of `let`s out on the tree from nothing: the load ran past five minutes, stuck on one thread building the program while every other worker waited on its lock. `KeptFlatTests` holds the flat tables equal to the tree's, on a small block and on the skull's uses.
+
+| Movie | Load, cold, first | `expand` | Load, cold, second | `expand` |
+|---|---|---|---|---|
+| Lit reel, before | 5,680 / 11,775 | 4,962 / 10,262 | 5,574 / 11,331 | 4,946 / 10,121 |
+| Lit reel, after | 3,704 / 9,090 | 2,993 / 7,594 | 3,503 / 8,557 | 2,891 / 7,375 |
+| muscles folio, before | 1,258 / 1,561 | 1,118 / 1,161 | | |
+| muscles folio, after | 625 / 895 | 485 / 499 | 482 / 565 | 436 / 452 |
+
+A second reading of the Lit reel gave 3,679 ms for the first cold load. The flat pass takes about 2 s off the Lit reel's cold load and halves the folio's. Kept.
+
+The arc was then replayed onto a base that had landed its own flat kept pass, which makes one flat program for a scope's kept table and works each `let` out through it in order (`Compiled.work`, `Compiled.keep`, `Compiled.seal`). That pass replaced this one: `keptLet`, `KeptPassProgram` and `KeptPassHost` are gone, and the shared cells and the waves now sit on the base's program. Each wave's routines are made before its `let`s are worked out at once, so no routine is made while another thread reads them (`Compiled.prepare`). On the reconciled tree, with the disk cache off, the Lit reel's first cold load reads 1,288 / 3,242 ms, `expand` 560 / 1,654.
+
+### Occlusion in a cache on disk, 2026-12-17
+
+A surface's open shares are now kept on disk as well as in memory (`DiskCache`, `SurfaceCache.open`), one file an entry under `~/Library/Caches/Liven/<build>/occlusion/`, named by a digest of its `OcclusionKey`. The command and the app turn it on; the tests, `./check-tests` and `./check-looks` do not. Read by `liven timing <movie> --at <t>`, run twice, each run a new process, with `LIVEN_DISK_CACHE` naming an empty folder before the first:
+
+| Picture | First run | Relaunch |
+|---|---|---|
+| Lit reel, t = 37, the occlusion shot | 12,031 ms (plan 11,843); process 15.8 s wall, 174 s processor | 941 ms (plan 759); process 4.7 s wall, 14.7 s processor |
+| muscles folio, t = 0 | 1,474 ms | 1,482 ms |
+
+The occlusion shot's 146 casts are 3.2 MB on disk. The folio casts no occlusion, so it is unchanged. The Lit reel's first shot casts none either since its picture builds only what it draws, which is why the reading is taken in the occlusion shot.
+
+### The kept `let`s in the cache on disk, 2026-12-17
+
+Each kept `let` a cell shares is now kept on disk too (`KeptDisk`), one file a value under `~/Library/Caches/Liven/<build>/kept/`, named by the cell's key with the member written as its name and a digest of its text (`<name>#<digest>`) in place of the load's serial number for it (`TextIDs`), and by a digest of the load's context (`LoadContext`) and whether the member is drawn alone. A value is written as a tag byte and its numbers' bits, a word as its bytes and a list as its items. A failed `let` is never written; a broken entry is worked out again. Read the same way as occlusion, a new cache folder before the first run:
+
+| Reading | No cache (`off`) | Cache filled |
+|---|---|---|
+| Lit reel, t = 37, the occlusion shot, relaunch | | 946 ms (plan 772); process 4.45 s wall, 14.6 s processor |
+| Lit reel, cold load | 3,731 / 9,177; `expand` 2,976 / 7,572 | 3,485 / 9,111; `expand` 2,724 / 7,497 |
+| muscles folio, cold load | 660 / 989; `expand` 487 / 500 | 592–681 / 1,045–1,154; `expand` 415–505 / 549–644 |
+
+After a first run the Lit reel's cache holds 1,185 kept values (4.8 MB) beside the 146 casts (3.2 MB). The kept tables on disk buy little: sharing each kept `let`, the waves and the flat pass had already cut the kept pass to a small share of the load. With `--bingo-calls` the two loads work out the same 13.47 million calls; 7.5 s of `expand`'s processor time is in the member's own `fn`s that sample its meshes' grids at load (`fn bwst` alone 5.5 s whole, through `bwstd`, `bwfs` and `bwfr`), which no kept `let` holds. That sampling, not the kept tables, is what a relaunch of the Lit reel still pays for.
+
+### The end, 2026-12-17
+
+`liven timing <movie> --load`, wall and then processor milliseconds, with no cache on disk (`LIVEN_DISK_CACHE=off`), then filling a new cache, then reopened from it, each a new process:
+
+| Movie | Load, cold, first | `expand` | `build` | `sweep` |
+|---|---|---|---|---|
+| Lit reel, before the arc | 18,517 / 25,542 | 17,344 / 23,706 | 268 / 618 | 889 / 1,195 |
+| Lit reel, no cache | 3,735 / 9,162 | 2,976 / 7,528 | 234 / 582 | 514 / 1,030 |
+| Lit reel, filling the cache | 3,695 / 9,346 | 2,950 / 7,758 | 230 / 566 | 504 / 998 |
+| Lit reel, reopened from it | 3,412 / 8,981 | 2,673 / 7,398 | 227 / 566 | 500 / 993 |
+| muscles folio, before the arc | 1,234 / 1,491 | 1,094 / 1,090 | 119 / 345 | 12 / 47 |
+| muscles folio, no cache | 645 / 978 | 470 / 483 | 153 / 437 | 12 / 48 |
+| muscles folio, filling the cache | 673 / 1,152 | 498 / 631 | 154 / 464 | 12 / 48 |
+| muscles folio, reopened from it | 575 / 1,026 | 402 / 533 | 153 / 437 | 12 / 47 |
+
+The first picture, `liven timing <movie> --at <t>`, each a new process:
+
+| Picture | Before the arc | No cache | Reopened from the cache |
+|---|---|---|---|
+| Lit reel, t = 0 | 14,776 ms | 684 ms | 672 ms |
+| Lit reel, t = 37, the occlusion shot | | 13,028 ms | 950 ms |
+| muscles folio, t = 0 | 1,429 ms | 1,476 ms | 1,480 ms |
+
+So the Lit reel is about 4.4 s from a cold process to its first picture where it was about 33 s, 3.7 s of load and 0.7 s of picture, and its occlusion shot about 4.4 s on a reopen where it is 16.8 s without the cache. The folio's load halves; its picture, which builds the 308 surfaces of its one skull and casts no occlusion, is where it was, and is the next thing to read for it. What a reopen of either still pays for is the member's own `fn`s sampling its meshes' grids in `expand`, which no cache holds.
+
+**The cache's size.** After opening every creature movie, the Lit reel at each of its ten shots, the skull notebook's folios but the index, `notebooks/nose/12-six-settings.liven`, `reels/skull-bench.liven` and `spikes/target-frames/individual.liven`, the cache held 45,137 files: 44,991 kept values of 25 MB and 146 casts of occlusion of 3 MB. On disk they took 180 MB, since a kept value is a few hundred bytes and each file takes a 4 KB block. The cap counted bytes, so a cap of 2 GB would have let the folder take some seven times that on disk; it now counts each entry's blocks (`DiskCache`, `DiskCacheTests.testSmallEntriesAreCountedByTheirBlocks`). At 180 MB for a day's opening of the creature work, 2 GB holds about ten such days' new entries before the oldest go, and every movie reopened in that time keeps its own; an edit to a skull's param writes new values only for the `let`s that read it. Thirty days unused holds up the same way: a movie set aside a month is worked out again once, at the cost of the "no cache" row above. Both stand as set.
