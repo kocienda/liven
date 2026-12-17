@@ -27,10 +27,10 @@ public protocol LookAgent {
 /// are read; the agent runs there with the one tool `Read`, and its stream is read for the calls that read the
 /// pictures and for its time and cost.
 ///
-/// The binary is found in fixed places and never from the environment, so a session cannot stand a script of its own
-/// in the agent's place.
+/// The binary is found in fixed places, home read from the user record, and it runs with the set environment
+/// (`Ground`), so a session cannot stand a script of its own in the agent's place.
 public struct HeadlessAgent: LookAgent {
-    public static let places = ["\(NSHomeDirectory())/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+    public static let places = ["\(Ground.home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
 
     public init() {}
 
@@ -49,13 +49,10 @@ public struct HeadlessAgent: LookAgent {
             copied.append(to)
         }
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: binary)
-        process.currentDirectoryURL = folder
-        process.arguments = [
+        let process = Ground.process(binary, [
             "-p", words, "--allowedTools", "Read", "--output-format", "stream-json", "--verbose",
             "--no-session-persistence", "--setting-sources", "user",
-        ]
+        ], in: folder.path)
         let output = Pipe(), errors = Pipe()
         process.standardOutput = output
         process.standardError = errors

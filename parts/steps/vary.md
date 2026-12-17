@@ -22,7 +22,7 @@
 
 ## The gate
 
-`just parts state <part> pass`: section 8 one screen with no blank and every sheet it names there; the model file held, no pass in flight, a pass kept in this stay, the model changed, and the captionless look of the last kept pass recorded. It frees the model file and sets the state to `Vary, for the user`, where `next` shows the model alone first with the stranger's sentence.
+`just parts state <part> pass`: section 8 one screen with no blank and every sheet it names there; the model file held, no pass in flight, a pass kept in this stay, the model changed, and the captionless look of the last kept pass reading it as real. It frees the model file and sets the state to `Vary, for the user`, where `next` shows the model alone first with the stranger's sentence.
 
 ## Cannot do it
 

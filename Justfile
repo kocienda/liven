@@ -211,7 +211,10 @@ test-collage:
 parts *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
+    source=$(Scripts/parts-digest.sh .)
     swift build --package-path Tools/parts -c release -q
+    printf '%s\n' "$source" > Tools/parts/.build/release/parts.source
+    [ $# -gt 0 ] || { echo "parts: built from source $source"; exit 0; }
     exec Tools/parts/.build/release/parts "$@"
 
 # The parts tools' tests.

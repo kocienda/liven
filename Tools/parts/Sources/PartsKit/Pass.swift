@@ -10,8 +10,10 @@ import Foundation
 ///     <date> pass diagnosis -- <the session's diagnosis, whole>
 ///
 /// A pass is one idea tried on the model file. `begin` takes the lock and copies the file; the session edits it; `keep`
-/// draws the pass's sheets, pairs them with the pass before, runs the paired look and follows its answer: kept where the
-/// look picked the pass, else dropped and the file put back. `drop` gives a pass up with no look and puts the file back.
+/// draws the pass's sheets and, from the copy, the sheets of the model as it was before, pairs them, runs the paired
+/// look and follows its answer: kept where the look picked the pass, else dropped and the file put back. Both sheets the
+/// looker sees are drawn in that one call under the spec as it stands. `drop` gives a pass up with no look and puts the
+/// file back.
 /// Because the ledger records each, `next` names the pass in flight after a compaction.
 ///
 /// The stall rules are counted here: three passes dropped in a row, or the same first fault on three kept passes in a
@@ -122,10 +124,10 @@ public struct Passes {
     }
 
     /// Begins a pass: refused while one is in flight, while a stall wants a diagnosis, or while another part holds the
-    /// model file. Takes the lock, copies the model file, draws the sheets of the model as it stands where no pass was
-    /// yet kept (`start`), and writes the begin line. The pass is named `p<n>`, n one more than the passes begun.
+    /// model file. Takes the lock, copies the model file, and writes the begin line. The pass is named `p<n>`, n one
+    /// more than the passes begun.
     @discardableResult
-    public mutating func begin(date: String, draw: (String) throws -> Void) throws -> Pass {
+    public mutating func begin(date: String) throws -> Pass {
         let (model, step) = try building()
         if let pass = inFlight { throw PartsError("the pass `\(pass.name)` is in flight; keep it or drop it first: `just parts pass keep \(subject.name)` or `just parts pass drop \(subject.name) \"<why>\"`") }
         if let stall { throw PartsError("diagnose: \(stall). No pass begins until a diagnosis is recorded: `just parts pass diagnose \(subject.name) \"<what is wrong at the root, and what the next pass will try>\"`") }
@@ -134,9 +136,6 @@ public struct Passes {
         try FileManager.default.createDirectory(atPath: "scratch", withIntermediateDirectories: true)
         try "\(subject.name), \(step.title), \(date)\n".write(toFile: "scratch/building.txt", atomically: true, encoding: .utf8)
         let before = lastKept?.name ?? "start"
-        if lastKept == nil, !FileManager.default.fileExists(atPath: "\(Sheets(subject: subject).folder("start"))/judge.png") {
-            try draw("start")
-        }
         let name = "p\(passes.count + 1)"
         let folder = Sheets(subject: subject).folder(name)
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
@@ -148,9 +147,11 @@ public struct Passes {
         return passes.last!
     }
 
-    /// Ends the pass in flight by the paired look: draws its sheets, pairs them with the pass before in an order the
-    /// tool chooses, runs the look, and keeps the pass where the look picked it, else drops it and puts the file back.
-    /// Refused where the model file is as it was when the pass began. Returns whether it was kept and the look's fault.
+    /// Ends the pass in flight by the paired look: draws its sheets, and the sheets of the model as it was when the pass
+    /// began from the pass's copy (`<pass>-before`), pairs the two in an order the tool chooses, runs the look, and keeps
+    /// the pass where the look picked it, else drops it and puts the file back. Refused where the model file is as it
+    /// was when the pass began, and where its judge sheet is the same pixels as the one before, a change that shows
+    /// nothing. Returns whether it was kept and the look's fault.
     @discardableResult
     public mutating func keep(agent: LookAgent, date: String, draw: (String) throws -> Void,
                               afterFirst: Bool = .random()) throws -> (kept: Bool, fault: String) {
@@ -160,7 +161,13 @@ public struct Passes {
             throw PartsError("the model file \(model) is as it was when the pass `\(pass.name)` began: change it, or drop the pass")
         }
         try draw(pass.name)
-        _ = try Sheets(subject: subject).pair(before: pass.before, after: pass.name, date: date, afterFirst: afterFirst)
+        let before = "\(pass.name)-before"
+        try drawBefore(pass, model: model, as: before, draw: draw)
+        let sheets = Sheets(subject: subject)
+        if Sheets.samePixels("\(sheets.folder(before))/judge.png", "\(sheets.folder(pass.name))/judge.png") {
+            throw PartsError("the judge sheet of `\(pass.name)` is the same pixels as the model's before it: the change shows nothing. Make a change that shows, or drop the pass: `just parts pass drop \(subject.name) \"<why>\"`")
+        }
+        _ = try sheets.pair(before: before, after: pass.name, date: date, afterFirst: afterFirst)
         var looks = Looks(subject: subject)
         let entry = try looks.paired(pass: pass.name, agent: agent, date: date)
         let fault = entry.fault ?? ""
@@ -174,6 +181,22 @@ public struct Passes {
         try ledger.append("pass", "drop \(pass.name) look -- fault: \(fault)", date: date)
         self = Passes(subject: subject)
         return (false, fault)
+    }
+
+    /// Draws the model as it was when the pass began, from the pass's copy, as the pass `as`: the model file is set
+    /// aside as `model-after.toml` in the pass's folder, the copy put in its place for the drawing, and the file put
+    /// back after, whatever the drawing does.
+    func drawBefore(_ pass: Pass, model: String, as name: String, draw: (String) throws -> Void) throws {
+        let fm = FileManager.default
+        let after = "\(Sheets(subject: subject).folder(pass.name))/model-after.toml"
+        try? fm.removeItem(atPath: after)
+        try fm.copyItem(atPath: model, toPath: after)
+        try restore(pass, model: model)
+        defer {
+            try? fm.removeItem(atPath: model)
+            try? fm.copyItem(atPath: after, toPath: model)
+        }
+        try draw(name)
     }
 
     /// Gives up the pass in flight with no look, putting the model file back as it was when the pass began.

@@ -21,7 +21,7 @@
 
 ## The gate
 
-`just parts state <part> pass`: section 3 has no blank, every file it names is there and not empty, and every declared view has a contour file that reads, each of its curves traced by two points at least. It sets the state to `Visualize`. Not yet held by a command: that each contour was drawn back over its photograph, and that no number was recalled.
+`just parts state <part> pass`: section 3 has no blank, every file it names is there and not empty, and every declared view has a contour file that reads, each of its curves traced by two points at least. It sets the state to `Visualize`.
 
 ## Cannot do it
 

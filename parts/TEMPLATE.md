@@ -133,9 +133,9 @@ Ten rows at most: the numbers that say the whole shape.
 
 ## 6. Block
 
-**The passes,** one line each: what it did, the paired look's answer, kept or taken out, and a kept pass's cold look's first fault.
+**The passes,** one line each: what it did, the paired look's answer, kept or taken out, and its first fault as the paired look named it.
 
-**The sheet:** `scratch/<part>/out/…/judge.png`, the person, a row a view: the model, the folio's drawing, the photograph · **Under the skin:** `…/under.png`, the part with its skin off beside the folio's layers · **Alone:** `…/alone.png`, the model with nothing beside it · **Proportions on the model:** <each against its range> · **The parts that will move:** <each mover's carried part, in place and at rest> · **Cold look:** · **The user:**
+**The sheet:** `scratch/<part>/out/…/judge.png`, the person, a row a view: the model, the folio's drawing, the photograph · **Under the skin:** `…/under.png`, the part with its skin off beside the folio's layers · **Alone:** `…/alone.png`, the model with nothing beside it · **Proportions on the model:** <each against its range> · **The parts that will move:** <each mover's carried part, in place and at rest> · **The user's raw look:** · **The user:**
 
 → *Next must know:* · *Serves the charter by:*
 
@@ -143,28 +143,28 @@ Ten rows at most: the numbers that say the whole shape.
 
 One row a pass.
 
-| Pass | The fault a stranger would see | The layer it starts in | What was done, and the line of the construction | Paired look | Kept | Cold look of a kept sheet, as given |
-|---|---|---|---|---|---|---|
+| Pass | The fault a stranger would see | The layer it starts in | What was done, and the line of the construction | Paired look | Kept |
+|---|---|---|---|---|---|
 
-**The end:** two cold looks of the last kept sheet, each as given · **Left standing:** <what they still named, not chased> · **Captionless look:** <the stranger's sentence>
+**The end:** **Captionless look** of the last kept pass: <the stranger's sentence and its `real=`, as recorded>
 
 → *Next must know:* · *Serves the charter by:*
 
 ## 8. Vary
 
-**The measures and their limits** · **The range sheet:** · **Cold look:** · **Captionless looks,** the person and each creature: · **The user:**
+**The measures and their limits** · **The range sheet:** · **Captionless look** of the person's last kept pass: · **The user:**
 
 **The motions.** One row each of section 5's movers, driven by its muscle and by nothing else.
 
-| Motion | Its sheet: rest, half, full, beside the photographs | The numbers at full | Cold look |
-|---|---|---|---|
-| | | | |
+| Motion | Its sheet: rest, half, full, beside the photographs | The numbers at full |
+|---|---|---|
+| | | |
 
 **The creatures.** One row each, set by its measures and never by a special case; one that cannot be reached sends the baton back to Design.
 
-| Creature | Sits on | Its sheet, beside its photograph | Cold look |
-|---|---|---|---|
-| | <its skull and frame, or "waits on" them> | | |
+| Creature | Sits on | Its sheet, beside its photograph |
+|---|---|---|
+| | <its skull and frame, or "waits on" them> | |
 
 → *Serves the charter by:*
 

@@ -37,26 +37,6 @@ final class LedgerTests: XCTestCase {
         }
     }
 
-    func testAPartBegunBeforeTheLedgerIsCarriedOntoItOnce() throws {
-        try checkout(state: "Visualize") { _, knob in
-            try "2026-01-01 raw 4a6f 13ae a sketch; the holes may stay\n".write(toFile: "looks.txt", atomically: true, encoding: .utf8)
-            _ = try Ledger.carry(knob, looks: "looks.txt", date: "2026-01-02")
-            XCTAssertEqual(Ledger(subject: knob).lines, [
-                .init(date: "2026-01-02", kind: "state", rest: "Gather -> Visualize"),
-                .init(date: "2026-01-01", kind: "word", rest: "raw a sketch; the holes may stay"),
-                .init(date: "2026-01-01", kind: "look", rest: "raw 4a6f 13ae a sketch; the holes may stay"),
-            ])
-            XCTAssertEqual(try Ledger.agreeing(knob).1, .at(Kind.part.step("visualize")))
-            XCTAssertEqual(Looks(subject: knob).entries.map(\.construction), ["13ae"])
-            XCTAssertEqual(Ledger(subject: knob).lastWord(in: Kind.part.step("visualize"), kind: .part)?.rest, "raw a sketch; the holes may stay")
-            XCTAssertThrowsError(try Ledger.carry(knob, looks: "looks.txt", date: "2026-01-03"), "carried once")
-        }
-        try checkout { _, knob in
-            try "".write(toFile: "looks.txt", atomically: true, encoding: .utf8)
-            XCTAssertThrowsError(try Ledger.carry(knob, looks: "looks.txt", date: "2026-01-02"), "a part at its first step has nothing to carry")
-        }
-    }
-
     func testWithNoLedgerTheBatonMustStandAtTheFirstStep() throws {
         try checkout { _, knob in XCTAssertNoThrow(try Ledger.agreeing(knob)) }
         try checkout(state: "Visualize") { _, knob in

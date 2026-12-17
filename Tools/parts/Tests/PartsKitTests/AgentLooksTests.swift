@@ -1,19 +1,42 @@
 import XCTest
 @testable import PartsKit
 
-/// An agent that answers as it is told and keeps what it was handed.
+/// An agent that answers as it is told and keeps what it was handed: the pictures' names, and their bytes as they
+/// stood when it looked.
 final class FakeAgent: LookAgent {
     var answer: String
     var reads: Bool
     private(set) var prompts: [String] = []
     private(set) var handed: [[String]] = []
+    private(set) var seen: [[Data]] = []
 
     init(answer: String, reads: Bool = true) { (self.answer, self.reads) = (answer, reads) }
 
     func look(prompt: String, pictures: [(name: String, path: String)]) throws -> AgentReply {
         prompts.append(prompt)
         handed.append(pictures.map(\.name))
+        seen.append(pictures.map { FileManager.default.contents(atPath: $0.path) ?? Data() })
         return AgentReply(text: answer, readPictures: reads, seconds: 4.8, costUSD: 0.1308, model: "claude-test")
+    }
+}
+
+/// Draws the aim's judge sheet as `look cold` asks, its bytes the text given.
+func drawAim(_ subject: Subject, _ text: String = "the aim") -> () throws -> Void {
+    {
+        try FileManager.default.createDirectory(atPath: subject.scratch, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: URL(fileURLWithPath: "\(subject.scratch)/judge.png"))
+    }
+}
+
+/// Draws a pass's pictures as `Sheets.pass` would, from the model file as it stands: `judge.png` and `alone.png` each
+/// hold the model's bytes, so a picture changes exactly when the model does.
+func drawModel(_ subject: Subject) -> (String) throws -> Void {
+    { pass in
+        let folder = Sheets(subject: subject).folder(pass)
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let model = subject.model.flatMap { FileManager.default.contents(atPath: $0) } ?? Data()
+        try model.write(to: URL(fileURLWithPath: "\(folder)/judge.png"))
+        try model.write(to: URL(fileURLWithPath: "\(folder)/alone.png"))
     }
 }
 
@@ -55,7 +78,7 @@ final class AgentLooksTests: XCTestCase {
             var looks = Looks(subject: subject)
             try looks.recordRaw("go on", date: "d")
             let agent = FakeAgent(answer: "1=yes\n2=no\nthe front row is too flat")
-            let entry = try looks.cold(agent: agent, date: "d")
+            let entry = try looks.cold(agent: agent, date: "d", draw: drawAim(subject))
             XCTAssertEqual(entry.answers, [1: true, 2: false])
             XCTAssertEqual(entry.field("secs"), "4.8")
             XCTAssertEqual(entry.field("model"), "claude-test")
@@ -71,8 +94,8 @@ final class AgentLooksTests: XCTestCase {
         try checkout { subject in
             var looks = Looks(subject: subject)
             try looks.recordRaw("go on", date: "d")
-            XCTAssertThrowsError(try looks.cold(agent: FakeAgent(answer: "1=yes\n2=yes", reads: false), date: "d"))
-            XCTAssertThrowsError(try looks.cold(agent: FakeAgent(answer: "1=yes, and the rest is fine"), date: "d"))
+            XCTAssertThrowsError(try looks.cold(agent: FakeAgent(answer: "1=yes\n2=yes", reads: false), date: "d", draw: drawAim(subject)))
+            XCTAssertThrowsError(try looks.cold(agent: FakeAgent(answer: "1=yes, and the rest is fine"), date: "d", draw: drawAim(subject)))
             XCTAssertNil(Looks(subject: subject).coldStanding())
             XCTAssertEqual(Ledger(subject: subject).lines("look").count, 1, "only the user's raw look")
         }
@@ -82,7 +105,7 @@ final class AgentLooksTests: XCTestCase {
         try checkout { subject in
             var looks = Looks(subject: subject)
             let agent = FakeAgent(answer: "1=yes\n2=yes")
-            XCTAssertThrowsError(try looks.cold(agent: agent, date: "d"), "no raw look yet") { error in
+            XCTAssertThrowsError(try looks.cold(agent: agent, date: "d", draw: drawAim(subject)), "no raw look yet") { error in
                 XCTAssertTrue("\(error)".contains("raw"))
             }
             XCTAssertTrue(agent.prompts.isEmpty, "no agent is started for a refused look")
@@ -111,11 +134,11 @@ final class AgentLooksTests: XCTestCase {
             try pass(subject, "p1")
             var looks = Looks(subject: subject)
             let agent = FakeAgent(answer: "A pale rubber knob.\nreal=no")
-            let entry = try looks.captionless(pass: "p1", agent: agent, date: "d")
+            let entry = try looks.captionless(pass: "p1", agent: agent, date: "d", draw: drawModel(subject))
             XCTAssertEqual(entry.field("real"), "no")
             XCTAssertFalse(agent.prompts[0].contains("knob"))
             XCTAssertEqual(agent.handed, [["picture"]])
-            XCTAssertThrowsError(try looks.captionless(pass: "p1", agent: agent, date: "d"))
+            XCTAssertThrowsError(try looks.captionless(pass: "p1", agent: agent, date: "d", draw: drawModel(subject)))
         }
     }
 

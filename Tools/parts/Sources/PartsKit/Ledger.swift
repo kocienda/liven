@@ -44,32 +44,6 @@ public struct Ledger {
         lines.append(line)
     }
 
-    /// Carries a subject begun before the ledger onto it, once, running no step: one state line from its kind's first
-    /// step to where its baton stands, then each look of the old ledger of looks (`<date> raw|cold <digest>
-    /// <construction> <the rest>`, a line a look) under its own date, a raw look with the user's word beside it. A
-    /// subject that already has a ledger, or whose baton stands at its first step, is refused.
-    public static func carry(_ subject: Subject, looks old: String, date: String) throws -> [String] {
-        guard (try? String(contentsOfFile: subject.ledger, encoding: .utf8))?.isEmpty ?? true else {
-            throw PartsError("\(subject.ledger) is already begun; a subject is carried onto its ledger once")
-        }
-        let standing = try Baton(subject: subject).standing()
-        guard standing != .at(subject.kind.steps[0]) else {
-            throw PartsError("\(subject.baton) stands at its first step; there is nothing to carry")
-        }
-        guard let text = try? String(contentsOfFile: old, encoding: .utf8) else { throw PartsError("no \(old)") }
-        var ledger = Ledger(path: subject.ledger)
-        try ledger.append("state", "\(subject.kind.steps[0].title) -> \(standing.text)", date: date)
-        var out = ["\(subject.ledger): state \(subject.kind.steps[0].title) -> \(standing.text)"]
-        for raw in text.components(separatedBy: "\n") where !raw.trimmingCharacters(in: .whitespaces).isEmpty {
-            let words = raw.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true).map(String.init)
-            guard words.count == 5, ["raw", "cold"].contains(words[1]) else { throw PartsError("\(old): `\(raw)` is no look") }
-            if words[1] == "raw" { try ledger.append("word", "raw \(words[4])", date: words[0]) }
-            try ledger.append("look", words[1...].joined(separator: " "), date: words[0])
-            out.append("\(subject.ledger): look \(words[1]) of the construction \(words[3]), \(words[0])")
-        }
-        return out
-    }
-
     /// The state the ledger last moved the subject to; with no move recorded, its kind's first step.
     public func standing(kind: Kind) throws -> Standing {
         guard let last = lines("state").last else { return .at(kind.steps[0]) }
@@ -83,6 +57,12 @@ public struct Ledger {
     /// step ends. A word that moved the subject into the step, an approval of the one before, is not counted.
     public func lastWord(in step: Step, kind: Kind) -> Line? {
         lines[(start(of: step, kind: kind) + 1)...].last { $0.kind == "word" }
+    }
+
+    /// The user's raw look recorded in this stay at a raw stop, its `look raw` line, or nil: a raw look from an
+    /// earlier stay, or at another step, does not stand for this one.
+    public func rawLook(in step: Step, kind: Kind) -> Line? {
+        lines[(start(of: step, kind: kind) + 1)...].last { $0.kind == "look" && $0.rest.hasPrefix("raw ") }
     }
 
     /// The index of the state line that last brought the subject to a step from another, or -1 where none did: what
@@ -102,19 +82,21 @@ public struct Ledger {
         return start
     }
 
-    /// The last check recorded: whether it passed, and the digest of the aim it read.
-    public var lastCheck: (passed: Bool, digest: String)? {
+    /// The last check recorded: whether it passed, the digest of the aim it read, and what it held, its fields
+    /// `held=<n> aside=<n> unchecked=<views>` as `Holding.fields` writes them (empty on a line written before they were).
+    public var lastCheck: (passed: Bool, digest: String, fields: String)? {
         guard let last = lines("check").last else { return nil }
         let words = last.rest.split(separator: " ").map(String.init)
-        guard words.count == 2 else { return nil }
-        return (words[0] == "pass", words[1])
+        guard words.count >= 2 else { return nil }
+        return (words[0] == "pass", words[1], words.dropFirst(2).joined(separator: " "))
     }
 
-    /// Records a check's verdict on the aim as it stands, unless the last check line already says the same of it, so
-    /// a check run again and again while the aim is mended adds a line only when its answer changes.
-    public mutating func recordCheck(passed: Bool, digest: String, date: String) throws {
-        if let last = lastCheck, last.passed == passed, last.digest == digest { return }
-        try append("check", "\(passed ? "pass" : "fail") \(digest)", date: date)
+    /// Records a check's verdict on the aim as it stands with what it held, unless the last check line already says
+    /// the same of it, so a check run again and again while the aim is mended adds a line only when its answer changes.
+    public mutating func recordCheck(passed: Bool, digest: String, fields: String = "", date: String) throws {
+        if let last = lastCheck, last.passed == passed, last.digest == digest, last.fields == fields { return }
+        let rest = ["\(passed ? "pass" : "fail")", digest, fields].filter { !$0.isEmpty }.joined(separator: " ")
+        try append("check", rest, date: date)
     }
 
     /// The baton, where its state line says what the ledger's last move says; else a refusal naming both.

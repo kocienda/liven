@@ -16,7 +16,9 @@ import Foundation
 /// where a region's map is named `<region> map`, as `/part` takes it, or `<region>.map`, the subject's name.
 ///
 /// Each is recorded as a `word` line of the subject's ledger, the user's words whole, and then as what it does: a state
-/// move for `approved` and `faults`, a raw look for `raw`.
+/// move for `approved` and `faults`, a raw look for `raw`. A raw word is taken only while the subject stands at a step
+/// its kind marks as a raw stop (`Step.raw`), and stands for that stay alone. An `approved` is first read against what git has committed
+/// (`Audit`): a fault blocks it, and what judges the chain and has changed is shown to the user beside it.
 public enum UserWord {
     public struct Said: Equatable {
         public var subject: String
@@ -39,8 +41,17 @@ public enum UserWord {
         return Said(subject: String(prompt[name]) + (map ? ".map" : ""), verb: String(prompt[verb]), words: words)
     }
 
+    /// What a recorded word answers: what the session is told, and what the user is shown directly, where anything is.
+    public struct Recorded {
+        public var context: String
+        public var toUser: String?
+    }
+
     /// Records the user's word, from the checkout's root, and says what it did; throws what refused it.
-    public static func record(_ said: Said, date: String) throws -> String {
+    public static func record(_ said: Said, date: String) throws -> String { try recording(said, date: date).context }
+
+    /// Records the user's word, from the checkout's root, and says what it did, to the session and to the user.
+    public static func recording(_ said: Said, date: String) throws -> Recorded {
         guard FileManager.default.fileExists(atPath: "parts/\(said.subject).md") else {
             throw PartsError("there is no subject `\(said.subject)`: no baton parts/\(said.subject).md")
         }
@@ -54,21 +65,41 @@ public enum UserWord {
             guard case .forUser = standing else {
                 throw PartsError("\(said.subject) stands at `\(standing.text)`, which waits on no answer of yours; nothing was recorded")
             }
+            var toUser: String?
+            if said.verb == "approved" {
+                let audit = Audit.run(subject)
+                guard audit.faults.isEmpty else {
+                    throw PartsError((["the audit of \(said.subject) refuses your approval:"] + audit.faults.map { "  - \($0)" }).joined(separator: "\n"))
+                }
+                if !audit.changed.isEmpty {
+                    toUser = (["parts: recorded your approval of \(said.subject). What judges the chain, or its spec, has changed since your last commit:"]
+                        + audit.changed.map { "  \($0)" }).joined(separator: "\n")
+                }
+            }
             var ledger = Ledger(subject: subject)
             try ledger.append("word", "\(said.verb) \(words)".trimmingCharacters(in: .whitespaces), date: date)
             let moved = try Ledger.move(subject, verb: said.verb, [], date: date, byUser: true)
-            return "Recorded from the user's prompt: \(said.subject) \(said.verb), \(moved.from.text) -> \(moved.to.text)."
+            return Recorded(context: "Recorded from the user's prompt: \(said.subject) \(said.verb), \(moved.from.text) -> \(moved.to.text).", toUser: toUser)
         default:
             guard words.count > 3 else { throw PartsError("a raw look wants your words: `/part \(said.subject) raw: <what you see>`") }
-            _ = try Ledger.agreeing(subject)
+            let (_, standing) = try Ledger.agreeing(subject)
+            let raws = subject.kind.steps.filter(\.raw).map(\.title).joined(separator: " and ")
+            guard case .at(let step) = standing, step.raw else {
+                throw PartsError("\(said.subject) stands at `\(standing.text)`, which is no raw stop; a raw look is taken only while the subject stands at \(raws), so nothing was recorded")
+            }
             var looks = Looks(subject: subject)
-            guard !looks.entries.contains(where: { $0.kind == "cold" && $0.construction == subject.construction() }) else {
-                throw PartsError("this construction has already had a cold look; a raw look comes before any, so nothing was recorded")
+            if step.name == "visualize" {
+                let shortfall = looks.rawShortfall() != nil
+                guard shortfall || !looks.entries.contains(where: { $0.kind == "cold" && $0.construction == subject.construction() }) else {
+                    throw PartsError("this construction has already had a cold look; a raw look comes before any, so nothing was recorded")
+                }
+            } else if step.builds, !Passes(subject: subject).passes(in: step).contains(where: { $0.end == "keep" }) {
+                throw PartsError("no pass is kept in \(step.title) yet, so there is no first form to look at; nothing was recorded")
             }
             var ledger = Ledger(subject: subject)
             try ledger.append("word", "raw \(words)", date: date)
             try looks.recordRaw(words, date: date)
-            return "Recorded from the user's prompt: their raw look of \(said.subject)'s construction \(subject.construction())."
+            return Recorded(context: "Recorded from the user's prompt: their raw look of \(said.subject) at \(step.title), construction \(subject.construction()).", toUser: nil)
         }
     }
 

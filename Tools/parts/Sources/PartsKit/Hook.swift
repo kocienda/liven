@@ -6,8 +6,8 @@ import Foundation
 /// - a subject's ledger, `parts/<subject>.ledger`, which the tool alone writes: an edit of it by Edit, MultiEdit,
 ///   Write or NotebookEdit is denied, and so is a shell command that writes a path of that shape by one of the
 ///   writing verbs (`tugtool file edit|cp|mv|rm|run`, `tugedit`, `sed -i`, `perl -i`, `tee`, a redirect);
-/// - the tool itself, `Tools/parts/`, and the two hook scripts that run it, `Scripts/parts-hook.sh` and
-///   `Scripts/parts-word.sh`: an edit there is denied unless some subject's ledger last moved it to Close, the one
+/// - the tool itself, `Tools/parts/`, the two hook scripts that run it, `Scripts/parts-hook.sh` and
+///   `Scripts/parts-word.sh`, and the digest they check it by, `Scripts/parts-digest.sh`: an edit there is denied unless some subject's ledger last moved it to Close, the one
 ///   step that adds to the tool. The user's commit is the second guard;
 /// - the user's word (`UserWord`): a shell command that runs the prompt hook's own command, `parts word` or
 ///   `parts-word.sh`, is denied, since only the user's prompt may reach it.
@@ -62,7 +62,7 @@ public enum Hook {
 
     static func isTool(_ path: String, root: String) -> Bool {
         let root = (root as NSString).standardizingPath
-        return path.hasPrefix(root + "/Tools/parts/") || [root + "/Scripts/parts-hook.sh", root + "/Scripts/parts-word.sh"].contains(path)
+        return path.hasPrefix(root + "/Tools/parts/") || [root + "/Scripts/parts-hook.sh", root + "/Scripts/parts-word.sh", root + "/Scripts/parts-digest.sh"].contains(path)
     }
 
     /// Whether a shell command redirects its output into a file: `>` or `>>` that is not a descriptor's (`2>&1`).

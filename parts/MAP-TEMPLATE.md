@@ -44,9 +44,9 @@ One row each: what differs in the region as a whole (a part it has and a person 
 
 ## The region's looks
 
-**Skeleton look,** when every bone part has passed Block: <the sheet, its path in backticks · cold look · the user>
+**Skeleton look,** when every bone part has passed Block: <the sheet, its path in backticks · the user>
 
-**Whole look,** when every part has passed Vary: <the sheet at rest and the motions' sheet, their paths in backticks · cold look · the user>
+**Whole look,** when every part has passed Vary: <the sheet at rest and the motions' sheet, their paths in backticks · the user>
 
 ## Where the parts stand
 

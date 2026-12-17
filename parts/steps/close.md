@@ -8,7 +8,7 @@
 
 **You write:** tests, the standing gate, the documents, the lesson, section 9.
 
-**First line of your reply:** "Close, `<part>`. I stop when the tests pass and the lesson is placed."
+**First line of your reply:** "Close, `<part>`. I stop when the tests pass and the lesson is placed, for your look."
 
 ## Do this, in order
 
@@ -22,4 +22,8 @@
 
 ## The gate
 
-`just parts state <part> pass`: section 9 one screen with no blank and every file it names there and not empty, naming the test or measure file the part's standing gate is in, under `Tests/`, `Tools/` or `reels/measure/`; a pass kept on the model; and the model file held; then the gate runs `./check-tests`, `./check-looks` and `just skin` itself. A red is fixed, or its test changed or deleted with the reason said, and the gate run again. It frees the model file and sets the state to `done`.
+`just parts state <part> pass`: section 9 one screen with no blank and every file it names there and not empty, naming the test or measure file the part's standing gate is in, under `Tests/`, `Tools/` or `reels/measure/`; a pass kept on the model; and the model file held; then the gate runs `./check-tests`, `./check-looks` and `just skin` itself. A red is fixed, or its test changed or deleted with the reason said, and the gate run again. It frees the model file and sets the state to `Close, for the user`.
+
+## Stop, for the user
+
+Say the lesson and where it was placed, and which files under `Tools/parts` and of the hook and gate scripts changed. Their answer is `/part <part> approved`, which the audit at their word checks, listing what changed in the tool and its scripts since Close began, before it moves the state to `done`; or `/part <part> faults: …`.

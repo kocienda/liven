@@ -129,10 +129,9 @@ final class GatesTests: XCTestCase {
         }
     }
 
-    /// Runs a cold look through an agent that answers as given, with a judge sheet for it to read.
+    /// Runs a cold look through an agent that answers as given, drawing a judge sheet for it to read.
     func cold(_ looks: inout Looks, _ answer: String) throws {
-        try Data().write(to: URL(fileURLWithPath: "\(looks.subject.scratch)/judge.png"))
-        try looks.cold(agent: FakeAgent(answer: answer), date: "d")
+        try looks.cold(agent: FakeAgent(answer: answer), date: "d", draw: drawAim(looks.subject))
     }
 
     func testTheViewsAreTheSpecsAndNotTheFilesNames() throws {

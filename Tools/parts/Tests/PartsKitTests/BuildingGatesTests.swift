@@ -27,31 +27,27 @@ final class BuildingGatesTests: XCTestCase {
         Gate.faults(step: Kind.part.step(step), subject: subject, baton: try Baton(subject: subject), running: running)
     }
 
-    let draw: (Subject) -> (String) throws -> Void = { subject in
-        { pass in
-            let folder = Sheets(subject: subject).folder(pass)
-            try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-            try Data().write(to: URL(fileURLWithPath: "\(folder)/judge.png"))
-            try Data().write(to: URL(fileURLWithPath: "\(folder)/alone.png"))
-        }
-    }
+    let draw: (Subject) -> (String) throws -> Void = drawModel
 
     /// One pass begun, the model changed, and kept by a paired look.
     func keptPass(_ subject: Subject, model: String) throws -> String {
         var passes = Passes(subject: subject)
-        let pass = try passes.begin(date: "d", draw: draw(subject))
+        let pass = try passes.begin(date: "d")
         try model.write(toFile: "props/knob.toml", atomically: true, encoding: .utf8)
         let (kept, _) = try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: flat"), date: "d", draw: draw(subject), afterFirst: true)
         XCTAssertTrue(kept)
         return pass.name
     }
 
-    func testBlocksGateWantsTheLockAKeptPassAndAChangedModel() throws {
+    func testBlocksGateWantsTheLockAKeptPassAChangedModelAndTheUsersRawLook() throws {
         try at("Block") { subject in
             let before = try faults(subject, "block").joined(separator: "\n")
             XCTAssertTrue(before.contains("not held"), before)
             XCTAssertTrue(before.contains("no pass is kept"), before)
             _ = try keptPass(subject, model: "x = 2\n")
+            XCTAssertEqual(try faults(subject, "block").count, 1)
+            XCTAssertTrue(try faults(subject, "block").joined().contains("raw look"))
+            _ = try UserWord.recording(XCTUnwrap(UserWord.parse("/part knob raw: the dome sits too far back")), date: "d")
             XCTAssertEqual(try faults(subject, "block"), [])
             try "x = 1\n".write(toFile: "props/knob.toml", atomically: true, encoding: .utf8)
             XCTAssertTrue(try faults(subject, "block").joined().contains("as it was"), "a model put back as it began is no work")
@@ -76,23 +72,27 @@ final class BuildingGatesTests: XCTestCase {
             let pass = try keptPass(subject, model: "x = 3\n")
             XCTAssertTrue(try faults(subject, "refine").joined().contains("no captionless look"))
             var looks = Looks(subject: subject)
-            try looks.captionless(pass: pass, agent: FakeAgent(answer: "A grey bolt.\nreal=no"), date: "d")
+            try looks.captionless(pass: pass, agent: FakeAgent(answer: "A grey bolt.\nreal=no"), date: "d", draw: draw(subject))
             XCTAssertTrue(try faults(subject, "refine").joined().contains("A grey bolt."))
         }
         try at("Refine", from: "Block, for the user") { subject in
             let pass = try keptPass(subject, model: "x = 3\n")
             var looks = Looks(subject: subject)
-            try looks.captionless(pass: pass, agent: FakeAgent(answer: "A nose.\nreal=yes"), date: "d")
+            try looks.captionless(pass: pass, agent: FakeAgent(answer: "A nose.\nreal=yes"), date: "d", draw: draw(subject))
             XCTAssertEqual(try faults(subject, "refine"), [])
         }
     }
 
-    func testVarysStopShowsTheModelAloneFirstWithTheStrangersSentence() throws {
+    func testVaryEndsOnALookThatSaysYesAndItsStopShowsTheModelAloneFirst() throws {
         try at("Vary", from: "Refine") { subject in
-            let pass = try keptPass(subject, model: "x = 4\n")
+            let first = try keptPass(subject, model: "x = 4\n")
             var looks = Looks(subject: subject)
-            try looks.captionless(pass: pass, agent: FakeAgent(answer: "A human nose, in clay.\nreal=no"), date: "d")
-            XCTAssertEqual(try faults(subject, "vary"), [], "Vary records the look; the user judges it")
+            try looks.captionless(pass: first, agent: FakeAgent(answer: "A melted candle.\nreal=no"), date: "d", draw: draw(subject))
+            XCTAssertTrue(try faults(subject, "vary").joined().contains("A melted candle."), "a stop for the user is reached on a yes")
+            XCTAssertThrowsError(try Ledger.move(subject, verb: "pass", [], date: "d"))
+            let pass = try keptPass(subject, model: "x = 5\n")
+            try looks.captionless(pass: pass, agent: FakeAgent(answer: "A human nose, in clay.\nreal=yes"), date: "d", draw: draw(subject))
+            XCTAssertEqual(try faults(subject, "vary"), [])
             try Ledger.move(subject, verb: "pass", [], date: "d")
             let next = try Gate.next(subject: subject)
             XCTAssertTrue(next[1].contains("\(pass)/alone.png"), "the model alone, before anything else: \(next)")
@@ -121,7 +121,7 @@ final class BuildingGatesTests: XCTestCase {
             }
             XCTAssertEqual(ran, Gate.closeChecks)
             Gate.runCheck = { _ in true }
-            XCTAssertEqual(try Ledger.move(subject, verb: "pass", [], date: "d").to, .done)
+            XCTAssertEqual(try Ledger.move(subject, verb: "pass", [], date: "d").to, .forUser(Kind.part.step("close")), "Close waits on the user's word")
         }
     }
 

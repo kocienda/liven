@@ -83,6 +83,7 @@ final class MapTests: XCTestCase {
             try "# \(name)\n\n**Region:** `parts/arm.map.md`, row 1 · **State:** Gather\n".write(toFile: "parts/\(name).md", atomically: true, encoding: .utf8)
             try "2026-01-01 state \(line)\n".write(toFile: "parts/\(name).ledger", atomically: true, encoding: .utf8)
         }
+        try UserWordTests.commit(root)
         try body(try Subject(name: "arm.map"))
     }
 

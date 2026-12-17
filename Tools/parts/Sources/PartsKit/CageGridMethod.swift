@@ -93,9 +93,37 @@ public struct CageGridMethod: AimMethod {
         }
     }
 
-    public func check() throws -> (report: [String], passed: Bool) {
+    public func check() throws -> MethodCheck {
         let check = try ContourCheck(method: self)
-        return (check.report(), check.passed)
+        return MethodCheck(report: check.report(), passed: check.passed, holding: holding())
+    }
+
+    /// What the check holds: each traced curve a contour list reads, and each curve laid on a view's still as an
+    /// edge; what `contours.spec` sets aside; and the declared views with no `edge` line, whose shape is not checked.
+    public func holding() -> Holding {
+        var held: [String] = []
+        let spec = (try? String(contentsOfFile: contoursSpec, encoding: .utf8)) ?? ""
+        for (number, raw) in spec.components(separatedBy: "\n").enumerated() {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") || line.hasPrefix("unused ") { continue }
+            guard let list = try? ListSpec(line: line, place: "\(contoursSpec):\(number + 1)") else { continue }
+            switch list.form {
+            case .raw(let curve): held.append("\(list.view) \(curve), read by the list `\(list.name)`")
+            case .by(_, _, _, _, let curves): held += curves.map { "\(list.view) \($0), read by the list `\(list.name)`" }
+            }
+        }
+        var edged: Set<String> = []
+        let views = (try? String(contentsOfFile: viewsSpec, encoding: .utf8)) ?? ""
+        for raw in views.components(separatedBy: "\n") {
+            let words = raw.split(separator: " ").map(String.init)
+            guard words.first == "edge", words.count >= 3 else { continue }
+            edged.insert(words[1])
+            held += words[2...].map { "\(words[1]) \($0), laid on its still as an edge" }
+        }
+        return Holding(
+            held: held,
+            setAside: setAside().map { "\($0.view) \($0.curve): \($0.why)" },
+            unchecked: subject.views.filter { !edged.contains($0) })
     }
 
     public let cannotCheck = [
@@ -103,6 +131,6 @@ public struct CageGridMethod: AimMethod {
         "a coordinate no contour list reads: a point typed by eye, and every depth the views do not trace",
         "a view with no `edge` line: its shape is not checked at all",
         "proportion within a fifth: each axis's unit is fitted on its own, so a model a fifth too wide one way still fits",
-        "a curve set aside with `unused`: it is counted as read",
+        "a curve set aside with `unused`: it is held to nothing, and the check counts it as set aside rather than held",
     ]
 }

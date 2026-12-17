@@ -18,7 +18,21 @@ final class UserWordTests: XCTestCase {
         try "# Knob\n\n**Region:** none · **State:** \(state) · **Sits on:** nothing\n\n## 1. Gather\n\nphotos\n\n## Sent back\n\n<date>\n"
             .write(toFile: "parts/knob.md", atomically: true, encoding: .utf8)
         try ledger.write(toFile: "parts/knob.ledger", atomically: true, encoding: .utf8)
+        try Self.commit(root)
         try body(root, try Subject(name: "knob"))
+    }
+
+    /// Makes the checkout a git repository holding everything in it as committed, as the user's commit would.
+    static func commit(_ root: String) throws {
+        for arguments in [["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "t"]] {
+            let git = Process()
+            git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+            git.arguments = ["-C", root] + arguments
+            git.standardOutput = FileHandle.nullDevice
+            try git.run()
+            git.waitUntilExit()
+            XCTAssertEqual(git.terminationStatus, 0, arguments.joined(separator: " "))
+        }
     }
 
     func testAWordIsTheStartOfThePromptAndNothingElse() {

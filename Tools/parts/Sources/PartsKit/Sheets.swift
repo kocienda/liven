@@ -35,10 +35,11 @@ public struct Framing: Equatable {
     }
 }
 
-/// Liven, as the sheets draw with it: `$LIVEN` where it is set, else the incremental build at the checkout's root.
+/// Liven, as the sheets draw with it: the incremental build at the checkout's root, by its absolute path and never
+/// from the environment (`Ground`).
 public enum Liven {
     public static var binary: String {
-        ProcessInfo.processInfo.environment["LIVEN"] ?? ".build/incremental/debug/liven"
+        "\(Ground.here)/.build/incremental/debug/liven"
     }
 
     /// Draws a movie's first frame into a picture; a failure throws what Liven said.
@@ -46,9 +47,7 @@ public enum Liven {
         guard FileManager.default.isExecutableFile(atPath: binary) else {
             throw PartsError("no Liven at \(binary): build it with `swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liven`")
         }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: binary)
-        process.arguments = ["still", movie, "--styles", "reels/styles", "--props", props, "--at", "0", "--out", out]
+        let process = Ground.process(binary, ["still", movie, "--styles", "reels/styles", "--props", props, "--at", "0", "--out", out])
         let errors = Pipe()
         process.standardError = errors
         process.standardOutput = FileHandle.nullDevice
@@ -208,6 +207,31 @@ public struct Sheets {
         var ledger = Ledger(subject: subject)
         try ledger.append("pair", "\(after) \(before) a=\(afterFirst ? "after" : "before")", date: date)
         return (a, b)
+    }
+}
+
+extension Sheets {
+    /// Whether two pictures are the same pixels: each drawn into 8-bit RGBA at its own size and compared. A file that
+    /// does not read as a picture is compared by its bytes.
+    public static func samePixels(_ a: String, _ b: String) -> Bool {
+        func pixels(_ path: String) -> Data? {
+            guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+                  let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+            let (width, height) = (image.width, image.height)
+            var data = Data(count: width * height * 4)
+            let drawn: Bool = data.withUnsafeMutableBytes { raw in
+                guard let context = CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                              bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return true
+            }
+            return drawn ? Data("\(width)x\(height)".utf8) + data : nil
+        }
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: a), fm.fileExists(atPath: b) else { return false }
+        if let left = pixels(a), let right = pixels(b) { return left == right }
+        return fm.contents(atPath: a) == fm.contents(atPath: b)
     }
 }
 

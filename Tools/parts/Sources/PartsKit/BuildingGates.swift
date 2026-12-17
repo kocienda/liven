@@ -6,12 +6,12 @@ extension Gate {
     public static let sectionLines = 50
     public static let sectionCharacters = 5_000
 
-    /// Runs one of Close's checks from the checkout's root, its output passing through, and says whether it passed.
-    /// A test hands in its own.
+    /// Runs one of Close's checks from the checkout's root by its script's absolute path (`closeScripts`) with the set
+    /// environment, never through a shell, its output passing through, and says whether it passed. A test hands in its
+    /// own.
     public static var runCheck: (String) -> Bool = { command in
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", command]
+        guard let script = closeScripts[command] else { return false }
+        let process = Ground.process("\(Ground.here)/\(script)", [])
         guard (try? process.run()) != nil else { return false }
         process.waitUntilExit()
         return process.terminationStatus == 0
@@ -19,6 +19,10 @@ extension Gate {
 
     /// The checks Close's gate runs itself, in order.
     public static let closeChecks = ["./check-tests", "./check-looks", "just skin"]
+
+    /// The script each of Close's checks runs, from the checkout's root: `just skin` is `Scripts/check-skin.sh`, run
+    /// directly so no `just` on a `PATH` stands between.
+    public static let closeScripts = ["./check-tests": "check-tests", "./check-looks": "check-looks", "just skin": "Scripts/check-skin.sh"]
 
     /// A section longer than one screen.
     static func length(_ step: Step, baton: Baton) -> [String] {
@@ -31,9 +35,10 @@ extension Gate {
 
     /// What a building step holds before its state moves on: the lock taken by this subject; for Block, Refine and Vary
     /// no pass in flight, a pass kept in this stay at the step, and a model file changed since the step's first pass
-    /// began; for Refine, the captionless look of its last kept pass saying it reads as real, and for Vary that look
-    /// recorded, which the user is shown first; for Close, `./check-tests`, `./check-looks` and `just skin`, run by the
-    /// gate itself where `running`, and only once nothing else stands in the way.
+    /// began; for Refine and Vary, the captionless look of its last kept pass saying it reads as real, Vary's shown to
+    /// the user first, since a step that ends at a stop for the user ends on a look that says yes; for Close,
+    /// `./check-tests`, `./check-looks` and `just skin`, run by the gate itself where `running`, and only once nothing
+    /// else stands in the way, the gate then passing Close to the user's word.
     static func building(_ step: Step, subject: Subject, baton: Baton, running: Bool) -> [String] {
         var out: [String] = []
         let held = ((try? String(contentsOfFile: "scratch/building.txt", encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,7 +70,7 @@ extension Gate {
         guard step.name == "refine" || step.name == "vary" else { return out }
         let looks = Looks(subject: subject)
         if let look = looks.entries.last(where: { $0.kind == "captionless" && $0.field("pass") == last.name }) {
-            if step.name == "refine", look.field("real") != "yes" {
+            if look.field("real") != "yes" {
                 out.append("the captionless look of `\(last.name)` did not read it as real: \(Self.sentence(look))")
             }
         } else {

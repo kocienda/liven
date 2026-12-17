@@ -16,7 +16,7 @@ A part of a creature is made by nine steps joined by one file, its baton, `parts
 **A part's name alone** (`/part nose`). Run `just parts next <part>` and do what it says.
 - No baton, and a map names the part or it sits on something built: the step is Gather, which starts the baton.
 - No baton, no map and nothing to sit on: run nothing; say it wants `/part <region> map`.
-- Waiting on the user: run nothing; say what waits, by path, and that the answer is `/part <part> approved` or `/part <part> faults: …`.
+- Waiting on the user: run nothing; say what waits, by path, that `just parts show <part>` prints it for them, and that the answer is `/part <part> approved` or `/part <part> faults: …`.
 
 **A part and `raw: <words>`, `approved` or `faults: …`,** or a region's `map approved` or `map faults: …`. This is the user's word, and their prompt's hook has already recorded it in the ledger and moved the state; the context says so, or the prompt was refused and they saw why. Never record it yourself: the session's commands for it refuse. Then:
 - `raw`: go on with the step, steering by what they said; `just parts next <part>` prints their words back.
