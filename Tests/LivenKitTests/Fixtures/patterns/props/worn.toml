@@ -1,0 +1,88 @@
+# Two balls of radius 50 that overlap, their middles 90 px apart, and above them a rod of radius 4, all lit dark
+# slate with occlusion. Its param `wear` is how worn the three are where they stand proud and how much grime the
+# crease between the balls holds, toward a pale tone. A ball's bend, 1 over 50 px, is too gentle to wear; the rod's,
+# 1 over 8 px, is past it. `WearFixtureTests` reads it.
+#
+# SPACE. The balls' middles at x -45 and 45 on y = 0, the rod along x at y = 90, everything at z = 0.
+
+about = "Two overlapping balls and a rod, lit, worn where they stand proud and grimed where they close in"
+
+[params]
+# How worn it is where it stands proud and how much grime its hollows hold.
+wear = 0
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "left"
+kind = "mesh"
+axis = [[-45, -50, 0], [-45, 50, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [19.509, 19.509] },
+  { at = 0.125, size = [38.268, 38.268] },
+  { at = 0.1875, size = [55.557, 55.557] },
+  { at = 0.25, size = [70.711, 70.711] },
+  { at = 0.3125, size = [83.147, 83.147] },
+  { at = 0.375, size = [92.388, 92.388] },
+  { at = 0.4375, size = [98.079, 98.079] },
+  { at = 0.5, size = [100.0, 100.0] },
+  { at = 0.5625, size = [98.079, 98.079] },
+  { at = 0.625, size = [92.388, 92.388] },
+  { at = 0.6875, size = [83.147, 83.147] },
+  { at = 0.75, size = [70.711, 70.711] },
+  { at = 0.8125, size = [55.557, 55.557] },
+  { at = 0.875, size = [38.268, 38.268] },
+  { at = 0.9375, size = [19.509, 19.509] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "#3a4658"
+finish = "lit"
+occlusion = 1
+occlusion_reach = 40
+wear = "= $wear"
+wear_color = "#e8e4dc"
+
+[[shape]]
+in = "body"
+id = "right"
+kind = "mesh"
+axis = [[45, -50, 0], [45, 50, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [19.509, 19.509] },
+  { at = 0.125, size = [38.268, 38.268] },
+  { at = 0.1875, size = [55.557, 55.557] },
+  { at = 0.25, size = [70.711, 70.711] },
+  { at = 0.3125, size = [83.147, 83.147] },
+  { at = 0.375, size = [92.388, 92.388] },
+  { at = 0.4375, size = [98.079, 98.079] },
+  { at = 0.5, size = [100.0, 100.0] },
+  { at = 0.5625, size = [98.079, 98.079] },
+  { at = 0.625, size = [92.388, 92.388] },
+  { at = 0.6875, size = [83.147, 83.147] },
+  { at = 0.75, size = [70.711, 70.711] },
+  { at = 0.8125, size = [55.557, 55.557] },
+  { at = 0.875, size = [38.268, 38.268] },
+  { at = 0.9375, size = [19.509, 19.509] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "#3a4658"
+finish = "lit"
+occlusion = 1
+occlusion_reach = 40
+wear = "= $wear"
+wear_color = "#e8e4dc"
+
+[[shape]]
+in = "body"
+id = "rod"
+kind = "mesh"
+axis = [[-110, 90, 0], [110, 90, 0]]
+rings = [{ at = 0, size = [8, 8] }, { at = 1, size = [8, 8] }]
+color = "#3a4658"
+finish = "lit"
+wear = "= $wear"
+wear_color = "#e8e4dc"

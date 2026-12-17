@@ -5569,6 +5569,123 @@ own key always wins, and a mesh with no lit finish takes nothing of it.
 mesh's are, and the library's numbers are for a member about 120 px tall:
 a member drawn far larger or smaller writes its own sizes.
 
+Seven more look keys belong to the real end of a material (below), each 0
+to 1 and 0 for none, so a look that writes none draws as it always did,
+and each read on a lit mesh as on a material, the mesh's own winning:
+
+| Key | What it does |
+|---|---|
+| `anisotropy` | stretches the highlight across the pattern's way, or the grain's (`grain_way`, else the loft's axis): brushed metal, satin, a fiber's sheen; at 0 the highlight is round |
+| `coat` | a clear coat's highlight, lit by the surface before any bump, so varnish and polish stay glassy over pores and figure; grows toward grazing by Fresnel |
+| `coat_size` | how broad the coat's highlight is |
+| `fresnel` | how far the highlight and the fills grow toward grazing |
+| `reflection` | a reflection of the light's `sky` above and its own shade below (the sky at 0.3 in linear light), weighted by Fresnel: polished marble and varnish read mostly by what they reflect. A material may write it only under `real`, so the dial moves it from none |
+| `wear` | eases what stands proud, an edge with a tight bend at rest, toward a worn tone, and grimes what is closed in (low occlusion); broken up by noise |
+| `wear_color` | the worn tone; the color lifted in lightness where it writes none |
+
+**Patterns.** A material may carry a pattern, worked out where the mesh
+is painted, at every pixel and at any size: `pattern = { kind = … }` in
+its table. A lit mesh made of it wears it; a toned mesh, art over a mesh
+and every other kind of thing do not. There are four kinds:
+
+| Kind | What it is | Laid |
+|---|---|---|
+| `rings` | a log's growth: its rings about a pith, with latewood, sapwood, pores, rays and up to eight knots | in space |
+| `veins` | sheets of vein through a stone, warped, swelling, with veinlets, a cloud and depth | in space |
+| `weave` | threads in a sheet, plain, twill or satin, with slubs, dye streaks and fuzz | on the surface |
+| `cells` | cells for granite, sandstone, terrazzo and pebbled leather, a palette of up to four and creases | in space |
+
+A pattern laid in space is a field in the member's own space, read where
+the surface stood at rest, so it goes with the surface as it bends, turns
+and moves, and a block of wood shows end grain on one face and long grain
+on another, as a real one does. One laid on the surface is laid by the
+mesh's own lengths round and along it, so a weave follows a sleeve; a cage
+has no such lengths, and a surface pattern on a cage is refused when the
+movie is read. `place = "space"` or `"surface"` overrides a kind's own
+placement, and `seed` chooses one board of an oak from another; a mesh's
+seed is worked from its name already, so two uses of one member are two
+boards with nothing written.
+
+Every kind takes three weights, each 0 to 1: `color_share`, how much of
+the pattern's color is laid on the material's; `bump`, how far its slope
+tilts the light; and `gloss`, how far it moves the highlight's size and
+strength. A pattern drives the light as well as the color: its bump tilts
+the shading normal and moves no point of the surface, and its way, a
+fiber's or a warp's, is the way `anisotropy` runs across. Where a pattern
+is given, `mottle` and `grain` are read along it, so a wood's streaks follow
+its rings.
+
+Every feature fades to its own mean as it shrinks: a ring, a pore, a vein,
+a thread or a cell is whole at 4 px of the picture and gone at 2, and a
+bump that fades widens the highlight instead, so a twill seen small is the
+cloth's own matte color and nothing shimmers as it moves.
+
+`liven materials` prints each kind's keys with what each means; they are,
+by kind:
+
+- `rings`: `pith` and `way` (a point on the pith and the way it runs, in
+  the member's space), `lean` and `bend` (how it leans and bows along its
+  length), `width` (a ring, px), `spread` (how ring widths vary), `waver`
+  (a strength an octave), `latewood` and `latewood_edge`, `early_color` and
+  `late_color`, `sapwood` and `sapwood_color`, `pores`, `pore_length` and
+  `pore_dark`, `rays`, `ray_length` and `ray_dark`, and `knot_1` to
+  `knot_8`, each `[along, round, rise, size, start, dead]`.
+- `veins`: `way` (the way the sheets face), `spacing`, `veins` (a count a
+  spacing), `warp` (a strength an octave), `width`, `swell`, `dark`,
+  `vein_color`, `veinlets`, `veinlet_angle`, `veinlet_reach`, `cloud`,
+  `cloud_size`, `depth`, `ground_color` and `ground`.
+- `weave`: `weave` (`plain`, `twill` or `satin`), `twill_count`,
+  `twill_angle`, `pitch`, `turn`, `scale`, `warp_color`, `weft_color`,
+  `profile`, `slubs`, `streaks` and `fuzz`.
+- `cells`: `size`, `jitter`, `color_1` to `color_4`, `share_1` to
+  `share_4`, `crease` and `crease_width`.
+
+A lit mesh may write a `pattern` table of its own, which lays itself over
+its material's key by key; a param read there (`bump = "= $bump"`) lets a
+use change it. A mesh's `pattern` whose `kind` is `stripes`, `bands` or
+`checks` is still the toned finish's.
+
+**The real end and the dial.** A material's table is its caricature, the
+look Neomod draws a thing in. `[material.<name>.real]` beside it holds its
+real end, key by key, for the look keys and its pattern alike, and `real`,
+0 to 1, says how far from the one toward the other a thing is drawn:
+
+```toml
+[material.oak]
+like = "wood"
+color = "#b08050"
+pattern = { kind = "rings", pith = [0, -200, -1200], way = [1, 0.02, 0.05], width = 3, early_color = "#c89a64", late_color = "#7a4f2c", seed = 5 }
+
+[material.oak.real]
+coat = 0.4
+pattern = { waver = [0.6, 0.3, 0.15], latewood_edge = 0.95, pores = 60, rays = 40 }
+```
+
+A key the real end leaves out is the same at both ends, and both ends are
+found through `like` key by key, so `wood` may name `rings`, `oak` set its
+numbers and `pine` change them again. Each number moves by its own rule: a
+color or a width blends from one end to the other, a feature such as a
+ray fades in over its own stretch of the dial, an octave's strength is
+multiplied by it, and a count's extra features each pass a threshold of
+their own, so the caricature's features are always among the real ones.
+The dial never moves the field: a pattern's kind, placement, seed, pith,
+way, spacing, weave, pitch and size are written in the material's own table,
+and its real end may not write them, nor a count lower than the
+caricature's, nor a physics key.
+
+`real` is read as `jaunt` is: a shape's, a group's or a use's own, else the
+nearest group's, else the movie's top-level `real`, else its style's
+`[material] real`, and else 0. Neomod's is 0.3. It is fixed for the movie,
+so a `frame` formula does not move it; a use may set its own.
+
+`Tests/LivenKitTests/Fixtures/patterns/kinds.liven` draws each kind on a
+slab, a ball and a cage at both ends of the dial, and `reels/patterns.liven`
+sets each beside its Before, the same color with today's mottle and grain.
+A whole 1080 frame of a pattern costs from about 4 ms (`weave`) to 27 ms
+(`veins`, `cells`) of GPU time over a plain lit surface on an M-series Mac
+(`Fixtures/patterns/cost.liven`, which `PatternCostTests` holds within
+120 ms).
+
 **Families and `like`.** A table may name the material it is like with
 `like = "<name>"`, its family, and then takes every key it leaves out from
 that material, physics and look alike, so it writes only how it differs:

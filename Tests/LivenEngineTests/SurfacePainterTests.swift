@@ -9,7 +9,7 @@ import XCTest
 final class SurfacePainterTests: XCTestCase {
     /// The row is laid out as the shaders read it.
     func testTheSurfaceRowIsTheShadersOwn() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 624)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 800)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.fills), 544)
         XCTAssertEqual(MemoryLayout<PaintFillLight>.stride, 32)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.place), 0)
@@ -46,7 +46,14 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.seed), 592)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.wet), 596)
         XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.sheen), 608)
-        XCTAssertEqual(SurfaceMesh.vertexStride, 40)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.restToMember), 624)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternLit), 688)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternWords), 700)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternWeights), 704)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.patternLay), 720)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.polish), 736)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.mirror), 752)
+        XCTAssertEqual(SurfaceMesh.vertexStride, 52)
     }
 
     /// The eye a pass is told of: a perspective camera's point with w 1, and an orthographic camera's way toward the
@@ -75,25 +82,27 @@ final class SurfacePainterTests: XCTestCase {
         XCTAssertEqual(row.flags & PaintSurfaceRow.lit, 0, "a row as made is in its tones, not the lit finish")
     }
 
-    /// A surface's vertices go to the GPU with their addresses, how far each is sunk and its open share, ten floats a
-    /// vertex; a surface made with none carries zeros, and an open share of 1.
+    /// A surface's vertices go to the GPU with their addresses, how far each is sunk, its open share, its lay and its
+    /// bend, thirteen floats a vertex; a surface made with none carries zeros, and an open share of 1.
     func testAVertexCarriesItsAddress() throws {
         let device = try XCTUnwrap(MTLCreateSystemDefaultDevice(), "no Metal device")
         let mesh = SurfaceMesh(positions: [SIMD3(1, 2, 3), SIMD3(4, 5, 6), SIMD3(7, 8, 9)], normals: Array(repeating: SIMD3(0, 0, 1), count: 3),
-                               indices: [0, 1, 2], addresses: [SIMD2(0, 0), SIMD2(0.5, 90), SIMD2(1, 360)])
+                               indices: [0, 1, 2], addresses: [SIMD2(0, 0), SIMD2(0.5, 90), SIMD2(1, 360)],
+                               lay: [SIMD2(0, 0), SIMD2(12, 34), SIMD2(5, 6)], bend: [0, 0.25, 0])
         let vertices = try mesh.buffers(on: device).vertices
         XCTAssertEqual(vertices.length, 3 * SurfaceMesh.vertexStride)
-        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 30)
-        XCTAssertEqual((0 ..< 10).map { floats[10 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90, 0, 1])
-        XCTAssertEqual(floats[26], 1)
-        XCTAssertEqual(floats[27], 360)
+        let floats = vertices.contents().bindMemory(to: Float.self, capacity: 39)
+        XCTAssertEqual((0 ..< 13).map { floats[13 + $0] }, [4, 5, 6, 0, 0, 1, 0.5, 90, 0, 1, 12, 34, 0.25])
+        XCTAssertEqual(floats[32], 1)
+        XCTAssertEqual(floats[33], 360)
         let deep = SurfaceMesh(positions: mesh.positions, normals: mesh.normals, indices: [0, 1, 2], addresses: mesh.addresses, sunk: [0, 1.5, 3])
-        let depths = try deep.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 30)
-        XCTAssertEqual([depths[8], depths[18], depths[28]], [0, 1.5, 3], "and how far it is sunk")
+        let depths = try deep.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 39)
+        XCTAssertEqual([depths[8], depths[21], depths[34]], [0, 1.5, 3], "and how far it is sunk")
+        XCTAssertEqual([depths[10], depths[11], depths[23], depths[24]], [0, 0, 0, 0], "and no lay where it has none")
         let shut = deep.opened([1, 0.5, 0.25])
         XCTAssertEqual(shut.sunk, deep.sunk, "an opened mesh keeps the rest of its vertex")
-        let shares = try shut.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 30)
-        XCTAssertEqual([shares[9], shares[19], shares[29]], [1, 0.5, 0.25], "and its open share")
+        let shares = try shut.buffers(on: device).vertices.contents().bindMemory(to: Float.self, capacity: 39)
+        XCTAssertEqual([shares[9], shares[22], shares[35]], [1, 0.5, 0.25], "and its open share")
         let bare = SurfaceMesh(positions: [SIMD3(1, 2, 3)], normals: [SIMD3(0, 0, 1)], indices: [0, 0, 0])
         XCTAssertEqual(bare.addresses, [SIMD2(0, 0)])
         let joined = SurfaceJoins.shared.joined([mesh, bare])

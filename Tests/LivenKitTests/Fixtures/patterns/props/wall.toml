@@ -1,0 +1,17 @@
+# A wall of whatever its use is made of: a slab 1920 px wide, 1080 tall and 20 thick, its face toward the viewer, in
+# the lit finish, which takes its material's color, look and pattern. `PatternCostTests` reads it.
+#
+# SPACE. The wall's middle at the origin, its face at z = 10 toward the viewer.
+
+about = "A lit slab that fills a 1080 frame and wears its use's material"
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "wall"
+kind = "mesh"
+d = "M -960 -540 L 960 -540 L 960 540 L -960 540 Z"
+thick = 20
+finish = "lit"

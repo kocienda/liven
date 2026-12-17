@@ -1,0 +1,222 @@
+# Each of the four pattern kinds on each kind of mesh it takes, at both ends of the dial, under a light from the
+# front left. A row a kind, top to bottom an oak's rings, a marble's veins, a denim's weave and a granite's cells;
+# across, a slab (`plate`), a lofted ball (`orb`) and a cage (`lump`), each at `real` 0, its caricature, and then 1, its
+# real end. The weave is laid on the surface by a mesh's `lay`, which a cage has none of, so its row's last two cells
+# are empty; the other three are fields in the member's space and take every mesh. `PatternKindsFixtureTests` reads
+# it, and it is the look `patterns-kinds`.
+
+size = [1200, 800]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.fixture-oak]
+like = "wood"
+color = "#b08050"
+grain = 0
+mottle = 0
+highlight = 0.3
+highlight_size = 0.4
+pattern = { kind = "rings", pith = [0, -200, -1200], way = [1, 0.02, 0.05], width = 3, spread = 0.4, waver = [0.3, 0.15], latewood = 0.35, latewood_edge = 0.6, early_color = "#c89a64", late_color = "#7a4f2c", gloss = 0.5, seed = 5 }
+
+[material.fixture-oak.real]
+pattern = { waver = [0.6, 0.3, 0.15], latewood_edge = 0.95, pores = 60, pore_length = 12, pore_dark = 0.5, rays = 40, ray_length = 30, ray_dark = 0.3 }
+
+[material.fixture-marble]
+like = "stone"
+color = "#e4e0d8"
+grain = 0
+mottle = 0
+highlight = 0.5
+highlight_size = 0.3
+pattern = { kind = "veins", way = [1, 0.5, 0.3], spacing = 90, veins = 1, width = 6, dark = 0.8, vein_color = "#5a5c62", seed = 5 }
+
+[material.fixture-marble.real]
+pattern = { veins = 4, warp = [0.5, 0.3, 0.15, 0.08], width = 4, swell = 0.7, veinlets = 6, veinlet_angle = 25, veinlet_reach = 30, cloud = 0.6, cloud_size = 30, depth = 0.8, ground = [0.4, 0.2] }
+
+[material.fixture-denim]
+like = "cloth"
+color = "#4a5a78"
+grain = 0
+mottle = 0
+pattern = { kind = "weave", weave = "twill", twill_count = 3, pitch = 5, warp_color = "#2c3e66", weft_color = "#e8e2d0", profile = 0.3, bump = 0.6, seed = 3 }
+
+[material.fixture-denim.real]
+pattern = { profile = 0.8, slubs = 0.6, streaks = 0.5, fuzz = 0.5 }
+
+[material.fixture-granite]
+like = "stone"
+color = "#a8a29a"
+grain = 0
+mottle = 0
+highlight = 0.4
+highlight_size = 0.3
+pattern = { kind = "cells", size = 16, jitter = 1, color_1 = "#bcb6ac", color_2 = "#3a3a3e", share_1 = 0.7, share_2 = 0.3, bump = 0.5, seed = 7 }
+
+[material.fixture-granite.real]
+pattern = { color_3 = "#9a5a48", color_4 = "#eeece6", share_1 = 0.5, share_2 = 0.25, share_3 = 0.15, share_4 = 0.1, crease = 0.8, crease_width = 1.5 }
+
+[[shape]]
+cast-member = "plate"
+id = "oak-plate-0"
+material = "fixture-oak"
+at = [100, 100]
+real = 0
+
+[[shape]]
+cast-member = "plate"
+id = "oak-plate-1"
+material = "fixture-oak"
+at = [300, 100]
+real = 1
+
+[[shape]]
+cast-member = "orb"
+id = "oak-orb-0"
+material = "fixture-oak"
+at = [500, 100]
+real = 0
+
+[[shape]]
+cast-member = "orb"
+id = "oak-orb-1"
+material = "fixture-oak"
+at = [700, 100]
+real = 1
+
+[[shape]]
+cast-member = "lump"
+id = "oak-lump-0"
+material = "fixture-oak"
+at = [900, 100]
+real = 0
+
+[[shape]]
+cast-member = "lump"
+id = "oak-lump-1"
+material = "fixture-oak"
+at = [1100, 100]
+real = 1
+
+[[shape]]
+cast-member = "plate"
+id = "marble-plate-0"
+material = "fixture-marble"
+at = [100, 300]
+real = 0
+
+[[shape]]
+cast-member = "plate"
+id = "marble-plate-1"
+material = "fixture-marble"
+at = [300, 300]
+real = 1
+
+[[shape]]
+cast-member = "orb"
+id = "marble-orb-0"
+material = "fixture-marble"
+at = [500, 300]
+real = 0
+
+[[shape]]
+cast-member = "orb"
+id = "marble-orb-1"
+material = "fixture-marble"
+at = [700, 300]
+real = 1
+
+[[shape]]
+cast-member = "lump"
+id = "marble-lump-0"
+material = "fixture-marble"
+at = [900, 300]
+real = 0
+
+[[shape]]
+cast-member = "lump"
+id = "marble-lump-1"
+material = "fixture-marble"
+at = [1100, 300]
+real = 1
+
+[[shape]]
+cast-member = "plate"
+id = "denim-plate-0"
+material = "fixture-denim"
+at = [100, 500]
+real = 0
+
+[[shape]]
+cast-member = "plate"
+id = "denim-plate-1"
+material = "fixture-denim"
+at = [300, 500]
+real = 1
+
+[[shape]]
+cast-member = "orb"
+id = "denim-orb-0"
+material = "fixture-denim"
+at = [500, 500]
+real = 0
+
+[[shape]]
+cast-member = "orb"
+id = "denim-orb-1"
+material = "fixture-denim"
+at = [700, 500]
+real = 1
+
+[[shape]]
+cast-member = "plate"
+id = "granite-plate-0"
+material = "fixture-granite"
+at = [100, 700]
+real = 0
+
+[[shape]]
+cast-member = "plate"
+id = "granite-plate-1"
+material = "fixture-granite"
+at = [300, 700]
+real = 1
+
+[[shape]]
+cast-member = "orb"
+id = "granite-orb-0"
+material = "fixture-granite"
+at = [500, 700]
+real = 0
+
+[[shape]]
+cast-member = "orb"
+id = "granite-orb-1"
+material = "fixture-granite"
+at = [700, 700]
+real = 1
+
+[[shape]]
+cast-member = "lump"
+id = "granite-lump-0"
+material = "fixture-granite"
+at = [900, 700]
+real = 0
+
+[[shape]]
+cast-member = "lump"
+id = "granite-lump-1"
+material = "fixture-granite"
+at = [1100, 700]
+real = 1
+

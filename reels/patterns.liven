@@ -1,0 +1,585 @@
+# THE PATTERNS REEL. A lit material's pattern worked out where it is painted, against the same material as it was
+# before patterns: its one color varied by today's `mottle` and `grain`. Four passages, one a kind, an oak's rings, a
+# marble's veins, a denim's weave and a granite's cells; in each, left to right, the Before, then the pattern at `real`
+# 0 (its caricature), 0.5 and 1 (its real end), on a slab above and a lofted ball below, turning slowly under one light
+# from the front left. The weave is laid on the surface, so it follows the ball round; the rest are fields in space.
+# The numbers are the engine's first settings; the materials themselves are redrawn against reference in brief B.
+#
+#     Scripts/make-reel.sh patterns        (or `just reel patterns`)
+#
+# renders this movie to `reels/out/patterns.mp4` and writes the middle frame of each passage as
+# `reels/out/patterns.png`. The cast is `props/pattern-plate.toml` and `props/pattern-orb.toml`, each wearing its use's
+# material.
+
+size = [1920, 1080]
+fps = 30
+
+jaunt = 0                  # the record a number was settled on, kept plain whatever Neomod's jaunt
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[shots]
+about = "The Patterns reel: rings, veins, weave and cells, each its Before beside the pattern at real 0, 0.5 and 1, on a slab and a ball."
+
+
+[material.reel-oak]
+like = "wood"
+color = "#b08050"
+grain = 0
+mottle = 0
+highlight = 0.3
+highlight_size = 0.4
+pattern = { kind = "rings", pith = [0, -200, -1200], way = [1, 0.02, 0.05], width = 3, spread = 0.4, waver = [0.3, 0.15], latewood = 0.35, latewood_edge = 0.6, early_color = "#c89a64", late_color = "#7a4f2c", gloss = 0.5, seed = 5 }
+
+[material.reel-oak.real]
+pattern = { waver = [0.6, 0.3, 0.15], latewood_edge = 0.95, pores = 60, pore_length = 12, pore_dark = 0.5, rays = 40, ray_length = 30, ray_dark = 0.3 }
+
+[material.reel-marble]
+like = "stone"
+color = "#e4e0d8"
+grain = 0
+mottle = 0
+highlight = 0.5
+highlight_size = 0.3
+pattern = { kind = "veins", way = [1, 0.5, 0.3], spacing = 90, veins = 1, width = 6, dark = 0.8, vein_color = "#5a5c62", seed = 5 }
+
+[material.reel-marble.real]
+pattern = { veins = 4, warp = [0.5, 0.3, 0.15, 0.08], width = 4, swell = 0.7, veinlets = 6, veinlet_angle = 25, veinlet_reach = 30, cloud = 0.6, cloud_size = 30, depth = 0.8, ground = [0.4, 0.2] }
+
+[material.reel-denim]
+like = "cloth"
+color = "#4a5a78"
+grain = 0
+mottle = 0
+pattern = { kind = "weave", weave = "twill", twill_count = 3, pitch = 5, warp_color = "#2c3e66", weft_color = "#e8e2d0", profile = 0.3, bump = 0.6, seed = 3 }
+
+[material.reel-denim.real]
+pattern = { profile = 0.8, slubs = 0.6, streaks = 0.5, fuzz = 0.5 }
+
+[material.reel-granite]
+like = "stone"
+color = "#a8a29a"
+grain = 0
+mottle = 0
+highlight = 0.4
+highlight_size = 0.3
+pattern = { kind = "cells", size = 16, jitter = 1, color_1 = "#bcb6ac", color_2 = "#3a3a3e", share_1 = 0.7, share_2 = 0.3, bump = 0.5, seed = 7 }
+
+[material.reel-granite.real]
+pattern = { color_3 = "#9a5a48", color_4 = "#eeece6", share_1 = 0.5, share_2 = 0.25, share_3 = 0.15, share_4 = 0.1, crease = 0.8, crease_width = 1.5 }
+
+# The Before of each: the material's own color with the mottle and grain a lit mesh was varied by before patterns.
+[material.before-oak]
+like = "wood"
+color = "#a87a4c"
+mottle = 0.3
+mottle_size = 20
+grain = 0.5
+grain_size = 40
+highlight = 0.3
+highlight_size = 0.4
+
+[material.before-marble]
+like = "stone"
+color = "#e4e0d8"
+mottle = 0.25
+mottle_size = 40
+highlight = 0.5
+highlight_size = 0.3
+
+[material.before-denim]
+like = "cloth"
+color = "#4a5a78"
+mottle = 0.2
+mottle_size = 10
+grain = 0.3
+grain_size = 6
+
+[material.before-granite]
+like = "stone"
+color = "#a8a29a"
+mottle = 0.5
+mottle_size = 6
+highlight = 0.4
+highlight_size = 0.3
+
+# ---- Rings
+[shot.rings]
+kind = "graphic"
+note = "Rings: Before, then real 0, 0.5 and 1"
+length = 6
+
+  [[shot.rings.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Rings"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.rings.shape]]
+  kind = "text"
+  id = "label-before"
+  color = "letter"
+  shadow = false
+  text = "Before"
+  at = [300, 180]
+  size = [400, 40]
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-before"
+  material = "before-oak"
+  size = 240
+  at = [300, 400]
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-before"
+  material = "before-oak"
+  size = 300
+  at = [300, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+
+  [[shot.rings.shape]]
+  kind = "text"
+  id = "label-0"
+  color = "letter"
+  shadow = false
+  text = "real 0"
+  at = [760, 180]
+  size = [400, 40]
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-0"
+  material = "reel-oak"
+  size = 240
+  at = [760, 400]
+  real = 0
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-0"
+  material = "reel-oak"
+  size = 300
+  at = [760, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0
+
+  [[shot.rings.shape]]
+  kind = "text"
+  id = "label-half"
+  color = "letter"
+  shadow = false
+  text = "real 0.5"
+  at = [1220, 180]
+  size = [400, 40]
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-half"
+  material = "reel-oak"
+  size = 240
+  at = [1220, 400]
+  real = 0.5
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-half"
+  material = "reel-oak"
+  size = 300
+  at = [1220, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0.5
+
+  [[shot.rings.shape]]
+  kind = "text"
+  id = "label-1"
+  color = "letter"
+  shadow = false
+  text = "real 1"
+  at = [1680, 180]
+  size = [400, 40]
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-1"
+  material = "reel-oak"
+  size = 240
+  at = [1680, 400]
+  real = 1
+
+  [[shot.rings.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-1"
+  material = "reel-oak"
+  size = 300
+  at = [1680, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 1
+
+
+# ---- Veins
+[shot.veins]
+kind = "graphic"
+note = "Veins: Before, then real 0, 0.5 and 1"
+length = 6
+
+  [[shot.veins.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Veins"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.veins.shape]]
+  kind = "text"
+  id = "label-before"
+  color = "letter"
+  shadow = false
+  text = "Before"
+  at = [300, 180]
+  size = [400, 40]
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-before"
+  material = "before-marble"
+  size = 240
+  at = [300, 400]
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-before"
+  material = "before-marble"
+  size = 300
+  at = [300, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+
+  [[shot.veins.shape]]
+  kind = "text"
+  id = "label-0"
+  color = "letter"
+  shadow = false
+  text = "real 0"
+  at = [760, 180]
+  size = [400, 40]
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-0"
+  material = "reel-marble"
+  size = 240
+  at = [760, 400]
+  real = 0
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-0"
+  material = "reel-marble"
+  size = 300
+  at = [760, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0
+
+  [[shot.veins.shape]]
+  kind = "text"
+  id = "label-half"
+  color = "letter"
+  shadow = false
+  text = "real 0.5"
+  at = [1220, 180]
+  size = [400, 40]
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-half"
+  material = "reel-marble"
+  size = 240
+  at = [1220, 400]
+  real = 0.5
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-half"
+  material = "reel-marble"
+  size = 300
+  at = [1220, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0.5
+
+  [[shot.veins.shape]]
+  kind = "text"
+  id = "label-1"
+  color = "letter"
+  shadow = false
+  text = "real 1"
+  at = [1680, 180]
+  size = [400, 40]
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-1"
+  material = "reel-marble"
+  size = 240
+  at = [1680, 400]
+  real = 1
+
+  [[shot.veins.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-1"
+  material = "reel-marble"
+  size = 300
+  at = [1680, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 1
+
+
+# ---- Weave
+[shot.weave]
+kind = "graphic"
+note = "Weave: Before, then real 0, 0.5 and 1"
+length = 6
+
+  [[shot.weave.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Weave"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.weave.shape]]
+  kind = "text"
+  id = "label-before"
+  color = "letter"
+  shadow = false
+  text = "Before"
+  at = [300, 180]
+  size = [400, 40]
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-before"
+  material = "before-denim"
+  size = 240
+  at = [300, 400]
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-before"
+  material = "before-denim"
+  size = 300
+  at = [300, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+
+  [[shot.weave.shape]]
+  kind = "text"
+  id = "label-0"
+  color = "letter"
+  shadow = false
+  text = "real 0"
+  at = [760, 180]
+  size = [400, 40]
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-0"
+  material = "reel-denim"
+  size = 240
+  at = [760, 400]
+  real = 0
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-0"
+  material = "reel-denim"
+  size = 300
+  at = [760, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0
+
+  [[shot.weave.shape]]
+  kind = "text"
+  id = "label-half"
+  color = "letter"
+  shadow = false
+  text = "real 0.5"
+  at = [1220, 180]
+  size = [400, 40]
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-half"
+  material = "reel-denim"
+  size = 240
+  at = [1220, 400]
+  real = 0.5
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-half"
+  material = "reel-denim"
+  size = 300
+  at = [1220, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0.5
+
+  [[shot.weave.shape]]
+  kind = "text"
+  id = "label-1"
+  color = "letter"
+  shadow = false
+  text = "real 1"
+  at = [1680, 180]
+  size = [400, 40]
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-1"
+  material = "reel-denim"
+  size = 240
+  at = [1680, 400]
+  real = 1
+
+  [[shot.weave.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-1"
+  material = "reel-denim"
+  size = 300
+  at = [1680, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 1
+
+
+# ---- Cells
+[shot.cells]
+kind = "graphic"
+note = "Cells: Before, then real 0, 0.5 and 1"
+length = 6
+
+  [[shot.cells.shape]]
+  kind = "text"
+  id = "title"
+  color = "letter"
+  shadow = false
+  text = "Cells"
+  at = [960, 80]
+  size = [1600, 64]
+
+  [[shot.cells.shape]]
+  kind = "text"
+  id = "label-before"
+  color = "letter"
+  shadow = false
+  text = "Before"
+  at = [300, 180]
+  size = [400, 40]
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-before"
+  material = "before-granite"
+  size = 240
+  at = [300, 400]
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-before"
+  material = "before-granite"
+  size = 300
+  at = [300, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+
+  [[shot.cells.shape]]
+  kind = "text"
+  id = "label-0"
+  color = "letter"
+  shadow = false
+  text = "real 0"
+  at = [760, 180]
+  size = [400, 40]
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-0"
+  material = "reel-granite"
+  size = 240
+  at = [760, 400]
+  real = 0
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-0"
+  material = "reel-granite"
+  size = 300
+  at = [760, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0
+
+  [[shot.cells.shape]]
+  kind = "text"
+  id = "label-half"
+  color = "letter"
+  shadow = false
+  text = "real 0.5"
+  at = [1220, 180]
+  size = [400, 40]
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-half"
+  material = "reel-granite"
+  size = 240
+  at = [1220, 400]
+  real = 0.5
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-half"
+  material = "reel-granite"
+  size = 300
+  at = [1220, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 0.5
+
+  [[shot.cells.shape]]
+  kind = "text"
+  id = "label-1"
+  color = "letter"
+  shadow = false
+  text = "real 1"
+  at = [1680, 180]
+  size = [400, 40]
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-plate"
+  id = "plate-1"
+  material = "reel-granite"
+  size = 240
+  at = [1680, 400]
+  real = 1
+
+  [[shot.cells.shape]]
+  cast-member = "pattern-orb"
+  id = "orb-1"
+  material = "reel-granite"
+  size = 300
+  at = [1680, 790]
+  frame.turn = "= [0, 20 * t, 0]"
+  real = 1
+

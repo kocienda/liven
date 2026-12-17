@@ -1,0 +1,17 @@
+# A plate of whatever its use is made of: a slab 160 px wide, 120 tall and 16 thick, its face toward the viewer, in
+# the lit finish, which takes its material's color, look and pattern. `PatternKindsFixtureTests` reads it.
+#
+# SPACE. The plate's middle at the origin, its face at z = 8 toward the viewer.
+
+about = "A lit slab that wears its use's material"
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "plate"
+kind = "mesh"
+d = "M -80 -60 L 80 -60 L 80 60 L -80 60 Z"
+thick = 16
+finish = "lit"

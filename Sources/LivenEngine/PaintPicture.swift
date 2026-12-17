@@ -568,6 +568,17 @@ final class PaintPicture {
             row.wet = Float(min(max(lit.wet, 0), 1))
             let sheen = MetalPainter.flat(lit.sheenColor ?? CGColor(red: 1, green: 1, blue: 1, alpha: 1), opacity: 1)
             row.sheen = SIMD4(sheen.x, sheen.y, sheen.z, Float(min(max(lit.sheen, 0), 1)))
+            func share(_ v: Double) -> Float { Float(v.isFinite ? min(max(v, 0), 1) : 0) }
+            row.polish = SIMD4(share(lit.anisotropy), share(lit.coat), share(lit.coatSize), share(lit.fresnel))
+            row.mirror = SIMD4(share(lit.reflection), 0, 0, 0)
+            // Its wear, read off its bend and open share; art keeps its color whole.
+            if !paint.art {
+                row.wear = SIMD4(share(lit.wear), lit.wearColor == nil ? 0 : 1, 0, 0)
+                if let c = lit.wearColor {
+                    let tone = MetalPainter.flat(c, opacity: 1)
+                    row.wearColor = SIMD4(tone.x, tone.y, tone.z, 1)
+                }
+            }
             // Its variation, read in the surface's own space at rest; art keeps its color whole.
             if !paint.art {
                 let mottle = lit.mottleSize > 0 ? min(max(lit.mottle, 0), 1) : 0
@@ -579,6 +590,7 @@ final class PaintPicture {
                     if length > 0 { row.grainWay = SIMD4(Float(v.x / length), Float(v.y / length), Float(v.z / length), 1) }
                 }
                 row.seed = lit.seed
+                row.restToMember = MetalPainter.float(lit.restToMember.matrix)
             }
             fills = lit.fills.compactMap { f in
                 let v = f.toward.vector, length = simd_length(v)
@@ -588,6 +600,21 @@ final class PaintPicture {
                                       color: SIMD4(c.x, c.y, c.z, 1))
             }
             row.fills = UInt32(fills.count)
+            // Its pattern's numbers ride the fill lights' buffer after them, two float4s to a light's place, so a
+            // draw binds one buffer and two draws alike but for their meshes are told apart by it as by their lights.
+            if !paint.art, let pattern = lit.pattern {
+                row.patternLit = pattern.kind.rawValue
+                row.patternPlace = pattern.onSurface ? 1 : 0
+                row.patternSeed = pattern.seed
+                row.patternWords = UInt32(pattern.words.count)
+                row.patternWeights = SIMD4(Float(min(max(pattern.color, 0), 1)), Float(min(max(pattern.bump, 0), 1)), Float(min(max(pattern.gloss, 0), 1)), 0)
+                let scale = pattern.scale > 0 && pattern.scale.isFinite ? pattern.scale : 1
+                let turn = pattern.turn * .pi / 180
+                row.patternLay = SIMD4(Float(cos(turn) / scale), Float(sin(turn) / scale), 0, 0)
+                var words = pattern.words
+                if words.count % 2 == 1 { words.append(SIMD4(0, 0, 0, 0)) }
+                for k in stride(from: 0, to: words.count, by: 2) { fills.append(PaintFillLight(toward: words[k], color: words[k + 1])) }
+            }
         } else if let shade = paint.shade {
             // Two tones or more stepped by the light.
             row.flags |= PaintSurfaceRow.toned

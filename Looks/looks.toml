@@ -525,6 +525,13 @@ name = "tubes-nested"
 movie = "../Tests/LivenKitTests/Fixtures/tubes/nested.liven"
 at = 0
 
+# The four material patterns, an oak's rings, a marble's veins, a denim's weave and a granite's cells, each on a slab,
+# a lofted ball and a cage at `real` 0 and 1, the weave on no cage: the fixture `PatternKindsFixtureTests` reads.
+[[look]]
+name = "patterns-kinds"
+movie = "../Tests/LivenKitTests/Fixtures/patterns/kinds.liven"
+at = 0
+
 # A ball with a disc of art on it and a cap 3 px off it over the disc, at four sizes and four headings under a
 # camera: the cap whole and none of the disc seen through it, the fixture `CoveredArtTests` counts the pixels of.
 [[look]]

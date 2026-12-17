@@ -444,7 +444,7 @@ extension Scene {
                 var shadeDepth: Double?
                 // A lit mesh paints in its material's `color` and `opacity` where it writes neither, before its ramps
                 // and its shade are worked out from its color.
-                if kind.name == "mesh" { s = try Scene.litMaterialLook(s, madeOf: madeOf(s, parent: parent), style: env.style) }
+                if kind.name == "mesh" { s = try Scene.litMaterialLook(s, madeOf: madeOf(s, parent: parent), real: try realOf(s, parent: parent), style: env.style) }
                 // A mesh's tones past its shade, its pattern's tones and its shine, worked out in the style as written
                 // under its light, as its shade is below, before the shade is filled in.
                 if kind.name == "mesh" {
@@ -762,6 +762,7 @@ extension Scene {
                 groups[groups.count - 1].lines = groupLines[i]
                 groups[groups.count - 1].material = try Scene.readMaterial(r.table, env.style)
                 groups[groups.count - 1].jaunt = try Jaunt.read(r.table)
+                groups[groups.count - 1].real = try Real.read(r.table)
                 groups[groups.count - 1].light = env.light(ofShot: acts.timeShot)
                 groups[groups.count - 1].pull = pull(in: i, light: groups[groups.count - 1].light)
                 if let f = try floorShape(r.table, own: nil, light: groups[groups.count - 1].light) { groups[groups.count - 1].floor = f.shape; groups[groups.count - 1].contactInk = f.ink; groups[groups.count - 1].patchInk = f.patch }
@@ -863,6 +864,7 @@ extension Scene {
                 actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
                 actors[actors.count - 1].material = try Scene.readMaterial(s, env.style)
                 actors[actors.count - 1].jaunt = try Jaunt.read(s)
+                actors[actors.count - 1].real = try Real.read(s)
                 // Under a scene's light the style's shadow is off, a label's too: the light draws its own shadows.
                 actors[actors.count - 1].light = r.light
                 actors[actors.count - 1].pull = r.pull
@@ -1009,6 +1011,7 @@ extension Scene {
             // The simulated things, each told its index. A picture is one frame in a state, and simulates nothing.
             Scene.resolveMaterials(groups: &groups, actors: &actors)
             Scene.resolveJaunts(groups: &groups, actors: &actors, movie: writtenJaunt ?? env.style.motion.jaunt)
+            Scene.resolveReals(groups: &groups, actors: &actors, movie: try Real.read(t) ?? env.style.real)
             Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
             try Scene.checkMaterialLook(actors, style: env.style)
             simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
@@ -1322,6 +1325,19 @@ extension Scene {
                 up = groupRest[u].parent
             }
             return writtenJaunt ?? env.style.motion.jaunt
+        }
+
+        /// How far toward its material's real end a shape's table is drawn as it is built: its own `real`, else the
+        /// nearest group's above it, else the movie's or its style's, as `Scene.resolveReals` resolves it afterwards.
+        func realOf(_ s: Table, parent: Int?) throws -> Double {
+            if let own = try Real.read(s) { return own }
+            var up = parent
+            var seen: Set<Int> = []
+            while let u = up, seen.insert(u).inserted {
+                if let r = try Real.read(groupRest[u].table) { return r }
+                up = groupRest[u].parent
+            }
+            return try Real.read(t) ?? env.style.real
         }
 
         /// The name of the material a shape's table is made of as it is built, before the groups' acts are read: its

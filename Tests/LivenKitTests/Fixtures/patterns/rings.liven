@@ -1,0 +1,58 @@
+# Four boards of one oak, each a rings pattern worked out where it is painted, under a light from the front left:
+# at the top the oak's caricature and below it its real end, which adds pores and rays; then the same board with
+# none of the pattern laid on, and with its bump alone, so the rings are read by the light. The oak's pith runs
+# behind the face and tilts toward it, so its rings cross the face in arches, and one knot rises through it.
+# `RingsPatternFixtureTests` reads it.
+
+size = [800, 640]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.fixture-oak]
+like = "wood"
+color = "#b08050"
+grain = 0
+mottle = 0
+highlight = 0.3
+highlight_size = 0.4
+pattern = { kind = "rings", pith = [0, 0, -160], way = [1, 0, 0.12], width = 10, spread = 0.4, waver = [0.3, 0.15], latewood = 0.35, latewood_edge = 0.6, early_color = "#c89a64", late_color = "#7a4f2c", knot_1 = [40, 90, 10, 0.35, 20, 0], gloss = 0.5, seed = 5 }
+
+[material.fixture-oak.real]
+pattern = { pores = 60, pore_length = 12, pore_dark = 0.5, rays = 40, ray_length = 30, ray_dark = 0.3 }
+
+[[shape]]
+cast-member = "board"
+id = "caricature"
+at = [400, 90]
+real = 0
+
+[[shape]]
+cast-member = "board"
+id = "real"
+at = [400, 240]
+real = 1
+
+[[shape]]
+cast-member = "board"
+id = "bare"
+at = [400, 390]
+real = 0
+with = { share = 0, bump = 0 }
+
+[[shape]]
+cast-member = "board"
+id = "bumped"
+at = [400, 540]
+real = 0
+with = { share = 0, bump = 1 }

@@ -89,6 +89,28 @@ final class CageDoorsTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(s.meshPatches(o, at: 0)).patches.count, 1, "and its contact patch")
     }
 
+    // MARK: A pattern
+
+    /// A cage has no `lay`, so a pattern laid on its surface is refused naming it; one in space it takes.
+    func testACageTakesAPatternInSpaceAndNoneOnItsSurface() throws {
+        func lit(_ pattern: String) -> String {
+            member().replacingOccurrences(of: "color = \"#cc8866\"\n", with: "color = \"#cc8866\"\nfinish = \"lit\"\npattern = \(pattern)\n")
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cage-pattern-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try lit("{ kind = \"weave\", pitch = 4 }").write(to: folder.appendingPathComponent("props/caged.toml"), atomically: true, encoding: .utf8)
+        try movie().write(to: folder.appendingPathComponent("caged.liven"), atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try loadDrawing(scene: folder.appendingPathComponent("caged.liven"))) { error in
+            XCTAssertTrue("\(error)".contains("is a cage, which has no `lay`"), "\(error)")
+        }
+        let s = try scene(member: lit("{ kind = \"weave\", place = \"space\", pitch = 4 }"))
+        let n = try index(s, "it/cage")
+        XCTAssertEqual(s.litFinish(n, try XCTUnwrap(s.actors[n].shape as? MeshShape))?.pattern?.onSurface, false)
+        let cells = try scene(member: lit("{ kind = \"cells\", size = 6 }"))
+        XCTAssertEqual(cells.litFinish(n, try XCTUnwrap(cells.actors[n].shape as? MeshShape))?.pattern?.kind, .cells)
+    }
+
     // MARK: Measure
 
     func testMeasureReadsACageAsACage() throws {

@@ -141,4 +141,7 @@ series = ["orange", "turquoise", "gold", "rose", "green", "blue", "red", "brass"
 [motion]
 jaunt = 0.25
 
-# What a thing is made of is in `materials.toml` beside this file, every one of them, lent to every style.
+# What a thing is made of is in `materials.toml` beside this file, every one of them, lent to every style. Neomod draws
+# each a little toward its real end: `real` is 0.3, the user's call, where a thing and its movie set none.
+[material]
+real = 0.3

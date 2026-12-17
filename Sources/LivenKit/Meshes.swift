@@ -138,7 +138,8 @@ struct MeshShape: Form {
             if t.has("soften") {
                 throw LivenError("\(t.here("soften")): `soften` smooths the tones of a mesh lofted on a grid; a `mesh` extruded from a path `d` is a slab, its edges creased by design, and takes none")
             }
-            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend", "cut", "cut_at", "cut_and", "cut_and_at", "rim", "hollow"] where t.has(key) {
+            for key in ["rings", "axis", "around", "steps", "over", "address", "pattern", "blend", "cut", "cut_at", "cut_and", "cut_and_at", "rim", "hollow"] where t.has(key)
+                && !(key == "pattern" && MeshShape.writesMaterialPattern(t)) {
                 throw LivenError(key == "rings" || key == "axis"
                     ? "\(t.here(key)): a `mesh` is lofted from `rings` along an `axis` or extruded from a path `d` by `thick`, not both"
                     : "\(t.here(key)): a `mesh` extruded from a path `d` takes no `\(key)`" + (key == "pattern" ? "; lay marks on its faces instead" : ""))
@@ -423,6 +424,8 @@ struct MeshShape: Form {
 
     /// A mesh's `[pattern]` in its tones, near and far; nil where it writes none.
     static func patterning(_ t: Table, _ env: Env, hasFar: Bool) throws -> (pattern: Pattern?, far: Pattern?) {
+        // A lit mesh's material pattern is its finish's, not a second color laid by its address.
+        if writesMaterialPattern(t) { return (nil, nil) }
         guard let written = try Pattern.Written(t) else { return (nil, nil) }
         guard case .color = try Fill.named(written.color, env.style, at: "`\(t.path).pattern.color`") else {
             throw LivenError("`\(t.path).pattern.color` is a color, a role or hex: a pattern is laid in flat tones of one color, and takes no gradient")

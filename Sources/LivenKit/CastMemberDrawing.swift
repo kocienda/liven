@@ -353,6 +353,8 @@ func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?)
     // and replacing it whole, read against the movie's file so a refusal names it.
     for tables in [try look?.table("material"), try t.table("material")].compactMap({ $0 }) {
         style.materials.merge(try Material.read(tables, source: url.path)) { _, movie in movie }
+        // A `[material] real` there sets the style's dial for this movie, under the movie's own top-level `real`.
+        do { style.real = try Real.read(tables) ?? style.real } catch { throw LivenError("\(url.path): \(error)") }
     }
     try style.checkMaterials()
     return style

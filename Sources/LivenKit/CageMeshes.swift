@@ -37,6 +37,15 @@ extension MeshShape {
         let share: Double
     }
 
+    /// Whether a lit mesh writes a pattern of its material's kinds (`PatternKind`) as its `pattern` table, or one with no
+    /// kind that lays itself over its material's: its finish's, read in the lit fragment, and not the stripes, bands or
+    /// checks its tones lay by its address.
+    static func writesMaterialPattern(_ t: Table) -> Bool {
+        guard t.values["finish"] as? String == "lit", let p = try? t.table("pattern") else { return false }
+        guard let kind = p.values["kind"] as? String else { return true }
+        return PatternKind.named(kind) != nil
+    }
+
     /// Whether a mesh is written as a cage.
     static func writesCage(_ t: Table) -> Bool { t.has("cage") }
 
@@ -92,7 +101,8 @@ extension MeshShape {
     static func checkCage(_ t: Table) throws {
         guard writesCage(t) else { return }
         for (keys, why) in cageRefusals {
-            for key in keys where t.has(key) {
+            // A lit cage's material pattern is read in space, which a cage takes; the stripes of its tones are not.
+            for key in keys where t.has(key) && !(key == "pattern" && MeshShape.writesMaterialPattern(t)) {
                 throw LivenError("\(t.here(key)): a `cage` takes no `\(key)`; \(why)")
             }
         }

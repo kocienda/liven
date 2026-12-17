@@ -276,16 +276,19 @@ package enum Shaders {
         return color;
     }
 
-    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 40 bytes.
+    // A vertex of a surface in depth, in the surface's own space, with its address on its loft: 52 bytes.
     struct SurfaceVertex {
         packed_float3 position;
         packed_float3 normal;
         packed_float2 address;  // along, a share, and around, in degrees; zeros off a loft
         float sunk;             // how far under its loft's ringed surface it stands, in the loft's hollows; 0 off one
         float open;             // its share of the hemisphere its use's surfaces leave open; 1 where none was cast
+        packed_float2 lay;      // where it lies on the surface at rest, two lengths in px of the surface's own space;
+                                // zeros where the surface has none, a cage's
+        float bend;             // the surface's signed mean curvature there at rest, 1 over px; positive where convex
     };
 
-    // How one surface is painted in one picture: 624 bytes.
+    // How one surface is painted in one picture: 768 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -336,6 +339,20 @@ package enum Shaders {
         uint seedPad1;
         uint seedPad2;
         float4 sheen;      // lit: its grazing sheen's tint, sRGB-encoded, and in w how much; 0 adds none
+        float4x4 restToMember; // lit: the surface's own space at rest to its member's, the rest skeleton's place of its
+                           // part with every turn none and a slab's place in it; identity where it stands in none
+        uint patternLit;   // lit: its pattern's kind, 0 for none, 1 rings, 2 veins, 3 weave, 4 cells (`PatternPaint`)
+        uint patternPlace; // lit: 0 in space, read in its member's space at rest; 1 on the surface, by its `lay`
+        uint patternSeed;  // lit: the pattern's seed
+        uint patternWords; // lit: how many of the pattern's numbers, float4s, the draw's buffer holds after its fills
+        float4 patternWeights; // lit: how much of the pattern's color is laid on, how far its slope tilts the light and
+                           // how far it moves the highlight
+        float4 patternLay; // lit: on the surface, `lay` to the pattern's units, its turn's cosine and sine over its scale
+        float4 polish;     // lit: its anisotropy, its coat's strength and size, and its highlight's Fresnel, 0 to 1
+        float4 mirror;     // lit: in x how much of the sky above and the ground below it reflects, 0 to 1
+        float4 wear;       // lit: in x how worn it is where it stands proud and how much grime its hollows hold, 0 to 1;
+                           // in y 1 where `wearColor` is the worn tone, 0 where it is its own color lifted
+        float4 wearColor;  // lit: the tone a worn place eases toward, sRGB-encoded
     };
 
     // A fill light beside the main one, as the lit finish reads it: the unit way toward it in the world and in w how
@@ -352,6 +369,8 @@ package enum Shaders {
         float3 rest;       // where the sample stands in the surface's own space before its bones, its shapes and its
                            // press, so what is read there sticks to the surface; read by the lit finish alone
         float2 address;
+        float2 lay;        // where the sample lies on the surface at rest, in px; read by the lit finish alone
+        float bend;        // the surface's signed mean curvature there at rest, 1 over px; read by the lit finish alone
         float sunk;        // how far under its ringed surface the sample stands, in hollows; 0 where the row tones none
         float open;        // its share of the hemisphere left open, blended between its vertices; 1 where none was cast
         float past;        // how far past the row's cut the sample stands; above 0 it is not drawn
@@ -360,14 +379,14 @@ package enum Shaders {
 
     // A vertex's place in the picture, its normal in the world and its address, from where it stands in the
     // surface's own space, and where it stood there at rest, before its bones, its shapes and its press.
-    SurfaceRaster surface_raster(float3 rest, float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame);
+    SurfaceRaster surface_raster(float3 rest, float3 position, float3 normal, float2 address, float sunk, float open, float2 lay, float bend, constant SurfaceRow &row, constant Frame &frame);
 
     vertex SurfaceRaster surface_vertex(uint id [[vertex_id]],
                                         const device SurfaceVertex *vertices [[buffer(0)]],
                                         constant SurfaceRow &row [[buffer(1)]],
                                         constant Frame &frame [[buffer(2)]]) {
         SurfaceVertex v = vertices[id];
-        return surface_raster(float3(v.position), float3(v.position), float3(v.normal), float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), float3(v.position), float3(v.normal), float2(v.address), v.sunk, v.open, float2(v.lay), v.bend, row, frame);
     }
 
     // One joint of a bent surface (`SurfaceBones`): 96 bytes.
@@ -434,7 +453,7 @@ package enum Shaders {
         float3 m;
         bone_place(v.address[0], bones, count, q, m);
         float3 p = bone_turned(q, float3(v.position)) + m;
-        return surface_raster(float3(v.position), p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, bone_turned(q, float3(v.normal)), float2(v.address), v.sunk, v.open, float2(v.lay), v.bend, row, frame);
     }
 
     // One carrier of a surface's regions (`SurfaceBones.carriers`): its place from rest, a quaternion and a move.
@@ -484,7 +503,7 @@ package enum Shaders {
         float3 n = (1.0 - total) * na + nc;
         float l = length(n);
         if (l > 1e-12) { n = n / l; }
-        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, float2(v.lay), v.bend, row, frame);
     }
 
     // A vertex's rest frame in a surface's baked shapes (`SurfaceMorph`): its two tangents, or for a fan vertex its
@@ -549,7 +568,7 @@ package enum Shaders {
         SurfaceVertex v = vertices[id];
         float3 p, n;
         morph_vertex(id, float3(v.position), rest, deltas, amounts, counts, pulls, p, n);
-        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, float2(v.lay), v.bend, row, frame);
     }
 
     // A surface with baked shapes whose regions ride carriers: the shapes added first, then the carried blend of
@@ -592,10 +611,10 @@ package enum Shaders {
         float3 n = (1.0 - total) * na + nc;
         float l = length(n);
         if (l > 1e-12) { n = n / l; }
-        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, row, frame);
+        return surface_raster(float3(v.position), p, n, float2(v.address), v.sunk, v.open, float2(v.lay), v.bend, row, frame);
     }
 
-    SurfaceRaster surface_raster(float3 rest, float3 position, float3 normal, float2 address, float sunk, float open, constant SurfaceRow &row, constant Frame &frame) {
+    SurfaceRaster surface_raster(float3 rest, float3 position, float3 normal, float2 address, float sunk, float open, float2 lay, float bend, constant SurfaceRow &row, constant Frame &frame) {
         // Pressed on its floor (`SurfacePress.pressed`), the last thing done before its row places it: lowered by the
         // press, laid on the floor where that puts it below, and within the band over the floor moved out along the
         // level part of its normal, by a share of the press that falls to nothing at the band's top.
@@ -624,6 +643,8 @@ package enum Shaders {
         out.world = (row.world * float4(position, 1.0)).xyz;
         out.rest = rest;
         out.address = address;
+        out.lay = lay;
+        out.bend = bend;
         out.sunk = row.hollow != 0u ? sunk : 0.0;
         out.open = open;
         out.past = dot(row.cut.xyz, position) + row.cut.w;
@@ -660,52 +681,164 @@ package enum Shaders {
     constant float litMottleDepth = 0.25;
     constant float litGrainDepth = 0.3;
     constant float litGrainNarrow = 8.0;
+    // How far a worn place's own color is lifted in OKLab lightness where no `wear_color` is given, how much a hollow
+    // full of grime is darkened, and how much of the highlight a worn or grimed place loses. First settings, judged on
+    // the Patterns reel.
+    constant float litWornLift = 1.3;
+    constant float litGrimeDark = 0.6;
+    constant float litWearDull = 0.6;
     // The wet lobe's exponent, fixed narrower than the sharpest highlight a size gives, and the power the sheen rises
     // by toward the silhouette. Settled by eye on the Lit reel.
     constant float litWet = 2048.0;
     constant float litSheenPower = 3.0;
+    // The terms the real end needs: the share a surface reflects facing it, by which a highlight's and a coat's
+    // Fresnel rise is measured, and the most that rise multiplies them by; the share a polished surface reflects
+    // facing it, so marble and varnish read by what they reflect; the ground it reflects below the horizon, the sky
+    // in linear light at this share, its hue kept, so a floor under any sky is that sky's own shade; and how far
+    // the horizon is blurred, in the reflected way's rise, from the sharpest highlight to the broadest.
+    constant float litFresnelFacing = 0.04;
+    constant float litFresnelMost = 5.0;
+    constant float litMirrorFacing = 0.2;
+    constant float litGround = 0.3;
+    constant float litHorizonSharpest = 0.02;
+    constant float litHorizonBroadest = 0.6;
 
-    // Gradient noise in three dimensions, from about -1 to 1, smooth everywhere and 0 at every lattice point: each
-    // corner's gradient picked by a hash of the corner and the seed, blended by the quintic fade. Read in the lit
-    // finish alone, in the surface's own space at rest, so it sticks to the surface.
-    float3 lit_gradient(int3 c, uint seed) {
-        uint h = uint(c.x) * 0x8da6b343u ^ uint(c.y) * 0xd8163841u ^ uint(c.z) * 0xcb1ab31fu ^ seed * 0x165667b1u;
-        h ^= h >> 15; h *= 0x2c1b3c6du; h ^= h >> 12; h *= 0x297a2d39u; h ^= h >> 15;
-        float a = float(h & 0xffffu) / 65535.0 * 6.2831853;
-        float z = float(h >> 16) / 65535.0 * 2.0 - 1.0;
-        float r = sqrt(max(1.0 - z * z, 0.0));
-        return float3(r * cos(a), r * sin(a), z);
-    }
+    \(patternMath)
 
-    float lit_noise(float3 p, uint seed) {
-        float3 f = floor(p);
-        float3 t = p - f;
-        int3 c = int3(f);
-        float3 u = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
-        float n000 = dot(lit_gradient(c, seed), t);
-        float n100 = dot(lit_gradient(c + int3(1, 0, 0), seed), t - float3(1, 0, 0));
-        float n010 = dot(lit_gradient(c + int3(0, 1, 0), seed), t - float3(0, 1, 0));
-        float n110 = dot(lit_gradient(c + int3(1, 1, 0), seed), t - float3(1, 1, 0));
-        float n001 = dot(lit_gradient(c + int3(0, 0, 1), seed), t - float3(0, 0, 1));
-        float n101 = dot(lit_gradient(c + int3(1, 0, 1), seed), t - float3(1, 0, 1));
-        float n011 = dot(lit_gradient(c + int3(0, 1, 1), seed), t - float3(0, 1, 1));
-        float n111 = dot(lit_gradient(c + int3(1, 1, 1), seed), t - float3(1, 1, 1));
-        float x00 = mix(n000, n100, u.x), x10 = mix(n010, n110, u.x);
-        float x01 = mix(n001, n101, u.x), x11 = mix(n011, n111, u.x);
-        return 1.7 * mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
-    }
+    // Where a pattern is read at a sample, and how much of it one pixel of the picture spans there (`PatternPaint`):
+    // in space, the sample's place at rest carried into its member's; on the surface, its `lay` turned and scaled.
+    // The footprint is taken from the place at rest in both, which runs on across a ring's seam where `lay` jumps,
+    // so the seam blurs no column. `by` is the fragments a side painted for a pixel of the picture.
+    struct PatternFrame {
+        float3 p;   // where the sample stands, in the pattern's units
+        float fp;   // one pixel of the picture, in those units
+        float3 dpx; // how far the place moves across one fragment to the right, and one down, in those units: a
+        float3 dpy; // fragment that straddles a ring's seam takes no step across it, so the seam is drawn level
+    };
 
-    // The noise summed over `octaves`, 1 to 3, each twice as fine and half as strong as the one before, held to
-    // about -1 to 1.
-    float lit_fractal(float3 p, uint seed, uint octaves) {
-        float sum = 0.0, weight = 1.0, total = 0.0;
-        for (uint o = 0; o < clamp(octaves, 1u, 3u); o++) {
-            sum += weight * lit_noise(p, seed + o);
-            total += weight;
-            weight *= 0.5;
-            p *= 2.0;
+    PatternFrame pattern_frame(SurfaceRaster in, constant SurfaceRow &row, uint by) {
+        PatternFrame f;
+        float3 rest = in.rest;
+        if (row.patternPlace == 1u) {
+            float2 r = row.patternLay.xy;
+            f.p = float3(r.x * in.lay.x - r.y * in.lay.y, r.y * in.lay.x + r.x * in.lay.y, 0.0);
+            float rx = length(dfdx(rest)), ry = length(dfdy(rest));
+            f.fp = max(rx, ry) * length(r) * float(by);
+            // `lay` jumps by a ring's girth at its seam, where the place at rest runs on; a step far longer than
+            // the surface's own across the fragment is that jump, and is taken as none.
+            float2 lx = dfdx(in.lay), ly = dfdy(in.lay);
+            if (length(lx) > 2.0 * rx + 1e-6) { lx = float2(0.0); }
+            if (length(ly) > 2.0 * ry + 1e-6) { ly = float2(0.0); }
+            f.dpx = float3(r.x * lx.x - r.y * lx.y, r.y * lx.x + r.x * lx.y, 0.0);
+            f.dpy = float3(r.x * ly.x - r.y * ly.y, r.y * ly.x + r.x * ly.y, 0.0);
+        } else {
+            f.p = (row.restToMember * float4(rest, 1.0)).xyz;
+            f.dpx = dfdx(f.p);
+            f.dpy = dfdy(f.p);
+            f.fp = max(length(f.dpx), length(f.dpy)) * float(by);
         }
-        return sum / total;
+        return f;
+    }
+
+    // What a pattern gives a sample: its color in linear light and how much of it is laid on the surface's, how far it
+    // moves the highlight, the variance of its slope that has faded under the pixel, which widens the highlight, the
+    // shading normal its slope tilts, its way along the surface in the world, zero where it has none, and the grazing
+    // sheen its fuzz adds; and where the surface's mottle, grain and wear are read in the pattern's own frame, one
+    // pixel of the picture there, whether a streak runs along that frame's z, and whether a kind was read at all.
+    struct PatternSample {
+        float3 color;
+        float share;
+        float gloss;
+        float variance;
+        float3 normal;
+        float3 way;
+        float sheen;
+        float3 place;
+        float fp;
+        float along;
+        bool read;
+    };
+
+    // The row's pattern at a sample, its numbers `words`, laid after the draw's fill lights; nothing where it has none,
+    // the normal `n` kept. Each kind is worked out by a function of its own, giving its color, its slope and its way
+    // in its own units, weighted by the row's color share, bump and gloss; the slope tilts `n` and the way is carried
+    // into the world through the screen's derivatives of the place and of the world point. `base` is the surface's
+    // own color in linear light, which a kind that writes no color of its own takes.
+    PatternSample pattern_sample(SurfaceRaster in, constant SurfaceRow &row, uint by, constant float4 *words, float3 n, float3 base) {
+        PatternSample s;
+        s.color = float3(0.0);
+        s.share = 0.0;
+        s.gloss = 0.0;
+        s.variance = 0.0;
+        s.normal = n;
+        s.way = float3(0.0);
+        s.sheen = 0.0;
+        s.place = float3(0.0);
+        s.fp = 0.0;
+        s.along = 0.0;
+        s.read = false;
+        if (row.patternLit == 0u) { return s; }
+        PatternFrame f = pattern_frame(in, row, by);
+        float3 slope = float3(0.0);
+        float3 way = float3(0.0);
+        if (row.patternLit == 1u && row.patternWords >= \(ringsWords)u) {
+            KindSample k = pattern_rings(f.p, f.fp, row.patternSeed, words, row.patternWords, base);
+            s.color = k.color;
+            s.share = 1.0;
+            s.gloss = k.gloss;
+            s.variance = k.variance;
+            slope = k.slope;
+            way = k.way;
+            s.place = k.place;
+            s.along = k.along;
+            s.read = true;
+        }
+        if (row.patternLit == 2u && row.patternWords >= \(veinsWords)u) {
+            KindSample k = pattern_veins(f.p, f.fp, row.patternSeed, words, row.patternWords, base);
+            s.color = k.color;
+            s.share = 1.0;
+            s.gloss = k.gloss;
+            s.variance = k.variance;
+            slope = k.slope;
+            way = k.way;
+            s.place = k.place;
+            s.along = k.along;
+            s.read = true;
+        }
+        if (row.patternLit == 3u && row.patternWords >= \(weaveWords)u) {
+            KindSample k = pattern_weave(f.p, f.fp, row.patternSeed, words, row.patternWords, base);
+            s.color = k.color;
+            s.share = 1.0;
+            s.gloss = k.gloss;
+            s.variance = k.variance;
+            s.sheen = k.sheen;
+            slope = k.slope;
+            way = k.way;
+            s.place = k.place;
+            s.along = k.along;
+            s.read = true;
+        }
+        if (row.patternLit == 4u && row.patternWords >= \(cellsWords)u) {
+            KindSample k = pattern_cells(f.p, f.fp, row.patternSeed, words, row.patternWords, base);
+            s.color = k.color;
+            s.share = 1.0;
+            s.gloss = k.gloss;
+            s.variance = k.variance;
+            slope = k.slope;
+            way = k.way;
+            s.place = k.place;
+            s.along = k.along;
+            s.read = true;
+        }
+        s.fp = f.fp;
+        s.share *= row.patternWeights.x;
+        s.variance *= row.patternWeights.y * row.patternWeights.y;
+        s.gloss *= row.patternWeights.z;
+        s.sheen *= row.patternWeights.x;
+        float3 dwx = dfdx(in.world), dwy = dfdy(in.world);
+        s.normal = pattern_bumped(n, slope * row.patternWeights.y, f.dpx, f.dpy, dwx, dwy);
+        s.way = pattern_way(way, f.dpx, f.dpy, dwx, dwy);
+        return s;
     }
 
     // A tone from 0 to 1 stepped into the row's bands, evenly from 0 to 1 inclusive: each step's edge blended over a
@@ -745,27 +878,67 @@ package enum Shaders {
     // The color varied where the surface stands at rest: its lightness in OKLab moved either way by blotches of the
     // mottle's size and by streaks of the grain's length, narrow across, its hue kept. A grain runs the row's one
     // way, fixed for the surface: a way that turned from place to place would move the noise by its turn times the
-    // distance from the space's origin, in steps at every triangle. Read on a row that is not art, which keeps its
-    // color whole.
-    float3 lit_varied(float3 albedo, SurfaceRaster in, constant SurfaceRow &row) {
+    // distance from the space's origin, in steps at every triangle. Where a pattern is read, the noise is read at its
+    // place in the pattern's own frame, so wood's blotches keep to its rings, and a streak runs along that frame's
+    // fixed z, the fibers, a vein's sheet or the warp, or for a kind with no way of its own along the row's grain
+    // carried into the member's space. Read on a row that is not art, which keeps its color whole.
+    float3 lit_varied(float3 albedo, SurfaceRaster in, constant SurfaceRow &row, uint by, PatternSample pattern) {
         float4 v = row.variation;
         float3 p = in.rest;
+        // One pixel of the picture, in the length of the space at rest, by which each octave fades past the pixel.
+        float fp = max(length(dfdx(p)), length(dfdy(p))) * float(by);
         if ((row.flags & 4u) || (v.x <= 0.0 && v.z <= 0.0)) { return albedo; }
+        float3 way = row.grainWay.w != 0.0 ? row.grainWay.xyz : float3(0.0);
+        if (pattern.read) {
+            p = pattern.place;
+            fp = pattern.fp;
+            way = pattern.along > 0.0 ? float3(0.0, 0.0, 1.0)
+                : (row.patternPlace == 0u ? (row.restToMember * float4(way, 0.0)).xyz : float3(0.0));
+        }
         float lift = 0.0;
-        if (v.x > 0.0) { lift += v.x * litMottleDepth * lit_fractal(p * v.y, row.seed, 3u); }
+        if (v.x > 0.0) { lift += v.x * litMottleDepth * lit_fractal(p * v.y, row.seed, 3u, fp * v.y); }
         if (v.z > 0.0) {
-            float3 way = row.grainWay.w != 0.0 ? row.grainWay.xyz : float3(0.0);
             float lw = length(way);
             float3 q = p * (v.w * litGrainNarrow);
             if (lw > 1e-12) {
                 way /= lw;
                 q -= way * (dot(p, way) * v.w * (litGrainNarrow - 1.0));
             }
-            lift += v.z * litGrainDepth * lit_fractal(q, row.seed + 7u, 2u);
+            lift += v.z * litGrainDepth * lit_fractal(q, row.seed + 7u, 2u, fp * v.w * litGrainNarrow);
         }
         float3 lab = lit_oklab(albedo);
         lab.x *= max(1.0 + lift, 0.0);
         return max(lit_linear(lab), float3(0.0));
+    }
+
+    // How worn a sample is where it stands proud, and how much grime it holds where it is hollow (`pattern_wear`),
+    // broken up by noise read where the variation is, at rest or at the pattern's place. None on art, which keeps
+    // its color whole, or where the row has no wear.
+    float2 lit_wear(SurfaceRaster in, constant SurfaceRow &row, uint by, PatternSample pattern) {
+        float3 p = in.rest;
+        float fp = max(length(dfdx(p)), length(dfdy(p))) * float(by);
+        if ((row.flags & 4u) || row.wear.x <= 0.0) { return float2(0.0); }
+        if (pattern.read) {
+            p = pattern.place;
+            fp = pattern.fp;
+        }
+        float n = lit_fractal(p / \(wearSize), row.seed + 23u, 3u, fp / \(wearSize));
+        return pattern_wear(in.bend, in.open, n, row.wear.x);
+    }
+
+    // The color eased toward its worn tone where it is worn, the row's `wear_color` or else its own lifted, and
+    // darkened where grime fills it.
+    float3 lit_worn(float3 albedo, float2 worn, constant SurfaceRow &row) {
+        if (worn.x <= 0.0 && worn.y <= 0.0) { return albedo; }
+        float3 tone;
+        if (row.wear.y > 0.0) {
+            tone = surface_decoded(row.wearColor.rgb);
+        } else {
+            float3 lab = lit_oklab(albedo);
+            lab.x = min(lab.x * litWornLift, 1.0);
+            tone = max(lit_linear(lab), float3(0.0));
+        }
+        return mix(albedo, tone, clamp(worn.x, 0.0, 1.0)) * (1.0 - litGrimeDark * clamp(worn.y, 0.0, 1.0));
     }
 
     // The lit finish: the color, premultiplied and sRGB-encoded as the row holds it, varied where the surface stands
@@ -774,8 +947,15 @@ package enum Shaders {
     // encoded and premultiplied again.
     float4 surface_lit(SurfaceRaster in, constant SurfaceRow &row, constant Frame &frame, constant FillLight *fills, float4 color, float reached) {
         if (color.a <= 0.0) { return color; }
-        float3 albedo = lit_varied(surface_decoded(color.rgb / color.a), in, row);
-        float3 n = normalize(in.normal);
+        float3 albedo = surface_decoded(color.rgb / color.a);
+        // The pattern's color laid on the material's before it is lit, and its slope tilting the normal it is lit by;
+        // then the color varied, worn and grimed, each read along the pattern where there is one.
+        PatternSample pattern = pattern_sample(in, row, frame.by, (constant float4 *)(fills + row.fills), normalize(in.normal), albedo);
+        albedo = mix(albedo, pattern.color, clamp(pattern.share, 0.0, 1.0));
+        albedo = lit_varied(albedo, in, row, frame.by, pattern);
+        float2 worn = lit_wear(in, row, frame.by, pattern);
+        albedo = lit_worn(albedo, worn, row);
+        float3 n = pattern.normal;
         float3 l = row.light.xyz;
         float d = dot(n, l);
         float diffuse = max((d + litWrap) / (1.0 + litWrap), 0.0);
@@ -790,7 +970,15 @@ package enum Shaders {
         // The fill lights, each its own wrapped diffuse in its color at its strength, added to the main light and the
         // sky; they cast no shade. Their highlights are summed beside the main one's below.
         float3 v = frame.eye.w > 0.0 ? normalize(frame.eye.xyz - in.world) : normalize(frame.eye.xyz);
-        float e = exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.highlight.x, 0.0, 1.0)));
+        // The highlight's exponent, made sharper where the pattern is glossier, and widened where its bump has faded
+        // under the pixel, so a fine bump reads as a broader sheen; and its strength moved by the same gloss.
+        float e = pattern_toksvig(exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.highlight.x, 0.0, 1.0))) * exp2(2.0 * pattern.gloss), pattern.variance);
+        float strength = row.highlight.y * clamp(1.0 + pattern.gloss, 0.0, 2.0) * max(1.0 - litWearDull * (worn.x + worn.y), 0.0);
+        // The way an anisotropic highlight runs across: the pattern's, else its grain's carried from the surface at
+        // rest into the world; none where neither is given, which leaves the highlight round.
+        float3 grain = pattern_way(row.grainWay.w != 0.0 ? row.grainWay.xyz : float3(0.0), dfdx(in.rest), dfdy(in.rest), dfdx(in.world), dfdy(in.world));
+        float3 way = dot(pattern.way, pattern.way) > 0.0 ? pattern.way : grain;
+        float aniso = row.polish.x;
         float fillSpot = 0.0;
         for (uint k = 0u; k < row.fills; k++) {
             float3 fl = fills[k].toward.xyz;
@@ -800,20 +988,34 @@ package enum Shaders {
             light += fills[k].toward.w * fdiffuse * fcolor;
             float3 fh = normalize(fl + v);
             float bright = dot(fcolor, float3(0.2126, 0.7152, 0.0722));
-            fillSpot += fills[k].toward.w * bright * row.highlight.y * pow(max(dot(n, fh), 0.0), e) * clamp(fd * 4.0, 0.0, 1.0);
+            float frise = mix(1.0, lit_fresnel_rise(litFresnelFacing, dot(fh, v), litFresnelMost), row.polish.w);
+            fillSpot += fills[k].toward.w * bright * strength * frise * lit_lobe(n, fh, way, e, aniso) * clamp(fd * 4.0, 0.0, 1.0);
         }
         // Where its use's surfaces close the hemisphere over it, the diffuse and the sky are darkened by what is
         // closed, at the row's strength; the highlight, light off the eye's side, is left.
         light *= mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
         // The highlight: Blinn's half way between the light and the eye, its exponent by the size on a log scale,
-        // faded out as the surface turns from the light.
+        // drawn out across its way by its anisotropy, grown toward grazing by its Fresnel, and faded out as the
+        // surface turns from the light.
         float3 h = normalize(l + v);
         float facing = clamp(d * 4.0, 0.0, 1.0) * reached;
-        float spot = row.highlight.y * pow(max(dot(n, h), 0.0), e) * facing + fillSpot;
+        float rise = mix(1.0, lit_fresnel_rise(litFresnelFacing, dot(h, v), litFresnelMost), row.polish.w);
+        float spot = strength * rise * lit_lobe(n, h, way, e, aniso) * facing + fillSpot;
         // The wet lobe: a second, tight Blinn highlight over the broad one, at the row's strength.
         spot += row.wet * pow(max(dot(n, h), 0.0), litWet) * facing;
+        // The clear coat: a smooth lobe lit by the normal the pattern did not tilt, so a varnish stays glassy over
+        // open pores and figure, its strength at facing grown toward grazing by Fresnel.
+        if (row.polish.y > 0.0) {
+            float3 n0 = normalize(in.normal);
+            float ec = exp2(mix(log2(litSharpest), log2(litBroadest), clamp(row.polish.z, 0.0, 1.0)));
+            float facing0 = clamp(dot(n0, l) * 4.0, 0.0, 1.0) * reached;
+            spot += row.polish.y * lit_fresnel_rise(litFresnelFacing, dot(h, v), litFresnelMost) * pow(max(dot(n0, h), 0.0), ec) * facing0;
+        }
         // The sheen: light where the surface turns edge-on to the eye, on the side the light reaches, in its tint.
-        float sheen = row.sheen.w * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), litSheenPower) * diffuse * reached;
+        float graze = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), litSheenPower) * diffuse * reached;
+        float sheen = row.sheen.w * graze;
+        // A cloth's fuzz: loose fiber catching the light edge-on, in the thread's own color lifted halfway to white.
+        float fuzz = pattern.sheen * graze;
         // Banded: the light's brightness, and the highlight's, stepped evenly in the encoded tone, the hue the light
         // gives kept, so the surface reads in flat steps with no change of color. The branch is the row's, whole
         // across a draw, so the steps' derivatives are read in step.
@@ -822,8 +1024,21 @@ package enum Shaders {
             light *= surface_decoded(float3(lit_banded(surface_encoded(float3(y)).x, row))).x / y;
             spot = surface_decoded(float3(lit_banded(surface_encoded(float3(spot)).x, row))).x;
             sheen = surface_decoded(float3(lit_banded(surface_encoded(float3(sheen)).x, row))).x;
+            fuzz = surface_decoded(float3(lit_banded(surface_encoded(float3(fuzz)).x, row))).x;
         }
-        float3 lit = albedo * light + float3(spot) + sheen * surface_decoded(row.sheen.rgb);
+        // The reflection, at the real end alone: the sky above and the ground below seen along the way the eye's ray
+        // leaves the surface, its share grown toward grazing by Fresnel, its horizon blurred by the highlight's size
+        // and the faded bump's spread, and closed in where the use's surfaces close the surface in.
+        float3 body = albedo * light;
+        if (row.mirror.x > 0.0) {
+            float3 r = reflect(-v, n);
+            float share = row.mirror.x * lit_schlick(litMirrorFacing, dot(n, v));
+            float3 sky = surface_decoded(row.sky.rgb);
+            float width = mix(litHorizonSharpest, litHorizonBroadest, clamp(row.highlight.x, 0.0, 1.0)) + 0.5 * sqrt(max(pattern.variance, 0.0));
+            float3 seen = lit_reflected(r, sky, sky * litGround, width) * mix(1.0, clamp(in.open, 0.0, 1.0), clamp(row.highlight.z, 0.0, 1.0));
+            body = mix(body, seen, share);
+        }
+        float3 lit = body + float3(spot) + sheen * surface_decoded(row.sheen.rgb) + fuzz * mix(albedo, float3(1.0), 0.5);
         return float4(surface_encoded(lit) * color.a, color.a);
     }
 
@@ -1271,7 +1486,7 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 624 bytes. Made as it is, it paints a surface
+/// How one surface is painted in one picture, as the shaders read it: 768 bytes. Made as it is, it paints a surface
 /// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
@@ -1340,6 +1555,31 @@ package struct PaintSurfaceRow {
     package var seedPad1: UInt32 = 0, seedPad2: UInt32 = 0
     /// Under the lit finish: its grazing sheen's tint, sRGB-encoded, and in w how much of it.
     package var sheen = SIMD4<Float>(0, 0, 0, 0)
+    /// Under the lit finish: the surface's own space at rest to its member's, by the rest skeleton's place of its part
+    /// with every turn none and, for a slab, its place in that part, where a pattern placed in space is read.
+    /// Identity elsewhere.
+    package var restToMember = matrix_identity_float4x4
+    /// Under the lit finish: its pattern's kind (`PatternPaint.Kind`), 0 for none; 0 where it is read in its member's
+    /// space, 1 on the surface by its `lay`; its seed; and how many float4s of its numbers the draw's buffer holds after
+    /// its fill lights. Then how much of its color is laid on, how far its slope tilts the light and how far it moves
+    /// the highlight; and on the surface, its turn's cosine and sine over its scale, which take `lay` to its units.
+    package var patternLit: UInt32 = 0
+    package var patternPlace: UInt32 = 0
+    package var patternSeed: UInt32 = 0
+    package var patternWords: UInt32 = 0
+    package var patternWeights = SIMD4<Float>(0, 0, 0, 0)
+    package var patternLay = SIMD4<Float>(1, 0, 0, 0)
+    /// Under the lit finish, the terms the real end needs, each 0 to 1 and 0 for none: how far its highlight is
+    /// drawn out across its way (`anisotropy`), how strong its clear coat's highlight is and how broad, and how much its
+    /// highlight grows toward grazing by Schlick's Fresnel; then how much of the sky above and the ground below it
+    /// reflects.
+    package var polish = SIMD4<Float>(0, 0, 0, 0)
+    package var mirror = SIMD4<Float>(0, 0, 0, 0)
+    /// Under the lit finish: how worn it is where it stands proud and how much grime its hollows hold, 0 to 1, and in y
+    /// 1 where `wearColor` is the tone a worn place eases toward, 0 for its own color lifted; and that tone,
+    /// sRGB-encoded.
+    package var wear = SIMD4<Float>(0, 0, 0, 0)
+    package var wearColor = SIMD4<Float>(0, 0, 0, 0)
 
     package init() {}
 

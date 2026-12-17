@@ -6,7 +6,8 @@ import simd
 /// that fill, a hole's walls facing into the hole. The path is written flat with y down about its own origin; the
 /// slab is built with y up, its front face at `thick / 2` toward the viewer and its back at `-thick / 2`, so a
 /// caller stands it in its space by one transform. It is cut once, at a tolerance fixed by the path's own size, and
-/// carries no address, since a slab has no `(along, around)` a pattern could be laid by.
+/// carries no address, since a slab has no `(along, around)`; it is laid instead by its path's own x and y on its
+/// faces and by the length round each outline and the depth from its front face on its walls (`SurfaceMesh.lay`).
 public struct ExtrusionSpec: Hashable, Sendable {
     /// One element of the path, as Core Graphics walks it.
     public enum Element: Hashable, Sendable {
@@ -80,18 +81,21 @@ public struct ExtrusionSpec: Hashable, Sendable {
     package static let creaseAngle = 30.0
 
     /// The slab's surface: each face's triangles with that face's normal, then each outline's wall, two triangles a
-    /// segment, every vertex's address zero.
+    /// segment, every vertex's address zero, and each laid by the path's own x and y, y down, on a face, and on a
+    /// wall by its length round its outline from the outline's first point and its depth from the front face.
     package func mesh() throws -> SurfaceMesh {
         guard thick > 0, thick.isFinite else { throw LivenError("a slab's thickness must be more than 0, not \(thick)") }
         let (triangles, outlines) = Tessellator.solid(path, rule: evenOdd ? .evenOdd : .winding, tolerance: tolerance)
         guard !triangles.isEmpty else { throw LivenError("a slab's path fills nothing") }
         let h = Float(thick / 2)
         var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], indices: [UInt32] = []
+        var lay: [SIMD2<Float>] = []
         for (z, n) in [(h, SIMD3<Float>(0, 0, 1)), (-h, SIMD3<Float>(0, 0, -1))] {
             for t in triangles {
                 indices.append(UInt32(positions.count))
                 positions.append(SIMD3(t.x, -t.y, z))
                 normals.append(n)
+                lay.append(t)
             }
         }
         // The outlines with y up, each turned so its wall's normals point out of what is solid.
@@ -114,20 +118,24 @@ public struct ExtrusionSpec: Hashable, Sendable {
                 let sum = a + b
                 return simd_length(sum) > 0 ? simd_normalize(sum) : out[segment]
             }
+            // How far round the outline each of its points stands from its first.
+            var round = [Float](repeating: 0, count: n + 1)
+            for i in 0 ..< n { round[i + 1] = round[i] + Float(simd_distance(line[(i + 1) % n], line[i])) }
             for i in 0 ..< n where out[i] != .zero {
                 let p = line[i], q = line[(i + 1) % n]
                 let np = joint(i, of: i), nq = joint(i + 1, of: i)
                 let base = UInt32(positions.count)
-                for (v, m) in [(p, np), (q, nq)] {
+                for (v, m, length) in [(p, np, round[i]), (q, nq, round[i + 1])] {
                     positions.append(SIMD3(Float(v.x), Float(v.y), h))
                     normals.append(SIMD3(Float(m.x), Float(m.y), 0))
                     positions.append(SIMD3(Float(v.x), Float(v.y), -h))
                     normals.append(SIMD3(Float(m.x), Float(m.y), 0))
+                    lay += [SIMD2(length, 0), SIMD2(length, 2 * h)]
                 }
                 indices += [base, base + 2, base + 3, base, base + 3, base + 1]
             }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices)
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, lay: lay)
     }
 
     /// Flat art laid on a slab's face: triangles written as the slab's path is, flat with y down, set at depth `z`,

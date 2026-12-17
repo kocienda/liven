@@ -20,6 +20,13 @@ public struct Material: Equatable, Sendable {
     public var look = Look()
     /// The material it is like, its family, which gives every key it leaves out; nil for none.
     public var like: String?
+    /// Its pattern, `pattern = { kind = … }`, at its caricature end, its `like` chain followed key by key; nil for none.
+    public var pattern: MaterialPattern?
+    /// Its real end, `[material.<name>.real]`: the look keys it writes there, each moved from the caricature's by the
+    /// `real` dial (`dialed(_:style:)`), a key it leaves out the same at both ends.
+    public var realLook = Look()
+    /// Its real end's pattern values, each moved by its kind's curve for it; never its kind, placement, seed or field.
+    public var realPattern: [String: MaterialPattern.Value] = [:]
     /// The keys its own table writes, `like` not among them: the rest are its family's, or neutral.
     var written: Set<String> = []
     /// Where its table is, the file and the table's path, for a refusal of its `like`.
@@ -43,13 +50,25 @@ public struct Material: Equatable, Sendable {
         public var sheen: Double?
         public var sheenColor: String?
         public var wet: Double?
+        public var anisotropy: Double?
+        public var coat: Double?
+        public var coatSize: Double?
+        public var fresnel: Double?
+        /// How much of the sky and the ground it reflects: written at its real end alone, so the dial moves it from
+        /// none at the caricature to the real end's own.
+        public var reflection: Double?
+        /// How worn it is where it stands proud and how much grime its hollows hold, 0 to 1, and the tone a worn
+        /// place eases toward; nil lifts its own color.
+        public var wear: Double?
+        public var wearColor: String?
         public init() {}
 
         /// The look keys as a table writes them, in the order they are printed.
         static let keys = ["color", "opacity", "highlight", "highlight_size", "scatter", "scatter_color", "mottle", "mottle_size",
-                           "grain", "grain_size", "sheen", "sheen_color", "wet"]
+                           "grain", "grain_size", "sheen", "sheen_color", "wet",
+                           "anisotropy", "coat", "coat_size", "fresnel", "reflection", "wear", "wear_color"]
         /// The keys whose value is a color.
-        static let colorKeys: Set<String> = ["color", "scatter_color", "sheen_color"]
+        static let colorKeys: Set<String> = ["color", "scatter_color", "sheen_color", "wear_color"]
         /// The keys whose value is a length, px of a member's own space, more than 0.
         static let lengthKeys: Set<String> = ["mottle_size", "grain_size"]
 
@@ -70,6 +89,13 @@ public struct Material: Equatable, Sendable {
                 case "sheen": sheen
                 case "sheen_color": sheenColor
                 case "wet": wet
+                case "anisotropy": anisotropy
+                case "coat": coat
+                case "coat_size": coatSize
+                case "fresnel": fresnel
+                case "reflection": reflection
+                case "wear": wear
+                case "wear_color": wearColor
                 default: nil
                 }
             }
@@ -88,6 +114,13 @@ public struct Material: Equatable, Sendable {
                 case "sheen": sheen = newValue as? Double
                 case "sheen_color": sheenColor = newValue as? String
                 case "wet": wet = newValue as? Double
+                case "anisotropy": anisotropy = newValue as? Double
+                case "coat": coat = newValue as? Double
+                case "coat_size": coatSize = newValue as? Double
+                case "fresnel": fresnel = newValue as? Double
+                case "reflection": reflection = newValue as? Double
+                case "wear": wear = newValue as? Double
+                case "wear_color": wearColor = newValue as? String
                 default: break
                 }
             }
@@ -128,14 +161,16 @@ public struct Material: Equatable, Sendable {
 
     /// The five physics keys, in the order they are written and printed.
     public static let keys = ["bounce", "friction", "give", "ring", "weight"]
-    /// Every key a table takes: `like`, the five, then the look's.
-    static let tableKeys = ["like"] + keys + Look.keys
+    /// Every key a table takes: `like`, the five, the look's, then its pattern and its real end.
+    static let tableKeys = ["like"] + keys + Look.keys + ["pattern", "real"]
+    /// Every key its real end takes: the look's and its pattern; the physics are what it is, at both ends.
+    static let realKeys = Look.keys + ["pattern"]
 
     /// Two materials are one where every key they resolve to is: where their tables are, and which keys each writes
     /// itself, are no part of what they are.
     public static func == (a: Material, b: Material) -> Bool {
         a.bounce == b.bounce && a.friction == b.friction && a.give == b.give && a.ring == b.ring && a.weight == b.weight
-            && a.look == b.look && a.like == b.like
+            && a.look == b.look && a.like == b.like && a.pattern == b.pattern && a.realLook == b.realLook && a.realPattern == b.realPattern
     }
 
     /// What each key says, for a refusal and the listing.
@@ -190,6 +225,44 @@ public struct Material: Equatable, Sendable {
             default: ring = n
             }
         }
+        let (own, keys) = try Material.readLook(t, source: source)
+        // A reflection is the real end's alone: the caricature's flat sky reflects nothing.
+        if keys.contains("reflection") {
+            throw LivenError("\(source): \(t.here("reflection")) is how much the material reflects at its real end alone, so the caricature reflects nothing: write it under its `real` table")
+        }
+        look = own
+        written.formUnion(keys)
+        if t.has("pattern") {
+            guard let p = try? t.table("pattern") else {
+                throw LivenError("\(source): \(t.here("pattern")) is an inline table, `pattern = { kind = \"rings\", … }`")
+            }
+            do { pattern = try MaterialPattern(p, real: false) } catch { throw LivenError("\(source): \(error)") }
+        }
+        if t.has("real") {
+            guard let r = try? t.table("real") else {
+                throw LivenError("\(source): \(t.here("real")) is the material's real end, a table of the look keys and the `pattern` it moves to as the `real` dial rises")
+            }
+            for key in r.values.keys.sorted() where !Material.realKeys.contains(key) {
+                let why = Material.keys.contains(key) || key == "like"
+                    ? "is what the material is, the same at both ends of the dial: write it in its own table"
+                    : "is no key of a material's real end (it takes: \(Material.realKeys.joined(separator: ", ")))"
+                throw LivenError("\(source): \(r.here(key)) \(why)")
+            }
+            let (end, _) = try Material.readLook(r, source: source)
+            realLook = end
+            if r.has("pattern") {
+                guard let p = try? r.table("pattern") else {
+                    throw LivenError("\(source): \(r.here("pattern")) is an inline table of the pattern's numbers and colors at the real end")
+                }
+                do { realPattern = try MaterialPattern(p, real: true).values } catch { throw LivenError("\(source): \(error)") }
+            }
+        }
+    }
+
+    /// The look keys `t` writes, each checked, and which they are.
+    static func readLook(_ t: Table, source: String) throws -> (Look, Set<String>) {
+        var look = Look()
+        var written: Set<String> = []
         for key in Look.keys {
             if Look.colorKeys.contains(key) {
                 let word: String?
@@ -210,6 +283,7 @@ public struct Material: Equatable, Sendable {
             }
             written.insert(key)
         }
+        return (look, written)
     }
 
     /// This material with every key its own table leaves out taken from `family`, a material already resolved: what
@@ -226,6 +300,11 @@ public struct Material: Equatable, Sendable {
             }
         }
         for key in Look.keys where !written.contains(key) { out.look[key] = family.look[key] }
+        for key in Look.keys where realLook[key] == nil { out.realLook[key] = family.realLook[key] }
+        // A pattern of another kind than its family's takes none of its family's numbers, at either end.
+        let sameKind = pattern?.kind == nil || family.pattern?.kind == nil || pattern?.kind == family.pattern?.kind
+        out.pattern = pattern.map { $0.filled(from: family.pattern) } ?? family.pattern
+        if sameKind { for (key, v) in family.realPattern where out.realPattern[key] == nil { out.realPattern[key] = v } }
         return out
     }
 
@@ -235,8 +314,30 @@ public struct Material: Equatable, Sendable {
     /// the keys it writes. A `like` naming no material, or a chain that comes back to itself, is refused, naming the
     /// chain.
     static func resolved(_ name: String, in layers: [[String: Material]]) throws -> Material? {
-        try resolved(name, from: 0, in: layers, chain: [])
+        guard let m = try resolved(name, from: 0, in: layers, chain: []) else { return nil }
+        try m.checkPattern()
+        return m
     }
+
+    /// Its pattern checked once its chain is followed, when its kind is known: each key one its kind takes, in its
+    /// range, the real end setting nothing the dial never moves and no fewer features than the caricature.
+    func checkPattern() throws {
+        do { try (pattern ?? MaterialPattern()).checked(real: realPattern, at: "`\(path)`") } catch { throw LivenError("\(source): \(error)") }
+    }
+
+    /// This material at `real`, 0 its caricature and 1 its real end (`[B08]`): each look key and pattern value its
+    /// real end writes moved from its caricature by its curve, colors blended in `style`, and the field, the seed and
+    /// every physics number as they are. At 0, or with no real end, it is itself.
+    public func dialed(_ real: Double, style: Style) -> Material {
+        guard real > 0, hasRealEnd else { return self }
+        var out = self
+        out.look = look.dialed(real, toward: realLook, style: style)
+        out.pattern = pattern?.dialed(real, real: realPattern, style: style)
+        return out
+    }
+
+    /// Whether it has a real end to dial toward.
+    var hasRealEnd: Bool { realLook != Look() || !realPattern.isEmpty }
 
     private static func resolved(_ name: String, from start: Int, in layers: [[String: Material]], chain: [(name: String, layer: Int)]) throws -> Material? {
         guard let layer = layers.indices.dropFirst(start).first(where: { layers[$0][name] != nil }) else { return nil }
@@ -259,6 +360,11 @@ public struct Material: Equatable, Sendable {
     static func read(_ t: Table, source: String) throws -> [String: Material] {
         var out: [String: Material] = [:]
         for name in t.values.keys.sorted() {
+            // `[material] real` is the style's dial, not a material.
+            if name == "real" {
+                guard t.values[name] is [String: Any] else { continue }
+                throw LivenError("\(source): \(t.here(name)) is the `real` dial a style sets, a number from 0 to 1; name the material otherwise")
+            }
             let table: Table?
             do { table = try t.table(name) } catch { throw LivenError("\(source): \(error)") }
             guard let table else { continue }
@@ -272,8 +378,11 @@ public struct Material: Equatable, Sendable {
     func line(named name: String, width: Int = 10) -> String {
         let numbers = Material.keys.map { "\($0) \(Style.Drawing.shown(self[$0]!))" }.joined(separator: "  ")
         let look = Look.keys.filter(written.contains)
+        let real = Look.keys.filter { realLook[$0] != nil } + realPattern.keys.sorted().map { "pattern." + $0 }
         return "\(name.padding(toLength: max(width, name.count), withPad: " ", startingAt: 0)) \(numbers)"
             + (look.isEmpty ? "" : "  look " + look.joined(separator: ", "))
+            + (pattern?.kind.map { "  pattern \($0)" } ?? "")
+            + (real.isEmpty ? "" : "  real " + real.joined(separator: ", "))
     }
 
     /// The chain `name` is found by in `layers`, nearest first: the name, then each material it is `like` in turn, a
@@ -400,6 +509,9 @@ public extension Style {
             "",
             "a shape, a group, a part, a cast member or a use names one with material = \"<name>\"; the nearest wins",
             "a member stands under its family, which gives each key its own table leaves out; look: the look keys its own table writes",
+            "pattern: the kind its pattern is; real: the keys its real end, [material.<name>.real], moves toward as the `real` dial rises",
+            "real: \(Jaunt.written(real)), how far toward its real end a thing is drawn where neither it nor its movie sets `real`, 0 to 1",
         ] + Material.keys.map { "\($0): \(Material.meanings[$0]!), \(Style.Drawing.shown(Material.neutral[$0]!)) where a table leaves it out" }
+            + PatternKind.listing
     }
 }

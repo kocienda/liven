@@ -280,6 +280,15 @@ public enum ShapeFields {
             ShapeField("sheen", "Sheen", .slider(0...1, step: 0.01, places: 2)),
             ShapeField("sheen_color", "Sheen Color", .color),
             ShapeField("wet", "Wet", .slider(0...1, step: 0.01, places: 2)),
+            // The real end's terms: a highlight drawn out across its way, a clear coat, Fresnel and a reflection.
+            ShapeField("anisotropy", "Anisotropy", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("coat", "Coat", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("coat_size", "Coat Size", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("fresnel", "Fresnel", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("reflection", "Reflection", .slider(0...1, step: 0.01, places: 2)),
+            // Wear where it stands proud and grime in its hollows, and the tone a worn place eases toward.
+            ShapeField("wear", "Wear", .slider(0...1, step: 0.01, places: 2)),
+            ShapeField("wear_color", "Wear Color", .color),
             ShapeField("press", "Press", .number(0...100000, step: 1, places: 0), fallback: "0"),
             // A mesh takes no light edge, paint's `edge`: on a mesh the key is how a shell's edge comes down.
         ] + paint(color: "blue").map { $0.key == "edge" ? ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)) : $0 },

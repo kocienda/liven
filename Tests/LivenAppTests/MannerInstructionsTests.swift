@@ -338,10 +338,11 @@ final class MannerInstructionsTests: XCTestCase {
     /// How a thing moves, restraint first, said through both connections just before the pacing.
     let moved: [(String, String)] = [(ClaudeCode.moving + "\n\n", "")]
 
-    /// What a moved thing carries, `carriage`, joined the keys every shape and every group takes after `jaunt`.
+    /// What a moved thing carries, `carriage`, joined the keys every shape and every group takes after `jaunt`, and
+    /// the `real` dial after it, between the two.
     let carried: [(String, String)] = [
-        ("glow, material, jaunt, carriage", "glow, material, jaunt"),
-        ("ahead, material, jaunt, carriage;", "ahead, material, jaunt;"),
+        ("glow, material, jaunt, real, carriage", "glow, material, jaunt"),
+        ("ahead, material, jaunt, real, carriage;", "ahead, material, jaunt;"),
     ]
 
     /// `liven behaviors`' listing, which both connections carry, as the built-ins give it now and as the goldens hold

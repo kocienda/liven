@@ -1,0 +1,26 @@
+# A board of the fixture's oak: a slab 600 px long, 120 px wide and 30 px thick, its face toward the viewer, made of
+# the movie's `fixture-oak`, whose rings are a field in the member's space about a pith behind the face. Its params
+# weight the pattern's color and bump, so one board is bare, one is lit by its bump alone and one is whole.
+# `RingsPatternFixtureTests` reads it.
+#
+# SPACE. The board's middle at the origin, its length along x, its face at z = 15 toward the viewer.
+
+about = "A lit oak board whose rings are worked out where it is painted"
+material = "fixture-oak"
+
+[params]
+# How much of the rings' color is laid on the board, and how far their slope tilts the light.
+share = 1
+bump = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "board"
+kind = "mesh"
+d = "M -300 -60 L 300 -60 L 300 60 L -300 60 Z"
+thick = 30
+finish = "lit"
+pattern = { color_share = "= $share", bump = "= $bump" }

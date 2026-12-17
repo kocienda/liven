@@ -65,6 +65,7 @@ public extension Style {
             lines += ["", "[gradient.\(Self.key(name))]"]
             for (k, v) in gradients[name]!.pairs { lines.append("\(k) = \(Self.value(v))") }
         }
+        if real != 0 { lines += ["", "[material]", "real = \(real)"] }
         for name in materials.keys.sorted() {
             lines += ["", "[material.\(Self.key(name))]"]
             let m = materials[name]!
@@ -73,6 +74,15 @@ public extension Style {
             for k in Material.Look.keys where m.written.contains(k) {
                 if let word = m.look[k] as? String { lines.append("\(k) = \(Self.quoted(word))") }
                 else if let n = m.look[k] as? Double { lines.append("\(k) = \(n)") }
+            }
+            if let p = m.pattern { lines.append("pattern = \(p.inline)") }
+            if m.hasRealEnd {
+                lines += ["", "[material.\(Self.key(name)).real]"]
+                for k in Material.Look.keys {
+                    if let word = m.realLook[k] as? String { lines.append("\(k) = \(Self.quoted(word))") }
+                    else if let n = m.realLook[k] as? Double { lines.append("\(k) = \(n)") }
+                }
+                if !m.realPattern.isEmpty { lines.append("pattern = \(MaterialPattern(values: m.realPattern).inline)") }
             }
         }
         return lines.joined(separator: "\n") + "\n"

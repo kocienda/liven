@@ -21,9 +21,10 @@ public struct CarriedShare: Equatable, Sendable {
 }
 
 /// A surface in depth: triangles over vertices in the surface's own space, each vertex with the surface's normal
-/// there and its address on the surface, `(along, around)`, which a pattern is laid by. It never changes once made,
-/// so its vertices go to the GPU once a device and every picture after reads the
-/// same buffers: a surface that turns is the same mesh under another place.
+/// there, its address on the surface, `(along, around)`, which a pattern is laid by, and where it lies on the surface
+/// in px (`lay`) and how the surface bends there (`bend`), which a pattern computed in the lit finish reads. It never
+/// changes once made, so its vertices go to the GPU once a device and every picture after reads the same buffers: a
+/// surface that turns is the same mesh under another place.
 public final class SurfaceMesh {
     package let positions: [SIMD3<Float>]
     package let normals: [SIMD3<Float>]
@@ -38,6 +39,11 @@ public final class SurfaceMesh {
     /// (`Occlusion.open`), 1 wholly open, which a lit row darkens its light by; nil where none was cast, which is
     /// every vertex open.
     package let openShare: [Float]?
+    /// Each vertex's two lengths on the surface at rest, in px of the surface's own space: round its ring from the
+    /// seam and down its column from the first ring on a loft, the path's own x and y on a slab's faces and the
+    /// length round and the depth from the front face on its walls. A host's at their address for a shell and a
+    /// relief. Nil where the surface has none to give, a cage's, which is every vertex at 0.
+    package let lay: [SIMD2<Float>]?
     /// Three to a triangle, into `positions`.
     package let indices: [UInt32]
     /// What the vertices reach in the surface's own space.
@@ -57,12 +63,16 @@ public final class SurfaceMesh {
     private var uploadedShares: (device: ObjectIdentifier, shares: MTLBuffer)?
 
     package init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32], addresses: [SIMD2<Float>]? = nil, sunk: [Float]? = nil,
-                 carried: [CarriedShare]? = nil, openShare: [Float]? = nil) {
+                 carried: [CarriedShare]? = nil, openShare: [Float]? = nil, lay: [SIMD2<Float>]? = nil, bend: [Float]? = nil) {
         precondition(positions.count == normals.count, "a surface has one normal a vertex")
         precondition(addresses.map { $0.count == positions.count } ?? true, "a surface has one address a vertex")
         precondition(sunk.map { $0.count == positions.count } ?? true, "a surface has one depth a vertex")
         precondition(carried.map { $0.count == positions.count } ?? true, "a surface has one share of its carriers a vertex")
         precondition(openShare.map { $0.count == positions.count } ?? true, "a surface has one open share a vertex")
+        precondition(lay.map { $0.count == positions.count } ?? true, "a surface has one lay a vertex")
+        precondition(bend.map { $0.count == positions.count } ?? true, "a surface has one bend a vertex")
+        self.lay = lay
+        self.givenBend = bend
         self.openShare = openShare
         self.sunk = sunk
         self.carried = carried
@@ -91,26 +101,45 @@ public final class SurfaceMesh {
     }
 
     /// The bytes of a vertex as the shaders read it: its place and its normal, each three floats, then its address,
-    /// two, how far it is sunk, one, and its open share, one.
-    package static let vertexStride = 40
+    /// two, how far it is sunk, one, its open share, one, its lay, two, and its bend, one.
+    package static let vertexStride = 52
+
+    /// The bend a maker handed in, or nil for one worked out from the triangles when first asked.
+    private let givenBend: [Float]?
+    private var workedBend: [Float]?
+
+    /// Each vertex's signed mean curvature at rest, in 1 over px of the surface's own space: positive where the
+    /// surface is convex, as a ball's outside is, negative where it is hollow and 0 where it is flat. Handed in by a
+    /// surface made from another at rest (`opened`, a risen loft, a joined cage), else worked out from the
+    /// triangles once when first asked and kept (`SurfaceBend.worked`).
+    package var bend: [Float] {
+        if let givenBend { return givenBend }
+        lock.lock()
+        defer { lock.unlock() }
+        if let workedBend { return workedBend }
+        let worked = SurfaceBend.worked(positions: positions, normals: normals, indices: indices)
+        workedBend = worked
+        return worked
+    }
 
     /// The same surface with each vertex's open share: a mesh of its own, since a mesh never changes once made.
     package func opened(_ share: [Float]) -> SurfaceMesh {
         SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk,
-                    carried: carried, openShare: share)
+                    carried: carried, openShare: share, lay: lay, bend: bend)
     }
 
     /// The surface's vertices, interleaved, and its indices, as buffers on `device`: made the first time a device
     /// asks and kept.
     package func buffers(on device: MTLDevice) throws -> (vertices: MTLBuffer, indices: MTLBuffer) {
+        let bend = self.bend
         lock.lock()
         defer { lock.unlock() }
         if let uploaded, uploaded.device == ObjectIdentifier(device) { return (uploaded.vertices, uploaded.indices) }
         var interleaved: [Float] = []
-        interleaved.reserveCapacity(positions.count * 10)
+        interleaved.reserveCapacity(positions.count * 13)
         for k in positions.indices {
-            let p = positions[k], n = normals[k], a = addresses[k]
-            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y, sunk?[k] ?? 0, openShare?[k] ?? 1]
+            let p = positions[k], n = normals[k], a = addresses[k], l = lay?[k] ?? .zero
+            interleaved += [p.x, p.y, p.z, n.x, n.y, n.z, a.x, a.y, sunk?[k] ?? 0, openShare?[k] ?? 1, l.x, l.y, bend[k]]
         }
         guard !interleaved.isEmpty, !indices.isEmpty,
               let vertices = interleaved.withUnsafeBytes({ device.makeBuffer(bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared) }),
@@ -176,7 +205,8 @@ package final class SurfaceJoins {
         lock.unlock()
         var positions: [SIMD3<Float>] = [], normals: [SIMD3<Float>] = [], addresses: [SIMD2<Float>] = [], indices: [UInt32] = []
         var sunk: [Float] = [], open: [Float] = []
-        let anySunk = meshes.contains { $0.sunk != nil }, anyOpen = meshes.contains { $0.openShare != nil }
+        var lay: [SIMD2<Float>] = [], bend: [Float] = []
+        let anySunk = meshes.contains { $0.sunk != nil }, anyOpen = meshes.contains { $0.openShare != nil }, anyLay = meshes.contains { $0.lay != nil }
         positions.reserveCapacity(meshes.reduce(0) { $0 + $1.positions.count })
         normals.reserveCapacity(positions.capacity)
         addresses.reserveCapacity(positions.capacity)
@@ -188,9 +218,12 @@ package final class SurfaceJoins {
             addresses += mesh.addresses
             if anySunk { sunk += mesh.sunk ?? [Float](repeating: 0, count: mesh.positions.count) }
             if anyOpen { open += mesh.openShare ?? [Float](repeating: 1, count: mesh.positions.count) }
+            if anyLay { lay += mesh.lay ?? [SIMD2<Float>](repeating: .zero, count: mesh.positions.count) }
+            bend += mesh.bend
             indices += mesh.indices.map { $0 + base }
         }
-        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: anySunk ? sunk : nil, openShare: anyOpen ? open : nil)
+        let made = SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: anySunk ? sunk : nil, openShare: anyOpen ? open : nil,
+                               lay: anyLay ? lay : nil, bend: bend)
         lock.lock()
         defer { lock.unlock() }
         if let kept = joins[key] { return kept }
@@ -370,11 +403,32 @@ public struct SurfacePaint {
         package var grainWay: Direction3? = nil
         /// The noise's seed, so two surfaces of one color do not wear one pattern.
         package var seed: UInt32 = 0
+        /// Its surface's own space at rest to its member's: the rest skeleton's place of its part, every turn none,
+        /// and a slab's place in that part. What a pattern placed in space is read in.
+        package var restToMember: Transform3 = .identity
         /// How much light it takes where it turns edge-on to the eye, from 0, none, to 1, and its tint; nil is white.
         package var sheen: Double = 0
         package var sheenColor: CGColor? = nil
         /// How bright a tight second highlight over its own is, from 0, none, to 1.
         package var wet: Double = 0
+        /// Its pattern, worked out at every point painted; nil for none.
+        package var pattern: PatternPaint? = nil
+        /// How far its highlight is drawn out across its way, the pattern's or else its grain's, after Ashikhmin and
+        /// Shirley, from 0, round, to 1.
+        package var anisotropy: Double = 0
+        /// Its clear coat: a smooth highlight over its own, lit by its unbumped normal and weighted by Fresnel, from 0,
+        /// none, to 1, and how broad it is, 0 a pin and 1 as broad as the side facing the light.
+        package var coat: Double = 0
+        package var coatSize: Double = 0
+        /// How much its highlight grows toward grazing by Schlick's Fresnel, from 0, not at all, to 1.
+        package var fresnel: Double = 0
+        /// How much of the sky above and the ground below it reflects, weighted by Fresnel and blurred by its
+        /// highlight's size, from 0, none, to 1.
+        package var reflection: Double = 0
+        /// How worn it is where it stands proud and how much grime its hollows hold, from 0, none, to 1, and the tone a
+        /// worn place eases toward; nil lifts its own color.
+        package var wear: Double = 0
+        package var wearColor: CGColor? = nil
 
         /// A light beside the main one: the unit way toward it in the world, its color, and how strong it is, from 0,
         /// none, to 1, as strong as the main light.

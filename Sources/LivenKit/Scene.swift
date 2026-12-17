@@ -212,6 +212,11 @@ public final class Scene: Drawing {
         /// How far past true it moves: its own jaunt, else the nearest group's above it, else the movie's or its
         /// style's, else 0 (`Scene.resolveJaunts`). Fixed for the movie.
         var jauntOf: Double = 0
+        /// The `real` it sets itself, 0 to 1; nil for none.
+        var real: Double? = nil
+        /// How far toward its material's real end it is drawn: its own `real`, else the nearest group's above it,
+        /// else the movie's or its style's, else 0 (`Scene.resolveReals`). Fixed for the movie.
+        var realOf: Double = 0
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
         /// The nearest cast member use at or above it with params that move in time, by group index: whose params
@@ -328,6 +333,9 @@ public final class Scene: Drawing {
     /// The movie's own top-level `jaunt`, how far past true every thing that sets none moves; nil where it writes
     /// none, and its style's `[motion] jaunt` is read in its place (`Scene.movieJauntTaken`).
     public let jaunt: Double?
+    /// The movie's own top-level `real`, how far toward its material's real end every thing that sets none is drawn;
+    /// nil where it writes none, and its style's `[material] real` is read in its place.
+    public let real: Double?
     /// The `[[go]]`s, earliest first, each worked into made moves of the things its state changes.
     let goes: [SceneSchedule.Go]
     /// Each use's params that move in time, by the use's group index (`ParamTracks.swift`).
@@ -636,9 +644,9 @@ public final class Scene: Drawing {
     /// its surface, which costs what hundreds of flat shapes do.
     static let meshBuildFloor = 8
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt", "carriage"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "z", "shadow", "in", "on", "clip", "floor", "faces", "lamp", "trace", "trace_width", "fly", "appear", "enter", "move", "travel", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "depth", "plane", "stand", "over", "side", "address", "toned", "glow", "material", "jaunt", "real", "carriage"]
     /// The keys a group takes, and with `cast-member`, `id` and `with` a cast member's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt", "carriage"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "floor", "distance", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock", "z", "depth", "plane", "stand", "turn", "route", "travel", "ahead", "material", "jaunt", "real", "carriage"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
     /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
@@ -796,6 +804,7 @@ public final class Scene: Drawing {
         shutter = opening.shutter
         let writtenJaunt = opening.jaunt
         jaunt = writtenJaunt
+        real = opening.real
         let movieTrack = opening.movieTrack
         let shotTracks = opening.shotTracks
 
@@ -2594,6 +2603,7 @@ public final class Scene: Drawing {
         out += cageMorphNotes
         if let shutter { out.append(shutter.line) }
         if let line = jauntLine { out.append(line) }
+        if let line = realLine { out.append(line) }
         // How many distinct pictures the movie shows: after the shots and the referral, whose places are read.
         if !isStill { out.append("pictures: \(Set(frameKeys).count) in \(frames) frames") }
         if !beats.isEmpty {

@@ -1,0 +1,30 @@
+# Wear by bend and open: two overlapping balls and a rod above them, lit dark slate under a light from the front
+# left, at the left with no wear and at the right worn whole. The rod, bent tighter than wear's edge, eases toward
+# the pale wear color in patches; the balls are bent too gently to wear and draw as they did; the crease between them,
+# closed in, darkens with grime. `WearFixtureTests` reads it.
+
+size = [800, 400]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "worn"
+id = "bare"
+at = [200, 230]
+
+[[shape]]
+cast-member = "worn"
+id = "worn"
+at = [600, 230]
+with = { wear = 1 }

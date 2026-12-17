@@ -1,0 +1,24 @@
+# A slab of the fixture's marble: 600 px long, 120 px wide and 30 px thick, its face toward the viewer, made of the
+# movie's `fixture-marble`, whose veins are sheets through the member's space. Its param weights the pattern's
+# color, so one slab is bare. `VeinsPatternFixtureTests` reads it.
+#
+# SPACE. The slab's middle at the origin, its length along x, its face at z = 15 toward the viewer.
+
+about = "A lit marble slab whose veins are worked out where it is painted"
+material = "fixture-marble"
+
+[params]
+# How much of the veins' color is laid on the slab.
+share = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "slab"
+kind = "mesh"
+d = "M -300 -60 L 300 -60 L 300 60 L -300 60 Z"
+thick = 30
+finish = "lit"
+pattern = { color_share = "= $share" }

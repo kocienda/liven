@@ -2,6 +2,7 @@ import XCTest
 import CoreGraphics
 import LivenEngine
 @testable import LivenKit
+import simd
 
 /// A mesh's `finish`: the lit finish read with its keys and its refusals, its highlight falling back by the material
 /// it is made of, and a mesh that writes none painted in its tones as it always was.
@@ -435,6 +436,24 @@ final class LitFinishKeysTests: XCTestCase {
         }
     }
 
+    // MARK: Wear
+
+    /// A mesh's `wear` and `wear_color` are read and carried to the painter; one of no material that writes none
+    /// wears none; a wear past 1 and a color the style cannot read are refused; the stepped tones set wear aside.
+    func testWearIsReadAndCarriedToThePainter() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "wear": 0.7, "wear_color": "#ffeedd"])).finish)
+        let lit = finish.lit(material: nil, style: lent, light: light)
+        XCTAssertEqual(lit.wear, 0.7)
+        let tone = try XCTUnwrap(lit.wearColor?.components)
+        XCTAssertEqual(Double(tone[2]), Double(0xdd) / 255, accuracy: 0.002)
+        let bare = try XCTUnwrap(try read(tube(["finish": "lit"])).finish).lit(material: nil, style: lent, light: light)
+        XCTAssertEqual(bare.wear, 0, "a mesh of no material wears none")
+        XCTAssertNil(bare.wearColor)
+        XCTAssertTrue(refusal(tube(["finish": "lit", "wear": 1.5])).contains("from 0 to 1"))
+        XCTAssertTrue(refusal(tube(["finish": "lit", "wear_color": "no-such-role"])) != "")
+        XCTAssertNil(try read(tube(["finish": "toned", "wear": 0.5])).finish, "the stepped tones set wear aside")
+    }
+
     // MARK: Sheen and wet
 
     func testSheenAndWetAreReadAndCarriedToThePainter() throws {
@@ -489,11 +508,127 @@ final class LitFinishKeysTests: XCTestCase {
         XCTAssertTrue(refusal(tube(["finish": "lit", "sheen_color": "no-such-role"])) != "")
     }
 
+    // MARK: The real end's terms
+
+    /// Anisotropy, a clear coat and Fresnel are read and carried to the painter; none of them where none is written,
+    /// so every look draws as it did.
+    func testTheRealEndsTermsAreReadAndCarriedToThePainter() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "anisotropy": 0.7, "coat": 0.5, "coat_size": 0.2, "fresnel": 0.9])).finish)
+        let lit = finish.lit(material: nil, style: lent, light: light)
+        XCTAssertEqual(lit.anisotropy, 0.7)
+        XCTAssertEqual(lit.coat, 0.5)
+        XCTAssertEqual(lit.coatSize, 0.2)
+        XCTAssertEqual(lit.fresnel, 0.9)
+        let bare = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        for material in [nil, "bone", "metal", "wood", "cloth", "muscle"] as [String?] {
+            let plain = bare.lit(material: material, real: 1, style: lent, light: light)
+            XCTAssertEqual([plain.anisotropy, plain.coat, plain.fresnel, plain.reflection], [0, 0, 0, 0], material ?? "none")
+        }
+        for key in ["anisotropy", "coat", "coat_size", "fresnel", "reflection"] {
+            XCTAssertTrue(refusal(tube(["finish": "lit", key: 1.5])).contains("from 0 to 1"), key)
+            XCTAssertTrue(MeshShape.Finish.keys.contains(key), key)
+            XCTAssertTrue(Material.Look.keys.contains(key), key)
+        }
+    }
+
+    /// A reflection a mesh writes is painted at its `real` times what it writes: none at the caricature, all of it
+    /// at the real end.
+    func testAMeshsReflectionIsDialedByItsReal() throws {
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit", "reflection": 0.8])).finish)
+        XCTAssertEqual(finish.lit(material: nil, real: 0, style: lent, light: light).reflection, 0)
+        XCTAssertEqual(finish.lit(material: nil, real: 0.5, style: lent, light: light).reflection, 0.4, accuracy: 1e-12)
+        XCTAssertEqual(finish.lit(material: nil, real: 1, style: lent, light: light).reflection, 0.8, accuracy: 1e-12)
+    }
+
+    /// A material's reflection is its real end's alone, moved from none by the dial; written in its own table, where
+    /// the caricature would reflect, it is refused. Its coat and the rest are read at both ends.
+    func testAMaterialsReflectionIsItsRealEndsAlone() throws {
+        func style(_ text: String) throws -> Style { try Style(Table(try TOML.parse(text), path: "style"), source: "look.toml") }
+        let s = try style("[material.marble]\ncolor = \"#eeeeee\"\ncoat = 0.2\n[material.marble.real]\nreflection = 0.6\ncoat = 0.8\nanisotropy = 0.4\n")
+        let finish = try XCTUnwrap(try read(tube(["finish": "lit"])).finish)
+        let caricature = finish.lit(material: "marble", real: 0, style: s, light: light)
+        XCTAssertEqual(caricature.reflection, 0)
+        XCTAssertEqual(caricature.coat, 0.2)
+        let half = finish.lit(material: "marble", real: 0.5, style: s, light: light)
+        XCTAssertEqual(half.reflection, 0.3, accuracy: 1e-12)
+        XCTAssertEqual(half.coat, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(half.anisotropy, 0.2, accuracy: 1e-12)
+        XCTAssertEqual(finish.lit(material: "marble", real: 1, style: s, light: light).reflection, 0.6, accuracy: 1e-12)
+        do {
+            _ = try style("[material.marble]\nreflection = 0.6\n")
+            XCTFail("a reflection in the caricature's table is refused")
+        } catch {
+            XCTAssertTrue("\(error)".contains("write it under its `real` table"), "\(error)")
+        }
+    }
+
     /// The new keys are the lit finish's, set aside in the tones.
     func testSheenAndWetAreSetAsideInTheTones() throws {
         XCTAssertNil(try read(tube(["finish": "toned", "sheen": 0.5, "sheen_color": "#ffffff", "wet": 0.5])).finish)
         for key in ["sheen", "sheen_color", "wet"] {
             XCTAssertTrue(MeshShape.Finish.keys.contains(key), key)
         }
+    }
+
+    // MARK: The surface's space at rest, in its member's
+
+    /// A slab stood in a part away from the member's origin, and turned there by its `side`, reads its painted
+    /// space into the member's by its part's rest place and its own place in the part, and its written
+    /// `grain_way`, a way in the member's space, through that move.
+    func testASlabInAMovedPartIsReadInItsMembersSpace() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lit-rest-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try """
+        [group.body]
+        joint = [0, 0, 0]
+
+        [group.arm]
+        in = "body"
+        joint = [100, 20, 0]
+
+        [[shape]]
+        in = "arm"
+        id = "plate"
+        kind = "mesh"
+        d = "M0 0 L50 0 L50 20 L0 20 Z"
+        thick = 4
+        at = [10, 0, 0]
+        side = "right"
+        color = "#c06040"
+        finish = "lit"
+        grain = 0.5
+        grain_way = [1, 0, 0]
+        """.write(to: folder.appendingPathComponent("props/board.toml"), atomically: true, encoding: .utf8)
+        let url = folder.appendingPathComponent("board.liven")
+        try """
+        size = [400, 300]
+        fps = 2
+        end = 1
+
+        [style]
+        name = "neomod"
+
+        [[shape]]
+        cast-member = "board"
+        id = "b"
+        at = [200, 150]
+        """.write(to: url, atomically: true, encoding: .utf8)
+        let scene = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let n = try XCTUnwrap(scene.actors.firstIndex { $0.shape is MeshShape })
+        let mesh = try XCTUnwrap(scene.actors[n].shape as? MeshShape)
+        let toMember = scene.restToMember(n, mesh)
+        let origin = try XCTUnwrap(toMember.applied(to: Point3(0, 0, 0)))
+        XCTAssertEqual(origin.x, 110, accuracy: 1e-9, "the part's joint and the slab's `at`")
+        XCTAssertEqual(origin.y, 20, accuracy: 1e-9)
+        XCTAssertEqual(origin.z, 0, accuracy: 1e-9)
+        let lit = try XCTUnwrap(scene.litFinish(n, mesh))
+        XCTAssertEqual(lit.restToMember, toMember)
+        let way = try XCTUnwrap(lit.grainWay)
+        XCTAssertGreaterThan(simd_length((way.vector - SIMD3(1, 0, 0))), 0.5, "the turned slab's own space runs another way")
+        let back = toMember.applied(to: way).vector
+        XCTAssertEqual(back.x, 1, accuracy: 1e-9)
+        XCTAssertEqual(back.y, 0, accuracy: 1e-9)
+        XCTAssertEqual(back.z, 0, accuracy: 1e-9)
     }
 }

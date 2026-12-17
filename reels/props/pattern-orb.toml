@@ -1,0 +1,28 @@
+# A ball of whatever its use is made of: one surface lofted from nine rings along an axis 140 long, in the lit
+# finish, which takes its material's color, look and pattern. The Patterns reel draws it (`reels/patterns.liven`).
+#
+# SPACE. The ball's middle at the origin, its axis up y.
+
+about = "A lit lofted ball that wears its use's material"
+height = 140
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "orb"
+kind = "mesh"
+axis = [[0, -70, 0], [0, 70, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.04, size = [55, 55] },
+  { at = 0.12, size = [91, 91] },
+  { at = 0.25, size = [121, 121] },
+  { at = 0.5, size = [140, 140] },
+  { at = 0.75, size = [121, 121] },
+  { at = 0.88, size = [91, 91] },
+  { at = 0.96, size = [55, 55] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"

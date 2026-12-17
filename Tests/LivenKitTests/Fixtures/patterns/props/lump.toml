@@ -1,0 +1,23 @@
+# A lump of whatever its use is made of: a cube's eight corners as a cage, smoothed into a rounded lump about 120 px
+# across and turned so three faces show, in the lit finish, which takes its material's color, look and pattern. A
+# cage has no `lay`, so it wears a pattern laid in space alone. `PatternKindsFixtureTests` reads it.
+#
+# SPACE. The lump's middle at the origin.
+
+about = "A lit cage that wears its use's material"
+
+[group.body]
+joint = [0, 0, 0]
+turn = [-25, 35, 0]
+
+[[shape]]
+in = "body"
+id = "lump"
+kind = "mesh"
+cage = { points = [
+  [-100, -100, -100], [100, -100, -100], [100, 100, -100], [-100, 100, -100],
+  [-100, -100, 100], [100, -100, 100], [100, 100, 100], [-100, 100, 100],
+], faces = [
+  [0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7],
+] }
+finish = "lit"

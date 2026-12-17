@@ -1,0 +1,101 @@
+# Four small balls, one of each pattern kind at its real end, 16 px tall and sliding right 0.23 px a frame, so each
+# pattern is far finer than a pixel and moves a fraction of one at a time. Filtered, each ball is its pattern's mean
+# and holds steady from frame to frame, where an unfiltered pattern would speckle and flicker.
+# `PatternShimmerTests` reads it.
+
+size = [200, 200]
+fps = 2
+end = 4
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.fixture-oak]
+like = "wood"
+color = "#b08050"
+grain = 0
+mottle = 0
+highlight = 0.3
+highlight_size = 0.4
+pattern = { kind = "rings", pith = [0, 0, -160], way = [1, 0, 0.12], width = 10, spread = 0.4, waver = [0.3, 0.15], latewood = 0.35, latewood_edge = 0.6, early_color = "#c89a64", late_color = "#7a4f2c", knot_1 = [40, 90, 10, 0.35, 20, 0], gloss = 0.5, seed = 5 }
+
+[material.fixture-oak.real]
+pattern = { pores = 60, pore_length = 12, pore_dark = 0.5, rays = 40, ray_length = 30, ray_dark = 0.3 }
+
+[material.fixture-marble]
+like = "stone"
+color = "#e4e0d8"
+grain = 0
+mottle = 0
+highlight = 0.5
+highlight_size = 0.3
+pattern = { kind = "veins", way = [1, 0.5, 0.3], spacing = 150, veins = 1, width = 6, dark = 0.8, vein_color = "#5a5c62", seed = 5 }
+
+[material.fixture-marble.real]
+pattern = { veins = 4, warp = [0.5, 0.3, 0.15, 0.08], width = 4, swell = 0.7, veinlets = 6, veinlet_angle = 25, veinlet_reach = 30, cloud = 0.6, cloud_size = 30, depth = 0.8, ground = [0.4, 0.2] }
+
+[material.fixture-denim]
+like = "cloth"
+color = "#4a5a78"
+grain = 0
+mottle = 0
+pattern = { kind = "weave", weave = "twill", twill_count = 3, pitch = 5, warp_color = "#2c3e66", weft_color = "#e8e2d0", profile = 0.3, bump = 0.6, seed = 3 }
+
+[material.fixture-denim.real]
+pattern = { profile = 0.8, slubs = 0.6, streaks = 0.5, fuzz = 0.5 }
+
+[material.fixture-granite]
+like = "stone"
+color = "#a8a29a"
+grain = 0
+mottle = 0
+highlight = 0.4
+highlight_size = 0.3
+pattern = { kind = "cells", size = 16, jitter = 1, color_1 = "#bcb6ac", color_2 = "#3a3a3e", share_1 = 0.7, share_2 = 0.3, bump = 0.5, seed = 7 }
+
+[material.fixture-granite.real]
+pattern = { color_3 = "#9a5a48", color_4 = "#eeece6", share_1 = 0.5, share_2 = 0.25, share_3 = 0.15, share_4 = 0.1, crease = 0.8, crease_width = 1.5 }
+[[shape]]
+cast-member = "orb"
+id = "oak"
+material = "fixture-oak"
+size = 16
+at = [100, 40]
+real = 1
+frame.at = "= [100 + 0.46 * t, 40]"
+
+[[shape]]
+cast-member = "orb"
+id = "marble"
+material = "fixture-marble"
+size = 16
+at = [100, 80]
+real = 1
+frame.at = "= [100 + 0.46 * t, 80]"
+
+[[shape]]
+cast-member = "orb"
+id = "denim"
+material = "fixture-denim"
+size = 16
+at = [100, 120]
+real = 1
+frame.at = "= [100 + 0.46 * t, 120]"
+
+[[shape]]
+cast-member = "orb"
+id = "granite"
+material = "fixture-granite"
+size = 16
+at = [100, 160]
+real = 1
+frame.at = "= [100 + 0.46 * t, 160]"
+

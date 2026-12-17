@@ -1,0 +1,50 @@
+# Three slabs of one marble, each a veins pattern worked out where it is painted, under a light from the front left:
+# at the top the marble's caricature, one smooth vein in each stretch, and below it its real end, which adds veins,
+# a warp, swell, veinlets, a cloud and depth; then the same slab with none of the pattern laid on. The veins' sheets
+# face across the slab at a slant, so they cross its face as lines. `VeinsPatternFixtureTests` reads it.
+
+size = [800, 480]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.fixture-marble]
+like = "stone"
+color = "#e4e0d8"
+grain = 0
+mottle = 0
+highlight = 0.5
+highlight_size = 0.3
+pattern = { kind = "veins", way = [1, 0.5, 0.3], spacing = 150, veins = 1, width = 6, dark = 0.8, vein_color = "#5a5c62", seed = 5 }
+
+[material.fixture-marble.real]
+pattern = { veins = 4, warp = [0.5, 0.3, 0.15, 0.08], width = 4, swell = 0.7, veinlets = 6, veinlet_angle = 25, veinlet_reach = 30, cloud = 0.6, cloud_size = 30, depth = 0.8, ground = [0.4, 0.2] }
+
+[[shape]]
+cast-member = "slab"
+id = "caricature"
+at = [400, 90]
+real = 0
+
+[[shape]]
+cast-member = "slab"
+id = "real"
+at = [400, 240]
+real = 1
+
+[[shape]]
+cast-member = "slab"
+id = "bare"
+at = [400, 390]
+real = 0
+with = { share = 0 }

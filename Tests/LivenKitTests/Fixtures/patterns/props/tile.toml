@@ -1,0 +1,24 @@
+# A tile of the fixture's granite: 600 px long, 120 px wide and 20 px thick, its face toward the viewer, made of the
+# movie's `fixture-granite`, whose cells lie through the member's space. Its param weights the pattern's color, so
+# one tile is bare. `CellsPatternFixtureTests` reads it.
+#
+# SPACE. The tile's middle at the origin, its length along x, its face at z = 10 toward the viewer.
+
+about = "A lit granite tile whose cells are worked out where it is painted"
+material = "fixture-granite"
+
+[params]
+# How much of the cells' color is laid on the tile.
+share = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "tile"
+kind = "mesh"
+d = "M -300 -60 L 300 -60 L 300 60 L -300 60 Z"
+thick = 20
+finish = "lit"
+pattern = { color_share = "= $share" }

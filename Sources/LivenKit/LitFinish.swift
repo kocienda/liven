@@ -44,14 +44,34 @@ extension MeshShape {
         var sheen: Double?
         var sheenColor: CGColor?
         var wet: Double?
+        /// The real end's terms, each 0 to 1 as written; nil takes its material's: how far its highlight is drawn
+        /// out across its way, its clear coat's strength and size, how much its highlight grows toward grazing, and
+        /// how much of the sky and the ground it reflects, which is painted at its `real` times this, so a reflection a
+        /// mesh writes is none at the caricature end as a material's is.
+        var anisotropy: Double?
+        var coat: Double?
+        var coatSize: Double?
+        var fresnel: Double?
+        var reflection: Double?
+        /// How worn it is where it stands proud and how much grime its hollows hold, 0 to 1, and the tone a worn place
+        /// eases toward, as written; nil takes its material's, and a wear with no color lifts its own.
+        var wear: Double?
+        var wearColor: CGColor?
         /// Whether the mesh has no axis for a grain to run along, a slab, a cage or a mesh of rings in space: its
         /// material's grain is dropped there unless it writes `grain_way`, and a written `grain` is refused.
         var axisless: Bool
+        /// Its own `pattern = { … }`, laid over its material's key by key, the seed among them; nil where it writes
+        /// none. Where it stands, for a refusal made once its material is known.
+        var pattern: MaterialPattern?
+        var patternHere: String?
+        /// Whether the mesh is a cage, which has no `lay` for a pattern laid on the surface.
+        var cage: Bool
 
         /// The keys of the finish beside `finish`, each read only under `finish = "lit"` and set aside under the tones,
         /// so a member may offer both finishes by a param and write the keys of each.
         static let keys = ["highlight", "highlight_size", "scatter", "scatter_color", "occlusion", "occlusion_reach", "bands", "band_soft",
-                           "mottle", "mottle_size", "grain", "grain_size", "grain_way", "sheen", "sheen_color", "wet"]
+                           "mottle", "mottle_size", "grain", "grain_size", "grain_way", "sheen", "sheen_color", "wet",
+                           "anisotropy", "coat", "coat_size", "fresnel", "reflection", "wear", "wear_color"]
         /// The keys of the stepped tones, which a lit finish paints nothing by and sets aside.
         static let toneKeys = ["tones", "smooth", "shine"]
 
@@ -121,6 +141,20 @@ extension MeshShape {
             }
             sheen = try share("sheen", "how much light the lit finish takes where it turns edge-on to the eye, 0 for none")
             wet = try share("wet", "how bright the lit finish's tight second highlight is, 0 for none")
+            anisotropy = try share("anisotropy", "how far the lit finish's highlight is drawn out across its pattern's or its grain's way, 0 round")
+            coat = try share("coat", "how bright the lit finish's clear coat's highlight is, 0 for none")
+            coatSize = try share("coat_size", "how broad the lit finish's clear coat's highlight is, 0 a pin and 1 the whole side facing the light")
+            fresnel = try share("fresnel", "how much the lit finish's highlight grows as it is seen edge-on, 0 not at all")
+            reflection = try share("reflection", "how much of the sky above and the ground below the lit finish reflects at the real end, 0 for none")
+            wear = try share("wear", "how worn the lit finish is where it stands proud and how much grime its hollows hold, 0 for none")
+            if let name = try t.string("wear_color") {
+                guard case .color(let c) = try Fill.named(name, env.style, at: t.here("wear_color")) else {
+                    throw LivenError("\(t.here("wear_color")) is one color, not a gradient")
+                }
+                wearColor = c
+            } else {
+                wearColor = nil
+            }
             if let name = try t.string("sheen_color") {
                 guard case .color(let c) = try Fill.named(name, env.style, at: t.here("sheen_color")) else {
                     throw LivenError("\(t.here("sheen_color")) is one color, not a gradient")
@@ -142,19 +176,25 @@ extension MeshShape {
             let shape = MeshShape.writesShell(t) ? nil
                 : MeshShape.writesCage(t) ? "a cage" : t.has("surface") ? "a mesh of rings in space" : t.has("d") ? "a slab" : nil
             axisless = shape != nil
+            cage = MeshShape.writesCage(t)
+            if MeshShape.writesMaterialPattern(t) {
+                guard let p = try? t.table("pattern") else { throw LivenError("\(t.here("pattern")) is an inline table of the pattern's numbers") }
+                pattern = try MaterialPattern(p, real: false)
+                patternHere = t.here("pattern")
+            }
             if let shape, grainWay == nil, (grain ?? 0) > 0 {
                 throw LivenError("\(t.here("grain")) runs the lit finish's streaks along a loft's axis, and \(shape) has none: give it `grain_way = [x, y, z]`, the way they run in its member's space")
             }
         }
 
-        /// The finish as the painter takes it, for a thing made of `material`, its look found through its `like`
+        /// The finish as the painter takes it, for a thing made of `material` dialed `real` toward its real end, its look found through its `like`
         /// chain in `style` and its colors read there, under `light`, its noise seeded by
-        /// `seed` and its grain's way carried into its surface's own space by `place`, the mesh's place in its
-        /// member for a slab.
+        /// `seed`, and `restToMember` its surface's own space at rest to its member's (`Scene.restToMember`), by
+        /// which a written grain's way, in the member's space, is carried into the surface's own.
         /// `axis` is the way its loft's axis runs from end to end in the surface's own space, which a grain with no
         /// written way runs along.
-        func lit(material: String?, style: Style, light: SceneLight, seed: UInt32 = 0, place: Transform3? = nil, axis: Direction3? = nil) -> SurfacePaint.Lit {
-            let look = material.flatMap { style.material($0)?.look } ?? Material.Look()
+        func lit(material: String?, real: Double = 0, style: Style, light: SceneLight, seed: UInt32 = 0, restToMember: Transform3 = .identity, axis: Direction3? = nil) -> SurfacePaint.Lit {
+            let look = material.flatMap { style.material($0)?.dialed(real, style: style).look } ?? Material.Look()
             let tint = scatterColor ?? Self.color(look.scatterColor, in: style)
             var lit = SurfacePaint.Lit(size: size ?? look.highlightSize ?? Self.plain.size, strength: strength ?? look.highlight ?? Self.plain.strength,
                                     scatter: tint == nil ? 0 : scatter ?? look.scatter ?? 0,
@@ -168,16 +208,180 @@ extension MeshShape {
             lit.grainSize = grainSize ?? look.grainSize ?? Self.plainVariationSize
             if let way = grainWay {
                 let d = Direction3(way)
-                lit.grainWay = place.flatMap { $0.inverse }.map { $0.applied(to: d) } ?? d
+                lit.grainWay = restToMember.inverse.map { $0.applied(to: d) } ?? d
             } else {
                 lit.grainWay = axis
             }
             lit.seed = seed
+            lit.restToMember = restToMember
             lit.sheen = sheen ?? look.sheen ?? 0
             lit.sheenColor = sheenColor ?? Self.color(look.sheenColor, in: style)
             lit.wet = wet ?? look.wet ?? 0
+            lit.anisotropy = anisotropy ?? look.anisotropy ?? 0
+            lit.coat = coat ?? look.coat ?? 0
+            lit.coatSize = coatSize ?? look.coatSize ?? 0
+            lit.fresnel = fresnel ?? look.fresnel ?? 0
+            // A material's reflection is its real end's alone, moved from 0 by the dial; one the mesh writes is
+            // dialed the same way, from none at the caricature to all of it at the real end.
+            lit.reflection = reflection.map { $0 * min(max(real, 0), 1) } ?? look.reflection ?? 0
+            lit.wear = wear ?? look.wear ?? 0
+            lit.wearColor = wearColor ?? Self.color(look.wearColor, in: style)
+            lit.pattern = Self.pattern(of: material, own: pattern, real: real, style: style).flatMap { Self.paint($0, seed: seed, style: style) }
             return lit
         }
+
+        /// The pattern a mesh made of `material` at `real` is painted with: its material's, dialed, with the mesh's own
+        /// laid over it key by key; nil where neither names a kind.
+        static func pattern(of material: String?, own: MaterialPattern?, real: Double, style: Style) -> MaterialPattern? {
+            let dialed = material.flatMap { style.material($0)?.dialed(real, style: style).pattern }
+            let p = own.map { $0.filled(from: dialed) } ?? dialed
+            return p?.kind == nil ? nil : p
+        }
+
+        /// A pattern as the painter takes it, its seed its own or else `seed`, the mesh's. Its weights are its
+        /// `color_share`, all of its color where it writes none, its `bump` and its `gloss`; on the surface, its
+        /// `turn` and `scale`. Each kind lays its own numbers out, its colors read in `style`.
+        static func paint(_ p: MaterialPattern, seed: UInt32, style: Style) -> PatternPaint? {
+            guard let name = p.kind, let kind = PatternKind.named(name), let engine = Self.kinds[name] else { return nil }
+            func number(_ key: String) -> Double? { if case .number(let n)? = p.values[key] { n } else { nil } }
+            var out = PatternPaint(kind: engine, onSurface: (p.place ?? kind.place) == "surface",
+                                   seed: p.seed.map { UInt32(truncatingIfNeeded: Int64($0)) } ?? seed)
+            out.color = number("color_share") ?? 1
+            out.bump = number("bump") ?? 0
+            out.gloss = number("gloss") ?? 0
+            out.turn = number("turn") ?? 0
+            out.scale = number("scale") ?? 1
+            if engine == .rings { out.words = rings(p, style: style).words }
+            if engine == .veins { out.words = veins(p, style: style).words }
+            if engine == .weave { out.words = weave(p, style: style).words }
+            if engine == .cells { out.words = cells(p, style: style).words }
+            return out
+        }
+
+        /// A rings pattern's numbers as the painter lays them out, each key it leaves out its neutral: a pith through
+        /// the member's origin running up, rings 6 px wide, a third of each latewood, and no pores, rays or knots.
+        static func rings(_ p: MaterialPattern, style: Style) -> PatternPaint.Rings {
+            func number(_ key: String) -> Double? { if case .number(let n)? = p.values[key] { n } else { nil } }
+            func list(_ key: String) -> [Double]? {
+                switch p.values[key] {
+                case .list(let l)?: l
+                case .number(let n)?: [n]
+                default: nil
+                }
+            }
+            func point(_ key: String) -> SIMD3<Double>? { list(key).flatMap { $0.count == 3 ? SIMD3($0[0], $0[1], $0[2]) : nil } }
+            func color(_ key: String) -> SIMD3<Double>? { linear(p, key, style: style) }
+            var r = PatternPaint.Rings()
+            r.pith = point("pith") ?? r.pith
+            r.way = point("way") ?? r.way
+            r.lean = number("lean") ?? 0
+            r.bend = number("bend") ?? 0
+            r.width = number("width") ?? r.width
+            r.spread = number("spread") ?? 0
+            r.waver = list("waver") ?? []
+            r.latewood = number("latewood") ?? r.latewood
+            r.latewoodEdge = number("latewood_edge") ?? r.latewoodEdge
+            r.earlyColor = color("early_color")
+            r.lateColor = color("late_color")
+            r.sapwoodColor = color("sapwood_color")
+            r.sapwood = number("sapwood") ?? 0
+            r.pores = number("pores") ?? 0
+            r.poreLength = number("pore_length") ?? r.poreLength
+            r.poreDark = number("pore_dark") ?? 0
+            r.rays = number("rays") ?? 0
+            r.rayLength = number("ray_length") ?? r.rayLength
+            r.rayDark = number("ray_dark") ?? 0
+            r.knots = (1...8).compactMap { k in
+                list("knot_\(k)").flatMap { l in
+                    l.count == 6 ? PatternPaint.Rings.Knot(along: l[0], round: l[1], rise: l[2], size: l[3], start: l[4], dead: l[5]) : nil
+                }
+            }
+            return r
+        }
+
+        /// A pattern's color `key` in linear light, read in `style`; nil where it writes none.
+        static func linear(_ p: MaterialPattern, _ key: String, style: Style) -> SIMD3<Double>? {
+            guard case .color(let name)? = p.values[key], let c = Self.color(name, in: style) else { return nil }
+            let k = Ink.components(c)
+            func linear(_ x: Double) -> Double { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return SIMD3(linear(k[0]), linear(k[1]), linear(k[2]))
+        }
+
+        /// A veins pattern's numbers as the painter lays them out, each key it leaves out its neutral: one vein 4 px
+        /// wide in every 120 px across the member's space, with no warp, veinlets, cloud or depth.
+        static func veins(_ p: MaterialPattern, style: Style) -> PatternPaint.Veins {
+            func number(_ key: String) -> Double? { if case .number(let n)? = p.values[key] { n } else { nil } }
+            func list(_ key: String) -> [Double]? {
+                switch p.values[key] {
+                case .list(let l)?: l
+                case .number(let n)?: [n]
+                default: nil
+                }
+            }
+            var v = PatternPaint.Veins()
+            if let l = list("way"), l.count == 3 { v.way = SIMD3(l[0], l[1], l[2]) }
+            v.spacing = number("spacing") ?? v.spacing
+            v.veins = number("veins") ?? v.veins
+            v.warp = list("warp") ?? []
+            v.width = number("width") ?? v.width
+            v.swell = number("swell") ?? 0
+            v.dark = number("dark") ?? v.dark
+            v.veinColor = linear(p, "vein_color", style: style)
+            v.groundColor = linear(p, "ground_color", style: style)
+            v.veinlets = number("veinlets") ?? 0
+            v.veinletAngle = number("veinlet_angle") ?? v.veinletAngle
+            v.veinletReach = number("veinlet_reach") ?? v.veinletReach
+            v.cloud = number("cloud") ?? 0
+            v.cloudSize = number("cloud_size") ?? v.cloudSize
+            v.depth = number("depth") ?? 0
+            v.ground = list("ground") ?? []
+            return v
+        }
+
+        /// A weave pattern's numbers as the painter lays them out, each key it leaves out its neutral: a plain weave
+        /// with a thread every 4 px in the surface's own color, the weft a little darker, standing half round.
+        static func weave(_ p: MaterialPattern, style: Style) -> PatternPaint.Weave {
+            func number(_ key: String) -> Double? { if case .number(let n)? = p.values[key] { n } else { nil } }
+            var w = PatternPaint.Weave()
+            // A quoted value is read as a color until its key says otherwise, so a word may come as either.
+            switch p.values["weave"] {
+            case .word(let cross)?, .color(let cross)?: w.cross = cross == "twill" ? .twill : cross == "satin" ? .satin : .plain
+            default: break
+            }
+            w.count = number("twill_count") ?? w.count
+            w.angle = number("twill_angle") ?? w.angle
+            w.pitch = number("pitch") ?? w.pitch
+            w.warpColor = linear(p, "warp_color", style: style)
+            w.weftColor = linear(p, "weft_color", style: style)
+            w.profile = number("profile") ?? w.profile
+            w.slubs = number("slubs") ?? 0
+            w.streaks = number("streaks") ?? 0
+            w.fuzz = number("fuzz") ?? 0
+            return w
+        }
+
+        /// A cells pattern's numbers as the painter lays them out, each key it leaves out its neutral: cells 24 px
+        /// across, jittered whole, in the surface's own color, with no crease. A palette whose shares are all left out
+        /// shares its written colors evenly.
+        static func cells(_ p: MaterialPattern, style: Style) -> PatternPaint.Cells {
+            func number(_ key: String) -> Double? { if case .number(let n)? = p.values[key] { n } else { nil } }
+            var c = PatternPaint.Cells()
+            c.size = number("size") ?? c.size
+            c.jitter = number("jitter") ?? c.jitter
+            c.crease = number("crease") ?? 0
+            c.creaseWidth = number("crease_width") ?? c.creaseWidth
+            c.colors = (1...4).map { linear(p, "color_\($0)", style: style) }
+            let written = (1...4).map { number("share_\($0)") }
+            if written.contains(where: { $0 != nil }) {
+                c.shares = written.map { $0 ?? 0 }
+            } else if c.colors.contains(where: { $0 != nil }) {
+                c.shares = c.colors.enumerated().map { $0.offset == 0 || $0.element != nil ? 1 : 0 }
+            }
+            return c
+        }
+
+        /// Each pattern kind's name to the painter's.
+        static let kinds: [String: PatternPaint.Kind] = ["rings": .rings, "veins": .veins, "weave": .weave, "cells": .cells]
     }
 }
 
@@ -190,8 +394,19 @@ extension Scene {
         var h: UInt32 = 2_166_136_261
         let name = (actors[n].parent.map { groups[$0].name + "/" } ?? "") + actors[n].name
         for byte in name.utf8 { h = (h ^ UInt32(byte)) &* 16_777_619 }
-        return finish.lit(material: actors[n].madeOf, style: env.style, light: actors[n].light ?? SceneLight.panel(style: env.style), seed: h, place: mesh.place,
+        return finish.lit(material: actors[n].madeOf, real: actors[n].realOf, style: env.style, light: actors[n].light ?? SceneLight.panel(style: env.style), seed: h,
+                          restToMember: restToMember(n, mesh),
                           axis: loft.flatMap { Scene.grainAxis($0.spec.axis) })
+    }
+
+    /// Mesh `n`'s own space at rest carried into its member's: the rest skeleton's place of the part it stands in,
+    /// every turn none, after a slab's place in that part. A shell, a relief and a lock are made in their part's
+    /// space, as a loft is. Identity for a mesh in no use.
+    func restToMember(_ n: Int, _ mesh: MeshShape) -> Transform3 {
+        let slab = mesh.thick != nil ? mesh.place ?? .identity : .identity
+        guard let place = formPlaces[n], let rig = useRigs[place.use] else { return slab }
+        let rest = rig.skeleton.worlds(root: .identity, turns: [])
+        return (place.part < rest.count ? rest[place.part] : .identity) * slab
     }
 
     /// A mesh's table with its material's `color` and `opacity` written in where it is lit (`finish = "lit"`) and
@@ -199,8 +414,8 @@ extension Scene {
     /// mesh in its tones, and one made of no material or of one that gives neither, is its table as written. A
     /// material's color is read in the mesh's style, and a color the style cannot read is refused naming the
     /// material.
-    static func litMaterialLook(_ s: Table, madeOf name: String?, style: Style) throws -> Table {
-        guard s.values["finish"] as? String == "lit", let name, let m = style.material(name) else { return s }
+    static func litMaterialLook(_ s: Table, madeOf name: String?, real: Double = 0, style: Style) throws -> Table {
+        guard s.values["finish"] as? String == "lit", let name, let m = style.material(name)?.dialed(real, style: style) else { return s }
         var values = s.values
         if !s.has("color"), let color = m.look.color {
             do { _ = try Fill.named(color, style, at: "material `\(name)`'s `color`") } catch {
@@ -210,6 +425,31 @@ extension Scene {
         }
         if !s.has("opacity"), let opacity = m.look.opacity { values["opacity"] = opacity }
         return values.count == s.values.count ? s : Table(values, path: s.path, written: s.written)
+    }
+
+    /// A lit mesh's pattern, checked once its material is known: its own `pattern` table must name a kind or lay
+    /// itself over a material that does, take only its kind's keys and name colors the style reads; and a pattern laid
+    /// on the surface is refused on a cage, which has no `lay` to lay it by.
+    static func checkOwnPattern(_ a: Actor, _ finish: MeshShape.Finish, style: Style) throws {
+        let p = MeshShape.Finish.pattern(of: a.madeOf, own: finish.pattern, real: a.realOf, style: style)
+        if let own = finish.pattern, let here = finish.patternHere {
+            guard let p else {
+                throw LivenError("\(here) writes a pattern with no `kind`, and \(a.madeOf.map { "its material, `\($0)`, names none" } ?? "it is made of no material that names one") (there are: \(PatternKind.all.map(\.name).joined(separator: ", ")))")
+            }
+            // Its own keys alone: what it lays itself over is its material's, dialed, whose counts may stand between
+            // two whole features.
+            var written = own
+            written.kind = p.kind
+            try written.checked(real: [:], at: here)
+            let kind = PatternKind.named(p.kind ?? "")
+            for (key, v) in own.values.sorted(by: { $0.key < $1.key }) {
+                guard case .color(let c) = v, case .color? = kind?.keys[key]?.shape else { continue }
+                _ = try Fill.named(c, style, at: "\(here)'s `\(key)`")
+            }
+        }
+        if let p, finish.cage, (p.place ?? PatternKind.named(p.kind ?? "")?.place) == "surface" {
+            throw LivenError("the mesh `\(a.name)` is a cage, which has no `lay` to lay its `\(p.kind ?? "")` pattern on its surface by: place it in space, `pattern = { place = \"space\" }`")
+        }
     }
 
     /// The one way a loft's grain runs: its axis from its first point to its last, in the space it is built in, or
@@ -224,20 +464,35 @@ extension Scene {
 
     /// A lit mesh's material's look, checked once each thing's material is resolved: a `scatter` with no color to
     /// tint toward is refused where neither the mesh nor its material's chain gives one (a mesh that writes no
-    /// `scatter_color` takes its material's), and a `scatter_color` or `sheen_color` the material names that the
-    /// style cannot read is refused naming the material, so the painter never meets one.
+    /// `scatter_color` takes its material's), and a `scatter_color` or `sheen_color` the material names, any color
+    /// its real end names and any color of its pattern at either end, that the style cannot read is refused naming
+    /// the material, so the painter never meets one.
     static func checkMaterialLook(_ actors: [Actor], style: Style) throws {
         for a in actors {
             guard let finish = (a.shape as? MeshShape)?.finish else { continue }
-            let look = a.madeOf.flatMap { style.material($0)?.look }
-            if let name = a.madeOf, let look {
-                for (key, color) in [("scatter_color", look.scatterColor), ("sheen_color", look.sheenColor)] {
+            let material = a.madeOf.flatMap { style.material($0) }
+            let look = material?.dialed(a.realOf, style: style).look
+            if let name = a.madeOf, let material {
+                // Both ends' colors, each blended by the dial, and the pattern's at both ends.
+                var colors: [(String, String?)] = [("scatter_color", material.look.scatterColor), ("sheen_color", material.look.sheenColor),
+                              ("wear_color", material.look.wearColor), ("real.wear_color", material.realLook.wearColor),
+                              ("real.color", material.realLook.color), ("real.scatter_color", material.realLook.scatterColor),
+                              ("real.sheen_color", material.realLook.sheenColor)]
+                let kind = PatternKind.named(material.pattern?.kind ?? "")
+                for (end, values) in [("pattern", material.pattern?.values ?? [:]), ("real.pattern", material.realPattern)] {
+                    for (key, v) in values.sorted(by: { $0.key < $1.key }) {
+                        guard case .color(let c) = v, case .color? = kind?.keys[key]?.shape else { continue }
+                        colors.append(("\(end).\(key)", c))
+                    }
+                }
+                for (key, color) in colors {
                     guard let color else { continue }
                     do { _ = try Fill.named(color, style, at: "material `\(name)`'s `\(key)`") } catch {
                         throw LivenError("the mesh `\(a.name)` is made of `\(name)`, whose `\(key)` is `\(color)`: \(error)")
                     }
                 }
             }
+            try checkOwnPattern(a, finish, style: style)
             guard let here = finish.scatterWanting, look?.scatterColor == nil else { continue }
             throw LivenError("\(here) tints the terminator toward `scatter_color`, and \(a.madeOf.map { "its material, `\($0)`, gives none" } ?? "it is made of no material that gives one"): give the mesh one")
         }

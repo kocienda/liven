@@ -60,6 +60,28 @@ final class MaterialLikeTests: XCTestCase {
         XCTAssertEqual(Material.neutral.look, Material.Look(), "a material that writes no look has none")
     }
 
+    /// Wear and its color are look keys, chained by `like` and moved by the dial from the caricature's to the real
+    /// end's; a wear past 1 is refused.
+    func testWearIsALookKeyTheDialMoves() throws {
+        let s = try style("""
+        [material.step]
+        wear = 0.2
+        wear_color = "#ffffff"
+
+        [material.step.real]
+        wear = 0.8
+
+        [material.tread]
+        like = "step"
+        """)
+        let tread = try XCTUnwrap(s.material("tread"))
+        XCTAssertEqual(tread.look.wear, 0.2)
+        XCTAssertEqual(tread.look.wearColor, "#ffffff")
+        XCTAssertEqual(try XCTUnwrap(tread.dialed(0.5, style: s).look.wear), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(tread.dialed(1, style: s).look.wear), 0.8, accuracy: 1e-9)
+        XCTAssertTrue(refusal("[material.step]\nwear = 1.5").contains("from 0 to 1"))
+    }
+
     func testTheLookKeysAreHeldToTheirRanges() {
         for key in ["opacity", "highlight", "highlight_size", "scatter", "mottle", "grain", "sheen", "wet"] {
             let why = refusal("[material.odd]\n\(key) = 1.5\n")
@@ -245,7 +267,7 @@ final class MaterialLikeTests: XCTestCase {
     // MARK: The library's file
 
     /// Neomod's materials are a file of their own beside its look, the sixteen and the new families, each with its
-    /// look, and its look's file writes none.
+    /// look, and its look's file writes none, only its `real` dial.
     func testNeomodsMaterialsAreAFileOfTheirOwn() throws {
         let neomod = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" })
         let tables = try neomod.materialTables()
@@ -257,7 +279,8 @@ final class MaterialLikeTests: XCTestCase {
             XCTAssertNotNil(m.look.highlight, "\(name) has a look")
         }
         let look = try TOML.parse(String(contentsOf: try XCTUnwrap(neomod.file(ofLook: "neomod")), encoding: .utf8))
-        XCTAssertNil(look["material"], "neomod's style.toml writes no material")
+        let written = look["material"] as? [String: Any] ?? [:]
+        XCTAssertEqual(written.keys.sorted(), ["real"], "neomod's style.toml writes no material, only its `real` dial")
         XCTAssertEqual(try XCTUnwrap(Style.underlayMaterials["bone"]).weight, 1.9, "the physics came with them")
     }
 

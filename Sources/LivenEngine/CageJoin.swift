@@ -98,6 +98,6 @@ package struct CagePull: Sendable {
             normals[i] = SIMD3<Float>(l > 1e-12 ? blended / l : theirs)
         }
         return SurfaceMesh(positions: mesh.positions, normals: normals, indices: mesh.indices, addresses: mesh.addresses,
-                           sunk: mesh.sunk, carried: mesh.carried, openShare: mesh.openShare)
+                           sunk: mesh.sunk, carried: mesh.carried, openShare: mesh.openShare, lay: mesh.lay, bend: mesh.bend)
     }
 }

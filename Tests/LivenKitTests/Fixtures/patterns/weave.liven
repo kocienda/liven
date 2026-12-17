@@ -1,0 +1,49 @@
+# Three panels of one denim, each a weave pattern laid on its surface and worked out where it is painted, under a
+# light from the front left: at the top the denim's caricature, a three-one twill of navy and cream threads 5 px
+# apart, even and low, and below it its real end, the same twill standing rounder with slubs, dye streaks and fuzz
+# (the dial never moves the weave itself); then the same panel with none of the pattern laid on.
+# `WeavePatternFixtureTests` reads it.
+
+size = [800, 480]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.5, 0.4, 0.75]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[material.fixture-denim]
+like = "cloth"
+color = "#4a5a78"
+grain = 0
+mottle = 0
+pattern = { kind = "weave", weave = "twill", twill_count = 3, pitch = 5, warp_color = "#2c3e66", weft_color = "#e8e2d0", profile = 0.3, bump = 0.6, seed = 3 }
+
+[material.fixture-denim.real]
+pattern = { profile = 0.8, slubs = 0.6, streaks = 0.5, fuzz = 0.5 }
+
+[[shape]]
+cast-member = "cloth"
+id = "caricature"
+at = [400, 90]
+real = 0
+
+[[shape]]
+cast-member = "cloth"
+id = "real"
+at = [400, 240]
+real = 1
+
+[[shape]]
+cast-member = "cloth"
+id = "bare"
+at = [400, 390]
+real = 0
+with = { share = 0 }

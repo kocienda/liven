@@ -1360,7 +1360,7 @@ public struct Loft: Sendable {
         riseReaches.lock.lock()
         riseReaches.laid = laid
         riseReaches.lock.unlock()
-        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: carriedShares(addresses))
+        return SurfaceMesh(positions: positions, normals: normals, indices: indices, addresses: addresses, sunk: sunk(positions, addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: carriedShares(addresses), lay: lays(addresses))
     }
 
     /// The widest cell any triangle of the grid spans, in degrees round and shares along: the coarse columns' and
@@ -2200,7 +2200,7 @@ extension Loft {
         if let opening = laid.opening, !opening.rim.isEmpty {
             standRim(opening, crease: laid.crease, changed: changed, rises: rises, risen: out, positions: &positions, normals: &normals)
         }
-        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: base.carried, openShare: base.openShare))
+        return (out, SurfaceMesh(positions: positions, normals: normals, indices: base.indices, addresses: base.addresses, sunk: out.sunk(positions, base.addresses, walls: laid.opening?.walls ?? [], edges: laid.edgeWalls), carried: base.carried, openShare: base.openShare, lay: base.lay, bend: base.bend))
     }
 
     /// An opening's rim and walls stood again in `positions` and `normals`, a mesh's with its grid already stood: each
@@ -2416,7 +2416,8 @@ extension Loft {
             let n = w.x * gridNormals[a] + w.y * gridNormals[b] + w.z * gridNormals[c]
             if simd_length(n) > 1e-12 { normals[v] = SIMD3<Float>(simd_normalize(n)) }
         }
-        return SurfaceMesh(positions: positions, normals: normals, indices: art.indices, addresses: art.addresses, carried: art.carried, openShare: art.openShare)
+        return SurfaceMesh(positions: positions, normals: normals, indices: art.indices, addresses: art.addresses, carried: art.carried, openShare: art.openShare,
+                           lay: art.lay, bend: art.bend)
     }
 
     /// Each corner of `art`'s cell of the grid, as `paintedNormal(at:)` finds it, kept in `reaches` by the art's id.

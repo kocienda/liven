@@ -1,0 +1,24 @@
+# A panel of the fixture's denim: 600 px long, 120 px wide and 4 px thick, its face toward the viewer, made of the
+# movie's `fixture-denim`, whose weave is laid on the surface by the panel's `lay`. Its param weights the pattern's
+# color, so one panel is bare. `WeavePatternFixtureTests` reads it.
+#
+# SPACE. The panel's middle at the origin, its length along x, its face at z = 2 toward the viewer.
+
+about = "A lit cloth panel whose weave is worked out where it is painted"
+material = "fixture-denim"
+
+[params]
+# How much of the weave's color is laid on the panel.
+share = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "panel"
+kind = "mesh"
+d = "M -300 -60 L 300 -60 L 300 60 L -300 60 Z"
+thick = 4
+finish = "lit"
+pattern = { color_share = "= $share" }

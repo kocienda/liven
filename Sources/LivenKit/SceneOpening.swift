@@ -23,13 +23,15 @@ extension Scene {
         var shutter: Shutter?
         /// The movie's own top-level `jaunt`, nil where it writes none.
         var jaunt: Double?
+        /// The movie's own top-level `real`, nil where it writes none.
+        var real: Double?
         /// The camera's moves, the movie's or each shot's, their views not yet resolved.
         var movieTrack: CameraTrack?
         var shotTracks: [Int: CameraTrack]
     }
 
     static func opening(_ file: Table, _ env: Env) throws -> Opening {
-        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material", "jaunt"])
+        try file.only(["size", "fps", "style", "beats", "stills", "poster", "shutter", "samples", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration", "shots", "shot", "scene", "diagram", "expression", "light", "camera", "material", "jaunt", "real"])
         _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         env.standing = try Scene.standingCarriage(file.values, env)
@@ -82,7 +84,7 @@ extension Scene {
             movieTrack = try CameraTrack.read(camera, start: 0, beats: beats, env: env, scope: scope)
         }
         return Opening(read: read, table: t, scope: scope, beats: beats, acts: acts, clearAt: clearAt, physics: physics, stills: stills,
-                       poster: poster, shutter: shutter, jaunt: jaunt, movieTrack: movieTrack, shotTracks: shotTracks)
+                       poster: poster, shutter: shutter, jaunt: jaunt, real: try Real.read(t), movieTrack: movieTrack, shotTracks: shotTracks)
     }
 
     /// The movie's own expressions, each a face table its sprites name as they name their set's.
