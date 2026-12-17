@@ -1,0 +1,97 @@
+about = "a turned thing: one loft of 24 rings up a straight axis, each ring's place and width a param, for fitting to a photograph"
+category = "things"
+height = 240
+
+# THE TURNED THING. One surface lofted from 24 rings up an axis 240 long, y up, closed at both ends. Each ring's
+# share of the way up is a param, `a0` at the foot to `a23` at the top, rising, and its width another, `d0` to `d23`,
+# px at 240 tall, so a use's `with` is its whole shape.
+
+[params]
+a0 = 0.020833
+a1 = 0.062500
+a2 = 0.104167
+a3 = 0.145833
+a4 = 0.187500
+a5 = 0.229167
+a6 = 0.270833
+a7 = 0.312500
+a8 = 0.354167
+a9 = 0.395833
+a10 = 0.437500
+a11 = 0.479167
+a12 = 0.520833
+a13 = 0.562500
+a14 = 0.604167
+a15 = 0.645833
+a16 = 0.687500
+a17 = 0.729167
+a18 = 0.770833
+a19 = 0.812500
+a20 = 0.854167
+a21 = 0.895833
+a22 = 0.937500
+a23 = 0.979167
+d0 = 90
+d1 = 90
+d2 = 90
+d3 = 90
+d4 = 90
+d5 = 90
+d6 = 90
+d7 = 90
+d8 = 90
+d9 = 90
+d10 = 90
+d11 = 90
+d12 = 90
+d13 = 90
+d14 = 90
+d15 = 90
+d16 = 90
+d17 = 90
+d18 = 90
+d19 = 90
+d20 = 90
+d21 = 90
+d22 = 90
+d23 = 90
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "form"
+kind = "mesh"
+axis = [[0, -120, 0], [0, 120, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = "= $a0", size = ["= $d0", "= $d0"] },
+  { at = "= $a1", size = ["= $d1", "= $d1"] },
+  { at = "= $a2", size = ["= $d2", "= $d2"] },
+  { at = "= $a3", size = ["= $d3", "= $d3"] },
+  { at = "= $a4", size = ["= $d4", "= $d4"] },
+  { at = "= $a5", size = ["= $d5", "= $d5"] },
+  { at = "= $a6", size = ["= $d6", "= $d6"] },
+  { at = "= $a7", size = ["= $d7", "= $d7"] },
+  { at = "= $a8", size = ["= $d8", "= $d8"] },
+  { at = "= $a9", size = ["= $d9", "= $d9"] },
+  { at = "= $a10", size = ["= $d10", "= $d10"] },
+  { at = "= $a11", size = ["= $d11", "= $d11"] },
+  { at = "= $a12", size = ["= $d12", "= $d12"] },
+  { at = "= $a13", size = ["= $d13", "= $d13"] },
+  { at = "= $a14", size = ["= $d14", "= $d14"] },
+  { at = "= $a15", size = ["= $d15", "= $d15"] },
+  { at = "= $a16", size = ["= $d16", "= $d16"] },
+  { at = "= $a17", size = ["= $d17", "= $d17"] },
+  { at = "= $a18", size = ["= $d18", "= $d18"] },
+  { at = "= $a19", size = ["= $d19", "= $d19"] },
+  { at = "= $a20", size = ["= $d20", "= $d20"] },
+  { at = "= $a21", size = ["= $d21", "= $d21"] },
+  { at = "= $a22", size = ["= $d22", "= $d22"] },
+  { at = "= $a23", size = ["= $d23", "= $d23"] },
+  { at = 1, size = [0, 0] },
+]
+color = "#d9b98a"
+shade = "#9a7a52"
+lit = 0.55

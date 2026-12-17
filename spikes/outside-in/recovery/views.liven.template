@@ -1,0 +1,52 @@
+# The recovery test's subject: the morph head seen from five ways, one a cell of 240 px, by an orthographic camera.
+# `{{name}}` is a hole the fitter fills with a param's value before each draw. Drawn with `--no-ground`, so each cell's
+# coverage is the head's outline from that way.
+
+size = [1200, 240]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-0.5, 0.6, 0.7]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "morph-head"
+at = [120, 110]
+size = 190
+turn = [0, 0, 0]
+with = { bulge = {{bulge}}, pinch = {{pinch}}, swing = {{swing}} }
+
+[[shape]]
+cast-member = "morph-head"
+at = [360, 110]
+size = 190
+turn = [0, 45, 0]
+with = { bulge = {{bulge}}, pinch = {{pinch}}, swing = {{swing}} }
+
+[[shape]]
+cast-member = "morph-head"
+at = [600, 110]
+size = 190
+turn = [0, 90, 0]
+with = { bulge = {{bulge}}, pinch = {{pinch}}, swing = {{swing}} }
+
+[[shape]]
+cast-member = "morph-head"
+at = [840, 110]
+size = 190
+turn = [0, 135, 0]
+with = { bulge = {{bulge}}, pinch = {{pinch}}, swing = {{swing}} }
+
+[[shape]]
+cast-member = "morph-head"
+at = [1080, 110]
+size = 190
+turn = [50, 20, 0]
+with = { bulge = {{bulge}}, pinch = {{pinch}}, swing = {{swing}} }
