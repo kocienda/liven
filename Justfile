@@ -13,7 +13,7 @@ default:
 build *ARGS:
     ./build {{ARGS}}
 
-# Build whole-module optimized, as Xcode's Release builds it.
+# Build the release app, optimized file by file, as Xcode's Release builds it.
 [group('build')]
 build-full:
     ./build --full
@@ -52,7 +52,7 @@ app-debug:
     ./build --debug --no-launch --out {{DEBUG_APP}}
     @just _relaunch {{DEBUG_APP}} {{DEBUG_NAME}}
 
-# Build Liven whole-module optimized, as Xcode's Release builds it, and open it.
+# Build Liven, optimized file by file, as Xcode's Release builds it, and open it.
 [group('app')]
 app-release:
     ./build --full --no-launch

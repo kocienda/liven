@@ -2,7 +2,8 @@
 # build — build Liven.app or Liven-debug.app and the liven command, and reopen the app if it was running.
 #
 #   ./build              optimized incremental build; if Liven is running from this bundle, quit it and open the new one
-#   ./build --full       full release build, whole-module optimized, as Xcode's Release builds it
+#   ./build --full       the release build: the same optimized, file-by-file build as ./build (also --release)
+#   ./build --whole-module  whole-module optimized (-c release in .build/release), about four times slower to build
 #   ./build --debug      debug build (faster to compile), which is Liven-debug.app in .build/Debug
 #   ./build --no-launch  build and bundle only, leaving a running Liven alone
 #   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of where its identity puts it
@@ -11,7 +12,14 @@
 # module, so a change recompiles the files it touches instead of every file of LivenKit. Swift Build (SwiftPM's build
 # system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
 # debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
-# invalidate .build/debug or the whole-module build in .build/release, which --full and Xcode share; check-looks and check-tests build here too.
+# invalidate .build/debug or the whole-module build in .build/release; check-looks and check-tests build here too.
+#
+# The release app is built this way too (--full), as Xcode's Release is (SWIFT_COMPILATION_MODE = singlefile).
+# Whole-module optimization runs each module's optimizer on one core and the four large modules build one after
+# another, so a clean whole-module build took 263 s of wall time for 387 s of processor time, LivenKit alone 139 s,
+# and every edit rebuilt LivenKit and everything above it; file by file the same clean build took 72 s and a one-file
+# edit about 10 s, and `liven timing` read no difference in paint or load time between the two binaries (2026-12-17).
+# --whole-module keeps the old build for a comparison.
 #
 # A build is one of two apps, by its profile: `--debug` is the debug profile and everything else the release one.
 # Scripts/build-identity.sh says what each is, its bundle id, its name and its icon, and nothing here spells one:
@@ -41,11 +49,12 @@ cd "$(dirname "$0")"
 CONFIG=incremental
 OUT=
 LAUNCH=1
-usage() { sed -n '4,8s/^# //p' "$0" >&2; exit 2; }
+usage() { sed -n '4,9s/^# //p' "$0" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) CONFIG=debug ;;
-    --release|--full) CONFIG=full ;;
+    --release|--full) CONFIG=incremental ;;
+    --whole-module) CONFIG=whole ;;
     --incremental) CONFIG=incremental ;;
     --no-launch) LAUNCH=0 ;;
     --out) [ -n "$2" ] || usage; OUT="$2"; shift ;;
@@ -67,7 +76,7 @@ fi
 
 case "$CONFIG" in
   incremental) LABEL="optimized, incremental"; set -- -c debug --scratch-path .build/incremental -Xswiftc -O ;;
-  full) LABEL="release, whole module"; set -- -c release ;;
+  whole) LABEL="release, whole module"; set -- -c release ;;
   debug) LABEL="debug"; set -- -c debug ;;
 esac
 step "swift build ($LABEL)"
