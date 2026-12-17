@@ -152,7 +152,16 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// draws a movie's camera shots as placeholder cards where the camera's picture will go. `memory` is the caller's
 /// memory of its last load: a load whose context is the same takes the cast member work that load made, and a load that
 /// succeeds leaves its own work there in its place (`LoadMemory`).
+///
+/// The load runs on a stack of `Cores.stackSize` (`Cores.deep`), whatever thread asks, as a cast member's does.
 public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) throws -> Drawing {
+    try Cores.deep {
+        try sceneDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards, memory: memory)
+    }
+}
+
+/// `loadDrawing(text:at:)` worked out, on the stack it was given.
+private func sceneDrawing(text: String, at url: URL, style styleName: String?, styles: URL?, props: URL?, moves: URL?, fonts: URL?, behaviors: URL?, bingo: URL?, bindings: Bindings, data: GivenData, words: URL?, lenient: Bool, picture: String?, bake: BakeExtent, cards: Bool, memory: LoadMemory?) throws -> Drawing {
     let referred = try Refer.resolve(try sceneValues(text, at: url), text: text, at: url)
     var values = referred.values
     // A movie's shots are read first, so their cues land on the words with the beats', and every time is then

@@ -107,10 +107,21 @@ public enum Cores {
     /// before the return. A movie read from a dispatch worker or a task's thread is read through it.
     /// `atLeast` is the stack this thread must have to run `body` here: `stackSize` for a load, and less for work
     /// that must stay on a thread that has nearly that, as a picture planned on the main thread does.
+    ///
+    /// A thread of its own takes this thread's switches with it, every `liven.` slot of its thread dictionary
+    /// (`FrameKeeping`, `CageMorphing`, `LoadPhases`, `Cores.splitting` and the rest), so `body` runs under
+    /// the choices it would have here. This thread waits meanwhile, so nothing is read by two at once.
     static func deep<T>(atLeast least: Int = stackSize, _ body: () throws -> T) throws -> T {
         if pthread_get_stacksize_np(pthread_self()) >= least { return try body() }
+        let switches = Thread.current.threadDictionary.filter { ($0.key as? String)?.hasPrefix("liven.") == true }
         var result: Result<T, Error>?
-        perform(1) { _ in result = Result { try body() } }
+        perform(1) { _ in
+            let dictionary = Thread.current.threadDictionary
+            let before = switches.map { ($0.key, dictionary[$0.key]) }
+            for (key, value) in switches { dictionary[key] = value }
+            result = Result { try body() }
+            for (key, value) in before { dictionary[key] = value }
+        }
         return try result!.get()
     }
 

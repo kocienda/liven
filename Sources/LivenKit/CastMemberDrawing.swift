@@ -46,7 +46,17 @@ import Foundation
 /// placed in it at one place: so the member is drawn at one size and one place whatever `pose`, `play` or `visit`
 /// asks, and a gesture that reaches out stays in the frame. Off, the frame is fitted to what this drawing shows
 /// alone, as above. Beside a movie the frame is the movie's either way.
+///
+/// The load runs on a stack of `Cores.stackSize` (`Cores.deep`), whatever thread asks: a member's poses are read
+/// up through every group it nests in, and a dispatch worker's half a megabyte runs out where that does not.
 public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], view chosen: String? = nil, steady: Bool = false, jaunt: Double? = nil, bake: BakeExtent = .whole) throws -> Scene {
+    try Cores.deep {
+        try castMemberDrawing(url, text: text, scene: scene, use: use, style: styleName, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: useSize, with: given, pose: pose, play: gesture, visit: visit, expression: expression, expressions: extra, wearing: wearing, view: chosen, steady: steady, jaunt: jaunt, bake: bake)
+    }
+}
+
+/// `loadDrawing(castMember:)` worked out, on the stack it was given.
+private func castMemberDrawing(_ url: URL, text: String?, scene: URL?, use: SceneFile.Address?, style styleName: String?, styles: URL?, moves: URL?, fonts: URL?, behaviors: URL?, bingo: URL?, size useSize: Double?, with given: [String: Any], pose: String?, play gesture: String?, visit: String?, expression: String?, expressions extra: [String: Any], wearing: [String: Any], view chosen: String?, steady: Bool, jaunt: Double?, bake: BakeExtent) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
