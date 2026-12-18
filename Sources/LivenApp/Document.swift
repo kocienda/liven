@@ -249,17 +249,18 @@ final class Document: NSDocument {
     }
 
     /// Reads the movie again as a load turn, `then` running on the main thread once it has landed. A load asked while
-    /// another waits to start is the same read: the two are one turn, and both continuations run.
+    /// another waits to start is the same read: the two are one turn, and both continuations run. A load asked while one
+    /// reads stops that one, which lands showing nothing (`Settling`).
     private func load(_ url: URL, then: @escaping () -> Void = {}) {
-        settling.load({ [weak self] landed in
+        settling.load({ [weak self] stop, landed in
             guard let self else { return landed() }
-            self.startLoad(url, landed: landed)
+            self.startLoad(url, stop: stop, landed: landed)
         }, then: then)
     }
 
     /// A load turn: started on the main thread from what the document holds, read and drawn off it, and landed
     /// back on it, where the result is taken as the synchronous read once took it.
-    private func startLoad(_ url: URL, landed: @escaping () -> Void) {
+    private func startLoad(_ url: URL, stop: LoadStop, landed: @escaping () -> Void) {
         options = Settings().options(for: url)
         if !kindDecided {
             kindDecided = true
@@ -275,10 +276,16 @@ final class Document: NSDocument {
         scriptCommitted = scriptFile.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         let options = options, castMember = castMember, look = look, state = state, memory = loadMemory
         Settling.offMain { [weak self] in
-            let result = castMember.map { CastMemberDocument.open(url, in: $0, look: look, bake: .later) } ?? SceneLoad.open(url, with: options, bake: .later, cards: true, memory: memory)
-            let pictures = (try? result.get()).map { StatePictures.draw(state, from: $0, options: options, castMember: castMember != nil, memory: memory) }
+            let (result, pictures) = LoadStop.during(stop) {
+                let result = castMember.map { CastMemberDocument.open(url, in: $0, look: look, bake: .later) } ?? SceneLoad.open(url, with: options, bake: .later, cards: true, memory: memory)
+                return (result, (try? result.get()).map { StatePictures.draw(state, from: $0, options: options, castMember: castMember != nil, memory: memory) })
+            }
             DispatchQueue.main.async {
-                self?.landLoad(result, pictures: pictures, at: url)
+                // A load stopped before it finished has nothing to show and no refusal to report: the newer load behind
+                // it shows the movie. One that finished first shows what it read until that one lands.
+                let cut: Bool
+                if case .failure = result { cut = stop.isStopped } else { cut = false }
+                if !cut { self?.landLoad(result, pictures: pictures, at: url) }
                 landed()
             }
         }

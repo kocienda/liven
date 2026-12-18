@@ -19,7 +19,7 @@ public enum Bingo {
         case point3(Double, Double, Double)
         case word(String)
         /// A list of any values, `[a, b, c]`, taken apart by place, `v[0]`: what a `fn` gives that gives several.
-        case list([Value])
+        case list(List)
         /// A turn in depth, made by `turning` or read off a joint: composed by `*`, refused every other arithmetic.
         indirect case turn(Turn3)
         /// A transform in depth, a move after a turn and perhaps a scale, made by `transform` or read off a joint:
@@ -109,8 +109,10 @@ public enum Bingo {
             /// `v[k]`: part `k` of a list, a point or a point in three dimensions.
             case index(Expression, Expression)
             case negate(Expression)
-            /// The operator is read once, when the formula is parsed.
-            case binary(Arith, Expression, Expression)
+            /// A run of operators of one precedence, `a + b - c` or `a * b / c`: the first operand and each operator
+            /// after it with its operand, worked out left to right. Read and worked by a loop, so a run of any length
+            /// costs no stack; the operators are read once, when the formula is parsed.
+            case chain(Expression, [Link])
             case compare(Comparison, Expression, Expression)
             case choose(Expression, Expression, Expression)
             /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added. The
@@ -124,7 +126,17 @@ public enum Bingo {
             case moment(back: Bool, Expression, Expression)
         }
 
-        let kind: Kind
+        /// One operator of a `chain` and the operand after it, with the operator's offset, where a refusal of that
+        /// step is said.
+        struct Link {
+            let op: Arith
+            let operand: Expression
+            let offset: Int
+        }
+
+        /// Written once, when it is made, and again only by its release where the stack is low (`deinit`), which
+        /// empties it: nothing reads it then, so it is read unchecked, as a `let` is.
+        @exclusivity(unchecked) private(set) var kind: Kind
         let offset: Int
 
         init(_ kind: Kind, at offset: Int) {
@@ -132,14 +144,44 @@ public enum Bingo {
             self.offset = offset
         }
 
+        /// A tree released where this thread's stack is low is taken apart here a level at a time, rather than by the
+        /// release's own recursion, which would run out: each node held by nothing else gives its children to a list
+        /// and is emptied, so its release reaches nothing below it. A node another tree shares is left whole.
+        deinit {
+            guard Cores.stackLow() else { return }
+            var waiting = children
+            kind = .number(0)
+            while var e = waiting.popLast() {
+                guard isKnownUniquelyReferenced(&e) else { continue }
+                waiting.append(contentsOf: e.children)
+                e.kind = .number(0)
+            }
+        }
+
+        /// The expressions directly inside it.
+        var children: [Expression] {
+            switch kind {
+            case .number, .quoted, .name, .local, .reserved: return []
+            case .call(_, let args): return args
+            case .list(let parts): return parts
+            case .point(let a, let b), .index(let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .gather(_, _, let a, let b), .moment(_, let a, let b):
+                return [a, b]
+            case .negate(let a): return [a]
+            case .chain(let first, let links): return [first] + links.map(\.operand)
+            case .choose(let c, let a, let b): return [c, a, b]
+            }
+        }
+
         /// Whether `test` holds of it or of any expression inside it.
+        /// A tree nested past what this thread's stack holds answers true, the answer that keeps nothing.
         func contains(where test: (Expression) -> Bool) -> Bool {
-            if test(self) { return true }
+            if test(self) || Cores.stackLow() { return true }
             switch kind {
             case .number, .quoted, .name, .local, .reserved: return false
             case .call(_, let args): return args.contains { $0.contains(where: test) }
-            case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .gather(_, _, let a, let b), .moment(_, let a, let b):
+            case .point(let a, let b), .index(let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .gather(_, _, let a, let b), .moment(_, let a, let b):
                 return a.contains(where: test) || b.contains(where: test)
+            case .chain(let first, let links): return first.contains(where: test) || links.contains { $0.operand.contains(where: test) }
             case .list(let parts): return parts.contains { $0.contains(where: test) }
             case .negate(let a): return a.contains(where: test)
             case .choose(let c, let a, let b): return c.contains(where: test) || a.contains(where: test) || b.contains(where: test)
@@ -147,7 +189,9 @@ public enum Bingo {
         }
 
         /// Every name it reads as a value, and every function it calls, for the block's check that nothing reads itself.
+        /// A tree nested past what this thread's stack holds is read no deeper: working it out refuses it in words.
         func references(names: inout Set<String>, calls: inout Set<String>) {
+            if Cores.stackLow() { return }
             switch kind {
             case .number, .quoted: break
             case .name(let s): names.insert(s.text)
@@ -157,9 +201,12 @@ public enum Bingo {
             case .call(let f, let args):
                 calls.insert(f.name)
                 for a in args { a.references(names: &names, calls: &calls) }
-            case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+            case .point(let a, let b), .index(let a, let b), .compare(_, let a, let b):
                 a.references(names: &names, calls: &calls)
                 b.references(names: &names, calls: &calls)
+            case .chain(let first, let links):
+                first.references(names: &names, calls: &calls)
+                for l in links { l.operand.references(names: &names, calls: &calls) }
             case .list(let parts): for a in parts { a.references(names: &names, calls: &calls) }
             case .negate(let a): a.references(names: &names, calls: &calls)
             case .choose(let c, let a, let b):
@@ -182,26 +229,29 @@ public enum Bingo {
         /// It with each name that is a `fn`'s parameter or a `sum`'s index resolved to its slot, and each other name
         /// Bingo gives itself made its node: `locals` are the names bound around it, slot by slot, the innermost
         /// last, so a name bound twice is the inner one's. A local comes first, as rule 1 of Table T01 does.
-        func resolved(_ locals: [String]) -> Expression {
+        /// A tree nested past what this thread's stack holds is refused in words, as the parser refuses one.
+        func resolved(_ locals: [String]) throws -> Expression {
+            if Cores.stackLow() { throw Failure(offset: offset, expected: "a formula nested less deep: it is nested too deep to read here") }
             switch kind {
             case .number, .quoted, .local, .reserved: return self
             case .name(let s):
                 if let k = locals.lastIndex(of: s.text) { return Expression(.local(k, s), at: offset) }
                 if let r = Reserved(s) { return Expression(.reserved(r), at: offset) }
                 return self
-            case .call(let f, let args): return Expression(.call(f, args.map { $0.resolved(locals) }), at: offset)
-            case .point(let a, let b): return Expression(.point(a.resolved(locals), b.resolved(locals)), at: offset)
-            case .list(let parts): return Expression(.list(parts.map { $0.resolved(locals) }), at: offset)
-            case .index(let v, let k): return Expression(.index(v.resolved(locals), k.resolved(locals)), at: offset)
-            case .negate(let a): return Expression(.negate(a.resolved(locals)), at: offset)
-            case .binary(let op, let a, let b): return Expression(.binary(op, a.resolved(locals), b.resolved(locals)), at: offset)
-            case .compare(let op, let a, let b): return Expression(.compare(op, a.resolved(locals), b.resolved(locals)), at: offset)
-            case .choose(let c, let a, let b): return Expression(.choose(c.resolved(locals), a.resolved(locals), b.resolved(locals)), at: offset)
+            case .call(let f, let args): return try Expression(.call(f, args.map { try $0.resolved(locals) }), at: offset)
+            case .point(let a, let b): return try Expression(.point(a.resolved(locals), b.resolved(locals)), at: offset)
+            case .list(let parts): return try Expression(.list(parts.map { try $0.resolved(locals) }), at: offset)
+            case .index(let v, let k): return try Expression(.index(v.resolved(locals), k.resolved(locals)), at: offset)
+            case .negate(let a): return try Expression(.negate(a.resolved(locals)), at: offset)
+            case .chain(let first, let links):
+                return try Expression(.chain(first.resolved(locals), links.map { Link(op: $0.op, operand: try $0.operand.resolved(locals), offset: $0.offset) }), at: offset)
+            case .compare(let op, let a, let b): return try Expression(.compare(op, a.resolved(locals), b.resolved(locals)), at: offset)
+            case .choose(let c, let a, let b): return try Expression(.choose(c.resolved(locals), a.resolved(locals), b.resolved(locals)), at: offset)
             case .total(let k, _, let count, let body):
-                return Expression(.total(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
+                return try Expression(.total(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
             case .gather(let k, _, let count, let body):
-                return Expression(.gather(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
-            case .moment(let back, let when, let body): return Expression(.moment(back: back, when.resolved(locals), body.resolved(locals)), at: offset)
+                return try Expression(.gather(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
+            case .moment(let back, let when, let body): return try Expression(.moment(back: back, when.resolved(locals), body.resolved(locals)), at: offset)
             }
         }
     }
@@ -474,6 +524,8 @@ public enum Bingo {
         /// Whether the file defines its own `fn sum`, which `sum(…)` then calls: the total is what `sum(…)` means
         /// only where the file has no `sum` of its own.
         var ownSum = false
+        /// Where this thread's stack stops being read into: a formula nested past it is refused in words.
+        let stackFloor = Cores.stackFloor()
 
         init(_ tokens: [Token], end: Int) {
             self.tokens = tokens
@@ -496,7 +548,13 @@ public enum Bingo {
             p += 1
         }
 
+        /// A refusal of a formula nested deeper than this thread's stack can read, before it runs out.
+        func checkStack() throws {
+            if Cores.stackBelow(stackFloor) { throw Failure(offset: here, expected: "a formula nested less deep: it is nested too deep to read here") }
+        }
+
         mutating func expression() throws -> Expression {
+            try checkStack()
             if peekName("if") {
                 let at = here
                 p += 1
@@ -522,35 +580,39 @@ public enum Bingo {
         }
 
         mutating func sum() throws -> Expression {
-            var v = try product()
+            let first = try product()
+            var links: [Expression.Link] = []
             while peek("+") || peek("-") {
                 let at = here
                 let op: Arith = tokens[p].symbol == "+" ? .add : .subtract
                 p += 1
-                v = Expression(.binary(op, v, try product()), at: at)
+                links.append(Expression.Link(op: op, operand: try product(), offset: at))
             }
-            return v
+            return links.isEmpty ? first : Expression(.chain(first, links), at: links[0].offset)
         }
 
         mutating func product() throws -> Expression {
-            var v = try unary()
+            let first = try unary()
+            var links: [Expression.Link] = []
             while peek("*") || peek("/") {
                 let at = here
                 let op: Arith = tokens[p].symbol == "*" ? .multiply : .divide
                 p += 1
-                v = Expression(.binary(op, v, try unary()), at: at)
+                links.append(Expression.Link(op: op, operand: try unary(), offset: at))
             }
-            return v
+            return links.isEmpty ? first : Expression(.chain(first, links), at: links[0].offset)
         }
 
         mutating func unary() throws -> Expression {
             if peek("-") {
                 let at = here
                 p += 1
+                try checkStack()
                 return Expression(.negate(try unary()), at: at)
             }
             if peek("+") {
                 p += 1
+                try checkStack()
                 return try unary()
             }
             return try postfix()
@@ -661,7 +723,7 @@ public enum Bingo {
         parser.ownSum = ownSum
         let e = try parser.expression()
         guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
-        return e.resolved([])
+        return try e.resolved([])
     }
 
     /// Whether `text` reads as an expression, without working it out: what a typed field checks before it writes.
@@ -803,10 +865,6 @@ public enum Bingo {
             return out
         }
 
-        /// A `fn` takes at most this many parameters. Nothing in the evaluator needs a limit, which binds them by
-        /// name: it is here so that a slip is refused where it is written.
-        static let parametersCap = 32
-
         /// No block: no names of its own.
         public init() {}
 
@@ -931,7 +989,6 @@ public enum Bingo {
                     } while parser.peek(",")
                 }
                 try parser.expect(")")
-                if params.count > Program.parametersCap { throw Failure(offset: nameAt, expected: "at most \(Program.parametersCap) parameters, not \(params.count)") }
             }
             try parser.expect("=")
             let body = try parser.expression().resolved(isFunction ? params : [])
@@ -1213,6 +1270,10 @@ public enum Bingo {
     /// The largest count `sum` and `list` take: the whole numbers a `Double` counts exactly, past which a count is no
     /// longer one whole number. It is no budget: a count is held only to be a whole number of 0 or more.
     static let totalLimit = 9_007_199_254_740_992.0
+    /// The fewest turns of a loop met on the tree walk that are handed to the flat program (`Context.flatLoop`),
+    /// measured: making the program, its routine and its bare form costs about 5 µs where the evaluation has none
+    /// yet, and a turn of the walk about 230 ns against under 100 flat, so 64 turns pay for it.
+    static let flatLoopFloor = 64.0
 
     /// A read whose copy reads the index of a `sum` around it: the total's count, whether the copy is the index
     /// itself, and every index around the read, outermost first. The check that nothing reads itself counts the read
@@ -1330,6 +1391,8 @@ public enum Bingo {
             /// body is walked with none, since an index is seen only inside its own formula. A `let` or `fn` is
             /// walked once now and once in a moment, since its reads are read each way.
             func walk(_ e: Expression, _ totals: [(index: String, count: Expression, slot: Int)], _ moment: Bool) {
+                // Nested past what the stack holds, read no deeper: working it out refuses it in words.
+                if Cores.stackLow() { return }
                 let mark = moment ? " @" : ""
                 switch e.kind {
                 case .number, .quoted: break
@@ -1367,9 +1430,12 @@ public enum Bingo {
                         walk(fn.body, [], moment)
                     }
                     for a in args { walk(a, totals, moment) }
-                case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+                case .point(let a, let b), .index(let a, let b), .compare(_, let a, let b):
                     walk(a, totals, moment)
                     walk(b, totals, moment)
+                case .chain(let first, let links):
+                    walk(first, totals, moment)
+                    for l in links { walk(l.operand, totals, moment) }
                 case .list(let parts): for a in parts { walk(a, totals, moment) }
                 case .negate(let a): walk(a, totals, moment)
                 case .choose(let c, let a, let b):
@@ -1558,6 +1624,22 @@ public enum Bingo {
         final class Held {
             let scope: Scope
             init(_ scope: consuming Scope) { self.scope = scope }
+            /// The flat program a loop met on the tree hands its body to (`Context.flatLoop`): the one the scope's
+            /// token holds, or one made for this scope the first time a loop asks, kept for the evaluation, which
+            /// compiles only the `let`s its loops read.
+            var loops: Compiled {
+                if let token = scope.keptToken { return token.compiled(scope) }
+                if let made { return made }
+                let c = Compiled(scope: scope, reached: true)
+                made = c
+                return c
+            }
+            private var made: Compiled?
+            /// The fewest turns that pay for handing a loop to `loops`: `Bingo.flatLoopFloor`, and one more for each
+            /// `let` where the program is still to be made, which costs about a turn of the walk for each.
+            var loopFloor: Double {
+                scope.keptToken != nil || made != nil ? Bingo.flatLoopFloor : Bingo.flatLoopFloor + Double(scope.program.lets.count)
+            }
         }
         var held: Held
         var scope: Scope { _read { yield held.scope } }
@@ -1582,6 +1664,9 @@ public enum Bingo {
         var rootDepth = 0
         /// Lists of values put back once read, for a call's values to be worked out into.
         var buffers: [[Value]] = []
+        /// Where this thread's stack stops being worked into: a formula nested past it is refused in words, as the
+        /// parser refuses one nested past its own.
+        let stackFloor = Cores.stackFloor()
 
         /// `scope` is taken, not copied, where the caller's is a last use, as `Kept.evaluate`'s frame scope is.
         init(scope: consuming Scope, active: [Active] = []) {
@@ -1669,6 +1754,7 @@ public enum Bingo {
         }
 
         mutating func value(_ e: Expression) throws -> Value {
+            if Cores.stackBelow(stackFloor) { throw Failure(offset: e.offset, expected: "a formula nested less deep: it is nested too deep to work out here") }
             switch e.kind {
             case .number(let d):
                 return .number(d)
@@ -1694,7 +1780,7 @@ public enum Bingo {
                 return .list(values)
             case .index(let v, let k):
                 let whole = try value(v)
-                let parts: [Value]
+                let parts: List
                 switch whole {
                 case .list(let p): parts = p
                 case .point(let x, let y): parts = [.number(x), .number(y)]
@@ -1716,8 +1802,13 @@ public enum Bingo {
                 case .list: throw Failure(offset: e.offset, expected: Bingo.listTaken)
                 case .turn, .transform: throw Failure(offset: e.offset, expected: "a number or a point to negate, not a turn or a transform: `inverse` undoes one")
                 }
-            case .binary(let op, let a, let b):
-                return try finite(try Bingo.arithmetic(op, try value(a), try value(b), at: e.offset), at: e.offset)
+            case .chain(let first, let links):
+                // Left to right, each step refused at its own operator, as a run of single operators was.
+                var v = try value(first)
+                for l in links {
+                    v = try finite(try Bingo.arithmetic(l.op, v, try value(l.operand), at: l.offset), at: l.offset)
+                }
+                return v
             case .compare(let op, let a, let b):
                 let lv = try value(a), rv = try value(b)
                 // Two numbers, nearly every comparison, need none of the checks below.
@@ -2016,6 +2107,7 @@ public enum Bingo {
             guard c >= 0, c <= Bingo.totalLimit, c == c.rounded() else {
                 throw Failure(offset: count.offset, expected: "a whole number of 0 or more for `sum`'s count, not \(CastMembers.written(c))")
             }
+            if let flat = flatLoop(slot, body, gather: false, count: c) { return flat }
             // The index is bound at its slot for the length of the total, and the stack and the names put back after.
             let mark = stack.count, at = base + slot
             indexNames.append(k)
@@ -2028,6 +2120,7 @@ public enum Bingo {
             }
             var out: Value?
             for j in 0..<Int(c) {
+                if LoadStop.due(j), LoadStop.stopping { throw LoadStopped() }
                 stack[at] = .number(Double(j))
                 let v = try value(body)
                 if case .word = v {
@@ -2045,6 +2138,18 @@ public enum Bingo {
             return out ?? .number(0)
         }
 
+        /// A loop of `count` turns, its index at `slot`, worked out by the flat program wherever its body can be flat
+        /// (`Compiled.loopRoutine`), with the locals below the index handed in as they stand: its value exactly as the
+        /// walk below gives it, or nil, and the walk works it out, giving the value or the refusal in its words. A loop
+        /// shorter than what making its program costs (`Held.loopFloor`) stays on the walk, and so does every loop
+        /// where a test withholds compiling (`BingoCompiling.withheld`).
+        mutating func flatLoop(_ slot: Int, _ body: Expression, gather: Bool, count c: Double) -> Value? {
+            guard c >= held.loopFloor, stack.count >= base + slot, BingoCompiling.isOn else { return nil }
+            let program = held.loops
+            guard let routine = program.loopRoutine(slot: slot, body: body, gather: gather, locals: slot) else { return nil }
+            return program.runLoop(routine, slot: slot, body: body, gather: gather, stack[base ..< base + slot], count: c, held)
+        }
+
         /// `list(k, count, formula)`: `formula` worked out with `k` bound from 0 to `count - 1`, as `sum` binds it,
         /// and the values kept in order. What `[f(0), f(1), …]` written out gives: two numbers a point, three a
         /// point in depth and anything else a list. `count` is held as `sum`'s is.
@@ -2053,6 +2158,7 @@ public enum Bingo {
             guard c >= 0, c <= Bingo.totalLimit, c == c.rounded() else {
                 throw Failure(offset: count.offset, expected: "a whole number of 0 or more for `list`'s count, not \(CastMembers.written(c))")
             }
+            if let flat = flatLoop(slot, body, gather: true, count: c) { return flat }
             let mark = stack.count, at = base + slot
             indexNames.append(k)
             while stack.count <= at { stack.append(nil) }
@@ -2062,11 +2168,19 @@ public enum Bingo {
                 stack.removeLast(stack.count - mark)
                 indexNames.removeLast()
             }
-            var out: [Value] = []
+            // Refused before anything is made where even a list of numbers would be past half the Mac's memory,
+            // and again at the first item, which says how wide every item of a list of its kind is.
+            if let refusal = Bingo.listTooLarge(count: c, width: 8) { throw Failure(offset: count.offset, expected: refusal) }
+            var out = List()
             out.reserveCapacity(Int(c))
             for j in 0..<Int(c) {
+                if LoadStop.due(j), LoadStop.stopping { throw LoadStopped() }
                 stack[at] = .number(Double(j))
-                out.append(try value(body))
+                let item = try value(body)
+                if j == 0, let refusal = Bingo.listTooLarge(count: c, width: List.width(of: item)) {
+                    throw Failure(offset: count.offset, expected: refusal)
+                }
+                out.append(item)
             }
             if out.count == 2, case .number(let x) = out[0], case .number(let y) = out[1] { return try finite(.point(x, y), at: offset) }
             if out.count == 3, case .number(let x) = out[0], case .number(let y) = out[1], case .number(let z) = out[2] { return try finite(.point3(x, y, z), at: offset) }
@@ -2204,8 +2318,16 @@ public enum Bingo {
 
         /// `count`, `total`, `most` and `least` of a list worked out, as `most(list(k, 24, depth(k)))`, or held by a
         /// `let`: read as a data list of numbers is, so a formula takes the greatest of a search with no list's name.
-        func workedListCall(_ f: String, _ values: [Value], signature: String, at offset: Int) throws -> Value {
+        func workedListCall(_ f: String, _ values: List, signature: String, at offset: Int) throws -> Value {
             if f == "count" { return .number(Double(values.count)) }
+            // A list held packed as numbers is read as its doubles, with no value made of each.
+            if case .numbers(let numbers) = values.storage {
+                if f == "total" { return .number(numbers.reduce(0, +)) }
+                guard !numbers.isEmpty else {
+                    throw Failure(offset: offset, expected: "`\(signature)`: the list worked out is empty, so it has no \(f == "most" ? "greatest" : "least")")
+                }
+                return .number(f == "most" ? numbers.max()! : numbers.min()!)
+            }
             let numbers: [Double] = try values.map {
                 guard case .number(let x) = $0 else {
                     throw Failure(offset: offset, expected: "`\(signature)` takes a list of numbers: the list worked out holds \($0.kind)")
@@ -2511,6 +2633,7 @@ public enum Bingo {
     /// Whether `e` is written in the shape of a word: a quoted literal, a call to the built-in `join`, or an `if`
     /// with such a branch. Read without working anything out, for the `if` whose taken branch is not a word.
     static func givesWord(_ e: Expression, _ program: Program?) -> Bool {
+        if Cores.stackLow() { return false }
         switch e.kind {
         case .quoted: return true
         case .reserved(let r): return r == .lightSky
@@ -2529,8 +2652,9 @@ public enum Bingo {
     /// a branch. Read without working anything out, for the `if` whose taken branch is a word. It errs one way only:
     /// `mix`, `item`, `column`, a name and a file's own `fn` may give either kind, and are never judged a number.
     static func givesNumber(_ e: Expression, _ program: Program?) -> Bool {
+        if Cores.stackLow() { return false }
         switch e.kind {
-        case .number, .negate, .point, .list, .binary, .compare, .total, .gather: return true
+        case .number, .negate, .point, .list, .chain, .compare, .total, .gather: return true
         case .index: return false
         case .moment(_, _, let body): return givesNumber(body, program)
         case .call(let callee, _):

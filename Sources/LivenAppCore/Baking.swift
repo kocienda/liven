@@ -68,6 +68,14 @@ public struct Baking {
         share.map { "Working out the physics… \(Int(($0 * 100).rounded(.down)))%" }
     }
 
+    /// The line the window's toast shows while the movie named `movie` is read past a moment: that it is being read
+    /// and, while what is under way is a load, that a newer change to its files stops it and reads the movie again
+    /// (`Settling.loading`), which a load of big work lets the user know before it ends. An edit made in the window
+    /// is no such change: it is made on what the read shows, so it waits for the read to land.
+    public static func reading(_ movie: String, load: Bool) -> String {
+        load ? "Reading \(movie)… a newer change to its files stops this read and starts it again" : "Reading \(movie)…"
+    }
+
     /// Whether a drawing may be shown: one with a simulation still to work out keeps the window on the one it has.
     public static func shouldInstall(_ drawing: Drawing) -> Bool { !drawing.needsBake }
 

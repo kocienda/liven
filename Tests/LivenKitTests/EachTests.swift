@@ -524,9 +524,14 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(each("0"), "`shape[0].each` is 0: it is a whole number from 1 up")
         XCTAssertEqual(each("2.5"), "`shape[0].each` is 2.5: it is a whole number from 1 up")
         XCTAssertEqual(each("\"= [1, 2]\""), "`shape[0].each` is [1, 2]: it is a whole number from 1 up")
-        XCTAssertEqual(each("1001"), "`shape[0].each` is 1001: one `each` makes at most 1,000 copies")
-        let many = refusal { try self.scene(self.head + "[group.g]\nat = [0, 0]\neach = 11\n\n[[shape]]\nkind = \"disc\"\nin = \"g\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\neach = 1000\n") }
-        XCTAssertEqual(many, "the file's `each` makes more than 10,000 shapes and groups: a file makes at most 10,000")
+        XCTAssertEqual(each("1e19"), "`shape[0].each` is 1e+19: it is more copies than any Mac can hold")
+    }
+
+    /// There is no cap on copies: an `each` of 5,000 loads, a copy each.
+    func testAnEachOfFiveThousandLoads() throws {
+        let s = try scene(head + "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"= i\", 0]\neach = 5000\n")
+        XCTAssertEqual(s.actors.count, 5_000)
+        XCTAssertEqual(s.actors.last?.x, 4_999)
     }
 
     // MARK: - Copies in the layout and the schedule

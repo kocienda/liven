@@ -55,12 +55,14 @@ extension Bingo.Program {
             return s
         }
         func size(_ e: Bingo.Expression) -> Int {
+            if Cores.stackLow() { return 100_000 }
             switch e.kind {
             case .number, .quoted, .local, .reserved, .name: return 1
             case .call(let callee, let args):
                 return min(100_000, 1 + size(fn: callee.name) + args.reduce(0) { $0 + size($1) })
-            case .moment(_, let a, let b), .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .index(let a, let b):
+            case .moment(_, let a, let b), .point(let a, let b), .compare(_, let a, let b), .index(let a, let b):
                 return 1 + size(a) + size(b)
+            case .chain(let first, let links): return min(100_000, size(first) + links.reduce(0) { $0 + 1 + size($1.operand) })
             case .total(_, _, let count, let body), .gather(_, _, let count, let body):
                 // A `sum` runs its body once a term: counted as eight, since the count is a formula.
                 return min(100_000, 1 + size(count) + 8 * size(body))
@@ -133,6 +135,7 @@ extension Bingo.Program {
         }
 
         func keeps(_ e: Bingo.Expression, bound: Set<String>) -> Bool {
+            if Cores.stackLow() { return false }
             switch e.kind {
             case .number, .quoted:
                 return true
@@ -174,8 +177,10 @@ extension Bingo.Program {
                 return false
             case .total(let k, _, let count, let body), .gather(let k, _, let count, let body):
                 return keeps(count, bound: bound) && keeps(body, bound: bound.union([k]))
-            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+            case .point(let a, let b), .compare(_, let a, let b):
                 return keeps(a, bound: bound) && keeps(b, bound: bound)
+            case .chain(let first, let links):
+                return keeps(first, bound: bound) && links.allSatisfy { keeps($0.operand, bound: bound) }
             case .list(let parts):
                 return parts.allSatisfy { keeps($0, bound: bound) }
             case .index(let v, let k):
@@ -227,15 +232,19 @@ extension Bingo.Scope {
         }
         func worked(_ name: String, in base: Bingo.Scope) -> () -> Bingo.Value? {
             { [compiled] in
-                let symbol = Bingo.Symbol(name)
-                if let compiled, let v = compiled.work(symbol, Bingo.Context.Held(base)) { return v }
-                var context = Bingo.Context(scope: base, active: [.init(fn: false, name: symbol)])
-                return try? context.value(base.program.lets[name]!.body)
+                BingoProfile.timed("`let \(name)`", "") {
+                    let symbol = Bingo.Symbol(name)
+                    if let compiled, let v = compiled.work(symbol, Bingo.Context.Held(base)) { return v }
+                    var context = Bingo.Context(scope: base, active: [.init(fn: false, name: symbol)])
+                    return try? context.value(base.program.lets[name]!.body)
+                }
             }
         }
         var table: [Bingo.Symbol: Bingo.Value] = [:]
         let waves = (workers > 1 ? program.keptWaves(names) : nil) ?? names.map { [$0] }
         for wave in waves {
+            // A stopped load keeps no more: what it has kept stands, and the load ends at its next phase.
+            if LoadStop.stopping { break }
             base.kept = table
             let cells = wave.map { cell?($0) }
             let values: [Bingo.Value?]
@@ -376,6 +385,8 @@ extension CastMembers {
                 made = read
             } else {
                 made = make()
+                // A `let` cut short by a stopped load has no value of its own: the cell stays to be made by the next load.
+                if made == nil, LoadStop.stopping { return nil }
                 if let cache, let disk, let made { cache.write(kind: KeptDisk.kind, name: disk, payload: KeptDisk.encode(made)) }
             }
             kept = made

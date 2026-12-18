@@ -150,7 +150,7 @@ enum BingoValues {
         // `==` escapes a text that begins with `=`: the string, with one `=` dropped.
         if t.dropFirst().first == "=" { return (String(s[..<t.startIndex]) + String(t.dropFirst()), nil) }
         do {
-            let worked = try Bingo.evaluate(s, in: scope)
+            let worked = try BingoProfile.timed("`\(path)`", s) { try Bingo.evaluate(s, in: scope) }
             if case .transform = worked {
                 throw Bingo.Failure(offset: 0, expected: "a value a key takes, not a transform: a transform moves a point by `moved(m, p)` and is taken by no key")
             }
@@ -504,11 +504,6 @@ enum BingoValues {
         var leftOut: [String: String] = [:]
     }
 
-    /// One `each` makes at most this many copies.
-    static let copiesCap = 1_000
-    /// One file's pass makes at most this many shapes and groups in all.
-    static let tablesCap = 10_000
-
     /// A file's names: its block, read with the beats' names reserved, with the `shared` names below its own (a
     /// beat's name left out), and its `[beats]` worked out with no beat in scope, as numbers and as written.
     static func beatsAndProgram(_ values: [String: Any], frame: (w: Double, h: Double), shared: Bingo.Program = Bingo.Program()) throws -> (program: Bingo.Program, beats: [String: Double], worked: Any?, written: Any?) {
@@ -530,8 +525,8 @@ enum BingoValues {
         guard let d = Table.double(worked), d.isFinite, d >= 1, d == d.rounded() else {
             throw LivenError("`\(path)` is \(shown(worked)): it is a whole number from 1 up")
         }
-        guard d <= Double(copiesCap) else {
-            throw LivenError("`\(path)` is \(CastMembers.written(d)): one `each` makes at most 1,000 copies")
+        guard d < 0x1p62 else {
+            throw LivenError("`\(path)` is \(CastMembers.written(d)): it is more copies than any Mac can hold")
         }
         return Int(d)
     }
@@ -571,21 +566,13 @@ enum BingoValues {
                 }
                 throw LivenError("`\(path)` is `\(name)`, which is no data of the movie (it has: \(scope.lists.keys.sorted().joined(separator: ", ")))")
             }
-            return try capped(Repeat(n: list.count, list: list, name: name), at: path)
+            return Repeat(n: list.count, list: list, name: name)
         }
         if value is [Any] {
             let list = try DataList(array: value, path: path)
-            return try capped(Repeat(n: list.count, list: list), at: path)
+            return Repeat(n: list.count, list: list)
         }
         return Repeat(n: try count(value, at: path, in: scope))
-    }
-
-    private static func capped(_ r: Repeat, at path: String) throws -> Repeat {
-        guard r.n <= copiesCap else {
-            let what = r.list?.kind == .rows ? "rows" : "items"
-            throw LivenError("`\(path)` names `\(r.name ?? "a list")`, which has \(DataList.grouped(r.n)) \(what): one `each` makes at most 1,000 copies")
-        }
-        return r
     }
 
     /// `value` with each `$name` in every string, at any depth, filled from `fields` through the one filler: a row's
@@ -681,11 +668,6 @@ enum BingoValues {
         }
         var read = Read(table: Table(values, path: t.path, written: written))
         read.scope = scope
-        var made = 0
-        func make() throws {
-            made += 1
-            if made > tablesCap { throw LivenError("the file's `each` makes more than 10,000 shapes and groups: a file makes at most 10,000") }
-        }
 
         // The groups as written, and which written group each is in.
         let top = Table(t.values, path: t.path)
@@ -796,6 +778,7 @@ enum BingoValues {
                     each = try repeats(filled, at: "\(path).each", in: c.scope)
                 }
                 for k in 0..<(each?.n ?? 1) {
+                    try LoadStop.check()
                     var inner = c
                     var copy: SceneLayout.Copy?
                     if let each {
@@ -826,7 +809,6 @@ enum BingoValues {
                     }
                     try keepBehaviors(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 }, env: env, beats: inner.scope.beats, group: true)
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
-                    try make()
                     try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepClock(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepStep(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
@@ -853,6 +835,7 @@ enum BingoValues {
                     each = try repeats(filled, at: "\(e.path).each", in: c.scope)
                 }
                 for k in 0..<(each?.n ?? 1) {
+                    try LoadStop.check()
                     var d = e.values
                     var scope = c.scope
                     var copy: SceneLayout.Copy?
@@ -880,7 +863,6 @@ enum BingoValues {
                     try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: scope.beats, group: d["cast-member"] != nil || d["take"] != nil)
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
-                    try make()
                     try keepWith(&d, at: e.path, in: scope, renames: c.renames)
                     try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
                     try keepClock(&d, at: e.path, in: scope, renames: c.renames)

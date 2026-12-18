@@ -53,16 +53,21 @@ extension Bingo.Compiled {
             let stride: Int
             let count: Int
 
-            init?(_ values: [Bingo.Value]) {
+            init?(_ values: Bingo.List) {
                 guard let first = values.first, let stride = Bare.slots(of: first) else { return nil }
                 var numbers: [Double] = []
-                numbers.reserveCapacity(values.count * stride)
-                for v in values {
-                    switch v {
-                    case .number(let d) where stride == 1: numbers.append(d)
-                    case .point(let x, let y) where stride == 2: numbers.append(x); numbers.append(y)
-                    case .point3(let x, let y, let z) where stride == 3: numbers.append(x); numbers.append(y); numbers.append(z)
-                    default: return nil
+                switch values.storage {
+                // A packed list is already the doubles a table holds.
+                case .numbers(let d), .points(let d), .points3(let d): numbers = d
+                case .values(let all):
+                    numbers.reserveCapacity(all.count * stride)
+                    for v in all {
+                        switch v {
+                        case .number(let d) where stride == 1: numbers.append(d)
+                        case .point(let x, let y) where stride == 2: numbers.append(x); numbers.append(y)
+                        case .point3(let x, let y, let z) where stride == 3: numbers.append(x); numbers.append(y); numbers.append(z)
+                        default: return nil
+                        }
                     }
                 }
                 self.stride = stride
@@ -250,6 +255,8 @@ extension Bingo.Compiled {
     /// `e` compiled into `b`: where its value stands and how many slots it takes, nil where it is not proved a
     /// number, a point or a point in depth. It follows `compile`, case for case.
     private func bare(_ e: Bingo.Expression, _ b: inout BareBuilder) -> (at: Int, slots: Int)? {
+        // Nested past what the stack holds: the `Value` routine takes it.
+        if Cores.stackLow() { return nil }
         switch e.kind {
         case .number(let d):
             return b.constant(.number(d))
@@ -281,9 +288,13 @@ extension Bingo.Compiled {
             let to = b.take(a.slots)
             b.code.append(.negate(to, a.at, a.slots))
             return (to, a.slots)
-        case .binary(let op, let x, let y):
-            guard let a = bare(x, &b), let c = bare(y, &b) else { return nil }
-            return bareBinary(op, a, c, &b)
+        case .chain(let first, let links):
+            guard var a = bare(first, &b) else { return nil }
+            for l in links {
+                guard let c = bare(l.operand, &b), let v = bareBinary(l.op, a, c, &b) else { return nil }
+                a = v
+            }
+            return a
         case .compare(let op, let x, let y):
             guard let a = bare(x, &b), let c = bare(y, &b), a.slots == 1, c.slots == 1 else { return nil }
             let to = b.take(1)
@@ -308,23 +319,55 @@ extension Bingo.Compiled {
             return bareCall(callee, args, &b)
         case .total(_, let slot, let count, let body):
             guard let c = bare(count, &b), c.slots == 1 else { return nil }
-            let k = b.take(1), acc = b.take(3)
-            b.code.append(.loopCount(c.at))
-            b.code.append(.sumStart(acc))
-            b.code.append(.loopStart(k))
-            let test = b.code.count
-            b.code.append(.jump(0))
-            let outer = b.slots[slot]
-            b.slots[slot] = k
-            let r = bare(body, &b)
-            b.slots[slot] = outer
-            guard let r else { return nil }
-            b.code.append(.sumAdd(acc, r.at, r.slots, k))
-            b.code.append(.loopNext(k, test))
-            b.code[test] = .loopTest(k, c.at, b.code.count)
-            b.code.append(.sumEnd(acc, c.at, r.slots))
-            return (acc, r.slots)
+            return bareTotal(slot, counted: c.at, body, &b)
         }
+    }
+
+    /// A `sum` of `body` with its index at `slot`, its count already in slot `c`.
+    private func bareTotal(_ slot: Int, counted c: Int, _ body: Bingo.Expression, _ b: inout BareBuilder) -> (at: Int, slots: Int)? {
+        let k = b.take(1), acc = b.take(3)
+        b.code.append(.loopCount(c))
+        b.code.append(.sumStart(acc))
+        b.code.append(.loopStart(k))
+        let test = b.code.count
+        b.code.append(.jump(0))
+        let outer = b.slots[slot]
+        b.slots[slot] = k
+        let r = bare(body, &b)
+        b.slots[slot] = outer
+        guard let r else { return nil }
+        b.code.append(.sumAdd(acc, r.at, r.slots, k))
+        b.code.append(.loopNext(k, test))
+        b.code[test] = .loopTest(k, c, b.code.count)
+        b.code.append(.sumEnd(acc, c, r.slots))
+        return (acc, r.slots)
+    }
+
+    /// The bare form of `routine`, a `sum`'s met on the tree walk (`loopRoutine`) with `body` its index at `slot`,
+    /// for locals and a count of the kinds in `signature`, the count's last; nil where it has none. Kept on the
+    /// routine by the kinds, as a `fn`'s forms are.
+    func bareLoop(_ routine: Routine, slot: Int, body: Bingo.Expression, _ signature: UInt64, count: Int) -> Bare? {
+        os_unfair_lock_lock(&routine.bareLock)
+        for known in routine.bareKnown where known.signature == signature && (known.epoch < 0 || known.epoch == bares.epoch) {
+            os_unfair_lock_unlock(&routine.bareLock)
+            return known.bare
+        }
+        os_unfair_lock_unlock(&routine.bareLock)
+        lock.lock()
+        bares.metUnkept = false
+        var b = BareBuilder()
+        for k in Bare.kinds(of: signature, count: count) { b.params.append((b.take(k), k)) }
+        var made: Bare?
+        if let c = b.params.last, c.slots == 1, let r = bareTotal(slot, counted: c.at, body, &b) {
+            made = Bare(b, result: r.at, resultSlots: r.slots)
+        }
+        let epoch = made == nil && bares.metUnkept && !bares.sealed ? bares.epoch : -1
+        lock.unlock()
+        os_unfair_lock_lock(&routine.bareLock)
+        routine.bareKnown.removeAll { $0.signature == signature }
+        routine.bareKnown.append((signature, made, epoch))
+        os_unfair_lock_unlock(&routine.bareLock)
+        return made
     }
 
     /// Numbers set side by side as a point, held finite as a point written out is.
@@ -467,7 +510,7 @@ extension Bingo.Compiled {
             case .constant(let v):
                 return b.constant(v)
             case .items(let values):
-                guard let table = Bare.Table(values), let k = bare(args[1], &b), k.slots == 1 else { return nil }
+                guard let table = Bare.Table(Bingo.List(values)), let k = bare(args[1], &b), k.slots == 1 else { return nil }
                 let r = tabled(table, k.at, &b)
                 b.code.append(.finite(r.at, r.slots))
                 return r
@@ -613,6 +656,8 @@ extension Bingo.Compiled.Bare {
     static func exec(_ r: Bingo.Compiled.Bare, _ s: UnsafeMutablePointer<Double>, _ each: (i: Double, n: Double)?, _ calls: inout Int) -> Bool {
         let code = r.code, end = r.count
         var pc = 0
+        // Turns left before the load's stop is read again (`LoadStop.interval`), counted down so a turn pays no conversion.
+        var untilStop = LoadStop.interval
         while pc < end {
             switch code[pc] {
             case .number(let to, let d):
@@ -697,6 +742,12 @@ extension Bingo.Compiled.Bare {
                 }
             case .loopNext(let k, let target):
                 s[k] = s[k] + 1
+                // A stopped load yields to the `Value` routine, and through it to the tree, which throws its stop.
+                untilStop &-= 1
+                if untilStop == 0 {
+                    if LoadStop.stopping { return false }
+                    untilStop = LoadStop.interval
+                }
                 pc = target
                 continue
             case .sumStart(let acc):
@@ -731,16 +782,35 @@ extension Bingo.Compiled.Row {
     /// read and kept, so the table holds what it held.
     func bare<H: FlatHost>(_ callee: Bingo.Compiled.Routine, from: Int, count: Int, to: Int, _ kept: H) -> Bool {
         guard let symbol = callee.symbol, count <= 32 else { return false }
+        guard let signature = signature(from: from, count: count), let form = compiled.bare(callee, symbol, signature, count: count) else { return false }
+        return run(form, from: from, count: count, to: to, kept)
+    }
+
+    /// `routine`, a `sum`'s met on the tree walk (`Compiled.loopRoutine`), run in its bare form on its locals and
+    /// count, the `count` values from register 0, its value put in its result register: false where it has none for
+    /// those values or the form fails, and the routine is run on the registers.
+    func bareLoop<H: FlatHost>(_ routine: Bingo.Compiled.Routine, slot: Int, body: Bingo.Expression, count: Int, _ kept: H) -> Bool {
+        guard count <= 32, let signature = signature(from: 0, count: count),
+              let form = compiled.bareLoop(routine, slot: slot, body: body, signature, count: count) else { return false }
+        return run(form, from: 0, count: count, to: routine.result, kept)
+    }
+
+    /// The kinds of the `count` values from register `from`, two bits a value; nil where one is no number or point.
+    private func signature(from: Int, count: Int) -> UInt64? {
         var signature: UInt64 = 0
         for j in 0..<count {
             switch registers[from + j] {
             case .number: signature = signature << 2 | 1
             case .point: signature = signature << 2 | 2
             case .point3: signature = signature << 2 | 3
-            default: return false
+            default: return nil
             }
         }
-        guard let form = compiled.bare(callee, symbol, signature, count: count) else { return false }
+        return signature
+    }
+
+    /// `form` run on the `count` values from register `from`, its value put in register `to`.
+    private func run<H: FlatHost>(_ form: Bingo.Compiled.Bare, from: Int, count: Int, to: Int, _ kept: H) -> Bool {
         if form.reachesKept, kept.keepsAnswers { return false }
         if form.need > slotCapacity {
             slots.deallocate()

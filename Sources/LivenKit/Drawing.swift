@@ -138,9 +138,9 @@ public extension Drawing {
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces. `bingo` is a library's
 /// `bingo/` folder, whose shared `let` and `fn` lines are read after those of `bingo/` beside the scene file, and
 /// `behaviors` a library's behaviors folder, looked in after `behaviors/` beside the scene file and before the built-ins.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) throws -> Drawing {
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil, stop: LoadStop? = nil) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards, memory: memory)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards, memory: memory, stop: stop)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its cast members, pictures and `.json`-ness are
@@ -151,12 +151,16 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration. `cards`
 /// draws a movie's camera shots as placeholder cards where the camera's picture will go. `memory` is the caller's
 /// memory of its last load: a load whose context is the same takes the cast member work that load made, and a load that
-/// succeeds leaves its own work there in its place (`LoadMemory`).
+/// succeeds leaves its own work there in its place (`LoadMemory`). `stop` is the load's stop (`LoadStop`), installed
+/// for its length, which another thread may stop; with none, the stop installed on this thread, if any, stands. A
+/// stopped load throws `LoadStopped` and never a drawing, whatever reader on the way swallowed the stop.
 ///
 /// The load runs on a stack of `Cores.stackSize` (`Cores.deep`), whatever thread asks, as a cast member's does.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil) throws -> Drawing {
-    try Cores.deep {
-        try sceneDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards, memory: memory)
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole, cards: Bool = false, memory: LoadMemory? = nil, stop: LoadStop? = nil) throws -> Drawing {
+    try LoadStop.stoppable(stop) {
+        try Cores.deep {
+            try sceneDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake, cards: cards, memory: memory)
+        }
     }
 }
 

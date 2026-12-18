@@ -48,10 +48,13 @@ import Foundation
 /// alone, as above. Beside a movie the frame is the movie's either way.
 ///
 /// The load runs on a stack of `Cores.stackSize` (`Cores.deep`), whatever thread asks: a member's poses are read
-/// up through every group it nests in, and a dispatch worker's half a megabyte runs out where that does not.
+/// up through every group it nests in, and a dispatch worker's half a megabyte runs out where that does not. A stop
+/// installed on this thread (`LoadStop`) stops it as it stops a movie's load.
 public func loadDrawing(castMember url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, play gesture: String? = nil, visit: String? = nil, expression: String? = nil, expressions extra: [String: Any] = [:], wearing: [String: Any] = [:], view chosen: String? = nil, steady: Bool = false, jaunt: Double? = nil, bake: BakeExtent = .whole) throws -> Scene {
-    try Cores.deep {
-        try castMemberDrawing(url, text: text, scene: scene, use: use, style: styleName, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: useSize, with: given, pose: pose, play: gesture, visit: visit, expression: expression, expressions: extra, wearing: wearing, view: chosen, steady: steady, jaunt: jaunt, bake: bake)
+    try LoadStop.stoppable(nil) {
+        try Cores.deep {
+            try castMemberDrawing(url, text: text, scene: scene, use: use, style: styleName, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: useSize, with: given, pose: pose, play: gesture, visit: visit, expression: expression, expressions: extra, wearing: wearing, view: chosen, steady: steady, jaunt: jaunt, bake: bake)
+        }
     }
 }
 

@@ -43,7 +43,7 @@ extension Scene {
 
         /// The control points in the frame, for `framed` points given in its part's space as written: each moved by
         /// how far its landing moved it at rest. Nil where `framed` is not one point in depth for each control point.
-        func points(framed: [Bingo.Value]) -> [Point3]? {
+        func points(framed: Bingo.List) -> [Point3]? {
             guard framed.count == cage.points.count else { return nil }
             var out: [Point3] = []
             out.reserveCapacity(framed.count)

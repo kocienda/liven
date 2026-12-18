@@ -190,7 +190,16 @@ func complain(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
 }
 
+/// The command's load stop (`LoadStop`), which an interrupt stops: installed on the main thread, where every load and
+/// formula of a command runs, once the commands that take their own signals have been dispatched.
+let commandStop = LoadStop()
+
 func fail(_ message: String, code: Int32 = 1) -> Never {
+    // A load ended by an interrupt says so, and exits as an interrupted command does, whatever its reader made of it.
+    if commandStop.isStopped {
+        complain("liven: interrupted")
+        exit(130)
+    }
     complain("liven: \(message)")
     exit(code)
 }
@@ -284,6 +293,23 @@ if command == "upgrade" {
     for line in run.lines { print(line) }
     print(run.summary)
     exit(run.status)
+}
+
+// An interrupt (`SIGINT`, `SIGTERM` or `SIGHUP`) stops the load or formula in hand, which ends at its next check and
+// exits 130 through `fail`; what is no load, a movie's frames being written, ends a moment later all the same.
+LoadStop.install(commandStop)
+let interrupts: [DispatchSourceSignal] = [SIGINT, SIGTERM, SIGHUP].map { number in
+    signal(number, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
+    source.setEventHandler {
+        commandStop.stop()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
+            complain("liven: interrupted")
+            exit(130)
+        }
+    }
+    source.resume()
+    return source
 }
 
 var options: [String: [String]] = [:]
@@ -1082,8 +1108,15 @@ do {
     }
     // `timing --rebuild-cages` loads with every moving cage smoothed again from its points in each frame, the exact
     // path a cage blended on the GPU is held against, so a frame can be timed both ways.
+    // `check` times each formula as the movie is read, and notes those past `BingoProfile.slowMilliseconds`.
+    var slowFormulas: [BingoProfile.SlowFormula] = []
     func loading<T>(_ body: () throws -> T) rethrows -> T {
-        command == "timing" && options["--rebuild-cages"] != nil ? try CageMorphing.withheld(body) : try body()
+        if command == "check" {
+            let (made, slow) = try BingoProfile.slowFormulas(body)
+            slowFormulas = slow
+            return made
+        }
+        return command == "timing" && options["--rebuild-cages"] != nil ? try CageMorphing.withheld(body) : try body()
     }
     var drawing: Drawing = try loading { isCastMember
         ? try loadDrawing(castMember: builtInCastMember ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: castMemberSize(), with: castMemberWith(), pose: state, expression: options["--expression"]?.last, view: options["--view"]?.last, jaunt: castMemberJaunt(), bake: command == "still" ? .later : .whole)
@@ -1109,6 +1142,7 @@ do {
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
+        for line in BingoProfile.notes(slowFormulas) { complain(line) }
         if isCastMember, let rig = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).rigLine { complain(rig) }
         if isCastMember, let made = try? CastMemberFile(contentsOf: builtInCastMember ?? sceneURL).materialLine() { complain(made) }
         if isCastMember, let face = drawing.faces.first { complain(face.line) }

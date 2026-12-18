@@ -1067,7 +1067,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard let self else { return }
             self.readingSoon = nil
             guard self.doc.isSettling, self.drawing != nil else { return }
-            self.toasts.post(.progress("Reading \(self.movieName)…", key: .reading))
+            self.toasts.post(.progress(Baking.reading(self.movieName, load: self.doc.settling.loading), key: .reading))
         }
         readingSoon = soon
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: soon)

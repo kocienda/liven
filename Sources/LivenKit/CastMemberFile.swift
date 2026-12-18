@@ -1245,6 +1245,7 @@ enum CastMembers {
                 // Filled once for every copy that is not over a list, on the first copy a `hide` formula shows.
                 var whole: [String: Any]?
                 for k in 0..<(repeats?.n ?? 1) {
+                    try LoadStop.check()
                     var inner = scope
                     if let repeats { inner.each = (k, repeats.n) }
                     let row = repeats.flatMap { $0.list == nil ? nil : $0.values(k, source: "handed to the cast member `\(name)`") }
@@ -1290,7 +1291,6 @@ enum CastMembers {
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
                     made.append((i, place, try BingoValues.surfaced(worked as! [String: Any], at: place, in: inner), w as? [String: Any] ?? [:], copy))
                 }
-                if made.count > BingoValues.tablesCap { throw LivenError("cast member `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
                 if let memoKey { memos.keep(made: Array(made[madeBefore...]), sources: Array(out.sources[sourcesBefore...]), for: memoKey) }
             }
             // The cast member's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.

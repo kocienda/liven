@@ -110,6 +110,39 @@ public enum Cores {
         return results.map { $0! }
     }
 
+    /// The lowest address this thread's stack may reach before work that nests is refused: the stack's base and an
+    /// eighth of its size above it, kept back for what runs between two checks and for the refusal's unwinding. It is
+    /// a share of the real stack and never a count of levels, so the same formula nests deeper on a thread with a
+    /// larger stack, as it should. Worked out once a thread and kept in a pthread key: a thread's stack never moves,
+    /// and every context and every node a compiler visits asks for it.
+    static func stackFloor() -> UInt {
+        if let kept = pthread_getspecific(floorKey) { return UInt(bitPattern: kept) }
+        let thread = pthread_self()
+        let top = UInt(bitPattern: pthread_get_stackaddr_np(thread))
+        let size = UInt(pthread_get_stacksize_np(thread))
+        let floor = top - size + size / 8
+        pthread_setspecific(floorKey, UnsafeRawPointer(bitPattern: floor))
+        return floor
+    }
+
+    /// Each thread's `stackFloor`, its address as the key's value.
+    private static let floorKey: pthread_key_t = {
+        var k = pthread_key_t()
+        pthread_key_create(&k, nil)
+        return k
+    }()
+
+    /// Whether this thread's stack has grown down past `floor`, read from the address of a local.
+    @inline(__always) static func stackBelow(_ floor: UInt) -> Bool {
+        var mark: UInt8 = 0
+        return withUnsafeMutablePointer(to: &mark) { UInt(bitPattern: $0) < floor }
+    }
+
+    /// Whether this thread's stack has grown down past its floor: what a walk of a formula's tree that keeps no floor
+    /// of its own asks before it goes a level deeper, and answers in the way that is safe for it, a refusal, a yield
+    /// to the tree or the answer that keeps nothing, rather than running out.
+    static func stackLow() -> Bool { stackBelow(stackFloor()) }
+
     /// The stack each worker runs on: a main thread's. A `frame` formula, a Bingo program or a pose read through
     /// other things' recurses as deep on a worker as on the thread that would have run it alone, and a dispatch
     /// worker's half a megabyte runs out where the main thread's eight do not.
@@ -138,7 +171,8 @@ public enum Cores {
     }
 
     /// `body(i)` for each `i` in `0..<n`, each on a thread of its own with a stack of `stackSize`, returning when
-    /// every one has: each thread is joined, so none holds `body` past the return.
+    /// every one has: each thread is joined, so none holds `body` past the return. The load's stop installed on the
+    /// calling thread (`LoadStop`) is installed on each, so a worker's loops stop with the load they work for.
     private static func perform(_ n: Int, _ body: (Int) -> Void) {
         withoutActuallyEscaping(body) { body in
             final class Work {
@@ -151,8 +185,11 @@ public enum Cores {
             pthread_attr_setstacksize(&attributes, stackSize)
             pthread_attr_set_qos_class_np(&attributes, qos_class_self(), 0)
             var threads: [pthread_t] = []
+            let stop = LoadStop.current
             for i in 0..<n {
-                let work = Unmanaged.passRetained(Work { body(i) }).toOpaque()
+                let work = Unmanaged.passRetained(Work {
+                    if let stop { LoadStop.during(stop) { body(i) } } else { body(i) }
+                }).toOpaque()
                 var thread: pthread_t?
                 let made = pthread_create(&thread, &attributes, { context in
                     let work = Unmanaged<Work>.fromOpaque(context).takeRetainedValue()

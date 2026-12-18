@@ -163,10 +163,13 @@ final class CastMemberBlockTests: XCTestCase {
         XCTAssertEqual(program.functions["total"]?.params.count, 12)
         let s = try scene(head + "bingo = \"fn total(\(names.joined(separator: ", "))) = \(names.joined(separator: " + "))\"\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"= total(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)\", 0]\n", props: [:])
         XCTAssertEqual(centers(s), [[78, 0]])
-        // The cap is still a cap, and says its number.
-        let many = (0...Bingo.Program.parametersCap).map { "q\($0)" }.joined(separator: ", ")
-        let over = refusal { try Bingo.Program(parsing: "fn wide(\(many)) = 1") }
-        XCTAssertTrue(over.contains("at most \(Bingo.Program.parametersCap) parameters, not \(Bingo.Program.parametersCap + 1)"), over)
+        // There is no cap: a `fn` of 40 parameters is read and called.
+        let wide = (1...40).map { "q\($0)" }
+        let forty = try Bingo.Program(parsing: "fn wide(\(wide.joined(separator: ", "))) = \(wide.joined(separator: " + "))")
+        XCTAssertEqual(forty.functions["wide"]?.params.count, 40)
+        let args = (1...40).map(String.init).joined(separator: ", ")
+        let s40 = try scene(head + "bingo = \"fn wide(\(wide.joined(separator: ", "))) = \(wide.joined(separator: " + "))\"\n\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [\"= wide(\(args))\", 0]\n", props: [:])
+        XCTAssertEqual(centers(s40), [[820, 0]])
     }
 
     func testAHashInAQuotedWordIsNoComment() throws {

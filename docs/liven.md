@@ -4423,8 +4423,8 @@ draws `= 4`. No formula starts with `==`, so the two never meet.
 it, in place of the one written. Under it, `i` is the copy, from 0 to
 `n - 1`, and `n` is the count, so `turn(i / n)` steps once round a circle.
 `n` is a whole number from 1 up, or a formula giving one, worked out outside
-the copies; one `each` makes at most 1,000, and a file at most 10,000 shapes
-and groups in all. `each` may instead name a list of the movie's data,
+the copies, and no count is too many to make ("Big work", below). `each` may
+instead name a list of the movie's data,
 `each = "team"`, for one copy per row, each filling `$name` and `$score`
 from its row ("Data: each over rows", below).
 
@@ -4479,7 +4479,7 @@ it continue it until the next, so a long one can wrap; `#` starts a comment,
 but not inside a quoted word, so a hex color is written as it is in a
 formula (`let warm = '#e8a33d'`).
 `let <name> = <formula>` names a value and `fn <name>(<a>, <b>) = <formula>`
-a function of up to 32 parameters. A `let` that reads only what cannot
+a function of as many parameters as it needs. A `let` that reads only what cannot
 change between two reads (other such `let`s, the markers, `pi`, the frame's
 size, a sprite's params, and functions of those) is worked out once for a
 sprite, or once for the movie's own block, and kept. One that reads `t`
@@ -4496,7 +4496,7 @@ function below, and in that file the name is its own: a file that defines
 `fn dist(a, b)` gets its `dist`, so a function Liven adds later never stops
 a movie that already used the name. A `let` or a `fn` that reaches itself is
 refused: there is no recursion, and `sum` and `list` are the two repetitions, each with its
-count held to 1,000, so every formula ends.
+count worked out before it starts, so every formula ends.
 
 A cast member's block reads the sprite's params, each `$name` filled for the
 sprite as it is in a formula of the member's shapes: a number or a point as
@@ -4633,6 +4633,51 @@ and exits 1.
 
 Everything above is worked out once, when the file is read; a value worked
 out anew in every frame is written under `frame`, below.
+
+#### Big work
+
+No count in Bingo is held to a number: a `sum` or a `list` of a hundred
+million turns, an `each` of a hundred thousand copies, a chain of a hundred
+thousand terms and a `fn` of forty parameters are all worked out. A formula
+of any size ends one of three ways:
+
+- **A value.** A long chain of one operator, `a + b + c + …`, or of a written
+  list's items costs no depth however long it is, and the body of a `sum` or
+  a `list` runs as a compiled loop wherever it can, a few nanoseconds a turn
+  for arithmetic. A list of numbers alone, of points alone or of points in
+  depth alone is held packed, 8, 16 or 24 bytes an item. A `fn` called again
+  with the same numbers is answered from what was kept, within a budget of
+  memory past which the answers read longest ago are dropped and worked out
+  again when asked.
+- **A refusal in words, with its place**, where a real resource runs out, and
+  there are two. Nesting, parentheses inside parentheses or a call inside a
+  call, is held by the stack the thread has left, measured as it goes, so a
+  formula nested too deep is refused before the stack runs out:
+  `` a formula nested less deep: it is nested too deep to read here ``. A list
+  is held by memory: one that would take more than half the Mac's is refused
+  before it is made, with its count and its size:
+  `` a list this Mac can hold: 10000000000 items would take 74.5 GB, past half its memory (64.0 GB) ``.
+  No number in the engine says how deep or how long: the same formula may nest
+  deeper on a load's thread than elsewhere, and a list fit one Mac and not
+  another. A count no Mac could hold, as `each = 1e19`, is refused as one.
+- **A stop.** A load can be stopped while it works, at every loop's turns and
+  between its phases: the app stops a load the moment a newer change to the
+  movie's files, the assistant's or another app's, asks for another, so that
+  change never waits behind a read it replaced, and `liven` stops on an
+  interrupt (Control-C) and says `liven: interrupted`. An edit made in the
+  window is made on what the read shows, so it waits for the read to land. A
+  stopped load is no error of the movie and hands back no drawing.
+
+A formula never crashes Liven and never runs with no way to end it: Bingo has
+no recursion and no open loop, so every formula ends, and the stop ends it
+sooner. `liven check` notes each formula that took more than 250 ms of
+processor time to work out, by its place, its text and its time, a note that
+fails nothing:
+
+```
+note: formulas that took more than 250 ms of processor time to work out (the movie draws as it is):
+  `shape[0].at[0]` `= sum(k, 40000000, sin(k)) * 0`: 338 ms
+```
 
 #### In each frame: frame
 
@@ -4904,7 +4949,7 @@ A JSON file is an array of objects (rows), or of numbers, of two-number arrays (
 
 #### Many of one, over a list
 
-`each = "team"` on a `[[shape]]`, a sprite or a group makes one copy per row of `team`, in place of the one written, exactly as `each = n` does with `n` the list's count, `i` from 0, ids suffixed `-1` onward, and at most 1,000 copies. An empty list makes none, so data with no rows draws nothing rather than failing. In each copy, `$score` and `$name` are that row's fields, and over a plain list `$item` is the item. They are filled in before anything else reads the copy, so a field works anywhere a value does: inside a formula, a move, a `frame` formula, a `with`, a `clock`.
+`each = "team"` on a `[[shape]]`, a sprite or a group makes one copy per row of `team`, in place of the one written, exactly as `each = n` does with `n` the list's count, `i` from 0, ids suffixed `-1` onward, one copy for every row however many there are. An empty list makes none, so data with no rows draws nothing rather than failing. In each copy, `$score` and `$name` are that row's fields, and over a plain list `$item` is the item. They are filled in before anything else reads the copy, so a field works anywhere a value does: inside a formula, a move, a `frame` formula, a `with`, a `clock`.
 
 ```toml
 [group.bar]

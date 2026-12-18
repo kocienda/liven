@@ -582,7 +582,7 @@ public final class Scene: Drawing {
         }
 
         /// A list's parts by their bits, as one text: two lists with the same text are the same list.
-        static func canonical(_ parts: [Bingo.Value]) -> String {
+        static func canonical(_ parts: Bingo.List) -> String {
             "[" + parts.map { v in
                 let bits = Bits(v)
                 return "\(bits.kind):\(bits.a):\(bits.b):\(bits.c):\(bits.word.map { "\($0.count):\($0)" } ?? "-")"
@@ -821,6 +821,7 @@ public final class Scene: Drawing {
         let (cast, out) = try Scene.expandCast(t, read: read, env: env, beats: beats, templates: templates, picture: picture, jaunt: writtenJaunt)
 
         LoadPhases.current?.mark("expand")
+        try LoadStop.check()
         leftOut = out
         acts.setSprites = Set(cast.sets.keys).subtracting(out.keys)
         expandedFaces = cast.faces
@@ -905,8 +906,10 @@ public final class Scene: Drawing {
         }
         try checkBuilt(ids: ids, leftOutNote: built.leftOutNote)
         LoadPhases.current?.mark("build")
+        try LoadStop.check()
         try sweepLoad(bentMeshes: bentMeshes, carriedMeshes: carriedMeshes, table: { shapeRest[$0].table }, extent: extent)
         LoadPhases.current?.mark("sweep")
+        try LoadStop.check()
         findCageMorphs()
         settleLoad(ids: ids)
         LoadPhases.current?.mark("rest")
@@ -1883,6 +1886,9 @@ public final class Scene: Drawing {
                 defer { if let letMemo, let outer { (letMemo.stamps, letMemo.stampTime, letMemo.stampLocal) = outer } }
                 let param = moves ? paramResolver(for: a, at: t, strict: strict) : nil
                 // A formula with a routine is worked out flat where the flat program can, and on the tree where it yields.
+                // Under `liven check` each formula's processor time is charged to its place (`BingoProfile.slowFormulas`).
+                let timing = BingoProfile.formulaStart()
+                defer { if let timing { BingoProfile.formulaEnd(timing, "`\(kept.path)`", kept.text) } }
                 if let flat = kept.flat, let v = flat.run(kept, t: lt, pose: given, place: there, strict: strict, use: use, param: param) {
                     got = v
                 } else {

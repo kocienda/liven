@@ -155,4 +155,109 @@ public final class BingoProfile {
         if more > 0 { out.append("    … and \(more) more") }
         return out
     }
+
+    // MARK: - Slow formulas
+
+    /// One formula that took more processor time than `slowMilliseconds` in a load: where it is written, its text, and
+    /// the milliseconds it took in all, every time it was worked out added together and the formulas it read through
+    /// another thing taken out.
+    public struct SlowFormula: Equatable {
+        public let place: String
+        public let text: String
+        public let milliseconds: Double
+    }
+
+    /// The processor time past which `liven check` notes a formula.
+    public static let slowMilliseconds = 250.0
+
+    /// Whether formulas are timed. Read where a formula is worked out; written only by `slowFormulas`.
+    static var timingFormulas = false
+
+    /// One thread's formula times by place, and for each formula under way on it the time the formulas it reached
+    /// have taken, so each is charged its own time alone.
+    final class FormulaClock {
+        fileprivate var spent: [String: (text: String, nanoseconds: UInt64)] = [:]
+        fileprivate var inner: [UInt64] = []
+    }
+
+    private static var clocks: [FormulaClock] = []
+    private static let clockKey: pthread_key_t = {
+        var k = pthread_key_t()
+        pthread_key_create(&k, nil)
+        return k
+    }()
+
+    private static func clock() -> FormulaClock {
+        if let raw = pthread_getspecific(clockKey) { return Unmanaged<FormulaClock>.fromOpaque(raw).takeUnretainedValue() }
+        let made = FormulaClock()
+        lock.lock()
+        clocks.append(made)
+        lock.unlock()
+        pthread_setspecific(clockKey, Unmanaged.passRetained(made).toOpaque())
+        return made
+    }
+
+    /// `body`, the working out of the formula `text` written at `place`, charged with the thread's processor time it
+    /// took while formulas are timed; with none timed, `body` alone.
+    @inline(__always) static func timed<T>(_ place: @autoclosure () -> String, _ text: @autoclosure () -> String, _ body: () throws -> T) rethrows -> T {
+        guard let start = formulaStart() else { return try body() }
+        defer { formulaEnd(start, place(), text()) }
+        return try body()
+    }
+
+    /// Where a formula's working out starts, the thread's processor time, while formulas are timed; nil otherwise.
+    /// Paired with `formulaEnd`, for a path too hot to hand its work to `timed` as a closure: the sweep's, whose
+    /// closure cost a load of the target movie half a second of processor time with no formula timed.
+    @inline(__always) static func formulaStart() -> UInt64? {
+        guard timingFormulas else { return nil }
+        clock().inner.append(0)
+        return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+    }
+
+    /// Charges the formula `text` written at `place`, started at `start`, with its own time: what it took less what
+    /// the formulas it reached took, which are charged to their own places.
+    static func formulaEnd(_ start: UInt64, _ place: String, _ text: String) {
+        let c = clock()
+        let took = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start
+        let within = c.inner.removeLast()
+        if !c.inner.isEmpty { c.inner[c.inner.count - 1] += took }
+        let own = took > within ? took - within : 0
+        if let was = c.spent[place] { c.spent[place] = (was.text, was.nanoseconds + own) } else { c.spent[place] = (text, own) }
+    }
+
+    /// Runs `body`, a load, with formulas timed, and gives each formula that took more than `slowMilliseconds`, the
+    /// slowest first. One at a time, as `during` is.
+    public static func slowFormulas<T>(_ body: () throws -> T) rethrows -> (T, [SlowFormula]) {
+        lock.lock()
+        let outer = timingFormulas
+        if !outer { for c in clocks { c.spent = [:]; c.inner = [] } }
+        timingFormulas = true
+        lock.unlock()
+        defer { if !outer { timingFormulas = false } }
+        let result = try body()
+        if outer { return (result, []) }
+        timingFormulas = false
+        lock.lock()
+        var all: [String: (text: String, nanoseconds: UInt64)] = [:]
+        for c in clocks {
+            for (place, s) in c.spent { all[place] = (all[place]?.text ?? s.text, (all[place]?.nanoseconds ?? 0) + s.nanoseconds) }
+            c.spent = [:]
+        }
+        lock.unlock()
+        let slow = all.compactMap { place, s -> SlowFormula? in
+            let ms = Double(s.nanoseconds) / 1_000_000
+            return ms > slowMilliseconds ? SlowFormula(place: place, text: s.text, milliseconds: ms) : nil
+        }
+        return (result, slow.sorted { ($0.milliseconds, $1.place) > ($1.milliseconds, $0.place) })
+    }
+
+    /// The note `liven check` prints of the slow formulas, a line each; none for none.
+    public static func notes(_ slow: [SlowFormula]) -> [String] {
+        guard !slow.isEmpty else { return [] }
+        let head = String(format: "note: formulas that took more than %.0f ms of processor time to work out (the movie draws as it is):", slowMilliseconds)
+        return [head] + slow.map { f in
+            let text = f.text.count > 80 ? String(f.text.prefix(79)) + "…" : f.text
+            return "  \(f.place)\(text.isEmpty ? "" : " `\(text)`"): \(Int(f.milliseconds.rounded())) ms"
+        }
+    }
 }

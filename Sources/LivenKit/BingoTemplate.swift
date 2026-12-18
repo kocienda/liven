@@ -40,6 +40,8 @@ extension Bingo {
             var bareHoles = Set<String>()
             var fits = true
             func walk(_ e: Expression) {
+                // Nested past what the stack holds: the filled text is parsed instead, which refuses it in words.
+                if Cores.stackLow() { fits = false; return }
                 switch e.kind {
                 case .name(let s) where s.hole:
                     let name = String(s.text.dropFirst())
@@ -54,9 +56,12 @@ extension Bingo {
                     walk(count)
                     walk(body)
                 case .number, .name, .local, .reserved, .quoted: break
-                case .point(let a, let b), .index(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .moment(_, let a, let b):
+                case .point(let a, let b), .index(let a, let b), .compare(_, let a, let b), .moment(_, let a, let b):
                     walk(a)
                     walk(b)
+                case .chain(let first, let links):
+                    walk(first)
+                    for l in links { walk(l.operand) }
                 case .list(let parts): parts.forEach(walk)
                 case .negate(let a): walk(a)
                 case .choose(let c, let a, let b):
@@ -97,6 +102,7 @@ extension Bingo {
             var failed = false
             func filled(_ e: Expression) -> Expression {
                 guard !failed, Template.holed(e) else { return e }
+                if Cores.stackLow() { failed = true; return e }
                 switch e.kind {
                 case .name(let s) where s.hole:
                     if live.contains(String(s.text.dropFirst())) { return e }
@@ -120,7 +126,8 @@ extension Bingo {
                 case .list(let parts): return Expression(.list(parts.map(filled)), at: e.offset)
                 case .index(let v, let k): return Expression(.index(filled(v), filled(k)), at: e.offset)
                 case .negate(let a): return Expression(.negate(filled(a)), at: e.offset)
-                case .binary(let op, let a, let b): return Expression(.binary(op, filled(a), filled(b)), at: e.offset)
+                case .chain(let first, let links):
+                    return Expression(.chain(filled(first), links.map { Expression.Link(op: $0.op, operand: filled($0.operand), offset: $0.offset) }), at: e.offset)
                 case .compare(let op, let a, let b): return Expression(.compare(op, filled(a), filled(b)), at: e.offset)
                 case .choose(let c, let a, let b): return Expression(.choose(filled(c), filled(a), filled(b)), at: e.offset)
                 case .total(let k, let slot, let count, let body): return Expression(.total(k, slot, filled(count), filled(body)), at: e.offset)

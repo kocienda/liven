@@ -472,7 +472,7 @@ final class DataEachTests: XCTestCase {
         let many = "[" + Array(repeating: "1", count: 1_204).joined(separator: ",") + "]"
         let big = scratch.appendingPathComponent("big.liven")
         try Data("size = [64, 48]\n\n[data]\nv = \(many)\n\n[[shape]]\neach = \"v\"\nkind = \"disc\"\ncolor = \"blue\"\nat = [1, 1]\nsize = 2\n".utf8).write(to: big)
-        XCTAssertEqual(refusal { try loadDrawing(scene: big) }, "`shape[0].each` names `v`, which has 1,204 items: one `each` makes at most 1,000 copies")
+        XCTAssertEqual((try loadDrawing(scene: big) as! Scene).actors.count, 1_204, "a list past the old thousand makes a copy an item")
     }
 
     /// A `frame` formula keeps the scene's lists, so a bar grows from one list's value to another's.

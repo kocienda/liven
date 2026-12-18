@@ -1,5 +1,6 @@
 import Foundation
 import LivenAppCore
+import LivenKit
 import XCTest
 
 /// The turn queue: what runs at once, what waits for the turn in flight, and in what order.
@@ -19,6 +20,17 @@ final class SettlingTests: XCTestCase {
         func land(_ name: String) {
             let landed = pending.removeValue(forKey: name)!
             landed()
+        }
+
+        /// The stop each load was started with, by name.
+        var stops: [String: LoadStop] = [:]
+
+        /// A load that logs its start and keeps its stop and its `landed` for the test.
+        func load(_ name: String) -> Settling.Load {
+            { stop, landed in
+                self.stops[name] = stop
+                self.start(name)(landed)
+            }
         }
     }
 
@@ -69,8 +81,8 @@ final class SettlingTests: XCTestCase {
     func testTwoLoadsQueuedBehindATurnStartOnceAndBothContinuationsRun() {
         let settling = Settling(), turns = Turns()
         settling.turn(turns.start("edit"))
-        settling.load(turns.start("load 1"), then: { turns.log.append("then 1") })
-        settling.load(turns.start("load 2"), then: { turns.log.append("then 2") })
+        settling.load(turns.load("load 1"), then: { turns.log.append("then 1") })
+        settling.load(turns.load("load 2"), then: { turns.log.append("then 2") })
         turns.land("edit")
         XCTAssertEqual(turns.log, ["start edit", "start load 1"])
         turns.land("load 1")
@@ -80,8 +92,8 @@ final class SettlingTests: XCTestCase {
 
     func testALoadRunningIsNotMergedWithALoadAskedAfterItStarts() {
         let settling = Settling(), turns = Turns()
-        settling.load(turns.start("load 1"), then: { turns.log.append("then 1") })
-        settling.load(turns.start("load 2"), then: { turns.log.append("then 2") })
+        settling.load(turns.load("load 1"), then: { turns.log.append("then 1") })
+        settling.load(turns.load("load 2"), then: { turns.log.append("then 2") })
         XCTAssertEqual(turns.log, ["start load 1"])
         turns.land("load 1")
         XCTAssertEqual(turns.log, ["start load 1", "then 1", "start load 2"])
@@ -92,12 +104,65 @@ final class SettlingTests: XCTestCase {
     func testALoadIsNotMergedAcrossABody() {
         let settling = Settling(), turns = Turns()
         settling.turn(turns.start("edit"))
-        settling.load(turns.start("load 1"), then: {})
+        settling.load(turns.load("load 1"), then: {})
         settling.whenSettled { turns.log.append("body") }
-        settling.load(turns.start("load 2"), then: {})
+        settling.load(turns.load("load 2"), then: {})
         turns.land("edit")
         turns.land("load 1")
         XCTAssertEqual(turns.log, ["start edit", "start load 1", "body", "start load 2"])
+    }
+
+    func testALoadAskedWhileALoadRunsStopsTheStaleOne() {
+        let settling = Settling(), turns = Turns()
+        settling.load(turns.load("load 1"), then: { turns.log.append("then 1") })
+        XCTAssertFalse(turns.stops["load 1"]!.isStopped)
+        settling.load(turns.load("load 2"), then: { turns.log.append("then 2") })
+        XCTAssertTrue(turns.stops["load 1"]!.isStopped)
+        // The stopped load still lands, its continuation run, and the newer one starts unstopped.
+        turns.land("load 1")
+        XCTAssertEqual(turns.log, ["start load 1", "then 1", "start load 2"])
+        XCTAssertFalse(turns.stops["load 2"]!.isStopped)
+        turns.land("load 2")
+        XCTAssertFalse(settling.isSettling)
+    }
+
+    /// While a load runs, or waits behind an edit's turn, the window's line says a newer change stops it; with none, no load.
+    func testWhetherALoadIsUnderWay() {
+        let settling = Settling(), turns = Turns()
+        XCTAssertFalse(settling.loading)
+        settling.turn(turns.start("edit"))
+        XCTAssertFalse(settling.loading, "an edit's turn alone is no load")
+        settling.load(turns.load("load 1"), then: {})
+        XCTAssertTrue(settling.loading, "a load waits behind the edit")
+        turns.land("edit")
+        XCTAssertTrue(settling.loading, "the load is in flight")
+        settling.load(turns.load("load 2"), then: {})
+        XCTAssertTrue(turns.stops["load 1"]!.isStopped, "a newer change's load stops it")
+        turns.land("load 1")
+        XCTAssertTrue(settling.loading)
+        turns.land("load 2")
+        XCTAssertFalse(settling.loading)
+        XCTAssertEqual(Baking.reading("chirp.liven", load: true), "Reading chirp.liven… a newer change to its files stops this read and starts it again")
+        XCTAssertEqual(Baking.reading("chirp.liven", load: false), "Reading chirp.liven…")
+    }
+
+    func testALoadRunsWholeWhereABodyOrATurnWaitsBehindIt() {
+        let settling = Settling(), turns = Turns()
+        settling.load(turns.load("load 1"), then: {})
+        settling.whenSettled { turns.log.append("body") }
+        settling.load(turns.load("load 2"), then: {})
+        XCTAssertFalse(turns.stops["load 1"]!.isStopped)
+        turns.land("load 1")
+        turns.land("load 2")
+        settling.load(turns.load("load 3"), then: {})
+        settling.turn(turns.start("edit"))
+        settling.load(turns.load("load 4"), then: {})
+        XCTAssertFalse(turns.stops["load 3"]!.isStopped)
+        // A turn in flight is no load, and is never stopped.
+        turns.land("load 3")
+        settling.load(turns.load("load 5"), then: {})
+        XCTAssertNil(turns.stops["load 4"])
+        XCTAssertEqual(turns.log.last, "start edit")
     }
 
     func testIsSettlingAndOnChangeFollowTheQueue() {
