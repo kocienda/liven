@@ -4387,7 +4387,7 @@ reader, as `at('ball')`, stays a thing's name and is no word.
 the index `k` from 0 to `count - 1` and adds the results, numbers alone or
 points alone, so `sum(k, 4, [k, 1])` is `[6, 4]` and a count of 0 gives 0.
 `count` is worked out once, before the total starts, and is a whole number
-from 0 to 1,000, so every formula still ends. `k` is a name of the total's
+of 0 or more. `k` is a name of the total's
 own, seen only inside `formula` as a parameter is, and may not be one Bingo
 has; a total may hold another. A file that defines its own `fn sum` keeps it,
 and there `sum(…)` calls the file's.

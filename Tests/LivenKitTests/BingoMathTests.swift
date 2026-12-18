@@ -127,8 +127,9 @@ final class BingoMathTests: XCTestCase {
     }
 
     func testListRefusesWhatItCannotBe() throws {
-        XCTAssertEqual(refusal("= list(k, 1001, k)"), "a whole number from 0 to 1,000 for `list`'s count, not 1001")
-        XCTAssertEqual(refusal("= list(k, 2.5, k)"), "a whole number from 0 to 1,000 for `list`'s count, not 2.5")
+        XCTAssertEqual(try number("= list(k, 4000, k)[3999]"), 3999, "a list is held to no budget")
+        XCTAssertEqual(refusal("= list(k, -1, k)"), "a whole number of 0 or more for `list`'s count, not -1")
+        XCTAssertEqual(refusal("= list(k, 2.5, k)"), "a whole number of 0 or more for `list`'s count, not 2.5")
         XCTAssertEqual(refusal("= list(t, 3, t)"), "an index of its own for `list`: `t` is one Bingo has")
         XCTAssertEqual(refusal("= list(3, 4)"), "`list(k, count, formula)` takes an index's name, a count and a formula, as `list(k, 24, ring(k * 15))`")
         XCTAssertThrowsError(try Bingo.Program(parsing: "fn list(a) = a")) { error in

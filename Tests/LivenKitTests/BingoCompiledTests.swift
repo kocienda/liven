@@ -344,7 +344,7 @@ final class BingoCompiledTests: XCTestCase {
             ("= item(sizes, 5)", false), ("= item(names, 0)", false), ("= item(team, 0)", false), ("= pick(7)", false),
             ("= column(team, 'score')", false), ("= sizes", false), ("= t", false), ("= pose", false), ("= nowhere", false),
             ("= gauss(1, 0)", false), ("= superellipse(1, 0, 1, 1)", false), ("= cross([1, 2], [3, 4])", false),
-            ("= sum(k, 2000, k)", false), ("= list(k, -1, k)", false), ("= sum(k, 2, if k > 0 then 'a' else 'b')", false),
+            ("= sum(k, 2000, k)", true), ("= sum(k, 2.5, k)", false), ("= list(k, -1, k)", false), ("= sum(k, 2, if k > 0 then 'a' else 'b')", false),
             ("= bad(1)", false), ("= pick(1) + place", false),
         ]
         for (text, flat) in formulas {

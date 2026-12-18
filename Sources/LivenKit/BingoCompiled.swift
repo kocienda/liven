@@ -145,7 +145,7 @@ extension Bingo {
             case format(Int, Int, Int)
             /// `item(list, k)` of a list fixed for the program: the register, the list among the routine's, and `k`.
             case item(Int, Int, Int)
-            /// A `sum`'s or a `list`'s count, refused unless a whole number from 0 to `Bingo.totalLimit`.
+            /// A `sum`'s or a `list`'s count, refused unless a whole number of 0 or more (`Bingo.totalLimit`).
             case loopCount(Int)
             /// The index set to 0.
             case loopStart(Int)
@@ -1183,7 +1183,7 @@ extension Bingo {
                     case .finite(let at):
                         guard Row.finite(registers[base + at]) else { return false }
                     case .loopCount(let c):
-                        guard case .number(let d) = registers[base + c], d >= 0, d <= Double(Bingo.totalLimit), d == d.rounded() else { return false }
+                        guard case .number(let d) = registers[base + c], d >= 0, d <= Bingo.totalLimit, d == d.rounded() else { return false }
                     case .loopStart(let k):
                         registers[base + k] = .number(0)
                     case .loopTest(let k, let c, let target):

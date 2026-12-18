@@ -317,7 +317,7 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// Bingo's listing as it grew after the goldens were taken: the `list` form beside `sum`, which was the one
     /// repetition; `cross`, `gauss`, `superellipse` and the rest of the math among the functions; and the rule that a file never declares
-    /// a built-in again. Each is read from the listing itself.
+    /// a built-in again. Each is read from the listing itself. Last, the count `sum` and `list` take lost its cap of 1,000.
     static let bingoMath: [(String, String)] = {
         let lines = Bingo.listing
         var out: [(String, String)] = []
@@ -332,6 +332,7 @@ final class MannerInstructionsTests: XCTestCase {
         if let k = lines.firstIndex(where: { $0.hasPrefix("  Never declare again what is built in") }) {
             out.append(("\n" + lines[k] + "\n" + lines[k + 1], ""))
         }
+        out.append(("count a whole number of 0 or more", "count a whole number from 0 to 1,000"))
         return out
     }()
 

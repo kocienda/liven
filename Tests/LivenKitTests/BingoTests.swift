@@ -469,11 +469,11 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(try number("= ten", scope), 10)
         XCTAssertEqual(try number("= sum(k, 3, k) + k", scope), 103, "the index is bound only inside the total")
         XCTAssertTrue(blockRefusal("let s = sum(j, 3, s)").contains("reads itself"), "a total's formula is still walked for loops")
+        XCTAssertEqual(try number("= sum(k, 5000, 1)"), 5000, "a count is held to no budget")
 
         let refusals = [
-            ("= sum(k, 1001, 1)", "a whole number from 0 to 1,000 for `sum`'s count, not 1001"),
-            ("= sum(k, 2.5, 1)", "a whole number from 0 to 1,000 for `sum`'s count, not 2.5"),
-            ("= sum(k, -1, 1)", "a whole number from 0 to 1,000 for `sum`'s count, not -1"),
+            ("= sum(k, 2.5, 1)", "a whole number of 0 or more for `sum`'s count, not 2.5"),
+            ("= sum(k, -1, 1)", "a whole number of 0 or more for `sum`'s count, not -1"),
             ("= sum(k, [1, 2], 1)", "a number for `sum`'s count, not a point"),
             ("= sum(k, 2, if k == 0 then 1 else [1, 1])", "numbers alone or points alone for `sum` to add: with `k` at 1 it gives a point, not a number"),
             ("= sum(1, 2, 3)", "`sum(k, count, formula)` takes an index's name, a count and a formula"),

@@ -1210,8 +1210,9 @@ public enum Bingo {
         return out.count == 2 ? out : nil
     }
 
-    /// The most `sum` adds up: a count past it is refused, so every formula ends.
-    static let totalLimit = 1_000
+    /// The largest count `sum` and `list` take: the whole numbers a `Double` counts exactly, past which a count is no
+    /// longer one whole number. It is no budget: a count is held only to be a whole number of 0 or more.
+    static let totalLimit = 9_007_199_254_740_992.0
 
     /// A read whose copy reads the index of a `sum` around it: the total's count, whether the copy is the index
     /// itself, and every index around the read, outermost first. The check that nothing reads itself counts the read
@@ -2009,11 +2010,11 @@ public enum Bingo {
 
         /// `sum(k, count, formula)`: `formula` worked out with `k` bound from 0 to `count - 1`, as a parameter is, and
         /// the results added, all numbers or all points. `count` is worked out once, before the total starts, and is
-        /// a whole number from 0 to `Bingo.totalLimit`, so every formula still ends; a count of 0 gives the number 0.
+        /// a whole number of 0 or more (`Bingo.totalLimit`); a count of 0 gives the number 0.
         mutating func total(_ k: String, _ slot: Int, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
             let c = try number(count, "`sum`'s count")
-            guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
-                throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `sum`'s count, not \(CastMembers.written(c))")
+            guard c >= 0, c <= Bingo.totalLimit, c == c.rounded() else {
+                throw Failure(offset: count.offset, expected: "a whole number of 0 or more for `sum`'s count, not \(CastMembers.written(c))")
             }
             // The index is bound at its slot for the length of the total, and the stack and the names put back after.
             let mark = stack.count, at = base + slot
@@ -2049,8 +2050,8 @@ public enum Bingo {
         /// point in depth and anything else a list. `count` is held as `sum`'s is.
         mutating func gathered(_ k: String, _ slot: Int, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
             let c = try number(count, "`list`'s count")
-            guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
-                throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `list`'s count, not \(CastMembers.written(c))")
+            guard c >= 0, c <= Bingo.totalLimit, c == c.rounded() else {
+                throw Failure(offset: count.offset, expected: "a whole number of 0 or more for `list`'s count, not \(CastMembers.written(c))")
             }
             let mark = stack.count, at = base + slot
             indexNames.append(k)
@@ -3349,7 +3350,7 @@ public enum Bingo {
             "  choice       if <cond> then <a> else <b>, a cond not 0 is true",
             "  calls        name(a, b, …)",
             "  total        sum(k, count, formula): formula worked out with k from 0 to count - 1, and added;",
-            "               numbers alone or points alone, count a whole number from 0 to 1,000",
+            "               numbers alone or points alone, count a whole number of 0 or more",
             "  list         list(k, count, formula): formula worked out with k from 0 to count - 1, and the values kept in order,",
             "               as `[f(0), f(1), …]` written out: `list(k, 24, ring(15 * k))`; never write a long list out by hand",
             "  ago          ago(s, formula): formula worked out as of s seconds before now, in a `frame` or `step` formula",

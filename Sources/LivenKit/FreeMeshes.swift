@@ -581,9 +581,9 @@ extension BingoValues {
     /// The file's `fn` `name` of two numbers run at each place of a grid on the flat program `scope` holds, row by
     /// row, each value handed to `take` (`Bingo.Compiled.sample`): nil where every place was taken, and else the
     /// first place that was not, the grid then worked out by its one formula on the tree. A scope that holds no
-    /// flat program, and a grid whose rings one `list` would not hold or would read as a point, stop at once.
+    /// flat program, and a grid whose rings one `list` would read as a point, stop at once.
     private static func sampled(_ name: String, around: Int, rows: Int, in scope: Bingo.Scope, _ take: (Bingo.Value) -> Bool) -> (ring: Int, round: Int)? {
-        guard scope.flat, scope.now == nil, let token = scope.keptToken, around > 3, around <= Bingo.totalLimit, rows <= Bingo.totalLimit else { return (0, 0) }
+        guard scope.flat, scope.now == nil, let token = scope.keptToken, around > 3 else { return (0, 0) }
         let held = Bingo.Context.Held(scope)
         return token.compiled(held.scope).sample(Bingo.Symbol(name), around: around, rows: rows, held, take)
     }

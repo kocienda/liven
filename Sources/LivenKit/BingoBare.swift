@@ -687,7 +687,7 @@ extension Bingo.Compiled.Bare {
                 s[to] = r.curves[k].value(s[a])
             case .loopCount(let c):
                 let d = s[c]
-                guard d >= 0, d <= Double(Bingo.totalLimit), d == d.rounded() else { return false }
+                guard d >= 0, d <= Bingo.totalLimit, d == d.rounded() else { return false }
             case .loopStart(let k):
                 s[k] = 0
             case .loopTest(let k, let c, let target):
