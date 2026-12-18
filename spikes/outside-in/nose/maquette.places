@@ -1,0 +1,31 @@
+# The atlas's places on the nose's maquette, `notebooks/nose/maquette/nose.toml`, for `exam score --places`.
+# The maquette's cage names its points by row and column (`notebooks/nose/maquette/cage.spec`), not by place, so
+# each place is given here as the cage point that stands for it, chosen by reading the cage's rows and the points
+# as drawn. -l is x above 0, the `c` columns; -r the mirrored `m` columns. The nostril is a hole in the maquette,
+# so `nostril-pit-r` and `nostril-pit-l` have no point and are not named.
+place glabella        r0c0   # the middle line's top row, above the root
+place root            r1c0   # the middle line on the eyes' line
+place rhinion         r3c0   # the middle line at 0.38 of the length
+place supratip        r5c0   # the middle line at 0.66, above the tip's lobe
+place tip             r6c0   # the middle line's most forward point as drawn
+place columella       r8c0   # the middle line between the nostrils
+place base            r10c0  # where the strip meets the lip
+place lip             r11c0  # the middle line below the base
+place bridge-top-l    r1c1   # the back's edge at the root
+place bridge-top-r    r1m1
+place bridge-mid-l    r3c1   # the back's edge at 0.38
+place bridge-mid-r    r3m1
+place tip-side-l      r6c1   # the tip's side
+place tip-side-r      r6m1
+place wing-l          r7c4   # the wing's crest, the widest point on the swell
+place wing-r          r7m4
+place wing-foot-l     r9c4   # the wing's crest at its foot, where it turns in to the cheek and the lip
+place wing-foot-r     r9m4
+place nostril-front-l r7c2   # the hole's rim nearest the tip
+place nostril-front-r r7m2
+place nostril-back-l  r9c2   # the hole's rim at the sill
+place nostril-back-r  r9m2
+place nostril-inner-l r8c1   # the hole's rim on the strip's side
+place nostril-inner-r r8m1
+place nostril-outer-l r8c3   # the hole's rim on the wing's side
+place nostril-outer-r r8m3

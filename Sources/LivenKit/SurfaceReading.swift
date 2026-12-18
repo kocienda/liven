@@ -42,6 +42,9 @@ public struct SurfaceReading {
         public var light = SIMD3<Double>(0, 0, 1)
         /// For a mesh that tones its hollows, how far under its ringed surface each vertex stands, in hollows.
         public var sunk: [Double]?
+        /// For a cage, each control point its member names, with the vertex that stands at its limit place: where the
+        /// member's own named places are on the surface as drawn.
+        public var named: [(name: String, vertex: Int)] = []
 
         /// Vertex `i` in its member's own space; its world point where the surface has no member.
         public func memberPoint(_ i: Int) -> SIMD3<Double> {
@@ -106,9 +109,25 @@ extension Scene {
             placed.scale = root.map { simd_length(SIMD3($0.matrix.columns.0.x, $0.matrix.columns.0.y, $0.matrix.columns.0.z)) } ?? 1
             placed.tone = Scene.surfaceTone(surface, drawn)
             placed.lit = surface.lit != nil
+            if kind == "cage" { placed.named = namedVertices(n, step: surface.step, count: placed.points.count) }
             reading.surfaces.append(placed)
         }
         return reading
+    }
+
+    /// A cage's named control points, each with the first vertex of the surface drawn at `step` that stands at its
+    /// limit place: a control point keeps its index through every level, and `CageSurface.vertexPoints` says which
+    /// level point each vertex is. Empty where the drawn mesh is not the cage's own `count` vertices.
+    func namedVertices(_ n: Int, step: Int, count: Int) -> [(name: String, vertex: Int)] {
+        guard let names = (actors[n].shape as? MeshShape)?.cage?.names, let made = rootedMeshes[n]?.cage else { return [] }
+        let surface = SurfaceCache.shared.cageSurface(for: made.cage.arrangement, levels: made.level(step: step), chart: made.chart)
+        guard surface.vertexPoints.count == count else { return [] }
+        var first: [Int: Int] = [:]
+        for (v, p) in surface.vertexPoints.enumerated() where first[Int(p)] == nil { first[Int(p)] = v }
+        return names.enumerated().compactMap { p, name in
+            guard let name, let v = first[p] else { return nil }
+            return (name, v)
+        }
     }
 
     /// A drawn surface's vertices carried as the vertex shader carries them (`surface_bent_vertex`,

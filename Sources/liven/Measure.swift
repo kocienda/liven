@@ -19,9 +19,13 @@ import LivenKit
 /// `--section <x>,<y>,<z>,<nx>,<ny>,<nz>`, given once or more, measures nothing: it prints each plane's cut of the
 /// member's surfaces (`SurfaceSection`), a line a run, of every surface or of those `--surface` names, at the one
 /// setting plain `--with`s give, the plane's point and the cut's points in mm with `--mm`.
+/// `--points` measures nothing either: it prints the member's surfaces as drawn, of every surface or of those
+/// `--surface` names, in the member's own px: a `v <n> <x> <y> <z>` line a vertex, an `f <a> <b> <c>` line a
+/// triangle and a `place <name> <n>` line for each point a cage names, at the vertex that stands at its limit place.
 func runMeasure() -> Never {
     let given = positional[0]
     if let planes = options["--section"] { runSection(given, planes) }
+    if options["--points"] != nil { runSection(given, [], points: true) }
     var spec: MeasureSpec
     do {
         if given.hasSuffix(".measure.toml") {
@@ -135,7 +139,7 @@ func runMeasure() -> Never {
 }
 
 /// `liven measure --section`: each plane's cut of the member's surfaces, printed and nothing measured.
-func runSection(_ given: String, _ planes: [String]) -> Never {
+func runSection(_ given: String, _ planes: [String], points: Bool = false) -> Never {
     var spec = MeasureSpec(surface: "")
     var sections: [SurfaceSection] = []
     do {
@@ -161,6 +165,21 @@ func runSection(_ given: String, _ planes: [String]) -> Never {
             : try loadDrawing(scene: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
         guard let scene = drawing as? Scene else { fail("measure reads a movie of shapes or a cast member's file") }
         let reading = scene.surfaceReading(at: at, named: nil)
+        if points {
+            var base = 0
+            for surface in reading.surfaces where named?.contains(surface.name) ?? true {
+                print("# surface \(surface.name), \(surface.kind), step \(surface.step)")
+                for i in surface.points.indices {
+                    let p = surface.memberPoint(i)
+                    print(String(format: "v %d %.4f %.4f %.4f", base + i, p.x, p.y, p.z))
+                }
+                for t in stride(from: 0, to: surface.indices.count, by: 3) {
+                    print("f \(base + Int(surface.indices[t])) \(base + Int(surface.indices[t + 1])) \(base + Int(surface.indices[t + 2]))")
+                }
+                for place in surface.named { print("place \(place.name) \(base + place.vertex)") }
+                base += surface.points.count
+            }
+        }
         for var section in sections {
             if let mm { section.at *= mm }
             section.cut(reading, named: named)

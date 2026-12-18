@@ -208,7 +208,7 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 /// `liven measure`'s usage, which `liven measure --help` prints alone.
-let measureUsage = "liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--depth <px>] [--also <name>]… [--seam <name>]… [--reach <px>] [--places <n>] [--except <x>,<y>,<z>,<radius>]… [--grid <rings a..b> <round c..d> [--every]] [--section <x>,<y>,<z>,<nx>,<ny>,<nz>]… [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…"
+let measureUsage = "liven measure <movie | member.toml | name.measure.toml> [--surface <name>] [--over <name>]… [--floor <px>] [--angle <degrees>] [--mm <px a mm>] [--light <x>,<y>,<z>] [--area <px²>] [--window <px>] [--depth <px>] [--also <name>]… [--seam <name>]… [--reach <px>] [--places <n>] [--except <x>,<y>,<z>,<radius>]… [--grid <rings a..b> <round c..d> [--every]] [--section <x>,<y>,<z>,<nx>,<ny>,<nz>]… [--points] [--from <x>,<y>,<z>]… [--sweep <name>=<from>..<to>/<count>] [--at <t>] [--size <px>] [--expression <name>] [--view <name>] [--jaunt <n>] [--with [<setting>:]<name>=<value>[,<name>=<value>…]]…"
 
 let usage = """
 usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--cards] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json | bundle>] [--shoot-view <x,y,w,h>] [--data <name>=<file>] [--words <file>]
@@ -331,7 +331,7 @@ let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "
 let flags = ["--no-ground"] + (command == "still" ? ["--guides", "--folio"] : []) + (["still", "render"].contains(command) ? ["--cards"] : []) + (command == "sheet" ? ["--sizes", "--faces"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
     + (command == "export-shots" ? ["--no-movies", "--no-list", "--no-animatic"] : []) + (command == "spike" ? ["--round", "--list"] : [])
     + (command == "looks" ? ["--accept", "--list"] : []) + (command == "timing" ? ["--load", "--deep", "--surfaces", "--bingo-calls", "--rebuild-cages"] : [])
-    + (command == "measure" ? ["--every"] : [])
+    + (command == "measure" ? ["--every", "--points"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]

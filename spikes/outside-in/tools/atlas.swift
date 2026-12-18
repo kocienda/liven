@@ -24,6 +24,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import ImageIO
+import simd
 import UniformTypeIdentifiers
 
 func fail(_ words: String) -> Never {
@@ -750,6 +751,429 @@ func draw(_ atlas: Atlas, skin: Skin, view: View, under: CGImage?, wire: Bool, n
     guard CGImageDestinationFinalize(destination) else { fail("cannot write \(out)") }
 }
 
+// MARK: targets
+
+typealias V = SIMD3<Double>
+func v(_ p: P) -> V { V(p[0], p[1], p[2]) }
+
+/// The point of a triangle nearest a point.
+func nearest(_ p: V, _ a: V, _ b: V, _ c: V) -> V {
+    let ab = b - a, ac = c - a, ap = p - a
+    let d1 = simd_dot(ab, ap), d2 = simd_dot(ac, ap)
+    if d1 <= 0, d2 <= 0 { return a }
+    let bp = p - b
+    let d3 = simd_dot(ab, bp), d4 = simd_dot(ac, bp)
+    if d3 >= 0, d4 <= d3 { return b }
+    let vc = d1 * d4 - d3 * d2
+    if vc <= 0, d1 >= 0, d3 <= 0 { return a + ab * (d1 / (d1 - d3)) }
+    let cp = p - c
+    let d5 = simd_dot(ab, cp), d6 = simd_dot(ac, cp)
+    if d6 >= 0, d5 <= d6 { return c }
+    let vb = d5 * d2 - d1 * d6
+    if vb <= 0, d2 >= 0, d6 <= 0 { return a + ac * (d2 / (d2 - d6)) }
+    let va = d3 * d6 - d5 * d4
+    if va <= 0, d4 - d3 >= 0, d5 - d6 >= 0 { return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))) }
+    let k = 1 / (va + vb + vc)
+    return a + ab * (vb * k) + ac * (vc * k)
+}
+
+/// A surface as triangles, each face fanned from its first corner, with which of them lie in the region.
+struct Patch {
+    var corners: [(V, V, V)] = []
+    var inRegion: [Bool] = []
+    var middles: [V] = []
+    var reaches: [Double] = []
+
+    mutating func add(_ a: V, _ b: V, _ c: V, region: Bool) {
+        corners.append((a, b, c))
+        inRegion.append(region)
+        let middle = (a + b + c) / 3
+        middles.append(middle)
+        reaches.append(max(simd_distance(a, middle), simd_distance(b, middle), simd_distance(c, middle)))
+    }
+
+    /// The triangle nearest a point and how far it is, every triangle tried that could be nearer.
+    func nearest(to p: V) -> (distance: Double, triangle: Int) {
+        var best = Double.infinity, found = -1
+        for t in corners.indices where simd_distance(p, middles[t]) - reaches[t] < best {
+            let d = simd_distance(p, atlasNearest(p, corners[t]))
+            if d < best { (best, found) = (d, t) }
+        }
+        return (best, found)
+    }
+
+    /// Points spread evenly over the triangles, each with the area it stands for: a triangle is cut in four until
+    /// no edge is longer than `edge`, and each piece gives its middle. Only the region's triangles where asked.
+    func samples(edge: Double, regionOnly: Bool) -> [(at: V, area: Double)] {
+        var out: [(V, Double)] = []
+        func cut(_ a: V, _ b: V, _ c: V) {
+            if max(simd_distance(a, b), simd_distance(b, c), simd_distance(c, a)) > edge {
+                let ab = (a + b) / 2, bc = (b + c) / 2, ca = (c + a) / 2
+                cut(a, ab, ca); cut(ab, b, bc); cut(ca, bc, c); cut(ab, bc, ca)
+            } else {
+                out.append(((a + b + c) / 3, simd_length(simd_cross(b - a, c - a)) / 2))
+            }
+        }
+        for t in corners.indices where !regionOnly || inRegion[t] { cut(corners[t].0, corners[t].1, corners[t].2) }
+        return out
+    }
+}
+func atlasNearest(_ p: V, _ t: (V, V, V)) -> V { nearest(p, t.0, t.1, t.2) }
+
+/// The turn, one scale and move that bring points nearest their partners, by least squares (Horn's way: the turn
+/// is the largest axis of a four-by-four table of the points' products).
+func lay(_ from: [V], onto: [V]) -> (V) -> V {
+    let n = Double(from.count)
+    let a = from.reduce(V(), +) / n, b = onto.reduce(V(), +) / n
+    var s = simd_double3x3()
+    for (x, y) in zip(from, onto) {
+        let u = x - a, w = y - b
+        s += simd_double3x3(columns: (u * w.x, u * w.y, u * w.z))
+    }
+    // s[column][row]: column the partner's axis, row the point's.
+    func S(_ i: Int, _ j: Int) -> Double { s[j][i] }
+    var table: [[Double]] = [
+        [S(0, 0) + S(1, 1) + S(2, 2), S(1, 2) - S(2, 1), S(2, 0) - S(0, 2), S(0, 1) - S(1, 0)],
+        [0, S(0, 0) - S(1, 1) - S(2, 2), S(0, 1) + S(1, 0), S(2, 0) + S(0, 2)],
+        [0, 0, -S(0, 0) + S(1, 1) - S(2, 2), S(1, 2) + S(2, 1)],
+        [0, 0, 0, -S(0, 0) - S(1, 1) + S(2, 2)],
+    ]
+    for i in 0..<4 { for j in 0..<i { table[i][j] = table[j][i] } }
+    let shift = table.reduce(0) { $0 + $1.reduce(0) { $0 + abs($1) } }
+    var q = [1.0, 0, 0, 0]
+    for _ in 0..<5000 {
+        var next = (0..<4).map { i in (0..<4).reduce(shift * q[i]) { $0 + table[i][$1] * q[$1] } }
+        let size = next.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        next = next.map { $0 / size }
+        let moved = zip(next, q).reduce(0) { $0 + abs($1.0 - $1.1) }
+        q = next
+        if moved < 1e-15 { break }
+    }
+    let turn = simd_quatd(ix: q[1], iy: q[2], iz: q[3], r: q[0])
+    var over = 0.0, under = 0.0
+    for (x, y) in zip(from, onto) {
+        over += simd_dot(y - b, turn.act(x - a))
+        under += simd_length_squared(x - a)
+    }
+    let scale = over / under
+    return { b + scale * turn.act($0 - a) }
+}
+
+/// How far two surfaces stand apart over the region, px: the examinee is laid on the target by the places both
+/// name; then from every sample of the target's region to the examinee's surface, and from every sample of the
+/// examinee whose nearest point of the target is in the region to the target. The mean is the two means' mean,
+/// each weighted by area; the largest is the larger of the two.
+func apart(_ target: Patch, _ examinee: Patch, edge: Double) -> (mean: Double, largest: Double) {
+    var sums = [0.0, 0.0], areas = [0.0, 0.0], largest = 0.0
+    for sample in target.samples(edge: edge, regionOnly: true) {
+        let d = examinee.nearest(to: sample.at).distance
+        sums[0] += d * sample.area; areas[0] += sample.area; largest = max(largest, d)
+    }
+    for sample in examinee.samples(edge: edge, regionOnly: false) {
+        let found = target.nearest(to: sample.at)
+        guard target.inRegion[found.triangle] else { continue }
+        sums[1] += found.distance * sample.area; areas[1] += sample.area; largest = max(largest, found.distance)
+    }
+    return ((sums[0] / areas[0] + sums[1] / max(areas[1], 1e-12)) / 2, largest)
+}
+
+/// Solves a small square set of equations by elimination.
+func solve(_ a: [[Double]], _ b: [Double]) -> [Double] {
+    var a = a, b = b
+    let n = b.count
+    for column in 0..<n {
+        let pivot = (column..<n).max { abs(a[$0][column]) < abs(a[$1][column]) }!
+        a.swapAt(column, pivot); b.swapAt(column, pivot)
+        guard abs(a[column][column]) > 1e-14 else { continue }
+        for row in (column + 1)..<n {
+            let k = a[row][column] / a[column][column]
+            guard k != 0 else { continue }
+            for j in column..<n { a[row][j] -= k * a[column][j] }
+            b[row] -= k * b[column]
+        }
+    }
+    var x = [Double](repeating: 0, count: n)
+    for row in stride(from: n - 1, through: 0, by: -1) {
+        let rest = ((row + 1)..<n).reduce(0) { $0 + a[row][$1] * x[$1] }
+        x[row] = abs(a[row][row]) > 1e-14 ? (b[row] - rest) / a[row][row] : 0
+    }
+    return x
+}
+
+/// The part's targets: about a dozen noses as surfaces, the exam the inside-out model is set against. The plain
+/// man; both ends of each of the first `axes` main axes of the measures, `ends` spreads from the plain man, each
+/// made from the nose's sliders alone; and the people named, each sized by the eyes. A target is the region and a
+/// margin, the fringe and a ring of faces more, written as `<name>.points`, `<name>.places` and `<name>.measures`.
+func targets(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: UInt64, spread: Double, ends: Double, axisCount: Int,
+             people: [(name: String, file: String)], out: String, members: String?) {
+    let plain = Skin(plainFile)
+    let corners = eyeCorners(plainFile, plain)
+    let plainSpan = eyeSpan(plain, corners)
+    var heads = Heads(plain: plain, data: data)
+    var dice = Dice(state: seed)
+    let plainRows = measures(atlas, on: plain)
+    let names = plainRows.map(\.name), units = plainRows.map(\.unit)
+    func sized(_ skin: Skin) -> [Double] {
+        let scale = plainSpan / eyeSpan(skin, corners)
+        return measures(atlas, on: skin).map { $0.unit == "mm" ? $0.value * scale : $0.value }
+    }
+
+    // The same heads the yardstick samples from the same seed, for the same axes.
+    var table: [[Double]] = []
+    for _ in 0..<count {
+        var setting = Setting()
+        var race = (0..<3).map { _ in pow(dice.unit(), 3) }
+        race[Int(dice.unit() * 3)] += 1
+        setting.race = race.map { $0 / race.reduce(0, +) }
+        setting.male = min(1, max(0, (dice.unit() < 0.5 ? 0.1 : 0.9) + 0.1 * dice.normal()))
+        setting.old = dice.unit()
+        setting.nose = setting.nose.map { _ in min(1, max(-1, spread * dice.normal())) }
+        table.append(sized(heads.skin(setting)))
+    }
+    let means = names.indices.map { c in table.reduce(0) { $0 + $1[c] } / Double(count) }
+    let spreads = names.indices.map { c in (table.reduce(0) { $0 + ($1[c] - means[c]) * ($1[c] - means[c]) } / Double(count - 1)).squareRoot() }
+    func standard(_ row: [Double]) -> [Double] { row.indices.map { (row[$0] - means[$0]) / max(spreads[$0], 1e-12) } }
+    let main = axes(table.map(standard), count: max(axisCount, 8))
+    let along = main.directions.map { d -> [Double] in let size = d.reduce(0) { $0 + $1 * $1 }.squareRoot(); return d.map { $0 / size } }
+    let reach = main.scores.map { ($0.reduce(0) { $0 + $1 * $1 } / Double(count - 1)).squareRoot() }
+    let plainStandard = standard(plainRows.map(\.value))
+    /// How far a nose stands from the plain man along each main axis, in that axis's spreads.
+    func scores(_ row: [Double]) -> [Double] {
+        let z = standard(row)
+        return along.indices.map { k in zip(z, plainStandard).enumerated().reduce(0) { $0 + ($1.element.0 - $1.element.1) * along[k][$1.offset] } / reach[k] }
+    }
+
+    /// The sliders, each held to -1…1, whose nose stands nearest the place asked for along the main axes, in each
+    /// axis's spreads, with a little weight on leaving a slider alone. Eight axes are held, which carry nine tenths
+    /// of the measures' spread; held to all twenty measures at once the sliders run out before two spreads.
+    func sliders(for wanted: [Double]) -> [Double] {
+        let ridge = 0.02, n = noseSliders.count
+        func miss(_ s: [Double]) -> [Double] {
+            var setting = Setting()
+            setting.nose = s
+            return zip(scores(sized(heads.skin(setting))), wanted).map { $0 - $1 }
+        }
+        func cost(_ s: [Double], _ r: [Double]) -> Double { r.reduce(0) { $0 + $1 * $1 } + ridge * s.reduce(0) { $0 + $1 * $1 } }
+        var s = [Double](repeating: 0, count: n)
+        var r = miss(s), damp = 0.1
+        for _ in 0..<40 {
+            var columns: [[Double]] = []
+            for j in 0..<n {
+                var up = s, down = s
+                up[j] = min(1, s[j] + 0.05); down[j] = max(-1, s[j] - 0.05)
+                let a = miss(up), b = miss(down)
+                columns.append(zip(a, b).map { ($0 - $1) / (up[j] - down[j]) })
+            }
+            var stepped = false
+            for _ in 0..<8 {
+                var a = [[Double]](repeating: [Double](repeating: 0, count: n), count: n), b = [Double](repeating: 0, count: n)
+                for i in 0..<n {
+                    for j in 0..<n { a[i][j] = zip(columns[i], columns[j]).reduce(0) { $0 + $1.0 * $1.1 } }
+                    a[i][i] += ridge + damp
+                    b[i] = -(zip(columns[i], r).reduce(0) { $0 + $1.0 * $1.1 } + ridge * s[i])
+                }
+                let trial = zip(s, solve(a, b)).map { min(1, max(-1, $0 + $1)) }
+                let trialMiss = miss(trial)
+                if cost(trial, trialMiss) < cost(s, r) - 1e-9 {
+                    (s, r, damp, stepped) = (trial, trialMiss, damp / 3, true)
+                    break
+                }
+                damp *= 4
+            }
+            if !stepped { break }
+        }
+        return s
+    }
+
+    // The targets, each a name, what it is, and its skin in the plain man's frame.
+    var made: [(name: String, what: String, skin: Skin, sliders: [Double]?)] = [("plain", "the plain man", plain, nil)]
+    func slug(_ name: String) -> String { String(name.split(separator: ",")[0]).replacingOccurrences(of: " ", with: "-") }
+    for k in 0..<axisCount {
+        let heavy = along[k].indices.max { abs(along[k][$0]) < abs(along[k][$1]) }!
+        for side in [-1.0, 1.0] {
+            // `more` is the end where the axis's heaviest measure is larger.
+            let sign = side * (along[k][heavy] >= 0 ? 1 : -1)
+            let wanted = along.indices.map { $0 == k ? sign * ends : 0 }
+            let found = sliders(for: wanted)
+            var setting = Setting()
+            setting.nose = found
+            made.append(("axis\(k + 1)-\(side < 0 ? "less" : "more")-\(slug(names[heavy]))",
+                         "axis \(k + 1), \(ends) spreads toward \(side < 0 ? "less" : "more") \(names[heavy].split(separator: ",")[0])", heads.skin(setting), found))
+        }
+    }
+    for person in people {
+        var skin = Skin(person.file)
+        let scale = plainSpan / eyeSpan(skin, corners)
+        skin.places = skin.places.mapValues { times($0, scale) }
+        made.append((person.name, String(format: "a drawn person, sized by the eyes (times %.3f)", scale), skin, nil))
+    }
+
+    // What is kept of a skin: the region, its fringe, the places, and a ring of faces more; then every face all of
+    // whose corners are kept. A point whose kept faces do not join edge to edge into one fan loses the lesser
+    // fans, so the surface is one sheet a cage can hold.
+    var kept = atlas.region.union(atlas.fringe).union(atlas.places.map(\.index)).union(atlas.lines.flatMap(\.points))
+    kept.formUnion(kept.flatMap { plain.around[$0] ?? [] })
+    var faces = plain.faces.filter { $0.allSatisfy(kept.contains) }
+    while true {
+        var drop: Set<Int> = []
+        var of: [Int: [Int]] = [:]
+        for (f, face) in faces.enumerated() { for corner in face { of[corner, default: []].append(f) } }
+        for (point, mine) in of where mine.count > 1 {
+            var fans: [[Int]] = []
+            var left = Set(mine)
+            while let first = left.first {
+                var fan = [first], edge = [first]
+                left.remove(first)
+                while !edge.isEmpty {
+                    let near = left.filter { f in edge.contains { Set(faces[$0]).intersection(faces[f]).count >= 2 } }
+                    left.subtract(near); fan += near; edge = Array(near)
+                }
+                fans.append(fan)
+            }
+            _ = point
+            if fans.count > 1 { for fan in fans.sorted(by: { $0.count > $1.count }).dropFirst() { drop.formUnion(fan) } }
+        }
+        if drop.isEmpty { break }
+        faces = faces.enumerated().filter { !drop.contains($0.offset) }.map(\.element)
+    }
+    let used = Set(faces.flatMap { $0 }).sorted()
+    for place in atlas.places where !used.contains(place.index) { fail("the place \(place.name) is not on the kept surface") }
+    guard atlas.region.isSubset(of: used) else { fail("the kept surface does not hold the whole region") }
+
+    func patch(_ skin: Skin, _ move: (V) -> V = { $0 }) -> Patch {
+        var out = Patch()
+        for face in faces {
+            let at = face.map { move(v(skin.places[$0]!)) }, region = face.allSatisfy(atlas.region.contains)
+            for corner in 1..<(face.count - 1) { out.add(at[0], at[corner], at[corner + 1], region: region) }
+        }
+        return out
+    }
+
+    let manager = FileManager.default
+    try? manager.createDirectory(atPath: out, withIntermediateDirectories: true)
+    if let members { try? manager.createDirectory(atPath: members + "/props", withIntermediateDirectories: true) }
+    func write(_ text: String, _ file: String) { do { try text.write(toFile: file, atomically: true, encoding: .utf8) } catch { fail("cannot write \(file)") } }
+    let plainPatch = patch(plain)
+    let plainPlaces = atlas.places.map { v(plain.places[$0.index]!) }
+    var index = "# The nose's targets, written by `atlas targets`: \(count) heads, seed \(seed), spread \(spread); axis ends \(ends) spreads from the plain man.\n"
+    index += "# Tab-separated. A `target` line: name, what it is, its mean and largest distance from the plain man in mm as the exam\n"
+    index += "# reads them (laid on by the 28 places; over the region, both ways), how far it stands from the plain man along each of\n"
+    index += "# the first \(axisCount) main axes in that axis's spreads, and its nose sliders in the order `sliders` gives, - where it has none.\n"
+    index += "sliders\t" + noseSliders.map { "\($0.name):\($0.less)/\($0.more)" }.joined(separator: " ") + "\n"
+    print("target".padding(toLength: 36, withPad: " ", startingAt: 0) + "   mean  largest   along the axes, spreads" + String(repeating: " ", count: max(0, 8 * axisCount - 22)) + "  most slider")
+    var fromPlain: [(name: String, mean: Double, largest: Double)] = []
+    for target in made {
+        // The surface.
+        var text = "# \(target.name): \(target.what). A target of the nose, written by `atlas targets`.\n"
+        text += "# The atlas's region and a margin, on MakeHuman's own indices: x to the member's left, y up, z out the front,\n"
+        text += "# px of a head 240 tall. `mm`: mm to the px. `region`: the points that are the nose; the rest is the margin.\n"
+        text += String(format: "mm %.5f\n", mm)
+        let region = atlas.region.sorted()
+        for start in stride(from: 0, to: region.count, by: 20) { text += "region " + region[start..<min(start + 20, region.count)].map(String.init).joined(separator: " ") + "\n" }
+        for point in used { let p = target.skin.places[point]!; text += String(format: "v %d %.3f %.3f %.3f\n", point, p[0], p[1], p[2]) }
+        for face in faces { text += "f " + face.map(String.init).joined(separator: " ") + "\n" }
+        write(text, "\(out)/\(target.name).points")
+        // The places.
+        text = "# \(target.name): the atlas's places on it, px in the frame of \(target.name).points. name, MakeHuman's index, x, y, z.\n"
+        for place in atlas.places { let p = target.skin.places[place.index]!; text += String(format: "place %@ %d %.3f %.3f %.3f\n", place.name, place.index, p[0], p[1], p[2]) }
+        write(text, "\(out)/\(target.name).places")
+        // The measures.
+        let rows = measures(atlas, on: target.skin)
+        text = "# \(target.name): the nose's measures on it. Tab-separated: name, unit, value.\n"
+        for row in rows { text += ["measure", row.name, row.unit.isEmpty ? "-" : row.unit, String(format: row.unit.isEmpty ? "%.3f" : "%.2f", row.value)].joined(separator: "\t") + "\n" }
+        write(text, "\(out)/\(target.name).measures")
+
+        // How far it stands from the plain man, as the exam reads it.
+        let onto = lay(atlas.places.map { v(target.skin.places[$0.index]!) }, onto: plainPlaces)
+        let gap = apart(plainPatch, patch(target.skin, onto), edge: 1 / mm)
+        fromPlain.append((target.name, gap.mean * mm, gap.largest * mm))
+        let stands = scores(rows.map(\.value))
+        let most = target.sliders.map { $0.map(abs).max()! }
+        index += (["target", target.name, target.what, String(format: "%.3f", gap.mean * mm), String(format: "%.3f", gap.largest * mm)]
+            + stands.prefix(axisCount).map { String(format: "%+.2f", $0) } + [target.sliders.map { $0.map { String(format: "%+.3f", $0) }.joined(separator: " ") } ?? "-"]).joined(separator: "\t") + "\n"
+        print(target.name.padding(toLength: 36, withPad: " ", startingAt: 0) + String(format: "%7.2f%9.2f   ", gap.mean * mm, gap.largest * mm)
+            + stands.prefix(axisCount).map { String(format: "%+8.2f", $0) }.joined() + (most.map { String(format: "%13.2f", $0) } ?? ""))
+
+        // The same surface as a cast member Liven draws, about the region's middle, each place a named point.
+        if let members {
+            let held = region.map { v(target.skin.places[$0]!) }
+            let middle = held.reduce(V(), +) / Double(held.count)
+            var named: [Int: String] = [:]
+            for place in atlas.places { named[place.index] = place.name }
+            var toml = "about = \"a target of the nose: \(target.what)\"\ncategory = \"things\"\nheight = 240\n\n"
+            toml += "# Written by spikes/outside-in/tools/atlas.swift (`atlas targets`) from MakeHuman's CC0 assets. Do not edit by hand.\n"
+            toml += "# SPACE. x to the member's left, y up, z out of its front, px of a head 240 tall, about the region's middle.\n\n"
+            toml += "[group.body]\njoint = [0, 0, 0]\n\n[[shape]]\nin = \"body\"\nid = \"skin\"\nkind = \"mesh\"\ncolor = \"#c99a7c\"\nfinish = \"lit\"\ncage = { points = [\n"
+            for point in used {
+                let p = v(target.skin.places[point]!) - middle
+                let at = String(format: "[%.3f, %.3f, %.3f]", p.x, p.y, p.z)
+                toml += named[point].map { "  { name = \"\($0)\", at = \(at) },\n" } ?? "  \(at),\n"
+            }
+            let place = Dictionary(uniqueKeysWithValues: used.enumerated().map { ($0.element, $0.offset) })
+            toml += "], faces = [\n" + faces.map { "  [" + $0.map { String(place[$0]!) }.joined(separator: ", ") + "],\n" }.joined() + "] }\n"
+            write(toml, "\(members)/props/nose-\(target.name).toml")
+        }
+    }
+
+    // The mark, from the targets themselves: half the least distance between any two of them, for the mean and
+    // for the largest alike. A nose that stands nearer a target than half its distance to the nearest other
+    // target cannot pass as two targets at once, and a looser mark would let one setting pass as both.
+    var pairs: [(a: Int, b: Int)] = []
+    for a in made.indices { for b in made.indices where b > a { pairs.append((a, b)) } }
+    var gaps = [(mean: Double, largest: Double)](repeating: (0, 0), count: pairs.count)
+    let patches = made.map { patch($0.skin) }
+    let spots = made.map { target in atlas.places.map { v(target.skin.places[$0.index]!) } }
+    gaps.withUnsafeMutableBufferPointer { buffer in
+        let cells = UnsafeMutablePointer(buffer.baseAddress!)
+        DispatchQueue.concurrentPerform(iterations: pairs.count) { n in
+            let (a, b) = pairs[n]
+            let onto = lay(spots[b], onto: spots[a])
+            let gap = apart(patches[a], patch(made[b].skin, onto), edge: 1 / mm)
+            cells[n] = (gap.mean * mm, gap.largest * mm)
+        }
+    }
+    let nearMean = gaps.indices.min { gaps[$0].mean < gaps[$1].mean }!, nearLargest = gaps.indices.min { gaps[$0].largest < gaps[$1].largest }!
+    let markMean = gaps[nearMean].mean / 2, markLargest = gaps[nearLargest].largest / 2
+    func pair(_ n: Int) -> String { "\(made[pairs[n].a].name) and \(made[pairs[n].b].name)" }
+    index += String(format: "mark\tmean\t%.3f\thalf the least mean distance between two targets, %.3f mm, between %@\n", markMean, gaps[nearMean].mean, pair(nearMean))
+    index += String(format: "mark\tlargest\t%.3f\thalf the least largest distance between two targets, %.3f mm, between %@\n", markLargest, gaps[nearLargest].largest, pair(nearLargest))
+    write(index, "\(out)/targets.tsv")
+    print(String(format: "\nmark: mean %.3f mm, half the %.3f between %@; largest %.3f mm, half the %.3f between %@", markMean, gaps[nearMean].mean, pair(nearMean), markLargest, gaps[nearLargest].largest, pair(nearLargest)))
+
+    // The sheet: every target from the front, in profile and from below, three targets a row.
+    if let members {
+        let cell = 300.0, across = 3, block = 3 * cell + 40, tall = cell + 50
+        let width = Double(across) * block + 40, height = Double((made.count + across - 1) / across) * tall + 30
+        var movie = "# The nose's targets, each from the front, in profile and from 60 degrees below. Written by `atlas targets`.\n"
+        movie += "size = [\(Int(width)), \(Int(height))]\nfps = 30\nend = 1\n\n[style]\nname = \"neomod\"\n\n[light]\nsky = \"#cfd6dd\"\nfrom = [-0.3, 0.3, 0.9]\n\n"
+        movie += "[camera]\nkind = \"orthographic\"\nat = [\(Int(width / 2)), \(Int(height / 2)), \(Int(max(width, height) * 20))]\nlens = 720\n"
+        for (number, target) in made.enumerated() {
+            let left = 40 + Double(number % across) * block, top = 20 + Double(number / across) * tall
+            for (view, turn) in ["[0, 0, 0]", "[0, 90, 0]", "[-60, 0, 0]"].enumerated() {
+                movie += "\n[[shape]]\ncast-member = \"nose-\(target.name)\"\nat = [\(left + (Double(view) + 0.5) * cell), \(top + cell / 2)]\nsize = 600\nturn = \(turn)\n"
+            }
+            movie += "\n[[shape]]\nkind = \"text\"\ntext = \"\(target.name)\"\ncolor = \"#ffffff\"\nshadow = false\nat = [\(left + 1.5 * cell), \(top + cell + 18)]\nsize = [\(3 * cell), 26]\n"
+        }
+        write(movie, "\(members)/sheet.liven")
+    }
+    print("kept \(used.count) points and \(faces.count) faces a target: the region's \(atlas.region.count) and a margin")
+    print("wrote \(made.count) targets and targets.tsv into \(out)")
+
+    // A target that is not a nose's worth away from the plain man, or an axis end that did not get where it was
+    // sent, is a failure.
+    var failures: [String] = []
+    for (number, target) in made.enumerated() where target.name.hasPrefix("axis") {
+        let k = (number - 1) / 2
+        let stood = scores(measures(atlas, on: target.skin).map(\.value))[k]
+        if abs(abs(stood) - ends) > 0.25 * ends { failures.append(String(format: "%@ stands %+.2f spreads along its axis, not %g", target.name, stood, ends)) }
+    }
+    if !failures.isEmpty {
+        print("\nFAILED:")
+        for failure in failures { print("  " + failure) }
+        exit(1)
+    }
+}
+
 // MARK: The command
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -857,6 +1281,26 @@ case "population":
     population(
         Atlas(free[0]), plain: Skin(free[1]), data: free[2], count: Int(numbers("--count", 1)?[0] ?? 400),
         seed: UInt64(numbers("--seed", 1)?[0] ?? 1), spread: numbers("--spread", 1)?[0] ?? 0.4, out: out)
+case "yardstick":
+    guard free.count == 3, let out = flags["--out"] else {
+        fail("usage: atlas yardstick <nose.atlas> <plain.points> <makehuman/data> --out <nose.yardstick> [--count n] [--seed n] [--spread s] [--carry 0.8]")
+    }
+    yardstick(
+        Atlas(free[0]), plainFile: free[1], data: free[2], count: Int(numbers("--count", 1)?[0] ?? 400),
+        seed: UInt64(numbers("--seed", 1)?[0] ?? 1), spread: numbers("--spread", 1)?[0] ?? 0.4, carry: numbers("--carry", 1)?[0] ?? 0.8, out: out)
+case "targets":
+    guard free.count == 3, let out = flags["--out"] else {
+        fail("usage: atlas targets <nose.atlas> <plain.points> <makehuman/data> --out <dir> [--people <name>=<points>,…] [--members <dir>] [--ends 2] [--axes 4] [--count n] [--seed n] [--spread s]")
+    }
+    let people = (flags["--people"] ?? "").split(separator: ",").map { word -> (name: String, file: String) in
+        let parts = word.split(separator: "=", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { fail("\(word) is not <name>=<member.points>") }
+        return (parts[0], parts[1])
+    }
+    targets(
+        Atlas(free[0]), plainFile: free[1], data: free[2], count: Int(numbers("--count", 1)?[0] ?? 400),
+        seed: UInt64(numbers("--seed", 1)?[0] ?? 1), spread: numbers("--spread", 1)?[0] ?? 0.4, ends: numbers("--ends", 1)?[0] ?? 2,
+        axisCount: Int(numbers("--axes", 1)?[0] ?? 4), people: people, out: out, members: flags["--members"])
 default:
     fail("unknown command \(command)")
 }
