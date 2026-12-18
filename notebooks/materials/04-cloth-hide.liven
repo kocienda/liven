@@ -119,5 +119,14 @@ like = "column-note"
 text = "Drawn from the library as it joined. Cloth on a ball is stretched taut; a fold, which is where cloth shows most, is not drawn here."
 
 [[shape]]
+like = "column-note-head"
+text = "17 December 2026, later"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "A material may now carry a weave, laid on the surface and drawn as threads; folio 10 hangs a twill in folds. The library's cloths carry none yet."
+
+[[shape]]
 like = "title-block"
 with = { name = "cloth and hide", drawn = "17 december 2026", state = "open" }

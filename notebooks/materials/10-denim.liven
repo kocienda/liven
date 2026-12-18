@@ -1,0 +1,185 @@
+# FOLIO 10 OF THE MATERIALS NOTEBOOK, DENIM: a survey (`docs/folios.md`). Denim as the material work drew it: a cloth
+# 400 mm wide hanging in folds (`notebooks/props/denim-drape.toml`), and a swatch of it 30 mm across drawn fourteen
+# times as large (`denim-swatch.toml`). Both are written in millimeters, as the denim is, so its threads are a real
+# denim's: seen whole they are under the pixel and the cloth reads by its twill's rib and its sheen, and seen close by
+# each thread. Across, the dial: `real` 0, Neomod's caricature; 0.3, Neomod's own setting; and 1, the cloth. The denim
+# is the material-patterns spike's, round 3, drawn as threads with flecks and a rib, the material realism arc's keys.
+#
+# Lit by the studio of `liven swatch` (`Sources/LivenKit/Swatch.swift`), as every folio of the material work is.
+#
+#   just notebook materials 10
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+size = 25
+bounce = 0.25
+ground = "#6a6050"
+tone = 1
+
+[[light.fill]]
+from = [0.55, 0.1, 0.83]
+amount = 0.25
+
+[[light.panel]]
+from = [-0.6, 0.5, 0.62]
+size = [40, 30]
+brightness = 1.2
+
+[[light.panel]]
+from = [0.65, 0.3, 0.7]
+size = [30, 40]
+brightness = 0.7
+
+[[light.panel]]
+from = [0, 1, 0.1]
+size = [60, 30]
+brightness = 0.8
+
+[camera]
+kind = "orthographic"
+
+# Neomod's denim: an even blue twill, quiet, in two near tones. Its lengths are millimeters: a thread 0.8 mm, as a
+# real denim's is. It is drawn as threads at every stop, since the dial never moves how a weave is drawn.
+[material.notebook-denim]
+like = "denim"
+unit = "mm"
+color = "#3a5078"
+grain = 0
+mottle = 0
+highlight = 0.05
+sheen = 0.2
+pattern = { kind = "weave", weave = "twill", twill_count = 4, twill_angle = 63, pitch = 0.8, drawn = "threads", warp_color = "#344a74", weft_color = "#52668f", profile = 0.35, bump = 0.35, color_share = 1, seed = 3 }
+
+# Real denim, from the spike's reference: a 3/1 twill, an indigo warp over an undyed weft gone dull, each thread round
+# and lit, the weft showing in flecks and hidden under the warp where it can be, so seen whole the cloth stays indigo,
+# a rib across the twill's line, slubs, dye streaks down the warp, fuzz, and wear on what stands proud.
+[material.notebook-denim.real]
+color = "#26385e"
+sheen = 0.35
+anisotropy = 0.25
+wear = 0.3
+wear_color = "#5f7aa6"
+pattern = { warp_color = "#1f2f56", weft_color = "#a4a296", profile = 0.85, bump = 0.75, flecks = 1, rib = 0.6, slubs = 0.6, streaks = 0.55, fuzz = 0.45 }
+
+[data]
+stops = [
+  { col = 0, real = 0, says = "real 0 · neomod's caricature" },
+  { col = 1, real = 0.3, says = "real 0.3 · neomod's setting" },
+  { col = 2, real = 1, says = "real 1 · the cloth" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "denim: a hanging cloth and its threads, from neomod's caricature to the cloth"
+at = "= title_at"
+
+# ---- above: the cloth, whole
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "denim-drape"
+material = "notebook-denim"
+real = "$real"
+at = "= window_at($col, 3, 0, 2) - [0, 30]"
+scale = 0.95
+turn = [12, 0, 0]
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "cloth · 400 mm wide"
+at = "= window_at($col, 3, 0, 2) + [0, 290]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 0, 2)"
+
+# ---- below: a swatch fourteen times as large
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 1, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "denim-swatch"
+material = "notebook-denim"
+real = "$real"
+at = "= window_at($col, 3, 1, 2) - [0, 30]"
+scale = 14
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "the threads · 30 mm, fourteen times"
+at = "= window_at($col, 3, 1, 2) + [0, 290]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the weave is laid on the cloth by its own lengths, so it follows every fold."
+
+[[shape]]
+like = "point"
+text = "the threads are a real denim's, under a millimeter: seen whole, each is under the pixel, and the cloth reads by its rib and its sheen, which nothing shimmers in."
+
+[[shape]]
+like = "point"
+text = "seen close, the twill runs smooth at its angle, each float round and lit, the undyed weft showing in flecks."
+
+[[shape]]
+like = "point"
+text = "toward the real end the indigo deepens, threads slub and streak, fuzz softens the face and the crests wear pale."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn as the material patterns and material realism arcs joined, from the spike's round-3 denim. A weave cannot yet draw a seam, a crease or topstitching; the library's own denim carries no pattern yet."
+
+[[shape]]
+like = "title-block"
+with = { name = "denim", drawn = "17 december 2026", state = "open" }

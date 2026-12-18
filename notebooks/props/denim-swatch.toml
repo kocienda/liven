@@ -1,0 +1,27 @@
+# A swatch of denim for a close look, written in millimeters at 1 px a millimeter (`mm = 1`): 30 mm by 20, laid flat
+# and a little rumpled so the light rakes across it, made of whatever its use names, drawn large so its twill's threads,
+# flecks and rib show as the eye sees them up close.
+#
+# SPACE. The swatch's middle at the origin, its face toward the viewer, in mm.
+
+about = "a swatch of cloth 30 mm across, for a close look"
+category = "things"
+height = 20
+mm = 1
+
+bingo = """
+fn swatch(round, along) = [-15 * sin(360 * round), 10 - 20 * along, 0.4 * cos(360 * round) + 0.6 * sin(360 * along) * cos(180 * sin(360 * round))]
+"""
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "cloth"
+kind = "mesh"
+surface = "swatch"
+stations = 41
+around = 120
+finish = "lit"
+inside = "#2c3e58"

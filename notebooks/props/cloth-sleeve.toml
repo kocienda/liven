@@ -1,0 +1,72 @@
+# THE CLOTH SLEEVE, copied from the cage-denim fixture for the materials notebook and written in millimeters at 1 px a
+# millimeter (`mm = 1`). A cage skin that wears cloth: an open sleeve written as a cage of five rings of
+# twelve points, 160 mm long, a barrel 88 across at its ends and 112 at its middle, cut down its back by one seam, so its
+# chart unfolds to one piece and its surface carries that chart as its `lay`. It is made of
+# whatever its use names, a weave laid on the surface by the lay, painted lit. On its front, at the point `front`, lies a
+# red disc of art, and from its side, at the point `side`, grows a green post, a lock. `swell` pushes its three inner
+# rings out, the middle one whole and its neighbors by half, by a `frame.points` that is a straight blend of it, so a
+# use that moves `swell` in time is blended on the GPU and keeps the chart it unfolded at rest.
+# The notebook's chart folio draws it.
+#
+# SPACE. The member's own: x to its left (the picture's right while it faces the viewer), y up, z out of its front, in
+# mm. Everything stands in the one part `body` at the origin; point 24, `front`, faces the viewer and the seam
+# runs down the back, through points 6, 18, 30, 42 and 54.
+
+about = "an open cloth sleeve 160 mm long written as a cage cut down its back by one seam, its weave laid on its surface by the chart the seam unfolds, with a mark on its front and a post grown from its side"
+category = "things"
+height = 240
+mm = 1
+
+bingo = """
+fn weight(k) = if k < 12 then 0 else if k >= 48 then 0 else if k < 24 then 0.5 else if k >= 36 then 0.5 else 1
+fn out(k) = weight(k) * [sin(mod(k, 12) * pi / 6), 0, cos(mod(k, 12) * pi / 6)]
+"""
+
+[params]
+# How far the three inner rings are pushed out, px, 0 at rest.
+swell = 0
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "skin"
+kind = "mesh"
+finish = "lit"
+highlight = 0
+cage = { points = [
+  [0, -80, 44], [22, -80, 38.11], [38.11, -80, 22], [44, -80, 0], [38.11, -80, -22], [22, -80, -38.11], [0, -80, -44], [-22, -80, -38.11], [-38.11, -80, -22], [-44, -80, 0], [-38.11, -80, 22], [-22, -80, 38.11],
+  [0, -40, 52], [26, -40, 45.03], [45.03, -40, 26], [52, -40, 0], [45.03, -40, -26], [26, -40, -45.03], [0, -40, -52], [-26, -40, -45.03], [-45.03, -40, -26], [-52, -40, 0], [-45.03, -40, 26], [-26, -40, 45.03],
+  { name = "front", at = [0, 0, 56] }, [28, 0, 48.5], [48.5, 0, 28], { name = "side", at = [56, 0, 0] }, [48.5, 0, -28], [28, 0, -48.5], [0, 0, -56], [-28, 0, -48.5], [-48.5, 0, -28], [-56, 0, 0], [-48.5, 0, 28], [-28, 0, 48.5],
+  [0, 40, 52], [26, 40, 45.03], [45.03, 40, 26], [52, 40, 0], [45.03, 40, -26], [26, 40, -45.03], [0, 40, -52], [-26, 40, -45.03], [-45.03, 40, -26], [-52, 40, 0], [-45.03, 40, 26], [-26, 40, 45.03],
+  [0, 80, 44], [22, 80, 38.11], [38.11, 80, 22], [44, 80, 0], [38.11, 80, -22], [22, 80, -38.11], [0, 80, -44], [-22, 80, -38.11], [-38.11, 80, -22], [-44, 80, 0], [-38.11, 80, 22], [-22, 80, 38.11],
+], faces = [
+  [0, 1, 13, 12], [1, 2, 14, 13], [2, 3, 15, 14], [3, 4, 16, 15], [4, 5, 17, 16], [5, 6, 18, 17], [6, 7, 19, 18], [7, 8, 20, 19], [8, 9, 21, 20], [9, 10, 22, 21], [10, 11, 23, 22], [11, 0, 12, 23],
+  [12, 13, 25, 24], [13, 14, 26, 25], [14, 15, 27, 26], [15, 16, 28, 27], [16, 17, 29, 28], [17, 18, 30, 29], [18, 19, 31, 30], [19, 20, 32, 31], [20, 21, 33, 32], [21, 22, 34, 33], [22, 23, 35, 34], [23, 12, "front", 35],
+  ["front", 25, 37, 36], [25, 26, 38, 37], [26, "side", 39, 38], ["side", 28, 40, 39], [28, 29, 41, 40], [29, 30, 42, 41], [30, 31, 43, 42], [31, 32, 44, 43], [32, 33, 45, 44], [33, 34, 46, 45], [34, 35, 47, 46], [35, "front", 36, 47],
+  [36, 37, 49, 48], [37, 38, 50, 49], [38, 39, 51, 50], [39, 40, 52, 51], [40, 41, 53, 52], [41, 42, 54, 53], [42, 43, 55, 54], [43, 44, 56, 55], [44, 45, 57, 56], [45, 46, 58, 57], [46, 47, 59, 58], [47, 36, 48, 59],
+], seams = [[6, 18], [18, 30], [30, 42], [42, 54]] }
+frame.points = "= list(k, 60, pose[k] + $swell * out(k))"
+
+# ---- the mark: a red disc 24 across lying about the point `front`
+[[shape]]
+in = "body"
+id = "mark"
+kind = "disc"
+over = "skin"
+address = "front"
+at = [0, 0]
+size = [24, 24]
+color = "#e02020"
+
+# ---- the post: a green lock 24 long and 6 across grown from the point `side`
+[[shape]]
+in = "body"
+id = "post"
+kind = "mesh"
+over = "skin"
+address = "side"
+axis = [[0, 0, 0], [0, 0, 24]]
+rings = [{ at = 0, size = [6, 6] }, { at = 1, size = [6, 6] }]
+color = "#20c040"

@@ -1,0 +1,22 @@
+# A piece of `oak-board`, for a close look: 30 mm by 20 of its face, 28 thick, at 1 px a millimeter, cut from the same
+# field as the board at its x = 150, clear of the knot, so drawn large it shows the board's own rings and pores as the
+# eye sees them up close.
+#
+# SPACE. The piece's middle at the origin, which stands at the board's x = 150; its face at z = 14.
+
+about = "a piece of the flat-sawn board's face 30 mm across, for a close look"
+category = "things"
+height = 20
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "piece"
+kind = "mesh"
+d = "M -15 -10 L 15 -10 L 15 10 L -15 10 Z"
+thick = 28
+finish = "lit"
+pattern = { pith = [-150, 8, -60], way = [1, 0, 0.14] }

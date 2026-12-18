@@ -1,0 +1,202 @@
+# FOLIO 8 OF THE MATERIALS NOTEBOOK, OAK: a survey (`docs/folios.md`). Oak as the material work drew it on the things
+# it makes: a flat-sawn board turned so its face, its edge and its end grain show, with one knot rising through it
+# (`notebooks/props/oak-board.toml`), lying flat and seen from above with its end toward the light; a turned table
+# leg (`oak-leg.toml`); and a piece of the same board's face 30 mm across, drawn fourteen times as large, so its pores
+# show (`oak-piece.toml`). Each is written in millimeters, as the oak is, so its rings and pores
+# keep their true size. Across, the dial: `real` 0, Neomod's caricature; 0.3, Neomod's own setting; and 1, the wood.
+# The oak is the material-patterns spike's, round 3, its pith and knot each thing's own, with the material realism
+# arc's keys added: the knot's flow and check, a ring's taper and a pore's own size.
+#
+# Lit by the studio of `liven swatch` (`Sources/LivenKit/Swatch.swift`), as every folio of the material work is.
+#
+#   just notebook materials 08
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+size = 25
+bounce = 0.25
+ground = "#6a6050"
+tone = 1
+
+[[light.fill]]
+from = [0.55, 0.1, 0.83]
+amount = 0.25
+
+[[light.panel]]
+from = [-0.6, 0.5, 0.62]
+size = [40, 30]
+brightness = 1.2
+
+[[light.panel]]
+from = [0.65, 0.3, 0.7]
+size = [30, 40]
+brightness = 0.7
+
+[[light.panel]]
+from = [0, 1, 0.1]
+size = [60, 30]
+brightness = 0.8
+
+[camera]
+kind = "orthographic"
+
+# Neomod's oak: a few broad, even rings in two clean tones, enamel-flat, no pores, no streaks. Its lengths are
+# millimeters. The taper and the knot's flow are the field's, so they stand at every stop.
+[material.notebook-oak]
+like = "oak"
+unit = "mm"
+color = "#b88a58"
+grain = 0
+mottle = 0
+highlight = 0.2
+highlight_size = 0.5
+pattern = { kind = "rings", pith = [0, 0, 0], way = [0, 1, 0], width = 10, spread = 0, waver = [0.12], taper = 0.03, knot_flow = 3, latewood = 0.4, latewood_edge = 0.7, early_color = "#c99a62", late_color = "#94623a", color_share = 1, bump = 0.05, gloss = 0.2, seed = 5 }
+
+# Real oak, from the spike's reference board: fine rings of uneven years, a hard latewood edge fading back into a band
+# of open pores, low contrast between the two, short rays, a light streak along the fiber and an oiled coat.
+[material.notebook-oak.real]
+grain = 0.55
+mottle = 0.1
+mottle_size = 30
+grain_size = 5
+coat = 0.35
+coat_size = 0.35
+fresnel = 0.3
+pattern = { width = 3, spread = 1, waver = [0.04, 0.14, 0.1, 0.05], latewood = 0.25, latewood_edge = 0.95, early_color = "#c99862", late_color = "#ad784a", pores = 64, pore_size = 0.3, pore_length = 4, pore_dark = 0.55, rays = 50, ray_length = 6, ray_dark = 0.12, bump = 0.35, gloss = 0.5 }
+
+[data]
+stops = [
+  { col = 0, real = 0, says = "real 0 · neomod's caricature" },
+  { col = 1, real = 0.3, says = "real 0.3 · neomod's setting" },
+  { col = 2, real = 1, says = "real 1 · the wood" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "oak: a board, its end grain, a turned leg and its pores, from neomod's caricature to the wood"
+at = "= title_at"
+
+# ---- above: the board, lying flat, seen from above with its left end toward the light
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "oak-board"
+material = "notebook-oak"
+real = "$real"
+turn = [-55, 35, 0]
+at = "= window_at($col, 3, 0, 2) - [0, 40]"
+scale = 1.5
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "board · 600 mm"
+at = "= window_at($col, 3, 0, 2) + [0, 270]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 0, 2)"
+
+# ---- below: the leg, and a piece of the board about its knot four times as large
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 1, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "oak-leg"
+material = "notebook-oak"
+real = "$real"
+turn = [0, 20, 0]
+at = "= window_at($col, 3, 1, 2) - [250, 20]"
+scale = 0.88
+depth = 900
+
+[[shape]]
+each = "stops"
+cast-member = "oak-piece"
+material = "notebook-oak"
+real = "$real"
+at = "= window_at($col, 3, 1, 2) + [110, -40]"
+scale = 14
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "leg · 700 mm        the grain · 30 mm, fourteen times"
+at = "= window_at($col, 3, 1, 2) + [0, 330]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the rings are a field in the wood's own space, so each thing shows the figure its cut shows: arches on the board's face, arcs on its end, long flames up the leg."
+
+[[shape]]
+like = "point"
+text = "the rings taper along the pith, as a trunk's do, so the board's face gathers into one cathedral."
+
+[[shape]]
+like = "point"
+text = "the knot's rings swirl the trunk's into an eye round it, with a dark check through its heart."
+
+[[shape]]
+like = "point"
+text = "toward the real end the rings grow fine and uneven, pores open in each earlywood band, rays and a streak follow the fiber, and an oiled coat catches the softbox."
+
+[[shape]]
+like = "point"
+text = "the oak is written in millimeters, so its rings are a real oak's width on every thing; seen whole, a row of pores is a darker band, and seen close, the pores themselves."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn as the material patterns, material realism and cage-chart arcs joined, from the spike's round-3 oak. The library's own oak carries no pattern yet."
+
+[[shape]]
+like = "title-block"
+with = { name = "oak", drawn = "17 december 2026", state = "open" }

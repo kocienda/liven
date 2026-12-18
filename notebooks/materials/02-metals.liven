@@ -122,5 +122,14 @@ like = "column-note"
 text = "Drawn from the library as it joined. A metal's highlight is white and it reflects nothing round it; neither is drawn yet, so chrome and silver read close."
 
 [[shape]]
+like = "column-note-head"
+text = "17 December 2026, later"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "A light may now hold panels a polished surface reflects, and a material's real end a reflection, which folio 11 shows in lacquer and glaze. That reflection is a glaze's, about a fifth face on and untinted, so a metal's full, colored mirror is not drawn yet, and the library's metals draw here as before."
+
+[[shape]]
 like = "title-block"
 with = { name = "the metals", drawn = "17 december 2026", state = "open" }

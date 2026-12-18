@@ -12,7 +12,30 @@ The materials library (`briefs/material-library-brief.md`, [F04] and Non-goals) 
 
 ## References
 
-None. The patterns are drawn from what an oak board, a marble slab and a pair of jeans look like, not from pictures.
+Rounds 1 and 2 used none: the patterns were drawn from what an oak board, a marble slab and a pair of jeans look like.
+
+Round 3 has a reference board in `reference/`, fetched with `just collage` on 17 December 2026, six runs, for looking and measuring only. Each folder keeps the tool's `manifest.md`, with each image's address and page. The images not chosen were deleted at once.
+
+- **`oak-flat/`** ("flat sawn oak board grain"): eight flat-sawn white and red oak boards and flooring from timber and flooring sellers, a stock site and Commons. Taken from it:
+  - one broad cathedral in the middle of a face, with long straight lines along both edges;
+  - the figure is made by rows of open pores along each ring, not by bold lines;
+  - low contrast between earlywood and latewood;
+  - a warm honey color, about `#c4925a`.
+  - Most useful: `14.jpg`, a planed board under a marking gauge.
+- **`oak-quarter/`** ("quarter sawn oak ray fleck"): five quartersawn boards and a veneer. Taken from it: the rays as pale, glossy flakes across straight, close lines. Not drawn this round, since no member is quartersawn.
+- **`oak-knot/`** ("oak board knot"): four knots in rough-sawn and weathered oak. Taken from it:
+  - a dark, oval heart, often split by a check that runs along the grain;
+  - the board's own rings swirl round it in an eye shape;
+  - a dead knot is ringed by its bark.
+- **`marble/`** ("polished carrara marble slab"): five slabs and samples from Commons and stone sellers. Most useful: `02.jpg`, a polished sample with a 10 mm scale bar. Taken from it:
+  - a blue-white ground, about `#eef0f2`;
+  - veins blue-gray, about `#7d8594`, from under 1 mm to 2 mm wide;
+  - veins that run mostly one way and braid, gathered into clouded gray bands with clear white between, each vein broken, feathered and of varying strength.
+- **`denim-raw/`** ("raw denim twill close up"): six close-ups of raw selvedge denim. Most useful: `10.jpg`, two faces of the cloth flat. Taken from it:
+  - a steep right-hand twill, its rib about four threads;
+  - an indigo warp, about `#26385e`, dominating the face;
+  - the undyed weft showing only as small pale flecks, so the cloth reads as a heathered indigo, not as a striped one.
+- **`denim-worn/`** ("worn faded denim jeans"): three pairs of worn jeans. Taken from it: fading pales the crests of folds, the knees and the seams toward a soft mid blue, never toward gray.
 
 ## Round 1
 
@@ -195,6 +218,73 @@ The look itself is settled: the fields and the dial table above, drawn per point
 - **Then the materials are redone on it.** Once the engine work lands, oak, marble and denim (and then the rest) are rebuilt on what it adds, judged on round 2's shapes across the dial.
 - **Two briefs.** The work is laid out as two: one for the engine, and one for the materials, which waits on it.
 
+## Round 3
+
+The engine work of `briefs/material-patterns-engine-brief.md` has landed. Round 3 redraws oak, marble and denim on it, as `briefs/material-patterns-brief.md` says, [B02]:
+
+- **Members with no art.** Every member of round 2 keeps its shape and loses its Bingo-made art and its `dial` param (`props/`). A use names the material and sets `real`, at 0, 0.25, 0.5, 0.75 and 1.
+- **Two ends a material.** Each movie writes its material twice. `[material.<name>]` is Neomod's caricature, and `[material.<name>.real]` is the real end, matched to the reference board above. Both have the library's names, so they can move into Neomod's `materials.toml` as they stand.
+- **Where each log stood.** A pattern laid in space is one field in a member's own space. So the plank and the column each say where their own log's pith stood, by a `pattern` on their mesh laid over the material's. This is round 2's "one log, one set of numbers", with the log placed per cut.
+- **Judged on full-size stills.** The pictures judged were drawn full size into `scratch/` (`mp3-oak.png`, `mp3-marble.png`, `mp3-denim.png`), since the round's sheets are small. Each material was drawn and changed several times inside the round, and what follows is the last drawing of each.
+
+### Oak
+
+- **The caricature (0) is the best yet.** Ten-pixel rings in two clean tones read at once as wood in Neomod's manner, on the ball as nested ovals, on the plank as a cathedral and on the column as flames. It matches round 2's hand-drawn caricature with no art at all.
+- **The blend works,** as round 2 asked: rings multiply, thin, waver and lose contrast, and the fiber streaks come in. At no stop is it two pictures.
+- **The real end (1) reads as wood, but not as oak.** Contrast is now low and the fiber streaks run along the rings, as on the board. But it reads closer to ash or fir than to oak, for three reasons, each the engine's:
+  - **No pores show.** Oak's figure is its rows of open pores. The engine sizes a pore as a share of the ring (0.12 of the ring's width each side). At a ring of 4 px a pore is under a pixel and fades to its mean. Wide enough rings to show pores read as pine.
+  - **The knot is a flat oval in a halo.** Like the board's, it is oval, by `rise` (75° is needed before it shows), with a dark heart. But the trunk's rings stop at its edge, where the board's swirl round it in an eye. The rings blend with the knot's over only two rings (`knotFlow`), and a check down its heart cannot be written.
+  - **The cathedral is a chain, not one arch.** A straight pith leaning toward the face puts one arch nose each ring width over the lean apart: 50 px at a lean of 0.08 and 16 px at 0.25, which reads as end grain. A real log tapers, so its rings are cones and its noses bunch in the middle of the board. `lean` and `bend` move the pith, not the rings' taper. The plank settles at a lean of 0.14, a fair cathedral with flanks.
+- **Measured against the board:**
+  - ring width 4 px on a plank 140 px across, about a third of a real oak's share, kept wider so the rings survive the fade;
+  - early `#c99862` and late `#ad784a`, near the board's honey and its low contrast;
+  - latewood 0.25 of a ring, its edge 0.95;
+  - an oiled coat of 0.35.
+  - The waver's coarsest octave had to come down to 0.04: higher, it scallops the ball's waist and repeats the plank's arches.
+
+### Marble
+
+- **The caricature (0)** is one smooth, even gray vein a stretch, the same as round 2's, with no art. It reads as Neomod's marble.
+- **The blend works.** Veins come in between the kept ones, waver, thin and cloud, and the ground cools from warm white to blue-white.
+- **The real end (1) reads as veined white stone, not yet as Carrara.**
+  - **Getting the veins to run like Carrara.** The first try's warp (`[0.45, 0.3, 0.18, 0.1]`) wound every vein into loops like a contour map. Less warp combed them into even parallel lines like brushed metal. The settled warp is `[0.35, 0.2, 0.1, 0.06]`, with 7 veins a spacing, braiding a little and mostly one way.
+  - **Every vein is the same strength, evenly spread.** Carrara gathers its veins into clouded gray bands, with clear white between, and each vein breaks and feathers along its length. The engine's veins are as even in strength as they are in place: `swell` moves the width, but nothing groups the veins or breaks them.
+  - **The ground grays.** Many overlapping clouds, plus a reflection of this movie's dark slate sky, make the real slab a shade grayer than the caricature, where the board's is whiter. The reflection was lowered to 0.15 and the cloud to 0.6. Some gray stays, which reads as dull polish.
+- **Measured against the board:** ground `#f2f3f5`, veins `#737c8e` at width 1.2 px with `swell` 1, veinlets within 16° of their vein and reaching 35 px, cloud 18 px.
+
+### Denim
+
+- **The caricature (0)** is a quiet diagonal rib in two near blues on a mid blue. It reads as cloth, but on the drape the twill comes out as stepped blocks. It is less clean than round 2's hand-drawn pinstripe.
+- **The real end (1) does not read as denim.** It reads as carbon fiber or a technical weave. Three tries:
+  - **`pitch = 4`:** ribs about 20 px apart in the picture, a coarse basketweave, half white.
+  - **`pitch = 2`:** the threads fall near the fade size, and the whole weave fades at once. The ball goes to moiré and the drape to plain blue with twill only in the folds' darks.
+  - **`pitch = 3`, the settled one:** the twill shows, but as a staircase, each row stepped a whole thread (the engine draws `twill_angle` "at the nearest whole step a row"). It does not show as a fine diagonal of round threads.
+  - Across all three, the weft comes out as a stripe, never as denim's scattered pale flecks, so the cloth never looks heathered. The weft was darkened from `#d4d0c2` to `#8c96ad` so the face stays indigo, which costs those flecks altogether.
+- **Wear works,** paling the fold crests toward `#5f7aa6`, as on the worn jeans. At 0.45 it went gray and was lowered to 0.3.
+- **A seam down the ball.** A weave laid by the surface's own lengths does not close on a whole thread round a ring, so where round 0 meets round 1 the two sides do not meet. Round 2's art had a pinch at the poles but no seam. The balls are turned half round so the seam faces away, and the fault is in Faked.
+- **Small, the real end goes gray-blue rather than indigo** at 60 px and below. The mean is the weave's own, as the engine promised, but its weft share is too large, for the same reason as the stripes.
+
+### Neomod's default, `real` 0.3
+
+The 0.25 column is the nearest to it. There, oak and marble read as good Neomod: still clean, with a first hint of the real thing. Denim at 0.25 shows its stepped weave, which is too busy for Neomod. This is not checked at 0.3 itself; round 4 should draw that stop.
+
+### What round 3 says
+
+- **The engine's patterns carry the caricature and the blend on their own,** for all three materials. The art of round 2, with its 1,500 and 3,400 strokes, is gone, and nothing pinches or ends at a patch's edge.
+- **No real end is truly real yet.** Oak reads as wood, marble as veined stone and denim as a woven synthetic. Each falls short for reasons in the engine, not in the tables (Faked, "Found in round 3"), which brief B says are recorded and not fixed here.
+
+### Questions for the user
+
+1. **Are the caricatures right?** Oak's ten-pixel rings, marble's one vein a stretch and denim's quiet rib, each with no art at all.
+2. **Is oak at 1 and marble at 1 close enough to settle the tables, with the engine faults below?** Or should the faults be fixed first, by an engine brief from Faked, and round 4 drawn on that?
+3. **Denim at 1 does not work.** Does denim wait for the weave's faults to be fixed, or move on as a caricature only?
+4. **Should round 4 draw the stops at 0 and 0.3,** Neomod's own setting, beside 1, rather than five even stops?
+
+### The user's answers to round 3 (17 December 2026)
+
+- **None is approved.** No material at either end is ready, and the tables are not settled.
+- **Wait for the cage arc.** The arc that lays art on a cage is running, and round 4 waits for it to land.
+
 ## Faked
 
 Everything in rounds 1 and 2 is drawn by art and relief laid over meshes; nothing is computed by the engine. Round 1's fakes were typed path data over a 200 px patch. Round 2's are worked out by Bingo, one path a ring, vein or rib, so they cover whole forms with no seam, but they are still strokes. Each fake below names what the engine would do in its place; together they are the list for the engine brief.
@@ -216,3 +306,32 @@ Everything in rounds 1 and 2 is drawn by art and relief laid over meshes; nothin
 - **Wear.** A pattern's color and gloss eased toward a worn tone on what stands proud, read from the surface's curvature (denim's pale crests, a step's worn edge). Not drawn.
 - **Filtering at small sizes.** Each kind knows its finest feature's size in px at the point painted. Below about two pixels it fades that feature toward its own mean, color, bump and gloss alike, so a twill at 30 px is the cloth's own blue and not a gray moiré, and nothing shimmers in motion. This is the pattern's own average, which the strokes in this spike get wrong (Round 2, Denim).
 - **In the material's table and its `like` chain.** A material's `pattern = { kind, … }` table, its numbers keys like any look key, found through `like` key by key, so `wood` names `rings` and its general numbers, `oak` overrides the ring width, pores and color, and `pine` overrides them again. A use or a mesh may override any number, including `real` and the seed, so two boards of one oak are different boards.
+
+### Found in round 3
+
+Round 3 draws on the engine's own patterns and fakes nothing. These are what it would need for the real ends to read as the material, each found by drawing and described here as the next engine brief's material. None is fixed in the spike (`briefs/material-patterns-brief.md`, Non-goals).
+
+- **`rings`: pores sized on their own.** Oak's figure is its rows of open pores, about 0.2 to 0.3 mm across in rings 2 to 4 mm wide. The engine draws a pore as 0.12 of the ring's width each side, so pores vanish wherever rings are fine enough to look like oak. A pore needs its own width, in px, and a row of them should stay visible as a darker band when each pore alone falls below the fade.
+- **`rings`: a log's taper.** Rings are cylinders round the pith, so a flat-sawn face shows a chain of arch noses one ring width over the lean apart. A real trunk's rings are cones, which bunch the noses into one cathedral in the middle of the face. The field needs a taper: ring radius growing along the pith.
+- **`rings`: a knot the rings flow round.** The trunk's rings blend with a knot's over two rings (`knotFlow`), so they stop at its edge, where a real knot's swirl round it in an eye shape for several of its own sizes. The knot also wants a check, a dark split along the grain through its heart. And `rise` shows no elongation below about 75°, so the angle wants a scale a reader can predict.
+- **`veins`: grouping and breaking.** Carrara's veins gather into clouded bands with clear stone between, and each vein's strength breaks and feathers along its length. The engine's veins are evenly placed and evenly strong. A vein wants a strength that varies along it by noise (gaps included), and the veins of a spacing want to cluster.
+- **`weave`: a fine twill, not a staircase.** `twill_angle` is drawn "at the nearest whole step a row", so at any pitch large enough to see, a twill reads as stepped blocks, carbon fiber rather than denim. The rib wants a smooth diagonal of round, lit threads.
+- **`weave`: flecks, not stripes, of weft.** Denim's undyed weft shows as scattered pale flecks between indigo floats. The engine shows it as a stripe along each rib, so the face goes half white or, darkened, loses the flecks altogether.
+- **`weave`: the rib outlives the thread.** Seen from a distance, a twill's diagonal rib, four threads wide, still shows after each thread is below a pixel. The engine fades the whole weave as its thread fades, so between about 2 and 4 px a thread, the twill goes to moiré and then to nothing at once.
+- **`weave`: a seam round a closed surface.** Laid by the surface's own lengths, a weave does not close on a whole thread round a ring, so a ball shows a seam where round 0 meets round 1. The period round should be fitted to a whole count of threads, as a weaver would.
+
+### Seen beyond the patterns, after round 3
+
+The user took these on 17 December 2026, with the first three and the sixth ranked as the largest steps toward a real end. Each is a gap in how the engine lights, sizes and shapes a material, not in its pattern.
+
+- **A light with a size.** The scene's light is a point, so every material carries one hard pinpoint highlight and reads as plastic. Wood, stone and cloth are judged under a broad, soft light: an area light, or a light's own size, so a highlight spreads and softens as a real one does.
+- **Light bounced into the shade.** The dark side of a form falls almost to black, its only fill the flat `sky`. Light returned by the surroundings keeps the shade colored and its pattern readable.
+- **Something for polish to reflect.** `reflection` mirrors the sky above and the surface's own shade below and nothing else. Polished marble and varnished wood read mostly by what they reflect: a simple studio surround, a bright window or edge, for them to mirror.
+- **A tone curve.** Highlights clip to a hard white disc, as on the marble ball. A film-like roll-off into white is among the cheapest cues of a photograph. Brief A left it out, and it is reopened here.
+- **Light through stone.** Marble glows because light enters it and leaves softened, which `scatter`'s wrapped shading only fakes. Brief A left subsurface out, and it is reopened here for stone and skin alike.
+- **A material in real units.** Pattern numbers are px of the member's own space, so oak's rings were drawn three times their real width to outlive the fade. A material written in millimeters, beside a member's real size, keeps every proportion true at any drawn size.
+- **Detail averaged, not removed.** A pore, a vein or a thread fades out between 4 and 2 px, but a field of them still marks a real surface seen small: a row of pores as a darker band, a twill as a diagonal sheen. That is band-limited filtering, the pattern's average over each pixel's footprint, in place of fading a feature by its size.
+- **Edges that catch the light.** A slab's edges are knife sharp; a real board's or slab's arris is eased and carries a line of light, one of the strongest cues of a made thing. The slab's square edge is already a known gap.
+- **End grain shown.** The engine draws a block's end grain, but no member here shows it. A board seen from three-quarters, its end showing, is the honest check of a field in space.
+- **Cloth's own construction.** Denim reads by crisp creases, seams, topstitching and its selvedge as much as by its twill. A weave cannot draw a seam or a stitch, and the drape is a smooth sheet where denim breaks into creases.
+- **A swatch stage to judge on.** The rounds compare renders on a dark ground with bright product photographs. A flat swatch at a known scale, lit as its photograph is and drawn beside it, makes a round judged fairly. This is a tool, not a look.

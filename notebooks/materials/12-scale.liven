@@ -1,0 +1,180 @@
+# FOLIO 12 OF THE MATERIALS NOTEBOOK, SCALE: a survey (`docs/folios.md`). One flat-sawn oak board 600 mm long,
+# written three ways: at half a px a millimeter (`notebooks/props/oak-board-small.toml`, its `mm` 0.5), at 1
+# (`oak-board.toml`) and at 2 (`oak-board-large.toml`), each drawn at the scale that sets it down at one true size.
+# Above, folio 8's oak, written in millimeters (`unit = "mm"`), lays the same rings on all three; below, the same oak
+# in px lays them in each member's own px, so they come out twice as wide on the small board and half on the large.
+#
+# Drawn at `real` 0, since the real end's `grain_size` and `mottle_size` are px of the member's space and would blur
+# what this folio shows. Lit by the studio of `liven swatch` (`Sources/LivenKit/Swatch.swift`), as every folio of the
+# material work is.
+#
+#   just notebook materials 12
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+size = 25
+bounce = 0.25
+ground = "#6a6050"
+tone = 1
+
+[[light.fill]]
+from = [0.55, 0.1, 0.83]
+amount = 0.25
+
+[[light.panel]]
+from = [-0.6, 0.5, 0.62]
+size = [40, 30]
+brightness = 1.2
+
+[[light.panel]]
+from = [0.65, 0.3, 0.7]
+size = [30, 40]
+brightness = 0.7
+
+[[light.panel]]
+from = [0, 1, 0.1]
+size = [60, 30]
+brightness = 0.8
+
+[camera]
+kind = "orthographic"
+
+# Folio 8's oak at its caricature, its lengths millimeters.
+[material.mm-oak]
+like = "oak"
+unit = "mm"
+color = "#b88a58"
+grain = 0
+mottle = 0
+highlight = 0.2
+highlight_size = 0.5
+pattern = { kind = "rings", pith = [0, 0, 0], way = [0, 1, 0], width = 10, spread = 0, waver = [0.12], taper = 0.03, knot_flow = 3, latewood = 0.4, latewood_edge = 0.7, early_color = "#c99a62", late_color = "#94623a", color_share = 1, bump = 0.05, gloss = 0.2, seed = 5 }
+
+# The same oak with its lengths in each member's px.
+[material.px-oak]
+like = "mm-oak"
+unit = "px"
+
+[data]
+boards = [
+  { col = 0, board = "oak-board-small", scale = 2.4, says = "written at half a px a millimeter" },
+  { col = 1, board = "oak-board", scale = 1.2, says = "written at 1 px a millimeter" },
+  { col = 2, board = "oak-board-large", scale = 0.6, says = "written at 2 px a millimeter" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "scale: an oak written in millimeters lays the same rings on one board however it is written"
+at = "= title_at"
+
+# ---- above: the oak in millimeters
+
+[[shape]]
+each = "boards"
+like = "window"
+at = "= window_at($col, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "boards"
+cast-member = "$board"
+material = "mm-oak"
+real = 0
+turn = [-55, 35, 0]
+scale = "$scale"
+at = "= window_at($col, 3, 0, 2) - [0, 40]"
+depth = 900
+
+[[shape]]
+each = "boards"
+like = "param"
+text = "board · 600 mm · $says"
+at = "= window_at($col, 3, 0, 2) + [0, 270]"
+
+[[shape]]
+each = "boards"
+like = "caption"
+text = "the oak in millimeters"
+at = "= caption_at($col, 3, 0, 2)"
+
+# ---- below: the oak in px
+
+[[shape]]
+each = "boards"
+like = "window"
+at = "= window_at($col, 3, 1, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "boards"
+cast-member = "$board"
+material = "px-oak"
+real = 0
+turn = [-55, 35, 0]
+scale = "$scale"
+at = "= window_at($col, 3, 1, 2) - [0, 40]"
+depth = 900
+
+[[shape]]
+each = "boards"
+like = "param"
+text = "board · 600 mm · $says"
+at = "= window_at($col, 3, 1, 2) + [0, 270]"
+
+[[shape]]
+each = "boards"
+like = "caption"
+text = "the oak in px"
+at = "= caption_at($col, 3, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a material that says unit = mm writes every length of its pattern in millimeters, and a cast member says how many px a millimeter is with its mm."
+
+[[shape]]
+like = "point"
+text = "the three boards above are one board written three ways and drawn at one size: the oak in millimeters lays the same rings and the same knot on each."
+
+[[shape]]
+like = "point"
+text = "the same oak in px lays its rings in each member's own px, so the board written small and drawn large shows them twice as wide, and the one written large, half."
+
+[[shape]]
+like = "point"
+text = "seen whole or close, a ring, a pore, a vein or a thread is whole at 4 px of the picture and gone at 2, fading to its mean: folios 8 to 10 show each thing whole beside a piece of it drawn large."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn as the material realism arc joined. liven swatch draws a material this way too, a slab a known number of millimeters across beside a photograph of the real thing. A material's grain_size and mottle_size are still the member's px."
+
+[[shape]]
+like = "title-block"
+with = { name = "scale", drawn = "17 december 2026", state = "open" }

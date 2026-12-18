@@ -1,0 +1,35 @@
+# A lidded bottle 220 mm tall for the materials notebook, written in millimeters at 1 px a millimeter
+# (`mm = 1`), made of whatever its use names, so its polish is its material's.
+#
+# SPACE. Its middle at the origin, its axis up y, in mm.
+
+about = "a lidded bottle 220 mm tall with no look of its own: the material its use names polishes it"
+category = "things"
+height = 220
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "polish-bottle"
+kind = "mesh"
+axis = [[0, -110, 0], [0, 110, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.003, size = [78, 78] },
+  { at = 0.02, size = [80, 80] },
+  { at = 0.55, size = [90, 90] },
+  { at = 0.58, size = [92, 92] },
+  { at = 0.6, size = [84, 84] },
+  { at = 0.72, size = [70, 70] },
+  { at = 0.8, size = [54, 54] },
+  { at = 0.82, size = [58, 58] },
+  { at = 0.84, size = [50, 50] },
+  { at = 0.93, size = [42, 42] },
+  { at = 0.97, size = [36, 36] },
+  { at = 0.995, size = [30, 30] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"

@@ -1,7 +1,8 @@
-# OAK, round 2. The library's oak with its figure worked out from a log's rings, on the three things oak is made into
-# or judged on: a ball, a flat-sawn plank and a turned column. Each is drawn at five stops of the dial, from 0,
-# Neomod's caricature, to 1, the real wood. Lit as the materials notebook is lit, seen square on but for a small turn
-# that shows each thing has depth.
+# OAK, round 3. Oak redrawn on the engine's computed pattern: no art, a material table whose caricature end is
+# Neomod's and whose real end is matched to the reference board (notes.md, "Round 3"). The same three things as round
+# 2, a ball, a flat-sawn plank and a turned column, at five stops of `real`, from 0, the caricature, to 1, the wood.
+# The material's pith is the ball's; the plank and the column say where their own log's pith stood, in their own
+# space, as a mesh's `pattern` laid over the material's.
 
 size = [2400, 1700]
 fps = 30
@@ -20,6 +21,28 @@ kind = "orthographic"
 
 [stills]
 oak = 0
+
+# Neomod's oak: a few broad, even rings in two clean tones, enamel-flat, no pores, no streaks.
+[material.oak]
+like = "wood"
+color = "#b88a58"
+grain = 0
+mottle = 0
+highlight = 0.2
+highlight_size = 0.5
+pattern = { kind = "rings", pith = [0, 0, 0], way = [0.2, 1, 0.45], width = 10, spread = 0, waver = [0.12], latewood = 0.4, latewood_edge = 0.7, early_color = "#c99a62", late_color = "#94623a", color_share = 1, bump = 0.05, gloss = 0.2, seed = 5 }
+
+# Real oak, from the board: fine rings of uneven years, a hard latewood edge fading back into a band of open pores,
+# low contrast between the two, short rays, a light streak along the fiber and an oiled coat.
+[material.oak.real]
+grain = 0.55
+mottle = 0.1
+mottle_size = 30
+grain_size = 5
+coat = 0.35
+coat_size = 0.35
+fresnel = 0.3
+pattern = { width = 4, spread = 1, waver = [0.04, 0.14, 0.1, 0.05], latewood = 0.25, latewood_edge = 0.95, early_color = "#c99862", late_color = "#ad784a", pores = 64, pore_length = 9, pore_dark = 0.55, rays = 50, ray_length = 12, ray_dark = 0.12, bump = 0.35, gloss = 0.5 }
 
 [data]
 stops = [
@@ -51,23 +74,23 @@ size = [400, 34]
 each = "stops"
 cast-member = "oak-ball"
 material = "oak"
+real = "$dial"
 at = "= [$x, 330]"
 size = 300
-with = { dial = "$dial" }
 
 [[shape]]
 each = "stops"
 cast-member = "oak-plank"
 material = "oak"
+real = "$dial"
 at = "= [$x, 700]"
 size = 140
 turn = [0, 12, 0]
-with = { dial = "$dial" }
 
 [[shape]]
 each = "stops"
 cast-member = "oak-leg"
 material = "oak"
+real = "$dial"
 at = "= [$x, 1220]"
 size = 820
-with = { dial = "$dial" }

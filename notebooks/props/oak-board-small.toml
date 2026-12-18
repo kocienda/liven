@@ -1,0 +1,25 @@
+# The flat-sawn oak board of `oak-board.toml` written at half its size, half a px a millimeter (`mm = 0.5`): 600 mm
+# long, 150 across and 28 thick, its face toward the viewer, made of whatever its use names. A flat-sawn board is cut
+# from beside the pith, which runs along it behind its face and leans toward it, so the rings meet the face as
+# cathedral arches and its end shows them as arcs; one knot rises through the face. The pith, its way and the knot are
+# the board's own, laid over its material's pattern, and lie where the material-patterns spike's plank put them, each
+# length halved, since a mesh's own pattern is written in its px; the knot's round and rise are angles and stay.
+#
+# SPACE. The board's middle at the origin, its length along x, its face at z = 7 toward the viewer, in px.
+
+about = "a flat-sawn board 600 mm long at half a px a millimeter, with one knot, with no look of its own: the material its use names draws its figure"
+category = "things"
+height = 75
+mm = 0.5
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "board"
+kind = "mesh"
+d = "M -150 -37.5 L 150 -37.5 L 150 37.5 L -150 37.5 Z"
+thick = 14
+finish = "lit"
+pattern = { pith = [0, 4, -30], way = [1, 0, 0.14], knot_1 = [-55, 90, 62, 0.3, 0, 0, 0.8] }

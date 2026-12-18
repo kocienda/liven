@@ -1,0 +1,41 @@
+# A turned candlestick 260 mm tall for the materials notebook, written in millimeters at 1 px a millimeter
+# (`mm = 1`), made of whatever its use names, so its polish is its material's.
+#
+# SPACE. Its middle at the origin, its axis up y, in mm.
+
+about = "a turned candlestick 260 mm tall with no look of its own: the material its use names polishes it"
+category = "things"
+height = 260
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "polish-candlestick"
+kind = "mesh"
+axis = [[0, -130, 0], [0, 130, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.003, size = [120, 120] },
+  { at = 0.03, size = [120, 120] },
+  { at = 0.06, size = [104, 104] },
+  { at = 0.09, size = [66, 66] },
+  { at = 0.12, size = [40, 40] },
+  { at = 0.15, size = [46, 46] },
+  { at = 0.18, size = [34, 34] },
+  { at = 0.45, size = [28, 28] },
+  { at = 0.5, size = [44, 44] },
+  { at = 0.53, size = [30, 30] },
+  { at = 0.75, size = [32, 32] },
+  { at = 0.8, size = [46, 46] },
+  { at = 0.83, size = [30, 30] },
+  { at = 0.86, size = [50, 50] },
+  { at = 0.9, size = [66, 66] },
+  { at = 0.93, size = [70, 70] },
+  { at = 0.96, size = [52, 52] },
+  { at = 0.997, size = [50, 50] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"

@@ -1,0 +1,199 @@
+# FOLIO 9 OF THE MATERIALS NOTEBOOK, MARBLE: a survey (`docs/folios.md`). Marble as the material work drew it on the
+# things it makes: a tabletop lying flat and seen from above, its edge showing (`notebooks/props/marble-top.toml`); a
+# column on a stepped base (`marble-column.toml`); and a piece of the top 60 mm across drawn six and a half times as
+# large (`marble-piece.toml`). Each is written in millimeters, as the marble is. Across, the dial: `real` 0, Neomod's
+# caricature; 0.3, Neomod's own setting; and 1, polished Carrara. The marble is the material-patterns spike's, round
+# 3, with the material realism arc's keys added: veins that break and gather into clouded bands.
+#
+# Lit by the studio of `liven swatch` (`Sources/LivenKit/Swatch.swift`), as every folio of the material work is.
+#
+#   just notebook materials 09
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+size = 25
+bounce = 0.25
+ground = "#6a6050"
+tone = 1
+
+[[light.fill]]
+from = [0.55, 0.1, 0.83]
+amount = 0.25
+
+[[light.panel]]
+from = [-0.6, 0.5, 0.62]
+size = [40, 30]
+brightness = 1.2
+
+[[light.panel]]
+from = [0.65, 0.3, 0.7]
+size = [30, 40]
+brightness = 0.7
+
+[[light.panel]]
+from = [0, 1, 0.1]
+size = [60, 30]
+brightness = 0.8
+
+[camera]
+kind = "orthographic"
+
+# Neomod's marble: a warm white ground with one soft gray vein a stretch, flat and even. Its lengths are millimeters.
+# The bands the veins gather into are the field's, so they stand at every stop.
+[material.notebook-marble]
+like = "marble"
+unit = "mm"
+color = "#ece9e2"
+mottle = 0
+highlight = 0.35
+highlight_size = 0.3
+scatter = 0.2
+scatter_color = "#c8c0b8"
+pattern = { kind = "veins", way = [1, 0.6, 0.3], spacing = 90, veins = 1, warp = [0.25], width = 6, swell = 0, dark = 0.7, vein_color = "#6c7078", ground_color = "#ece9e2", ground = [0], bands = 260, band_width = 120, color_share = 1, seed = 5 }
+
+# Polished Carrara, from the spike's reference board: a cold blue-white ground clouded gray, many fine blue-gray veins
+# braiding one way, swelling, thinning and breaking, veinlets branching close to their vein, clouded bands, veins lying
+# deeper softened, and a polish that reads by what it reflects.
+[material.notebook-marble.real]
+color = "#eef0f1"
+scatter = 0.35
+scatter_color = "#d4d8de"
+highlight = 0.5
+highlight_size = 0.2
+fresnel = 0.5
+reflection = 0.2
+coat = 0.4
+coat_size = 0.15
+pattern = { veins = 7, warp = [0.35, 0.2, 0.1, 0.06], width = 1.2, swell = 1, dark = 0.55, vein_color = "#737c8e", veinlets = 14, veinlet_angle = 16, veinlet_reach = 35, cloud = 0.6, cloud_size = 18, depth = 0.9, ground_color = "#f2f3f5", ground = [0.08, 0.06, 0.04], breaks = 0.8, band_cloud = 0.6, gloss = 0.2 }
+
+[data]
+stops = [
+  { col = 0, real = 0, says = "real 0 · neomod's caricature" },
+  { col = 1, real = 0.3, says = "real 0.3 · neomod's setting" },
+  { col = 2, real = 1, says = "real 1 · polished carrara" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "marble: a tabletop, a column and its veinlets, from neomod's caricature to polished carrara"
+at = "= title_at"
+
+# ---- above: the top, lying flat, seen from above with its front edge showing
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "marble-top"
+material = "notebook-marble"
+real = "$real"
+turn = [-58, 20, 0]
+at = "= window_at($col, 3, 0, 2) - [0, 40]"
+scale = 1.2
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "tabletop · 600 by 400 mm"
+at = "= window_at($col, 3, 0, 2) + [0, 270]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 0, 2)"
+
+# ---- below: the column, and a piece of the top six and a half times as large
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 1, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "marble-column"
+material = "notebook-marble"
+real = "$real"
+at = "= window_at($col, 3, 1, 2) - [250, 20]"
+scale = 0.88
+depth = 900
+
+[[shape]]
+each = "stops"
+cast-member = "marble-piece"
+material = "notebook-marble"
+real = "$real"
+at = "= window_at($col, 3, 1, 2) + [110 + 180 * 6.5, -40]"
+scale = 6.5
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "column · 700 mm        the stone · 60 mm, six and a half times"
+at = "= window_at($col, 3, 1, 2) + [0, 330]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the veins are sheets through the block, so the tabletop's face and edge and the column's round each show where the sheets cross them."
+
+[[shape]]
+like = "point"
+text = "the veins gather into bands with clear stone between, as carrara's do; the bands stand at every stop."
+
+[[shape]]
+like = "point"
+text = "toward the real end each vein breaks and feathers along its length, veinlets branch close to their vein, clouds gather round them and the deeper veins soften."
+
+[[shape]]
+like = "point"
+text = "polished, the stone reflects the studio's softboxes, and light enters it and leaves softened."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn as the material patterns and material realism arcs joined, from the spike's round-3 marble. The library's own marble carries no pattern yet."
+
+[[shape]]
+like = "title-block"
+with = { name = "marble", drawn = "17 december 2026", state = "open" }

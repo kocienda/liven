@@ -1,0 +1,38 @@
+# A lidded sugar bowl 140 mm tall for the materials notebook, written in millimeters at 1 px a millimeter
+# (`mm = 1`), made of whatever its use names, so its polish is its material's.
+#
+# SPACE. Its middle at the origin, its axis up y, in mm.
+
+about = "a lidded sugar bowl 140 mm tall with no look of its own: the material its use names polishes it"
+category = "things"
+height = 140
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "polish-sugar"
+kind = "mesh"
+axis = [[0, -70, 0], [0, 70, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.003, size = [70, 70] },
+  { at = 0.06, size = [72, 72] },
+  { at = 0.1, size = [56, 56] },
+  { at = 0.14, size = [72, 72] },
+  { at = 0.3, size = [130, 130] },
+  { at = 0.45, size = [150, 150] },
+  { at = 0.58, size = [146, 146] },
+  { at = 0.6, size = [154, 154] },
+  { at = 0.63, size = [150, 150] },
+  { at = 0.75, size = [120, 120] },
+  { at = 0.84, size = [70, 70] },
+  { at = 0.86, size = [24, 24] },
+  { at = 0.9, size = [22, 22] },
+  { at = 0.94, size = [34, 34] },
+  { at = 0.98, size = [30, 30] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"

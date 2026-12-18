@@ -1,0 +1,191 @@
+# FOLIO 13 OF THE MATERIALS NOTEBOOK, THE CAGE'S CHART: a survey (`docs/folios.md`). A cage has no lengths round and
+# along it, so a pattern laid on the surface, a weave, is laid on a cage by its chart: the cage at rest cut along its
+# `seams` and unfolded flat. The cloth sleeve (`notebooks/props/cloth-sleeve.toml`), an open cage 160 mm long cut down
+# its back by one seam, in hessian, a coarse plain weave of jute about 2.5 mm a thread, so its threads stay whole at the
+# size the sleeve is drawn. Above, turned to show its seam and the green post, a lock, at `real` 0, 0.3 and 1; below,
+# at Neomod's setting, swollen by its `swell` param with the chart it unfolded at rest kept, the red disc of art on its
+# front. Drawn from the cage-chart arc's fixture, `Tests/LivenKitTests/Fixtures/cage-denim/`.
+#
+# Lit by the studio of `liven swatch` (`Sources/LivenKit/Swatch.swift`), as every folio of the material work is.
+#
+#   just notebook materials 13
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+size = 25
+bounce = 0.25
+ground = "#6a6050"
+tone = 1
+
+[[light.fill]]
+from = [0.55, 0.1, 0.83]
+amount = 0.25
+
+[[light.panel]]
+from = [-0.6, 0.5, 0.62]
+size = [40, 30]
+brightness = 1.2
+
+[[light.panel]]
+from = [0.65, 0.3, 0.7]
+size = [30, 40]
+brightness = 0.7
+
+[[light.panel]]
+from = [0, 1, 0.1]
+size = [60, 30]
+brightness = 0.8
+
+[camera]
+kind = "orthographic"
+
+# Neomod's hessian: an even plain weave in two near tans, a thread 2.5 mm, as a jute sacking's.
+[material.notebook-hessian]
+like = "canvas"
+unit = "mm"
+color = "#a8875a"
+grain = 0
+mottle = 0
+highlight = 0.05
+pattern = { kind = "weave", weave = "plain", pitch = 2.5, warp_color = "#ad8c5c", weft_color = "#9a7a4c", profile = 0.4, bump = 0.4, color_share = 1, seed = 3 }
+
+# Real hessian: each jute thread round and lit, thickening and thinning along its length, its color streaked, loose
+# fiber lifting off it in a dry sheen.
+[material.notebook-hessian.real]
+color = "#9c7c50"
+sheen = 0.2
+pattern = { warp_color = "#a3825a", weft_color = "#8f6f45", profile = 0.9, bump = 0.8, slubs = 0.8, streaks = 0.3, fuzz = 0.5 }
+
+[data]
+stops = [
+  { col = 0, real = 0, says = "real 0 · neomod's caricature" },
+  { col = 1, real = 0.3, says = "real 0.3 · neomod's setting" },
+  { col = 2, real = 1, says = "real 1 · the cloth" },
+]
+swells = [
+  { col = 0, swell = 0, says = "swell 0 · at rest" },
+  { col = 1, swell = 8, says = "swell 8 mm" },
+  { col = 2, swell = 16, says = "swell 16 mm" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the cage's chart: a weave, a mark and a lock laid on a cage by the chart its seam unfolds"
+at = "= title_at"
+
+# ---- above: the sleeve's back, its seam and its post, across the dial
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "cloth-sleeve"
+material = "notebook-hessian"
+real = "$real"
+turn = [10, 150, 0]
+at = "= window_at($col, 3, 0, 2) - [0, 30]"
+size = 640
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "sleeve · 160 mm · its back, the seam and the post"
+at = "= window_at($col, 3, 0, 2) + [0, 290]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 0, 2)"
+
+# ---- below: the sleeve's front, swollen, at Neomod's setting
+
+[[shape]]
+each = "swells"
+like = "window"
+at = "= window_at($col, 3, 1, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "swells"
+cast-member = "cloth-sleeve"
+material = "notebook-hessian"
+real = 0.3
+with = { swell = "$swell" }
+turn = [10, 30, 0]
+at = "= window_at($col, 3, 1, 2) - [0, 30]"
+size = 640
+depth = 900
+
+[[shape]]
+each = "swells"
+like = "param"
+text = "sleeve · 160 mm · its front and the disc"
+at = "= window_at($col, 3, 1, 2) + [0, 290]"
+
+[[shape]]
+each = "swells"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a cage names the edges its chart is cut along with seams; the chart is the cage at rest unfolded flat by a conformal flattening, in its own lengths."
+
+[[shape]]
+like = "point"
+text = "the weave is laid by the chart in millimeters, so its threads run round the sleeve at the jute's own size and meet themselves at the seam down its back."
+
+[[shape]]
+like = "point"
+text = "the disc and the post are placed by a named point of the cage, or by a place on the chart; a lock past the smoothed surface's edge is refused."
+
+[[shape]]
+like = "point"
+text = "swollen, the cage keeps the chart it unfolded at rest, so the weave stretches with the cloth and the mark and the post ride it."
+
+[[shape]]
+like = "point"
+text = "a cage with no chart takes a pattern laid in space alone; a weave on one is refused."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn as the cage-chart arc joined. liven check prints a chart line where a chart strays far from its cage's lengths; this sleeve's does not. A denim's threads, under a millimeter, are under the pixel at this size, so the sleeve wears hessian here."
+
+[[shape]]
+like = "title-block"
+with = { name = "the cage's chart", drawn = "17 december 2026", state = "open" }

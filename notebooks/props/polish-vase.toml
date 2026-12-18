@@ -1,0 +1,33 @@
+# A lacquered vase 240 mm tall for the materials notebook, written in millimeters at 1 px a millimeter
+# (`mm = 1`), made of whatever its use names, so its polish is its material's.
+#
+# SPACE. Its middle at the origin, its axis up y, in mm.
+
+about = "a lacquered vase 240 mm tall with no look of its own: the material its use names polishes it"
+category = "things"
+height = 240
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "polish-vase"
+kind = "mesh"
+axis = [[0, -120, 0], [0, 120, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.003, size = [80, 80] },
+  { at = 0.03, size = [84, 84] },
+  { at = 0.2, size = [130, 130] },
+  { at = 0.38, size = [150, 150] },
+  { at = 0.55, size = [128, 128] },
+  { at = 0.72, size = [72, 72] },
+  { at = 0.82, size = [56, 56] },
+  { at = 0.92, size = [62, 62] },
+  { at = 0.97, size = [74, 74] },
+  { at = 0.998, size = [74, 74] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"

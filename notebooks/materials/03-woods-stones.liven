@@ -119,5 +119,14 @@ like = "column-note"
 text = "Drawn from the library as it joined. Grain runs along the ball's axis, so on a ball it reads as streaks from pole to pole, not as rings."
 
 [[shape]]
+like = "column-note-head"
+text = "17 December 2026, later"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "A material may now carry rings or veins laid in space, so a board, a turned leg and a column each show the figure their cut shows: folios 8 and 9. The library's woods and stones carry none yet."
+
+[[shape]]
 like = "title-block"
 with = { name = "the woods and stones", drawn = "17 december 2026", state = "open" }

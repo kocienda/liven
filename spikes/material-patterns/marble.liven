@@ -1,6 +1,7 @@
-# MARBLE, round 2. The library's marble with its veins worked out as sheets through the block, on a ball, a
-# tabletop slab and a column, each at five stops of the dial from 0, Neomod's caricature, to 1, the real stone. Lit
-# as the materials notebook is lit, seen square on.
+# MARBLE, round 3. Marble redrawn on the engine's computed veins: no art, a material table whose caricature end is
+# Neomod's and whose real end is matched to the reference board of polished Carrara (notes.md, "Round 3"). The same
+# ball, tabletop slab and column as round 2, at five stops of `real`, from 0, the caricature, to 1, the stone. One
+# set of vein sheets cuts all three, in each member's own space.
 
 size = [2400, 1700]
 fps = 30
@@ -19,6 +20,32 @@ kind = "orthographic"
 
 [stills]
 marble = 0
+
+# Neomod's marble: a warm white ground and one even, smooth gray vein a stretch, enamel-flat, a plain shine.
+[material.marble]
+like = "stone"
+color = "#ece9e2"
+mottle = 0
+highlight = 0.35
+highlight_size = 0.3
+scatter = 0.2
+scatter_color = "#c8c0b8"
+pattern = { kind = "veins", way = [1, 0.6, 0.3], spacing = 150, veins = 1, warp = [0.25], width = 7, swell = 0, dark = 0.7, vein_color = "#6c7078", ground_color = "#ece9e2", ground = [0], color_share = 1, seed = 5 }
+
+# Polished Carrara, from the board: a cold blue-white ground clouded gray, many fine blue-gray veins running one way
+# and braiding, each swelling and thinning, veinlets branching close to their vein's way, soft clouds, veins lying
+# deeper softened, and a polish that reads by what it reflects.
+[material.marble.real]
+color = "#eef0f1"
+scatter = 0.35
+scatter_color = "#d4d8de"
+highlight = 0.5
+highlight_size = 0.2
+fresnel = 0.5
+reflection = 0.15
+coat = 0.4
+coat_size = 0.15
+pattern = { veins = 7, warp = [0.35, 0.2, 0.1, 0.06], width = 1.2, swell = 1, dark = 0.55, vein_color = "#737c8e", veinlets = 14, veinlet_angle = 16, veinlet_reach = 35, cloud = 0.6, cloud_size = 18, depth = 0.9, ground_color = "#f2f3f5", ground = [0.08, 0.06, 0.04], gloss = 0.2 }
 
 [data]
 stops = [
@@ -52,7 +79,7 @@ cast-member = "marble-ball"
 material = "marble"
 at = "= [$x, 330]"
 size = 300
-with = { dial = "$dial" }
+real = "$dial"
 
 [[shape]]
 each = "stops"
@@ -60,7 +87,7 @@ cast-member = "marble-slab"
 material = "marble"
 at = "= [$x, 760]"
 size = 260
-with = { dial = "$dial" }
+real = "$dial"
 
 [[shape]]
 each = "stops"
@@ -68,4 +95,4 @@ cast-member = "marble-column"
 material = "marble"
 at = "= [$x, 1260]"
 size = 680
-with = { dial = "$dial" }
+real = "$dial"

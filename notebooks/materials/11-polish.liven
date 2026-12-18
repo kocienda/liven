@@ -1,0 +1,234 @@
+# FOLIO 11 OF THE MATERIALS NOTEBOOK, POLISH: a survey (`docs/folios.md`). Four polished things as the material
+# realism arc lights them: a black lacquered candlestick and a white porcelain sugar bowl above, a red lacquered vase
+# and a celadon bottle below (`notebooks/props/polish-*.toml`), each written in millimeters. Across, the dial: `real`
+# 0, Neomod's caricature, a color and a highlight; 0.3, Neomod's own setting; and 1, the polish, a clear coat that
+# reflects the studio's sky, its floor and its three softboxes over a color that stays matte beneath it.
+#
+# The library's lacquer and porcelain write no real end yet, so each is this folio's own, `like` the library's. The
+# engine's reflection is a glaze's, about a fifth face on, growing toward grazing and never tinted by the surface, so
+# a metal's mirror is not drawn yet and no metal stands here.
+#
+# Lit by the studio of `liven swatch` (`Sources/LivenKit/Swatch.swift`), as every folio of the material work is.
+#
+#   just notebook materials 11
+
+refer = ["../folio.liven"]
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.6, 0.45, 0.65]
+amount = 0.8
+size = 25
+bounce = 0.25
+ground = "#6a6050"
+tone = 1
+
+[[light.fill]]
+from = [0.55, 0.1, 0.83]
+amount = 0.25
+
+[[light.panel]]
+from = [-0.6, 0.5, 0.62]
+size = [40, 30]
+brightness = 1.2
+
+[[light.panel]]
+from = [0.65, 0.3, 0.7]
+size = [30, 40]
+brightness = 0.7
+
+[[light.panel]]
+from = [0, 1, 0.1]
+size = [60, 30]
+brightness = 0.8
+
+[camera]
+kind = "orthographic"
+
+# Lacquer: a ground under a clear coat. Neomod's is the color with a highlight; real, the coat is glassy, sharp and
+# strong, and reflects the softboxes and the floor's horizon over the color, which stays matte beneath it.
+[material.notebook-red-lacquer]
+like = "lacquer"
+color = "#a3241d"
+highlight = 0.4
+highlight_size = 0.3
+
+[material.notebook-red-lacquer.real]
+color = "#9a1f19"
+highlight = 0.1
+coat = 1
+coat_size = 0.05
+fresnel = 0.6
+reflection = 0.6
+
+[material.notebook-black-lacquer]
+like = "notebook-red-lacquer"
+color = "#2a2b30"
+
+[material.notebook-black-lacquer.real]
+color = "#141414"
+
+# Glaze: a fired glass over a body. Porcelain's body is white and lets light in; celadon's glaze is a gray-green glass.
+[material.notebook-porcelain]
+like = "porcelain"
+color = "#f1eee8"
+highlight = 0.4
+highlight_size = 0.35
+
+[material.notebook-porcelain.real]
+color = "#ece8e0"
+scatter = 0.3
+scatter_color = "#e8d8c8"
+highlight = 0.1
+coat = 0.9
+coat_size = 0.08
+fresnel = 0.6
+reflection = 0.5
+
+[material.notebook-celadon]
+like = "notebook-porcelain"
+color = "#a8c0a6"
+
+[material.notebook-celadon.real]
+color = "#9fb89c"
+scatter_color = "#b8d0b0"
+
+[data]
+stops = [
+  { col = 0, real = 0, says = "real 0 · neomod's caricature" },
+  { col = 1, real = 0.3, says = "real 0.3 · neomod's setting" },
+  { col = 2, real = 1, says = "real 1 · the polish" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "polish: lacquer and glaze, from neomod's caricature to what they reflect"
+at = "= title_at"
+
+# ---- above: the black lacquered candlestick and the porcelain sugar bowl
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 0, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "polish-candlestick"
+material = "notebook-black-lacquer"
+real = "$real"
+turn = [12, 0, 0]
+at = "= window_at($col, 3, 0, 2) - [190, 20]"
+scale = 2.1
+depth = 900
+
+[[shape]]
+each = "stops"
+cast-member = "polish-sugar"
+material = "notebook-porcelain"
+real = "$real"
+turn = [12, 0, 0]
+at = "= window_at($col, 3, 0, 2) + [150, 30]"
+scale = 2.2
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "lacquered candlestick · 260 mm        porcelain bowl · 140 mm"
+at = "= window_at($col, 3, 0, 2) + [0, 330]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 0, 2)"
+
+# ---- below: the red lacquered vase and the celadon bottle
+
+[[shape]]
+each = "stops"
+like = "window"
+at = "= window_at($col, 3, 1, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "stops"
+cast-member = "polish-vase"
+material = "notebook-red-lacquer"
+real = "$real"
+turn = [12, 0, 0]
+at = "= window_at($col, 3, 1, 2) - [170, 20]"
+scale = 2.1
+depth = 900
+
+[[shape]]
+each = "stops"
+cast-member = "polish-bottle"
+material = "notebook-celadon"
+real = "$real"
+turn = [12, 0, 0]
+at = "= window_at($col, 3, 1, 2) + [180, -20]"
+scale = 2.2
+depth = 900
+
+[[shape]]
+each = "stops"
+like = "param"
+text = "lacquered vase · 240 mm        celadon bottle · 220 mm"
+at = "= window_at($col, 3, 1, 2) + [0, 330]"
+
+[[shape]]
+each = "stops"
+like = "caption"
+text = "$says"
+at = "= caption_at($col, 3, 1, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a polished thing reads as much by what it reflects as by its color, so at the real end the studio's sky, its floor and its three softboxes stand in every coat."
+
+[[shape]]
+like = "point"
+text = "lacquer's coat is glass over a matte color: the softboxes stand in it sharp, and the floor's horizon cuts across its belly."
+
+[[shape]]
+like = "point"
+text = "a glaze reflects the same, and under it porcelain's body lets light in and gives it back softened, warmer in its shade."
+
+[[shape]]
+like = "point"
+text = "the reflection is a glaze's, about a fifth face on and never tinted by the surface, so a metal's mirror is not drawn yet."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "17 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn as the material realism arc joined. The library's lacquer and porcelain write no real end yet, so each here is the folio's own, like the library's. A metal's mirror, full and tinted face on, is the engine's gap here."
+
+[[shape]]
+like = "title-block"
+with = { name = "polish", drawn = "17 december 2026", state = "open" }

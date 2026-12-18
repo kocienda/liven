@@ -1,0 +1,22 @@
+# A piece of `marble-top` for a close look: 60 mm by 40 of its face, cut from the same field as the top 180 mm left
+# of its middle, where a band of veins crosses, so drawn large it shows the stone's veinlets and clouds as the eye
+# sees them up close.
+#
+# SPACE. The origin stands at the top's middle, so the piece's own middle is at x = -180; a use sets it down 180 mm
+# times its scale to the right of where it means the piece to stand. Its face at z = 15.
+
+about = "a piece of the marble tabletop 60 mm across, for a close look"
+category = "things"
+height = 40
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "piece"
+kind = "mesh"
+d = "M -210 -20 L -150 -20 L -150 20 L -210 20 Z"
+thick = 30
+finish = "lit"

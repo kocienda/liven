@@ -1,0 +1,27 @@
+# A denim cloth for the materials notebook, written in millimeters at 1 px a millimeter (`mm = 1`): 400 mm wide and
+# 520 long, hanging in folds that deepen toward its hem, made of whatever its use names. A mesh of rings in space, its
+# weave laid by the sheet's own lengths so it follows every fold. The material-patterns spike's drape, at a real size.
+#
+# SPACE. The cloth's middle at the origin, hanging down y, in mm.
+
+about = "a cloth 400 mm wide hanging in folds with no look of its own: the material its use names lays its weave"
+category = "things"
+height = 520
+mm = 1
+
+bingo = """
+fn drape(round, along) = [-200 * sin(360 * round), 260 - 520 * along, 5 * cos(360 * round) + (10 + 40 * along) * sin(-200 * sin(360 * round) * 3.4 + 20) + 5 * along * sin(-200 * sin(360 * round) * 6.8)]
+"""
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "cloth"
+kind = "mesh"
+surface = "drape"
+stations = 61
+around = 200
+finish = "lit"
+inside = "#2c3e58"

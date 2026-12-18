@@ -1,0 +1,21 @@
+# A marble tabletop for the materials notebook, written in millimeters at 1 px a millimeter (`mm = 1`): 600 mm by 400,
+# 30 thick, its face toward the viewer, made of whatever its use names. Its veins are its material's, a field in this
+# member's space, so its face and its edge are cut from one block.
+#
+# SPACE. The top's middle at the origin, its face at z = 15 toward the viewer, in mm.
+
+about = "a marble tabletop 600 mm by 400 with no look of its own: the material its use names draws its veins"
+category = "things"
+height = 400
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "top"
+kind = "mesh"
+d = "M -300 -200 L 300 -200 L 300 200 L -300 200 Z"
+thick = 30
+finish = "lit"

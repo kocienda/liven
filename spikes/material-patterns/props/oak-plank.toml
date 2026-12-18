@@ -1,49 +1,10 @@
-about = "a flat-sawn oak plank whose figure is worked out from a log's rings, from caricature at dial 0 to real oak at 1"
+about = "a plank 420 px long, 140 across and 28 thick with no look of its own: the material its use names draws its figure"
 category = "things"
 height = 140
 
-# THE OAK PLANK. A slab 420 px long, 140 across and 28 thick, its front face toward the viewer. Its figure is not
-# drawn: it is worked out from a log's rings, cylinders round a pith that runs along the plank 34 px behind its front
-# face and leans out toward it by 0.16 px a px. Where a ring meets the face it draws a line, so the rings come out as
-# cathedral arches toward the left and as long stripes where the face runs parallel to them. This is the 3D field a
-# computed pattern would read (notes.md, Round 2), sampled here by hand.
-#
-# `dial` goes from 0, Neomod's caricature, to 1, the real wood. As it rises:
-# - the rings' spacing goes from even to the uneven spacing of real growth years;
-# - rings that the caricature leaves out fade in between the ones it keeps, a quarter at a time;
-# - each line wavers, thins and softens, and gains a band of darker latewood on its outer side;
-# - the pores of a ring-porous wood appear as short dark flecks along the grain;
-# - the rings bend round the knot further, and the knot gains a soft halo;
-# - the surface gains the library's grain and mottle.
-
-bingo = """
-let d = $dial
-# Ring k's radius about the pith: evenly spaced at the caricature, by uneven years at the real end.
-fn rr(k) = 10 + sum(j, k, 4.4 * mix(1, 0.3 + 1.4 * rand(j, 17), d))
-# How much of ring k is drawn: the caricature's every fourth ring always; the rest fade in, half of them early.
-fn keep(k) = max(1 - step(0.5, mod(k, 4)), smooth(0.05 + 0.25 * mod(mod(k, 4), 2), 0.4 + 0.25 * mod(mod(k, 4), 2), d))
-# Where ring k (grown by `grow` px) meets the front face, at its j-th place of 48, in the art's box.
-fn face(k, j, grow) = bend(arch(rr(k) + grow, -6 + j * 4.085, k))
-fn arch(r, th, k) = [(34 - r * sin(th)) / 0.16, 8 + r * cos(th) + d * (3.5 * noise((34 - r * sin(th)) / 0.16 / 45 + k * 1.7, 5) + 1.2 * noise((34 - r * sin(th)) / 0.16 / 9 + k * 3.3, 9))]
-# The rings part round the knot.
-fn bend(p) = p + unit([0.7 * (x(p) + 40), y(p) + 30]) * mix(5, 22, d) * gauss(hypot(0.6 * (x(p) + 40), y(p) + 30), mix(12, 22, d)) + [210, 70]
-# The knot's own rings, k from the heart out, elongated along the grain and wavering toward real.
-fn knotring(k, j) = [170 + (5 + 3.6 * k) * 1.45 * cos(j * 15) + d * 1.2 * sin(j * 45 + k * 70), 40 + (5 + 3.6 * k) * 0.95 * sin(j * 15) + d * 0.9 * sin(j * 30 + k * 50)]
-"""
-
-[params]
-dial = 0   # 0 caricature to 1 real
-
-[template.figure]
-in = "body"
-kind = "path"
-over = "board"
-side = "front"
-toned = true
-box = [420, 140]
-size = [420, 140]
-at = [0, 0]
-fill = false
+# THE PLANK, round 3: round 2's slab with its art taken off. Its front face stands at z = 14, toward the viewer. A
+# flat-sawn board is cut from beside the pith, which runs along the plank behind its front face and leans toward it,
+# so the rings meet the face as cathedral arches; the material's `pith` and `way` say where, in this member's space.
 
 [group.body]
 joint = [0, 0, 0]
@@ -54,98 +15,5 @@ id = "board"
 kind = "mesh"
 d = "M -210 -70 L 210 -70 L 210 70 L -210 70 Z"
 thick = 28
+pattern = { pith = [0, 6, -50], way = [1, 0, 0.14], knot_1 = [-70, 90, 62, 0.28, 0, 0] }
 finish = "lit"
-mottle = "= 0.2 * $dial"
-grain = "= 0.7 * $dial"
-grain_way = [1, 0, 0]
-
-# ---- the latewood: a soft band on each ring's outer side, only toward the real end
-
-[[shape]]
-like = "figure"
-id = "band"
-each = 22
-hide = "= 1 - step(0.05, $dial)"
-through = "= list(j, 48, face(i, j, 2.2))"
-joins = "smooth"
-closed = false
-stroke = "#8a5a32"
-stroke_width = "= 0.5 + 6 * $dial"
-opacity = "= keep(i) * 0.3 * $dial"
-
-# ---- the ring lines: bold, clean and few at the caricature; fine, wavering and many at the real end
-
-[[shape]]
-like = "figure"
-id = "ring"
-each = 22
-through = "= list(j, 48, face(i, j, 0))"
-joins = "smooth"
-closed = false
-stroke = "#6a4224"
-stroke_width = "= mix(2.6, 0.9, $dial)"
-opacity = "= keep(i) * mix(0.9, 0.65, $dial)"
-
-# ---- the pores: short dark flecks along the grain
-
-[[shape]]
-like = "figure"
-id = "pore"
-each = 260
-hide = "= 1 - step(0.3, $dial)"
-through = "= [[420 * rand(i, 3), 140 * rand(i, 4)], [420 * rand(i, 3) + 3 + 6 * rand(i, 5), 140 * rand(i, 4) + 0.6 * (rand(i, 6) - 0.5)]]"
-closed = false
-stroke = "#5a361c"
-stroke_width = 0.9
-opacity = "= 0.5 * smooth(0.3, 0.9, $dial)"
-
-# ---- the knot: a clean dark oval in one ring at the caricature. Toward real: the rings flow round it, it gains
-# tight rings of its own round an elongated dark heart, and a reddish halo.
-
-
-[[shape]]
-like = "figure"
-id = "knot-own"
-each = 4
-hide = "= 1 - step(0.05, $dial)"
-through = "= list(j, 24, knotring(i, j))"
-joins = "smooth"
-closed = true
-stroke = "#4e2e18"
-stroke_width = 1.1
-opacity = "= 0.75 * $dial"
-
-[[shape]]
-in = "body"
-id = "knot-halo"
-kind = "disc"
-over = "board"
-side = "front"
-toned = true
-hide = "= 1 - step(0.05, $dial)"
-fill = true
-at = [-40, -30]
-size = [50, 32]
-color = "#7e4a26"
-opacity = "= 0.5 * $dial"
-
-[[shape]]
-like = "figure"
-id = "knot-ring"
-through = "= list(j, 24, [170 + 14 * cos(j * 15), 40 + 11 * sin(j * 15)])"
-joins = "smooth"
-stroke = "#6a4224"
-stroke_width = 2
-opacity = "= 0.9 * (1 - $dial)"
-
-[[shape]]
-in = "body"
-id = "knot"
-kind = "disc"
-over = "board"
-side = "front"
-toned = true
-fill = true
-at = [-40, -30]
-size = "= mix([15, 11], [13, 8], $dial)"
-color = "= mix('#4a2c18', '#2e180a', $dial)"

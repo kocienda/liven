@@ -1,40 +1,9 @@
-about = "a turned oak column whose figure is worked out from a log's rings, from caricature at dial 0 to real oak at 1"
+about = "a turned column 420 px tall and 84 across with no look of its own: the material its use names draws its figure"
 category = "things"
 height = 420
 
-# THE OAK COLUMN. A round column 420 px tall and 84 across, lofted on an upright axis, turned from a log whose pith
-# stood 120 px behind its axis and leans toward it by 0.12 px a px going up. Where a ring meets the column it draws a
-# loop, a long flame that comes to a point on the front where the ring leaves the wood: the figure a turned leg shows.
-# Each ring is two lines, its left and its right side, which meet at the flame's point. The same `dial` as the
-# plank's (props/oak-plank.toml).
-
-bingo = """
-let d = $dial
-fn lr(k) = 112 + sum(j, k, 3.6 * mix(1, 0.3 + 1.4 * rand(j, 23), d))
-fn keep(k) = max(1 - step(0.5, mod(k, 4)), smooth(0.05 + 0.25 * mod(mod(k, 4), 2), 0.4 + 0.25 * mod(mod(k, 4), 2), d))
-# The heights a ring of radius r meets the column between, held to the column's length.
-fn ylo(r) = max(-205, (78 - r) / 0.12)
-fn yhi(r) = min(205, (162 - r) / 0.12)
-# Ring k's side b (1 or -1) at its j-th place of 40, packed toward the flame's point.
-fn side(k, b, j, grow) = place(lr(k) + grow, ylo(lr(k) + grow) + (yhi(lr(k) + grow) - ylo(lr(k) + grow)) * (1 - pow(1 - j / 39, 2)), b, k)
-fn place(r, y, b, k) = [42 * rad(b * acos(clamp((r * r - 1764 - pow(120 - 0.12 * y, 2)) / (84 * (120 - 0.12 * y)), -1, 1)) + d * (6 * noise(y / 50 + k * 1.3, 7) + 1.8 * noise(y / 12 + k * 2.9, 11))) + 150, 210 - y]
-"""
-
-[params]
-dial = 0   # 0 caricature to 1 real
-
-[template.figure]
-in = "body"
-kind = "path"
-over = "wood"
-address = [0.5, 0]
-toned = true
-box = [300, 420]
-size = [300, 420]
-at = [0, 0]
-fill = false
-joins = "smooth"
-closed = false
+# THE COLUMN, round 3: round 2's column with its art taken off. Cut from a log whose pith stood off its axis, so the
+# rings meet it as long flames; where the pith stands is the material's `pith`, in this member's space.
 
 [group.body]
 joint = [0, 0, 0]
@@ -53,34 +22,4 @@ rings = [
   { at = 1, size = [0, 0] },
 ]
 finish = "lit"
-mottle = "= 0.2 * $dial"
-grain = "= 0.7 * $dial"
-
-[[shape]]
-like = "figure"
-id = "band"
-each = 44
-hide = "= 1 - step(0.05, $dial)"
-through = "= list(j, 40, side(floor(i / 2), 1 - 2 * mod(i, 2), j, 2.2))"
-stroke = "#8a5a32"
-stroke_width = "= 0.5 + 6 * $dial"
-opacity = "= keep(floor(i / 2)) * 0.3 * $dial"
-
-[[shape]]
-like = "figure"
-id = "ring"
-each = 44
-through = "= list(j, 40, side(floor(i / 2), 1 - 2 * mod(i, 2), j, 0))"
-stroke = "#6a4224"
-stroke_width = "= mix(2.6, 0.9, $dial)"
-opacity = "= keep(floor(i / 2)) * mix(0.9, 0.65, $dial)"
-
-[[shape]]
-like = "figure"
-id = "pore"
-each = 220
-hide = "= 1 - step(0.3, $dial)"
-through = "= [[30 + 240 * rand(i, 3), 420 * rand(i, 4)], [30 + 240 * rand(i, 3) + 0.5 * (rand(i, 6) - 0.5), 420 * rand(i, 4) + 3 + 6 * rand(i, 5)]]"
-stroke = "#5a361c"
-stroke_width = 0.9
-opacity = "= 0.5 * smooth(0.3, 0.9, $dial)"
+pattern = { pith = [-10, 0, -72], way = [0.03, 1, 0.09] }

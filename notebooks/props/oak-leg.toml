@@ -1,0 +1,36 @@
+# A turned table leg for the materials notebook, written in millimeters at 1 px a millimeter (`mm = 1`): 700 mm tall,
+# a square-shouldered top 70 across, two beads below it and a long taper to a foot 40 across, made of whatever its use
+# names. Cut from a log whose pith stood off its axis, so the rings meet it as long flames.
+#
+# SPACE. The leg's middle at the origin, its axis up y, in mm.
+
+about = "a turned table leg 700 mm tall with no look of its own: the material its use names draws its figure"
+category = "things"
+height = 700
+mm = 1
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "leg"
+kind = "mesh"
+axis = [[0, -350, 0], [0, 350, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.004, size = [36, 36] },
+  { at = 0.012, size = [40, 40] },
+  { at = 0.05, size = [42, 42] },
+  { at = 0.55, size = [54, 54] },
+  { at = 0.64, size = [58, 58] },
+  { at = 0.655, size = [66, 66] },
+  { at = 0.67, size = [56, 56] },
+  { at = 0.69, size = [66, 66] },
+  { at = 0.705, size = [52, 52] },
+  { at = 0.72, size = [70, 70] },
+  { at = 0.996, size = [70, 70] },
+  { at = 1, size = [0, 0] },
+]
+finish = "lit"
+pattern = { pith = [-12, 0, -100], way = [0.03, 1, 0.09] }

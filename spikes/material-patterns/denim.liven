@@ -1,6 +1,7 @@
-# DENIM, round 2. The library's denim with its twill laid in the cloth's own surface, on a ball and on a cloth
-# hanging in folds, each at five stops of the dial from 0, Neomod's caricature, to 1, the real cloth. Lit as the
-# materials notebook is lit, seen square on.
+# DENIM, round 3. Denim redrawn on the engine's computed weave: no art, a material table whose caricature end is
+# Neomod's and whose real end is matched to the reference board of raw and worn denim (notes.md, "Round 3"). The same
+# ball and hanging cloth as round 2, at five stops of `real`, from 0, the caricature, to 1, the cloth, and the real
+# twill on balls of 120, 60, 30 and 15 px, where its threads fall below a pixel.
 
 size = [2400, 1500]
 fps = 30
@@ -19,6 +20,28 @@ kind = "orthographic"
 
 [stills]
 denim = 0
+
+# Neomod's denim: an even mid blue with a quiet diagonal rib in two near blues, a soft matte shine.
+[material.denim]
+like = "cloth"
+give = 0.06
+color = "#3a5078"
+grain = 0
+mottle = 0
+highlight = 0.05
+sheen = 0.2
+pattern = { kind = "weave", weave = "twill", twill_count = 3, twill_angle = 63, pitch = 3, warp_color = "#344a74", weft_color = "#52668f", profile = 0.35, bump = 0.35, color_share = 1, seed = 3 }
+
+# Real denim, from the board: an indigo warp over an undyed weft, a 3/1 right-hand twill at a steep angle, each thread
+# round and lit, slubs that pale a thread for a stretch, dye streaks down the warp, a little fuzz, and wear that pales
+# what stands proud.
+[material.denim.real]
+color = "#26385e"
+sheen = 0.35
+anisotropy = 0.25
+wear = 0.3
+wear_color = "#5f7aa6"
+pattern = { warp_color = "#1f2f56", weft_color = "#8c96ad", profile = 0.85, bump = 0.75, slubs = 0.6, streaks = 0.55, fuzz = 0.45 }
 
 [data]
 stops = [
@@ -49,10 +72,11 @@ size = [400, 34]
 [[shape]]
 each = "stops"
 cast-member = "denim-ball"
+turn = [0, 180, 0]
 material = "denim"
 at = "= [$x, 330]"
 size = 300
-with = { dial = "$dial" }
+real = "$dial"
 
 [[shape]]
 each = "stops"
@@ -60,7 +84,7 @@ cast-member = "denim-drape"
 material = "denim"
 at = "= [$x, 900]"
 size = 560
-with = { dial = "$dial" }
+real = "$dial"
 
 # ---- small: the real twill at 120, 60, 30 and 15 px, where its ribs fall toward and below a pixel
 
@@ -74,28 +98,32 @@ size = [500, 30]
 
 [[shape]]
 cast-member = "denim-ball"
+turn = [0, 180, 0]
 material = "denim"
 at = [800, 1330]
 size = 120
-with = { dial = 1 }
+real = 1
 
 [[shape]]
 cast-member = "denim-ball"
+turn = [0, 180, 0]
 material = "denim"
 at = [960, 1330]
 size = 60
-with = { dial = 1 }
+real = 1
 
 [[shape]]
 cast-member = "denim-ball"
+turn = [0, 180, 0]
 material = "denim"
 at = [1060, 1330]
 size = 30
-with = { dial = 1 }
+real = 1
 
 [[shape]]
 cast-member = "denim-ball"
+turn = [0, 180, 0]
 material = "denim"
 at = [1120, 1330]
 size = 15
-with = { dial = 1 }
+real = 1
