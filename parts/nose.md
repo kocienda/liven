@@ -208,13 +208,26 @@ On the model, Block reads each row between the same two things, in the same view
 
 ## 4. Visualize
 
-**In progress, 2026-12-16.** The folio is drawn, `notebooks/nose/13-aim-views.liven` and `14-aim-motion.liven` (pictures in `notebooks/nose/out/`), from `scratch/nose/tools/aim.swift` by `scratch/nose/tools/aim.sh`, with no `folio:` warning, and the index takes both. Proportions read on the drawing's own points agree with section 3: index 0.73, root 0.40 of the wings, nostrils 0.09, stand-off 0.30, rise 0.26, the root's angle 136 and the strip's 100.
+**In progress, 2026-12-18.** The aim is a maquette: one cage generated from section 3's contours, in `notebooks/nose/maquette/`. Its stills, overlays and judge sheet are in `scratch/nose/out/aim/` (`judge.png`, `check-front.png`, `check-profile.png`, `check-below.png`).
 
-The cold look, five rounds, every one no. The fifth's answers, as given. Sheet 13: the front's wings read as "C-shaped curls standing out beside a small round ball of a tip"; the cut across the back is "a bell with a flat bottom and flanges"; the profile is "too slight". Sheet 14: "the nose has no base"; the wings "are not attached to the nose"; the upturned and long profiles have no rounded tip or strip into the lip.
+**The raw look, 2026-12-17** (the user's, in the ledger): "Much improved. The limitations called out are true. At this stage it is a sketch; nostrils as holes to the background may be okay for now."
 
-Diagnosis: the readers now contradict each other from round to round (round 4 found the front's nostrils too open, round 5 not open enough), because every view is plotted from points chosen by hand, fitted to section 3's numbers but traced from no nose. Mending one reader's fault moves another part off a real nose.
+**As it stands, looked at on 2026-12-18.** The profile reads as a nose. From the front the wings are weak and have no lobe, and there is no groove above the wing. From below the nostrils are holes to the background. `just parts next nose` says the next thing is `just parts check nose`, mended by what the raw look said. No cold look of the maquette is recorded yet, and the folio is not drawn from it.
 
-Next must know: the chain changed on this evidence (the user's word, 2026-12-16). The aim is now a maquette, built from contours Measure traces, and judged beside the photographs against a list (`parts/steps/visualize.md`, `parts/tools.md`, "The maquette"). Section 3 has no contours yet, so the next `/part nose` catches up through Measure first. Folios 13 and 14 are the flat attempt: their layers, cuts and measures windows may be carried over the maquette's stills; their views are not carried.
+**Grounding made outside the chain** (`spikes/outside-in/README.md`, steps 9b and 9g). The nose's atlas, `spikes/outside-in/nose/nose.atlas`, names 28 places and 20 measures on MakeHuman's skin; the yardstick, `spikes/outside-in/nose/nose.yardstick`, gives each measure's plain value, spread and range over 400 sampled heads, and the eight measures and four main axes that tell one nose from another. Where it overlaps section 3 the two agree: width over height 0.72 against 0.73, the tip's stand-off 0.31 against 0.30, the strip-to-lip angle 92 against 100 degrees. The root's angle reads 148 against 136, the two ruled a little differently. The yardstick's range is MakeHuman's sliders', not people's.
+
+**Decided 2026-12-18 (the user's).** The cartilage and muscles need not be real: they are plausible pieces in Liven's manner that move the skin when pulled, as the skull's are. The skin is judged from Block on by one plain test, that it reads as skin and not plastic, and it is drawn in the engine's materials (`skin-fair`, `skin-deep`, `flesh`, `fat`, `cartilage`, `bone`), as are the pieces under it.
+
+**Carried to Design, 2026-12-18 (the user's).** Design must settle each of these, and Block is judged by them:
+
+- **The atlas's places on our own nose.** The model's cage carries the atlas's 28 places as named points (`root`, `tip`, `base`, `wing-r`, and the rest in `spikes/outside-in/nose/nose.atlas`), so the 20 measures are read on it by name and the caricature's sliders have something to move. A place the cage cannot name is said, with what stands in for it.
+- **The exam.** The nose is scored against the targets in `spikes/outside-in/nose/targets/` by a command that prints its distance from each in mm and fails over a mark; the innards' params are the handles that take it from one target to another.
+- **The seam.** The nose sits in a head. Its skirt meets the skin around it along the atlas's region border, and the join must show no line in tone or outline from any view. How it is joined is proved on a small member before the block-in.
+- **The muscles.** Each motion of section 3 has a param that pulls a part, checked against its motion field in `spikes/outside-in/nose/motions/` where MakeHuman has one, and against section 3's ruled pairs where it has none.
+- **The creatures stay reachable.** They are deferred, not dropped: no param, named place or check may assume a human nose or MakeHuman's mesh.
+
+**The flat attempt, 2026-12-16, superseded.** Folios `notebooks/nose/13-aim-views.liven` and `14-aim-motion.liven` were plotted from points chosen by hand and failed five cold looks, the readers contradicting one another from round to round. The chain changed on that evidence to the maquette. Their layers, cuts and measures windows may be carried over the maquette's stills; their views are not.
+
 
 ## 5. Design
 

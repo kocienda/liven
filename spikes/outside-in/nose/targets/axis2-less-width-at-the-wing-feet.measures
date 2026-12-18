@@ -1,0 +1,21 @@
+# axis2-less-width-at-the-wing-feet: the nose's measures on it. Tab-separated: name, unit, value.
+measure	length, root to base	mm	52.83
+measure	back, root to tip	mm	51.00
+measure	protrusion, base to tip	mm	16.86
+measure	depth, wing feet to the foremost point	mm	28.94
+measure	width, wing to wing	mm	22.78
+measure	width at the wing feet	mm	21.28
+measure	width of the bridge, top	mm	7.88
+measure	width of the bridge, middle	mm	12.39
+measure	width of the tip	mm	10.02
+measure	hump	mm	-1.22
+measure	angle at the root, brow to tip	deg	140.23
+measure	angle at the tip, root to base	deg	86.84
+measure	angle at the base, columella to lip	deg	96.09
+measure	slope of the back from upright	deg	28.38
+measure	tip above level, from the base	deg	25.22
+measure	nostril length	mm	17.16
+measure	nostril width	mm	7.42
+measure	nostril axis from the midline, from below	deg	10.45
+measure	columella's share of base to tip	-	0.641
+measure	width over length	-	0.431

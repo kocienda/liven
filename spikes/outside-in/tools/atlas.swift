@@ -5,6 +5,11 @@
 //   atlas draw <nose.atlas> <member.toml> <member.points> --liven <liven> --work <dir> --out <png>
 //              [--turn <pitch>,<yaw>] [--scale <px a unit>] [--canvas <px>] [--center x,y,z] [--wire] [--numbers]
 //   atlas measure <nose.atlas> <name>=<member.points>…
+//   atlas population <nose.atlas> <plain.points> <makehuman/data> --out <heads.tsv> [--count n] [--seed n] [--spread s]
+//   atlas yardstick <nose.atlas> <plain.points> <makehuman/data> --out <nose.yardstick> [--count n] [--seed n]
+//              [--spread s] [--carry 0.8]
+//   atlas targets <nose.atlas> <plain.points> <makehuman/data> --out <dir> [--people <name>=<points>,…]
+//              [--members <dir>] [--ends 2] [--axes 4] [--count n] [--seed n] [--spread s]
 //
 // An atlas is three things. The part's region, a set of MakeHuman's vertex indices. Its anatomical places by
 // name, each one vertex index, so a place is exact on every person and from any view. And its measures, numbers
@@ -15,6 +20,22 @@
 // MakeHuman's own sliders that move the whole nose carry, and a place is an extreme of the mesh or of a slider's
 // pull inside it. `draw` marks the places on a head Liven draws, turned whole, which is how each rule is checked.
 // `measure` prints the measures for each person named.
+//
+// `yardstick` writes what a measure of one person's nose has to be good to. It samples heads as `population`
+// does, sizes each by its eyes (a head from a picture has no true size, so the eyes' distance is the only ruler
+// a photograph gives), and for each measure writes the plain man's value, the spread across the sampled heads and
+// the mark, a third of that spread: a reading of an individual is of use only where its error is inside the mark.
+// It also says which measures carry the nose's shape: measures are taken one at a time, each the one that
+// accounts for most of what is left of the spread of the region's points, and those taken before `--carry` of
+// the spread is accounted for are marked as needed. It exits 1 where a spread cannot be worked out or the plain
+// man stands outside the sampled range.
+//
+// `targets` writes the noses a model is examined against (`exam.swift`): the plain man, both ends of each of
+// the yardstick's main axes, `--ends` spreads out and made from the sliders alone, and each person `--people`
+// names. A target is the region and a margin as a surface in the points format, with its places and its
+// measures beside it, and `targets.tsv` lists them with each one's distance from the plain man and the mark,
+// half the least distance between any two targets. With `--members` each is also written as a cast member and
+// a sheet of them all. It exits 1 where an axis end falls more than a quarter short of its spreads.
 //
 // The points file's space is the member's: x to the member's left, y up, z out the front, px of a head 240 tall,
 // the same frame for every person, 78.8 px to MakeHuman's unit, a decimeter. So 1 px is 1.269 mm, and the
@@ -482,6 +503,157 @@ func axes(_ rows: [[Double]], count: Int) -> (shares: [Double], scores: [[Double
         for a in 0..<n { for b in 0..<n { gram[a][b] -= value * vector[a] * vector[b] } }
     }
     return (shares, scores, directions)
+}
+
+/// The eyes' corners on the plain man: the skin points nearest and farthest from the midline about each eye's
+/// ball. An eye's middle is halfway between its two corners.
+func eyeCorners(_ plainFile: String, _ plain: Skin) -> [Int] {
+    var corners: [Int] = []
+    for line in (try? String(contentsOfFile: plainFile, encoding: .utf8))?.split(separator: "\n") ?? [] where line.hasPrefix("s ") {
+        let n = line.split(separator: " ").dropFirst().compactMap { Double($0) }
+        let near = plain.places.keys.sorted().filter { distance(plain.places[$0]!, Array(n[0..<3])) < 1.25 * n[3] }
+        guard let inner = near.min(by: { abs(plain.places[$0]![0]) < abs(plain.places[$1]![0]) }),
+            let outer = near.max(by: { abs(plain.places[$0]![0]) < abs(plain.places[$1]![0]) })
+        else { fail("no skin about an eye of \(plainFile)") }
+        corners += [inner, outer]
+    }
+    guard corners.count == 4 else { fail("\(plainFile) does not hold two eyes") }
+    return corners
+}
+func eyeSpan(_ skin: Skin, _ corners: [Int]) -> Double {
+    func middle(_ a: Int, _ b: Int) -> P { [0, 1, 2].map { (skin.places[a]![$0] + skin.places[b]![$0]) / 2 } }
+    return distance(middle(corners[0], corners[1]), middle(corners[2], corners[3]))
+}
+
+/// The yardstick: each measure's spread across heads sized by their eyes, its mark, and which measures carry
+/// the shape.
+func yardstick(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: UInt64, spread: Double, carry: Double, out: String) {
+    let plain = Skin(plainFile)
+    let corners = eyeCorners(plainFile, plain)
+    let plainSpan = eyeSpan(plain, corners)
+    var heads = Heads(plain: plain, data: data)
+    var dice = Dice(state: seed)
+    let region = atlas.region.sorted()
+    let plainRows = measures(atlas, on: plain)
+    let names = plainRows.map(\.name), units = plainRows.map(\.unit)
+    var table: [[Double]] = [], shapes: [[Double]] = []
+    for _ in 0..<count {
+        // The same heads `population` samples from the same seed.
+        var setting = Setting()
+        var race = (0..<3).map { _ in pow(dice.unit(), 3) }
+        race[Int(dice.unit() * 3)] += 1
+        setting.race = race.map { $0 / race.reduce(0, +) }
+        setting.male = min(1, max(0, (dice.unit() < 0.5 ? 0.1 : 0.9) + 0.1 * dice.normal()))
+        setting.old = dice.unit()
+        setting.nose = setting.nose.map { _ in min(1, max(-1, spread * dice.normal())) }
+        let skin = heads.skin(setting)
+        let scale = plainSpan / eyeSpan(skin, corners)
+        table.append(measures(atlas, on: skin).map { $0.unit == "mm" ? $0.value * scale : $0.value })
+        let held = region.map { skin.places[$0]! }
+        let center = times(held.reduce([0, 0, 0], add), 1 / Double(held.count))
+        shapes.append(held.flatMap { times(sub($0, center), scale) })
+    }
+
+    var failures: [String] = []
+    var means: [Double] = [], spreads: [Double] = [], sorted: [[Double]] = []
+    for column in names.indices {
+        let values = table.map { $0[column] }
+        let mean = values.reduce(0, +) / Double(count)
+        let deviation = (values.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(count - 1)).squareRoot()
+        means.append(mean)
+        spreads.append(deviation)
+        sorted.append(values.sorted())
+        if !deviation.isFinite || deviation <= 0 { failures.append("\(names[column]): no spread across the sampled heads") }
+        if plainRows[column].value < values.min()! || plainRows[column].value > values.max()! {
+            failures.append("\(names[column]): the plain man's \(plainRows[column].value) stands outside the sampled heads' \(values.min()!) to \(values.max()!)")
+        }
+    }
+
+    // Which measures carry the shape. The shape is the region's points about their own middle, as their main
+    // axes; a measure accounts for the part of that spread that goes up and down with it. Measures are taken one
+    // at a time, each the one that accounts for most of what the ones before it left.
+    let shaped = axes(shapes, count: 30)
+    var left = shaped.scores
+    let held = shaped.shares.reduce(0, +)
+    var candidates: [[Double]] = names.indices.map { column in table.map { ($0[column] - means[column]) / max(spreads[column], 1e-12) } }
+    let whole = left.reduce(0) { $0 + $1.reduce(0) { $0 + $1 * $1 } } / held
+    var rank = [Int](repeating: 0, count: names.count), carried = [Double](repeating: 0, count: names.count), alone = carried
+    func product(_ a: [Double], _ b: [Double]) -> Double { zip(a, b).reduce(0) { $0 + $1.0 * $1.1 } }
+    for column in names.indices {
+        alone[column] = left.reduce(0) { $0 + pow(product(candidates[column], $1), 2) } / product(candidates[column], candidates[column]) / whole
+    }
+    var sum = 0.0, taken: Set<Int> = []
+    for step in 1...names.count {
+        var best = -1, most = -1.0
+        for column in names.indices where !taken.contains(column) {
+            let size = product(candidates[column], candidates[column])
+            // A measure the ones before it already say, to a hundredth of its own spread, has nothing to add.
+            guard size > 0.01 * Double(count) else { continue }
+            let gain = left.reduce(0) { $0 + pow(product(candidates[column], $1), 2) } / size
+            if gain > most { (best, most) = (column, gain) }
+        }
+        guard best >= 0 else { break }
+        let x = candidates[best], size = product(x, x)
+        for axis in left.indices { let k = product(x, left[axis]) / size; for row in x.indices { left[axis][row] -= k * x[row] } }
+        for column in names.indices where column != best { let k = product(x, candidates[column]) / size; for row in x.indices { candidates[column][row] -= k * x[row] } }
+        taken.insert(best)
+        sum += most / whole
+        rank[best] = step
+        carried[best] = sum
+    }
+    // Needed: the measures taken before `carry` of the spread was accounted for, the one that crosses it included.
+    var need = [Bool](repeating: false, count: names.count)
+    for column in names.indices where rank[column] > 0 {
+        let before = names.indices.filter { rank[$0] > 0 && rank[$0] < rank[column] }.map { carried[$0] }.max() ?? 0
+        need[column] = before < carry
+    }
+
+    print("\(count) heads, seed \(seed), each nose slider by chance about 0 with spread \(spread); every length sized by the eyes, to the plain man's \(String(format: "%.1f", plainSpan * mm)) mm between their middles\n")
+    print("measure".padding(toLength: 44, withPad: " ", startingAt: 0) + "    plain     mean   spread       5%      95%     mark  alone  taken  to here  needed")
+    var text = "# The nose's yardstick, written by `atlas yardstick`: what a reading of one person's nose is held to.\n"
+    text += "# \(count) heads sampled from MakeHuman's sliders (seed \(seed), spread \(spread)), every length sized by the eyes:\n"
+    text += "# scaled so the middles of the eyes stand as far apart as the plain man's, \(String(format: "%.1f", plainSpan * mm)) mm. The spread is the standard\n"
+    text += "# deviation across those heads, the sliders' and not real people's. The mark is a third of it.\n"
+    text += "# alone: the share of the spread of the region's points that goes with this measure by itself.\n"
+    text += "# taken, to here: the order measures are taken in, each the one that accounts for most of what is left, and\n"
+    text += "# the share accounted for once it is taken. needed: taken before \(carry) of the spread was accounted for.\n"
+    text += "# Tab-separated. A `measure` line: name, unit, plain man, mean, spread, 5%, 95%, least, most, mark, alone, taken, to here, needed.\n"
+    text += "# An `axis` line: a main axis of the measures, its share of their spread, and the measures that weigh most on it.\n"
+    for column in names.indices {
+        let s = sorted[column]
+        let low = s[Int(0.05 * Double(count - 1))], high = s[Int(0.95 * Double(count - 1))]
+        let form = units[column].isEmpty ? "%.3f" : "%.2f"
+        let cells = [plainRows[column].value, means[column], spreads[column], low, high, s.first!, s.last!, spreads[column] / 3].map { String(format: form, $0) }
+        text += (["measure", names[column], units[column].isEmpty ? "-" : units[column]] + cells
+            + [String(format: "%.3f", alone[column]), String(rank[column]), String(format: "%.3f", carried[column]), need[column] ? "yes" : "no"]).joined(separator: "\t") + "\n"
+        print(names[column].padding(toLength: 44, withPad: " ", startingAt: 0)
+            + [0, 1, 2, 3, 4, 7].map { cells[$0].leftPadded(9) }.joined()
+            + String(format: "%7.2f%7d%9.2f", alone[column], rank[column], carried[column]) + "  " + (need[column] ? "yes" : "   ") + "   " + units[column])
+    }
+    let order = names.indices.filter { rank[$0] > 0 }.sorted { rank[$0] < rank[$1] }
+    print("\nin the order taken: " + order.map { String(format: "%@ (%.0f%%)", names[$0].split(separator: ",")[0] as CVarArg, carried[$0] * 100) }.joined(separator: ", "))
+    print("needed, taken before \(Int(carry * 100))% of the shape's spread was accounted for: " + order.filter { need[$0] }.map { String(names[$0].split(separator: ",")[0]) }.joined(separator: ", "))
+
+    let scaled = table.map { row in row.indices.map { (row[$0] - means[$0]) / max(spreads[$0], 1e-12) } }
+    let measured = axes(scaled, count: 8)
+    print("\nmain axes of the measures (share of their spread; the measures that weigh most on each):")
+    var total = 0.0
+    for (number, share) in measured.shares.enumerated() {
+        total += share
+        let direction = measured.directions[number]
+        let size = direction.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        let heavy = direction.indices.sorted { abs(direction[$0]) > abs(direction[$1]) }.prefix(4)
+            .map { String(format: "%+.2f %@", direction[$0] / size, names[$0].split(separator: ",")[0] as CVarArg) }
+        print(String(format: "  %d  %4.1f%%  (to here %5.1f%%)  ", number + 1, share * 100, total * 100) + heavy.joined(separator: "; "))
+        text += ["axis", String(number + 1), String(format: "%.3f", share), heavy.joined(separator: "; ")].joined(separator: "\t") + "\n"
+    }
+    do { try text.write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    print("\nwrote \(out)")
+    if !failures.isEmpty {
+        print("\nFAILED:")
+        for failure in failures { print("  " + failure) }
+        exit(1)
+    }
 }
 
 func population(_ atlas: Atlas, plain: Skin, data: String, count: Int, seed: UInt64, spread: Double, out: String) {

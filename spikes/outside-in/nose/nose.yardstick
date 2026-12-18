@@ -1,0 +1,37 @@
+# The nose's yardstick, written by `atlas yardstick`: what a reading of one person's nose is held to.
+# 400 heads sampled from MakeHuman's sliders (seed 1, spread 0.4), every length sized by the eyes:
+# scaled so the middles of the eyes stand as far apart as the plain man's, 63.1 mm. The spread is the standard
+# deviation across those heads, the sliders' and not real people's. The mark is a third of it.
+# alone: the share of the spread of the region's points that goes with this measure by itself.
+# taken, to here: the order measures are taken in, each the one that accounts for most of what is left, and
+# the share accounted for once it is taken. needed: taken before 0.8 of the spread was accounted for.
+# Tab-separated. A `measure` line: name, unit, plain man, mean, spread, 5%, 95%, least, most, mark, alone, taken, to here, needed.
+# An `axis` line: a main axis of the measures, its share of their spread, and the measures that weigh most on it.
+measure	length, root to base	mm	51.71	53.37	3.52	47.31	58.68	41.07	61.69	1.17	0.141	3	0.584	yes
+measure	back, root to tip	mm	47.46	51.72	5.70	43.22	62.10	36.06	71.11	1.90	0.129	4	0.691	yes
+measure	protrusion, base to tip	mm	16.06	15.32	3.81	9.32	21.52	4.43	28.35	1.27	0.155	5	0.731	yes
+measure	depth, wing feet to the foremost point	mm	26.81	25.59	6.21	15.66	35.10	5.76	44.69	2.07	0.238	9	0.818	no
+measure	width, wing to wing	mm	33.86	38.31	6.30	27.23	48.62	21.71	57.83	2.10	0.213	2	0.441	yes
+measure	width at the wing feet	mm	32.10	37.78	6.20	26.91	48.13	22.14	56.84	2.07	0.212	16	0.885	no
+measure	width of the bridge, top	mm	9.10	10.38	1.76	7.45	13.58	6.11	15.38	0.59	0.030	17	0.888	no
+measure	width of the bridge, middle	mm	16.64	17.29	2.88	12.73	22.03	8.18	25.13	0.96	0.085	13	0.866	no
+measure	width of the tip	mm	12.88	15.40	2.79	10.86	20.21	8.10	23.41	0.93	0.064	8	0.804	yes
+measure	hump	mm	-2.42	-3.35	2.82	-7.33	2.84	-9.52	6.97	0.94	0.054	7	0.789	yes
+measure	angle at the root, brow to tip	deg	141.74	148.19	7.95	136.11	161.92	126.81	172.73	2.65	0.028	14	0.873	no
+measure	angle at the tip, root to base	deg	96.19	89.90	20.75	55.03	122.39	38.25	156.39	6.92	0.115	12	0.857	no
+measure	angle at the base, columella to lip	deg	108.97	91.57	24.70	46.78	127.75	14.24	175.18	8.23	0.093	15	0.881	no
+measure	slope of the back from upright	deg	28.21	24.12	5.39	13.67	32.46	7.73	36.82	1.80	0.212	6	0.763	yes
+measure	tip above level, from the base	deg	34.39	24.02	19.80	-11.28	52.85	-30.85	82.87	6.60	0.101	0	0.000	no
+measure	nostril length	mm	17.75	16.09	4.57	8.18	23.28	4.66	29.11	1.52	0.243	1	0.243	yes
+measure	nostril width	mm	9.01	8.48	1.89	5.41	11.73	3.14	15.16	0.63	0.082	10	0.832	no
+measure	nostril axis from the midline, from below	deg	21.64	33.63	13.84	18.20	57.69	7.44	113.41	4.61	0.180	18	0.891	no
+measure	columella's share of base to tip	-	0.633	0.633	0.082	0.485	0.747	0.230	0.848	0.027	0.113	11	0.845	no
+measure	width over length	-	0.655	0.721	0.131	0.508	0.944	0.424	1.232	0.044	0.202	0	0.000	no
+axis	1	0.263	-0.42 depth; -0.37 nostril length; -0.35 slope of the back from upright; -0.34 columella's share of base to tip
+axis	2	0.195	+0.46 width at the wing feet; +0.46 width; +0.45 width over length; +0.31 width of the bridge
+axis	3	0.163	-0.50 angle at the base; -0.44 tip above level; +0.38 back; -0.36 angle at the tip
+axis	4	0.083	-0.66 length; -0.35 angle at the root; -0.34 hump; -0.31 back
+axis	5	0.056	-0.59 angle at the root; +0.39 width of the tip; -0.39 width of the bridge; +0.34 length
+axis	6	0.048	+0.61 hump; -0.58 width of the bridge; -0.25 length; +0.25 nostril width
+axis	7	0.044	-0.53 width of the tip; -0.50 hump; -0.37 width of the bridge; -0.29 width of the bridge
+axis	8	0.036	+0.68 nostril width; -0.43 angle at the root; +0.38 width of the bridge; -0.26 width of the tip
