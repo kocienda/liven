@@ -95,7 +95,7 @@ All Swift, each one file, built with `swiftc -O <file> -o .build/fit/<name>`. Tr
 | `tools/target.swift` | Makes the picture a head is fitted to from a front view and a profile: each view's subject by Vision's mask, set by its face's box, and on the front view the eyes and lips painted as marks. Also writes the photographs laid out the same way. |
 | `tools/overlay.swift` | Draws the outline of one picture's coverage over another, a fitted model's on its photographs. |
 | `tools/mesh.swift` | Reads a dense triangle mesh as an image-to-3D model writes one. `stats` counts it and its edges not on two faces; `profile` cuts it into slabs along its length; `compare` brings one mesh onto another by a turn, a scale and a move and prints how far they stand apart, part by part; `remesh` remakes it as quads on a grid, closed, every edge on two faces, a sheet with no inside thickened into a slab, so `obj2cage` can write it as a cage. |
-| `tools/facefit.swift` | A real person as a setting of MakeHuman's head, from many photographs. `table` joins several people's landmark maps into one; `read` runs Vision on folders of pictures; `fit` finds a camera a photograph and the sliders; `profile` betters the nose from side views' outlines; `show` draws the check sheet. `mesh` fits the sliders to a dense mesh in 3D (step 9d). It does not yet pass its test on drawn people. |
+| `tools/facefit.swift` | A real person as a setting of MakeHuman's head, from many photographs. `table` joins several people's landmark maps into one; `read` runs Vision on folders of pictures; `fit` finds a camera a photograph and the sliders; `profile` betters the nose from side views' outlines; `show` draws the check sheet. `mesh` fits the sliders to a dense mesh in 3D (step 9d). `check` runs the fit's three checks of itself, a held-out view, several seeded starts and a sweep of each slider, and exits 1 where one fails (step 9f). It does not yet pass its test on drawn people, and by its own checks no measure of any person is yet trusted. |
 | `tools/atlas.swift` | A part's atlas on MakeHuman's mesh, today the nose's. `make` chooses the region, the named places and the lines from the plain man's skin and the part's sliders, by rule; `draw` marks them on a head Liven draws at a turn, with `--wire` and `--numbers` for reading the mesh; `measure` prints the measures for each person named. The atlas it wrote is `nose/nose.atlas`. |
 | `tools/kindfit.swift` | Sets a kind's params from a mesh in 3D. Both are cast members in one space, cut by the same planes with `liven measure --section`, so the kind's surface is the engine's own; a pattern search lessens how far the cuts stand apart. |
 | `dog/props/dog-kind.toml` | A dog as a kind: a trunk, neck, head, muzzle, ears, legs and tail, each one loft, with eight named params. The first try, which failed its gate. |
@@ -524,6 +524,76 @@ The two readings agree on the shape: a nose wide for its length, wings well out,
 
 **What this says.** The mesh is the grounding: on a real photograph it is the person. MakeHuman's sliders are the weak link, both in the fit (width) and in reach (the face). For the atlas the wrapped skin matters more than the sliders, since it carries the atlas's places onto the person's real surface; what it needs is a scale that does not ride on the eyes' corners and a check of where its places land.
 
+### Step 9f: the fit's three checks of itself, proved on drawn Carl (2026-12-18)
+
+Before another photograph is fitted, the fit checks itself. `facefit check <model.obj>… --table --plain --data --atlas --truth <points> | --gap <points> [--starts 7] [--seed 1] [--stages held,starts,sliders] [--expressions]` runs three checks, prints their numbers and exits 1 where one fails. The three are techniques taken from the MIT project crucible (its hold-out check, its seeds and their median, and its test of what the data pins), written here anew. All lengths are sized by the eyes; a mark is a quarter of the distance between the plain man and Carl on that measure.
+
+1. **A held-out view.** Each mesh in turn is left out, the head fitted on the rest, and the fitted head, sliders and wrap frozen, laid on the left-out mesh by turn, one scale and move (a mesh has no true size, so the scale stays free). It passes where the nose's mean distance is within 1 mm, or no worse than the true head's on that mesh.
+2. **Several starts.** The whole fit from seven starts, each from a recorded seed: the plain man as found, three with each laying turned by up to 4° and moved by up to 3 px, three more from random sliders. The answer is the median; a measure whose spread reaches the distance being measured is printed as not found, with no value. A start that no round betters, or that loses less than a tenth of its distance, is named as one that did not move and left out.
+3. **Which sliders the meshes settle.** At the best start's answer each of the 87 sliders is moved alone across its range, the head laid again at each step. A slider is settled where the distance rises on both sides by more than the noise between starts; otherwise it is flat or at its limit. A slider drives a measure where its range moves the measure by more than the mark, and a measure is trusted only where the starts agree and every slider that drives it is settled.
+
+Making the checks showed one fault at once: the fit had been stopping at its limit of 12 rounds while still improving. It now runs until a round gains less than a thousandth of the distance, up to 60 rounds.
+
+**Carl, three meshes (front, 30°, 60°). Exit 1.**
+
+| Left out | Fitted on the rest, their nose | Sliders, mean / largest | Wrapped, mean / largest | Carl's true head, mean / largest |
+|---|---|---|---|---|
+| front | 1.64 mm | 2.56 / 13.2 | 2.32 / 11.9 | 2.62 / 17.9 |
+| 30° | 2.22 | 2.07 / 15.0 | 1.70 / 7.6 | 2.55 / 19.1 |
+| 60° | 2.36 | 2.06 / 14.8 | 2.10 / 6.9 | 2.90 / 18.7 |
+
+The held-out view passes by its second mark and by nothing else: nothing is within 1 mm, and Carl's own head stands 2.6 to 2.9 mm off each mesh of Carl. **The meshes of a drawn head are not that head to better than about 2.7 mm over the nose**, and a fit cannot be asked to do better than what it is fitted to. The fitted head is nearer the left-out mesh than the truth is, so the three meshes share an error; this check sees a fit that chases one mesh's error and is blind to an error all the meshes share.
+
+| Measure | Plain man | Carl, true | Median of 7 starts | Spread | Mark | Starts | Trusted |
+|---|---|---|---|---|---|---|---|
+| Length, mm | 51.7 | 73.6 | 62.1 | 1.4 | 5.5 | agree | no |
+| Back, mm | 47.5 | 64.7 | 54.8 | 0.8 | 4.3 | agree | no |
+| Slope, degrees | 28.2 | 23.0 | not found | 9.6 | 1.3 | not found | no |
+| Width, mm | 33.9 | 28.6 | 34.8 | 0.8 | 1.3 | agree | no |
+| Depth, mm | 26.8 | 28.7 | 24.8 | 0.8 | 0.5 | loose | no |
+| Tip angle, degrees | 96.2 | 108.2 | 106.5 | 2.7 | 3.0 | agree | no |
+
+All seven starts moved; their distances ended between 8.14 and 9.66, a noise of 1.52, so the fit has several resting places. Against that noise 2 sliders are settled (the old macro and the head's height), 1 is at its limit (the head's width) and 84 are flat. **No measure is trusted.**
+
+**Width, plainly: flat.** Ten sliders drive it and none is settled. The three that carry it, `nose-scale-horiz`, `nose-nostrils-width` and `nose-width3`, each leave it open by about 19 mm; the meshes' distance barely changes as the nose is made wide or narrow. The fit's width is the plain man's because nothing moved it, not because the meshes said so.
+
+What the checks cannot see, and the truth column does: the starts agree closely on length (62.1, spread 1.4) and on width (34.8, spread 0.8), and both are wrong, length halfway to Carl's 73.6 and width not moved at all. **Agreement between starts is not truth.** The checks catch a fit that does not repeat and a slider the data does not hold; a bias shared by every mesh and every start passes them. On Carl the bias is the meshes' (the table above), and the front mesh alone does better on it (length 68.2, back 62.1, width 32.0) but repeats worse (slope and depth not found). The 60° mesh alone names one start, seed 6, that did not move (distance 80.8 to 76.6), and finds no slope.
+
+The pass marks as proposed, and what the readings say of them. The held-out mark of 1 mm is beyond these meshes; "no worse than the true head" is the mark that can be met, and it needs a truth, which a real person has not. The quarter-gap mark for the starts stands. The rule of trust is strict to the point that nothing passes it: with 87 sliders, a dozen or more drive each measure and they trade against each other, so each alone is flat even where the measure repeats. The next form of check 3 is to move a measure itself, hold it, and let every slider settle again, which asks whether the meshes hold the measure and not whether they hold each slider.
+
+**Obama, three meshes, with the expression units, marks from Carl (`--gap`). Exit 1.**
+
+| Left out | Fitted on the rest, their nose | Sliders, mean / largest | Wrapped, mean / largest |
+|---|---|---|---|
+| front | 1.59 mm | 1.81 / 13.8 | 1.30 / 12.8 |
+| three-quarter | 1.51 | 1.46 / 12.8 | 1.31 / 13.3 |
+| profile | 1.68 | 2.14 / 11.1 | 1.59 / 9.9 |
+
+Every left-out view fails the 1 mm mark, and each is nearer than any of Carl's: meshes of real photographs agree with each other better than meshes of a drawn head do. The fit stands about as far from the mesh it was not shown as from those it was, so it has not chased one mesh's error.
+
+| Measure | Plain man | Median of 7 starts | Spread | Mark | Starts | Wrapped skin, median | Trusted |
+|---|---|---|---|---|---|---|---|
+| Length, mm | 51.7 | 51.4 | 0.4 | 5.5 | agree | 52.5 | no |
+| Back, mm | 47.5 | 45.3 | 0.3 | 4.3 | agree | 45.7 | no |
+| Slope, degrees | 28.2 | 25.6 | 2.8 | 1.3 | loose | 24.9 | no |
+| Width, mm | 33.9 | 41.5 | 1.5 | 1.3 | loose | 42.8 | no |
+| Depth, mm | 26.8 | 20.8 | 0.9 | 0.5 | loose | 22.9 | no |
+| Tip angle, degrees | 96.2 | 107.9 | 2.2 | 3.0 | agree | 105.5 | no |
+
+All seven starts moved and ended between 12.04 and 12.47, a noise of 0.43, a third of Carl's. 13 sliders are settled, 8 at their limit, 66 flat. **No measure is trusted, so none is reported as Obama's.** Length is nearest: five of its six drivers are settled and the sixth, the brows' angle, is at its limit and leaves it open by 1.7 mm, inside its mark. Width has two of eleven settled. The African and the Asian amounts are at their limit of 0 and the distance climbs steeply as either is raised (by 54 and 72): the meshes do not leave the African amount unmoved, they push it out. MakeHuman's African target moves the whole head in a way these meshes do not, which is a fault of the slider and not a reading of the man.
+
+**Jobs, three meshes (front, three-quarter, profile), all with glasses, with the expression units. Exit 1.** Three photographs of the same years were chosen by eye from the collage folders and a mesh made of each; each mesh is recognizably him.
+
+| Left out | Fitted on the rest, their nose | Sliders, mean / largest | Wrapped, mean / largest |
+|---|---|---|---|
+| front | 2.19 mm | 8.82 / 20.2 | 10.01 / 20.2 |
+| three-quarter | 2.72 | 2.91 / 14.5 | 3.28 / 17.0 |
+| profile | 4.28 | 2.36 / 11.1 | 3.19 / 11.7 |
+
+The front mesh was never laid: Vision found no face on its drawing, so it has no marks, and the head lies 10.3 px off it. The held-out view says so in one number, 8.8 mm, where the fit's own printout said nothing. The starts end between 17.1 and 21.7, a noise of 4.5, ten times Obama's; slope is not found; 1 slider is settled, 6 are at their limit and 80 flat. **No measure is trusted, and none is reported as Jobs's.** His fit is not a fit yet: the front mesh has to be laid first (the glasses, or the first laying), and the checks run again.
+
+**Where the three people leave the technique.** The checks do what they were made for: they stopped three sets of numbers from being reported as noses, one of which (Jobs) was plainly broken and two of which repeated well enough to be believed without them. They also show where the weakness lies, in this order: the meshes of a drawn head are 2.7 mm from the head; the fit rests in several places; single sliders are too many and too alike for the meshes to hold one at a time; and the eyes, which size every length, are themselves moved by flat sliders. None of this is a reason to trust the wrapped skin more than the sliders without a check of its own: its medians repeat as well or better (Obama's width 42.8, spread 0.2), and no check here says whether they are true.
+
 ## Open questions
 
 - Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
@@ -537,7 +607,7 @@ The two readings agree on the shape: a nose wide for its length, wings well out,
 
 ## What is next
 
-The retarget above governs from 2026-12-18: the route is the nose's yardstick, then the inside-out nose built against it. The landmark map's first run (step 9a) and the nose's atlas (step 9b) are made, and a population sampled from the sliders (step 9c). The round with real people is open and its fit does not yet pass its own test: next there, in step 9c's order, the pictures chosen by rule and by looking, shape from edges with face points for the camera alone, sizes against the distance between the eyes, and the fit passed on drawn people before any photograph is measured; then the other four people, a real population from portrait sets, and a look at primates. After that: (d) the targets and the motion fields; (e) the nose's baton in `parts/` taken up again with the yardstick as its Measure. The look of the MakeHuman head in step 8 waits behind these.
+The retarget above governs from 2026-12-18: the route is the nose's yardstick, then the inside-out nose built against it. The landmark map's first run (step 9a) and the nose's atlas (step 9b) are made, and a population sampled from the sliders (step 9c). The round with real people is open and its fit does not yet pass its own test or its three checks (step 9f): next there, a check that moves a measure and lets the sliders settle again in place of the sweep of single sliders; a scale that does not ride on the eyes; fewer resting places for the fit; Jobs's front mesh laid; and a second drawn person whose meshes are nearer the head than Carl's, or the same checks against a scanned head, so the truth column is not limited by the meshes. Still open from step 9c's order: the pictures chosen by rule and by looking, shape from edges with face points for the camera alone, sizes against the distance between the eyes, and the fit passed on drawn people before any photograph is measured; then the other four people, a real population from portrait sets, and a look at primates. After that: (d) the targets and the motion fields; (e) the nose's baton in `parts/` taken up again with the yardstick as its Measure. The look of the MakeHuman head in step 8 waits behind these.
 
 Step 8 changed it again, and what follows it comes first. The route to a person who moves: MakeHuman's head as the template, a person a file of sliders, `mhhead` the member, and the member animated in a movie. Next on that route, in order: (a) the look, in the Neomod manner and not a glossy lit skin: its tones, brows, lashes, hair and an eye with a highlight; (b) the muscles held inside what a face takes, each person's sum limited, and the person files kept away from the sliders' extremes; (c) the mouth's inside lit and the teeth seen at a distance; (d) speech, the mouth shapes MakeHuman's units give, driven from a narration's words; (e) the body below the neck by the same tool; (f) the skull seated under the skin, if a form on the surface or a motion needs it. The photograph route below is parked until a person must be a particular person.
 

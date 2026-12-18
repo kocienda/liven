@@ -941,26 +941,94 @@ func laying(_ from: [SIMD3<Double>], _ to: [SIMD3<Double>], _ weights: [Double])
     return out
 }
 
+/// A run of numbers from a seed, the same every time: SplitMix64.
+struct Seeded {
+    var state: UInt64
+    init(_ seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 &+ 0x1234_5678 }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+    mutating func unit() -> Double { Double(next() >> 11) / Double(1 << 53) }
+    mutating func normal() -> Double { (-2 * log(max(unit(), 1e-12))).squareRoot() * cos(2 * .pi * unit()) }
+    mutating func way() -> SIMD3<Double> { simd_normalize(SIMD3(normal(), normal(), normal() + 1e-9)) }
+}
+
+/// A point of the skin pinned to a place of a mesh.
+typealias Anchor = (v: Int, to: SIMD3<Double>, weight: Double)
+
 /// One head fitted to several meshes of one person at once, each mesh laid by its own turn, scale and move.
-func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, cloudOut: String?, wrappedOut: String?, expressions: Bool, rounds: Int, table: Table?, marksOut: String?) {
-    let plain = skin(plainFile)
-    var head = Head(plain: plain, data: data, folders: ["head", "forehead", "eyebrows", "eyes", "cheek", "chin", "mouth", "nose"])
-    let shapeSliders = head.sliders.count
-    if expressions {
-        // A face in a photograph is seldom at rest: MakeHuman's expression units take up a smile or a raised
-        // brow, so it is not read as bone. They are fitted and not written to the person.
-        let folder = "expression/units/caucasian"
-        for name in ((try? FileManager.default.contentsOfDirectory(atPath: data + "/targets/" + folder)) ?? []).sorted() where name.hasSuffix(".target") {
-            head.sliders.append(("expression:" + name.dropLast(7), [], [folder + "/" + name.dropLast(7)]))
-        }
-    }
-    var macro = [0.0, 0, 0, 0], amounts = [Double](repeating: 0, count: head.sliders.count)
-    var shape = head.shape(macro: macro, amounts: amounts)
+/// The meshes are read and laid once; a fit is then run on any of them, from any start, as often as asked.
+final class MeshFit {
+    var head: Head
+    let plainFile: String
+    let shapeSliders: Int
+    let table: Table?
     var faces: [[Int]] = []
-    for line in (try? String(contentsOfFile: plainFile, encoding: .utf8))?.split(separator: "\n") ?? [] where line.hasPrefix("f ") {
-        faces.append(line.split(separator: " ").dropFirst().compactMap { Int($0) }.compactMap { head.at[$0] })
+    var beside: [[Int]] = []
+    var face: [Int] = [], nose: Set<Int> = [], few: [Int] = []
+    var middle = SIMD3<Double>(0, 0, 0), brow = SIMD3<Double>(0, 0, 0), lip = SIMD3<Double>(0, 0, 0), tip = SIMD3<Double>(0, 0, 0)
+    var turns: [simd_quatd] = []
+    /// The meshes, where the plain man lies in each, and the face's marks on each.
+    var names: [String] = [], clouds: [Cloud] = [], found: [Laying] = [], spans: [Double] = [], marked: [[Anchor]] = []
+    /// The meshes a fit reads, and the fit's state.
+    var use: [Int] = []
+    var macro = [0.0, 0, 0, 0], amounts: [Double] = [], shape: [Double] = [], lays: [Laying] = []
+    var quiet = false
+    /// The atlas's places and the eyes' corners, by position, for the nose's measures.
+    var places: [String: Int] = [:], dorsum: [Int] = [], corners: [Int] = [], plainEyes = 0.0
+
+    init(plainFile: String, data: String, expressions: Bool, table: Table?) {
+        self.plainFile = plainFile
+        self.table = table
+        let plain = skin(plainFile)
+        head = Head(plain: plain, data: data, folders: ["head", "forehead", "eyebrows", "eyes", "cheek", "chin", "mouth", "nose"])
+        shapeSliders = head.sliders.count
+        if expressions {
+            // A face in a photograph is seldom at rest: MakeHuman's expression units take up a smile or a raised
+            // brow, so it is not read as bone. They are fitted and not written to the person.
+            let folder = "expression/units/caucasian"
+            for name in ((try? FileManager.default.contentsOfDirectory(atPath: data + "/targets/" + folder)) ?? []).sorted() where name.hasSuffix(".target") {
+                head.sliders.append(("expression:" + name.dropLast(7), [], [folder + "/" + name.dropLast(7)]))
+            }
+        }
+        amounts = [Double](repeating: 0, count: head.sliders.count)
+        shape = head.shape(macro: macro, amounts: amounts)
+        let text = (try? String(contentsOfFile: plainFile, encoding: .utf8)) ?? ""
+        for line in text.split(separator: "\n") where line.hasPrefix("f ") {
+            faces.append(line.split(separator: " ").dropFirst().compactMap { Int($0) }.compactMap { head.at[$0] })
+        }
+        beside = [[Int]](repeating: [], count: head.order.count)
+        for f in faces { for k in f.indices { beside[f[k]].append(f[(k + 1) % f.count]); beside[f[(k + 1) % f.count]].append(f[k]) } }
+        // The face: the skin in front, from under the chin to over the brows. The ears, the crown and the neck are
+        // what a picture shows least, and the mesh is least to be believed there.
+        brow = at(head.at[227]!)
+        lip = at(head.at[455]!)
+        tip = at(head.at[297]!)
+        face = head.order.indices.filter { v in let p = at(v); return p.z > tip.z - 62 && p.y > lip.y - 42 && p.y < brow.y + 34 }
+        nose = Set(face.filter { simd_length(at($0) - tip) < 30 })
+        few = stride(from: 0, to: face.count, by: 6).map { face[$0] }
+        for v in face { middle += at(v) }
+        middle /= Double(face.count)
+        let axes: [SIMD3<Double>] = [SIMD3(1, 0, 0), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, -1, 0), SIMD3(0, 0, 1), SIMD3(0, 0, -1)]
+        for x in axes { for y in axes where simd_dot(x, y) == 0 { turns.append(simd_quatd(simd_double3x3(columns: (x, y, simd_cross(x, y))))) } }
+        // The eyes' corners: the skin points nearest and farthest from the midline about each eye's ball.
+        for line in text.split(separator: "\n") where line.hasPrefix("s ") {
+            let n = line.split(separator: " ").dropFirst().compactMap { Double($0) }
+            guard n.count >= 4 else { continue }
+            let center = SIMD3(n[0], n[1], n[2])
+            let near = head.order.indices.filter { simd_length(at($0) - center) < 1.25 * n[3] }
+            if let inner = near.min(by: { abs(at($0).x) < abs(at($1).x) }), let outer = near.max(by: { abs(at($0).x) < abs(at($1).x) }) { corners += [inner, outer] }
+        }
+        if corners.count == 4 { plainEyes = eyeSpan(shape) }
     }
+
     func at(_ v: Int) -> SIMD3<Double> { SIMD3(shape[v * 3], shape[v * 3 + 1], shape[v * 3 + 2]) }
+    static func point(_ shape: [Double], _ v: Int) -> SIMD3<Double> { SIMD3(shape[v * 3], shape[v * 3 + 1], shape[v * 3 + 2]) }
+
     func normals() -> [SIMD3<Double>] {
         var sums = [SIMD3<Double>](repeating: SIMD3(0, 0, 0), count: head.order.count)
         for face in faces where face.count >= 3 {
@@ -971,17 +1039,51 @@ func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, clo
         }
         return sums.map { simd_length($0) > 0 ? simd_normalize($0) : SIMD3(0, 0, 1) }
     }
-    // The face: the skin in front, from under the chin to over the brows. The ears, the crown and the neck are
-    // what a picture shows least, and the mesh is least to be believed there.
-    let brow = at(head.at[227]!), lip = at(head.at[455]!), tip = at(head.at[297]!)
-    let face = head.order.indices.filter { v in let p = at(v); return p.z > tip.z - 62 && p.y > lip.y - 42 && p.y < brow.y + 34 }
-    let nose = Set(face.filter { simd_length(at($0) - tip) < 30 })
-    let few = stride(from: 0, to: face.count, by: 6).map { face[$0] }
-    var middle = SIMD3<Double>(0, 0, 0)
-    for v in face { middle += at(v) }
-    middle /= Double(face.count)
 
-    typealias Anchor = (v: Int, to: SIMD3<Double>, weight: Double)
+    // MARK: the nose's measures
+
+    /// The atlas's named places and the line of the nose's back.
+    func read(atlas file: String) {
+        for line in ((try? String(contentsOfFile: file, encoding: .utf8)) ?? "").split(separator: "\n").map({ $0.split(separator: " ") }) {
+            if line.first == "place", line.count >= 3, let index = Int(line[2]), let v = head.at[index] { places[String(line[1])] = v }
+            if line.first == "line", line.count >= 3, line[1] == "dorsum" { dorsum = line.dropFirst(2).compactMap { Int($0) }.compactMap { head.at[$0] } }
+        }
+        for name in ["root", "tip", "base", "wing-r", "wing-l", "wing-foot-r", "wing-foot-l"] where places[name] == nil { fail("\(file) lacks the place \(name)") }
+        guard !dorsum.isEmpty, corners.count == 4 else { fail("\(file) lacks the dorsum, or \(plainFile) two eyes") }
+    }
+
+    func eyeSpan(_ shape: [Double]) -> Double {
+        let p = corners.map { MeshFit.point(shape, $0) }
+        return simd_length((p[0] + p[1]) / 2 - (p[2] + p[3]) / 2)
+    }
+    /// The mm of a px of this head once its eyes are set as far apart as the plain man's.
+    func mmPerPx(_ shape: [Double]) -> Double { plainEyes / eyeSpan(shape) * 100 / pxPerUnit }
+
+    static let measureNames = ["length", "back", "slope", "width", "depth", "tip angle"]
+    static let measureUnits = ["mm", "mm", "deg", "mm", "mm", "deg"]
+    /// The six measures as `atlas measure --by-eyes` reads them, the lengths sized by the eyes of `sized`.
+    func measures(_ shape: [Double], sized: [Double]? = nil) -> [Double] {
+        func p(_ name: String) -> SIMD3<Double> { MeshFit.point(shape, places[name]!) }
+        let mm = mmPerPx(sized ?? shape)
+        let root = p("root"), tip = p("tip"), base = p("base")
+        let feet = (p("wing-foot-r").z + p("wing-foot-l").z) / 2
+        let foremost = dorsum.map { shape[$0 * 3 + 2] }.max()!
+        let u = simd_normalize(root - tip), v = simd_normalize(base - tip)
+        return [
+            simd_length(root - base) * mm, simd_length(root - tip) * mm, atan2(tip.z - root.z, root.y - tip.y) * 180 / .pi,
+            simd_length(p("wing-r") - p("wing-l")) * mm, (foremost - feet) * mm, acos(max(-1, min(1, simd_dot(u, v)))) * 180 / .pi,
+        ]
+    }
+
+    /// The head the sliders say, with no expression on it.
+    func rested() -> [Double] {
+        var bare = amounts
+        for k in bare.indices where k >= shapeSliders { bare[k] = 0 }
+        return head.shape(macro: macro, amounts: bare)
+    }
+
+    // MARK: laying
+
     func settle(_ start: Laying, _ cloud: Cloud, _ points: [Int], reach: Double, rounds: Int, anchors: [Anchor] = []) -> (Laying, Double) {
         var lay = start, cost = Double.infinity
         for _ in 0..<rounds {
@@ -1046,7 +1148,7 @@ func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, clo
         let request = VNDetectFaceLandmarksRequest()
         request.revision = VNDetectFaceLandmarksRequestRevision3
         guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil,
-            let found = (request.results ?? []).max(by: { $0.boundingBox.height < $1.boundingBox.height }), let all = found.landmarks
+            let seen = (request.results ?? []).max(by: { $0.boundingBox.height < $1.boundingBox.height }), let all = seen.landmarks
         else { return [] }
         let regions: [(String, VNFaceLandmarkRegion2D?)] = [
             ("left-eye", all.leftEye), ("right-eye", all.rightEye), ("left-brow", all.leftEyebrow), ("right-brow", all.rightEyebrow),
@@ -1066,15 +1168,10 @@ func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, clo
         }
         return anchors
     }
-    var turns: [simd_quatd] = []
-    let axes: [SIMD3<Double>] = [SIMD3(1, 0, 0), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, -1, 0), SIMD3(0, 0, 1), SIMD3(0, 0, -1)]
-    for x in axes { for y in axes where simd_dot(x, y) == 0 { turns.append(simd_quatd(simd_double3x3(columns: (x, y, simd_cross(x, y))))) } }
 
-    // Each mesh, and where the head lies in it: every square turn, three sizes and three depths tried, each
-    // settled on a thinned mesh.
-    var clouds: [Cloud] = [], lays: [Laying] = [], spans: [Double] = []
-    var anchors: [[Anchor]] = []
-    for obj in objs {
+    /// A mesh read, and where the head lies in it: every square turn, three sizes and three depths tried, each
+    /// settled on a thinned mesh. The head must be the plain man while meshes are read.
+    func load(_ obj: String, marksOut: String?) {
         guard let text = try? String(contentsOfFile: obj, encoding: .utf8) else { fail("cannot read \(obj)") }
         var all: [SIMD3<Double>] = []
         for line in text.split(separator: "\n") where line.hasPrefix("v ") {
@@ -1094,124 +1191,169 @@ func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, clo
                     start.turn = turn
                     start.scale = span * size / 240
                     start.move = center + turn.act(SIMD3(0, 0, depth * span)) - start.scale * turn.act(middle)
-                    let (found, cost) = settle(start, coarse, few, reach: span / 5, rounds: 25)
-                    if cost < best.cost { best = (found, cost) }
+                    let (lay, cost) = settle(start, coarse, few, reach: span / 5, rounds: 25)
+                    if cost < best.cost { best = (lay, cost) }
                 }
             }
         }
         let cloud = Cloud(all, cell: span / 150)
         var lay = settle(best.laying, cloud, face, reach: span / 20, rounds: 12)
         // The marks are read twice, the second time on the mesh as the first marks laid it.
-        var found: [Anchor] = []
+        var anchors: [Anchor] = []
         for turn in 0..<2 {
-            found = marks(cloud, lay.0, save: turn == 1 ? marksOut.map { $0 + "-\(clouds.count).png" } : nil)
-            if found.isEmpty { break }
-            lay = settle(lay.0, cloud, face, reach: span / 20, rounds: 8, anchors: found)
+            anchors = marks(cloud, lay.0, save: turn == 1 ? marksOut : nil)
+            if anchors.isEmpty { break }
+            lay = settle(lay.0, cloud, face, reach: span / 20, rounds: 8, anchors: anchors)
         }
-        print(String(format: "%@: %d points, %d marks, laid %.2f px off", obj, all.count, found.count, lay.1))
-        anchors.append(found)
+        print(String(format: "%@: %d points, %d marks, laid %.2f px off", obj, all.count, anchors.count, lay.1))
+        names.append(obj)
+        marked.append(anchors)
         clouds.append(cloud)
-        lays.append(lay.0)
+        found.append(lay.0)
         spans.append(span)
     }
+
+    /// A laying turned by some degrees about the face's middle and moved by some px, by a seed's numbers.
+    func nudged(_ lay: Laying, _ random: inout Seeded, degrees: Double, px: Double) -> Laying {
+        let turn = simd_quatd(angle: degrees * .pi / 180 * (0.5 + 0.5 * random.unit()), axis: random.way())
+        let shift = px * (0.5 + 0.5 * random.unit()) * random.way()
+        var out = lay
+        out.turn = lay.turn * turn
+        out.move = lay.move + lay.scale * lay.turn.act(middle - turn.act(middle) + shift)
+        return out
+    }
+
+    /// A fit's start: which meshes it reads, the sliders it starts at, and each laying as found or as given.
+    func begin(_ use: [Int], macro: [Double] = [0, 0, 0, 0], amounts: [Double]? = nil, lays: [Laying]? = nil) {
+        self.use = use
+        self.macro = macro
+        self.amounts = amounts ?? [Double](repeating: 0, count: head.sliders.count)
+        shape = head.shape(macro: self.macro, amounts: self.amounts)
+        self.lays = lays ?? found
+        if amounts != nil || lays != nil {
+            for m in use { self.lays[m] = settle(self.lays[m], clouds[m], face, reach: spans[m] / 20, rounds: 12, anchors: marked[m]).0 }
+        }
+    }
+
+    /// Where the head as it now is lies in a mesh, by turn, scale and move alone, from where the plain man lay.
+    func frozenLay(_ m: Int) -> Laying { settle(found[m], clouds[m], face, reach: spans[m] / 20, rounds: 12, anchors: marked[m]).0 }
+
+    /// How far the nose stands from a mesh under a laying, in the head's px: the mean and the largest.
+    func noseOff(_ m: Int, _ lay: Laying) -> (mean: Double, most: Double) {
+        var sum = 0.0, most = 0.0
+        let reach = spans[m] / 18
+        for v in nose {
+            let p = at(v)
+            let gap = clouds[m].nearest(lay.out(p), within: reach).map { simd_length(lay.back($0) - p) } ?? reach / lay.scale
+            sum += gap
+            most = max(most, gap)
+        }
+        return (sum / Double(nose.count), most)
+    }
+
+    // MARK: fitting
 
     /// How far the face stands off the meshes, each gap held to 6 px, the nose counted twice.
     func off() -> Double {
         var sum = 0.0, n = 0.0
-        for m in clouds.indices {
+        for m in use {
             for v in face {
                 let p = at(v)
                 n += 1
                 guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { sum += 36; continue }
                 sum += min(simd_length_squared(lays[m].back(q) - p), 36) * (nose.contains(v) ? 2 : 1)
             }
-            let share = anchors[m].isEmpty ? 0 : 0.35 * Double(face.count) / anchors[m].reduce(0) { $0 + $1.weight }
-            for anchor in anchors[m] { sum += share * anchor.weight * min(simd_length_squared(lays[m].back(anchor.to) - at(anchor.v)), 144) }
+            let share = marked[m].isEmpty ? 0 : 0.35 * Double(face.count) / marked[m].reduce(0) { $0 + $1.weight }
+            for anchor in marked[m] { sum += share * anchor.weight * min(simd_length_squared(lays[m].back(anchor.to) - at(anchor.v)), 144) }
         }
         return sum / n
     }
-    // First the sliders, which move the face's places together as a face's do: each round the face's gaps to
-    // the meshes along its normals are lessened by least squares, and the step kept only at a length that
-    // brings the face nearer once the head is laid again.
-    for round in 0..<12 {
-        let ways = normals()
-        var rows: [(v: Int, gap: Double, way: SIMD3<Double>)] = []
-        for m in clouds.indices {
-            for v in face {
-                let p = at(v)
-                guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
-                rows.append((v, simd_dot(ways[v], lays[m].back(q) - p), ways[v]))
+
+    /// The sliders, which move the face's places together as a face's do: each round the face's gaps to the
+    /// meshes along its normals are lessened by least squares, and the step kept only at a length that brings
+    /// the face nearer once the head is laid again. Returns the rounds that bettered it: 0 is a fit that did not move.
+    /// It runs until a round betters the distance by less than a thousandth of it, or `rounds` are spent.
+    @discardableResult func fitSliders(rounds: Int = 12) -> Int {
+        var bettered = 0
+        for round in 0..<rounds {
+            let ways = normals()
+            var rows: [(v: Int, gap: Double, way: SIMD3<Double>)] = []
+            for m in use {
+                for v in face {
+                    let p = at(v)
+                    guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
+                    rows.append((v, simd_dot(ways[v], lays[m].back(q) - p), ways[v]))
+                }
             }
-        }
-        let count = 4 + amounts.count
-        var columns: [[Double]] = []
-        for k in 0..<4 {
-            var moved = macro
-            moved[k] += 0.05
-            let now = head.shape(macro: moved, amounts: amounts)
-            columns.append(zip(now, shape).map { ($0 - $1) / 0.05 })
-        }
-        for k in amounts.indices { columns.append(head.pull(slider: k, amount: amounts[k] == 0 ? 1 : amounts[k])) }
-        var normal = [[Double]](repeating: [Double](repeating: 0, count: count), count: count), right = [Double](repeating: 0, count: count)
-        for row in rows {
-            var across = [Double](repeating: 0, count: count)
-            for k in 0..<count {
-                across[k] = row.way.x * columns[k][row.v * 3] + row.way.y * columns[k][row.v * 3 + 1] + row.way.z * columns[k][row.v * 3 + 2]
+            let count = 4 + amounts.count
+            var columns: [[Double]] = []
+            for k in 0..<4 {
+                var moved = macro
+                moved[k] += moved[k] > 0.9 ? -0.05 : 0.05
+                let now = head.shape(macro: moved, amounts: amounts)
+                columns.append(zip(now, shape).map { ($0 - $1) / (moved[k] - macro[k]) })
             }
-            let weight = (abs(row.gap) > 3 ? 3 / abs(row.gap) : 1) * (nose.contains(row.v) ? 2 : 1)
-            for a in 0..<count where across[a] != 0 {
-                right[a] += weight * across[a] * row.gap
-                for b in 0..<count { normal[a][b] += weight * across[a] * across[b] }
+            for k in amounts.indices { columns.append(head.pull(slider: k, amount: amounts[k] == 0 ? 1 : amounts[k])) }
+            var normal = [[Double]](repeating: [Double](repeating: 0, count: count), count: count), right = [Double](repeating: 0, count: count)
+            for row in rows {
+                var across = [Double](repeating: 0, count: count)
+                for k in 0..<count {
+                    across[k] = row.way.x * columns[k][row.v * 3] + row.way.y * columns[k][row.v * 3 + 1] + row.way.z * columns[k][row.v * 3 + 2]
+                }
+                let weight = (abs(row.gap) > 3 ? 3 / abs(row.gap) : 1) * (nose.contains(row.v) ? 2 : 1)
+                for a in 0..<count where across[a] != 0 {
+                    right[a] += weight * across[a] * row.gap
+                    for b in 0..<count { normal[a][b] += weight * across[a] * across[b] }
+                }
             }
-        }
-        // Each mark pins a point of the skin to its place on the mesh, in all three directions, so the eyes stay
-        // on the eyes and the nose's foot on the nose's foot while the rest is fitted by distance.
-        for m in clouds.indices {
-            let share = anchors[m].isEmpty ? 0 : 0.35 * Double(face.count) / anchors[m].reduce(0) { $0 + $1.weight }
-            for anchor in anchors[m] {
-                let gap = lays[m].back(anchor.to) - at(anchor.v)
-                for axis in 0..<3 {
-                    let place = anchor.v * 3 + axis
-                    for a in 0..<count where columns[a][place] != 0 {
-                        right[a] += share * anchor.weight * columns[a][place] * gap[axis]
-                        for b in 0..<count { normal[a][b] += share * anchor.weight * columns[a][place] * columns[b][place] }
+            // Each mark pins a point of the skin to its place on the mesh, in all three directions, so the eyes stay
+            // on the eyes and the nose's foot on the nose's foot while the rest is fitted by distance.
+            for m in use {
+                let share = marked[m].isEmpty ? 0 : 0.35 * Double(face.count) / marked[m].reduce(0) { $0 + $1.weight }
+                for anchor in marked[m] {
+                    let gap = lays[m].back(anchor.to) - at(anchor.v)
+                    for axis in 0..<3 {
+                        let place = anchor.v * 3 + axis
+                        for a in 0..<count where columns[a][place] != 0 {
+                            right[a] += share * anchor.weight * columns[a][place] * gap[axis]
+                            for b in 0..<count { normal[a][b] += share * anchor.weight * columns[a][place] * columns[b][place] }
+                        }
                     }
                 }
             }
+            let now = macro + amounts
+            for k in 0..<count {
+                let held = Double(rows.count) * (k < 4 ? 0.01 : 0.05)
+                normal[k][k] += held
+                right[k] -= held * now[k]
+            }
+            let step = solved(normal, right)
+            let before = (macro, amounts, shape, lays, off())
+            var kept = false, gained = 0.0
+            for length in [1.0, 0.5, 0.25, 0.1] {
+                for k in 0..<4 { macro[k] = max(0, min(1, before.0[k] + length * step[k])) }
+                if macro[2] + macro[3] > 1 { let sum = macro[2] + macro[3]; macro[2] /= sum; macro[3] /= sum }
+                for k in amounts.indices { amounts[k] = max(k < shapeSliders ? -1 : 0, min(1, before.1[k] + length * step[4 + k])) }
+                shape = head.shape(macro: macro, amounts: amounts)
+                for m in use { lays[m] = settle(before.3[m], clouds[m], face, reach: spans[m] / 20, rounds: 4, anchors: marked[m]).0 }
+                gained = before.4 - off()
+                if gained > 0 { kept = true; break }
+            }
+            if !kept {
+                (macro, amounts, shape, lays) = (before.0, before.1, before.2, before.3)
+                if !quiet { print("sliders: no step betters it after \(round) rounds") }
+                break
+            }
+            bettered += 1
+            if gained < before.4 / 1000 { break }
         }
-        let now = macro + amounts
-        for k in 0..<count {
-            let held = Double(rows.count) * (k < 4 ? 0.01 : 0.05)
-            normal[k][k] += held
-            right[k] -= held * now[k]
-        }
-        let step = solved(normal, right)
-        let before = (macro, amounts, shape, lays, off())
-        var kept = false
-        for length in [1.0, 0.5, 0.25, 0.1] {
-            for k in 0..<4 { macro[k] = max(0, min(1, before.0[k] + length * step[k])) }
-            if macro[2] + macro[3] > 1 { let sum = macro[2] + macro[3]; macro[2] /= sum; macro[3] /= sum }
-            for k in amounts.indices { amounts[k] = max(k < shapeSliders ? -1 : 0, min(1, before.1[k] + length * step[4 + k])) }
-            shape = head.shape(macro: macro, amounts: amounts)
-            for m in clouds.indices { lays[m] = settle(before.3[m], clouds[m], face, reach: spans[m] / 20, rounds: 4, anchors: anchors[m]).0 }
-            if off() < before.4 { kept = true; break }
-        }
-        if !kept {
-            (macro, amounts, shape, lays) = (before.0, before.1, before.2, before.3)
-            print("sliders: no step betters it after \(round) rounds")
-            break
-        }
+        return bettered
     }
-    // First the skin itself is wrapped onto the meshes, point by point: each point of the face is moved along its
-    // own normal toward the nearest point of each mesh, and the moves are smoothed over the skin, stiffly at
-    // first and then less, so the large forms settle before the small. A point moves only along its normal, so
-    // it stays the place it was and does not slide along the surface.
-    var beside = [[Int]](repeating: [], count: head.order.count)
-    for f in faces { for k in f.indices { beside[f[k]].append(f[(k + 1) % f.count]); beside[f[(k + 1) % f.count]].append(f[k]) } }
-    let inFace = Set(face)
-    func gapNow(_ label: String) {
+
+    /// The face's and the nose's distance to the meshes the fit reads, root mean square, px.
+    func gaps() -> (face: Double, nose: Double) {
         var sumFace = 0.0, countFace = 0.0, sumNose = 0.0, countNose = 0.0
-        for m in clouds.indices {
+        for m in use {
             for v in face {
                 let p = at(v)
                 guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
@@ -1221,74 +1363,328 @@ func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, clo
                 if nose.contains(v) { sumNose += gap; countNose += 1 }
             }
         }
-        print(String(format: "%@  face %.2f px  nose %.2f px", label, (sumFace / max(countFace, 1)).squareRoot(), (sumNose / max(countNose, 1)).squareRoot()))
+        return ((sumFace / max(countFace, 1)).squareRoot(), (sumNose / max(countNose, 1)).squareRoot())
     }
-    gapNow("sliders fitted  ")
-    let passes = max(rounds, 1)
-    for pass in 0..<passes {
-        let ways = normals()
-        var moves = [SIMD3<Double>](repeating: SIMD3(0, 0, 0), count: head.order.count)
-        for v in face {
-            let p = at(v)
-            var along: [Double] = []
-            for m in clouds.indices {
-                guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
-                along.append(simd_dot(ways[v], lays[m].back(q) - p))
+
+    /// The skin itself wrapped onto the meshes, point by point: each point of the face is moved along its own
+    /// normal toward the nearest point of each mesh, and the moves are smoothed over the skin, stiffly at first
+    /// and then less, so the large forms settle before the small. A point moves only along its normal, so it
+    /// stays the place it was and does not slide along the surface.
+    func wrap(passes: Int) {
+        for pass in 0..<passes {
+            let ways = normals()
+            var moves = [SIMD3<Double>](repeating: SIMD3(0, 0, 0), count: head.order.count)
+            for v in face {
+                let p = at(v)
+                var along: [Double] = []
+                for m in use {
+                    guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
+                    along.append(simd_dot(ways[v], lays[m].back(q) - p))
+                }
+                guard !along.isEmpty else { continue }
+                along.sort()
+                moves[v] = ways[v] * along[along.count / 2]
             }
-            guard !along.isEmpty else { continue }
-            along.sort()
-            moves[v] = ways[v] * along[along.count / 2]
-        }
-        let stiff = max(1, (passes - pass) * 16 / passes)
-        for _ in 0..<stiff {
-            var next = moves
-            for v in moves.indices where !beside[v].isEmpty {
-                var sum = SIMD3<Double>(0, 0, 0)
-                for other in beside[v] { sum += moves[other] }
-                next[v] = 0.5 * moves[v] + 0.5 * sum / Double(beside[v].count)
+            let stiff = max(1, (passes - pass) * 16 / passes)
+            for _ in 0..<stiff {
+                var next = moves
+                for v in moves.indices where !beside[v].isEmpty {
+                    var sum = SIMD3<Double>(0, 0, 0)
+                    for other in beside[v] { sum += moves[other] }
+                    next[v] = 0.5 * moves[v] + 0.5 * sum / Double(beside[v].count)
+                }
+                moves = next
             }
-            moves = next
+            for v in moves.indices { for axis in 0..<3 { shape[v * 3 + axis] += 0.6 * moves[v][axis] } }
+            if pass % 4 == 3 { for m in use { lays[m] = settle(lays[m], clouds[m], face, reach: spans[m] / 20, rounds: 2).0 } }
         }
-        for v in moves.indices { for axis in 0..<3 { shape[v * 3 + axis] += 0.6 * moves[v][axis] } }
-        if pass % 4 == 3 { for m in clouds.indices { lays[m] = settle(lays[m], clouds[m], face, reach: spans[m] / 20, rounds: 2).0 } }
     }
-    gapNow("skin wrapped    ")
-    let wrapped = shape
+}
+
+func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, cloudOut: String?, wrappedOut: String?, expressions: Bool, rounds: Int, table: Table?, marksOut: String?) {
+    let fit = MeshFit(plainFile: plainFile, data: data, expressions: expressions, table: table)
+    for (number, obj) in objs.enumerated() { fit.load(obj, marksOut: marksOut.map { $0 + "-\(number).png" }) }
+    fit.begin(Array(objs.indices))
+    fit.fitSliders()
+    var gap = fit.gaps()
+    print(String(format: "sliders fitted    face %.2f px  nose %.2f px", gap.face, gap.nose))
+    fit.wrap(passes: max(rounds, 1))
+    gap = fit.gaps()
+    print(String(format: "skin wrapped      face %.2f px  nose %.2f px", gap.face, gap.nose))
+    let wrapped = fit.shape
     if let wrappedOut {
         var text = ""
-        for (number, index) in head.order.enumerated() { text += String(format: "v %d %.3f %.3f %.3f\n", index, wrapped[number * 3], wrapped[number * 3 + 1], wrapped[number * 3 + 2]) }
+        for (number, index) in fit.head.order.enumerated() { text += String(format: "v %d %.3f %.3f %.3f\n", index, wrapped[number * 3], wrapped[number * 3 + 1], wrapped[number * 3 + 2]) }
         for line in (try? String(contentsOfFile: plainFile, encoding: .utf8))?.split(separator: "\n") ?? [] where !line.hasPrefix("v ") { text += line + "\n" }
         do { try text.write(toFile: wrappedOut, atomically: true, encoding: .utf8) } catch { fail("cannot write \(wrappedOut)") }
         print("wrote \(wrappedOut)")
     }
-
-    shape = head.shape(macro: macro, amounts: amounts)
+    fit.shape = fit.head.shape(macro: fit.macro, amounts: fit.amounts)
     var left = 0.0, leftNose = 0.0, noseCount = 0.0
-    for v in face {
-        let gap = simd_length_squared(at(v) - SIMD3(wrapped[v * 3], wrapped[v * 3 + 1], wrapped[v * 3 + 2]))
+    for v in fit.face {
+        let gap = simd_length_squared(fit.at(v) - MeshFit.point(wrapped, v))
         left += gap
-        if nose.contains(v) { leftNose += gap; noseCount += 1 }
+        if fit.nose.contains(v) { leftNose += gap; noseCount += 1 }
     }
-    _ = inFace
-    print(String(format: "what the sliders leave of the wrapped skin: face %.2f px, nose %.2f px", (left / Double(face.count)).squareRoot(), (leftNose / max(noseCount, 1)).squareRoot()))
-    let written = Array(amounts[..<shapeSliders])
-    let whole = head.sliders
-    head.sliders = Array(whole[..<shapeSliders])
-    do { try head.person(macro: macro, amounts: written).write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
-    print(String(format: "female %.2f  old %.2f  Asian %.2f  African %.2f", macro[0], macro[1], macro[2], macro[3]))
-    let large = zip(whole, amounts).sorted { abs($0.1) > abs($1.1) }.prefix(14)
+    print(String(format: "what the sliders leave of the wrapped skin: face %.2f px, nose %.2f px", (left / Double(fit.face.count)).squareRoot(), (leftNose / max(noseCount, 1)).squareRoot()))
+    let whole = fit.head.sliders
+    var writer = fit.head
+    writer.sliders = Array(whole[..<fit.shapeSliders])
+    do { try writer.person(macro: fit.macro, amounts: Array(fit.amounts[..<fit.shapeSliders])).write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    print(String(format: "female %.2f  old %.2f  Asian %.2f  African %.2f", fit.macro[0], fit.macro[1], fit.macro[2], fit.macro[3]))
+    let large = zip(whole, fit.amounts).sorted { abs($0.1) > abs($1.1) }.prefix(14)
     print("moved most: " + large.map { String(format: "%@ %+.2f", $0.0.name.split(separator: "/").last! as CVarArg, $0.1) }.joined(separator: ", "))
     print("wrote \(out)")
     // The first mesh's own points about the face, in the head's space, for measuring what the sliders left over.
     if let cloudOut {
         var text = ""
-        for p in clouds[0].points {
-            let q = lays[0].back(p)
-            if q.z > tip.z - 70, q.y > lip.y - 50, q.y < brow.y + 40, abs(q.x) < 75 { text += String(format: "%.2f %.2f %.2f\n", q.x, q.y, q.z) }
+        for p in fit.clouds[0].points {
+            let q = fit.lays[0].back(p)
+            if q.z > fit.tip.z - 70, q.y > fit.lip.y - 50, q.y < fit.brow.y + 40, abs(q.x) < 75 { text += String(format: "%.2f %.2f %.2f\n", q.x, q.y, q.z) }
         }
         do { try text.write(toFile: cloudOut, atomically: true, encoding: .utf8) } catch { fail("cannot write \(cloudOut)") }
         print("wrote \(cloudOut)")
     }
+}
+
+// MARK: check
+
+/// The fit's three checks of itself. Each prints its numbers; the command exits 1 where one fails.
+///
+/// 1. A held-out view: each mesh in turn is left out, the head fitted on the rest, and the fitted head laid on
+///    the left-out mesh by turn, scale and move alone. A fit that matches the views it was given and misses the
+///    one it was not has fitted the meshes' errors.
+/// 2. Several starts: the whole fit run from the plain man, from nudged layings and from random sliders, each
+///    from a recorded seed. A measure is the median across the starts, and is found only where they agree.
+/// 3. Which sliders the meshes settle: each slider moved alone across its range at the fitted answer. A measure
+///    is trusted only where every slider that drives it has a clear lowest point inside its range.
+func check(_ objs: [String], plainFile: String, data: String, table: Table?, atlasFile: String, truthFile: String?, gapFile: String?,
+    starts: Int, seed: UInt64, stages: Set<String>, expressions: Bool, rounds: Int, heldMark: Double?) {
+    let fit = MeshFit(plainFile: plainFile, data: data, expressions: expressions, table: table)
+    fit.read(atlas: atlasFile)
+    fit.quiet = true
+    for obj in objs { fit.load(obj, marksOut: nil) }
+    let everything = Array(objs.indices)
+    let names = MeshFit.measureNames, units = MeshFit.measureUnits
+    func whole(_ file: String) -> [Double] {
+        let places = skin(file)
+        return fit.head.order.flatMap { index -> P in
+            guard let p = places[index] else { fail("\(file) lacks the point \(index)") }
+            return p
+        }
+    }
+    let plain = fit.shape
+    let truth = truthFile.map(whole)
+    guard let scale = truth ?? gapFile.map(whole) else { fail("check needs --truth <points> or --gap <points>: a person whose distance from the plain man sets the marks") }
+    let plainMeasures = fit.measures(plain), truthMeasures = truth.map { fit.measures($0) }
+    let span = zip(fit.measures(scale), plainMeasures).map { abs($0 - $1) }
+    var failures: [String] = []
+    func short(_ obj: String) -> String { obj.split(separator: "/").dropLast().last.map(String.init) ?? obj }
+    func row(_ cells: [String], _ widths: [Int]) -> String {
+        zip(cells, widths).map { $0.count >= $1 ? $0 + " " : $0.padding(toLength: $1, withPad: " ", startingAt: 0) }.joined()
+    }
+
+    // 1. The held-out view.
+    if stages.contains("held") {
+        print("\n== 1. a held-out view ==")
+        guard objs.count >= 2 else { fail("the held-out check needs two meshes or more") }
+        print("the fitted head laid on the mesh it was not shown, by turn, scale and move alone; the nose's distance, mm by the eyes")
+        let widths = [18, 16, 16, 16, 16, 10]
+        print(row(["left out", "given, mean", "sliders mean/max", "wrapped mean/max", truth == nil ? "" : "truth mean/max", "verdict"], widths))
+        for left in everything {
+            let rest = everything.filter { $0 != left }
+            fit.begin(rest)
+            fit.fitSliders(rounds: 60)
+            let sliders = fit.shape, mm = fit.mmPerPx(fit.rested())
+            let given = rest.map { fit.noseOff($0, fit.lays[$0]).mean }.reduce(0, +) / Double(rest.count) * mm
+            fit.wrap(passes: max(rounds, 1))
+            let wrapped = fit.shape
+            fit.shape = sliders
+            let bySliders = fit.noseOff(left, fit.frozenLay(left))
+            fit.shape = wrapped
+            let byWrap = fit.noseOff(left, fit.frozenLay(left))
+            var byTruth: (mean: Double, most: Double)?, truthMm = 0.0
+            if let truth {
+                fit.shape = truth
+                truthMm = fit.mmPerPx(truth)
+                byTruth = fit.noseOff(left, fit.frozenLay(left))
+            }
+            // The mark: within 1 mm in the mean, or no worse than the true head is on that mesh; with no truth,
+            // within 1 mm or within the mark handed in, the mesh's own error as a known head showed it.
+            let mark = max(1, byTruth.map { $0.mean * truthMm } ?? heldMark ?? 1)
+            let passed = bySliders.mean * mm <= mark && byWrap.mean * mm <= mark
+            if !passed {
+                failures.append(String(format: "held-out: with %@ left out the nose stands %.2f mm (sliders) and %.2f mm (wrapped) off it, over the mark of %.2f mm",
+                    short(objs[left]), bySliders.mean * mm, byWrap.mean * mm, mark))
+            }
+            print(row([
+                short(objs[left]), String(format: "%.2f", given), String(format: "%.2f / %.2f", bySliders.mean * mm, bySliders.most * mm),
+                String(format: "%.2f / %.2f", byWrap.mean * mm, byWrap.most * mm),
+                byTruth.map { String(format: "%.2f / %.2f", $0.mean * truthMm, $0.most * truthMm) } ?? "", passed ? "passes" : "FAILS",
+            ], widths))
+        }
+    }
+
+    // 2. Several starts.
+    struct Run { var seed: UInt64; var kind: String; var bettered: Int; var from: Double; var off: Double;
+        /// A start that did not move: no round bettered it, or all of them took off less than a tenth of its distance.
+        var stuck: Bool { bettered == 0 || off > 0.9 * from }
+        var macro: [Double]; var amounts: [Double]; var lays: [Laying]; var sliders: [Double]; var wrapped: [Double] }
+    var runs: [Run] = []
+    var noise = 0.0
+    var agreed = [String](repeating: "", count: names.count), medians = [Double](repeating: .nan, count: names.count), spreads = medians, wrappedMedians = medians, wrappedSpreads = medians
+    if stages.contains("starts") || stages.contains("sliders") {
+        print("\n== 2. several starts ==")
+        for number in 0..<starts {
+            let own = seed &+ UInt64(number)
+            var random = Seeded(own)
+            var kind = "plain man, laid as found"
+            if number == 0 {
+                fit.begin(everything)
+            } else {
+                var lays = fit.found
+                for m in everything { lays[m] = fit.nudged(lays[m], &random, degrees: 4, px: 3) }
+                var macro = [0.0, 0, 0, 0], amounts = [Double](repeating: 0, count: fit.head.sliders.count)
+                kind = "plain man, laying nudged"
+                if number > (starts - 1) / 2 {
+                    macro = [random.unit() * 0.5, random.unit() * 0.5, random.unit() * 0.4, random.unit() * 0.4]
+                    for k in 0..<fit.shapeSliders { amounts[k] = max(-1, min(1, 0.3 * random.normal())) }
+                    kind = "random sliders, laying nudged"
+                }
+                fit.begin(everything, macro: macro, amounts: amounts, lays: lays)
+            }
+            let before = fit.off()
+            let bettered = fit.fitSliders(rounds: 60)
+            let off = fit.off()
+            let rested = fit.rested(), macro = fit.macro, amounts = fit.amounts, lays = fit.lays
+            fit.wrap(passes: max(rounds, 1))
+            runs.append(Run(seed: own, kind: kind, bettered: bettered, from: before, off: off, macro: macro, amounts: amounts, lays: lays,
+                sliders: fit.measures(rested), wrapped: fit.measures(fit.shape, sized: rested)))
+            print(String(format: "start %d  seed %llu  %@: distance %.3f to %.3f in %d rounds%@", number, own, kind, before, off, bettered, runs.last!.stuck ? "  DID NOT MOVE" : ""))
+        }
+        let stalled = runs.filter(\.stuck), moved = runs.filter { !$0.stuck }
+        print("\(moved.count) of \(runs.count) starts moved" + (stalled.isEmpty ? "" : "; did not move: " + stalled.map { "seed \($0.seed) (\($0.kind))" }.joined(separator: ", ")))
+        if moved.count < 3 || stalled.count * 2 > runs.count {
+            failures.append("starts: \(stalled.count) of \(runs.count) starts did not move (seeds \(stalled.map { String($0.seed) }.joined(separator: ", ")))")
+        }
+        if moved.count >= 2 {
+            func middle(_ values: [Double]) -> Double { let s = values.sorted(); return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2 }
+            noise = moved.map(\.off).max()! - moved.map(\.off).min()!
+            print(String(format: "the fit's distance across the starts that moved: %.3f to %.3f, a noise of %.3f", moved.map(\.off).min()!, moved.map(\.off).max()!, noise))
+            let widths = [11, 5, 8, 8, 9, 9, 8, 11, 9, 9, 11]
+            print(row(["measure", "", "plain", truth == nil ? "" : "true", "median", "spread", "mark", "sliders", "wrapped", "spread", "wrapped"], widths))
+            for k in names.indices {
+                let values = moved.map { $0.sliders[k] }, others = moved.map { $0.wrapped[k] }
+                medians[k] = middle(values)
+                spreads[k] = values.max()! - values.min()!
+                wrappedMedians[k] = middle(others)
+                wrappedSpreads[k] = others.max()! - others.min()!
+                func word(_ spread: Double) -> String { spread < span[k] / 4 ? "agree" : spread < span[k] ? "loose" : "NOT FOUND" }
+                agreed[k] = word(spreads[k])
+                if agreed[k] == "NOT FOUND" {
+                    failures.append(String(format: "starts: %@ is not found: the starts spread over %.1f %@, and the distance being measured is %.1f", names[k], spreads[k], units[k], span[k]))
+                }
+                print(row([
+                    names[k], units[k], String(format: "%.1f", plainMeasures[k]), truthMeasures.map { String(format: "%.1f", $0[k]) } ?? "",
+                    agreed[k] == "NOT FOUND" ? "-" : String(format: "%.1f", medians[k]), String(format: "%.1f", spreads[k]), String(format: "%.1f", span[k] / 4), agreed[k],
+                    word(wrappedSpreads[k]) == "NOT FOUND" ? "-" : String(format: "%.1f", wrappedMedians[k]), String(format: "%.1f", wrappedSpreads[k]), word(wrappedSpreads[k]),
+                ], widths))
+            }
+            print("mark: a quarter of the distance between the plain man and \(truthFile ?? gapFile!); a spread as large as that distance is not found")
+        }
+    }
+
+    // 3. Which sliders the meshes settle.
+    if stages.contains("sliders") {
+        print("\n== 3. which sliders the meshes settle ==")
+        guard let best = runs.filter({ !$0.stuck }).min(by: { $0.off < $1.off }) else {
+            failures.append("sliders: no start moved, so there is no fitted answer to test")
+            finish(failures)
+        }
+        print(String(format: "at the answer of seed %llu (distance %.3f); a slider is settled where its curve rises on both sides by more than the starts' noise, %.3f", best.seed, best.off, noise))
+        var classes: [(name: String, kind: String, at: Double, low: Double, rise: (Double, Double), drives: [Bool], moves: [Double])] = []
+        let count = 4 + fit.shapeSliders
+        for k in 0..<count {
+            let isMacro = k < 4
+            let fitted = isMacro ? best.macro[k] : best.amounts[k - 4]
+            var grid = isMacro ? stride(from: 0.0, through: 1.0, by: 0.125).map { $0 } : stride(from: -1.0, through: 1.0, by: 0.25).map { $0 }
+            if !grid.contains(where: { abs($0 - fitted) < 0.02 }) { grid.append(fitted); grid.sort() }
+            var curve: [Double] = [], read: [[Double]] = []
+            for value in grid {
+                var macro = best.macro, amounts = best.amounts
+                if isMacro {
+                    macro[k] = value
+                    // The two races share one whole: one raised past what the other leaves takes from the other.
+                    if k == 2 { macro[3] = min(macro[3], 1 - value) }
+                    if k == 3 { macro[2] = min(macro[2], 1 - value) }
+                } else {
+                    amounts[k - 4] = value
+                }
+                fit.macro = macro
+                fit.amounts = amounts
+                fit.shape = fit.head.shape(macro: macro, amounts: amounts)
+                for m in everything { fit.lays[m] = fit.settle(best.lays[m], fit.clouds[m], fit.face, reach: fit.spans[m] / 20, rounds: 3, anchors: fit.marked[m]).0 }
+                curve.append(fit.off())
+                read.append(fit.measures(fit.rested()))
+            }
+            let low = curve.min()!, lowAt = curve.firstIndex(of: low)!
+            let rise = (curve.first! - low, curve.last! - low)
+            let kind: String
+            if lowAt == 0 || lowAt == curve.count - 1 {
+                kind = max(rise.0, rise.1) > noise ? "at its limit" : "flat"
+            } else {
+                kind = rise.0 > noise && rise.1 > noise ? "settled" : "flat"
+            }
+            // How far the slider moves each measure across its whole range, and across the part of it the meshes
+            // cannot tell from the lowest point: where the distance stands within the noise of it.
+            let moves = names.indices.map { j in read.map { $0[j] }.max()! - read.map { $0[j] }.min()! }
+            let open = curve.indices.filter { curve[$0] <= low + noise }
+            let loose = names.indices.map { j in open.map { read[$0][j] }.max()! - open.map { read[$0][j] }.min()! }
+            let written = isMacro ? [] : fit.head.sliders[k - 4].name.split(separator: "@")
+            let name = isMacro ? ["female", "old", "Asian", "African"][k] : written[0].split(separator: "+")[0].split(separator: "/").last! + " " + written[1] + "/" + written[2]
+            classes.append((String(name), kind, fitted, grid[lowAt], rise, names.indices.map { moves[$0] > span[$0] / 4 }, loose))
+        }
+        let widths = [34, 14, 9, 9, 11, 11]
+        print(row(["slider", "", "fitted", "lowest", "rise below", "rise above"], widths))
+        for one in classes {
+            print(row([one.name, one.kind, String(format: "%+.2f", one.at), String(format: "%+.2f", one.low), String(format: "%.3f", one.rise.0), String(format: "%.3f", one.rise.1)], widths)
+                + (one.drives.contains(true) ? " drives " + names.indices.filter { one.drives[$0] }.map { names[$0] }.joined(separator: ", ") : ""))
+        }
+        for kind in ["settled", "flat", "at its limit"] { print("\(classes.filter { $0.kind == kind }.count) \(kind)") }
+
+        print("\n== the measures ==")
+        print("a slider drives a measure where moving it across its range moves the measure by more than the mark")
+        let table = [11, 5, 8, 8, 9, 9, 8, 11, 13]
+        print(row(["measure", "", "plain", truth == nil ? "" : "true", "median", "spread", "mark", "starts", "trusted"], table))
+        var trustedCount = 0
+        var notes: [String] = []
+        for k in names.indices {
+            let drivers = classes.filter { $0.drives[k] }
+            let unsettled = drivers.filter { $0.kind != "settled" }
+            let trusted = agreed[k] == "agree" && unsettled.isEmpty && !drivers.isEmpty
+            if trusted { trustedCount += 1 }
+            print(row([
+                names[k], units[k], String(format: "%.1f", plainMeasures[k]), truthMeasures.map { String(format: "%.1f", $0[k]) } ?? "",
+                agreed[k] == "NOT FOUND" ? "-" : String(format: "%.1f", medians[k]), String(format: "%.1f", spreads[k]), String(format: "%.1f", span[k] / 4), agreed[k],
+                trusted ? "trusted" : "NOT TRUSTED",
+            ], table))
+            notes.append("\(names[k]): \(drivers.count) sliders drive it, \(drivers.count - unsettled.count) settled"
+                + (unsettled.isEmpty ? "" : "; not settled: " + unsettled.map { "\($0.name) (\($0.kind), leaves it open by \(String(format: "%.1f", $0.moves[k])) \(units[k]))" }.joined(separator: ", ")))
+        }
+        for note in notes { print(note) }
+        if trustedCount == 0 { failures.append("sliders: no measure is trusted") }
+    }
+    finish(failures)
+}
+
+func finish(_ failures: [String]) -> Never {
+    if failures.isEmpty {
+        print("\nevery check passes")
+        exit(0)
+    }
+    print("\nFAILED:")
+    for failure in failures { print("  " + failure) }
+    exit(1)
 }
 
 // MARK: show
@@ -1450,6 +1846,12 @@ case "profile":
 case "mesh":
     guard !free.isEmpty else { fail("mesh takes OBJ files") }
     fitMesh(free, plainFile: need("--plain"), data: need("--data"), out: need("--out"), cloudOut: flags["--cloud"], wrappedOut: flags["--wrapped"], expressions: switches.contains("--expressions"), rounds: Int(flags["--rounds"] ?? "24") ?? 24, table: flags["--table"].map { Table($0) }, marksOut: flags["--marks"])
+case "check":
+    guard !free.isEmpty else { fail("check takes OBJ files") }
+    check(free, plainFile: need("--plain"), data: need("--data"), table: flags["--table"].map { Table($0) }, atlasFile: need("--atlas"),
+        truthFile: flags["--truth"], gapFile: flags["--gap"], starts: Int(flags["--starts"] ?? "7") ?? 7, seed: UInt64(flags["--seed"] ?? "1") ?? 1,
+        stages: Set((flags["--stages"] ?? "held,starts,sliders").split(separator: ",").map(String.init)), expressions: switches.contains("--expressions"),
+        rounds: Int(flags["--rounds"] ?? "24") ?? 24, heldMark: flags["--held-mark"].flatMap { Double($0) })
 default:
     fail("unknown command \(command)")
 }
