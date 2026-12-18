@@ -163,8 +163,9 @@ do {
             let pass = try passes.begin(date: today())
             print("pass \(pass.name) begun, judged against `\(pass.before)`; the model file is held and copied. Make one change, then `just parts pass keep \(subject.name)`.")
         case ("keep", 3):
+            let name = passes.inFlight?.name ?? ""
             let (kept, fault) = try passes.keep(agent: HeadlessAgent(), date: today(), draw: draw)
-            print(kept ? "kept: the paired look picked this pass. Its first fault: \(fault)" : "dropped: the paired look did not pick this pass (it picked the one before, neither, or objected), and the model file is put back. Its first fault: \(fault)")
+            print(kept ? "kept: \(passes.said(of: name)). Its first fault: \(fault)" : "dropped: \(passes.said(of: name)), and the model file is put back. Its first fault: \(fault)")
         case ("drop", 4):
             try passes.drop(why: arguments[3], date: today())
             print("dropped, and the model file is put back")

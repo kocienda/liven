@@ -5,7 +5,7 @@ import ImageIO
 ///
 ///     <date> look raw <digest> <construction> held=<n> -- <the user's words>
 ///     <date> look cold <digest> <construction> 1=yes 2=no … drawn=<picture> secs=<n> cost=<usd> model=<m> -- <the agent's answer>
-///     <date> look paired <digest> <construction> pass=<p> pick=a|b|none better=after|before|none drawn=<a>,<b> secs=… -- fault: <its first fault> -- <the answer>
+///     <date> look paired <digest> <construction> pass=<p> round=1|2 pick=a|b|none better=after|before|none drawn=<a>,<b> secs=… -- fault: <its first fault> -- <the answer>
 ///     <date> look captionless <digest> <construction> pass=<p> real=yes|no drawn=<picture> secs=… -- <the answer>
 ///
 /// Every picture an agent is shown is drawn by the tool in the same process as the look, the moment before it is
@@ -208,27 +208,32 @@ public struct Looks {
 
     /// Runs the paired look of a pass: the two judge sheets `Passes.keep` has just drawn and paired as `a.png` and
     /// `b.png`, handed in under the names `a` and `b`; its pick is turned into which pass won by the ledger's `pair`
-    /// line. Only `keep` calls it, in the same process as the drawing.
+    /// line. Only `keep` calls it, in the same process as the drawing. A pass has one look for each order it was
+    /// paired in, `round=1` and, where `keep` pairs it again the other way round, `round=2`: a looker that favors a
+    /// place, the first picture or the second, picks different passes in the two.
     @discardableResult
     mutating func paired(pass: String, agent: LookAgent, date: String) throws -> Entry {
         let folder = Sheets(subject: subject).folder(pass)
-        guard let order = Ledger(subject: subject).lines("pair").last(where: { $0.rest.hasPrefix("\(pass) ") }),
+        let orders = Ledger(subject: subject).lines("pair").filter { $0.rest.hasPrefix("\(pass) ") }
+        guard let order = orders.last,
               let aIs = order.rest.split(separator: " ").last.map({ String($0.dropFirst(2)) })
         else { throw PartsError("look refused: no pair is recorded for the pass `\(pass)`: `just parts pair \(subject.name) <before> \(pass)`") }
-        if entries.contains(where: { $0.kind == "paired" && $0.field("pass") == pass }) {
-            throw PartsError("look refused: a paired look of the pass `\(pass)` is already recorded")
+        let looked = entries.filter { $0.kind == "paired" && $0.field("pass") == pass }.count
+        if looked >= orders.count {
+            throw PartsError("look refused: a paired look of the pass `\(pass)` is already recorded for each order it was paired in")
         }
+        let round = "round=\(looked + 1)"
         let drawn = Self.drawn(["\(folder)/a.png", "\(folder)/b.png"])
         let reply = try agent.look(prompt: pairedPrompt(), pictures: [("a", "\(folder)/a.png"), ("b", "\(folder)/b.png")])
         let lines = Self.leading(reply.text)
         if let why = Self.objection(lines) {
-            return try record("paired", reply, fields: ["pass=\(pass)", "pick=none", "better=none", "objection=yes", drawn],
+            return try record("paired", reply, fields: ["pass=\(pass)", round, "pick=none", "better=none", "objection=yes", drawn],
                               said: ["fault: objection: \(why)", "objection: \(why)"], needs: true, date: date)
         }
         let pick = lines.first.flatMap { ["pick=a", "pick=b", "pick=none"].contains($0) ? String($0.dropFirst(5)) : nil }
         let fault = lines.dropFirst().first.flatMap { $0.hasPrefix("fault:") ? $0.dropFirst(6).trimmingCharacters(in: .whitespaces) : nil } ?? ""
         let better = pick.map { $0 == "none" ? "none" : $0 == "a" ? aIs : (aIs == "after" ? "before" : "after") } ?? ""
-        return try record("paired", reply, fields: ["pass=\(pass)", "pick=\(pick ?? "")", "better=\(better)", drawn],
+        return try record("paired", reply, fields: ["pass=\(pass)", round, "pick=\(pick ?? "")", "better=\(better)", drawn],
                           said: ["fault: \(fault)"], needs: pick != nil && !fault.isEmpty, date: date)
     }
 

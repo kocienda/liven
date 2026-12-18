@@ -53,11 +53,11 @@ extension PassTests {
                 try FileManager.default.createDirectory(atPath: sheets.folder(folder), withIntermediateDirectories: true)
                 try Data("left in scratch".utf8).write(to: URL(fileURLWithPath: "\(sheets.folder(folder))/judge.png"))
             }
-            let agent = FakeAgent(answer: "pick=a\nfault: flat")
+            let agent = FakeAgent.picksThePass()
             let (kept, _) = try passes.keep(agent: agent, date: "d", draw: drawModel(subject), afterFirst: true)
             XCTAssertTrue(kept)
-            XCTAssertEqual(agent.seen, [[Data("x = 2\n".utf8), Data("x = 1\n".utf8)]],
-                           "a is the pass as it stands, b the model as the pass began, both drawn in the keep")
+            XCTAssertEqual(agent.seen, [[Data("x = 2\n".utf8), Data("x = 1\n".utf8)], [Data("x = 1\n".utf8), Data("x = 2\n".utf8)]],
+                           "a is the pass as it stands, b the model as the pass began, both drawn in the keep, then the two changed over")
             XCTAssertEqual(model(), "x = 2\n", "the model file is put back after the before is drawn")
             let line = try XCTUnwrap(Looks(subject: subject).entries.last { $0.kind == "paired" })
             XCTAssertEqual(line.field("drawn"), [Passes.digest("\(sheets.folder("p1"))/a.png"), Passes.digest("\(sheets.folder("p1"))/b.png")].joined(separator: ","))
@@ -84,7 +84,7 @@ extension PassTests {
             var passes = Passes(subject: subject)
             try passes.begin(date: "d")
             try edit("x = 2\n")
-            try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: flat"), date: "d", draw: drawModel(subject), afterFirst: true)
+            try passes.keep(agent: FakeAgent.picksThePass(), date: "d", draw: drawModel(subject), afterFirst: true)
             try passes.begin(date: "d")
             try edit("x = 3\n")
             var looks = Looks(subject: subject)

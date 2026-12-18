@@ -34,7 +34,7 @@ final class BuildingGatesTests: XCTestCase {
         var passes = Passes(subject: subject)
         let pass = try passes.begin(date: "d")
         try model.write(toFile: "props/knob.toml", atomically: true, encoding: .utf8)
-        let (kept, _) = try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: flat"), date: "d", draw: draw(subject), afterFirst: true)
+        let (kept, _) = try passes.keep(agent: FakeAgent.picksThePass(), date: "d", draw: draw(subject), afterFirst: true)
         XCTAssertTrue(kept)
         return pass.name
     }

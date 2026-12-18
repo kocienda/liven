@@ -11,9 +11,10 @@ import Foundation
 ///
 /// A pass is one idea tried on the model file. `begin` takes the lock and copies the file; the session edits it; `keep`
 /// draws the pass's sheets and, from the copy, the sheets of the model as it was before, pairs them, runs the paired
-/// look and follows its answer: kept where the look picked the pass, else dropped and the file put back. Both sheets the
-/// looker sees are drawn in that one call under the spec as it stands. `drop` gives a pass up with no look and puts the
-/// file back.
+/// look and follows its answer: kept where the look picked the pass in both orders, else dropped and the file put back.
+/// A look that picks the pass is asked again of a second fresh agent with the two sheets changed over, so a looker
+/// that favors the first picture or the second keeps nothing by it. Both sheets the lookers see are drawn in that one
+/// call under the spec as it stands. `drop` gives a pass up with no look and puts the file back.
 /// Because the ledger records each, `next` names the pass in flight after a compaction.
 ///
 /// The stall rules are counted here: three passes dropped in a row, or the same first fault on three kept passes in a
@@ -149,9 +150,12 @@ public struct Passes {
 
     /// Ends the pass in flight by the paired look: draws its sheets, and the sheets of the model as it was when the pass
     /// began from the pass's copy (`<pass>-before`), pairs the two in an order the tool chooses, runs the look, and keeps
-    /// the pass where the look picked it, else drops it and puts the file back. Refused where the model file is as it
-    /// was when the pass began, and where its judge sheet is the same pixels as the one before, a change that shows
-    /// nothing. Returns whether it was kept and the look's fault.
+    /// the pass where the look picked it and, paired again the other way round, a second look picked it too, else drops
+    /// it and puts the file back. The second look is run only where the first picked the pass, since no answer of its
+    /// own could keep a pass the first did not pick. Refused where the model file is as it was when the pass began, and
+    /// where its judge sheet is the same pixels as the one before, a change that shows nothing. Returns whether it was
+    /// kept and the fault of the model that stands: the first look's of a kept pass, else the fault of the look that
+    /// did not pick it.
     @discardableResult
     public mutating func keep(agent: LookAgent, date: String, draw: (String) throws -> Void,
                               afterFirst: Bool = .random()) throws -> (kept: Bool, fault: String) {
@@ -169,7 +173,12 @@ public struct Passes {
         }
         _ = try sheets.pair(before: before, after: pass.name, date: date, afterFirst: afterFirst)
         var looks = Looks(subject: subject)
-        let entry = try looks.paired(pass: pass.name, agent: agent, date: date)
+        var entry = try looks.paired(pass: pass.name, agent: agent, date: date)
+        if entry.field("better") == "after" {
+            _ = try sheets.pair(before: before, after: pass.name, date: date, afterFirst: !afterFirst)
+            let again = try looks.paired(pass: pass.name, agent: agent, date: date)
+            if again.field("better") != "after" { entry = again }
+        }
         let fault = entry.fault ?? ""
         var ledger = Ledger(subject: subject)
         if entry.field("better") == "after" {
@@ -181,6 +190,22 @@ public struct Passes {
         try ledger.append("pass", "drop \(pass.name) look -- fault: \(fault)", date: date)
         self = Passes(subject: subject)
         return (false, fault)
+    }
+
+    /// What the paired looks of a pass said, in words for the session: one look that did not pick it, two that did, or
+    /// two that disagreed, and of those whether the lookers picked the same place both times, which is a pick of the
+    /// place and says nothing of the model.
+    public func said(of pass: String) -> String {
+        let looks = Looks(subject: subject).entries.filter { $0.kind == "paired" && $0.field("pass") == pass }
+        guard let first = looks.first else { return "no paired look of `\(pass)` is recorded" }
+        guard looks.count > 1, let second = looks.last else {
+            return "the paired look did not pick this pass (it picked the one before, neither, or objected)"
+        }
+        if second.field("better") == "after" { return "the paired look picked this pass in both orders" }
+        if let place = second.field("pick"), place != "none", place == first.field("pick") {
+            return "the paired look picked this pass in one order and not in the other, choosing picture \(place.uppercased()) both times: a pick of the place, which says nothing of the model"
+        }
+        return "the paired look picked this pass in one order and not in the other (there it picked the one before, neither, or objected)"
     }
 
     /// Draws the model as it was when the pass began, from the pass's copy, as the pass `as`: the model file is set

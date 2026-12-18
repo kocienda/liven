@@ -77,10 +77,12 @@ final class PassTests: XCTestCase {
             XCTAssertThrowsError(try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: f"), date: "d", draw: drawer.draw(subject)),
                                  "an unchanged model is no pass")
             try edit("x = 2\n")
-            // a.png is the later pass, and the look picked a: kept.
-            let kept = try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: the tip is round"), date: "d",
+            // a.png is the later pass, and the look picked a; changed over, the second look picked b: kept.
+            let kept = try passes.keep(agent: FakeAgent.picksThePass(fault: "the tip is round"), date: "d",
                                        draw: drawer.draw(subject), afterFirst: true)
             XCTAssertEqual(kept.kept, true)
+            XCTAssertEqual(kept.fault, "the tip is round")
+            XCTAssertEqual(passes.said(of: "p1"), "the paired look picked this pass in both orders")
             XCTAssertEqual(model(), "x = 2\n")
             XCTAssertEqual(passes.lastKept?.name, "p1")
 
@@ -94,6 +96,47 @@ final class PassTests: XCTestCase {
             XCTAssertEqual(model(), "x = 2\n", "a dropped pass puts the file back")
             XCTAssertNil(Passes(subject: subject).inFlight)
             XCTAssertEqual(drawer.drawn, ["p1", "p1-before", "p2", "p2-before"], "each keep draws the pass and, from its copy, the model before it")
+        }
+    }
+
+    func testAPassIsKeptOnlyWhereItIsPickedInBothOrders() throws {
+        try building { subject in
+            let drawer = Drawer()
+            var passes = Passes(subject: subject)
+            try passes.begin(date: "d")
+            try edit("x = 2\n")
+            // A looker that picks the first picture whatever it shows: the pass as a, then the model before as a.
+            let first = FakeAgent(answer: "pick=a\nfault: the tip is round", then: "pick=a\nfault: the bridge sags")
+            let dropped = try passes.keep(agent: first, date: "d", draw: drawer.draw(subject), afterFirst: true)
+            XCTAssertEqual(dropped.kept, false)
+            XCTAssertEqual(dropped.fault, "the bridge sags", "the fault of the look that did not pick the pass")
+            XCTAssertEqual(model(), "x = 1\n", "the file is put back")
+            XCTAssertEqual(first.handed, [["a", "b"], ["a", "b"]])
+            XCTAssertEqual(drawer.drawn, ["p1", "p1-before"], "the second look is of the same two sheets, changed over")
+            XCTAssertTrue(passes.said(of: "p1").contains("picture A both times"), passes.said(of: "p1"))
+            let pairs = Ledger(subject: subject).lines("pair").map(\.rest)
+            XCTAssertEqual(pairs, ["p1 p1-before a=after", "p1 p1-before a=before"])
+            let looks = Looks(subject: subject).entries.filter { $0.kind == "paired" }
+            XCTAssertEqual(looks.map { $0.field("round") }, ["1", "2"])
+            XCTAssertEqual(looks.map { $0.field("better") }, ["after", "before"])
+            XCTAssertEqual(Passes(subject: subject).passes.last?.end, "drop")
+
+            // A second look that picks neither drops the pass too, and is no pick of a place.
+            try passes.begin(date: "d")
+            try edit("x = 3\n")
+            let neither = FakeAgent(answer: "pick=a\nfault: flat", then: "pick=none\nfault: they look alike")
+            XCTAssertEqual(try passes.keep(agent: neither, date: "d", draw: drawer.draw(subject), afterFirst: true).kept, false)
+            XCTAssertFalse(passes.said(of: "p2").contains("both times"))
+
+            // A first look that does not pick the pass is the only look: no second could keep it.
+            try passes.begin(date: "d")
+            try edit("x = 4\n")
+            let once = FakeAgent(answer: "pick=b\nfault: flat")
+            XCTAssertEqual(try passes.keep(agent: once, date: "d", draw: drawer.draw(subject), afterFirst: true).kept, false)
+            XCTAssertEqual(once.handed.count, 1)
+
+            var again = Looks(subject: subject)
+            XCTAssertThrowsError(try again.paired(pass: "p1", agent: once, date: "d"), "one look for each order a pass was paired in")
         }
     }
 
@@ -134,7 +177,7 @@ final class PassTests: XCTestCase {
             for (index, fault) in ["The tip is too round.", "the tip is too round", "THE TIP IS TOO ROUND!"].enumerated() {
                 try passes.begin(date: "d")
                 try edit("x = \(index + 10)\n")
-                let (kept, _) = try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: \(fault)"), date: "d",
+                let (kept, _) = try passes.keep(agent: FakeAgent.picksThePass(fault: fault), date: "d",
                                                 draw: drawer.draw(subject), afterFirst: true)
                 XCTAssertTrue(kept)
             }
@@ -151,7 +194,7 @@ final class PassTests: XCTestCase {
                 try passes.begin(date: "d")
                 if keep {
                     try edit("x = 9\n")
-                    try passes.keep(agent: FakeAgent(answer: "pick=a\nfault: flat"), date: "d", draw: drawer.draw(subject), afterFirst: true)
+                    try passes.keep(agent: FakeAgent.picksThePass(), date: "d", draw: drawer.draw(subject), afterFirst: true)
                 } else {
                     try passes.drop(why: "it did not read", date: "d")
                 }

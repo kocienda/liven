@@ -7,7 +7,7 @@ import Foundation
 ///     <date> check pass|fail <digest>
 ///     <date> look raw|cold <digest> <construction> <the rest>
 ///     <date> word approved|faults|raw <the user's words, whole>
-///     <date> pair <after> <before> a=before|after   which pass's judge sheet the paired look's `a.png` is (`Sheets.pair`)
+///     <date> pair <after> <before> a=before|after   which pass's judge sheet the paired look's `a.png` is (`Sheets.pair`), a line for each order a pass was paired in
 ///     <date> pass begin|keep|drop|diagnosis …        a building step's passes and diagnoses (`Passes`)
 ///
 /// It is written by the tool alone, and the PreToolUse hook denies an edit of it (`Hook`). The baton's state line is a

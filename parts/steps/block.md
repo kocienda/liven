@@ -19,7 +19,7 @@
 
 1. `just parts pass begin <part>`: it holds and copies the model file. One sentence on what the pass does. Passes go down the construction inside out: each inner piece, one a pass, held by `liven measure` to no crossing; then the skin's first line alone; then its other large forms. No opening, edge, crease or join. The person only. Each thing a mover carries is a part of its own from the start, at rest.
 2. Make the one change.
-3. `just parts pass keep <part>`: the tool draws the sheets, runs the paired look and keeps the pass or drops it, putting the file back. `just parts pass drop <part> "<why>"` gives one up unlooked.
+3. `just parts pass keep <part>`: the tool draws the sheets, runs the paired look, in both orders where the first picks the pass, and keeps the pass or drops it, putting the file back. `just parts pass drop <part> "<why>"` gives one up unlooked.
 4. **The first skin sheet is shown to the user raw,** by path, with what you see wrong, and the step stops for their steer: `/part <part> raw: <their words>`, which their prompt's hook records.
 5. One line for the pass in section 6. Go on. When `begin` says diagnose, record it with `just parts pass diagnose`; if the cause is the construction, send the baton back.
 

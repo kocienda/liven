@@ -26,9 +26,11 @@ import UniformTypeIdentifiers
 ///
 /// A still may show only part of a curve: points that fall off the picture are left out, and a curve with fewer
 /// than half its points on the picture fails. The fit may move the origin a quarter of a unit and change the unit
-/// by a fifth, no more, so a model whose proportions differ from the trace fails and is not fitted away. A curve
-/// marked `closed` is a hole: it is read both ways, the trace to the model's rim and the rim back to the trace, so a
-/// hole that is too large fails as one that is misplaced does.
+/// by a fifth, no more, and changes it by one factor both ways, so a model whose proportions differ from the trace,
+/// wider and no taller, fails and is not fitted away. A curve marked `closed` is a hole: it is read both ways, the
+/// trace to the model's rim and the rim back to the trace, so a hole that is too large fails as one that is misplaced
+/// does. `CheckMutantsTests` holds the check to this: the traced shape passes and each copy of it bent past the bound
+/// is refused.
 public struct ContourCheck {
     public struct Reading {
         public var view: String
@@ -249,8 +251,6 @@ public struct ContourCheck {
         return best
     }
 
-    /// The origin and unit that lay the points nearest the edge, started from the view's own and held within a
-    /// fifth of its unit either way: each round pairs every point with its nearest edge pixel and solves each axis.
     /// How far a point stands from a closed line through the given points.
     static func distance(_ p: (x: Double, y: Double), to line: [(x: Double, y: Double)]) -> Double {
         var least = Double.infinity
@@ -268,31 +268,40 @@ public struct ContourCheck {
         point.x >= 8 && point.y >= 8 && point.x <= size.0 - 8 && point.y <= size.1 - 8
     }
 
+    /// The origin and unit that lay the points nearest the edge, started from the view's own: each round pairs every
+    /// point with its nearest edge pixel and solves for where the origin falls and one factor on the view's unit,
+    /// the same across and down, held within a fifth either way, until a round moves nothing. One factor and not
+    /// one an axis: a crop is larger or smaller, never wider and no taller, and a factor an axis fits a model of the
+    /// wrong proportions onto its trace.
     static func fit(
         points all: [(x: Double, y: Double)], to edge: [(x: Double, y: Double)], view: View, size: (Double, Double)
     ) -> View {
         var now = view
-        for _ in 0..<40 {
+        for _ in 0..<200 {
             let points = all.filter { shows((now.origin.x + $0.x * now.unit.x, now.origin.y + $0.y * now.unit.y), size: size) }
             guard points.count >= 3 else { break }
             let targets = points.map { nearest((now.origin.x + $0.x * now.unit.x, now.origin.y + $0.y * now.unit.y), in: edge) }
-            func solve(_ source: [Double], _ target: [Double], unit: Double) -> (origin: Double, unit: Double) {
-                let n = Double(source.count)
-                let ms = source.reduce(0, +) / n, mt = target.reduce(0, +) / n
-                let spread = source.reduce(0) { $0 + ($1 - ms) * ($1 - ms) }
-                var scale = unit
-                if spread > 1e-6 {
-                    scale = zip(source, target).reduce(0) { $0 + ($1.0 - ms) * ($1.1 - mt) } / spread
-                    scale = min(max(scale, min(unit * 0.8, unit * 1.2)), max(unit * 0.8, unit * 1.2))
-                }
-                return (mt - scale * ms, scale)
+            let n = Double(points.count)
+            // The points as the view's own unit lays them, about their middle, against the pixels they met.
+            let sx = points.map { $0.x * view.unit.x }, sy = points.map { $0.y * view.unit.y }
+            let msx = sx.reduce(0, +) / n, msy = sy.reduce(0, +) / n
+            let mtx = targets.map(\.x).reduce(0, +) / n, mty = targets.map(\.y).reduce(0, +) / n
+            var spread = 0.0, along = 0.0
+            for k in points.indices {
+                spread += (sx[k] - msx) * (sx[k] - msx) + (sy[k] - msy) * (sy[k] - msy)
+                along += (sx[k] - msx) * (targets[k].x - mtx) + (sy[k] - msy) * (targets[k].y - mty)
             }
-            let x = solve(points.map(\.x), targets.map(\.x), unit: view.unit.x)
-            let y = solve(points.map(\.y), targets.map(\.y), unit: view.unit.y)
-            now.origin = (
-                min(max(x.origin, view.origin.x - abs(view.unit.x) / 4), view.origin.x + abs(view.unit.x) / 4),
-                min(max(y.origin, view.origin.y - abs(view.unit.y) / 4), view.origin.y + abs(view.unit.y) / 4))
-            now.unit = (x.unit, y.unit)
+            let factor = spread > 1e-6 ? min(max(along / spread, 0.8), 1.2) : 1
+            let next = View(
+                origin: (
+                    min(max(mtx - factor * msx, view.origin.x - abs(view.unit.x) / 4), view.origin.x + abs(view.unit.x) / 4),
+                    min(max(mty - factor * msy, view.origin.y - abs(view.unit.y) / 4), view.origin.y + abs(view.unit.y) / 4)),
+                unit: (factor * view.unit.x, factor * view.unit.y))
+            let moved = abs(next.origin.x - now.origin.x) + abs(next.origin.y - now.origin.y)
+                + abs(next.unit.x - now.unit.x) + abs(next.unit.y - now.unit.y)
+            now.origin = next.origin
+            now.unit = next.unit
+            if moved < 0.01 { break }
         }
         return now
     }

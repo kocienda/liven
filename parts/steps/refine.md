@@ -22,7 +22,7 @@ The measure file, `scratch/<part>/<part>.measure.toml`: the part's surfaces, wha
 
 1. Take the first fault the last paired look named. `just parts pass begin <part>`, and one sentence: its layer, what will be done, which line of the construction.
 2. Make the one change. Run the measure file: a new fault of number, at rest or with any mover at full, is mended or the pass dropped.
-3. `just parts pass keep <part>`: the tool draws, runs the paired look, and keeps or drops the pass.
+3. `just parts pass keep <part>`: the tool draws, runs the paired look, in both orders where the first picks the pass, and keeps or drops the pass.
 4. Write the row. Go on; do not stop to report or ask. When `begin` says diagnose, record it with `just parts pass diagnose`; ask there whether the construction, the engine or an earlier part is the cause.
 
 **The end:** `just parts look <part> captionless <the last kept pass>`. A stranger who does not read it as real gives the next fault. Past fifteen rows, move the older to `notes/<part>-passes.md`.

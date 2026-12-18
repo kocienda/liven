@@ -2,21 +2,29 @@ import XCTest
 @testable import PartsKit
 
 /// An agent that answers as it is told and keeps what it was handed: the pictures' names, and their bytes as they
-/// stood when it looked.
+/// stood when it looked. With `then` it gives that answer to every look after its first, as the second agent of a
+/// pass paired both ways round does.
 final class FakeAgent: LookAgent {
     var answer: String
+    var then: String?
     var reads: Bool
     private(set) var prompts: [String] = []
     private(set) var handed: [[String]] = []
     private(set) var seen: [[Data]] = []
 
-    init(answer: String, reads: Bool = true) { (self.answer, self.reads) = (answer, reads) }
+    init(answer: String, then: String? = nil, reads: Bool = true) { (self.answer, self.then, self.reads) = (answer, then, reads) }
+
+    /// An agent that picks the pass in both orders of a `keep` whose first order shows the pass as `a`: `a`, then `b`.
+    static func picksThePass(fault: String = "flat") -> FakeAgent {
+        FakeAgent(answer: "pick=a\nfault: \(fault)", then: "pick=b\nfault: \(fault)")
+    }
 
     func look(prompt: String, pictures: [(name: String, path: String)]) throws -> AgentReply {
         prompts.append(prompt)
         handed.append(pictures.map(\.name))
         seen.append(pictures.map { FileManager.default.contents(atPath: $0.path) ?? Data() })
-        return AgentReply(text: answer, readPictures: reads, seconds: 4.8, costUSD: 0.1308, model: "claude-test")
+        let text = prompts.count > 1 ? then ?? answer : answer
+        return AgentReply(text: text, readPictures: reads, seconds: 4.8, costUSD: 0.1308, model: "claude-test")
     }
 }
 
