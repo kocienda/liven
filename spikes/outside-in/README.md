@@ -27,6 +27,7 @@ The method under test has three parts:
 | 2026-12-17 | No picture is shown to the user until a blind critic, shown the pictures alone, has given its answer. A fit's pixel error is the solver's tool and never a result. | settled after 3c |
 | 2026-12-18 | The decision against one-photo networks is reopened as a trial. An image-to-3D model is tried as an outside tool for looking and measuring, never as a dependency of Liven: it gives depth, which outlines do not, and step 3c failed for want of it. It is reached through `collage shape`, which runs a command of the user's own choosing; the first to try is TRELLIS.2 through `mlx-spatial`, both MIT. Apple's FLiTo was ruled out: its model license is for research alone. | the user |
 | 2026-12-18 | The caricature is reached from real life: push toward a naturalistic result first, then re-parameterize and push the rig toward the caricature. | the user |
+| 2026-12-17 | The mesh stays the model. A kind is the mesh's own surface with params that deform it, never a separate model of blocks set from it: the tube dog of step 7d "ain't it", since none of the mesh's richness reaches it. Next is to simplify that surface in the Neomod manner, then rig it from the outside in for blinks, sneers and mouth movements, as was begun with the skull. | the user |
 
 ## Where it stands
 
@@ -286,6 +287,10 @@ Px, the dog 437 long. About 400 cuts in 30 s, each a `liven measure` of 0.1 s.
 - **The kind was the fault, and no setting of it mends it.** Its blocks and their shares were guessed: a trunk of even depth, legs as straight posts hung from the trunk's middle. A dachshund's keel hangs between its legs to 42 px off the ground while its loin tucks up to 75; one `leg_length` and one `trunk_depth` can say only the average, and the average is a different dog. The fit gave the truest setting of a wrong kind.
 - **So the kind must come from the meshes too.** What the breed's character lives in (the keel, the bent short legs, the skull running into the muzzle) is in the mesh and was thrown away by blocks drawn from memory. This is step 3c's lesson again from the other side: there the template was too free, here it is too poor.
 
+### Step 7e: the mesh as the kind (2026-12-17, not yet gated)
+
+After 7d failed, the kind was made the other way round. `mesh remesh` at 220 cells on the `1024` mesh keeps the eyes, lips, ear folds and toes (57,692 quads, hollows and pinholes filled, drawn in 7 s). `tools/meshkind.swift` writes that surface as a cage whose points are formulas of eight params, each a line of `dog/dachshund.kind` saying which points move and how: `trunk_length`, `leg_length`, `chest_depth`, `body_width`, `head_size`, `muzzle_length`, `ear_length`, `tail_length`. At every param 0 the member is the mesh. Six settings are drawn in `scratch/outside-in/fine/settings.png`; the session saw no tear in them, and no blind critic has looked. The regions in `dachshund.kind` were placed by hand from `mesh profile`.
+
 ## Open questions
 
 - Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
@@ -304,10 +309,10 @@ Step 7 changed the route. The pipeline it points to, each stage with what is pro
 1. **Photograph to mesh.** `collage shape`, one photograph that shows the subject's length square on. Proved for a dog and a head.
 2. **Mesh to a naturalistic Liven member.** `mesh remesh` and `obj2cage`. Proved for the dog as one rigid cage; it passed its gate.
 3. **The mesh cut into parts.** Trunk, head, each leg, each ear, the tail, each a surface of its own with a joint where it meets the next. Not started, and the next thing to build: it is what lets the naturalistic member move, and what a kind is made from.
-4. **The kind made from the parts, not guessed.** Each part lofted through its own measured sections, as the pawn's rings were in step 2, so the kind starts as the mesh and is then simplified toward Neomod's few large blocks, gated at each simplification. Its params are then named from what is seen to differ between meshes of several dogs of several breeds (step 6's norm and differences, measured in 3D).
+4. **The kind is the mesh.** Its params deform the mesh's own surface (step 7e), and it is simplified toward Neomod from that surface, gated at each simplification, never replaced by blocks. Its norm comes from what is seen to differ between meshes of several dogs of several breeds (step 6's norm and differences, measured in 3D).
 5. **The caricature.** The norm plus a subject's differences times a strength, as step 6 says. Unchanged.
 
-Next, in order: (a) cut the dachshund's mesh into parts and loft each through its sections, and gate the result against the cage of step 7c; (b) do the same for the man's head, where the parts are skull, jaw, nose and ears, to see that the method is not a dog's alone; (c) meshes of four or five breeds, the kind's params read from their differences. `kindfit` and its plane cuts carry over as the measure in each.
+Next, in order: (a) gate step 7e's sheet; (b) find how to simplify the mesh in the Neomod manner, a dial from the full surface to its large forms with chosen details kept crisp, drawn in enamel and gated; (c) cut the mesh into parts and rig it from the outside in, the face first: a blink, a sneer of the nose, the mouth opening; (d) the same on the man's head; (e) meshes of four or five breeds for the norm and the exaggeration.
 
 Step 6 as first written, kept for its test, which still stands:
 
