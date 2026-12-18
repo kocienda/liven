@@ -1,0 +1,27 @@
+# The sliders a head is fitted by: a short name the fitter prints, and MakeHuman's slider as `make-head.sh` takes it.
+hd head/head-scale-depth@decr@incr
+hw head/head-scale-horiz@decr@incr
+hv head/head-scale-vert@decr@incr
+hb head/head-back-scale-depth@decr@incr
+fv forehead/forehead-scale-vert@decr@incr
+ff forehead/forehead-trans@backward@forward
+fn forehead/forehead-nubian@decr@incr
+bf eyebrows/eyebrows-trans@backward@forward
+ev eyes/l-eye-trans+eyes/r-eye-trans@down@up
+nd nose/nose-scale-depth@decr@incr
+nv nose/nose-scale-vert@decr@incr
+nh nose/nose-hump@decr@incr
+nt nose/nose-trans@down@up
+nf nose/nose-trans@backward@forward
+mt mouth/mouth-trans@down@up
+mf mouth/mouth-trans@backward@forward
+cp chin/chin-prominent@decr@incr
+ch chin/chin-height@decr@incr
+cg chin/chin-prognathism@decr@incr
+jd chin/chin-jaw-drop@decr@incr
+cw chin/chin-width@decr@incr
+cb chin/chin-bones@decr@incr
+hf head/head-fat@decr@incr
+kb cheek/l-cheek-bones+cheek/r-cheek-bones@decr@incr
+kv cheek/l-cheek-volume+cheek/r-cheek-volume@decr@incr
+nw neck/neck-scale-horiz@decr@incr

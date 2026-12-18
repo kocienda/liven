@@ -1,0 +1,28 @@
+# The params of a dog made from a mesh, for `meshkind`. Written for the dachshund of step 7: the places below are
+# that mesh's own, read off `mesh profile`, its length 1 along x and centered, the ground y 0, z centered. They
+# were placed by hand; finding them from the mesh is still to do.
+
+# The trunk between the legs, stretched about its middle; the forehand and the hindquarters go with its ends.
+trunk_length  about -0.075 * *  along 1 0 0  clamp -0.22 0.07 * * * *
+
+# The legs between the paws and the belly, stretched; the paws stay as they are and everything above rises.
+leg_length    about * 0.035 *  along 0 1 0  clamp * * 0.035 0.11 * *
+
+# The chest's keel, let down from the dog's axis, the feet left where they stand.
+chest_depth   about * 0.27 *  along 0 -1 0  clamp * * 0.05 0.27 * *  mask -0.12 0.30 0.02 * * *  feather 0.08
+
+# The body's width, about the midline.
+body_width    about * * 0  along 0 0 1  mask -0.46 0.22 * * * *  feather 0.04
+
+# The head, about its middle.
+head_size     about 0.31 0.47 0  along 1 1 1  mask 0.20 * 0.30 * * *  feather 0.06
+
+# The muzzle, ahead of the stop.
+muzzle_length about 0.37 * *  along 1 0 0  clamp 0.37 * * * * *  mask 0.37 * * * * *  feather 0.01
+
+# Each ear, let down from its root.
+ear_length    about * 0.50 *  along 0 1 0  mask 0.21 0.35 0.29 0.53 0.09 *  feather 0.006
+ear_length    about * 0.50 *  along 0 1 0  mask 0.21 0.35 0.29 0.53 * -0.09  feather 0.006
+
+# The tail, from its root.
+tail_length   about -0.41 0.31 *  along 1 1 0  mask * -0.385 0.24 * * *  feather 0.03

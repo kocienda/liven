@@ -22,6 +22,11 @@ The method under test has three parts:
 | 2026-12-17 | An image Kagi serves may be used in measure mode, whatever site it came from. | the user |
 | 2026-12-17 | Python would be allowed in a tool outside Liven if a library were good enough to earn it. None has yet. | the user |
 | 2026-12-17 | The prior comes from open 3D data whose license allows it: public domain or CC0 first. | proposed; MakeHuman's assets are the first that passed |
+| 2026-12-17 | Steps 3a to 3c are a path set aside. Fitting a borrowed realistic face mesh to particular photographs is face-specific, matches a photo, and gives MakeHuman's sliders in place of Liven's own params. | the user's |
+| 2026-12-17 | The target is a lively, specific caricature in the Neomod manner, based on real life: measure the real proportions first, then exaggerate what differs from the norm. It must work for a dog, a cat, any animal and an object as it does for a person. | the user's |
+| 2026-12-17 | No picture is shown to the user until a blind critic, shown the pictures alone, has given its answer. A fit's pixel error is the solver's tool and never a result. | settled after 3c |
+| 2026-12-18 | The decision against one-photo networks is reopened as a trial. An image-to-3D model is tried as an outside tool for looking and measuring, never as a dependency of Liven: it gives depth, which outlines do not, and step 3c failed for want of it. It is reached through `collage shape`, which runs a command of the user's own choosing; the first to try is TRELLIS.2 through `mlx-spatial`, both MIT. Apple's FLiTo was ruled out: its model license is for research alone. | the user |
+| 2026-12-18 | The caricature is reached from real life: push toward a naturalistic result first, then re-parameterize and push the rig toward the caricature. | the user |
 
 ## Where it stands
 
@@ -29,12 +34,19 @@ The method under test has three parts:
 |---|---|---|
 | 1. Recover a known setting from the model's own pictures | done | Works with cameras known; with cameras unknown it needs a feature inside the outline |
 | 2. Fit a rigid thing to a real photograph | done, one photo | A chess pawn to 0.66 px rms; a solid in views the photo did not show |
-| 2b. Perspective camera; a second photo of the same thing | not started | |
+| 2b. Perspective camera; a second photo of the same thing | camera done in 3c; a second photo of the pawn not started | Each view has a perspective camera of its own with its lens fitted |
 | 3a. Survey the open 3D sources | MakeHuman done; the rest not started | MakeHuman's license read and its data in hand |
 | 3b. Bring one template into Liven and draw it | done for MakeHuman's head | Reads as a head from every view; its sliders and expressions work |
-| 3c. Fit a template's params to photographs of a head | next | |
+| 3c. Fit a template's params to photographs of a head | set aside | Large form to 1.6 px rms and the result rejected: cheeks puffed and jaw wide, since nothing held the surface inside the outline and no prior held the sliders |
+| 3d. Hold the surface inside the outline | dropped with 3c | |
 | 4. Rig a fitted surface | not started | |
 | 5. A second kind of thing (an animal) | not started | |
+| 6. A kind, a norm, a measurement and an exaggeration, on something that is not a human face | folded into what follows step 7: the kind and the norm are to be made from meshes | |
+| 7. An image-to-3D model tried as a source of depth | done; the user judged TRELLIS.2 promising | TRELLIS.2's dog and head are clean and specific from every side; its jar is torn where the jar is painted |
+| 7a. Tune the model: route and seeds | done | The `1024` route sharpens small features and moves no large form; three seeds agree to 0.5% of the body's length in the photograph's plane and differ by up to 20% in width |
+| 7b. Several photographs of dachshunds | done, four meshes of four dogs | Side and three-quarter views agree on trunk, chest and legs to about 1%; a foreshortened view gives a body a third too short |
+| 7c. A mesh drawn in Liven | done; passed the blind critic | Remade as 18,000 quads and read as a cage, it draws lit in 5 s and reads as a dachshund from three views |
+| 7d. A kind of eight params set from the mesh in 3D | fit works; the result failed the blind critic | The fit runs in 30 s through `liven measure --section`, but a kind whose blocks were guessed reads as a generic leggy dog |
 
 ## The survey of sources (step 3a)
 
@@ -51,16 +63,40 @@ What is claimed, from web searches on 2026-12-17. Nothing here has been download
 | FLAME 2023 Open | CC-BY-4.0 with a use restriction | A scan-learned head model | Set aside unless attribution terms become acceptable |
 | ICT-FaceKit | Not confirmed | A morphable face model | Its license file |
 
+### Where each source is
+
+Addresses and what was learned of each on 2026-12-17, so none has to be found again. Only MakeHuman has been opened; the rest is from search results and each site's own claims.
+
+| Source | Address | Notes |
+|---|---|---|
+| MakeHuman | `https://github.com/makehumancommunity/makehuman`; license page `https://static.makehumancommunity.org/about/license.html`; asset packs `https://static.makehumancommunity.org/assets/assetpacks.html` | Settled. The assets are in the repository's `makehuman/data/`. The asset packs are a separate download, licensed pack by pack: some CC0, some animal target packs CC-BY. MPFB2, its Blender successor, is `https://github.com/makehumancommunity/mpfb2`. |
+| Smithsonian Open Access 3D | `https://www.si.edu/openaccess`; the 3D viewer and downloads at `https://3d.si.edu` | CC0 where a model is marked so. About 2,200 models at the 2020 launch: sculpture, natural history specimens, objects. OBJ and glTF. Also mirrored on Sketchfab. Its image host `ids.si.edu` bars agents it does not name in `robots.txt`, which `collage` reported; whether the 3D downloads are barred the same way is not known. |
+| Objaverse | `https://huggingface.co/datasets/allenai/objaverse`; `https://objaverse.allenai.org` | About 800,000 objects gathered from Sketchfab, each with its own license in the metadata: about 3,500 CC0, 721,000 CC-BY, 25,000 CC-BY-NC, 52,000 CC-BY-NC-SA, 16,000 CC-BY-SA. The whole is ODC-By. A 2023 report said some objects carried Sketchfab's NoAI tag. Objaverse-XL (`https://huggingface.co/datasets/allenai/objaverse-xl`) is larger, behind a form, with no license counts found. |
+| Grab3D | `https://grab3d.com` | Says its models are CC0, among them 19 rigged four-legged animals (horses, dogs, cats, wildlife) with walk, run and idle clips. Who made them and whether the claim holds is not checked. |
+| BlendSwap | `https://blendswap.com/3d/animals`, `https://blendswap.com/3d/birds` | About 1,000 animal models and 136 birds, licensed per upload, some CC0, some rigged. Blender files, which need converting. |
+| MorphoSource | `https://www.morphosource.org` | CT and surface scans of specimens, skulls above all. Licensed per record; a Harvard primate set is CC BY-NC. Whether it can be filtered to CC0 is not known. |
+| FLAME 2023 Open | `https://flame.is.tue.mpg.de`; license at `https://flame.is.tue.mpg.de/modellicense.html` | A head model learned from scans, CC-BY-4.0 with a term barring one use. Earlier versions are non-commercial. Set aside. |
+| ICT-FaceKit | `https://github.com/ICT-VGL/ICT-FaceKit`; `https://vgl.ict.usc.edu/Data/ICTFaceModel` | A face model of 100 identity shapes and 53 expressions from about 200 subjects. Its license was not confirmed; USC sells a higher-resolution one. |
+| Google GNM | `https://github.com/google/GNM` | Apache 2.0 by secondary reports. Ruled out by the user. |
+
+Set aside with the one-photo networks: TripoSR (`https://huggingface.co/stabilityai/TripoSR`, MIT), MiDaS (MIT by a secondary source), Depth Anything V2 (Small is Apache 2.0, the larger sizes non-commercial).
+
 ## The tools
 
 All Swift, each one file, built with `swiftc -O <file> -o .build/fit/<name>`. Trials, photographs and pictures are in the ignored `scratch/outside-in/`.
 
 | Tool | What it does |
 |---|---|
-| `tools/fit.swift` | Recovers a movie's params from pictures. The movie is a template with `{{name}}` holes; each trial is drawn by `liven still --no-ground`, read as numbers (the outline's reach along rays, its left and right edge on rows, the box of a named inside color) and moved by Levenberg-Marquardt. A `--cell-param` is a value per view, all views stepped in one draw. |
+| `tools/fit.swift` | Recovers a movie's params from pictures. The movie is a template with `{{name}}` holes; each trial is drawn by `liven still --no-ground`, read as numbers (the outline's reach along rays, its left and right edge on rows, the box of a named inside color, the middle of a `--mark` color) and moved by Levenberg-Marquardt. A `--cell-param` is a value per view, all views stepped in one draw. `--make` runs a command before each trial, which writes the member the trial draws; `--per-cell` draws each view as a still of its own, so each has its own camera; `--clip` and `--skip-rays` leave out what the model does not hold. |
 | `tools/mask.swift` | Lifts a photograph's subject off its background with Vision's `VNGenerateForegroundInstanceMaskRequest`, and prints the 24 rows where its outline turns most, a first guess at a turned thing's rings. |
 | `tools/face.swift` | Prints what Vision's `VNDetectFaceLandmarksRequest` says of a photograph's faces and draws its points on the photo. |
-| `tools/obj2cage.swift` | Writes part of an OBJ mesh as a cast member whose meshes are cages: the groups named, above a height, with MakeHuman targets added at the weights given, scaled to 240 tall. |
+| `tools/obj2cage.swift` | Writes part of an OBJ mesh as a cast member whose meshes are cages: the groups named, above a height, with MakeHuman targets added at the weights given, in a fixed frame (`--frame`) or scaled to 240 tall. A `--pair` is a slider with two ends, `--flat` paints with no light, and a `--mark` is a patch of faces in a color of its own. |
+| `tools/target.swift` | Makes the picture a head is fitted to from a front view and a profile: each view's subject by Vision's mask, set by its face's box, and on the front view the eyes and lips painted as marks. Also writes the photographs laid out the same way. |
+| `tools/overlay.swift` | Draws the outline of one picture's coverage over another, a fitted model's on its photographs. |
+| `tools/mesh.swift` | Reads a dense triangle mesh as an image-to-3D model writes one. `stats` counts it and its edges not on two faces; `profile` cuts it into slabs along its length; `compare` brings one mesh onto another by a turn, a scale and a move and prints how far they stand apart, part by part; `remesh` remakes it as quads on a grid, closed, every edge on two faces, a sheet with no inside thickened into a slab, so `obj2cage` can write it as a cage. |
+| `tools/kindfit.swift` | Sets a kind's params from a mesh in 3D. Both are cast members in one space, cut by the same planes with `liven measure --section`, so the kind's surface is the engine's own; a pattern search lessens how far the cuts stand apart. |
+| `dog/props/dog-kind.toml` | A dog as a kind: a trunk, neck, head, muzzle, ears, legs and tail, each one loft, with eight named params. The first try, which failed its gate. |
+| `head/make-head.sh`, `head/sliders.txt`, `head/fit-head.sh` | MakeHuman's head written at slider weights, flat with marks for the fitter or lit; the 26 sliders a head is fitted by; and the fit itself over `head/head-cell.liven.template`. |
 
 Where each kind of tool belongs:
 
@@ -120,19 +156,169 @@ Cloned from `github.com/makehumancommunity/makehuman` into `scratch/outside-in/s
 
 For a fit, no engine work is needed yet: the converter writes a member at any weights in a fraction of a second, so the fitter can call it for each trial. Moving the sliders in time, in the engine, needs a mesh this size as a cage with more than 16 moving shapes, which `SurfaceMorph.most` does not allow today.
 
+### Step 3c: MakeHuman's head fitted to two views of one head
+
+Each trial writes the head at its slider weights (`head/make-head.sh`, through `obj2cage`), draws it flat, gray with the right eye red, the left green and the lips blue, and reads the outline of both views and the three marks' middles on the front view. Run by `head/fit-head.sh`; trials and pictures are in `scratch/outside-in/fit3c/`.
+
+**Recovery first.** The head at ten known slider weights and two known poses, fitted from a neutral start under an orthographic camera:
+
+| Read from | Result |
+|---|---|
+| both outlines and the front view's three marks | 0.04 px rms, 214 draws, 51 s. Nine sliders within 0.04 of true and both cameras within a degree. The tenth, the jaw's drop, never moved: it shows only under the jaw, where the rays were skipped. |
+
+At yaw 90 a profile's pitch and roll are one turn, and the fit gave a wrong pair with the right difference.
+
+**The subject.** Two searches with `collage` found no front view and profile of one living person. The pair used is one photoreal sculpted head rendered from the front and in profile in a single image (`scratch/outside-in/photos/head-pair/09.jpg`), not made from MakeHuman. A photographed person is still to be tried.
+
+| Run | Sliders | Cameras | Result |
+|---|---|---|---|
+| 1 | 10 | orthographic | Stalled at 3.9 px rms. The front outline 4.6 px: the subject's jaw is far wider than those ten sliders reach. |
+| 2 | 21 | orthographic | 3.2 px. No better on the front outline. |
+| 3 | 26, with the jaw's angle, the cheeks and the neck's width; the front view clipped above the shoulders | orthographic | 2.2 px, the front outline 1.7 px. The marks still 6 px off. |
+| 4 | 26 | a lens fitted for each view | 2.3 px. No better, and the cause was a fault in the target: its lips were painted in a blue the fitter did not read as the mark, so the mark read as absent and was pulled to the cell's middle. |
+| 5 | 26, the target mended | a lens fitted for each view | 1.3 px, every mark within 1.4 px. The profile's camera drifted to yaw -70 with a 45 mm lens. |
+| 6 | 26 | yaw held within 8 degrees of its start | 1.2 px, worst 4.1 px. The profile's lens went to 33 mm and the head's depth to its limit: a near camera traded for a shallow head. |
+| 7 | 26 | yaw held within 5 degrees, lens within 20 of 120 mm | **1.6 px rms: front outline 1.7 px over 120 rays, profile 1.8 px over 91 rays (worst 6.8 px), eyes 1.8 and 1.9 px off, lips 1.0 px.** 287 draws, 100 s. Two sliders at their limits (the chin narrow, the jaw's angle wide). |
+
+Run 7 is the result kept: `scratch/outside-in/fit3c/real/show/sheet.png` is the two views with its outline on them, the head lit from the two fitted cameras and from a view neither shows, and the template before the fit.
+
+- **The method holds for large form.** From a generic head and two views, with no hand tracing and nothing looked at by a session, the fit gave a head whose outline lies within 2 px of both views on a head 200 to 280 px tall, in under two minutes.
+- **The sliders must reach the subject.** Ten were not enough for this jaw; the fit stalls where no slider moves what is wrong. The overlay shows where, and a slider was found for each place.
+- **What the model does not hold must be cut off the same way in both.** Shoulders and neck are cut differently in a photograph and in the template; a clip box or skipped rays removed them.
+- **A profile's outline does not fix its camera.** With nothing read inside it, its yaw and its lens trade against the head's depth and the fit takes whichever is cheapest. A mark seen in profile (the eye, the ear, the lips' corner) would hold it; Vision's points are not trustworthy there, so it needs another reader. Until then the camera is held by bounds.
+- **The surface inside the outline is not held by anything.** Lit, the fitted head has the subject's proportions and none of its likeness: heavy cheeks and a wide jaw that were pushed out to meet the outline, with nothing saying how the surface runs between the outline and the three marks. This is the gap to close next.
+- **A fault in a target is silent.** A mark that reads as absent is a zero the solver pulls toward. The fitter should refuse a mark it cannot find in the target.
+- A `lens` per view is the whole of a perspective camera for a centered subject, since a bare `[camera]` stands where the frame fills the picture at any lens. The front view fitted at about 125 mm.
+
 ### Why one photograph is not enough, and what fills the gap
 
 One photograph does not fix a shape in depth. Every system that makes a face from one photo fills the gap with a prior learned from many 3D examples. Steps 1 and 2 had no prior but the model's own params, which is why the pawn worked (a turned thing is fixed by its outline) and a head would not. The prior this work will use is a template from open data, fitted by the solver above.
+
+### Step 7: an image-to-3D model as a source of depth (first trial, 2026-12-17)
+
+`collage shape <picture> --out <dir>` cuts the subject out with Vision, runs a model named in a `[shape]` config, and draws the mesh from five ways as `views.png`. The trial's config is `scratch/outside-in/shape/.collage.toml`.
+
+- **TRELLIS.2 through `mlx-spatial`** (both MIT) is installed in `/u/src/mlx-spatial` with its weights, Meta's gated DINOv3 encoder and one decoder from `microsoft/TRELLIS-image-large` (`ckpts/ss_dec_conv3d_16l8_fp16`), which the shape script needs and the download command does not fetch. Its results are in the second table below.
+- **Apple's FLiTo** was tried by the user through its web demo and rejected: not suited to what is wanted, and its model license is for research alone. It has been deleted with everything its setup brought.
+- **TripoSR** (MIT, ungated, 2024) was run in its place. The user judged its results not usable, and it has been deleted with its weights and its meshes. What follows is kept as the record of why.
+
+One photograph each, about 12 s a mesh on this Mac:
+
+| Subject | What came out true | What did not |
+|---|---|---|
+| A dachshund from the side | The body's width, four separate legs, the head and tail, from the front, the back and above, none of which the photograph shows | The surface is lumpy; the ears are merged into the head |
+| A cylindrical jar | The cylinder and its three feet | Its painted scene is raised as relief; its open mouth is closed over; it stands a little tilted |
+| A man's head, three-quarters | The skull's large form, the back of the head, the ears' places | The face is soft, too soft to measure a feature from; the shoulders are a slab |
+
+The verdict is the user's: not usable. TRELLIS.2 is to be judged on the same three photographs when its encoder is granted, and the question of step 7 stays open until then.
+
+TRELLIS.2 on the same three photographs, shape only, 2026-12-17. The sheets are `scratch/outside-in/shape/<subject>-trellis2/views.png`.
+
+| Subject | Time | Mesh | What came out |
+|---|---|---|---|
+| The dachshund | 71 s | 304,000 vertices | Clean and specific from every side: separate hanging ears, the chest and its keel, toes, the tuck of the belly. The front and back views, which the photograph does not show, read as a dachshund. |
+| The man's head | 97 s | 964,000 vertices | A recognizable head of this man: the brow, nose, open mouth with teeth, ears and collar are all formed, and the back of the skull is believable. The eyes are the softest part and the neck is thrust forward. |
+| The jar | 189 s | 1.4 million vertices | The cylinder, the open mouth with its inside and the feet are right, where TripoSR closed the mouth over. The wall is torn into holes where the painted scene is. |
+
+This read is the session's own; no blind critic has looked, and the user has not judged it. The meshes are far too dense to use as they are: they are a reference to measure, as a photograph is.
+
+### Step 7a: the route and the seed (2026-12-17)
+
+The dachshund's photograph (a side view) run at the `1024` route beside the default `512`, and at seeds 42, 7 and 1234 at `1024`. Distances are between the two surfaces, both ways, after one is brought onto the other, as percent of the body's length (`mesh compare`, parts in `scratch/outside-in/shape/dog.parts`).
+
+| Pair | Mean | 95th | Worst | Where the worst is |
+|---|---|---|---|---|
+| `512` against `1024`, seed 42 | 0.34 | 0.90 | 2.5 | trunk |
+| `1024`, seed 42 against 7 | 0.49 | 1.44 | 3.8 | head and ears |
+| `1024`, seed 42 against 1234 | 0.44 | 1.27 | 3.2 | head and ears |
+| `1024`, seed 7 against 1234 | 0.45 | 1.35 | 2.9 | chest and neck |
+
+- **What `1024` buys.** Sharper small features: the eyes, the toes, the lips, the folds of the neck. It moves no large form (0.34% from `512`), costs 118 s against 71 s and 1.3 million vertices against 300,000, and adds a pebbled grain to the chest. For measuring large forms `512` is enough.
+- **What the photograph supports.** Everything in the photograph's own plane: the side outline, the legs' places, the tail. Seed to seed these hold to about half a percent of the body's length.
+- **What the model invents.** Width. The seen and unseen sides differ by the same amount, since each mesh is close to symmetric, and what moves between seeds is how wide the dog is: across the hips 0.168, 0.197 and 0.168 of the body's length, and across the ears 0.26, 0.28 and 0.23, up to a fifth. The chest's width holds to a few percent.
+- The model stands every dog in one pose of its own, nose toward the same end, whichever way the photograph faces.
+
+### Step 7b: four photographs, four dachshunds (2026-12-17)
+
+`collage` found no second view of the first dog, so these are four different smooth red dachshunds: the first from the side, one from the side facing left, one three-quarters from the front, one foreshortened from the front and above. Each mesh at `512`, brought onto the first.
+
+| Against the first | Trunk | Chest and neck | Front legs | Hind legs | Head and ears | Muzzle | Tail |
+|---|---|---|---|---|---|---|---|
+| Side view, facing left | 1.2 | 0.8 | 1.0 | 3.6 | 1.1 | 1.7 | 10.4 |
+| Three-quarters | 1.4 | 0.9 | 1.1 | 0.9 | 1.6 | 5.2 | 9.6 |
+| Foreshortened | 4.9 | 0.8 | 1.5 | 15.1 | 1.1 | 3.8 | 29.6 |
+
+Mean distances, percent of the first dog's length.
+
+- Trunk, chest and front legs agree to about 1% across different dogs seen from the side and from three-quarters. That is the breed, measured.
+- What differs is what really differs: the tail's carriage, the head's turn, a hind leg set back.
+- **A foreshortened photograph gives a wrong body.** The model took the shortening for a short dog: its mesh is a third shorter in the trunk. A photograph for measuring must show the subject's length square on, or nearly.
+- With no multi-image mode, several photographs of one subject are combined after the fact: one mesh each, brought together by `mesh compare`, and trusted where they agree.
+
+### Step 7c: a mesh drawn in Liven (2026-12-17)
+
+The first dachshund's mesh has 9,300 edges on three faces or more and 4,900 on one, and its ears are open sheets with no inside, so it cannot be a cage as it is. `mesh remesh` remakes it on a grid: a signed distance from the surface, taken out by half a cell so a sheet becomes a slab, the largest piece kept, and one quad for each grid edge the surface crosses. At 120 cells along the body that is 17,964 quads, every edge on two faces. `obj2cage` writes it as a cage member, which loads with no refusal and draws lit from three views in 5 s (`scratch/outside-in/mesh3/dog-mesh.png`).
+
+The blind critic, shown the picture alone: "A dachshund, smooth-haired, shown three times on a flat dark teal ground: side view facing right, three-quarter view, and front view. It is a 3D model in a single tan, clay-like material with soft highlights. I am very sure it is a dachshund: long low body, short legs, long drop ears, long tapering muzzle, deep chest with a keel, thin upcurved tail." Its faults, largest first: no eyes, nose pad or mouth line; the front view is hard to read; no ground or shadow; the chest and armpit go to near-black in the three-quarter view; the belly "sags into a soft bulge"; one uniform material. "As a sculpt it is convincing; the faults are the missing face and the shading."
+
+This passes. A mesh from one photograph can be seen in Liven, as itself, today.
+
+### Step 7d: a kind's params set from the mesh in 3D (2026-12-17)
+
+`dog/props/dog-kind.toml` is a dog of twelve lofts with eight params: `trunk_length`, `trunk_depth`, `trunk_width`, `leg_length`, `neck_length`, `head_size`, `muzzle_length` and `ear_length`. `kindfit` cuts the kind and the mesh by the same 34 planes (28 across the body, three along it, three level) and moves the params, with a slide along the body, until the cuts lie closest.
+
+| Param | Start | Fitted |
+|---|---|---|
+| `trunk_length` | 280 | 277.6 |
+| `trunk_depth` | 100 | 96.0 |
+| `trunk_width` | 90 | 96.0 |
+| `leg_length` | 55 | 55.4 |
+| `neck_length` | 60 | 78.8 |
+| `head_size` | 75 | 91.0 |
+| `muzzle_length` | 60 | 41.0 |
+| `ear_length` | 85 | 84.0 |
+
+Px, the dog 437 long. About 400 cuts in 30 s, each a `liven measure` of 0.1 s.
+
+**The result failed the gate.** The blind critic, shown the fitted kind alone: "It reads as a generic dog, possibly a hound or a dachshund-like type because of the long body and drop ears. I am sure it is a dog. I am not confident it is a dachshund: the legs are too long and the body too short and thick." Shown it under the mesh: "The bottom loses nearly everything that makes the top recognizably a dachshund except the long back and the ears." It named the legs ("much longer, perhaps twice as long relative to the body, and straight"), the body ("an even-thickness sausage held high off the ground, with no deep chest"), the muzzle ("a small cone stuck on a round ball head") and the front view ("a plain circle with one black dot in the middle, which reads as a single eye").
+
+- **The mechanism works.** A kind's surface is read from the engine by plane cuts, in 3D, with no outline and no camera, and the fit is quick and steady. Width is fitted as readily as length, which outlines never gave.
+- **The kind was the fault, and no setting of it mends it.** Its blocks and their shares were guessed: a trunk of even depth, legs as straight posts hung from the trunk's middle. A dachshund's keel hangs between its legs to 42 px off the ground while its loin tucks up to 75; one `leg_length` and one `trunk_depth` can say only the average, and the average is a different dog. The fit gave the truest setting of a wrong kind.
+- **So the kind must come from the meshes too.** What the breed's character lives in (the keel, the bent short legs, the skull running into the muzzle) is in the mesh and was thrown away by blocks drawn from memory. This is step 3c's lesson again from the other side: there the template was too free, here it is too poor.
 
 ## Open questions
 
 - Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
 - Can the engine draw a mesh of that size, and move more than 16 of its shapes at once? `SurfaceMorph.most` is 16.
 - How far from true can a camera start and still be found?
-- What stands in for sliders on an animal, where no library of them exists?
+- What reads a mark in a profile, to hold its camera, now that Vision's points there are not to be trusted?
+- How many of MakeHuman's 1,280 sliders can be fitted at once, and does the fit stay stable with all the face's sliders free? 26 were fitted here.
+- What stands in for sliders on an animal, where no library of them exists? Step 7 suggests an answer: the differences between meshes of many animals of a kind, each made from a photograph.
+- How is a mesh cut into its parts (trunk, head, each leg, each ear, the tail) with no hand's help?
+- The model invents width. Does a second photograph from the front or above, fitted to the same kind, pin it?
 
 ## What is next
 
-Step 3c: fit MakeHuman's head to photographs of one head. The fitter fills weights for a chosen few sliders of large form (the head's and the jaw's shape, the nose's depth and length, the chin), `obj2cage` writes the member for each trial, and the error is read from the profile's outline and the front view's points. The camera of each photograph is fitted with them.
+Step 7 changed the route. The pipeline it points to, each stage with what is proved and what is not:
 
-The rest of the survey waits until a template is needed for something that is not a human: the Smithsonian first.
+1. **Photograph to mesh.** `collage shape`, one photograph that shows the subject's length square on. Proved for a dog and a head.
+2. **Mesh to a naturalistic Liven member.** `mesh remesh` and `obj2cage`. Proved for the dog as one rigid cage; it passed its gate.
+3. **The mesh cut into parts.** Trunk, head, each leg, each ear, the tail, each a surface of its own with a joint where it meets the next. Not started, and the next thing to build: it is what lets the naturalistic member move, and what a kind is made from.
+4. **The kind made from the parts, not guessed.** Each part lofted through its own measured sections, as the pawn's rings were in step 2, so the kind starts as the mesh and is then simplified toward Neomod's few large blocks, gated at each simplification. Its params are then named from what is seen to differ between meshes of several dogs of several breeds (step 6's norm and differences, measured in 3D).
+5. **The caricature.** The norm plus a subject's differences times a strength, as step 6 says. Unchanged.
+
+Next, in order: (a) cut the dachshund's mesh into parts and loft each through its sections, and gate the result against the cage of step 7c; (b) do the same for the man's head, where the parts are skull, jaw, nose and ears, to see that the method is not a dog's alone; (c) meshes of four or five breeds, the kind's params read from their differences. `kindfit` and its plane cuts carry over as the measure in each.
+
+Step 6 as first written, kept for its test, which still stands:
+
+A small proof of the caricature route on something that is not a human face:
+
+1. **A kind.** One Liven member in the Neomod manner, built of a few large blocks, with six to eight named params of its large forms.
+2. **A norm.** The kind's average setting, measured from photographs of ordinary examples and not guessed.
+3. **A measurement.** Two or three subjects, each measured from photographs by Vision's mask and by fitting the kind's own params to the outline, as the pawn was in step 2.
+4. **An exaggeration.** Each subject drawn as the norm plus its differences from the norm times a strength, at a few strengths.
+
+The test is recognition: a blind critic shown the drawings and the subjects' names, or photographs, matches each drawing to its subject. It runs before the user sees anything.
+
+Steps 3a to 3c stay on record above for what they found. Their tools (`fit`, `mask`, `target`, `overlay`) carry over, and `obj2cage` does after all, for meshes made from photographs; MakeHuman's mesh does not.
+

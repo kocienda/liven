@@ -8,10 +8,24 @@
 //
 //   fit --template <file> --target <png> --cells <n> --param <name>=<start>[:<lo>..<hi>[:<step>]]… --work <dir> --liven <path>
 //       [--cell-param <name>=<start>,<start>…[:<step>]]… [--inside <r>,<g>,<b>] [--rays <n>] [--scale <n>]
-//       [--step <h>] [--rounds <n>]
+//       [--step <h>] [--rounds <n>] [--make <command>] [--skip-rays <cell>:<from>..<to>]…
+//       [--mark <r>,<g>,<b>@<cell>[:<weight>]]… [--clip <cell>:<x0>,<y0>,<x1>,<y1>]…
 //
 // A `--cell-param` is one value a cell, a view's own pose, filling the holes `{{name0}}`, `{{name1}}`…. A cell's value
 // moves only that cell's numbers, so all the cells' values of one name are stepped in one draw.
+//
+// `--make` is a shell command run before each trial is drawn, its holes filled as the template's are, with
+// `{{trial}}` the trial's number and `{{work}}` the work folder, both of which the template may name too: it writes
+// whatever the trial's movie reads, a cast member made at the trial's values. `--skip-rays` leaves a cell's rays
+// between two angles unread (degrees, 0 to the right and 90 down), for a part of the outline the model does not
+// hold, a neck. A `--mark` is a color whose pixels' middle is read in one cell, a point seen inside the outline,
+// counted `weight` times. A `--clip` is a box in a cell's own px outside which the cell's outline is read as clear, in
+// the target and in every trial alike, so a part cut off differently in the two, shoulders, is cut the same.
+//
+// With `--per-cell` the template is one cell's movie, drawn once a cell and the stills laid side by side, so each
+// view has a camera of its own: a `--cell-param`'s hole is then its bare name, `{{name}}`, filled with the cell's
+// value, and `{{cell}}` is the cell's number. A `--cell-param` may end `:<step>:<lo>..<hi>`, or `:<step>:~<reach>` to
+// hold each cell's value within a reach of its own start.
 
 import CoreGraphics
 import Foundation
@@ -26,6 +40,8 @@ struct Param {
     var step: Double? = nil
     /// The cell it belongs to, or nil for a param every cell shares.
     var cell: Int? = nil
+    /// A cell's param's name with no cell's number.
+    var base: String? = nil
     /// Which draw of a round steps it: params of one group are stepped together.
     var group = 0
 }
@@ -43,6 +59,11 @@ struct Options {
     var scale = 1
     var step = 0.05
     var rounds = 20
+    var make: String? = nil
+    var skips: [(cell: Int, from: Double, to: Double)] = []
+    var marks: [(color: [Double], cell: Int, weight: Double)] = []
+    var clips: [Int: [Double]] = [:]
+    var perCell = false
 }
 
 func fail(_ words: String) -> Never {
@@ -72,6 +93,29 @@ func readOptions() -> Options {
         case "--step": options.step = Double(next(flag)) ?? 0.05
         case "--rounds": options.rounds = Int(next(flag)) ?? 20
         case "--inside": options.inside = next(flag).split(separator: ",").compactMap { Double($0) }
+        case "--make": options.make = next(flag)
+        case "--per-cell": options.perCell = true
+        case "--clip":
+            let text = next(flag)
+            let halves = text.split(separator: ":").map(String.init)
+            let box = halves.count == 2 ? halves[1].split(separator: ",").compactMap { Double($0) } : []
+            guard let cell = Int(halves[0]), box.count == 4 else { fail("--clip \(text): write cell:x0,y0,x1,y1") }
+            options.clips[cell] = box
+        case "--skip-rays":
+            let text = next(flag)
+            let halves = text.split(separator: ":").map(String.init)
+            let ends = halves.count == 2 ? halves[1].components(separatedBy: "..").compactMap { Double($0) } : []
+            guard let cell = Int(halves[0]), ends.count == 2 else { fail("--skip-rays \(text): write cell:from..to") }
+            options.skips.append((cell, ends[0], ends[1]))
+        case "--mark":
+            let text = next(flag)
+            let halves = text.split(separator: "@").map(String.init)
+            let color = halves[0].split(separator: ",").compactMap { Double($0) }
+            let rest = halves.count == 2 ? halves[1].split(separator: ":").map(String.init) : []
+            guard color.count == 3, let first = rest.first, let cell = Int(first) else {
+                fail("--mark \(text): write r,g,b@cell[:weight]")
+            }
+            options.marks.append((color, cell, rest.count == 2 ? Double(rest[1]) ?? 1 : 1))
         case "--param":
             // name=start or name=start:lo..hi
             let text = next(flag)
@@ -95,11 +139,21 @@ func readOptions() -> Options {
             guard halves.count == 2 else { fail("--cell-param \(text): write name=start,start…[:step]") }
             let parts = halves[1].split(separator: ":").map(String.init)
             let starts = parts[0].split(separator: ",").compactMap { Double($0) }
-            let step = parts.count == 2 ? Double(parts[1]) : nil
+            let step = parts.count >= 2 ? Double(parts[1]) : nil
+            let ends = parts.count == 3 ? parts[2].components(separatedBy: "..").compactMap { Double($0) } : []
             for (cell, start) in starts.enumerated() {
                 var param = Param(name: "\(halves[0])\(cell)", value: start)
                 param.step = step
                 param.cell = cell
+                param.base = halves[0]
+                if ends.count == 2 {
+                    param.low = ends[0]
+                    param.high = ends[1]
+                }
+                if parts.count == 3, parts[2].hasPrefix("~"), let reach = Double(parts[2].dropFirst()) {
+                    param.low = start - reach
+                    param.high = start + reach
+                }
                 param.group = -1
                 cellNames[param.name] = halves[0]
                 options.params.append(param)
@@ -144,6 +198,37 @@ struct Picture {
         }
     }
 
+    /// Pictures of one size laid side by side, left to right.
+    init(joining parts: [Picture]) {
+        width = parts.reduce(0) { $0 + $1.width }
+        height = parts.first?.height ?? 0
+        bytes = [UInt8](repeating: 0, count: width * height * 4)
+        var left = 0
+        for part in parts {
+            guard part.height == height else { fail("the cells' stills are not one height") }
+            for y in 0..<height {
+                let from = y * part.width * 4, to = (y * width + left) * 4
+                bytes.replaceSubrange(to..<(to + part.width * 4), with: part.bytes[from..<(from + part.width * 4)])
+            }
+            left += part.width
+        }
+    }
+
+    func write(to path: String) {
+        var copy = bytes
+        let image = copy.withUnsafeMutableBytes { buffer -> CGImage? in
+            CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .makeImage()
+        }
+        guard let image,
+            let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil)
+        else { fail("cannot write \(path)") }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { fail("cannot write \(path)") }
+    }
+
     /// Coverage at a pixel, 0 to 1, and 0 outside the picture.
     func alpha(_ x: Int, _ y: Int) -> Double {
         guard x >= 0, y >= 0, x < width, y < height else { return 0 }
@@ -178,8 +263,21 @@ func features(of picture: Picture, _ options: Options) -> [Double] {
     for cell in 0..<options.cells {
         let centerX = (Double(cell) + 0.5) * cellWidth
         let centerY = Double(picture.height) / 2
+        // The cell's coverage at a place: clear outside the cell and outside its clip.
+        let from = Double(cell) * cellWidth
+        var clip: [Double] = [from, 0, from + cellWidth, Double(picture.height)]
+        if let box = options.clips[cell] { clip = [from + box[0], box[1], from + box[2], box[3]] }
+        func covered(_ x: Double, _ y: Double) -> Double {
+            x >= clip[0] && x < clip[2] && y >= clip[1] && y < clip[3] && x >= from && x < from + cellWidth
+                ? picture.alpha(at: x, y) : 0
+        }
         for ray in 0..<options.rays {
             let angle = 2 * Double.pi * Double(ray) / Double(options.rays)
+            let degrees = 360 * Double(ray) / Double(options.rays)
+            if options.skips.contains(where: { $0.cell == cell && degrees >= $0.from && degrees <= $0.to }) {
+                numbers.append(0)
+                continue
+            }
             let dx = cos(angle), dy = sin(angle)
             // Walk in from outside in half-pixel steps to the first crossing of half coverage, and place it between
             // the two samples either side.
@@ -188,8 +286,7 @@ func features(of picture: Picture, _ options: Options) -> [Double] {
             var before = 0.0
             while distance > 0 {
                 let x = centerX + dx * distance, y = centerY + dy * distance
-                let inCell = x >= Double(cell) * cellWidth && x < Double(cell + 1) * cellWidth
-                let now = inCell ? picture.alpha(at: x, y) : 0
+                let now = covered(x, y)
                 if now >= 0.5 {
                     let share = now == before ? 0 : (now - 0.5) / (now - before)
                     reach = distance + 0.5 * share
@@ -247,6 +344,24 @@ func features(of picture: Picture, _ options: Options) -> [Double] {
                 numbers += [0, 0, 0, 0]
             }
         }
+        // Marks: the middle of each mark's pixels about the cell's center, read in its own cell alone.
+        for mark in options.marks {
+            guard mark.cell == cell else {
+                numbers += [0, 0]
+                continue
+            }
+            var sumX = 0.0, sumY = 0.0, count = 0.0
+            for y in 0..<picture.height {
+                for x in Int(Double(cell) * cellWidth)..<Int(Double(cell + 1) * cellWidth)
+                where picture.isColor(x, y, mark.color) {
+                    sumX += Double(x) + 0.5
+                    sumY += Double(y) + 0.5
+                    count += 1
+                }
+            }
+            numbers += count > 0
+                ? [(sumX / count - centerX) * mark.weight, (sumY / count - centerY) * mark.weight] : [0, 0]
+        }
     }
     return numbers
 }
@@ -265,25 +380,57 @@ func evaluate(_ sets: [[Double]]) -> [[Double]] {
     let lock = NSLock()
     DispatchQueue.concurrentPerform(iterations: sets.count) { index in
         var text = templateText
+        var make = options.make
         for (param, value) in zip(options.params, sets[index]) {
             text = text.replacingOccurrences(of: "{{\(param.name)}}", with: String(format: "%.6f", value))
+            make = make?.replacingOccurrences(of: "{{\(param.name)}}", with: String(format: "%.6f", value))
         }
-        let movie = "\(options.work)/trial-\(index).liven"
-        let picture = "\(options.work)/trial-\(index).png"
-        try? text.write(toFile: movie, atomically: true, encoding: .utf8)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: options.liven)
-        process.arguments = ["still", movie, "--out", picture, "--no-ground", "--scale", "\(options.scale)"]
-        let errors = Pipe()
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = errors
-        do { try process.run() } catch { fail("cannot run \(options.liven)") }
-        let said = errors.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            fail("liven refused a trial: \(String(decoding: said, as: UTF8.self))")
+        for (hole, value) in [("{{trial}}", "\(index)"), ("{{work}}", options.work)] {
+            text = text.replacingOccurrences(of: hole, with: value)
+            make = make?.replacingOccurrences(of: hole, with: value)
         }
-        let numbers = features(of: Picture(path: picture), options)
+        if let make {
+            let maker = Process()
+            maker.executableURL = URL(fileURLWithPath: "/bin/sh")
+            maker.arguments = ["-c", make]
+            maker.standardOutput = FileHandle.nullDevice
+            do { try maker.run() } catch { fail("cannot run the --make command") }
+            maker.waitUntilExit()
+            if maker.terminationStatus != 0 { fail("the --make command failed on a trial") }
+        }
+        func draw(_ text: String, _ name: String) -> Picture {
+            let movie = "\(options.work)/\(name).liven"
+            let picture = "\(options.work)/\(name).png"
+            try? text.write(toFile: movie, atomically: true, encoding: .utf8)
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: options.liven)
+            process.arguments = ["still", movie, "--out", picture, "--no-ground", "--scale", "\(options.scale)"]
+            let errors = Pipe()
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = errors
+            do { try process.run() } catch { fail("cannot run \(options.liven)") }
+            let said = errors.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            if process.terminationStatus != 0 {
+                fail("liven refused a trial: \(String(decoding: said, as: UTF8.self))")
+            }
+            return Picture(path: picture)
+        }
+        let picture: Picture
+        if options.perCell {
+            let stills = (0..<options.cells).map { cell -> Picture in
+                var own = text.replacingOccurrences(of: "{{cell}}", with: "\(cell)")
+                for (param, value) in zip(options.params, sets[index]) where param.cell == cell {
+                    own = own.replacingOccurrences(of: "{{\(param.base ?? param.name)}}", with: String(format: "%.6f", value))
+                }
+                return draw(own, "trial-\(index)-\(cell)")
+            }
+            picture = Picture(joining: stills)
+            picture.write(to: "\(options.work)/trial-\(index).png")
+        } else {
+            picture = draw(text, "trial-\(index)")
+        }
+        let numbers = features(of: picture, options)
         lock.lock()
         results[index] = numbers
         lock.unlock()
@@ -391,9 +538,29 @@ for round in 1...options.rounds {
     if !improved || change < 1e-4 { break }
 }
 print("drawn \(trials) times")
+// What is left, cell by cell: the outline's rays that were read, and each mark's distance in px.
+let raysEnd = options.rays, marksStart = rowsPerCell - 2 * options.marks.count
+for cell in 0..<options.cells {
+    let from = cell * rowsPerCell
+    let rays = (0..<raysEnd).map { current[from + $0] - target[from + $0] }
+        .enumerated().filter { target[from + $0.offset] != 0 || current[from + $0.offset] != 0 }.map(\.element)
+    let rms = rays.isEmpty ? 0 : (rays.reduce(0) { $0 + $1 * $1 } / Double(rays.count)).squareRoot()
+    var said = "cell \(cell): outline rms \(String(format: "%.2f", rms)) px over \(rays.count) rays, worst \(String(format: "%.2f", rays.map { abs($0) }.max() ?? 0)) px"
+    for (index, mark) in options.marks.enumerated() where mark.cell == cell {
+        let at = from + marksStart + 2 * index
+        let dx = (current[at] - target[at]) / mark.weight, dy = (current[at + 1] - target[at + 1]) / mark.weight
+        said += "  mark \(index) off \(String(format: "%.2f", (dx * dx + dy * dy).squareRoot())) px"
+    }
+    print(said)
+}
 // Leave the fitted movie and its picture in the work folder as `fit.liven` and `fit.png`.
 _ = evaluate([values])
 for kind in ["liven", "png"] {
     try? FileManager.default.removeItem(atPath: "\(options.work)/fit.\(kind)")
     try? FileManager.default.copyItem(atPath: "\(options.work)/trial-0.\(kind)", toPath: "\(options.work)/fit.\(kind)")
+    for cell in 0..<options.cells where options.perCell {
+        try? FileManager.default.removeItem(atPath: "\(options.work)/fit-\(cell).\(kind)")
+        try? FileManager.default.copyItem(
+            atPath: "\(options.work)/trial-0-\(cell).\(kind)", toPath: "\(options.work)/fit-\(cell).\(kind)")
+    }
 }
