@@ -200,10 +200,12 @@ extension Bingo {
             case item(Int, Int, Int)
             /// A `sum`'s or a `list`'s count, refused unless a whole number of 0 or more (`Bingo.totalLimit`).
             case loopCount(Int)
-            /// The index set to 0.
-            case loopStart(Int)
-            /// Jump to the instruction when the index has reached the count: the index, the count, the target.
-            case loopTest(Int, Int, Int)
+            /// The index set to 0 and its first stretch begun: the index, the limit, the stretch's start, the count.
+            case loopStart(Int, Int, Int, Int)
+            /// Jump to the instruction when the index has reached the count: the index, the limit, the stretch's start,
+            /// the count, the target. Each turn compares the index with the limit alone, the lesser of the count and the
+            /// turns left before the load's stop is read (`Row.untilStop`), so the stop costs a turn nothing.
+            case loopTest(Int, Int, Int, Int, Int)
             /// The index one more, and back to its test.
             case loopNext(Int, Int)
             /// A `sum`'s running total: started empty, a term added, and its value at the end.
@@ -779,10 +781,10 @@ extension Bingo {
 
         /// The loop of `loop`, its count already in register `c`.
         private func loop(_ slot: Int, counted c: Int, _ body: Expression, gather: Bool, _ b: inout Builder, params: Int?) -> Int? {
-            let k = b.register(), acc = b.register()
+            let k = b.register(), acc = b.register(), limit = b.register(), stretch = b.register()
             b.code.append(.loopCount(c))
             b.code.append(gather ? .gatherStart(acc, c) : .sumStart(acc))
-            b.code.append(.loopStart(k))
+            b.code.append(.loopStart(k, limit, stretch, c))
             let test = b.code.count
             b.code.append(.yield)
             let outer = b.slots[slot]
@@ -794,7 +796,7 @@ extension Bingo {
             guard let r else { return nil }
             b.code.append(gather ? .gatherAdd(acc, r) : .sumAdd(acc, r))
             b.code.append(.loopNext(k, test))
-            b.code[test] = .loopTest(k, c, b.code.count)
+            b.code[test] = .loopTest(k, limit, stretch, c, b.code.count)
             b.code.append(gather ? .gatherEnd(acc) : .sumEnd(acc))
             return acc
         }
@@ -1056,6 +1058,9 @@ extension Bingo {
             /// Whether a formula of this row is being worked out: one met again while it is, through a param or the tree
             /// posing another thing of the use, is worked out on the tree.
             var running = false
+            /// Turns left before the load's stop is read again (`LoadStop.interval`), charged by a loop's stretch where
+            /// it ends, so loops nested in one another count together and no turn counts itself.
+            private var untilStop = LoadStop.interval
 
             init(_ compiled: Compiled) {
                 self.compiled = compiled
@@ -1176,8 +1181,6 @@ extension Bingo {
                 ensure(base + r.width)
                 let code = r.code
                 var pc = 0
-                // Turns left before the load's stop is read again (`LoadStop.interval`), counted down as the bare form counts.
-                var untilStop = LoadStop.interval
                 while pc < code.count {
                     switch code[pc] {
                     case .constant(let to, let k):
@@ -1345,22 +1348,34 @@ extension Bingo {
                         guard Row.finite(registers[base + at]) else { return false }
                     case .loopCount(let c):
                         guard case .number(let d) = registers[base + c], d >= 0, d <= Bingo.totalLimit, d == d.rounded() else { return false }
-                    case .loopStart(let k):
-                        registers[base + k] = .number(0)
-                    case .loopTest(let k, let c, let target):
-                        guard case .number(let j) = registers[base + k], case .number(let d) = registers[base + c] else { return false }
-                        if j >= d {
-                            pc = target
-                            continue
-                        }
-                    case .loopNext(let k, let target):
-                        guard case .number(let j) = registers[base + k] else { return false }
+                    case .loopStart(let k, let limit, let stretch, let c):
+                        guard case .number(let d) = registers[base + c] else { return false }
                         // A stopped load yields to the tree, which throws its stop at its first turn.
-                        untilStop &-= 1
-                        if untilStop == 0 {
+                        if untilStop <= 0 {
                             if LoadStop.stopping { return false }
                             untilStop = LoadStop.interval
                         }
+                        registers[base + k] = .number(0)
+                        registers[base + stretch] = .number(0)
+                        registers[base + limit] = .number(Swift.min(d, Double(untilStop)))
+                    case .loopTest(let k, let limit, let stretch, let c, let target):
+                        guard case .number(let j) = registers[base + k], case .number(let m) = registers[base + limit] else { return false }
+                        if j >= m {
+                            guard case .number(let s) = registers[base + stretch], case .number(let d) = registers[base + c] else { return false }
+                            untilStop -= Int(m - s)
+                            if j >= d {
+                                pc = target
+                                continue
+                            }
+                            if untilStop <= 0 {
+                                if LoadStop.stopping { return false }
+                                untilStop = LoadStop.interval
+                            }
+                            registers[base + stretch] = .number(j)
+                            registers[base + limit] = .number(Swift.min(d, j + Double(untilStop)))
+                        }
+                    case .loopNext(let k, let target):
+                        guard case .number(let j) = registers[base + k] else { return false }
                         registers[base + k] = .number(j + 1)
                         pc = target
                         continue

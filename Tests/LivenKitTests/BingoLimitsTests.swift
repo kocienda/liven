@@ -240,4 +240,32 @@ final class BingoLimitsTests: XCTestCase {
         answers.keep(.number(1), for: call(1))
         XCTAssertEqual(answers.answer(call(1)), .number(1), "a dropped answer is kept again when it is worked out again")
     }
+
+    /// A tree far deeper than a small thread's stack, let go of there, is let go of whole: where that thread's stack
+    /// runs low its release hands what is left to `Expression.releases`, which goes on a level of stack at a time,
+    /// with no crash and nothing left held.
+    func testADeepTreeLetGoOfOnASmallThreadIsReleasedWhole() {
+        weak var leaf: Bingo.Expression?
+        var root: Bingo.Expression? = {
+            let first = Bingo.Expression(.number(1), at: 0)
+            leaf = first
+            var e = first
+            for _ in 0..<200_000 { e = Bingo.Expression(.negate(e), at: 0) }
+            return e
+        }()
+        XCTAssertNotNil(leaf, "the tree holds its leaf until it is let go of")
+        let done = DispatchSemaphore(value: 0)
+        let thread = Thread { root = nil; done.signal() }
+        thread.stackSize = 512 << 10
+        thread.start()
+        done.wait()
+        XCTAssertNil(root)
+        // Each wave of the queue lets go of what the one before it handed on, so each `sync` reaches a level further.
+        var waves = 0
+        while leaf != nil, waves < 100_000 {
+            Bingo.Expression.releases.sync {}
+            waves += 1
+        }
+        XCTAssertNil(leaf, "a tree 200,000 deep was not let go of whole after \(waves) waves of the release queue")
+    }
 }

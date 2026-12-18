@@ -42,6 +42,9 @@
 //                                             own over those lent to every style, a movie's own over its style's
 //     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or cast member
 //                                             is worked out with when it is read
+//     liven bingo --bench [--runs <n>] [--only <name>]… [--list]
+//                                             Bingo's workloads timed, a line each: processor ns an operation, the
+//                                             least of `--runs` runs (7); `Scripts/bench-bingo.sh` runs base against head
 //     liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <name>] [--key <frame key>]
 //                                             one formula worked out, its value printed: with a scene, its block,
 //                                             beats and things in scope; `--at` the time (0 where not given);
@@ -221,6 +224,7 @@ usage: liven render <movie> (--frames <dir> | --movie <file> [--codec prores|h26
        liven curves
        liven bingo
        liven bingo --eval '<formula>' [--scene <movie>] [--at <t>] [--thing <id | shape[n]>] [--key <frame key>] [--style …] [--bind …] [--data …] [--words …]
+       liven bingo --bench [--runs <n>] [--only <name>]… [--list]
        liven trace <movie> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …] [--words …]
        liven moves [<movie>] [--moves <dir>] [--library <dir>]
        liven behaviors [<movie>] [--behaviors <dir>] [--library <dir>]
@@ -273,6 +277,7 @@ if command == "curves" {
     exit(0)
 }
 
+if command == "bingo", args.first == "--bench" { exit(BingoBench.command(Array(args.dropFirst()))) }
 if command == "bingo" && args.isEmpty {
     for line in Bingo.listing { print(line) }
     exit(0)

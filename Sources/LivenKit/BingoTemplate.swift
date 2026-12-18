@@ -100,9 +100,11 @@ extension Bingo {
                 }
             }
             var failed = false
+            // The thread's stack floor, read once for the whole fill rather than at every node it asks about.
+            let floor = Cores.stackFloor()
             func filled(_ e: Expression) -> Expression {
-                guard !failed, Template.holed(e) else { return e }
-                if Cores.stackLow() { failed = true; return e }
+                guard !failed, Template.holed(e, floor: floor) else { return e }
+                if Cores.stackBelow(floor) { failed = true; return e }
                 switch e.kind {
                 case .name(let s) where s.hole:
                     if live.contains(String(s.text.dropFirst())) { return e }
@@ -127,7 +129,7 @@ extension Bingo {
                 case .index(let v, let k): return Expression(.index(filled(v), filled(k)), at: e.offset)
                 case .negate(let a): return Expression(.negate(filled(a)), at: e.offset)
                 case .chain(let first, let links):
-                    return Expression(.chain(filled(first), links.map { Expression.Link(op: $0.op, operand: filled($0.operand), offset: $0.offset) }), at: e.offset)
+                    return Expression(.chain(filled(first), links.map(operands: filled)), at: e.offset)
                 case .compare(let op, let a, let b): return Expression(.compare(op, filled(a), filled(b)), at: e.offset)
                 case .choose(let c, let a, let b): return Expression(.choose(filled(c), filled(a), filled(b)), at: e.offset)
                 case .total(let k, let slot, let count, let body): return Expression(.total(k, slot, filled(count), filled(body)), at: e.offset)
@@ -155,14 +157,14 @@ extension Bingo {
         }
 
         /// Whether `e` holds a hole: a bare `$name`, or a quoted literal with a `$` in it.
-        static func holed(_ e: Expression) -> Bool {
-            e.contains { x in
+        static func holed(_ e: Expression, floor: UInt = Cores.stackFloor()) -> Bool {
+            e.contains(where: { x in
                 switch x.kind {
                 case .name(let s): return s.hole
                 case .quoted(let s): return s.contains("$")
                 default: return false
                 }
-            }
+            }, floor: floor)
         }
 
         /// The runs of name characters after each `$` of `s` that is not `$$`, as the filler reads them.

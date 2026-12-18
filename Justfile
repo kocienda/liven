@@ -155,6 +155,11 @@ _check-tests RECIPE *ARGS:
 looks *ARGS:
     ./check-looks {{ARGS}}
 
+# Bingo is never slower: this checkout against the merge-base with main, a row a workload and a load, failing on any row past the noise (`Scripts/bench-bingo.sh`). Run it alone, after a change to any `Bingo*.swift`.
+[group('test')]
+bench-bingo *ARGS:
+    Scripts/bench-bingo.sh {{ARGS}}
+
 # The skull's skin holds what each part's quest passed on: its surfaces by measure and the eye by picture (notes/skin-run.md).
 [group('test')]
 skin:

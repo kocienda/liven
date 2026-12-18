@@ -6,7 +6,7 @@ extension Bingo {
     /// collection of values either way, so a reader never asks which; two lists of the same items are equal
     /// however each is held.
     public struct List: RandomAccessCollection, Equatable, ExpressibleByArrayLiteral {
-        enum Storage: Equatable {
+        @usableFromInline enum Storage: Equatable {
             case values([Value])
             /// One double an item.
             case numbers([Double])
@@ -16,9 +16,11 @@ extension Bingo {
             case points3([Double])
         }
 
-        private(set) var storage: Storage
+        /// Set only by the list's own methods; internal rather than `private(set)`, since `append` and `subscript` are
+        /// inlined where they are called, which is what a list built item by item costs least through.
+        @usableFromInline var storage: Storage
         /// The items a list made empty was asked to hold room for, taken up once its first item says its kind.
-        private(set) var wanted = 0
+        @usableFromInline var wanted = 0
 
         public init() { storage = .numbers([]) }
 
@@ -59,7 +61,7 @@ extension Bingo {
         }
 
         public var startIndex: Int { 0 }
-        public var endIndex: Int {
+        @inlinable public var endIndex: Int {
             switch storage {
             case .values(let v): v.count
             case .numbers(let d): d.count
@@ -68,7 +70,7 @@ extension Bingo {
             }
         }
 
-        public subscript(i: Int) -> Value {
+        @inlinable public subscript(i: Int) -> Value {
             switch storage {
             case .values(let v): v[i]
             case .numbers(let d): .number(d[i])
@@ -96,7 +98,7 @@ extension Bingo {
 
         /// `value` added at the end: packed while it is of the list's kind, and the list held as values from the
         /// first item that is not.
-        public mutating func append(_ value: Value) {
+        @inlinable public mutating func append(_ value: Value) {
             if isEmpty {
                 let n = Swift.max(wanted, 1)
                 wanted = 0

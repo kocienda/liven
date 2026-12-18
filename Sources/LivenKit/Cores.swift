@@ -115,7 +115,7 @@ public enum Cores {
     /// a share of the real stack and never a count of levels, so the same formula nests deeper on a thread with a
     /// larger stack, as it should. Worked out once a thread and kept in a pthread key: a thread's stack never moves,
     /// and every context and every node a compiler visits asks for it.
-    static func stackFloor() -> UInt {
+    @inlinable static func stackFloor() -> UInt {
         if let kept = pthread_getspecific(floorKey) { return UInt(bitPattern: kept) }
         let thread = pthread_self()
         let top = UInt(bitPattern: pthread_get_stackaddr_np(thread))
@@ -126,14 +126,14 @@ public enum Cores {
     }
 
     /// Each thread's `stackFloor`, its address as the key's value.
-    private static let floorKey: pthread_key_t = {
+    @usableFromInline static let floorKey: pthread_key_t = {
         var k = pthread_key_t()
         pthread_key_create(&k, nil)
         return k
     }()
 
     /// Whether this thread's stack has grown down past `floor`, read from the address of a local.
-    @inline(__always) static func stackBelow(_ floor: UInt) -> Bool {
+    @inlinable static func stackBelow(_ floor: UInt) -> Bool {
         var mark: UInt8 = 0
         return withUnsafeMutablePointer(to: &mark) { UInt(bitPattern: $0) < floor }
     }
@@ -141,7 +141,7 @@ public enum Cores {
     /// Whether this thread's stack has grown down past its floor: what a walk of a formula's tree that keeps no floor
     /// of its own asks before it goes a level deeper, and answers in the way that is safe for it, a refusal, a yield
     /// to the tree or the answer that keeps nothing, rather than running out.
-    static func stackLow() -> Bool { stackBelow(stackFloor()) }
+    @inlinable static func stackLow() -> Bool { stackBelow(stackFloor()) }
 
     /// The stack each worker runs on: a main thread's. A `frame` formula, a Bingo program or a pose read through
     /// other things' recurses as deep on a worker as on the thread that would have run it alone, and a dispatch

@@ -654,3 +654,77 @@ The first picture, `liven timing <movie> --at <t>`, each a new process:
 So the Lit reel is about 4.4 s from a cold process to its first picture where it was about 33 s, 3.7 s of load and 0.7 s of picture, and its occlusion shot about 4.4 s on a reopen where it is 16.8 s without the cache. The folio's load halves; its picture, which builds the 308 surfaces of its one skull and casts no occlusion, is where it was, and is the next thing to read for it. What a reopen of either still pays for is the member's own `fn`s sampling its meshes' grids in `expand`, which no cache holds.
 
 **The cache's size.** After opening every creature movie, the Lit reel at each of its ten shots, the skull notebook's folios but the index, `notebooks/nose/12-six-settings.liven`, `reels/skull-bench.liven` and `spikes/target-frames/individual.liven`, the cache held 45,137 files: 44,991 kept values of 25 MB and 146 casts of occlusion of 3 MB. On disk they took 180 MB, since a kept value is a few hundred bytes and each file takes a 4 KB block. The cap counted bytes, so a cap of 2 GB would have let the folder take some seven times that on disk; it now counts each entry's blocks (`DiskCache`, `DiskCacheTests.testSmallEntriesAreCountedByTheirBlocks`). At 180 MB for a day's opening of the creature work, 2 GB holds about ten such days' new entries before the oldest go, and every movie reopened in that time keeps its own; an edit to a skull's param writes new values only for the `let`s that read it. Thirty days unused holds up the same way: a movie set aside a month is worked out again once, at the cost of the "no cache" row above. Both stand as set.
+
+## Bingo never slower
+
+The verdict below is the table to beat. `just bench-bingo` runs the bench head against the merge-base with main and exits 1 on any row past its mark, and `CLAUDE.md` makes it the rule for every change to a `Bingo*.swift`: a row past its mark is fixed or named here, with its reading and its cause, as `template fill` and `flat formula` are.
+
+`bingo-runtime` (`60b8b93c`) let Bingo take work of any size: no count held to a number in code, a loop at no depth for a run of one operator and a written list, a stop at every loop's back edge, packed lists. The rule this section holds is that Bingo is never slower than it was before that arc, at `75604be2`, on any path the arc touched. It is read by `Scripts/bench-bingo.sh [base]`, which builds the base and the head, compiles the head's `liven bingo --bench` into the base so both run the same workloads, and runs base, head, base, head in each of three rounds: each workload's processor ns per operation, the least of its runs; a cold `liven timing --load` of every example and the target movie; and `liven check` on the target, its user and system time. A row's mark is its own gap between the base's two runs, never less than the gap nine rows in ten of its unit stay within.
+
+### The first run, 2026-12-18, `75604be2` against `664e5eccd`
+
+The mark was 3.8% for the workloads and 4.5% for the loads. Fourteen workloads read past it; every load, the target's among them, reads level or faster (head/base 0.91 to 1.03, the target 1.029 inside its own mark of 1.045).
+
+| Workload | Base | Head | Head/base | Base/base |
+|---|---|---|---|---|
+| point index | 672 ns | 972 ns | 1.446 | 1.012 |
+| list mixed | 3,113 ns | 4,293 ns | 1.379 | 1.001 |
+| list points | 2,637 ns | 3,507 ns | 1.330 | 1.019 |
+| list index | 742 ns | 982 ns | 1.323 | 1.005 |
+| list numbers | 3,780 ns | 4,922 ns | 1.302 | 1.038 |
+| written list | 428 ns | 541 ns | 1.263 | 1.009 |
+| sum under 64 | 3,152 ns | 3,971 ns | 1.260 | 1.017 |
+| template fill | 5,648 ns | 6,713 ns | 1.189 | 1.038 |
+| tree numbers | 1,121 ns | 1,308 ns | 1.166 | 1.014 |
+| tree points | 750 ns | 861 ns | 1.148 | 1.024 |
+| flat loop | 3,510 ns | 3,949 ns | 1.125 | 1.017 |
+| parse | 11,544 ns | 12,470 ns | 1.080 | 1.014 |
+| list item | 386 ns | 409 ns | 1.059 | 1.026 |
+| flat formula | 353 ns | 372 ns | 1.056 | 1.023 |
+| bare loop | 1,383 ns | 1,385 ns | 1.001 | 1.019 |
+| kept answers 1 | 335 ns | 344 ns | 1.025 | 1.009 |
+| kept answers 8 | 3,292 ns | 4,786 ns | 1.454 | 1.475 |
+| sum over 64 | 14,293 ns | 5,816 ns | 0.407 | 1.008 |
+| fn with sum 64 | 193,938 ns | 39,378 ns | 0.203 | 1.015 |
+
+| Load | Base | Head | Head/base |
+|---|---|---|---|
+| the target, `liven timing --load` cold | 16,011 ms | 16,483 ms | 1.029 |
+| the target, `liven check` | 17,438 ms | 17,756 ms | 1.018 |
+| the 41 examples | 34 to 469 ms | 32 to 465 ms | 0.91 to 1.00 |
+
+What it says. The tree's paths are slower where the arc touched them: indexing and lists most (30 to 45%), a `sum` under the old flat-loop floor and a written list by a quarter, a plain tree formula and a template's fill by 15 to 19%, a parse by 8%. Each is a cost per operation the arc added on every call, a stop check, a depth check or a boxed path where a packed one stood, and none is large enough to move a load, which is why the loads read level. The flat program is slower only in its `sum` loop (12%) and its plain formula (6%); the bare form is unchanged. A `sum` past 64, and a `fn` that runs one, are two and five times faster, the loop at no depth the arc gave them. `kept answers 8` cannot hold a line: its base read 4.9 times apart from itself in the head-against-head run and 1.5 times here, eight threads contending for the token's one table, so it is read as a cost to remove, not a row to compare. `liven check` on the target costs 7.7% more processor time than its cold load on the head and 8.9% on the base: inside the 10% the brief allows on this run, by less than the noise.
+
+### `liven check` against a plain load, 2026-12-18, on `25b9ac79`
+
+`liven check` on the target, its whole process's user and system time, against `liven timing --load`'s cold load, six runs of each on one Mac with the disk cache off: `check` 16,930 to 18,770 ms, median 18,000; the cold load 16,511 to 17,405 ms, median 16,940. `check` costs 6.3% more, inside the 10% the brief allows. Where the rest goes, by samples of three whole `check` runs: the summary, `drawing.summary` on the main thread, about 560 ms, 370 of them `BingoLint`'s notes, which work each file's `fn` out on sample values; timing each formula in the sweep about 175 ms, nearly all of it the two `clock_gettime_nsec_np` reads; and the process's start and exit the rest. The same build with formula timing turned off reads 0 to 500 ms faster, within its noise. Keying the sweep's times by the formula's number, so no place string is built or hashed as each is worked out, read 170 samples in the timing against 179 before, which is no change, and was taken out.
+
+### The verdict, 2026-12-18, `75604be2` against the pass
+
+Run on a quiet Mac; an earlier run beside other work read the target's cold load 1.128 against a mark of 1.118 and is set aside. The mark was 2.7% for the workloads and 2.9% for the loads. Every load reads level or faster: the 41 examples 0.917 to 1.000, the target's cold load 1.004 and `liven check` on it 1.012. One workload reads past its mark, and one beside it reads on it.
+
+| Workload | Base | Head | Head/base | Base/base |
+|---|---|---|---|---|
+| parse | 11,583 ns | 11,694 ns | 1.010 | 1.001 |
+| template fill | 5,733 ns | 6,048 ns | 1.055 | 1.038 |
+| tree numbers | 1,114 ns | 680 ns | 0.611 | 1.007 |
+| tree points | 767 ns | 526 ns | 0.685 | 1.006 |
+| point index | 677 ns | 469 ns | 0.693 | 1.011 |
+| written list | 430 ns | 362 ns | 0.842 | 1.003 |
+| list index | 735 ns | 714 ns | 0.971 | 1.002 |
+| list item | 388 ns | 377 ns | 0.973 | 1.011 |
+| list numbers | 3,910 ns | 1,509 ns | 0.386 | 1.012 |
+| list points | 2,607 ns | 1,553 ns | 0.596 | 1.003 |
+| list mixed | 3,167 ns | 2,877 ns | 0.908 | 1.004 |
+| sum under 64 | 3,121 ns | 1,170 ns | 0.375 | 1.001 |
+| sum over 64 | 14,076 ns | 5,877 ns | 0.418 | 1.027 |
+| fn with sum 64 | 199,809 ns | 38,604 ns | 0.193 | 1.002 |
+| flat formula | 367 ns | 374 ns | 1.021 | 1.012 |
+| flat loop | 3,748 ns | 3,666 ns | 0.978 | 1.019 |
+| bare loop | 1,401 ns | 1,370 ns | 0.978 | 1.008 |
+| kept answers 1 | 340 ns | 344 ns | 1.013 | 1.001 |
+| kept answers 8 | 5,043 ns | 5,017 ns | 0.995 | 1.003 |
+
+`flat loop` read 1.05 to 1.09 on every run before the verdict, all of it the load's stop: a count of turns kept in the flat routine and read on each turn's back edge. With nothing read per turn the row read 0.973; reading the stop off the index each turn read 1.226, the index's conversion dearer than the count. The stop is now folded into the loop's test: each turn compares its index with a limit, the lesser of the count and the turns left before the stop is read, as it compared with the count before, and the turns are charged to the row only where a stretch ends, so loops nested in one another still count together.
+
+`template fill` and `flat formula` are named, not inside the line. Across the five runs of this pass they read 1.019 to 1.055 and 1.021 to 1.056, sometimes past a mark of 2.7 to 5% and sometimes inside it; read alone, `flat formula` runs 353 to 374 ns on the base and 369 to 397 on the head, and 365 against 365 over 400 runs each. Each is one short formula worked out whole, with no loop and no list, and its cost is a few nanoseconds fixed on each call: a value's `.list` now holds a `Bingo.List`, its storage and its wanted count, where it held an array, so every copy and release of a value in a register goes through a larger outlined copy (39 samples of it on the head against 24 on the base), and an evaluation's `Context.Held` carries the lazily made loop program. Taking it out means holding a list as one reference again, which the packed lists this arc keeps were built on; at about 10 to 20 ns on a 360 ns formula and 300 on a 6,000 ns fill, no load reads it.

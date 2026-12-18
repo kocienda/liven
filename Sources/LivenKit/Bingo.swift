@@ -112,7 +112,7 @@ public enum Bingo {
             /// A run of operators of one precedence, `a + b - c` or `a * b / c`: the first operand and each operator
             /// after it with its operand, worked out left to right. Read and worked by a loop, so a run of any length
             /// costs no stack; the operators are read once, when the formula is parsed.
-            case chain(Expression, [Link])
+            case chain(Expression, Links)
             case compare(Comparison, Expression, Expression)
             case choose(Expression, Expression, Expression)
             /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added. The
@@ -134,9 +134,31 @@ public enum Bingo {
             let offset: Int
         }
 
-        /// Written once, when it is made, and again only by its release where the stack is low (`deinit`), which
-        /// empties it: nothing reads it then, so it is read unchecked, as a `let` is.
-        @exclusivity(unchecked) private(set) var kind: Kind
+        /// A `chain`'s links: the first held in place and the rest in an array, which a run of one operator, the
+        /// commonest, leaves empty and so never allocates. Read as a collection of links either way.
+        struct Links: RandomAccessCollection {
+            let head: Link
+            let rest: [Link]
+
+            init(head: Link, rest: [Link] = []) {
+                self.head = head
+                self.rest = rest
+            }
+
+            /// Each link with its operand given by `operand`, made with no array between where there is one link.
+            func map(operands operand: (Expression) throws -> Expression) rethrows -> Links {
+                func moved(_ l: Link) throws -> Link { Link(op: l.op, operand: try operand(l.operand), offset: l.offset) }
+                return Links(head: try moved(head), rest: rest.isEmpty ? [] : try rest.map(moved))
+            }
+
+            var startIndex: Int { 0 }
+            var endIndex: Int { rest.count + 1 }
+            subscript(i: Int) -> Link { i == 0 ? head : rest[i - 1] }
+        }
+
+        /// Written once, when it is made. A `let`, which the evaluator reads with no retain: a `var` here cost every
+        /// walk of the tree five to ten percent.
+        let kind: Kind
         let offset: Int
 
         init(_ kind: Kind, at offset: Int) {
@@ -145,17 +167,29 @@ public enum Bingo {
         }
 
         /// A tree released where this thread's stack is low is taken apart here a level at a time, rather than by the
-        /// release's own recursion, which would run out: each node held by nothing else gives its children to a list
-        /// and is emptied, so its release reaches nothing below it. A node another tree shares is left whole.
+        /// release's own recursion, which would run out: its children are held past its own release and let go on
+        /// `releases`, whose thread starts each turn with its whole stack, so the release goes on there until that
+        /// stack runs low and hands what is left on again. A node another tree shares is left to that tree. The
+        /// node's `kind` is never written, so it stays a `let`, which every walk reads with no retain.
         deinit {
             guard Cores.stackLow() else { return }
-            var waiting = children
-            kind = .number(0)
-            while var e = waiting.popLast() {
-                guard isKnownUniquelyReferenced(&e) else { continue }
-                waiting.append(contentsOf: e.children)
-                e.kind = .number(0)
-            }
+            Expression.park(children)
+        }
+
+        /// `nodes` held and let go on `releases`: out of line, so a release whose stack is not low pays nothing for it.
+        @inline(never) static func park(_ nodes: [Expression]) {
+            guard !nodes.isEmpty else { return }
+            let held = Held(nodes)
+            releases.async { withExtendedLifetime(held) {} }
+        }
+
+        /// The queue a tree released where the stack ran low is let go on, a level of stack at a time.
+        static let releases = DispatchQueue(label: "liven.bingo.releases")
+
+        /// Nodes handed to `releases`: immutable once made, so another thread may let them go.
+        final class Held: @unchecked Sendable {
+            let nodes: [Expression]
+            init(_ nodes: [Expression]) { self.nodes = nodes }
         }
 
         /// The expressions directly inside it.
@@ -174,17 +208,18 @@ public enum Bingo {
 
         /// Whether `test` holds of it or of any expression inside it.
         /// A tree nested past what this thread's stack holds answers true, the answer that keeps nothing.
-        func contains(where test: (Expression) -> Bool) -> Bool {
-            if test(self) || Cores.stackLow() { return true }
+        /// `floor` is the thread's, read once for the whole walk rather than at every node.
+        func contains(where test: (Expression) -> Bool, floor: UInt = Cores.stackFloor()) -> Bool {
+            if test(self) || Cores.stackBelow(floor) { return true }
             switch kind {
             case .number, .quoted, .name, .local, .reserved: return false
-            case .call(_, let args): return args.contains { $0.contains(where: test) }
+            case .call(_, let args): return args.contains { $0.contains(where: test, floor: floor) }
             case .point(let a, let b), .index(let a, let b), .compare(_, let a, let b), .total(_, _, let a, let b), .gather(_, _, let a, let b), .moment(_, let a, let b):
-                return a.contains(where: test) || b.contains(where: test)
-            case .chain(let first, let links): return first.contains(where: test) || links.contains { $0.operand.contains(where: test) }
-            case .list(let parts): return parts.contains { $0.contains(where: test) }
-            case .negate(let a): return a.contains(where: test)
-            case .choose(let c, let a, let b): return c.contains(where: test) || a.contains(where: test) || b.contains(where: test)
+                return a.contains(where: test, floor: floor) || b.contains(where: test, floor: floor)
+            case .chain(let first, let links): return first.contains(where: test, floor: floor) || links.contains { $0.operand.contains(where: test, floor: floor) }
+            case .list(let parts): return parts.contains { $0.contains(where: test, floor: floor) }
+            case .negate(let a): return a.contains(where: test, floor: floor)
+            case .choose(let c, let a, let b): return c.contains(where: test, floor: floor) || a.contains(where: test, floor: floor) || b.contains(where: test, floor: floor)
             }
         }
 
@@ -229,29 +264,30 @@ public enum Bingo {
         /// It with each name that is a `fn`'s parameter or a `sum`'s index resolved to its slot, and each other name
         /// Bingo gives itself made its node: `locals` are the names bound around it, slot by slot, the innermost
         /// last, so a name bound twice is the inner one's. A local comes first, as rule 1 of Table T01 does.
-        /// A tree nested past what this thread's stack holds is refused in words, as the parser refuses one.
-        func resolved(_ locals: [String]) throws -> Expression {
-            if Cores.stackLow() { throw Failure(offset: offset, expected: "a formula nested less deep: it is nested too deep to read here") }
+        /// A tree nested past what this thread's stack holds is refused in words, as the parser refuses one. `floor`
+        /// is the thread's, read once for the whole walk rather than at every node.
+        func resolved(_ locals: [String], floor: UInt = Cores.stackFloor()) throws -> Expression {
+            if Cores.stackBelow(floor) { throw Failure(offset: offset, expected: "a formula nested less deep: it is nested too deep to read here") }
             switch kind {
             case .number, .quoted, .local, .reserved: return self
             case .name(let s):
                 if let k = locals.lastIndex(of: s.text) { return Expression(.local(k, s), at: offset) }
                 if let r = Reserved(s) { return Expression(.reserved(r), at: offset) }
                 return self
-            case .call(let f, let args): return try Expression(.call(f, args.map { try $0.resolved(locals) }), at: offset)
-            case .point(let a, let b): return try Expression(.point(a.resolved(locals), b.resolved(locals)), at: offset)
-            case .list(let parts): return try Expression(.list(parts.map { try $0.resolved(locals) }), at: offset)
-            case .index(let v, let k): return try Expression(.index(v.resolved(locals), k.resolved(locals)), at: offset)
-            case .negate(let a): return try Expression(.negate(a.resolved(locals)), at: offset)
+            case .call(let f, let args): return try Expression(.call(f, args.map { try $0.resolved(locals, floor: floor) }), at: offset)
+            case .point(let a, let b): return try Expression(.point(a.resolved(locals, floor: floor), b.resolved(locals, floor: floor)), at: offset)
+            case .list(let parts): return try Expression(.list(parts.map { try $0.resolved(locals, floor: floor) }), at: offset)
+            case .index(let v, let k): return try Expression(.index(v.resolved(locals, floor: floor), k.resolved(locals, floor: floor)), at: offset)
+            case .negate(let a): return try Expression(.negate(a.resolved(locals, floor: floor)), at: offset)
             case .chain(let first, let links):
-                return try Expression(.chain(first.resolved(locals), links.map { Link(op: $0.op, operand: try $0.operand.resolved(locals), offset: $0.offset) }), at: offset)
-            case .compare(let op, let a, let b): return try Expression(.compare(op, a.resolved(locals), b.resolved(locals)), at: offset)
-            case .choose(let c, let a, let b): return try Expression(.choose(c.resolved(locals), a.resolved(locals), b.resolved(locals)), at: offset)
+                return try Expression(.chain(first.resolved(locals, floor: floor), links.map(operands: { try $0.resolved(locals, floor: floor) })), at: offset)
+            case .compare(let op, let a, let b): return try Expression(.compare(op, a.resolved(locals, floor: floor), b.resolved(locals, floor: floor)), at: offset)
+            case .choose(let c, let a, let b): return try Expression(.choose(c.resolved(locals, floor: floor), a.resolved(locals, floor: floor), b.resolved(locals, floor: floor)), at: offset)
             case .total(let k, _, let count, let body):
-                return try Expression(.total(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
+                return try Expression(.total(k, locals.count, count.resolved(locals, floor: floor), body.resolved(locals + [k], floor: floor)), at: offset)
             case .gather(let k, _, let count, let body):
-                return try Expression(.gather(k, locals.count, count.resolved(locals), body.resolved(locals + [k])), at: offset)
-            case .moment(let back, let when, let body): return try Expression(.moment(back: back, when.resolved(locals), body.resolved(locals)), at: offset)
+                return try Expression(.gather(k, locals.count, count.resolved(locals, floor: floor), body.resolved(locals + [k], floor: floor)), at: offset)
+            case .moment(let back, let when, let body): return try Expression(.moment(back: back, when.resolved(locals, floor: floor), body.resolved(locals, floor: floor)), at: offset)
             }
         }
     }
@@ -581,26 +617,32 @@ public enum Bingo {
 
         mutating func sum() throws -> Expression {
             let first = try product()
-            var links: [Expression.Link] = []
+            var head: Expression.Link?
+            var rest: [Expression.Link] = []
             while peek("+") || peek("-") {
                 let at = here
                 let op: Arith = tokens[p].symbol == "+" ? .add : .subtract
                 p += 1
-                links.append(Expression.Link(op: op, operand: try product(), offset: at))
+                let link = Expression.Link(op: op, operand: try product(), offset: at)
+                if head == nil { head = link } else { rest.append(link) }
             }
-            return links.isEmpty ? first : Expression(.chain(first, links), at: links[0].offset)
+            guard let head else { return first }
+            return Expression(.chain(first, Expression.Links(head: head, rest: rest)), at: head.offset)
         }
 
         mutating func product() throws -> Expression {
             let first = try unary()
-            var links: [Expression.Link] = []
+            var head: Expression.Link?
+            var rest: [Expression.Link] = []
             while peek("*") || peek("/") {
                 let at = here
                 let op: Arith = tokens[p].symbol == "*" ? .multiply : .divide
                 p += 1
-                links.append(Expression.Link(op: op, operand: try unary(), offset: at))
+                let link = Expression.Link(op: op, operand: try unary(), offset: at)
+                if head == nil { head = link } else { rest.append(link) }
             }
-            return links.isEmpty ? first : Expression(.chain(first, links), at: links[0].offset)
+            guard let head else { return first }
+            return Expression(.chain(first, Expression.Links(head: head, rest: rest)), at: head.offset)
         }
 
         mutating func unary() throws -> Expression {
@@ -1747,6 +1789,25 @@ public enum Bingo {
             }
         }
 
+        /// One step of a `chain`: `v` and the link's operand worked out, by its operator.
+        mutating func step(_ v: inout Value, _ l: borrowing Expression.Link) throws {
+            let w = try value(l.operand)
+            // Two numbers, nearly every step, checked as a number is and with no value made between.
+            if case .number(let x) = v, case .number(let y) = w {
+                let r: Double
+                switch l.op {
+                case .add: r = x + y
+                case .subtract: r = x - y
+                case .multiply: r = x * y
+                case .divide: r = x / y
+                }
+                guard r.isFinite else { throw Failure(offset: l.offset, expected: "a finite value: this gives \(Value.number(r))") }
+                v = .number(r)
+            } else {
+                v = try finite(try Bingo.arithmetic(l.op, v, w, at: l.offset), at: l.offset)
+            }
+        }
+
         mutating func number(_ e: Expression, _ what: String) throws -> Double {
             let v = try value(e)
             guard case .number(let d) = v else { throw Failure(offset: e.offset, expected: "a number for \(what), not \(v.kind) (\(v))") }
@@ -1773,26 +1834,43 @@ public enum Bingo {
                 guard case .number(let u) = a, case .number(let v) = b else { return .list([a, b]) }
                 return try finite(.point(u, v), at: e.offset)
             case .list(let parts):
-                let values = try parts.map { try value($0) }
-                if values.count == 3, case .number(let x) = values[0], case .number(let y) = values[1], case .number(let z) = values[2] {
+                // Three parts, nearly always a point in depth, make no list unless they are not three numbers.
+                if parts.count == 3 {
+                    let a = try value(parts[0]), b = try value(parts[1]), c = try value(parts[2])
+                    if case .number(let x) = a, case .number(let y) = b, case .number(let z) = c {
+                        return try finite(.point3(x, y, z), at: e.offset)
+                    }
+                    return .list([a, b, c])
+                }
+                // Worked out straight into the list's own storage, packed as it goes, with no array of values between.
+                var out = List()
+                out.reserveCapacity(parts.count)
+                for p in parts { out.append(try value(p)) }
+                if out.count == 3, case .number(let x) = out[0], case .number(let y) = out[1], case .number(let z) = out[2] {
                     return try finite(.point3(x, y, z), at: e.offset)
                 }
-                return .list(values)
+                return .list(out)
             case .index(let v, let k):
                 let whole = try value(v)
-                let parts: List
+                // A point's parts are read off it, with no list made of them.
+                let count: Int
                 switch whole {
-                case .list(let p): parts = p
-                case .point(let x, let y): parts = [.number(x), .number(y)]
-                case .point3(let x, let y, let z): parts = [.number(x), .number(y), .number(z)]
+                case .list(let p): count = p.count
+                case .point: count = 2
+                case .point3: count = 3
                 case .number, .word, .turn, .transform:
                     throw Failure(offset: e.offset, expected: "a list, a point or a point in three dimensions to take a part of, not \(whole.kind) (\(whole))")
                 }
                 let at = try number(k, "the part to take")
-                guard at >= 0, at == at.rounded(), at < Double(parts.count) else {
-                    throw Failure(offset: k.offset, expected: "a whole number from 0 to \(parts.count - 1) to take a part of \(whole.kind) (\(whole)), not \(CastMembers.written(at))")
+                guard at >= 0, at == at.rounded(), at < Double(count) else {
+                    throw Failure(offset: k.offset, expected: "a whole number from 0 to \(count - 1) to take a part of \(whole.kind) (\(whole)), not \(CastMembers.written(at))")
                 }
-                return parts[Int(at)]
+                switch whole {
+                case .point(let x, let y): return .number(at == 0 ? x : y)
+                case .point3(let x, let y, let z): return .number(at == 0 ? x : at == 1 ? y : z)
+                case .list(let p): return p[Int(at)]
+                default: preconditionFailure("only a list or a point is taken a part of")
+                }
             case .negate(let a):
                 switch try value(a) {
                 case .number(let d): return .number(-d)
@@ -1804,9 +1882,12 @@ public enum Bingo {
                 }
             case .chain(let first, let links):
                 // Left to right, each step refused at its own operator, as a run of single operators was.
+                // The run is read in place, never copied: a copy of each link retains its operand at every step, which
+                // made a run of operators cost more than the single operators it replaced.
                 var v = try value(first)
-                for l in links {
-                    v = try finite(try Bingo.arithmetic(l.op, v, try value(l.operand), at: l.offset), at: l.offset)
+                try step(&v, links.head)
+                try links.rest.withUnsafeBufferPointer { run in
+                    for k in run.indices { try step(&v, run[k]) }
                 }
                 return v
             case .compare(let op, let a, let b):

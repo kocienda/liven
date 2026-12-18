@@ -38,7 +38,7 @@ public final class LoadStop: @unchecked Sendable {
     public static let interval = 4096
 
     /// Whether turn `j` of a loop is one the flag is read at.
-    @inline(__always) static func due(_ j: Int) -> Bool { j & (interval - 1) == 0 }
+    @inlinable static func due(_ j: Int) -> Bool { j & (interval - 1) == 0 }
 
     /// The stop installed on this thread, or nil. Kept in a pthread key rather than the thread dictionary, since a loop
     /// reads it.
