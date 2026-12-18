@@ -1,6 +1,9 @@
 // mhhead: write MakeHuman's head as a Liven cast member that moves, by bones and by muscles.
 //
-//   mhhead <makehuman/data> --out <member.toml> [--person <file>] [--above <y>] [--muscles <file>]
+//   mhhead <makehuman/data> --out <member.toml> [--person <file>] [--above <y>] [--muscles <file>] [--points <file>]
+//
+// `--points` also writes the skin at rest as text for the tools that measure on it: a line `v <index> <x> <y> <z>`
+// for each point, its index MakeHuman's own and its place in the member's space, and a line `f <index>…` a face.
 //
 // The skin is the `body` group's faces above a height, one cage. Its bones are MakeHuman's own, read from
 // `rigs/default.mhskel` and `rigs/default_weights.mhw` (both CC0): the parts `neck`, `head`, `jaw`, `eye-l` and
@@ -31,11 +34,12 @@ func sub(_ a: P, _ b: P) -> P { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
 func length(_ a: P) -> Double { (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).squareRoot() }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
-guard !arguments.isEmpty else { fail("usage: mhhead <makehuman/data> --out <member.toml> [--person <file>] [--above <y>] [--muscles <file>]") }
+guard !arguments.isEmpty else { fail("usage: mhhead <makehuman/data> --out <member.toml> [--person <file>] [--above <y>] [--muscles <file>] [--points <file>]") }
 let data = arguments.removeFirst()
 var out = ""
 var personFile: String? = nil
 var musclesFile: String? = nil
+var pointsFile: String? = nil
 var above = 6.25
 while !arguments.isEmpty {
     let flag = arguments.removeFirst()
@@ -45,6 +49,7 @@ while !arguments.isEmpty {
     case "--out": out = value
     case "--person": personFile = value
     case "--muscles": musclesFile = value
+    case "--points": pointsFile = value
     case "--above": above = Double(value) ?? above
     default: fail("unknown flag \(flag)")
     }
@@ -366,4 +371,11 @@ for (side, groupName) in [("l", "helper-l-eye"), ("r", "helper-r-eye")] {
     print("eye-\(side): center \(written(center)) radius \(number(radius)), joint \(written(side == "l" ? eyeL : eyeR))")
 }
 
+if let pointsFile {
+    var text = skin.order.enumerated().map { at, index in
+        "v \(index) " + home[at].map { String(format: "%.3f", $0) }.joined(separator: " ")
+    }.joined(separator: "\n") + "\n"
+    text += kept(["body"]).map { "f " + $0.map(String.init).joined(separator: " ") }.joined(separator: "\n") + "\n"
+    do { try text.write(toFile: pointsFile, atomically: true, encoding: .utf8) } catch { fail("cannot write \(pointsFile)") }
+}
 do { try toml.write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }

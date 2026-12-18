@@ -309,6 +309,65 @@ The blind critic, shown a strip of the movie, one frame large and a sheet of eig
 
 What is not built: no skull, bone or muscle surface stands under the skin. The skeleton is the rig's joints and the muscles are the expression units; the skull and the speech work in `reels/props/skull.toml` are not fused in.
 
+## The retarget: data in the service of the inside-out model (the user's, 2026-12-18)
+
+The user's guidance, kept here so the work does not drift from it:
+
+- **The goal is the inside-out model, not the mesh and not a dataset.** One flexible, parameterized, morphable, rigged model for each part, built from the inside out, bone, then cartilage and muscle, then skin, where muscles pull on bones and flesh. A person, a famous person and a creature are each a setting of it. This is the work that was "starting to feel like Liven+Neomod": the skull and muscles for the human, horse, cow, mouse, dog and cat went well, the eyes bogged down, and the nose and skin hit a wall.
+- **The wall was the lack of grounding.** There was nothing to aim at and nothing to judge by. MakeHuman's content and Apple's Vision framework are to supply that: priors to build toward and a judge to measure against. With the wall cleared, the inside-out work resumes.
+- **Work backwards from the goal.** No dataset is built for its own sake. Each piece of data is made because the inside-out model of a part needs it, and is shaped as what that model is built and examined against.
+- **The first target is the nose**: one model that works for humans of all sorts, generic and famous, and then for the creatures whose noses are like ours.
+- **A process, not a sketch.** What follows is to be usable for any part.
+
+### What each source gives
+
+MakeHuman gives dense 3D with correspondence for free: every setting of its sliders has the same 19,158 points, so a named place is a vertex index, exact from any view; a sweep of the sliders gives a norm and a spread; its 34 expression units are where the skin goes when a muscle fires; its quads show how a nose, a lid and a lip are laid out. It is humans only, and its look is a mannequin's: a prior, not reality.
+
+Vision gives named 2D points on real photographs: about 76 on a face, 21 a hand, 19 body joints (17 in 3D), about 25 joints for a cat or a dog and no face points for any animal. It reaches 3D two ways. Several photographs of one head, with the head's pose in each, triangulate each point. Photographs of many different heads, each seen once, are fitted in a shape space, a camera and a set of weights a photograph, as step 3 fitted 26 sliders to 1.6 px; without a shape space each head's depth is undetermined, and MakeHuman is that space. A turned head shows its nose's projection as a sideways shift, so depth is in the data once there is more than one view. Some of Vision's points are not fixed places: the face's outline slides round the head as it turns. The landmark map below measures that.
+
+### The yardstick: what a part's data is
+
+For a part, the data made first is its yardstick, five things, each because the model needs it:
+
+1. **Landmark map.** MakeHuman heads drawn in Liven at known turns and read by Vision. The 3D truth is known, so each Vision point gets its place on the head at each angle, sliding points included, and Vision's error is measured. It makes Vision a calibrated instrument for photographs.
+2. **Atlas.** The part's region on the mesh, its anatomical places by name as vertex indices, and about a dozen measures.
+3. **Population.** A few hundred sampled heads give each measure's norm and spread and the main axes of the part's shape, corrected by a few hundred photographs read through the landmark map where real people differ from MakeHuman's range. The axes are what the model's params must span.
+4. **Targets.** About twenty examples of the part as surfaces: the ends of each axis and three or four real people triangulated from several photographs each. They are the model's exam: set its params to reach each target and measure the gap.
+5. **Motion fields.** The expression units that move the part, as pulls a point, which each muscle's param is checked against.
+
+### The process, for any part
+
+1. Its yardstick.
+2. The model, built inside out against the targets: bone, cartilage and muscle, skin. The skin's rest shape is fitted to the aim and measured by distance; each muscle is checked against its motion field.
+3. The gate: the numbers against the targets first, and then the cold look at the picture, which stays the judge. A model that reaches MakeHuman's surface and reads as wet plastic has not passed.
+4. Named people, each a setting fitted from photographs.
+5. A creature, a setting or an extension of the same model. Where a creature's part is unlike any human setting there is no MakeHuman and no Vision face point, and its targets come from the photograph-to-mesh route of step 7.
+
+A part that has a baton in `parts/` is still made by the parts chain. The yardstick feeds that chain's Gather, Look and Measure; it does not replace the chain. MakeHuman's skin may stand in on a head while the innards catch up, and is never the goal.
+
+### Step 9: Vision reads a head Liven draws (2026-12-18)
+
+The landmark map rests on this, so it was tried first. The plain MakeHuman man from `mhhead`, drawn at turns of -60, -30, 0, 30 and 60 degrees, 800 px square, was read by `tools/face.swift` at confidence 1.0 at every turn, all 87 points placed. Looked at on the drawings, the eyes, brows, nose, lips and jaw points sit on their features at 0 and 30; at 60 the far side's points bunch at the profile's edge, and the near side's outline points fall back toward the ear, the sliding the map is to measure. `face.swift` asks Vision's default revision, which reports yaw only in steps of 45 degrees and no pitch; a photograph's pose will need the later revision or a fit. For drawn heads the pose is known and Vision's is not needed.
+
+### Step 9a: the landmark map, first run (2026-12-18)
+
+`tools/landmap.swift` draws a `mhhead` member turned whole at each of a list of turns, reads each drawing with Vision, and casts every point back onto the skin at rest, which `mhhead --points` writes with MakeHuman's own vertex indices. Its check on itself is that the head it casts and the head Liven drew cover the same pixels: 0.985 to 0.989 of their union at every turn, so the cast is in the drawing's camera. The map is `turn region index px py hit x y z vertex`, a line a point a turn.
+
+On the plain man at nine turns from -60 to 60 degrees, Vision read the face at confidence 1.0 every time and 81 to 86 of its 87 points met the head. How far each region's points move over the head from where they sit face on, in px of a head 240 tall, mean over the region:
+
+| Region | 15 degrees | 30 | 45 | 60 |
+|---|---|---|---|---|
+| Median line | 0.8 to 1.8 | 2.3 to 2.8 | 2.8 to 3.6 | 4.9 to 5.9 |
+| Nose | 1.1 to 2.3 | 4.6 to 5.1 | 6.3 to 8.1 | 7.9 to 8.4 |
+| Nose crest | 1.1 to 2.2 | 2.6 to 4.1 | 3.0 to 4.0 | 3.9 to 5.0 |
+| Outer lips | 1.3 to 1.4 | 2.1 to 3.0 | 3.0 to 4.0 | 3.1 to 3.9 |
+| Brows | 1.7 to 2.5 | 3.1 to 3.9 | 3.4 to 5.7 | 3.0 to 7.4 |
+| Face contour | 7 to 12 | 11 to 16 | 15 | 26 to 31 |
+
+So within 15 degrees of face on, Vision's nose, lip and brow points are fixed places on the head to about 1%, and they drift to 2% to 3% by 45 degrees; the contour slides from the start, as expected, and is a silhouette, not a set of places. The nose's worst single point is about 20 px from 30 degrees on: the far wing, which the turned nose hides and Vision guesses.
+
+Not yet right in the tool: the eyes, pupils and inner lips are cast onto the skin alone, so a ray through the eye's opening or the parted lips lands inside the socket or the mouth and reads as a slide of 10 to 20 px that is not Vision's. Those rows are not to be used until the eyeballs are cast with the skin. One man was read; the map needs several people and pitches before it is a calibration.
+
 ## Open questions
 
 - Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
@@ -321,6 +380,8 @@ What is not built: no skull, bone or muscle surface stands under the skin. The s
 - The model invents width. Does a second photograph from the front or above, fitted to the same kind, pin it?
 
 ## What is next
+
+The retarget above governs from 2026-12-18: the route is the nose's yardstick, then the inside-out nose built against it. Next, in order: (a) the landmark map, a tool that draws heads at known turns, runs Vision and records each point's place on the mesh by angle with its error; (b) the nose's atlas, its region, named places and measures on MakeHuman's mesh; (c) the population, the norm, spread and axes from sampled heads; (d) the targets and the motion fields; (e) the nose's baton in `parts/` taken up again with the yardstick as its Measure. The look of the MakeHuman head in step 8 waits behind these.
 
 Step 8 changed it again, and what follows it comes first. The route to a person who moves: MakeHuman's head as the template, a person a file of sliders, `mhhead` the member, and the member animated in a movie. Next on that route, in order: (a) the look, in the Neomod manner and not a glossy lit skin: its tones, brows, lashes, hair and an eye with a highlight; (b) the muscles held inside what a face takes, each person's sum limited, and the person files kept away from the sliders' extremes; (c) the mouth's inside lit and the teeth seen at a distance; (d) speech, the mouth shapes MakeHuman's units give, driven from a narration's words; (e) the body below the neck by the same tool; (f) the skull seated under the skin, if a form on the surface or a motion needs it. The photograph route below is parked until a person must be a particular person.
 
