@@ -3,7 +3,8 @@
 //   mhhead <makehuman/data> --out <member.toml> [--person <file>] [--above <y>] [--muscles <file>] [--points <file>]
 //
 // `--points` also writes the skin at rest as text for the tools that measure on it: a line `v <index> <x> <y> <z>`
-// for each point, its index MakeHuman's own and its place in the member's space, and a line `f <index>…` a face.
+// for each point, its index MakeHuman's own and its place in the member's space, a line `f <index>…` a face, and
+// a line `s <x> <y> <z> <radius>` for each eye's ball, which fills the opening the skin leaves.
 //
 // The skin is the `body` group's faces above a height, one cage. Its bones are MakeHuman's own, read from
 // `rigs/default.mhskel` and `rigs/default_weights.mhw` (both CC0): the parts `neck`, `head`, `jaw`, `eye-l` and
@@ -359,6 +360,7 @@ func cap(_ id: String, in part: String, color: String, center: P, radius: Double
 }
 
 // Each eye: its white, MakeHuman's ball, and an iris and a pupil laid just over its front.
+var balls: [(center: P, radius: Double)] = []
 for (side, groupName) in [("l", "helper-l-eye"), ("r", "helper-r-eye")] {
     let own = kept([groupName])
     let used = Set(own.joined()).map { placed(points[$0]) }
@@ -368,6 +370,7 @@ for (side, groupName) in [("l", "helper-l-eye"), ("r", "helper-r-eye")] {
     rigid("white-\(side)", in: "eye-\(side)", color: "#f2efe9", own)
     cap("iris-\(side)", in: "eye-\(side)", color: "#5b4632", center: center, radius: radius * 1.03, angle: 26)
     cap("pupil-\(side)", in: "eye-\(side)", color: "#14110f", center: center, radius: radius * 1.05, angle: 11)
+    balls.append((center, radius))
     print("eye-\(side): center \(written(center)) radius \(number(radius)), joint \(written(side == "l" ? eyeL : eyeR))")
 }
 
@@ -376,6 +379,7 @@ if let pointsFile {
         "v \(index) " + home[at].map { String(format: "%.3f", $0) }.joined(separator: " ")
     }.joined(separator: "\n") + "\n"
     text += kept(["body"]).map { "f " + $0.map(String.init).joined(separator: " ") }.joined(separator: "\n") + "\n"
+    for ball in balls { text += "s " + (ball.center + [ball.radius]).map { String(format: "%.3f", $0) }.joined(separator: " ") + "\n" }
     do { try text.write(toFile: pointsFile, atomically: true, encoding: .utf8) } catch { fail("cannot write \(pointsFile)") }
 }
 do { try toml.write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }

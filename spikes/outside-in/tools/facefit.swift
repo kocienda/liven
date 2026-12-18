@@ -1,0 +1,1455 @@
+// facefit: a real person as a setting of MakeHuman's head, fitted to many photographs of them at once.
+//
+//   facefit table <name>=<member.points>,<map.tsv>… --out <vision.map>
+//   facefit read <folder>… --out <photos.tsv>
+//   facefit fit <photos.tsv> --table <vision.map> --plain <plain.points> --data <makehuman/data>
+//               --out <name.person> --poses <poses.tsv> [--skip a,b,…] [--nose-only]
+//   facefit profile <folder>… --start <name.person> --plain <plain.points> --data <makehuman/data>
+//               --out <name.person> [--sheet <check.png>]
+//   facefit mesh <model.obj>… [--expressions] [--rounds n] --plain <plain.points> --data <makehuman/data> --out <name.person> [--cloud <face.xyz>]
+//   facefit show <poses.tsv> --member <member.toml> --points <member.points> --atlas <nose.atlas>
+//               --liven <liven> --work <dir> --out <sheet.png> [--pick 6]
+//
+// `table` joins the landmark maps of several drawn people (`landmap`) into one table: for each of Vision's face
+// points at each turn and pitch, the skin point it sits on, chosen as the one most people's maps agree on, and how
+// far the people's own readings scatter about it. That table is what makes Vision's 2D points say something of a
+// 3D head.
+//
+// `read` runs Vision on every picture of the folders and keeps each one's largest face.
+//
+// `fit` finds one head and a camera a photograph. The head is the plain man moved by MakeHuman's sliders and by
+// four amounts of its macro targets (female, old, Asian, African); a camera is a turn, a pitch, a roll, a scale
+// and a place, with no perspective. Cameras and head are found in turn: each camera by search and then by least
+// squares with the head held, then the head with the cameras held, which is a straight least-squares problem
+// since every point of the head is a sum of the sliders' pulls. Every slider is held toward 0, so one the
+// photographs say nothing of stays there. A photograph the head cannot be laid on is left out and named.
+//
+// `profile` betters the nose from side views, which say what face points cannot: how far it stands out. Each
+// picture's subject is cut out by Vision and its front edge read row by row; the head's own front edge from the
+// side is laid along it, forehead to chin, by a nod, a scale and a place; and the nose's sliders are then moved
+// so the stretch from brow to lip lies on the picture's edge, each held toward where `fit` left it.
+//
+// `show` draws the check: photographs picked across the turns, each with the nose's atlas laid on it at the
+// fitted camera, over the fitted head drawn by Liven at that same camera.
+
+import CoreGraphics
+import CoreText
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+import Vision
+import simd
+
+func fail(_ words: String) -> Never {
+    FileHandle.standardError.write(Data("facefit: \(words)\n".utf8))
+    exit(1)
+}
+
+typealias P = [Double]
+func sub(_ a: P, _ b: P) -> P { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
+func add(_ a: P, _ b: P) -> P { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
+func times(_ a: P, _ k: Double) -> P { [a[0] * k, a[1] * k, a[2] * k] }
+func distance(_ a: P, _ b: P) -> Double { let d = sub(a, b); return (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).squareRoot() }
+let pxPerUnit = 78.8
+
+func lines(_ file: String) -> [[Substring]] {
+    guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("cannot read \(file)") }
+    return text.split(separator: "\n").map { $0.split(separator: "\t", omittingEmptySubsequences: false) }
+}
+
+/// A points file's skin: each point's place by MakeHuman's index.
+func skin(_ file: String) -> [Int: P] {
+    guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("cannot read \(file)") }
+    var places: [Int: P] = [:]
+    for line in text.split(separator: "\n") {
+        let words = line.split(separator: " ")
+        if words.first == "v", words.count == 5, let index = Int(words[1]) { places[index] = words[2...].compactMap { Double($0) } }
+    }
+    guard !places.isEmpty else { fail("\(file) holds no skin") }
+    return places
+}
+
+/// A picture read upright, its longer side held to 1600 px, so every tool sees the same pixels.
+func picture(_ path: String) -> CGImage? {
+    guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: 1600,
+    ]
+    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+}
+
+func write(_ image: CGImage, to path: String) {
+    guard let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, UTType.png.identifier as CFString, 1, nil)
+    else { fail("cannot write \(path)") }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { fail("cannot write \(path)") }
+}
+
+// MARK: A camera
+
+/// A camera with no perspective: the head turned about x by the pitch, about y by the turn and about z by the
+/// roll, degrees, then scaled and set down on the picture, whose y runs down.
+struct Camera {
+    var turn = 0.0, pitch = 0.0, roll = 0.0, scale = 1.0, x = 0.0, y = 0.0
+
+    func turned(_ p: P) -> P {
+        let a = pitch * .pi / 180, b = turn * .pi / 180, c = roll * .pi / 180
+        let y1 = p[1] * cos(a) - p[2] * sin(a), z1 = p[1] * sin(a) + p[2] * cos(a)
+        let x2 = p[0] * cos(b) + z1 * sin(b), z2 = -p[0] * sin(b) + z1 * cos(b)
+        return [x2 * cos(c) - y1 * sin(c), x2 * sin(c) + y1 * cos(c), z2]
+    }
+    func seen(_ p: P) -> (x: Double, y: Double) {
+        let now = turned(p)
+        return (x + scale * now[0], y - scale * now[1])
+    }
+    var numbers: [Double] {
+        get { [turn, pitch, roll, log(scale), x, y] }
+        set { (turn, pitch, roll, scale, x, y) = (newValue[0], newValue[1], newValue[2], exp(newValue[3]), newValue[4], newValue[5]) }
+    }
+}
+
+/// The answer of a small set of straight equations, by elimination.
+func solved(_ matrix: [[Double]], _ right: [Double]) -> [Double] {
+    var a = matrix, b = right
+    let n = b.count
+    for column in 0..<n {
+        let pivot = (column..<n).max { abs(a[$0][column]) < abs(a[$1][column]) }!
+        a.swapAt(column, pivot)
+        b.swapAt(column, pivot)
+        guard abs(a[column][column]) > 1e-14 else { continue }
+        for row in (column + 1)..<n {
+            let factor = a[row][column] / a[column][column]
+            guard factor != 0 else { continue }
+            for k in column..<n { a[row][k] -= factor * a[column][k] }
+            b[row] -= factor * b[column]
+        }
+    }
+    var x = [Double](repeating: 0, count: n)
+    for row in stride(from: n - 1, through: 0, by: -1) {
+        var sum = b[row]
+        for k in (row + 1)..<n { sum -= a[row][k] * x[k] }
+        x[row] = abs(a[row][row]) > 1e-14 ? sum / a[row][row] : 0
+    }
+    return x
+}
+
+// MARK: The table
+
+struct Table {
+    /// By point (`region#index`) and view (`turn/pitch`): the skin point and the scatter about it, px.
+    var entries: [String: [String: (vertex: Int, scatter: Double)]] = [:]
+
+    init() {}
+    init(_ file: String) {
+        for words in lines(file).dropFirst() where words.count >= 6 {
+            guard let vertex = Int(words[4]), let scatter = Double(words[5]) else { continue }
+            entries["\(words[2])#\(words[3])", default: [:]]["\(words[0])/\(words[1])"] = (vertex, scatter)
+        }
+        guard !entries.isEmpty else { fail("\(file) holds no table") }
+    }
+
+    func at(_ point: String, turn: Double, pitch: Double) -> (vertex: Int, scatter: Double)? {
+        let t = Int(max(-60, min(60, (turn / 15).rounded() * 15))), p = Int(max(-20, min(20, (pitch / 20).rounded() * 20)))
+        return entries[point]?["\(t)/\(p)"]
+    }
+}
+
+func makeTable(_ people: [(points: String, map: String)], out: String) {
+    var hits: [String: [(person: Int, vertex: Int, place: P)]] = [:]
+    var skins: [[Int: P]] = []
+    for (number, person) in people.enumerated() {
+        skins.append(skin(person.points))
+        for words in lines(person.map).dropFirst() where words.count >= 11 && words[6] == "1" {
+            guard let vertex = Int(words[10]) else { continue }
+            let place = words[7...9].compactMap { Double($0) }
+            hits["\(words[0])\t\(words[1])\t\(words[2])\t\(words[3])", default: []].append((number, vertex, place))
+        }
+    }
+    var text = "turn\tpitch\tregion\tindex\tvertex\tscatter\tpeople\n"
+    var byRegion: [String: [Double]] = [:]
+    func order(_ key: String) -> (Double, Double, String, Int) {
+        let w = key.split(separator: "\t")
+        return (Double(w[1])!, Double(w[0])!, String(w[2]), Int(w[3])!)
+    }
+    for key in hits.keys.sorted(by: { order($0) < order($1) }) {
+        let found = hits[key]!
+        guard found.count * 2 >= people.count else { continue }
+        var votes: [Int: Int] = [:]
+        for hit in found { votes[hit.vertex, default: 0] += 1 }
+        // The point most people's maps name; where they differ, the one that stands nearest all their readings.
+        let chosen = votes.keys.min { a, b in
+            func spread(_ v: Int) -> Double { found.reduce(0) { $0 + distance($1.place, skins[$1.person][v]!) } }
+            return (-(votes[a]!), spread(a)) < (-(votes[b]!), spread(b))
+        }!
+        let scatter = (found.reduce(0) { $0 + pow(distance($1.place, skins[$1.person][chosen]!), 2) } / Double(found.count)).squareRoot()
+        text += key + "\t\(chosen)\t" + String(format: "%.2f", scatter) + "\t\(found.count)\n"
+        let words = key.split(separator: "\t")
+        byRegion["\(words[2]) at \(abs(Int(words[0])!))", default: []].append(scatter)
+    }
+    do { try text.write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    print("scatter of \(people.count) people's readings about the chosen skin point, px at 240 tall, mean over a region's points:")
+    let regions = Set(byRegion.keys.map { String($0.split(separator: " ")[0]) }).sorted()
+    print("region".padding(toLength: 13, withPad: " ", startingAt: 0) + [0, 15, 30, 45, 60].map { String(format: "%7d", $0) }.joined())
+    for region in regions {
+        var line = region.padding(toLength: 13, withPad: " ", startingAt: 0)
+        for turn in [0, 15, 30, 45, 60] {
+            let values = byRegion["\(region) at \(turn)"] ?? []
+            line += values.isEmpty ? "      -" : String(format: "%7.1f", values.reduce(0, +) / Double(values.count))
+        }
+        print(line)
+    }
+    print("wrote \(out)")
+}
+
+// MARK: Photographs
+
+struct Photo {
+    var path: String
+    var width: Double, height: Double
+    var box: [Double]
+    /// Vision's points by `region#index`, px from the top left.
+    var points: [String: (x: Double, y: Double)]
+}
+
+func readPhotos(_ folders: [String], out: String) {
+    var text = "path\twidth\theight\tbox\tpoints\n"
+    var kept = 0, seen = 0
+    for folder in folders {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).sorted()
+        for name in names where ["jpg", "jpeg", "png", "webp", "gif", "tif", "tiff"].contains((name as NSString).pathExtension.lowercased()) {
+            guard name != "contact.png", let image = picture(folder + "/" + name) else { continue }
+            seen += 1
+            let request = VNDetectFaceLandmarksRequest()
+            request.revision = VNDetectFaceLandmarksRequestRevision3
+            guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil,
+                let face = (request.results ?? []).max(by: { $0.boundingBox.height < $1.boundingBox.height }),
+                let marks = face.landmarks
+            else { continue }
+            let w = Double(image.width), h = Double(image.height)
+            let box = face.boundingBox
+            guard Double(box.height) * h >= 140 else { continue }
+            let regions: [(String, VNFaceLandmarkRegion2D?)] = [
+                ("contour", marks.faceContour), ("left-eye", marks.leftEye), ("right-eye", marks.rightEye),
+                ("left-brow", marks.leftEyebrow), ("right-brow", marks.rightEyebrow), ("nose", marks.nose),
+                ("nose-crest", marks.noseCrest), ("median", marks.medianLine), ("outer-lips", marks.outerLips),
+                ("inner-lips", marks.innerLips), ("left-pupil", marks.leftPupil), ("right-pupil", marks.rightPupil),
+            ]
+            var points: [String] = []
+            for (region, found) in regions {
+                guard let found else { continue }
+                for (index, point) in found.pointsInImage(imageSize: CGSize(width: w, height: h)).enumerated() {
+                    points.append(String(format: "%@#%d,%.1f,%.1f", region, index, Double(point.x), h - Double(point.y)))
+                }
+            }
+            let frame = [Double(box.minX) * w, (1 - Double(box.maxY)) * h, Double(box.width) * w, Double(box.height) * h]
+            text += "\(folder)/\(name)\t\(Int(w))\t\(Int(h))\t" + frame.map { String(format: "%.0f", $0) }.joined(separator: ",") + "\t" + points.joined(separator: ";") + "\n"
+            kept += 1
+        }
+    }
+    do { try text.write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    print("\(seen) pictures, a face of 140 px or more in \(kept); wrote \(out)")
+}
+
+func photos(_ file: String) -> [Photo] {
+    lines(file).dropFirst().compactMap { words in
+        guard words.count >= 5, let w = Double(words[1]), let h = Double(words[2]) else { return nil }
+        var points: [String: (x: Double, y: Double)] = [:]
+        for entry in words[4].split(separator: ";") {
+            let parts = entry.split(separator: ",")
+            if parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]) { points[String(parts[0])] = (x, y) }
+        }
+        return Photo(path: String(words[0]), width: w, height: h, box: words[3].split(separator: ",").compactMap { Double($0) }, points: points)
+    }
+}
+
+// MARK: The head
+
+/// The head as a sum: the plain man less his own macro targets, plus the macro targets by four amounts, plus each
+/// slider by its amount, the slider's `more` end above 0 and its `less` end below.
+struct Head {
+    var order: [Int]
+    var bare: [Double]
+    var pulls: [String: [Double]] = [:]
+    var sliders: [(name: String, less: [String], more: [String])] = []
+    let data: String
+    let at: [Int: Int]
+
+    static let ends: [(String, String)] = [
+        ("decr", "incr"), ("down", "up"), ("in", "out"), ("backward", "forward"), ("concave", "convex"), ("compress", "uncompress"),
+    ]
+
+    init(plain: [Int: P], data: String, folders: [String]) {
+        self.data = data
+        order = plain.keys.sorted()
+        at = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        bare = order.flatMap { plain[$0]! }
+        for (name, weight) in Head.macro([0, 0, 0, 0]) { let pull = self.pull(name); for k in bare.indices { bare[k] -= weight * pull[k] } }
+        for folder in folders {
+            let names = Set(((try? FileManager.default.contentsOfDirectory(atPath: data + "/targets/" + folder)) ?? [])
+                .filter { $0.hasSuffix(".target") }.map { String($0.dropLast(7)) })
+            for name in names.sorted() {
+                guard let dash = name.lastIndex(of: "-"), let pair = Head.ends.first(where: { $0.0 == name[name.index(after: dash)...] })
+                else { continue }
+                let stem = String(name[..<dash])
+                guard names.contains(stem + "-" + pair.1), !stem.hasPrefix("r-") else { continue }
+                let sided = stem.hasPrefix("l-")
+                // A slider that moves a thing on the midline sideways makes the two sides differ; left out.
+                if !sided && pair.0 == "in" && stem.hasSuffix("trans") { continue }
+                // The head moved whole is the camera's to say.
+                if stem == "head-trans" { continue }
+                let stems = sided ? [stem, "r-" + stem.dropFirst(2)] : [stem]
+                guard stems.allSatisfy({ names.contains($0 + "-" + pair.0) && names.contains($0 + "-" + pair.1) }) else { continue }
+                sliders.append((
+                    stems.map { folder + "/" + $0 }.joined(separator: "+") + "@\(pair.0)@\(pair.1)",
+                    stems.map { "\(folder)/\($0)-\(pair.0)" }, stems.map { "\(folder)/\($0)-\(pair.1)" }))
+            }
+        }
+    }
+
+    /// The macro targets' weights at amounts of female, old, Asian and African.
+    static func macro(_ m: [Double]) -> [String: Double] {
+        var out: [String: Double] = [:]
+        let race = [("african", m[3]), ("asian", m[2]), ("caucasian", 1 - m[2] - m[3])]
+        for (sex, s) in [("female", m[0]), ("male", 1 - m[0])] {
+            for (age, a) in [("old", m[1]), ("young", 1 - m[1])] where s * a != 0 {
+                out["macrodetails/universal-\(sex)-\(age)-averagemuscle-averageweight"] = s * a
+                for (name, r) in race where r != 0 { out["macrodetails/\(name)-\(sex)-\(age)"] = r * s * a }
+            }
+        }
+        return out
+    }
+
+    mutating func pull(_ name: String) -> [Double] {
+        if let kept = pulls[name] { return kept }
+        var out = [Double](repeating: 0, count: order.count * 3)
+        guard let text = try? String(contentsOfFile: data + "/targets/" + name + ".target", encoding: .utf8) else { fail("cannot read target \(name)") }
+        for line in text.split(separator: "\n") {
+            let words = line.split(separator: " ")
+            guard words.count == 4, let index = Int(words[0]), let place = at[index] else { continue }
+            for axis in 0..<3 { out[place * 3 + axis] = (Double(words[axis + 1]) ?? 0) * pxPerUnit }
+        }
+        pulls[name] = out
+        return out
+    }
+
+    /// One slider's pull at the end its amount is on.
+    mutating func pull(slider: Int, amount: Double) -> [Double] {
+        var out = [Double](repeating: 0, count: order.count * 3)
+        for name in amount < 0 ? sliders[slider].less : sliders[slider].more {
+            let one = pull(name)
+            for k in out.indices { out[k] += one[k] }
+        }
+        return amount < 0 ? out.map { -$0 } : out
+    }
+
+    mutating func shape(macro: [Double], amounts: [Double]) -> [Double] {
+        var out = bare
+        for (name, weight) in Head.macro(macro) { let one = pull(name); for k in out.indices { out[k] += weight * one[k] } }
+        for (number, amount) in amounts.enumerated() where amount != 0 {
+            let one = pull(slider: number, amount: amount)
+            for k in out.indices { out[k] += amount * one[k] }
+        }
+        return out
+    }
+
+    func person(macro: [Double], amounts: [Double]) -> String {
+        var text = ""
+        for (name, weight) in Head.macro(macro).sorted(by: { $0.key < $1.key }) where abs(weight) > 0.001 { text += "\(name) \(String(format: "%.3f", weight))\n" }
+        for (slider, amount) in zip(sliders, amounts) where abs(amount) > 0.005 { text += "\(slider.name) \(String(format: "%.3f", amount))\n" }
+        return text
+    }
+}
+
+// MARK: fit
+
+let regionWeights: [String: Double] = [
+    "left-eye": 1, "right-eye": 1, "left-brow": 0.7, "right-brow": 0.7, "nose": 1, "nose-crest": 1, "median": 0.5, "outer-lips": 0.3,
+]
+
+struct Match { var vertex: Int; var x: Double; var y: Double; var weight: Double }
+
+func matches(_ photo: Photo, table: Table, head: Head, turn: Double, pitch: Double) -> [Match] {
+    photo.points.compactMap { key, point in
+        guard let weight = regionWeights[String(key.split(separator: "#")[0])], let entry = table.at(key, turn: turn, pitch: pitch),
+            let place = head.at[entry.vertex]
+        else { return nil }
+        return Match(vertex: place, x: point.x, y: point.y, weight: weight / (1 + entry.scatter * entry.scatter / 4))
+    }
+}
+
+func place(_ shape: [Double], _ vertex: Int) -> P { Array(shape[(vertex * 3)..<(vertex * 3 + 3)]) }
+
+/// How far the head's points fall from the photograph's, in px of the head, each match twice (across, down).
+func gaps(_ camera: Camera, _ found: [Match], _ shape: [Double]) -> [Double] {
+    found.flatMap { match -> [Double] in
+        let seen = camera.seen(place(shape, match.vertex))
+        return [(seen.x - match.x) / camera.scale, (seen.y - match.y) / camera.scale]
+    }
+}
+func weighed(_ gaps: [Double], _ found: [Match]) -> (sum: Double, weights: [Double]) {
+    var weights: [Double] = [], sum = 0.0
+    for (number, match) in found.enumerated() {
+        let size = (gaps[2 * number] * gaps[2 * number] + gaps[2 * number + 1] * gaps[2 * number + 1]).squareRoot()
+        // Past 2.5 px a point counts by its distance and not its square, so one bad point does not steer the rest.
+        let weight = match.weight * (size > 2.5 ? 2.5 / size : 1)
+        weights.append(weight)
+        sum += weight * size * size
+    }
+    return (sum, weights)
+}
+func rms(_ gaps: [Double], _ found: [Match]) -> Double {
+    let whole = found.reduce(0) { $0 + $1.weight }
+    var sum = 0.0
+    for (number, match) in found.enumerated() { sum += match.weight * (gaps[2 * number] * gaps[2 * number] + gaps[2 * number + 1] * gaps[2 * number + 1]) }
+    return (sum / max(whole, 1e-9)).squareRoot()
+}
+
+/// The roll, scale and place that best lay the head's points on the photograph's at a turn and pitch.
+func laid(_ found: [Match], _ shape: [Double], turn: Double, pitch: Double) -> Camera {
+    var camera = Camera(turn: turn, pitch: pitch)
+    let model = found.map { match -> (Double, Double) in let p = camera.turned(place(shape, match.vertex)); return (p[0], p[1]) }
+    let seen = found.map { ($0.x, -$0.y) }
+    let whole = found.reduce(0) { $0 + $1.weight }
+    func mean(_ points: [(Double, Double)]) -> (Double, Double) {
+        var sum = (0.0, 0.0)
+        for (point, match) in zip(points, found) { sum.0 += match.weight * point.0; sum.1 += match.weight * point.1 }
+        return (sum.0 / whole, sum.1 / whole)
+    }
+    let a = mean(model), b = mean(seen)
+    var dot = 0.0, cross = 0.0, size = 0.0
+    for ((m, s), match) in zip(zip(model, seen), found) {
+        let u = (m.0 - a.0, m.1 - a.1), v = (s.0 - b.0, s.1 - b.1)
+        dot += match.weight * (u.0 * v.0 + u.1 * v.1)
+        cross += match.weight * (u.0 * v.1 - u.1 * v.0)
+        size += match.weight * (u.0 * u.0 + u.1 * u.1)
+    }
+    let angle = atan2(cross, dot)
+    camera.roll = angle * 180 / .pi
+    camera.scale = max((dot * dot + cross * cross).squareRoot() / max(size, 1e-9), 1e-6)
+    camera.x = b.0 - camera.scale * (a.0 * cos(angle) - a.1 * sin(angle))
+    camera.y = -(b.1 - camera.scale * (a.0 * sin(angle) + a.1 * cos(angle)))
+    return camera
+}
+
+/// A camera bettered by least squares with the head held.
+func bettered(_ start: Camera, _ found: [Match], _ shape: [Double]) -> Camera {
+    var camera = start
+    var damping = 1e-3
+    var cost = weighed(gaps(camera, found, shape), found).sum
+    for _ in 0..<25 {
+        let base = gaps(camera, found, shape)
+        let weights = weighed(base, found).weights
+        var columns: [[Double]] = []
+        let steps = [0.5, 0.5, 0.5, 0.005, 0.5, 0.5]
+        for k in 0..<6 {
+            var moved = camera
+            var numbers = moved.numbers
+            numbers[k] += steps[k]
+            moved.numbers = numbers
+            let now = gaps(moved, found, shape)
+            columns.append(zip(now, base).map { ($0 - $1) / steps[k] })
+        }
+        var normal = [[Double]](repeating: [Double](repeating: 0, count: 6), count: 6), right = [Double](repeating: 0, count: 6)
+        for row in base.indices {
+            let w = weights[row / 2]
+            for a in 0..<6 {
+                right[a] -= w * columns[a][row] * base[row]
+                for b in 0..<6 { normal[a][b] += w * columns[a][row] * columns[b][row] }
+            }
+        }
+        for a in 0..<6 { normal[a][a] *= 1 + damping }
+        let step = solved(normal, right)
+        var tried = camera
+        tried.numbers = zip(camera.numbers, step).map(+)
+        let next = weighed(gaps(tried, found, shape), found).sum
+        if next < cost {
+            let gain = cost - next
+            (camera, cost, damping) = (tried, next, damping / 3)
+            if gain < 1e-7 { break }
+        } else {
+            damping *= 5
+            if damping > 1e6 { break }
+        }
+    }
+    return camera
+}
+
+func fit(_ all: [Photo], table: Table, plain: [Int: P], data: String, out: String, posesOut: String, noseOnly: Bool) {
+    var head = Head(plain: plain, data: data, folders: noseOnly ? ["nose"] : ["head", "forehead", "eyebrows", "eyes", "cheek", "chin", "mouth", "nose"])
+    var macro = [0.0, 0, 0, 0], amounts = [Double](repeating: 0, count: head.sliders.count)
+    var shape = head.shape(macro: macro, amounts: amounts)
+    print("\(all.count) photographs, \(head.sliders.count) sliders and 4 macro amounts")
+
+    // Each photograph's camera, first by trying every turn and pitch of the table.
+    var cameras: [Camera] = []
+    var found: [[Match]] = []
+    for photo in all {
+        var best: (camera: Camera, matches: [Match], cost: Double)?
+        for turn in stride(from: -60.0, through: 60, by: 15) {
+            for pitch in [-20.0, 0, 20] {
+                let these = matches(photo, table: table, head: head, turn: turn, pitch: pitch)
+                guard these.count >= 20 else { continue }
+                let camera = laid(these, shape, turn: turn, pitch: pitch)
+                let cost = rms(gaps(camera, these, shape), these)
+                if best == nil || cost < best!.cost { best = (camera, these, cost) }
+            }
+        }
+        cameras.append(best?.camera ?? Camera())
+        found.append(best?.matches ?? [])
+    }
+    var used = found.map { !$0.isEmpty }
+
+    for round in 0..<10 {
+        // Cameras, the head held. The matches are taken again at each camera's own turn.
+        var costs: [Double] = []
+        for number in all.indices where used[number] {
+            for _ in 0..<2 {
+                found[number] = matches(all[number], table: table, head: head, turn: cameras[number].turn, pitch: cameras[number].pitch)
+                guard found[number].count >= 20 else { used[number] = false; break }
+                cameras[number] = bettered(cameras[number], found[number], shape)
+            }
+            if used[number] { costs.append(rms(gaps(cameras[number], found[number], shape), found[number])) }
+        }
+        // A photograph that stands far from the rest is not this head, or Vision misread it.
+        if round == 1 || round == 4 {
+            let sorted = costs.sorted()
+            let limit = max(2 * sorted[sorted.count / 2], 3.0)
+            for number in all.indices where used[number] {
+                let cost = rms(gaps(cameras[number], found[number], shape), found[number])
+                if cost > limit || abs(cameras[number].turn) > 66 || abs(cameras[number].pitch) > 32 { used[number] = false }
+            }
+        }
+        let live = all.indices.filter { used[$0] }
+        let mean = live.map { rms(gaps(cameras[$0], found[$0], shape), found[$0]) }.reduce(0, +) / Double(max(live.count, 1))
+        print(String(format: "round %d  %d photographs  mean gap %.2f px", round, live.count, mean))
+        guard round < 9 else { break }
+
+        // The head, the cameras held: every point is a sum of pulls, so its gaps are straight in the amounts.
+        let count = 4 + amounts.count
+        var columns: [[Double]] = []
+        for k in 0..<4 {
+            var moved = macro
+            moved[k] += 0.05
+            let now = head.shape(macro: moved, amounts: amounts)
+            columns.append(zip(now, shape).map { ($0 - $1) / 0.05 })
+        }
+        for k in amounts.indices { columns.append(head.pull(slider: k, amount: amounts[k] == 0 ? 1 : amounts[k])) }
+        var normal = [[Double]](repeating: [Double](repeating: 0, count: count), count: count), right = [Double](repeating: 0, count: count)
+        for number in live {
+            let camera = cameras[number]
+            let base = gaps(camera, found[number], shape)
+            let weights = weighed(base, found[number]).weights
+            for (at, match) in found[number].enumerated() {
+                // How each amount moves this point on the picture, px of the head.
+                var across = [Double](repeating: 0, count: count), down = [Double](repeating: 0, count: count)
+                for k in 0..<count {
+                    let pull = camera.turned(place(columns[k], match.vertex))
+                    across[k] = pull[0]
+                    down[k] = -pull[1]
+                }
+                let w = weights[at] / (1.5 * 1.5)
+                for a in 0..<count where across[a] != 0 || down[a] != 0 {
+                    right[a] -= w * (across[a] * base[2 * at] + down[a] * base[2 * at + 1])
+                    for b in 0..<count { normal[a][b] += w * (across[a] * across[b] + down[a] * down[b]) }
+                }
+            }
+        }
+        // Each slider held toward 0 with a spread of 0.5; the macro amounts nearly free.
+        let now = macro + amounts
+        for k in 0..<count {
+            let hold = k < 4 ? 1 / 9.0 : 1 / 0.25
+            normal[k][k] += hold
+            right[k] -= hold * now[k]
+        }
+        let step = solved(normal, right)
+        for k in 0..<4 { macro[k] = max(0, min(1, macro[k] + step[k])) }
+        if macro[2] + macro[3] > 1 { let sum = macro[2] + macro[3]; macro[2] /= sum; macro[3] /= sum }
+        for k in amounts.indices { amounts[k] = max(-1, min(1, amounts[k] + step[4 + k])) }
+        shape = head.shape(macro: macro, amounts: amounts)
+    }
+
+    do { try head.person(macro: macro, amounts: amounts).write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    var text = "path\tturn\tpitch\troll\tscale\tx\ty\tgap\tused\n"
+    for (number, photo) in all.enumerated() {
+        let camera = cameras[number]
+        let gap = found[number].isEmpty ? Double.nan : rms(gaps(camera, found[number], shape), found[number])
+        text += photo.path + "\t" + [camera.turn, camera.pitch, camera.roll, camera.scale, camera.x, camera.y, gap].map { String(format: "%.3f", $0) }.joined(separator: "\t") + "\t\(used[number] ? 1 : 0)\n"
+    }
+    do { try text.write(toFile: posesOut, atomically: true, encoding: .utf8) } catch { fail("cannot write \(posesOut)") }
+    print(String(format: "female %.2f  old %.2f  Asian %.2f  African %.2f", macro[0], macro[1], macro[2], macro[3]))
+    let large = zip(head.sliders, amounts).sorted { abs($0.1) > abs($1.1) }.prefix(16)
+    print("the sliders moved most: " + large.map { String(format: "%@ %+.2f", $0.0.name.split(separator: "/").last! as CVarArg, $0.1) }.joined(separator: ", "))
+    let turns = all.indices.filter { used[$0] }.map { cameras[$0].turn }
+    print("turns of the photographs used: " + stride(from: -60, through: 60, by: 30).map { low in "\(low)…: \(turns.filter { $0 >= Double(low) - 15 && $0 < Double(low) + 15 }.count)" }.joined(separator: "  "))
+    print("wrote \(out) and \(posesOut)")
+}
+
+// MARK: profile
+
+/// The amounts a person file holds, read back for this head's sliders and the four macro amounts.
+func amounts(of file: String, for head: Head) -> (macro: [Double], amounts: [Double]) {
+    guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("cannot read \(file)") }
+    var macro = [0.0, 0, 0, 0], amounts = [Double](repeating: 0, count: head.sliders.count)
+    for line in text.split(separator: "\n") {
+        let words = line.split(separator: " ")
+        guard words.count == 2, let weight = Double(words[1]) else { continue }
+        let name = String(words[0])
+        if let at = head.sliders.firstIndex(where: { $0.name == name }) { amounts[at] = weight; continue }
+        if name.hasPrefix("macrodetails/universal-female") { macro[0] += weight }
+        if name.hasPrefix("macrodetails/universal-"), name.contains("-old-") { macro[1] += weight }
+        if name.hasPrefix("macrodetails/asian-") { macro[2] += weight }
+        if name.hasPrefix("macrodetails/african-") { macro[3] += weight }
+    }
+    return (macro, amounts)
+}
+
+/// A photograph's subject as Vision cuts it out, and the front edge of it row by row, as though facing right.
+struct Cutout {
+    var path: String
+    var width: Int, height: Int
+    var box: CGRect
+    var left: [Double], right: [Double]
+
+    init?(_ path: String) {
+        guard let image = picture(path) else { return nil }
+        let handler = VNImageRequestHandler(cgImage: image)
+        let mask = VNGenerateForegroundInstanceMaskRequest(), faces = VNDetectFaceRectanglesRequest()
+        guard (try? handler.perform([mask, faces])) != nil, let found = mask.results?.first,
+            let face = (faces.results ?? []).max(by: { $0.boundingBox.height < $1.boundingBox.height }),
+            let buffer = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler)
+        else { return nil }
+        self.path = path
+        CVPixelBufferLockBaseAddress(buffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        width = CVPixelBufferGetWidth(buffer)
+        height = CVPixelBufferGetHeight(buffer)
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        let base = CVPixelBufferGetBaseAddress(buffer)!
+        left = [Double](repeating: .nan, count: height)
+        right = left
+        for y in 0..<height {
+            let row = (base + y * rowBytes).assumingMemoryBound(to: Float32.self)
+            var first = -1, last = -1
+            for x in 0..<width where row[x] > 0.5 { if first < 0 { first = x }; last = x }
+            if first >= 0 { left[y] = Double(first); right[y] = Double(last) }
+        }
+        let b = face.boundingBox
+        box = CGRect(x: b.minX * Double(width), y: (1 - b.maxY) * Double(height), width: b.width * Double(width), height: b.height * Double(height))
+    }
+
+    /// The front edge at a row, px from the left of a picture turned to face right.
+    func front(_ row: Int, facingLeft: Bool) -> Double {
+        guard row >= 0, row < height else { return .nan }
+        return facingLeft ? Double(width - 1) - left[row] : right[row]
+    }
+}
+
+/// A place on the head's own front edge seen from the side: a share of the way between two skin points.
+struct Sample { var a: Int, b: Int; var t: Double; var u: Double, v: Double; var y: Double }
+
+/// The head's front edge from the side, nodded by an angle: for each px of height, the foremost place on any
+/// edge of the skin. `u` runs out the front and `v` up.
+func outline(_ shape: [Double], _ edges: [(Int, Int)], angle: Double, low: Double, high: Double) -> [Sample] {
+    let c = cos(angle * .pi / 180), s = sin(angle * .pi / 180)
+    var best = [Sample?](repeating: nil, count: Int(high - low) + 1)
+    for (a, b) in edges {
+        let pa = place(shape, a), pb = place(shape, b)
+        guard max(pa[1], pb[1]) > low - 40, min(pa[1], pb[1]) < high + 40, max(pa[2], pb[2]) > 0 else { continue }
+        for step in 0...4 {
+            let t = Double(step) / 4
+            let y = pa[1] + (pb[1] - pa[1]) * t, z = pa[2] + (pb[2] - pa[2]) * t
+            let u = z * c - y * s, v = z * s + y * c
+            let bin = Int((v - low).rounded(.down))
+            guard bin >= 0, bin < best.count else { continue }
+            if best[bin] == nil || u > best[bin]!.u { best[bin] = Sample(a: a, b: b, t: t, u: u, v: v, y: y) }
+        }
+    }
+    return best.compactMap { $0 }
+}
+
+/// A side view's camera: the nod, the scale and the place, and which way the face looks.
+struct Side { var angle = 0.0, scale = 1.0, x = 0.0, y = 0.0; var facingLeft = false }
+
+func sideGaps(_ side: Side, _ cutout: Cutout, _ samples: [Sample]) -> [Double] {
+    samples.map { sample in
+        let front = cutout.front(Int((side.y - side.scale * sample.v).rounded()), facingLeft: side.facingLeft)
+        return front.isNaN ? .nan : (side.x + side.scale * sample.u - front) / side.scale
+    }
+}
+func sideCost(_ gaps: [Double]) -> Double {
+    var sum = 0.0, count = 0.0
+    for gap in gaps where !gap.isNaN { sum += min(gap * gap, 36); count += 1 }
+    return count < 40 ? .infinity : sum / count
+}
+
+/// A side camera for a cutout: tried from several starts and bettered by search, the head held.
+func sided(_ cutout: Cutout, _ shape: [Double], _ edges: [(Int, Int)], low: Double, high: Double, from start: Side?) -> (side: Side, cost: Double) {
+    var best: (side: Side, cost: Double) = (Side(), .infinity)
+    func cost(_ side: Side) -> Double { sideCost(sideGaps(side, cutout, outline(shape, edges, angle: side.angle, low: low, high: high))) }
+    func settle(_ start: Side) -> (Side, Double) {
+        var side = start
+        // The place across is whatever puts the middle gap at 0.
+        func centered(_ s: Side) -> Side {
+            let gaps = sideGaps(s, cutout, outline(shape, edges, angle: s.angle, low: low, high: high)).filter { !$0.isNaN }.sorted()
+            guard !gaps.isEmpty else { return s }
+            var out = s
+            out.x -= gaps[gaps.count / 2] * s.scale
+            return out
+        }
+        side = centered(side)
+        var now = cost(side)
+        var steps = [4.0, 0.06, 6.0]
+        for _ in 0..<40 {
+            var moved = false
+            for k in 0..<3 {
+                for sign in [-1.0, 1.0] {
+                    var tried = side
+                    if k == 0 { tried.angle += sign * steps[0] }
+                    if k == 1 { tried.scale *= exp(sign * steps[1]) }
+                    if k == 2 { tried.y += sign * steps[2] * side.scale }
+                    tried = centered(tried)
+                    let next = cost(tried)
+                    if next < now { (side, now, moved) = (tried, next, true) }
+                }
+            }
+            if !moved { steps = steps.map { $0 / 2 }; if steps[0] < 0.1 { break } }
+        }
+        return (side, now)
+    }
+    if let start {
+        let (side, now) = settle(start)
+        return (side, now)
+    }
+    let scale = Double(cutout.box.height) / 95
+    for facingLeft in [false, true] {
+        for angle in [-15.0, 0, 15] {
+            for lift in [-20.0, 0, 20] {
+                // The face box's middle stands near the bridge of the nose.
+                let start = Side(angle: angle, scale: scale, x: 0, y: Double(cutout.box.midY) + scale * (30 + lift), facingLeft: facingLeft)
+                let (side, now) = settle(start)
+                if now < best.cost { best = (side, now) }
+            }
+        }
+    }
+    return best
+}
+
+func profile(_ folders: [String], start: String, plainFile: String, data: String, out: String, sheet: String?) {
+    let plain = skin(plainFile)
+    var head = Head(plain: plain, data: data, folders: ["head", "forehead", "eyebrows", "eyes", "cheek", "chin", "mouth", "nose"])
+    var (macro, amounts) = amounts(of: start, for: head)
+    let began = amounts
+    var shape = head.shape(macro: macro, amounts: amounts)
+    var edges: Set<[Int]> = []
+    for line in (try? String(contentsOfFile: plainFile, encoding: .utf8))?.split(separator: "\n") ?? [] where line.hasPrefix("f ") {
+        let face = line.split(separator: " ").dropFirst().compactMap { Int($0) }.compactMap { head.at[$0] }
+        for k in face.indices { edges.insert([face[k], face[(k + 1) % face.count]].sorted()) }
+    }
+    let pairs = edges.map { ($0[0], $0[1]) }
+    // The stretch a camera is found on runs from the forehead to the chin; the nose's own, brow to lip.
+    func heights() -> (low: Double, high: Double, noseLow: Double, noseHigh: Double) {
+        let brow = place(shape, head.at[227]!)[1], lip = place(shape, head.at[455]!)[1]
+        return (lip - 40, brow + 28, lip - 3, brow + 4)
+    }
+    var cutouts: [Cutout] = []
+    for folder in folders {
+        for name in ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).sorted()
+        where name != "contact.png" && ["jpg", "jpeg", "png", "webp"].contains((name as NSString).pathExtension.lowercased()) {
+            if let cutout = Cutout(folder + "/" + name), cutout.box.height >= 120 { cutouts.append(cutout) }
+        }
+    }
+    print("\(cutouts.count) pictures with a subject and a face")
+    var sides: [Side] = [], costs: [Double] = []
+    for cutout in cutouts {
+        let h = heights()
+        let found = sided(cutout, shape, pairs, low: h.low, high: h.high, from: nil)
+        sides.append(found.side)
+        costs.append(found.cost)
+    }
+    // A side view is one whose front edge the head's can be laid along.
+    var used = costs.map { $0.squareRoot() < 3.2 }
+    print("side views: \(used.filter { $0 }.count); the rest stand off by " + zip(cutouts, costs).filter { $0.1.squareRoot() >= 3.2 }.map { String(format: "%.1f", $0.1.squareRoot()) }.joined(separator: " "))
+    let free = head.sliders.indices.filter { head.sliders[$0].name.hasPrefix("nose/") }
+    for round in 0..<8 {
+        let h = heights()
+        var normal = [[Double]](repeating: [Double](repeating: 0, count: free.count), count: free.count), right = [Double](repeating: 0, count: free.count)
+        var sum = 0.0, count = 0.0
+        let pulls = free.map { head.pull(slider: $0, amount: amounts[$0] == 0 ? 1 : amounts[$0]) }
+        for number in cutouts.indices where used[number] {
+            let side = sides[number]
+            let samples = outline(shape, pairs, angle: side.angle, low: h.low, high: h.high)
+            let gaps = sideGaps(side, cutouts[number], samples)
+            let c = cos(side.angle * .pi / 180), s = sin(side.angle * .pi / 180)
+            for k in samples.indices where k > 0 && k + 1 < samples.count && !gaps[k].isNaN {
+                let sample = samples[k]
+                guard sample.y >= h.noseLow, sample.y <= h.noseHigh else { continue }
+                // The edge's own way out at this place, so a gap is counted square to the edge.
+                let du = samples[k + 1].u - samples[k - 1].u, dv = samples[k + 1].v - samples[k - 1].v
+                let length = (du * du + dv * dv).squareRoot()
+                guard length > 0 else { continue }
+                let nu = dv / length, nv = -du / length
+                let gap = gaps[k] * nu
+                let weight = abs(gap) > 2.5 ? 2.5 / abs(gap) : 1
+                sum += gap * gap
+                count += 1
+                var row = [Double](repeating: 0, count: free.count)
+                for (j, pull) in pulls.enumerated() {
+                    let y = pull[sample.a * 3 + 1] * (1 - sample.t) + pull[sample.b * 3 + 1] * sample.t
+                    let z = pull[sample.a * 3 + 2] * (1 - sample.t) + pull[sample.b * 3 + 2] * sample.t
+                    row[j] = nu * (z * c - y * s) + nv * (z * s + y * c)
+                }
+                for a in free.indices where row[a] != 0 {
+                    right[a] -= weight * row[a] * gap
+                    for b in free.indices { normal[a][b] += weight * row[a] * row[b] }
+                }
+            }
+        }
+        print(String(format: "round %d  nose stretch stands off %.2f px over %d places", round, (sum / max(count, 1)).squareRoot(), Int(count)))
+        guard round < 7 else { break }
+        // Each amount held toward where the photographs' face points left it.
+        for (a, slider) in free.enumerated() {
+            normal[a][a] += 4
+            right[a] -= 4 * (amounts[slider] - began[slider])
+        }
+        let step = solved(normal, right)
+        for (a, slider) in free.enumerated() { amounts[slider] = max(-1, min(1, amounts[slider] + 0.7 * step[a])) }
+        shape = head.shape(macro: macro, amounts: amounts)
+        let again = heights()
+        for number in cutouts.indices where used[number] {
+            let found = sided(cutouts[number], shape, pairs, low: again.low, high: again.high, from: sides[number])
+            sides[number] = found.side
+            if found.cost.squareRoot() > 4 { used[number] = false }
+        }
+    }
+    macro = macro.map { max(0, min(1, $0)) }
+    do { try head.person(macro: macro, amounts: amounts).write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    print("nose sliders, from → to: " + free.filter { abs(amounts[$0] - began[$0]) > 0.08 }.map { String(format: "%@ %+.2f→%+.2f", String(head.sliders[$0].name.dropFirst(5)), began[$0], amounts[$0]) }.joined(separator: ", "))
+    print("wrote \(out)")
+
+    guard let sheet else { return }
+    let live = cutouts.indices.filter { used[$0] }.prefix(8)
+    guard !live.isEmpty else { return }
+    let cell = 420, h = heights()
+    let context = CGContext(
+        data: nil, width: cell * live.count, height: cell, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    for (column, number) in live.enumerated() {
+        let cutout = cutouts[number], side = sides[number]
+        guard let image = picture(cutout.path) else { continue }
+        let samples = outline(shape, pairs, angle: side.angle, low: h.low, high: h.high)
+        func across(_ x: Double) -> Double { side.facingLeft ? Double(cutout.width - 1) - x : x }
+        let tip = samples.max { $0.u < $1.u }!
+        let span = 130 * side.scale, zoom = Double(cell) / span
+        let left = across(side.x + side.scale * tip.u) - span / 2, top = side.y - side.scale * tip.v - span / 2
+        func spot(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: Double(column * cell) + (x - left) * zoom, y: Double(cell) - (y - top) * zoom) }
+        context.saveGState()
+        context.clip(to: CGRect(x: column * cell, y: 0, width: cell, height: cell))
+        context.draw(image, in: CGRect(x: Double(column * cell) - left * zoom, y: Double(cell) - (Double(cutout.height) - top) * zoom, width: Double(cutout.width) * zoom, height: Double(cutout.height) * zoom))
+        context.setFillColor(CGColor(red: 0, green: 0.9, blue: 1, alpha: 0.9))
+        for row in stride(from: max(0, Int(top)), to: min(cutout.height, Int(top + span)), by: 2) {
+            let front = side.facingLeft ? cutout.left[row] : cutout.right[row]
+            guard !front.isNaN else { continue }
+            let p = spot(front, Double(row))
+            context.fill(CGRect(x: p.x - 1, y: p.y - 1, width: 2, height: 2))
+        }
+        context.setStrokeColor(CGColor(red: 1, green: 0.9, blue: 0.1, alpha: 1))
+        context.setLineWidth(1.5)
+        for (k, sample) in samples.enumerated() {
+            let p = spot(across(side.x + side.scale * sample.u), side.y - side.scale * sample.v)
+            if k == 0 { context.move(to: p) } else { context.addLine(to: p) }
+        }
+        context.strokePath()
+        context.restoreGState()
+    }
+    guard let image = context.makeImage() else { fail("cannot draw the sheet") }
+    write(image, to: sheet)
+    print("wrote \(sheet)")
+}
+
+// MARK: mesh
+
+/// A dense mesh's points in a grid of cells, for the nearest one to a place.
+struct Cloud {
+    var points: [SIMD3<Double>]
+    var cell: Double
+    var cells: [SIMD3<Int32>: [Int32]] = [:]
+
+    init(_ points: [SIMD3<Double>], cell: Double) {
+        self.points = points
+        self.cell = cell
+        for (number, point) in points.enumerated() { cells[key(point), default: []].append(Int32(number)) }
+    }
+    func key(_ p: SIMD3<Double>) -> SIMD3<Int32> { SIMD3(Int32((p.x / cell).rounded(.down)), Int32((p.y / cell).rounded(.down)), Int32((p.z / cell).rounded(.down))) }
+
+    func nearest(_ p: SIMD3<Double>, within reach: Double) -> SIMD3<Double>? {
+        let home = key(p)
+        var best = reach * reach, found: SIMD3<Double>?
+        let rings = Int32((reach / cell).rounded(.up))
+        for ring in 0...rings {
+            if found != nil, Double(ring - 1) * cell > best.squareRoot() { break }
+            for dx in -ring...ring {
+                for dy in -ring...ring {
+                    for dz in -ring...ring where max(abs(dx), abs(dy), abs(dz)) == ring {
+                        for number in cells[home &+ SIMD3(dx, dy, dz)] ?? [] {
+                            let d = simd_length_squared(points[Int(number)] - p)
+                            if d < best { best = d; found = points[Int(number)] }
+                        }
+                    }
+                }
+            }
+        }
+        return found
+    }
+}
+
+/// A turn, a scale and a move: a place of the head's to a place of the mesh's.
+struct Laying {
+    var turn = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1), scale = 1.0, move = SIMD3<Double>(0, 0, 0)
+    func out(_ p: SIMD3<Double>) -> SIMD3<Double> { scale * turn.act(p) + move }
+    func back(_ q: SIMD3<Double>) -> SIMD3<Double> { turn.inverse.act(q - move) / scale }
+}
+
+/// The laying that best carries points onto others, each pair weighed: Horn's answer by quaternion.
+func laying(_ from: [SIMD3<Double>], _ to: [SIMD3<Double>], _ weights: [Double]) -> Laying {
+    let whole = weights.reduce(0, +)
+    var a = SIMD3<Double>(0, 0, 0), b = a
+    for k in from.indices { a += weights[k] * from[k]; b += weights[k] * to[k] }
+    a /= whole
+    b /= whole
+    var s = simd_double3x3(0), sizeA = 0.0, sizeB = 0.0
+    for k in from.indices {
+        let u = from[k] - a, v = to[k] - b
+        s += weights[k] * simd_double3x3(columns: (u * v.x, u * v.y, u * v.z))
+        sizeA += weights[k] * simd_length_squared(u)
+        sizeB += weights[k] * simd_length_squared(v)
+    }
+    // s[c][r] holds sum of u[r] * v[c].
+    let xx = s[0][0], xy = s[1][0], xz = s[2][0], yx = s[0][1], yy = s[1][1], yz = s[2][1], zx = s[0][2], zy = s[1][2], zz = s[2][2]
+    let n = simd_double4x4(rows: [
+        SIMD4(xx + yy + zz, yz - zy, zx - xz, xy - yx), SIMD4(yz - zy, xx - yy - zz, xy + yx, zx + xz),
+        SIMD4(zx - xz, xy + yx, -xx + yy - zz, yz + zy), SIMD4(xy - yx, zx + xz, yz + zy, -xx - yy + zz),
+    ])
+    let shift = abs(xx) + abs(yy) + abs(zz) + abs(xy) + abs(xz) + abs(yx) + abs(yz) + abs(zx) + abs(zy) + 1e-12
+    let lifted = n + simd_double4x4(diagonal: SIMD4(repeating: 2 * shift))
+    var q = SIMD4<Double>(1, 0.01, 0.02, 0.03)
+    for _ in 0..<400 { q = simd_normalize(lifted * q) }
+    var out = Laying()
+    out.turn = simd_quatd(ix: q.y, iy: q.z, iz: q.w, r: q.x)
+    out.scale = (sizeB / max(sizeA, 1e-18)).squareRoot()
+    out.move = b - out.scale * out.turn.act(a)
+    return out
+}
+
+/// One head fitted to several meshes of one person at once, each mesh laid by its own turn, scale and move.
+func fitMesh(_ objs: [String], plainFile: String, data: String, out: String, cloudOut: String?, wrappedOut: String?, expressions: Bool, rounds: Int, table: Table?, marksOut: String?) {
+    let plain = skin(plainFile)
+    var head = Head(plain: plain, data: data, folders: ["head", "forehead", "eyebrows", "eyes", "cheek", "chin", "mouth", "nose"])
+    let shapeSliders = head.sliders.count
+    if expressions {
+        // A face in a photograph is seldom at rest: MakeHuman's expression units take up a smile or a raised
+        // brow, so it is not read as bone. They are fitted and not written to the person.
+        let folder = "expression/units/caucasian"
+        for name in ((try? FileManager.default.contentsOfDirectory(atPath: data + "/targets/" + folder)) ?? []).sorted() where name.hasSuffix(".target") {
+            head.sliders.append(("expression:" + name.dropLast(7), [], [folder + "/" + name.dropLast(7)]))
+        }
+    }
+    var macro = [0.0, 0, 0, 0], amounts = [Double](repeating: 0, count: head.sliders.count)
+    var shape = head.shape(macro: macro, amounts: amounts)
+    var faces: [[Int]] = []
+    for line in (try? String(contentsOfFile: plainFile, encoding: .utf8))?.split(separator: "\n") ?? [] where line.hasPrefix("f ") {
+        faces.append(line.split(separator: " ").dropFirst().compactMap { Int($0) }.compactMap { head.at[$0] })
+    }
+    func at(_ v: Int) -> SIMD3<Double> { SIMD3(shape[v * 3], shape[v * 3 + 1], shape[v * 3 + 2]) }
+    func normals() -> [SIMD3<Double>] {
+        var sums = [SIMD3<Double>](repeating: SIMD3(0, 0, 0), count: head.order.count)
+        for face in faces where face.count >= 3 {
+            for k in 1..<(face.count - 1) {
+                let n = simd_cross(at(face[k]) - at(face[0]), at(face[k + 1]) - at(face[0]))
+                for v in [face[0], face[k], face[k + 1]] { sums[v] += n }
+            }
+        }
+        return sums.map { simd_length($0) > 0 ? simd_normalize($0) : SIMD3(0, 0, 1) }
+    }
+    // The face: the skin in front, from under the chin to over the brows. The ears, the crown and the neck are
+    // what a picture shows least, and the mesh is least to be believed there.
+    let brow = at(head.at[227]!), lip = at(head.at[455]!), tip = at(head.at[297]!)
+    let face = head.order.indices.filter { v in let p = at(v); return p.z > tip.z - 62 && p.y > lip.y - 42 && p.y < brow.y + 34 }
+    let nose = Set(face.filter { simd_length(at($0) - tip) < 30 })
+    let few = stride(from: 0, to: face.count, by: 6).map { face[$0] }
+    var middle = SIMD3<Double>(0, 0, 0)
+    for v in face { middle += at(v) }
+    middle /= Double(face.count)
+
+    typealias Anchor = (v: Int, to: SIMD3<Double>, weight: Double)
+    func settle(_ start: Laying, _ cloud: Cloud, _ points: [Int], reach: Double, rounds: Int, anchors: [Anchor] = []) -> (Laying, Double) {
+        var lay = start, cost = Double.infinity
+        for _ in 0..<rounds {
+            var from: [SIMD3<Double>] = [], to: [SIMD3<Double>] = [], gaps: [Double] = []
+            for v in points {
+                let p = at(v)
+                guard let q = cloud.nearest(lay.out(p), within: reach) else { continue }
+                from.append(p)
+                to.append(q)
+                gaps.append(simd_length(lay.back(q) - p))
+            }
+            guard from.count * 2 > points.count else { return (lay, .infinity) }
+            let limit = gaps.sorted()[gaps.count * 8 / 10]
+            cost = gaps.filter { $0 <= limit }.reduce(0, +) / Double(gaps.count * 8 / 10) + 30 * Double(points.count - from.count) / Double(points.count)
+            var weights = gaps.map { $0 <= limit ? 1.0 : 0 }
+            // The face's own marks, where the mesh shows them, count for a quarter of the whole.
+            let share = anchors.isEmpty ? 0 : 0.35 * Double(from.count) / anchors.reduce(0) { $0 + $1.weight }
+            for anchor in anchors { from.append(at(anchor.v)); to.append(anchor.to); weights.append(anchor.weight * share) }
+            lay = laying(from, to, weights)
+        }
+        return (lay, cost)
+    }
+
+    /// The face's marks on a mesh: the mesh drawn from the front as the head is laid in it, Vision's face points
+    /// read on that drawing, and each carried back to the mesh's surface under it. The table says which point
+    /// of the skin each of Vision's points sits on when a head is seen from the front.
+    func marks(_ cloud: Cloud, _ lay: Laying, save: String?) -> [Anchor] {
+        guard let table else { return [] }
+        let side = 720, half = 120.0, per = 3.0, midY = (brow.y + lip.y) / 2
+        var depth = [Double](repeating: -.infinity, count: side * side)
+        for p in cloud.points {
+            let q = lay.back(p)
+            guard q.z > tip.z - 140 else { continue }
+            let u = Int((q.x + half) * per), v = Int((midY + half - q.y) * per)
+            guard u >= 0, v >= 0, u + 1 < side, v + 1 < side else { continue }
+            for (du, dv) in [(0, 0), (1, 0), (0, 1), (1, 1)] where q.z > depth[(v + dv) * side + u + du] { depth[(v + dv) * side + u + du] = q.z }
+        }
+        for _ in 0..<2 {
+            var filled = depth
+            for v in 1..<(side - 1) {
+                for u in 1..<(side - 1) where depth[v * side + u] == -.infinity {
+                    for dv in -1...1 { for du in -1...1 { filled[v * side + u] = max(filled[v * side + u], depth[(v + dv) * side + u + du]) } }
+                }
+            }
+            depth = filled
+        }
+        var gray = [UInt8](repeating: 235, count: side * side)
+        let light = simd_normalize(SIMD3<Double>(-0.3, 0.4, 0.85))
+        for v in 2..<(side - 2) {
+            for u in 2..<(side - 2) where depth[v * side + u] > -.infinity {
+                let l = depth[v * side + u - 2], r = depth[v * side + u + 2], t = depth[(v - 2) * side + u], b = depth[(v + 2) * side + u]
+                guard l > -.infinity, r > -.infinity, t > -.infinity, b > -.infinity else { gray[v * side + u] = 120; continue }
+                let n = simd_normalize(SIMD3<Double>(-(r - l) * per / 4, -(t - b) * per / 4, 1))
+                gray[v * side + u] = UInt8(max(0, min(255, 255 * (0.2 + 0.75 * max(0, simd_dot(n, light))))))
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(gray) as CFData),
+            let image = CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { return [] }
+        if let save { write(image, to: save) }
+        let request = VNDetectFaceLandmarksRequest()
+        request.revision = VNDetectFaceLandmarksRequestRevision3
+        guard (try? VNImageRequestHandler(cgImage: image).perform([request])) != nil,
+            let found = (request.results ?? []).max(by: { $0.boundingBox.height < $1.boundingBox.height }), let all = found.landmarks
+        else { return [] }
+        let regions: [(String, VNFaceLandmarkRegion2D?)] = [
+            ("left-eye", all.leftEye), ("right-eye", all.rightEye), ("left-brow", all.leftEyebrow), ("right-brow", all.rightEyebrow),
+            ("nose", all.nose), ("nose-crest", all.noseCrest), ("median", all.medianLine), ("outer-lips", all.outerLips),
+        ]
+        var anchors: [Anchor] = []
+        for (region, points) in regions {
+            guard let points, let weight = regionWeights[region] else { continue }
+            for (index, point) in points.pointsInImage(imageSize: CGSize(width: side, height: side)).enumerated() {
+                let u = Int(point.x), v = side - 1 - Int(point.y)
+                guard u >= 0, v >= 0, u < side, v < side, depth[v * side + u] > -.infinity,
+                    let entry = table.at("\(region)#\(index)", turn: 0, pitch: 0), let vertex = head.at[entry.vertex]
+                else { continue }
+                let q = SIMD3(Double(point.x) / per - half, midY + half - Double(v) / per, depth[v * side + u])
+                anchors.append((vertex, lay.out(q), weight / (1 + entry.scatter * entry.scatter / 4)))
+            }
+        }
+        return anchors
+    }
+    var turns: [simd_quatd] = []
+    let axes: [SIMD3<Double>] = [SIMD3(1, 0, 0), SIMD3(-1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, -1, 0), SIMD3(0, 0, 1), SIMD3(0, 0, -1)]
+    for x in axes { for y in axes where simd_dot(x, y) == 0 { turns.append(simd_quatd(simd_double3x3(columns: (x, y, simd_cross(x, y))))) } }
+
+    // Each mesh, and where the head lies in it: every square turn, three sizes and three depths tried, each
+    // settled on a thinned mesh.
+    var clouds: [Cloud] = [], lays: [Laying] = [], spans: [Double] = []
+    var anchors: [[Anchor]] = []
+    for obj in objs {
+        guard let text = try? String(contentsOfFile: obj, encoding: .utf8) else { fail("cannot read \(obj)") }
+        var all: [SIMD3<Double>] = []
+        for line in text.split(separator: "\n") where line.hasPrefix("v ") {
+            let n = line.split(separator: " ").dropFirst().compactMap { Double($0) }
+            if n.count >= 3 { all.append(SIMD3(n[0], n[1], n[2])) }
+        }
+        guard all.count > 1000 else { fail("\(obj) holds no mesh") }
+        var least = all[0], most = all[0]
+        for p in all { least = simd_min(least, p); most = simd_max(most, p) }
+        let span = simd_reduce_max(most - least), center = (least + most) / 2
+        let coarse = Cloud(stride(from: 0, to: all.count, by: 16).map { all[$0] }, cell: span / 40)
+        var best: (laying: Laying, cost: Double) = (Laying(), .infinity)
+        for turn in turns {
+            for size in [0.55, 0.75, 1.0] {
+                for depth in [0.0, 0.15, 0.3] {
+                    var start = Laying()
+                    start.turn = turn
+                    start.scale = span * size / 240
+                    start.move = center + turn.act(SIMD3(0, 0, depth * span)) - start.scale * turn.act(middle)
+                    let (found, cost) = settle(start, coarse, few, reach: span / 5, rounds: 25)
+                    if cost < best.cost { best = (found, cost) }
+                }
+            }
+        }
+        let cloud = Cloud(all, cell: span / 150)
+        var lay = settle(best.laying, cloud, face, reach: span / 20, rounds: 12)
+        // The marks are read twice, the second time on the mesh as the first marks laid it.
+        var found: [Anchor] = []
+        for turn in 0..<2 {
+            found = marks(cloud, lay.0, save: turn == 1 ? marksOut.map { $0 + "-\(clouds.count).png" } : nil)
+            if found.isEmpty { break }
+            lay = settle(lay.0, cloud, face, reach: span / 20, rounds: 8, anchors: found)
+        }
+        print(String(format: "%@: %d points, %d marks, laid %.2f px off", obj, all.count, found.count, lay.1))
+        anchors.append(found)
+        clouds.append(cloud)
+        lays.append(lay.0)
+        spans.append(span)
+    }
+
+    /// How far the face stands off the meshes, each gap held to 6 px, the nose counted twice.
+    func off() -> Double {
+        var sum = 0.0, n = 0.0
+        for m in clouds.indices {
+            for v in face {
+                let p = at(v)
+                n += 1
+                guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { sum += 36; continue }
+                sum += min(simd_length_squared(lays[m].back(q) - p), 36) * (nose.contains(v) ? 2 : 1)
+            }
+            let share = anchors[m].isEmpty ? 0 : 0.35 * Double(face.count) / anchors[m].reduce(0) { $0 + $1.weight }
+            for anchor in anchors[m] { sum += share * anchor.weight * min(simd_length_squared(lays[m].back(anchor.to) - at(anchor.v)), 144) }
+        }
+        return sum / n
+    }
+    // First the sliders, which move the face's places together as a face's do: each round the face's gaps to
+    // the meshes along its normals are lessened by least squares, and the step kept only at a length that
+    // brings the face nearer once the head is laid again.
+    for round in 0..<12 {
+        let ways = normals()
+        var rows: [(v: Int, gap: Double, way: SIMD3<Double>)] = []
+        for m in clouds.indices {
+            for v in face {
+                let p = at(v)
+                guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
+                rows.append((v, simd_dot(ways[v], lays[m].back(q) - p), ways[v]))
+            }
+        }
+        let count = 4 + amounts.count
+        var columns: [[Double]] = []
+        for k in 0..<4 {
+            var moved = macro
+            moved[k] += 0.05
+            let now = head.shape(macro: moved, amounts: amounts)
+            columns.append(zip(now, shape).map { ($0 - $1) / 0.05 })
+        }
+        for k in amounts.indices { columns.append(head.pull(slider: k, amount: amounts[k] == 0 ? 1 : amounts[k])) }
+        var normal = [[Double]](repeating: [Double](repeating: 0, count: count), count: count), right = [Double](repeating: 0, count: count)
+        for row in rows {
+            var across = [Double](repeating: 0, count: count)
+            for k in 0..<count {
+                across[k] = row.way.x * columns[k][row.v * 3] + row.way.y * columns[k][row.v * 3 + 1] + row.way.z * columns[k][row.v * 3 + 2]
+            }
+            let weight = (abs(row.gap) > 3 ? 3 / abs(row.gap) : 1) * (nose.contains(row.v) ? 2 : 1)
+            for a in 0..<count where across[a] != 0 {
+                right[a] += weight * across[a] * row.gap
+                for b in 0..<count { normal[a][b] += weight * across[a] * across[b] }
+            }
+        }
+        // Each mark pins a point of the skin to its place on the mesh, in all three directions, so the eyes stay
+        // on the eyes and the nose's foot on the nose's foot while the rest is fitted by distance.
+        for m in clouds.indices {
+            let share = anchors[m].isEmpty ? 0 : 0.35 * Double(face.count) / anchors[m].reduce(0) { $0 + $1.weight }
+            for anchor in anchors[m] {
+                let gap = lays[m].back(anchor.to) - at(anchor.v)
+                for axis in 0..<3 {
+                    let place = anchor.v * 3 + axis
+                    for a in 0..<count where columns[a][place] != 0 {
+                        right[a] += share * anchor.weight * columns[a][place] * gap[axis]
+                        for b in 0..<count { normal[a][b] += share * anchor.weight * columns[a][place] * columns[b][place] }
+                    }
+                }
+            }
+        }
+        let now = macro + amounts
+        for k in 0..<count {
+            let held = Double(rows.count) * (k < 4 ? 0.01 : 0.05)
+            normal[k][k] += held
+            right[k] -= held * now[k]
+        }
+        let step = solved(normal, right)
+        let before = (macro, amounts, shape, lays, off())
+        var kept = false
+        for length in [1.0, 0.5, 0.25, 0.1] {
+            for k in 0..<4 { macro[k] = max(0, min(1, before.0[k] + length * step[k])) }
+            if macro[2] + macro[3] > 1 { let sum = macro[2] + macro[3]; macro[2] /= sum; macro[3] /= sum }
+            for k in amounts.indices { amounts[k] = max(k < shapeSliders ? -1 : 0, min(1, before.1[k] + length * step[4 + k])) }
+            shape = head.shape(macro: macro, amounts: amounts)
+            for m in clouds.indices { lays[m] = settle(before.3[m], clouds[m], face, reach: spans[m] / 20, rounds: 4, anchors: anchors[m]).0 }
+            if off() < before.4 { kept = true; break }
+        }
+        if !kept {
+            (macro, amounts, shape, lays) = (before.0, before.1, before.2, before.3)
+            print("sliders: no step betters it after \(round) rounds")
+            break
+        }
+    }
+    // First the skin itself is wrapped onto the meshes, point by point: each point of the face is moved along its
+    // own normal toward the nearest point of each mesh, and the moves are smoothed over the skin, stiffly at
+    // first and then less, so the large forms settle before the small. A point moves only along its normal, so
+    // it stays the place it was and does not slide along the surface.
+    var beside = [[Int]](repeating: [], count: head.order.count)
+    for f in faces { for k in f.indices { beside[f[k]].append(f[(k + 1) % f.count]); beside[f[(k + 1) % f.count]].append(f[k]) } }
+    let inFace = Set(face)
+    func gapNow(_ label: String) {
+        var sumFace = 0.0, countFace = 0.0, sumNose = 0.0, countNose = 0.0
+        for m in clouds.indices {
+            for v in face {
+                let p = at(v)
+                guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
+                let gap = simd_length_squared(lays[m].back(q) - p)
+                sumFace += gap
+                countFace += 1
+                if nose.contains(v) { sumNose += gap; countNose += 1 }
+            }
+        }
+        print(String(format: "%@  face %.2f px  nose %.2f px", label, (sumFace / max(countFace, 1)).squareRoot(), (sumNose / max(countNose, 1)).squareRoot()))
+    }
+    gapNow("sliders fitted  ")
+    let passes = max(rounds, 1)
+    for pass in 0..<passes {
+        let ways = normals()
+        var moves = [SIMD3<Double>](repeating: SIMD3(0, 0, 0), count: head.order.count)
+        for v in face {
+            let p = at(v)
+            var along: [Double] = []
+            for m in clouds.indices {
+                guard let q = clouds[m].nearest(lays[m].out(p), within: spans[m] / 18) else { continue }
+                along.append(simd_dot(ways[v], lays[m].back(q) - p))
+            }
+            guard !along.isEmpty else { continue }
+            along.sort()
+            moves[v] = ways[v] * along[along.count / 2]
+        }
+        let stiff = max(1, (passes - pass) * 16 / passes)
+        for _ in 0..<stiff {
+            var next = moves
+            for v in moves.indices where !beside[v].isEmpty {
+                var sum = SIMD3<Double>(0, 0, 0)
+                for other in beside[v] { sum += moves[other] }
+                next[v] = 0.5 * moves[v] + 0.5 * sum / Double(beside[v].count)
+            }
+            moves = next
+        }
+        for v in moves.indices { for axis in 0..<3 { shape[v * 3 + axis] += 0.6 * moves[v][axis] } }
+        if pass % 4 == 3 { for m in clouds.indices { lays[m] = settle(lays[m], clouds[m], face, reach: spans[m] / 20, rounds: 2).0 } }
+    }
+    gapNow("skin wrapped    ")
+    let wrapped = shape
+    if let wrappedOut {
+        var text = ""
+        for (number, index) in head.order.enumerated() { text += String(format: "v %d %.3f %.3f %.3f\n", index, wrapped[number * 3], wrapped[number * 3 + 1], wrapped[number * 3 + 2]) }
+        for line in (try? String(contentsOfFile: plainFile, encoding: .utf8))?.split(separator: "\n") ?? [] where !line.hasPrefix("v ") { text += line + "\n" }
+        do { try text.write(toFile: wrappedOut, atomically: true, encoding: .utf8) } catch { fail("cannot write \(wrappedOut)") }
+        print("wrote \(wrappedOut)")
+    }
+
+    shape = head.shape(macro: macro, amounts: amounts)
+    var left = 0.0, leftNose = 0.0, noseCount = 0.0
+    for v in face {
+        let gap = simd_length_squared(at(v) - SIMD3(wrapped[v * 3], wrapped[v * 3 + 1], wrapped[v * 3 + 2]))
+        left += gap
+        if nose.contains(v) { leftNose += gap; noseCount += 1 }
+    }
+    _ = inFace
+    print(String(format: "what the sliders leave of the wrapped skin: face %.2f px, nose %.2f px", (left / Double(face.count)).squareRoot(), (leftNose / max(noseCount, 1)).squareRoot()))
+    let written = Array(amounts[..<shapeSliders])
+    let whole = head.sliders
+    head.sliders = Array(whole[..<shapeSliders])
+    do { try head.person(macro: macro, amounts: written).write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
+    print(String(format: "female %.2f  old %.2f  Asian %.2f  African %.2f", macro[0], macro[1], macro[2], macro[3]))
+    let large = zip(whole, amounts).sorted { abs($0.1) > abs($1.1) }.prefix(14)
+    print("moved most: " + large.map { String(format: "%@ %+.2f", $0.0.name.split(separator: "/").last! as CVarArg, $0.1) }.joined(separator: ", "))
+    print("wrote \(out)")
+    // The first mesh's own points about the face, in the head's space, for measuring what the sliders left over.
+    if let cloudOut {
+        var text = ""
+        for p in clouds[0].points {
+            let q = lays[0].back(p)
+            if q.z > tip.z - 70, q.y > lip.y - 50, q.y < brow.y + 40, abs(q.x) < 75 { text += String(format: "%.2f %.2f %.2f\n", q.x, q.y, q.z) }
+        }
+        do { try text.write(toFile: cloudOut, atomically: true, encoding: .utf8) } catch { fail("cannot write \(cloudOut)") }
+        print("wrote \(cloudOut)")
+    }
+}
+
+// MARK: show
+
+func show(_ posesFile: String, member: String, pointsFile: String, atlasFile: String, liven: String, work: String, out: String, pick: Int) {
+    let places = skin(pointsFile)
+    var named: [(String, Int)] = [], runs: [(String, [Int])] = []
+    for line in (try? String(contentsOfFile: atlasFile, encoding: .utf8))?.split(separator: "\n") ?? [] {
+        let words = line.split(separator: "#")[0].split(separator: " ")
+        if words.first == "place", words.count == 3, let index = Int(words[2]) { named.append((String(words[1]), index)) }
+        if words.first == "line" { runs.append((String(words[1]), words.dropFirst(2).compactMap { Int($0) })) }
+    }
+    var rows: [(path: String, camera: Camera, gap: Double)] = []
+    for words in lines(posesFile).dropFirst() where words.count >= 9 && words[8] == "1" {
+        let n = words[1...7].compactMap { Double($0) }
+        rows.append((String(words[0]), Camera(turn: n[0], pitch: n[1], roll: n[2], scale: n[3], x: n[4], y: n[5]), n[6]))
+    }
+    guard !rows.isEmpty else { fail("\(posesFile) holds no photograph that was used") }
+    rows.sort { $0.camera.turn < $1.camera.turn }
+    let chosen = (0..<min(pick, rows.count)).map { rows[$0 * (rows.count - 1) / max(min(pick, rows.count) - 1, 1)] }
+
+    let cell = 440
+    let name = URL(fileURLWithPath: member).deletingPathExtension().lastPathComponent
+    let manager = FileManager.default
+    try? manager.createDirectory(atPath: work + "/props", withIntermediateDirectories: true)
+    try? manager.removeItem(atPath: work + "/props/\(name).toml")
+    do { try manager.copyItem(atPath: member, toPath: work + "/props/\(name).toml") } catch { fail("cannot copy \(member)") }
+    let context = CGContext(
+        data: nil, width: cell * chosen.count, height: cell * 2, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    for (column, row) in chosen.enumerated() {
+        guard let image = picture(row.path) else { continue }
+        // The crop: a square about the nose, 150 px of the head across, so the nose and both eyes are in it.
+        let middle = row.camera.seen([0, 12, 60])
+        let side = 150 * row.camera.scale, zoom = Double(cell) / side
+        let left = middle.x - side / 2, top = middle.y - side / 2
+        func spot(_ p: P) -> CGPoint {
+            let seen = row.camera.seen(p)
+            return CGPoint(x: Double(column * cell) + (seen.x - left) * zoom, y: Double(cell) + Double(cell) - (seen.y - top) * zoom)
+        }
+        context.saveGState()
+        context.clip(to: CGRect(x: column * cell, y: cell, width: cell, height: cell))
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(
+            x: Double(column * cell) - left * zoom, y: Double(cell) + Double(cell) - (Double(image.height) - top) * zoom,
+            width: Double(image.width) * zoom, height: Double(image.height) * zoom))
+        context.setStrokeColor(CGColor(red: 1, green: 0.9, blue: 0.1, alpha: 0.95))
+        context.setLineWidth(1.5)
+        for (lineName, run) in runs {
+            let closed = lineName.hasPrefix("nostril")
+            for k in run.indices where closed || k + 1 < run.count {
+                context.move(to: spot(places[run[k]]!))
+                context.addLine(to: spot(places[run[(k + 1) % run.count]]!))
+            }
+            context.strokePath()
+        }
+        for (_, index) in named {
+            let p = spot(places[index]!)
+            context.setFillColor(CGColor(red: 1, green: 0.1, blue: 0.4, alpha: 1))
+            context.fillEllipse(in: CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6))
+        }
+        context.restoreGState()
+        let font = CTFontCreateWithName("Menlo-Bold" as CFString, 13, nil)
+        let words = String(format: "turn %.0f pitch %.0f roll %.0f  gap %.1f px", row.camera.turn, row.camera.pitch, row.camera.roll, row.gap)
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 0.6))
+        context.fill(CGRect(x: column * cell, y: cell, width: cell, height: 20))
+        context.textPosition = CGPoint(x: column * cell + 6, y: cell + 5)
+        CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: words, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 1, green: 1, blue: 1, alpha: 1),
+        ])), context)
+
+        // The fitted head at the same camera and crop.
+        let origin = row.camera.seen([0, 0, 0])
+        let movie = """
+            size = [\(cell), \(cell)]
+            fps = 30
+            end = 1
+            [style]
+            name = "neomod"
+            [light]
+            sky = "#cfd6dd"
+            from = [-0.3, 0.3, 0.9]
+            [camera]
+            kind = "orthographic"
+            at = [\(cell / 2), \(cell / 2), \(cell * 20)]
+            lens = 720
+            [[shape]]
+            cast-member = "\(name)"
+            at = [\((origin.x - left) * zoom), \((origin.y - top) * zoom)]
+            size = \(240 * row.camera.scale * zoom)
+            turn = [\(row.camera.pitch), \(row.camera.turn), \(row.camera.roll)]
+
+            """
+        let moviePath = work + "/show.liven", still = work + "/show-\(column).png"
+        do { try movie.write(toFile: moviePath, atomically: true, encoding: .utf8) } catch { fail("cannot write \(moviePath)") }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: liven)
+        process.arguments = ["still", moviePath, "--at", "0", "--out", still]
+        process.standardOutput = FileHandle.nullDevice
+        do { try process.run() } catch { fail("cannot run \(liven)") }
+        process.waitUntilExit()
+        if process.terminationStatus == 0, let drawn = picture(still) {
+            context.draw(drawn, in: CGRect(x: column * cell, y: 0, width: cell, height: cell))
+        }
+    }
+    guard let image = context.makeImage() else { fail("cannot draw the sheet") }
+    write(image, to: out)
+    print("wrote \(out): \(chosen.count) of \(rows.count) photographs used, by turn")
+}
+
+// MARK: The command
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+guard !arguments.isEmpty else { fail("usage: facefit table | read | fit | show …") }
+let command = arguments.removeFirst()
+var free: [String] = []
+var flags: [String: String] = [:]
+var switches: Set<String> = []
+while !arguments.isEmpty {
+    let word = arguments.removeFirst()
+    if word == "--nose-only" || word == "--expressions" {
+        switches.insert(word)
+    } else if word.hasPrefix("--") {
+        guard !arguments.isEmpty else { fail("\(word) needs a value") }
+        flags[word] = arguments.removeFirst()
+    } else {
+        free.append(word)
+    }
+}
+func need(_ flag: String) -> String {
+    guard let value = flags[flag] else { fail("\(command) needs \(flag)") }
+    return value
+}
+
+switch command {
+case "table":
+    let people = free.map { word -> (points: String, map: String) in
+        let files = word.split(separator: "=").last!.split(separator: ",").map(String.init)
+        guard files.count == 2 else { fail("\(word) is not <name>=<member.points>,<map.tsv>") }
+        return (files[0], files[1])
+    }
+    guard !people.isEmpty else { fail("table needs people") }
+    makeTable(people, out: need("--out"))
+case "read":
+    guard !free.isEmpty else { fail("read needs folders") }
+    readPhotos(free, out: need("--out"))
+case "fit":
+    guard free.count == 1 else { fail("fit takes one photos file") }
+    let skip = (flags["--skip"] ?? "").split(separator: ",").map(String.init)
+    let all = photos(free[0]).filter { photo in !skip.contains { photo.path.contains($0) } }
+    fit(all, table: Table(need("--table")), plain: skin(need("--plain")), data: need("--data"), out: need("--out"), posesOut: need("--poses"), noseOnly: switches.contains("--nose-only"))
+case "show":
+    guard free.count == 1 else { fail("show takes one poses file") }
+    show(free[0], member: need("--member"), pointsFile: need("--points"), atlasFile: need("--atlas"), liven: need("--liven"), work: need("--work"), out: need("--out"), pick: Int(flags["--pick"] ?? "6") ?? 6)
+case "profile":
+    guard !free.isEmpty else { fail("profile needs folders") }
+    profile(free, start: need("--start"), plainFile: need("--plain"), data: need("--data"), out: need("--out"), sheet: flags["--sheet"])
+case "mesh":
+    guard !free.isEmpty else { fail("mesh takes OBJ files") }
+    fitMesh(free, plainFile: need("--plain"), data: need("--data"), out: need("--out"), cloudOut: flags["--cloud"], wrappedOut: flags["--wrapped"], expressions: switches.contains("--expressions"), rounds: Int(flags["--rounds"] ?? "24") ?? 24, table: flags["--table"].map { Table($0) }, marksOut: flags["--marks"])
+default:
+    fail("unknown command \(command)")
+}

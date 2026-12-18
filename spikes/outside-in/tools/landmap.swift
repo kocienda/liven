@@ -6,15 +6,19 @@
 // their place as the head turns and which slide, and by how much. It is the first piece of a part's yardstick
 // (the spike's README, "The yardstick").
 //
-//   landmap <member.toml> <member.points> --liven <liven> --work <dir> --out <map.tsv> [--turns -60,-30,0,30,60]
+//   landmap <member.toml> <member.points> --liven <liven> --work <dir> --out <map.tsv>
+//           [--turns -60,-30,0,30,60] [--pitches -20,0,20]
 //
-// The head is turned whole about its member's origin, so a point of the drawing is the member's point turned
-// about y and scaled: x right, y up, z toward the viewer. The map is one line a point a turn:
+// The head is turned whole about its member's origin, about x by the pitch and then about y by the turn, so a
+// point of the drawing is the member's point turned and scaled: x right, y up, z toward the viewer. A pitch
+// above 0 nods the face down. The map is one line a point a view:
 //
-//   turn  region  index  px  py  hit  x  y  z  vertex
+//   turn  pitch  region  index  px  py  hit  x  y  z  vertex
 //
 // `px`, `py` the point on the drawing from its top left, `hit` 1 where a ray through it met the head, `x y z`
-// the place met in the member's space at rest, `vertex` MakeHuman's index of the nearest corner of the face met.
+// the place met in the member's space at rest, `vertex` MakeHuman's index of the skin's point nearest that place.
+// An eye's ball, an `s` line of the points file, is cast with the skin, so a ray through an eye's opening meets
+// the ball and its nearest skin point is on the lid's edge. Each view's line also says the pose Vision read.
 
 import CoreGraphics
 import Foundation
@@ -36,6 +40,7 @@ var liven = ""
 var work = ""
 var out = ""
 var turns: [Double] = [-60, -30, 0, 30, 60]
+var pitches: [Double] = [0]
 while !arguments.isEmpty {
     let flag = arguments.removeFirst()
     guard !arguments.isEmpty else { fail("\(flag) needs a value") }
@@ -45,6 +50,7 @@ while !arguments.isEmpty {
     case "--work": work = value
     case "--out": out = value
     case "--turns": turns = value.split(separator: ",").compactMap { Double($0) }
+    case "--pitches": pitches = value.split(separator: ",").compactMap { Double($0) }
     default: fail("unknown flag \(flag)")
     }
 }
@@ -54,8 +60,10 @@ guard !liven.isEmpty, !work.isEmpty, !out.isEmpty else { fail("--liven, --work a
 guard let text = try? String(contentsOfFile: pointsFile, encoding: .utf8) else { fail("cannot read \(pointsFile)") }
 var places: [Int: [Double]] = [:]
 var faces: [[Int]] = []
+var balls: [[Double]] = []
 for line in text.split(separator: "\n") {
     let words = line.split(separator: " ")
+    if words.first == "s", words.count == 5 { balls.append(words[1...].compactMap { Double($0) }) }
     if words.first == "v", words.count == 5, let index = Int(words[1]) {
         places[index] = words[2...].compactMap { Double($0) }
     } else if words.first == "f" {
@@ -81,7 +89,19 @@ do { try manager.copyItem(atPath: memberFile, toPath: work + "/props/\(name).tom
     fail("cannot copy \(memberFile) into \(work)/props")
 }
 
-func drawn(turn: Double) -> CGImage {
+/// A member's point turned about x by the pitch and then about y by the turn, and the reverse.
+func turned(_ p: [Double], turn: Double, pitch: Double) -> [Double] {
+    let a = pitch * .pi / 180, b = turn * .pi / 180
+    let y = p[1] * cos(a) - p[2] * sin(a), z = p[1] * sin(a) + p[2] * cos(a)
+    return [p[0] * cos(b) + z * sin(b), y, -p[0] * sin(b) + z * cos(b)]
+}
+func unturned(_ p: [Double], turn: Double, pitch: Double) -> [Double] {
+    let a = pitch * .pi / 180, b = turn * .pi / 180
+    let x = p[0] * cos(b) - p[2] * sin(b), z = p[0] * sin(b) + p[2] * cos(b)
+    return [x, p[1] * cos(a) + z * sin(a), -p[1] * sin(a) + z * cos(a)]
+}
+
+func drawn(turn: Double, pitch: Double) -> CGImage {
     let movie = """
         size = [\(side), \(side)]
         fps = 30
@@ -93,15 +113,17 @@ func drawn(turn: Double) -> CGImage {
         from = [-0.3, 0.3, 0.9]
         [camera]
         kind = "orthographic"
+        at = [\(side / 2), \(side / 2), \(side * 20)]
+        lens = 720
         [[shape]]
         cast-member = "\(name)"
         at = [\(at.x), \(at.y)]
         size = \(size)
-        turn = [0, \(turn), 0]
+        turn = [\(pitch), \(turn), 0]
 
         """
     let moviePath = work + "/landmap.liven"
-    let picture = work + "/landmap-\(Int(turn)).png"
+    let picture = work + "/landmap-\(Int(turn))-\(Int(pitch)).png"
     do { try movie.write(toFile: moviePath, atomically: true, encoding: .utf8) } catch { fail("cannot write \(moviePath)") }
     let process = Process()
     process.executableURL = URL(fileURLWithPath: liven)
@@ -121,16 +143,15 @@ struct Seen {
     var triangle: [Int32]
     var depth: [Double]
     var screen: [Int: (x: Double, y: Double, depth: Double)]
+    var turn: Double
+    var pitch: Double
 }
 
-func seen(turn: Double) -> Seen {
-    let angle = turn * .pi / 180
-    let (sine, cosine) = (sin(angle), cos(angle))
+func seen(turn: Double, pitch: Double) -> Seen {
     var screen: [Int: (x: Double, y: Double, depth: Double)] = [:]
     for (index, place) in places {
-        let x = place[0] * cosine + place[2] * sine
-        let depth = -place[0] * sine + place[2] * cosine
-        screen[index] = (at.x + scale * x, at.y - scale * place[1], depth)
+        let now = turned(place, turn: turn, pitch: pitch)
+        screen[index] = (at.x + scale * now[0], at.y - scale * now[1], now[2])
     }
     var nearest = [Int32](repeating: -1, count: side * side)
     var depths = [Double](repeating: -.infinity, count: side * side)
@@ -156,7 +177,35 @@ func seen(turn: Double) -> Seen {
             }
         }
     }
-    return Seen(triangle: nearest, depth: depths, screen: screen)
+    // Each eye's ball, where it stands nearer than the skin: marked by a number below -1.
+    for (number, ball) in balls.enumerated() {
+        let middle = turned(Array(ball[0..<3]), turn: turn, pitch: pitch)
+        let x = at.x + scale * middle[0], y = at.y - scale * middle[1], reach = scale * ball[3]
+        guard x - reach < Double(side), y - reach < Double(side), x + reach >= 0, y + reach >= 0 else { continue }
+        for row in max(0, Int(y - reach))...min(side - 1, Int(y + reach)) {
+            for column in max(0, Int(x - reach))...min(side - 1, Int(x + reach)) {
+                let dx = (Double(column) + 0.5 - x) / scale, dy = (Double(row) + 0.5 - y) / scale
+                let inside = ball[3] * ball[3] - dx * dx - dy * dy
+                guard inside > 0 else { continue }
+                let depth = middle[2] + inside.squareRoot()
+                if depth > depths[row * side + column] {
+                    depths[row * side + column] = depth
+                    nearest[row * side + column] = Int32(-2 - number)
+                }
+            }
+        }
+    }
+    return Seen(triangle: nearest, depth: depths, screen: screen, turn: turn, pitch: pitch)
+}
+
+/// The skin's point nearest a place.
+func nearestPoint(_ place: [Double]) -> Int {
+    var best = (index: -1, distance: Double.infinity)
+    for (index, other) in places {
+        let d = (0..<3).reduce(0.0) { $0 + (other[$1] - place[$1]) * (other[$1] - place[$1]) }
+        if d < best.distance { best = (index, d) }
+    }
+    return best.index
 }
 
 /// The place on the head at rest that a point of the drawing shows, and the nearest corner of the face met.
@@ -164,6 +213,11 @@ func cast(_ seen: Seen, x: Double, y: Double) -> (place: [Double], vertex: Int)?
     let column = Int(x), row = Int(y)
     guard column >= 0, column < side, row >= 0, row < side else { return nil }
     let number = seen.triangle[row * side + column]
+    if number <= -2 {
+        // On an eye's ball: the place is where the ray meets it.
+        let place = unturned([(x - at.x) / scale, (at.y - y) / scale, seen.depth[row * side + column]], turn: seen.turn, pitch: seen.pitch)
+        return (place, nearestPoint(place))
+    }
     guard number >= 0 else { return nil }
     let triangle = triangles[Int(number)]
     let a = seen.screen[triangle[0]]!, b = seen.screen[triangle[1]]!, c = seen.screen[triangle[2]]!
@@ -173,8 +227,7 @@ func cast(_ seen: Seen, x: Double, y: Double) -> (place: [Double], vertex: Int)?
     let weights = [u, v, 1 - u - v]
     var place = [0.0, 0.0, 0.0]
     for corner in 0..<3 { for axis in 0..<3 { place[axis] += weights[corner] * places[triangle[corner]]![axis] } }
-    let most = weights.indices.max { weights[$0] < weights[$1] }!
-    return (place, triangle[most])
+    return (place, nearestPoint(place))
 }
 
 /// How much of the drawing's head the cast head covers, and the reverse: the check that the two agree.
@@ -197,18 +250,19 @@ func agreement(_ image: CGImage, _ seen: Seen) -> (drawn: Int, both: Int, cast: 
 }
 
 struct Row {
-    var turn: Double, region: String, index: Int, x: Double, y: Double
+    var turn: Double, pitch: Double, region: String, index: Int, x: Double, y: Double
     var place: [Double]?
     var vertex: Int?
 }
 var rows: [Row] = []
 
-for turn in turns {
-    let image = drawn(turn: turn)
-    let head = seen(turn: turn)
+for pitch in pitches { for turn in turns {
+    let image = drawn(turn: turn, pitch: pitch)
+    let head = seen(turn: turn, pitch: pitch)
     let counts = agreement(image, head)
     let union = counts.drawn + counts.cast - counts.both
     let request = VNDetectFaceLandmarksRequest()
+    request.revision = VNDetectFaceLandmarksRequestRevision3
     do { try VNImageRequestHandler(cgImage: image).perform([request]) } catch {
         fail("Vision refused the drawing at turn \(turn): \(error.localizedDescription)")
     }
@@ -230,18 +284,20 @@ for turn in turns {
             let hit = cast(head, x: x, y: y)
             all += 1
             if hit != nil { met += 1 }
-            rows.append(Row(turn: turn, region: region, index: index, x: x, y: y, place: hit?.place, vertex: hit?.vertex))
+            rows.append(Row(turn: turn, pitch: pitch, region: region, index: index, x: x, y: y, place: hit?.place, vertex: hit?.vertex))
         }
     }
+    func degrees(_ value: NSNumber?) -> Double { (value?.doubleValue ?? .nan) * 180 / .pi }
     print(String(
-        format: "turn %4.0f  confidence %.2f  %d of %d points on the head; drawing and cast head agree over %.3f",
-        turn, face.confidence, met, all, Double(counts.both) / Double(max(union, 1))))
-}
+        format: "turn %4.0f pitch %4.0f  confidence %.2f  %d of %d points on the head; agree %.3f; Vision's yaw %6.1f pitch %6.1f roll %6.1f",
+        turn, pitch, face.confidence, met, all, Double(counts.both) / Double(max(union, 1)),
+        degrees(face.yaw), degrees(face.pitch), degrees(face.roll)))
+} }
 
-var table = "turn\tregion\tindex\tpx\tpy\thit\tx\ty\tz\tvertex\n"
+var table = "turn\tpitch\tregion\tindex\tpx\tpy\thit\tx\ty\tz\tvertex\n"
 for row in rows {
     let place = row.place.map { $0.map { String(format: "%.2f", $0) }.joined(separator: "\t") } ?? "\t\t"
-    table += String(format: "%.0f\t%@\t%d\t%.1f\t%.1f\t%d\t", row.turn, row.region, row.index, row.x, row.y, row.place == nil ? 0 : 1)
+    table += String(format: "%.0f\t%.0f\t%@\t%d\t%.1f\t%.1f\t%d\t", row.turn, row.pitch, row.region, row.index, row.x, row.y, row.place == nil ? 0 : 1)
     table += place + "\t" + (row.vertex.map(String.init) ?? "") + "\n"
 }
 do { try table.write(toFile: out, atomically: true, encoding: .utf8) } catch { fail("cannot write \(out)") }
@@ -249,7 +305,7 @@ do { try table.write(toFile: out, atomically: true, encoding: .utf8) } catch { f
 // How far each region's points move over the head as it turns, against where they sit with the head face on.
 // Distances are px of the member at 240 tall. A point that holds its place is a fixed place on the head; one
 // that moves slides, and the map is what says where it is at each angle.
-let level = rows.filter { $0.turn == 0 }
+let level = rows.filter { $0.turn == 0 && $0.pitch == 0 }
 if !level.isEmpty {
     print("\nslide from the head face on, px at 240 tall (mean / worst over a region's points):")
     let names = Array(Set(rows.map(\.region))).sorted()
@@ -259,7 +315,7 @@ if !level.isEmpty {
         var line = name.padding(toLength: 13, withPad: " ", startingAt: 0)
         for turn in others {
             var slides: [Double] = []
-            for row in rows where row.turn == turn && row.region == name {
+            for row in rows where row.turn == turn && row.pitch == 0 && row.region == name {
                 guard let here = row.place,
                     let there = level.first(where: { $0.region == name && $0.index == row.index })?.place
                 else { continue }

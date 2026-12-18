@@ -95,6 +95,8 @@ All Swift, each one file, built with `swiftc -O <file> -o .build/fit/<name>`. Tr
 | `tools/target.swift` | Makes the picture a head is fitted to from a front view and a profile: each view's subject by Vision's mask, set by its face's box, and on the front view the eyes and lips painted as marks. Also writes the photographs laid out the same way. |
 | `tools/overlay.swift` | Draws the outline of one picture's coverage over another, a fitted model's on its photographs. |
 | `tools/mesh.swift` | Reads a dense triangle mesh as an image-to-3D model writes one. `stats` counts it and its edges not on two faces; `profile` cuts it into slabs along its length; `compare` brings one mesh onto another by a turn, a scale and a move and prints how far they stand apart, part by part; `remesh` remakes it as quads on a grid, closed, every edge on two faces, a sheet with no inside thickened into a slab, so `obj2cage` can write it as a cage. |
+| `tools/facefit.swift` | A real person as a setting of MakeHuman's head, from many photographs. `table` joins several people's landmark maps into one; `read` runs Vision on folders of pictures; `fit` finds a camera a photograph and the sliders; `profile` betters the nose from side views' outlines; `show` draws the check sheet. `mesh` fits the sliders to a dense mesh in 3D (step 9d). It does not yet pass its test on drawn people. |
+| `tools/atlas.swift` | A part's atlas on MakeHuman's mesh, today the nose's. `make` chooses the region, the named places and the lines from the plain man's skin and the part's sliders, by rule; `draw` marks them on a head Liven draws at a turn, with `--wire` and `--numbers` for reading the mesh; `measure` prints the measures for each person named. The atlas it wrote is `nose/nose.atlas`. |
 | `tools/kindfit.swift` | Sets a kind's params from a mesh in 3D. Both are cast members in one space, cut by the same planes with `liven measure --section`, so the kind's surface is the engine's own; a pattern search lessens how far the cuts stand apart. |
 | `dog/props/dog-kind.toml` | A dog as a kind: a trunk, neck, head, muzzle, ears, legs and tail, each one loft, with eight named params. The first try, which failed its gate. |
 | `head/make-head.sh`, `head/sliders.txt`, `head/fit-head.sh` | MakeHuman's head written at slider weights, flat with marks for the fitter or lit; the 26 sliders a head is fitted by; and the fit itself over `head/head-cell.liven.template`. |
@@ -368,6 +370,160 @@ So within 15 degrees of face on, Vision's nose, lip and brow points are fixed pl
 
 Not yet right in the tool: the eyes, pupils and inner lips are cast onto the skin alone, so a ray through the eye's opening or the parted lips lands inside the socket or the mouth and reads as a slide of 10 to 20 px that is not Vision's. Those rows are not to be used until the eyeballs are cast with the skin. One man was read; the map needs several people and pitches before it is a calibration.
 
+### Step 9b: the nose's atlas (2026-12-18)
+
+`tools/atlas.swift` makes the second piece of the yardstick. `atlas make` reads the plain man's skin and the 42 nose sliders and writes `nose/nose.atlas`: the region, 28 named places and three lines, every index MakeHuman's own and none typed in. `atlas draw` marks them on a head Liven draws, turned whole, and `atlas measure` prints twenty measures for each person named.
+
+**The region** is what MakeHuman's own six `nose-trans` sliders carry. Each moves the nose whole by one amount and fades into the face. The points carried at nine tenths of the pull or more are the nose and nothing of the cheek, 343 points; at half, the set ran out onto the cheeks, which the drawing showed. The 318 points carried by less are kept as the fringe, the blend into the cheeks, the brow and the lip.
+
+**The places**, each by a rule on the mesh or on a slider's pull:
+
+| Place | Rule |
+|---|---|
+| `root` | the midline's deepest point above the tip (the nasion) |
+| `glabella` | the midline's most forward point in the 25 px above the root |
+| `rhinion` | the midline point `nose-hump` pushes forward hardest |
+| `supratip` | the highest midline point `nose-point` carries by half its pull or more, where the tip's lobe begins |
+| `tip` | the midline's most forward point |
+| `columella` | the midline point nearest the line between the two nostrils' fronts |
+| `base` | the midline point `nose-scale-vert` lifts hardest, which is also where the midline turns most sharply onto the lip (the subnasale) |
+| `lip` | the midline's most forward point in the lip below the base |
+| `wing-r`, `-l` | the region's widest point that stands on a swell and not in a crease (the alare) |
+| `wing-foot` | the point `nose-scale-horiz` narrows hardest, in the crease where the wing meets the cheek |
+| `bridge-top`, `bridge-mid`, `tip-side` | the points `nose-width1`, `nose-width2` and `nose-point-width` move sideways hardest |
+| `nostril-pit` | the pocket's deepest point, seen from below square to the line from the base to the tip |
+| `nostril-front`, `-back`, `-inner`, `-outer` | the ends of the rim's longest span, and the rim points farthest from that span on each side |
+
+The lines are `dorsum`, the 14 midline points from the root to the tip, and each nostril's rim, 14 points in order.
+
+Looked at on the plain man from the front, three-quarters, profile and from 55 degrees below, and on Aldo, Ben and Carl: every place sits on its feature, and stays on it as the sliders move the mesh. Two rules were wrong at first and the drawing caught both: the widest point of the region was in the crease past the wing, and the region at half pull took in the cheeks.
+
+**The measures**, mm and degrees, the frame being the same for every person at 1.269 mm to the px:
+
+| Measure | Man | Aldo | Ben | Carl |
+|---|---|---|---|---|
+| Length, root to base | 51.7 | 53.0 | 50.5 | 64.5 |
+| Back, root to tip | 47.5 | 56.5 | 47.0 | 56.7 |
+| Protrusion, base to tip | 16.1 | 20.7 | 8.4 | 17.8 |
+| Depth, wing feet to the foremost point | 26.8 | 38.2 | 21.4 | 25.2 |
+| Width, wing to wing | 33.9 | 36.2 | 41.5 | 25.1 |
+| Width at the wing feet | 32.1 | 36.1 | 40.3 | 23.0 |
+| Width of the bridge, top | 9.1 | 10.3 | 10.3 | 7.7 |
+| Width of the bridge, middle | 16.6 | 18.9 | 16.8 | 11.3 |
+| Width of the tip | 12.9 | 16.6 | 13.5 | 9.7 |
+| Hump | -2.4 | 4.3 | -4.6 | -0.6 |
+| Angle at the root, brow to tip | 141.7 | 142.5 | 141.5 | 149.3 |
+| Angle at the tip, root to base | 96.2 | 69.8 | 110.5 | 108.2 |
+| Angle at the base, columella to lip | 109.0 | 120.6 | 104.3 | 117.8 |
+| Slope of the back from upright | 28.2 | 30.4 | 25.2 | 23.0 |
+| Tip above level, from the base | 34.4 | 10.1 | 45.7 | 41.2 |
+| Nostril length | 17.8 | 26.6 | 15.0 | 16.0 |
+| Nostril width | 9.0 | 11.4 | 7.0 | 9.4 |
+| Nostril axis from the midline, from below | 21.6 | 18.8 | 31.9 | 17.0 |
+| Columella's share of base to tip | 0.63 | 0.72 | 0.54 | 0.62 |
+| Width over length | 0.65 | 0.68 | 0.82 | 0.39 |
+
+They tell the four apart as the pictures do: Aldo's hump is the only one that stands forward and his tip hangs; Ben's nose is the widest and stands out least; Carl's is the longest and narrowest. The plain man's length, width and angle at the base are near what is published for a man's nose (about 50 to 55, 35, and 100 to 110).
+
+Limits, plainly:
+
+- **MakeHuman's nostril has no edge.** It is a dish about 4 px deep, 5 mm, not a hole, so the rim is a ring of the mesh, the fourth about the pit, chosen by eye on the drawing from below as the one that runs along the hollow's shade. It doubles back a little at the wing side. The nostril's length, width and axis are that ring's, and will read larger than an anatomist's. A real nostril's edge has to come from photographs or from the model's own cartilage.
+- **A place is a point of the mesh, not an extreme of each person.** On Aldo the `tip` is the same point as on the plain man, and his hooked nose's foremost point is above it. The depth is taken to the foremost point of the back for that reason; the angle at the tip is not, and his 69.8 is partly this.
+- **The base is hidden in profile** by the wing on every person, since it is on the midline. That is true of a real nose too.
+- **The marks are at the cage's points**, and the drawn surface is the cage smoothed, which stands a little inside them; at this size it is under a px.
+- **Four people is a first sign, not a test.** Whether the twenty measures are the right twenty, and which of them move together, is the population's question.
+- Where a slider pulls two points alike the rule takes one of them, the same every run: `bridge-top` is such a pair, 3 px apart on the bridge.
+
+Found on the way: a use drawn very large and turned reaches behind Liven's default camera, which stands `max(W, H) * 50 / 36` px in front of the picture, and its skin is then not drawn while what is inside it is. `atlas draw` sets the camera 20 canvases back with a lens 20 times as long, which sees the same picture.
+
+### Step 9c: a population from the sliders, and the first fit to photographs (2026-12-18)
+
+**A sampled population.** `atlas population` draws 400 heads by chance from MakeHuman's own sliders (three races, sex, age and 20 nose sliders, spread 0.4) and measures each nose. The spread it prints is the spread of that sampling and not of real people; what it does say is which measures the sliders move together and how many ways the nose can vary. Depth goes with nostril length (+0.89) and slope (+0.82), the two widths are one measure (+0.99), and the tip's angle and its rise above level are one (+0.97). Seven axes of shape hold 90% of the region's movement, eleven 95%.
+
+**The landmark map, run again.** `landmap` now also turns the head in pitch, draws the eyeballs, which fill the opening the skin leaves, and was run on six people (the four, an Asian woman and an older African man) at nine turns and three pitches. `facefit table` joins the six maps into one table, `vision.map` in scratch: for each of Vision's points at each view, the skin point most people's maps agree on. Two findings limit everything after:
+
+- Vision says a head's turn only in steps of 45 degrees and gives no pitch, at its newest revision as well, so a photograph's camera has to be found by the fit.
+- Vision's points do not sit on the same skin from one person to the next. About the chosen skin point the six people's readings scatter 1.5 to 3 px on the eyes, 3 to 4 px on the nose and brows (4 to 5 mm), 7 to 10 px on the face's contour. A nose differs from another by about that much.
+
+**The fit, and its test.** `tools/facefit.swift` fits one head and a camera a photograph: `read` runs Vision on every picture, `fit` finds each camera and then 83 sliders and four macro amounts by least squares, `show` lays the nose's atlas on the photographs over the fitted head drawn at the same camera. It was tested first on drawn people, whose true settings are known, from the 27 views `landmap` had drawn of each:
+
+| | Aldo, true | fitted | Carl, true | fitted | Ben, true | fitted |
+|---|---|---|---|---|---|---|
+| Width, mm | 36.2 | 35.2 | 25.1 | 27.8 | 41.5 | 38.6 |
+| Length, mm | 53.0 | 51.2 | 64.5 | 50.8 | 50.5 | 50.4 |
+| Depth, mm | 38.2 | 27.2 | 25.2 | 20.4 | 21.4 | 21.9 |
+| Hump, mm | 4.3 | -2.6 | -0.6 | -1.8 | -4.6 | -2.7 |
+| Angle at the tip | 69.8 | 86.8 | 108.2 | 101.6 | 110.5 | 102.7 |
+
+The fit lays its points within 1.2 to 1.4 px of Vision's and still does not find the nose. Width comes back about two thirds of the way from the plain man; length, depth, the hump and the tip's angle hardly at all. A photograph also says nothing of absolute size, so Carl's long face came back as a narrow one at a larger scale; against the distance between the eyes his nose's length came 57% of the way and its width not at all. The cameras it found are off by 5 to 10 degrees. **Vision's face points are good for finding the camera and too coarse to say a nose's shape.**
+
+**Side views.** `facefit profile` cuts each picture's subject out with Vision's foreground mask, reads its front edge row by row, lays the head's own front edge from the side along it, and moves the nose's sliders so the stretch from brow to lip lies on the picture's edge. On two drawn side views a person: Ben's edge closed from 1.4 to 0.4 px; Aldo's depth came back (36.6 for 38.2, protrusion 21.3 for 20.7, the back 56.9 for 56.5) but not his hump (-3.1 for 4.3), and the angles under the nose went wrong (base 90 for 121); Carl's did not close at all (7.4 px), one of his two views not laid. It is a start and not a measure.
+
+**Obama and Jobs.** 88 pictures each were fetched with `just collage` (front, three-quarters, profile, from below); Vision found a face of 140 px or more in 63 and 55. Looked at: in the front photographs the atlas's places and lines land on the nose, nostril on nostril, at gaps of 1.1 to 1.6 px; toward profile the back of the model's nose falls inside the real one. The fitted heads are not likenesses. Smiles and raised brows were read as shape, every level portrait was given a pitch of -12 to -17, and Obama came back with no African amount. The side stage took 18 of Obama's "profile" pictures as side views, and the sheet shows the back of a head, an ear, a poster and a painting of someone else among them: its test of what a side view is does not work, and the fetched folders are not clean enough to use unlooked-at. No measure of either man's nose is reported.
+
+**What this says for the round.** The atlas's rules hold where they could be checked, on front views. The way of getting a real nose into the atlas does not yet work, and the faults are in order: (1) the pictures must be chosen, by a rule that fails a picture and by looking; (2) shape must come from edges, the side view's first, with face points used only for the camera; (3) sizes must be stated against the distance between the eyes; (4) the fit must be passed on drawn people, Carl among them, before any photograph's number is believed.
+
+### Step 9d: the fit moved to 3D (2026-12-18)
+
+The user's question after step 9c: the state of the art goes from a photograph to an accurate face, so why does this struggle? Because step 9c is the method of twenty years ago with a weaker detector: 87 sparse points that slide on the skin, no prior learned from real faces, nothing that says "the same person", no separation of expression, no perspective. What the modern systems have is dense evidence and a learned prior. The route that brings both in without Liven holding either is the outside tool of step 7: a photograph to a dense mesh by `collage shape` (TRELLIS.2 through `mlx-spatial`, both MIT, outside Liven), and MakeHuman's head then fitted to that mesh in 3D, where there is no camera to guess and depth is known.
+
+`facefit mesh <model.obj>` does the second half: it finds where the head lies in the mesh (every square turn, three sizes, three depths, each settled by nearest points), then moves the 83 sliders and four macro amounts so the face's 2,773 skin points lie on the mesh, a step kept only if it brings the face nearer. It takes about 25 s; the mesh takes 75 to 110 s.
+
+Tested on Carl, drawn by Liven, whose true nose is known, one mesh from each of three drawn views:
+
+| Measure | Plain man | Carl, true | 2D fit (9c) | Mesh, front | Mesh, 30° |
+|---|---|---|---|---|---|
+| Length, mm | 51.7 | 64.5 | 50.8 | 61.0 | 63.5 |
+| Back, root to tip, mm | 47.5 | 56.7 | 46.7 | 55.1 | 52.5 |
+| Slope of the back | 28.2 | 23.0 | 29.5 | 25.4 | 23.0 |
+| Width, mm | 33.9 | 25.1 | 27.8 | 30.6 | 32.1 |
+| Depth, mm | 26.8 | 25.2 | 20.4 | 29.8 | 19.8 |
+| Angle at the tip | 96.2 | 108.2 | 101.6 | 97.7 | 125.7 |
+| Distance between the eyes, mm | 58.6 | 51.7 | 46.6 | | 51.3 |
+
+- **What 3D bought.** The nose's length, the line of its back and the face's proportions come back, which the 2D fit could not find at all.
+- **What it did not.** The nose's width stays near the plain man's, and the depth and the angles at the tip differ between the two meshes by more than Carl differs from the plain man.
+- **Where the fault lies.** Carl's true head laid on each mesh stands 1.5 to 2.3 px (2 to 3 mm) off it over the nose, and the fitted head stands nearer the mesh than the truth does. So the fit is following the mesh and the mesh is what is off: one drawn picture through this tool gives a nose good to 2 or 3 mm, which is the size of what is being measured.
+- **The fit's own faults.** On the 60° mesh it found no step that helped and left the plain man as he was; it has no expression terms yet; and its first version, with the sliders held loosely, ran a dozen of them to their ends.
+
+This is one drawn person, glossy and without skin texture, which is not what the tool was made for. Not yet tried: real photographs, several views of one person fitted together, and the tool's finer route.
+
+### Step 9e: marks in 3D, the wrap, and Obama's first fit (2026-12-18)
+
+`facefit mesh` as it now stands takes several meshes of one person and works in four stages. (1) The head is laid in each mesh by nearest points. (2) **Marks**: each mesh is drawn from the front as the head lies in it, Vision's face points are read on that drawing and carried back to the mesh's surface, and the landmark table of step 9c says which skin point each is, so the eyes, brows, nose and lips are pinned in 3D (62 marks a mesh). (3) **Sliders**: least squares on the face's gaps along its normals with the marks pinned in all three directions, MakeHuman's expression units fitted beside them with `--expressions` and not written out, a step kept only if the face comes nearer. (4) **The wrap** (`--wrapped`): each skin point moved along its own normal onto the meshes, the moves smoothed stiffly and then less, which gives the person's surface in MakeHuman's own points. `atlas measure --by-eyes <plain.points>` scales each head so its eyes stand as far apart as the plain man's, since a head from a picture has no true size.
+
+**Tried and dropped on the way:** a direct search over the sliders on nearest distance (eight minutes and no better); the wrap before the sliders (the surface is matched but the places do not travel, so a long nose stays short); the three meshes without marks (on Obama the head was laid 4 to 5 px off and the sliders ran to their ends: a monster).
+
+**Carl, from his front mesh, scaled by the eyes** (true scale 1.14):
+
+| Measure | Plain man | Carl, true | No marks | Marks |
+|---|---|---|---|---|
+| Length, mm | 51.7 | 73.6 | 65.1 | 68.4 |
+| Back, mm | 47.5 | 64.7 | 58.9 | 60.8 |
+| Protrusion, mm | 16.1 | 20.3 | 21.0 | 20.9 |
+| Depth, mm | 26.8 | 28.7 | 31.8 | 29.1 |
+| Width, mm | 33.9 | 28.6 | 32.7 | 32.1 |
+| Angle at the root | 141.7 | 149.3 | 142.4 | 151.5 |
+| Slope of the back | 28.2 | 23.0 | 25.4 | 24.4 |
+| Width over length | 0.65 | 0.39 | 0.50 | 0.47 |
+
+Length comes 77% of the way, depth and protrusion land, the angles move the right way; **width comes a third of the way and is the open fault**, though the front mesh itself holds it (Carl's true head laid on that mesh finds its nose within 1 mm of his width). The fitted eyes also come out too close (scale 1.22 for 1.14), which inflates every length by 7%.
+
+**Obama.** Three photographs chosen by eye from the fetched folders, a front portrait, a three-quarter view and a true profile, each made a mesh (100 to 150 s). The meshes are recognizably him from every side, the profile mesh drawn from the front included, which the drawn test head's were not: the tool does better on a real photograph. One head fitted to all three, with marks and expression units:
+
+| Measure | Plain man | Sliders | Wrapped skin |
+|---|---|---|---|
+| Width over length | 0.65 | 0.81 | 0.81 |
+| Width, wing to wing, mm | 33.9 | 41.5 | 37.0 |
+| Length, mm | 51.7 | 51.4 | 45.4 |
+| Hump, mm | -2.4 | 2.4 | 0.9 |
+| Angle at the tip | 96.2 | 108.4 | 105.5 |
+| Nostril axis from the midline | 21.6 | 38.8 | 46.7 |
+
+The two readings agree on the shape: a nose wide for its length, wings well out, the nostrils' axes flared, the back a little convex. They differ in size because the wrap moves the eyes' corners that the scale is taken from. Looked at, the fitted head is now a believable man's head and no longer a monster, **and it is still not a likeness of Obama**: the sliders leave 6.4 px of the wrapped face unreached (1.6 px on the nose), and the fit gave him no African amount at all. Nothing here has been checked against his photographs by overlay yet, and Jobs has not been run.
+
+**What this says.** The mesh is the grounding: on a real photograph it is the person. MakeHuman's sliders are the weak link, both in the fit (width) and in reach (the face). For the atlas the wrapped skin matters more than the sliders, since it carries the atlas's places onto the person's real surface; what it needs is a scale that does not ride on the eyes' corners and a check of where its places land.
+
 ## Open questions
 
 - Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
@@ -381,7 +537,7 @@ Not yet right in the tool: the eyes, pupils and inner lips are cast onto the ski
 
 ## What is next
 
-The retarget above governs from 2026-12-18: the route is the nose's yardstick, then the inside-out nose built against it. Next, in order: (a) the landmark map, a tool that draws heads at known turns, runs Vision and records each point's place on the mesh by angle with its error; (b) the nose's atlas, its region, named places and measures on MakeHuman's mesh; (c) the population, the norm, spread and axes from sampled heads; (d) the targets and the motion fields; (e) the nose's baton in `parts/` taken up again with the yardstick as its Measure. The look of the MakeHuman head in step 8 waits behind these.
+The retarget above governs from 2026-12-18: the route is the nose's yardstick, then the inside-out nose built against it. The landmark map's first run (step 9a) and the nose's atlas (step 9b) are made, and a population sampled from the sliders (step 9c). The round with real people is open and its fit does not yet pass its own test: next there, in step 9c's order, the pictures chosen by rule and by looking, shape from edges with face points for the camera alone, sizes against the distance between the eyes, and the fit passed on drawn people before any photograph is measured; then the other four people, a real population from portrait sets, and a look at primates. After that: (d) the targets and the motion fields; (e) the nose's baton in `parts/` taken up again with the yardstick as its Measure. The look of the MakeHuman head in step 8 waits behind these.
 
 Step 8 changed it again, and what follows it comes first. The route to a person who moves: MakeHuman's head as the template, a person a file of sliders, `mhhead` the member, and the member animated in a movie. Next on that route, in order: (a) the look, in the Neomod manner and not a glossy lit skin: its tones, brows, lashes, hair and an eye with a highlight; (b) the muscles held inside what a face takes, each person's sum limited, and the person files kept away from the sliders' extremes; (c) the mouth's inside lit and the teeth seen at a distance; (d) speech, the mouth shapes MakeHuman's units give, driven from a narration's words; (e) the body below the neck by the same tool; (f) the skull seated under the skin, if a form on the surface or a motion needs it. The photograph route below is parked until a person must be a particular person.
 
