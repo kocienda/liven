@@ -1,0 +1,13 @@
+# Carl: a young, slight man with a long narrow face, a long thin nose, a small chin and ears that stand out.
+macrodetails/universal-male-young-minmuscle-averageweight 1
+macrodetails/asian-male-young 0.5
+macrodetails/caucasian-male-young 0.5
+head/head-scale-vert@decr@incr 0.8
+head/head-scale-horiz@decr@incr -0.6
+nose/nose-scale-vert@decr@incr 0.8
+nose/nose-scale-horiz@decr@incr -0.6
+nose/nose-scale-depth@decr@incr 0.5
+chin/chin-prominent@decr@incr -0.7
+chin/chin-height@decr@incr -0.3
+ears/l-ear-flap+ears/r-ear-flap@decr@incr 0.9
+mouth/mouth-trans@down@up -0.4

@@ -1,0 +1,14 @@
+# Aldo: an old, heavy man with a big humped nose, large ears and a broad jaw.
+macrodetails/universal-male-old-averagemuscle-maxweight 1
+macrodetails/caucasian-male-old 1
+head/head-fat@decr@incr 0.3
+head/head-scale-horiz@decr@incr 0.4
+nose/nose-hump@decr@incr 0.6
+nose/nose-scale-depth@decr@incr 0.7
+nose/nose-scale-horiz@decr@incr 0.3
+nose/nose-point@down@up -0.3
+ears/l-ear-scale+ears/r-ear-scale@decr@incr 0.8
+ears/l-ear-flap+ears/r-ear-flap@decr@incr 0.6
+chin/chin-width@decr@incr 0.6
+cheek/l-cheek-volume+cheek/r-cheek-volume@decr@incr 0.3
+forehead/forehead-trans@backward@forward -0.4

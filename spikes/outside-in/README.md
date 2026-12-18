@@ -291,6 +291,24 @@ Px, the dog 437 long. About 400 cuts in 30 s, each a `liven measure` of 0.1 s.
 
 After 7d failed, the kind was made the other way round. `mesh remesh` at 220 cells on the `1024` mesh keeps the eyes, lips, ear folds and toes (57,692 quads, hollows and pinholes filled, drawn in 7 s). `tools/meshkind.swift` writes that surface as a cage whose points are formulas of eight params, each a line of `dog/dachshund.kind` saying which points move and how: `trunk_length`, `leg_length`, `chest_depth`, `body_width`, `head_size`, `muzzle_length`, `ear_length`, `tail_length`. At every param 0 the member is the mesh. Six settings are drawn in `scratch/outside-in/fine/settings.png`; the session saw no tear in them, and no blind critic has looked. The regions in `dachshund.kind` were placed by hand from `mesh profile`.
 
+### Step 8: back to MakeHuman's head, as a member that moves (2026-12-17, gate not passed)
+
+Marble heads tried as cleaner subjects for the photograph route showed its limit for a face. A frontal photograph does not pin depth: a youth's face came out pressed flat from the side, and a Roman's nose grew a lump on one side that no photograph shows. A three-quarter view is a requirement for a head, and the 1024 route needs the plinth and shoulders cropped off and its decoder's token limit raised to 1,500,000. Vision's face landmarks read a marble bust at confidence 1.0, 87 points, which could be cast onto a mesh as marks in 3D; that was not built. All of this is parked, not discarded: the goal is people animated in Liven, and the shortest way there is a mesh that is already whole from every side and already rigged.
+
+That mesh is MakeHuman's (CC0). `tools/mhhead.swift` writes its head as one Liven member:
+
+- **The skin** is the `body` group above the shoulders, one cage of 4,476 points with a level hem, the same points and faces for every person, since the cut is decided on one reference man.
+- **The skeleton** is MakeHuman's own, read from `rigs/default.mhskel` and `default_weights.mhw`: the parts `neck`, `head`, `jaw`, `eye-l` and `eye-r`, each joint the mean of the vertices the rig names, each skin point's shares its bone weights folded up to the nearest of those parts. The params `turn`, `nod`, `tilt`, `jaw`, `gaze_x` and `gaze_y` turn them.
+- **The muscles** are sixteen of MakeHuman's 34 expression units, each a param that moves the skin's points in a straight line: `blink_l/r`, `brow_up_l/r`, `brow_down_l/r`, `brow_in_l/r`, `smile`, `frown`, `purse`, `wide`, `lips_part`, `lip_up`, `sneer_l/r`. Liven blends them on the GPU (`liven check`: `morph: … blended on the GPU`), so a head loads in about a second and 181 frames of three heads render in 7 s.
+- **The teeth, tongue and eyes** are MakeHuman's helper meshes, rigid in their parts, with an iris and a pupil lofted on each eye. The teeth and tongue are moved whole by a few px, since MakeHuman seats the teeth above the lip line and the tongue over the lower row, where an open mouth shows neither.
+- **A person** is a file of slider settings, `people/<name>.person`, a line a target and a weight. Three men, `aldo`, `ben` and `carl`, are made from one topology.
+
+Bingo's `list` holds at most 1,000 items, so the skin's `frame.points` is written out as a literal list, each point with only the muscles that move it. No engine change was needed.
+
+The blind critic, shown a strip of the movie, one frame large and a sheet of eight poses, with no words: it counted the individuals right and told them apart ("an old, heavy man with a broad head, deep wrinkles, jowls", "a younger man with a broad square jaw … full lips and a thick neck", "a very long, narrow egg-shaped head … it barely reads as human"), and read the expressions (scowl, sideways glance, smirk, an "O" of surprise, a smile and closed eyes that "read fairly real"). Its faults, which stand: the skin is "wet plastic with no colour variation, brows, lashes or hair"; open mouths at a distance are "pure black holes"; the old man's shadow-side cheek and mouth corner are "smeared and crumpled like melted wax" where several muscles add past what the old skin takes; the long head's skull is "absurdly tall"; the angry face's irises are nearly lost under the lids; the eyes are "flat, dull and small". So the rig works and the look does not pass.
+
+What is not built: no skull, bone or muscle surface stands under the skin. The skeleton is the rig's joints and the muscles are the expression units; the skull and the speech work in `reels/props/skull.toml` are not fused in.
+
 ## Open questions
 
 - Answered 2026-12-17: MakeHuman's head, drawn lit in Liven, reads as a head. The user has not yet looked.
@@ -303,6 +321,8 @@ After 7d failed, the kind was made the other way round. `mesh remesh` at 220 cel
 - The model invents width. Does a second photograph from the front or above, fitted to the same kind, pin it?
 
 ## What is next
+
+Step 8 changed it again, and what follows it comes first. The route to a person who moves: MakeHuman's head as the template, a person a file of sliders, `mhhead` the member, and the member animated in a movie. Next on that route, in order: (a) the look, in the Neomod manner and not a glossy lit skin: its tones, brows, lashes, hair and an eye with a highlight; (b) the muscles held inside what a face takes, each person's sum limited, and the person files kept away from the sliders' extremes; (c) the mouth's inside lit and the teeth seen at a distance; (d) speech, the mouth shapes MakeHuman's units give, driven from a narration's words; (e) the body below the neck by the same tool; (f) the skull seated under the skin, if a form on the surface or a motion needs it. The photograph route below is parked until a person must be a particular person.
 
 Step 7 changed the route. The pipeline it points to, each stage with what is proved and what is not:
 
