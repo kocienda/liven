@@ -4,7 +4,7 @@ import XCTest
 /// A use's kept `let`s are shared with every use whose inputs to each are the same (`Program.letReads`,
 /// `CastMembers.KeptCell`), and come out exactly as they do worked out by each use alone: over the examples, over a
 /// member whose uses differ in a param one `let` reads and another does not and stand in shots with beats of their own,
-/// and over the skull.
+/// and over the individual.
 final class KeptSharingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
@@ -118,9 +118,9 @@ final class KeptSharingTests: XCTestCase {
         try assertSame(shared, alone, "dots")
     }
 
-    /// The skull: two uses in two shots that differ in params its block reads, as the Lit reel's do.
-    static func skulls(package: URL) -> String {
-        let castings = package.appendingPathComponent("reels/skull-castings.liven").path
+    /// The individual, a large member with a long block: two uses in two shots that differ in params its block reads.
+    static func individuals(package: URL) -> String {
+        let castings = package.appendingPathComponent("reels/people-castings.liven").path
         return """
         refer = "\(castings)"
         size = [960, 540]
@@ -134,31 +134,30 @@ final class KeptSharingTests: XCTestCase {
 
         [shots]
 
-        [shot.skin]
+        [shot.plain]
         kind = "graphic"
         length = 0.2
 
-          [[shot.skin.shape]]
-          like = "human"
+          [[shot.plain.shape]]
+          like = "jobs"
           at = [480, 270]
           size = 200
-          with = { muscles = 2, eye_bare = 1, brow_skin = 1 }
 
-        [shot.bone]
+        [shot.changed]
         kind = "graphic"
         length = 0.2
 
-          [[shot.bone.shape]]
-          like = "human"
+          [[shot.changed.shape]]
+          like = "jobs"
           at = [480, 270]
           size = 200
-          with = { brow_skin = 0 }
+          with = { head = 49, jaw_w = 0.6, mood = "intent" }
         """
     }
 
-    func testTheSkullSharedEqualsAlone() throws {
-        try Self.skulls(package: package).write(to: scratch.appendingPathComponent("skulls.liven"), atomically: true, encoding: .utf8)
-        let (shared, alone) = try loads(scratch.appendingPathComponent("skulls.liven"))
-        XCTAssertGreaterThan(assertSharedEqualsAlone(shared, alone, "skulls"), 0)
+    func testTheIndividualSharedEqualsAlone() throws {
+        try Self.individuals(package: package).write(to: scratch.appendingPathComponent("individuals.liven"), atomically: true, encoding: .utf8)
+        let (shared, alone) = try loads(scratch.appendingPathComponent("individuals.liven"))
+        XCTAssertGreaterThan(assertSharedEqualsAlone(shared, alone, "individuals"), 0)
     }
 }

@@ -2,7 +2,7 @@ import Foundation
 import simd
 
 /// What `liven measure` measures, written down once: the member, the surface and the surfaces under it, the floor, the
-/// angle, and the settings it is loaded in, each named, so a quest's gate is one command and the same every round.
+/// angle, and the settings it is loaded in, each named, so a check of a surface is one command and the same every time.
 ///
 /// A measure file, `<name>.measure.toml`, says:
 ///

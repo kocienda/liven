@@ -26,7 +26,7 @@ enum BingoLint {
     private static var known: [String: [String]] = [:]
 
     /// The notes of every block of `blocks`, each said with where it is from: `what` is `the movie` or
-    /// "cast member `skull`".
+    /// "cast member `egg`".
     static func notes(_ blocks: [(what: String, text: String)]) -> [String] {
         blocks.flatMap { block in notes(block.text).map { "\(block.what): \($0)" } }
     }

@@ -3,10 +3,10 @@
 # them, and the column's panel, which carries the column's words since text never stands on the brown itself. A
 # folio drawn on it refers to this file in the folio's place, and nothing else of the folio changes:
 #
-#   refer = ["../folio-kraft.liven", "../../reels/skull-castings.liven"]
+#   refer = ["../folio-kraft.liven", "../../reels/people-castings.liven"]
 #
-# The callouts' green is the folio's own; it reads on the tan, bone and red muscle as it does on putty. The paper was
-# settled on folios 1 and 7 of the skull on 14 December 2026, with the cyan the callouts had then; their color was
+# The callouts' green is the folio's own; it reads on the tan, bone and red as it does on putty. The paper was
+# settled on 14 December 2026, with the cyan the callouts had then; their color was
 # judged again on 15 December. The title block stands on the windows' tan, and a point's bullet is oxblood.
 
 refer = ["folio.liven"]

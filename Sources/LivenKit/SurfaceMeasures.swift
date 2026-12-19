@@ -54,7 +54,7 @@ public struct Folds {
 }
 
 /// Which places a measure lists and counts: how many it lists, and spheres in the member's own space inside which no
-/// place is listed or counted, so a quest's known places, which are no fault, leave its counts to the faults alone.
+/// place is listed or counted, so a surface's known places, which are no fault, leave its counts to the faults alone.
 public struct PlaceRule {
     /// A sphere in the member's own space, px.
     public struct Sphere {

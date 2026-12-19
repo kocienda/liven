@@ -1,26 +1,17 @@
 # THE LIT REEL. A mesh painted in its stepped tones beside the same mesh with `finish = "lit"`, smooth in linear light
-# with a wrapped diffuse, the sky's fill, a highlight from the eye and, on skin, a scatter at the terminator. Six
-# passages, each Before (toned) on the left and After (lit) on the right, turning under one fixed light so the light
-# runs across each surface: the plain person's skull in the skin that has passed its gates, the same skull bare, the
-# mesh egg and a vase. The skin is the eye's and the brow's (`eye_skin`, on by default, and `brow_skin`) over the
-# muscles with the eyes drawn (`muscles = 2`, `eye_bare = 1`); the rest of the face has no skin yet and shows its
-# muscles and bone, and the phase-1 placeholder `skin` is never drawn. The
-# egg is drawn large, half the frame tall, which is where a smooth ramp on an 8-bit picture would band. The fifth,
-# Shade, is the skull lit under a raking light of its shot's own, with no cast shade beside the shade one surface casts
-# on another; its Before is the still `stills/lit-shade-before.png`, drawn from `before-lit-shade.liven`. The sixth,
-# Occlusion, shows the same skull lit beside it with `occlusion`, darkened where the skull's own surfaces close it in.
-# The last four are the lit finish's variation, each lit plain beside lit with one term: Mottle, the egg's color
-# blotched; Grain, the vase streaked along its axis; Sheen, the egg's silhouette catching a grazing light; and Wet, a
-# tight second highlight over the egg's own.
+# with a wrapped diffuse, the sky's fill and a highlight from the eye. Six passages, each a Before on the left and an
+# After on the right, turning under one fixed light so the light runs across each surface. The first two are the mesh
+# egg and a vase, toned beside lit; the egg is drawn large, half the frame tall, which is where a smooth ramp on an
+# 8-bit picture would band. The last four are the lit finish's variation, each lit plain beside lit with one term:
+# Mottle, the egg's color blotched; Grain, the vase streaked along its axis; Sheen, the egg's silhouette catching a
+# grazing light; and Wet, a tight second highlight over the egg's own.
 #
 #     Scripts/make-reel.sh lit        (or `just reel lit`)
 #
 # renders this movie to `reels/out/lit.mp4` and writes the middle frame of each passage as `reels/out/lit.png`. The
-# cast is `props/` beside this file: the skull, the egg and the vase, each with a `finish` param, the egg with `mottle`,
-# `sheen` and `wet` and the vase with `grain`, and the skull's skin
-# with `skin_scatter`.
+# cast is `props/` beside this file: the egg and the vase, each with a `finish` param, the egg with `mottle`, `sheen`
+# and `wet` and the vase with `grain`.
 
-refer = "skull-castings.liven"
 size = [1920, 1080]
 fps = 30
 
@@ -34,131 +25,14 @@ sky = "#3d4c5c"
 from = [-0.6, 0.45, 0.65]
 amount = 0.8
 
-# The castings' orthographic camera, so both halves are seen alike; the highlight then follows its one way of looking.
+# An orthographic camera, so both halves are seen alike; the highlight then follows its one way of looking.
 [camera]
 kind = "orthographic"
 
 [shots]
-about = "The Lit reel: the skull in its eye's and brow's skin, the bare skull, the egg and a vase, each in its tones beside lit, turning."
+about = "The Lit reel: the egg and a vase, each in its tones beside lit, turning under one light, and the lit finish's four variations."
 
-# ---- 1. SKIN: the plain person's skull with its muscles and the eye's and brow's skin, lit with a scatter toward red.
-[shot.skin]
-kind = "graphic"
-note = "The eye's and brow's skin over the muscles in three tones beside lit with a scatter"
-length = 8
-
-  [[shot.skin.shape]]
-  kind = "text"
-  id = "title"
-  color = "letter"
-  shadow = false
-  text = "Skin"
-  at = [960, 80]
-  size = [1600, 64]
-
-  [[shot.skin.shape]]
-  kind = "text"
-  id = "keys"
-  color = "orange"
-  shadow = false
-  font = "IBMPlexMono-Bold"
-  text = "finish = \"lit\", scatter = 0.35"
-  at = [960, 140]
-  size = [1600, 32]
-
-  [[shot.skin.shape]]
-  like = "human"
-  id = "before"
-  at = [480, 600]
-  size = 620
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1 }
-  frame.turn = "= [0, 35 * sin(45 * t), 0]"
-
-  [[shot.skin.shape]]
-  like = "human"
-  id = "after"
-  at = [1440, 600]
-  size = 620
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35 }
-  frame.turn = "= [0, 35 * sin(45 * t), 0]"
-
-  [[shot.skin.shape]]
-  kind = "text"
-  id = "before-label"
-  color = "letter"
-  shadow = false
-  text = "Before: three tones"
-  at = [480, 1020]
-  size = [800, 36]
-
-  [[shot.skin.shape]]
-  kind = "text"
-  id = "after-label"
-  color = "letter"
-  shadow = false
-  text = "After: lit"
-  at = [1440, 1020]
-  size = [800, 36]
-
-# ---- 2. BONE: the same skull bare, every bone and muscle lit with no scatter.
-[shot.bone]
-kind = "graphic"
-note = "The bare skull in three tones beside lit"
-length = 8
-
-  [[shot.bone.shape]]
-  kind = "text"
-  id = "title"
-  color = "letter"
-  shadow = false
-  text = "Bone"
-  at = [960, 80]
-  size = [1600, 64]
-
-  [[shot.bone.shape]]
-  kind = "text"
-  id = "keys"
-  color = "orange"
-  shadow = false
-  font = "IBMPlexMono-Bold"
-  text = "finish = \"lit\""
-  at = [960, 140]
-  size = [1600, 32]
-
-  [[shot.bone.shape]]
-  like = "human"
-  id = "before"
-  at = [480, 600]
-  size = 620
-  frame.turn = "= [0, 20 + 40 * sin(45 * t), 0]"
-
-  [[shot.bone.shape]]
-  like = "human"
-  id = "after"
-  at = [1440, 600]
-  size = 620
-  with = { finish = "lit" }
-  frame.turn = "= [0, 20 + 40 * sin(45 * t), 0]"
-
-  [[shot.bone.shape]]
-  kind = "text"
-  id = "before-label"
-  color = "letter"
-  shadow = false
-  text = "Before: three tones"
-  at = [480, 1020]
-  size = [800, 36]
-
-  [[shot.bone.shape]]
-  kind = "text"
-  id = "after-label"
-  color = "letter"
-  shadow = false
-  text = "After: lit"
-  at = [1440, 1020]
-  size = [800, 36]
-
-# ---- 3. EGG: the mesh egg drawn large, its art toned with it, in two tones beside lit.
+# ---- 1. EGG: the mesh egg drawn large, its art toned with it, in two tones beside lit.
 [shot.egg]
 kind = "graphic"
 note = "The egg drawn large in two tones beside lit, where a ramp would band"
@@ -216,7 +90,7 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 4. VASE: a plain lofted vase, its waist and lip catching the highlight as it turns.
+# ---- 2. VASE: a plain lofted vase, its waist and lip catching the highlight as it turns.
 [shot.vase]
 kind = "graphic"
 note = "A vase in two tones beside lit"
@@ -274,135 +148,7 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 5. SHADE: the skull with its muscles and the eye's and brow's skin, lit, under a raking light from above and to
-# the left. Before, no surface shades
-# another: the still `stills/lit-shade-before.png`, drawn once from `before-lit-shade.liven` with the lit fragment's
-# read of the light's picture withheld, which no movie can ask for. After, live: the brow and the bones shade the
-# sockets, the nose and the cheek, and the muscles shade the skin beside them.
-[shot.shade]
-kind = "graphic"
-note = "The skull lit under a raking light, no surface shading another beside the cast shade"
-length = 4
-
-  [shot.shade.light]
-  sky = "#3d4c5c"
-  from = [-0.75, 0.55, 0.35]
-  amount = 0.8
-
-  [[shot.shade.shape]]
-  kind = "picture"
-  id = "before"
-  path = "stills/lit-shade-before.png"
-  shadow = false
-  at = [480, 540]
-  size = [960, 1080]
-
-  [[shot.shade.shape]]
-  like = "human"
-  id = "after"
-  at = [1440, 600]
-  size = 700
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35 }
-  frame.turn = "= [0, 25, 0]"
-
-  [[shot.shade.shape]]
-  kind = "text"
-  id = "title"
-  color = "letter"
-  shadow = false
-  text = "Shade"
-  at = [960, 80]
-  size = [1600, 64]
-
-  [[shot.shade.shape]]
-  kind = "text"
-  id = "keys"
-  color = "orange"
-  shadow = false
-  font = "IBMPlexMono-Bold"
-  text = "soft = 6"
-  at = [960, 140]
-  size = [1600, 32]
-
-  [[shot.shade.shape]]
-  kind = "text"
-  id = "before-label"
-  color = "letter"
-  shadow = false
-  text = "Before: no cast shade"
-  at = [480, 1020]
-  size = [800, 36]
-
-  [[shot.shade.shape]]
-  kind = "text"
-  id = "after-label"
-  color = "letter"
-  shadow = false
-  text = "After: each surface shades the next"
-  at = [1440, 1020]
-  size = [800, 36]
-
-# ---- 6. OCCLUSION: the skull lit as in the first passage, and beside it the same with its light darkened where the
-# skull's own surfaces close a point in, the hemisphere cast once at rest within 16 px of the member's own space.
-[shot.occlusion]
-kind = "graphic"
-note = "The lit skull and skin beside the same with occlusion"
-length = 8
-
-  [[shot.occlusion.shape]]
-  kind = "text"
-  id = "title"
-  color = "letter"
-  shadow = false
-  text = "Occlusion"
-  at = [960, 80]
-  size = [1600, 64]
-
-  [[shot.occlusion.shape]]
-  kind = "text"
-  id = "keys"
-  color = "orange"
-  shadow = false
-  font = "IBMPlexMono-Bold"
-  text = "occlusion = 1"
-  at = [960, 140]
-  size = [1600, 32]
-
-  [[shot.occlusion.shape]]
-  like = "human"
-  id = "before"
-  at = [480, 600]
-  size = 620
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35 }
-  frame.turn = "= [0, 35 * sin(45 * t), 0]"
-
-  [[shot.occlusion.shape]]
-  like = "human"
-  id = "after"
-  at = [1440, 600]
-  size = 620
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
-  frame.turn = "= [0, 35 * sin(45 * t), 0]"
-
-  [[shot.occlusion.shape]]
-  kind = "text"
-  id = "before-label"
-  color = "letter"
-  shadow = false
-  text = "Before: lit"
-  at = [480, 1020]
-  size = [800, 36]
-
-  [[shot.occlusion.shape]]
-  kind = "text"
-  id = "after-label"
-  color = "letter"
-  shadow = false
-  text = "After: lit with occlusion"
-  at = [1440, 1020]
-  size = [800, 36]
-
-# ---- 7. MOTTLE: the egg lit plain beside the same with its color blotched, the blotches read where it rests.
+# ---- 3. MOTTLE: the egg lit plain beside the same with its color blotched, the blotches read where it rests.
 [shot.mottle]
 kind = "graphic"
 note = "The egg lit beside the same with a mottle"
@@ -461,7 +207,7 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 8. GRAIN: the vase lit plain beside the same streaked along its axis, as wood or a muscle's fibers are.
+# ---- 4. GRAIN: the vase lit plain beside the same streaked along its axis, as wood or a muscle's fibers are.
 [shot.grain]
 kind = "graphic"
 note = "The vase lit beside the same with a grain along its axis"
@@ -520,7 +266,7 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 9. SHEEN: the egg lit plain beside the same catching a grazing light at its silhouette, as velvet or fine hair.
+# ---- 5. SHEEN: the egg lit plain beside the same catching a grazing light at its silhouette, as velvet or fine hair.
 [shot.sheen]
 kind = "graphic"
 note = "The egg lit beside the same with a sheen"
@@ -579,7 +325,7 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 10. WET: the egg lit plain beside the same with a tight second highlight, as a film of water.
+# ---- 6. WET: the egg lit plain beside the same with a tight second highlight, as a film of water.
 [shot.wet]
 kind = "graphic"
 note = "The egg lit beside the same wet"

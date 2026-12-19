@@ -55,7 +55,7 @@ public enum SurfaceArt {
     /// and each relief's height worked out exactly on it, so a place costs a blend and its heights where the loft's
     /// own point and normal over relief cost twenty-five places of its rings: the same cut, judged the same way, at
     /// a cost its triangles set. Before, a disc over a round pit took seconds a lift at a large size, and on the
-    /// skull's nose, drawn close, never finished.
+    /// nose of a head drawn close, never finished.
     package static func lift(triangles: [SIMD2<Float>], loft: Loft, at address: SurfaceAddress, lift: Double = SurfaceArt.lift, tolerance: Double,
                              over shell: Shell? = nil) -> SurfaceMesh {
         let ways = loft.flatWays(at: address)

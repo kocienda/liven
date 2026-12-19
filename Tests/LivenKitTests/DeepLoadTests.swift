@@ -3,8 +3,8 @@ import Foundation
 import XCTest
 
 /// A load asked from a dispatch worker, whose stack is half a megabyte, runs on a stack of `Cores.stackSize`: the
-/// Cast panel draws its members on such a queue, and a member whose parts nest dozens deep (the skull's muscles
-/// hang in one chain) read its poses up through every one and ran the worker's stack out.
+/// Cast panel draws its members on such a queue, and a member whose parts nest dozens deep (a head's muscles
+/// hung in one chain) read its poses up through every one and ran the worker's stack out.
 final class DeepLoadTests: XCTestCase {
     /// A member of `depth` parts, each in the one before, with a disc in the last.
     private func chain(_ depth: Int) throws -> URL {

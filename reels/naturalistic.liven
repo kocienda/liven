@@ -1,22 +1,19 @@
-# THE NATURALISTIC REEL. What the Naturalistic surfaces cycle can do, shown in seven passages rather than judged: the
-# lit finish, a surface shading the next, occlusion, a skin written as a cage and landed on what it covers, that cage
-# morphing on the GPU, a cage shaded into the mesh it meets, and the lit finish's light cut into flat bands.
+# THE NATURALISTIC REEL. What the Naturalistic surfaces cycle can do, shown in five passages rather than judged: the
+# lit finish, a skin written as a cage and landed on what it covers, that cage morphing on the GPU, a cage shaded into
+# the mesh it meets, and the lit finish's light cut into flat bands.
 #
-#   1. Skin       the plain person's skull in its eye's and brow's skin, everything on, under a raking light;
-#   2. Tones      the same skull in the manner's three tones beside it lit, shaded and occluded;
-#   3. Finish     the egg and a vase, lit, each taking its highlight from the eye as it turns;
-#   4. Cage       a skin of 41 points landed on a ball and a stick, seen all the way round, and its neck swinging;
-#   5. Morph      six cage heads on a floor, their crowns bulging and holes pinching, blended on the GPU;
-#   6. Join       a raised cage patch on a lofted ball and on a wrapped one, shaded into each, beside the same plain;
-#   7. Bands      a lit vase smooth, cut into six flat bands, and into three soft ones.
+#   1. Finish     the egg and a vase, lit, each taking its highlight from the eye as it turns;
+#   2. Cage       a skin of 41 points landed on a ball and a stick, seen all the way round, and its neck swinging;
+#   3. Morph      six cage heads on a floor, their crowns bulging and holes pinching, blended on the GPU;
+#   4. Join       a raised cage patch on a lofted ball and on a wrapped one, shaded into each, beside the same plain;
+#   5. Bands      a lit vase smooth, cut into six flat bands, and into three soft ones.
 #
 #     Scripts/make-reel.sh naturalistic        (or `just reel naturalistic`)
 #
 # renders it to `reels/out/naturalistic.mp4` and its sheet to `reels/out/naturalistic.png`. The cast is `props/`
-# beside this file: the skull by `skull-castings.liven`'s `human`, the egg, the vase, `cage-head.toml` (the morph
-# fixture's head, lit) and `cage-patch.toml` (the cage join fixture's patches).
+# beside this file: the egg, the vase, `cage-head.toml` (the morph fixture's head, lit) and `cage-patch.toml` (the
+# cage join fixture's patches).
 
-refer = "skull-castings.liven"
 size = [1920, 1080]
 fps = 30
 
@@ -34,101 +31,9 @@ amount = 0.8
 kind = "orthographic"
 
 [shots]
-about = "The Naturalistic reel: the lit finish, cast shade, occlusion, cage skins, their morphs and joins, and banded light."
+about = "The Naturalistic reel: the lit finish, cage skins, their morphs and joins, and banded light."
 
-# ---- 1. SKIN: everything at once, under a raking light.
-[shot.skin]
-kind = "graphic"
-note = "The skull in its skin, lit with scatter, shaded and occluded, under a raking light"
-length = 8
-
-  [shot.skin.light]
-  sky = "#3d4c5c"
-  from = [-0.75, 0.55, 0.35]
-  amount = 0.8
-
-  [[shot.skin.shape]]
-  kind = "text"
-  id = "title"
-  color = "letter"
-  shadow = false
-  text = "Naturalistic surfaces"
-  at = [960, 80]
-  size = [1600, 64]
-
-  [[shot.skin.shape]]
-  kind = "text"
-  id = "keys"
-  color = "orange"
-  shadow = false
-  font = "IBMPlexMono-Bold"
-  text = "finish = \"lit\", scatter = 0.35, occlusion = 1, a cast shade soft = 6"
-  at = [960, 140]
-  size = [1600, 32]
-
-  [[shot.skin.shape]]
-  like = "human"
-  id = "head"
-  at = [960, 610]
-  size = 760
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
-  frame.turn = "= [0, 10 + 40 * sin(36 * t), 0]"
-
-# ---- 2. TONES: the manner's three tones beside the light the cycle added.
-[shot.tones]
-kind = "graphic"
-note = "The skull in three tones beside it lit, shaded and occluded"
-length = 8
-
-  [shot.tones.light]
-  sky = "#3d4c5c"
-  from = [-0.75, 0.55, 0.35]
-  amount = 0.8
-
-  [[shot.tones.shape]]
-  kind = "text"
-  id = "title"
-  color = "letter"
-  shadow = false
-  text = "From tones to light"
-  at = [960, 80]
-  size = [1600, 64]
-
-  [[shot.tones.shape]]
-  like = "human"
-  id = "toned"
-  at = [480, 600]
-  size = 620
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1 }
-  frame.turn = "= [0, 35 * sin(45 * t), 0]"
-
-  [[shot.tones.shape]]
-  like = "human"
-  id = "lit"
-  at = [1440, 600]
-  size = 620
-  with = { muscles = 2, eye_bare = 1, brow_skin = 1, finish = "lit", skin_scatter = 0.35, occlusion = 1 }
-  frame.turn = "= [0, 35 * sin(45 * t), 0]"
-
-  [[shot.tones.shape]]
-  kind = "text"
-  id = "toned-label"
-  color = "letter"
-  shadow = false
-  text = "The manner: three tones"
-  at = [480, 1020]
-  size = [800, 36]
-
-  [[shot.tones.shape]]
-  kind = "text"
-  id = "lit-label"
-  color = "letter"
-  shadow = false
-  text = "Lit, each surface shading the next, occluded"
-  at = [1440, 1020]
-  size = [800, 36]
-
-# ---- 3. FINISH: the egg drawn large and a vase, lit, the highlight following the eye as each turns.
+# ---- 1. FINISH: the egg drawn large and a vase, lit, the highlight following the eye as each turns.
 [shot.finish]
 kind = "graphic"
 note = "The egg and a vase, lit and turning"
@@ -169,7 +74,7 @@ length = 8
   with = { finish = "lit" }
   frame.turn = "= [15 * sin(90 * t), -45 * t, 0]"
 
-# ---- 4. CAGE: a skin written as 41 points and 39 faces, landed 16 px off a ball and 3 px off a stick, one face left
+# ---- 2. CAGE: a skin written as 41 points and 39 faces, landed 16 px off a ball and 3 px off a stick, one face left
 # out for a hole; seen all the way round, and beside it with its neck swinging and the skin going with it.
 [shot.cage]
 kind = "graphic"
@@ -229,7 +134,7 @@ length = 8
   at = [1400, 1020]
   size = [800, 36]
 
-# ---- 5. MORPH: six cage heads standing on a floor, each crown bulging and each hole pinching by params that move in
+# ---- 3. MORPH: six cage heads standing on a floor, each crown bulging and each hole pinching by params that move in
 # time; each skin is a straight blend of its two shapes, baked once and blended on the GPU in every frame.
 [shot.morph]
 kind = "graphic"
@@ -323,7 +228,7 @@ length = 8
   floor = "ground"
   with = { finish = "lit", bulge = "= 0.5 + 0.5 * sin(90 * t + 300)", pinch = "= 0.5 + 0.5 * sin(90 * t + 300)" }
 
-# ---- 6. JOIN: a raised patch written as a cage, its border landed 1 px off a lofted ball and off a wrapped one, shaded
+# ---- 4. JOIN: a raised patch written as a cage, its border landed 1 px off a lofted ball and off a wrapped one, shaded
 # into each over 6 px of its border by `into`, beside the same patches left plain, where the border shows as a line.
 [shot.join]
 kind = "graphic"
@@ -388,7 +293,7 @@ length = 8
   at = [1440, 1020]
   size = [800, 36]
 
-# ---- 7. BANDS: the lit finish's light stepped into flat bands for a lo-fi look, the highlight stepped apart.
+# ---- 5. BANDS: the lit finish's light stepped into flat bands for a lo-fi look, the highlight stepped apart.
 [shot.bands]
 kind = "graphic"
 note = "A lit vase smooth, in six bands and in three soft ones"

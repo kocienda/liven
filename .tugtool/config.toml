@@ -53,14 +53,3 @@ unit = "folio"
 [[tugtool.report.runner]]
 match = "Scripts/draw-notebook.sh"
 unit = "folio"
-
-# check-skin prints a line a setting and a line a picture, each `ok` or `FAIL` and then what it is.
-[[tugtool.report.runner]]
-match = "Scripts/check-skin.sh"
-kind = "lines"
-item = '^(?P<status>ok|FAIL)\s+(?P<name>[^:]+):'
-
-[[tugtool.report.runner]]
-match = "just skin"
-kind = "lines"
-item = '^(?P<status>ok|FAIL)\s+(?P<name>[^:]+):'

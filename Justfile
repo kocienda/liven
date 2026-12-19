@@ -160,11 +160,6 @@ looks *ARGS:
 bench-bingo *ARGS:
     Scripts/bench-bingo.sh {{ARGS}}
 
-# The skull's skin holds what each part's quest passed on: its surfaces by measure and the eye by picture (notes/skin-run.md).
-[group('test')]
-skin:
-    Scripts/check-skin.sh
-
 # An arc's reel: draw its small movies' stills, render `reels/<arc>.liven` to the main checkout's `reels/out/<arc>.mp4` and write its sheet, so it outlives an arc's worktree.
 [group('build')]
 reel ARC:
@@ -197,7 +192,7 @@ ci:
     echo "ci: every lane green"
 
 # Find and fetch reference photographs from across the open web into a scratch folder, with a manifest and a contact
-# sheet (`just collage "dog nose close up profile" --out scratch/nose/photos`). collage is a tool of its own: the checkout
+# sheet (`just collage "heron standing profile" --out scratch/heron/photos`). collage is a tool of its own: the checkout
 # COLLAGE_REPO names, else the `collage` installed on PATH, else the checkout beside Liven's; `--help` lists its flags.
 [positional-arguments]
 [group('generate')]
@@ -208,24 +203,6 @@ collage *ARGS:
 [group('test')]
 test-collage:
     @Scripts/collage.sh test
-
-# The parts chain's tools (parts/README.md): a rule of the chain that matters is a command here that fails. Its own
-# package, Tools/parts/. `just parts lists nose` writes a part's traced contours into its maquette.
-[positional-arguments]
-[group('generate')]
-parts *ARGS:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    source=$(Scripts/parts-digest.sh .)
-    swift build --package-path Tools/parts -c release -q
-    printf '%s\n' "$source" > Tools/parts/.build/release/parts.source
-    [ $# -gt 0 ] || { echo "parts: built from source $source"; exit 0; }
-    exec Tools/parts/.build/release/parts "$@"
-
-# The parts tools' tests.
-[group('test')]
-test-parts:
-    swift test --package-path Tools/parts
 
 # Draw the app's, the debug app's and the scene files' icons from their scenes in App/.
 [group('generate')]

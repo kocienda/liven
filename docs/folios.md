@@ -1,8 +1,8 @@
 # Folios and notebooks
 
 How the work on a design is shown while it is being made. The model is Leonardo's anatomical notebooks: drawings
-and the words about them on one sheet, the sheet a record of what was tried and seen, kept in order. The first
-sheet drawn this way was the skull's schematic, "a skull, from the landmarks out", and these rules are read off it.
+and the words about them on one sheet, the sheet a record of what was tried and seen, kept in order. The notebook
+in the tree is the materials', `notebooks/materials/`.
 
 A **folio** is one sheet: a Liven movie drawn as a single still. A **notebook** is a subject's folios in order,
 kept in `notebooks/<subject>/`. Every folio is drawn on the same paper by the same grid in the same three voices,
@@ -10,8 +10,8 @@ which `notebooks/folio.liven` gives.
 
 ## The layout
 
-1. **One folio asks or answers one thing, and its title says it** as a sentence or a claim: "a skull, from the
-   landmarks out", "a pull is judged from the front and three-quarter on". Never a bare subject ("the eyes").
+1. **One folio asks or answers one thing, and its title says it** as a sentence or a claim: "oak, from the
+   board to the leg", "a polish is judged where the highlight crosses an edge". Never a bare subject ("the metals").
 2. **One paper a folio.** Every folio is 3600 by 2100 on one flat paper (`paper`), its drawings in windows
    (`window`), bone drawn as bone: cream with putty windows, or brown kraft with tan ones (see "The two papers"). A
    ground is never a gradient.
@@ -24,11 +24,11 @@ which `notebooks/folio.liven` gives.
 5. **At most seven windows a row.** A survey that needs more is several folios.
 6. **A comparison holds everything equal but the thing compared**: the same view, size and light across a row,
    and the thing at rest beside the things changed.
-7. **Color is spent only on meaning**, and the column names each color used (a legend, or a line under "a pull":
-   "a muscle at work turns orange").
+7. **Color is spent only on meaning**, and the column names each color used (a legend, or a line under a name:
+   "a part at work turns orange").
 8. **Marks are red**: landmarks, rules read off a reference, their letters and numbers, and the heading of their
-   key. Where the drawing is red itself, as muscle is, the marks are the palette's `blue` instead (folio 3 of the
-   skull). The frame a render is measured by is navy. A rule stands over the drawing it measures (`depth = -1000`),
+   key. Where the drawing is red itself, the marks are the palette's `blue` instead.
+   The frame a render is measured by is navy. A rule stands over the drawing it measures (`depth = -1000`),
    never under it, since it is read across the drawing.
 9. **A part is named by a callout** where the reader must find it on the drawing: its name in navy capitals and
    what it does under it, in the window's margin beside the drawing, and a leader from the words to a dot on the
@@ -37,8 +37,8 @@ which `notebooks/folio.liven` gives.
    every leader and round every dot, and takes the first of the paper's candidates (`callout_color` in
    `notebooks/folio.liven`) that stands out from all of it by 0.18 in OKLab, else the one that stands out most and
    a warning. The candidates in order are green `#00c853`, magenta `#ff2bd6`, cyan `#00b8ff`, yellow `#ffd000`
-   and violet `#8b5cff`: bright hues a drawing seldom has, never red, which is muscle and the marks, nor orange,
-   which is a muscle at work. The skull's and the nose's cream, putty, bone, flesh and red muscle keep the green; a
+   and violet `#8b5cff`: bright hues a drawing seldom has, never red, which is the marks, nor orange,
+   which is a part at work. A drawing in cream, putty, bone and red keeps the green; a
    folio of leaves takes the magenta. A folio that wants one color whatever it draws writes its own
    `let callout_count = 1` and `fn callout_color(k)`, and the check warns if that color is lost. The leaders stand
    nearer than the drawing (`depth = -1000`) so it never covers them. Lay the callouts on both sides so no two
@@ -101,7 +101,7 @@ is never a paragraph of sentences run together, and a paragraph is never cut int
     as folios are added. On kraft the block stands on the windows' tan (`ground`). It carries no commit, since a
     folio is drawn before the commit that keeps it exists; the notebook's history is git's.
 17. **A folio is drawn before a round is called done, and it is what is reviewed.** Its notes are the round's
-    record: `notes/liven-method.md` and a brief point to the folio and do not repeat what it says.
+    record: a note or a brief points to the folio and does not repeat what it says.
 18. **A settled folio is not redrawn into a new one.** A new finding is a new folio, or a dated note on an open
     one; the settled folio stays as it was. A folio whose drawing changes under it because its subject changed
     is drawn again and given a note saying what changed, and it is open until that is answered.
@@ -113,14 +113,14 @@ is never a paragraph of sentences run together, and a paragraph is never cut int
 
 ## The kinds
 
-Each kind has its shape; the first folio of each in the skull notebook is its example.
+Each kind has its shape. The materials notebook's folios are surveys; the other kinds have no folio in the tree.
 
 | Kind | Shows | Shape | Example |
 |---|---|---|---|
-| Schematic | what a thing is made of | a few large windows, its parts named and colored, or called out | skull 1, skull 7 |
-| Survey | one param or pull, a window per value | an even grid, at rest first | skull 4, skull 5 |
-| Comparison | castings, or before and after | a row or a column a member, equal in all else | skull 2, skull 6 |
-| Measure | the model ruled against a reference | one window, its rules and their key in the column | skull 3 |
+| Schematic | what a thing is made of | a few large windows, its parts named and colored, or called out | none yet |
+| Survey | one param or pull, a window per value | an even grid, at rest first | materials 1, materials 8 |
+| Comparison | castings, or before and after | a row or a column a member, equal in all else | none yet |
+| Measure | the model ruled against a reference | one window, its rules and their key in the column | none yet |
 | Motion | a strip of frames in time | a row a moment, its time under each | none yet |
 
 ## Making one
@@ -129,7 +129,7 @@ A folio is a movie in its notebook's folder, named `<nn>-<name>.liven`, which re
 the castings it draws after:
 
 ```toml
-refer = ["../folio.liven", "../../reels/skull-castings.liven"]
+refer = ["../folio.liven", "../../reels/people-castings.liven"]
 end = 1
 
 [[shape]]
@@ -137,7 +137,7 @@ like = "paper"
 
 [[shape]]
 like = "title"
-text = "a pull is judged from the front and three-quarter on"
+text = "six people, each a setting of one figure"
 at = "= title_at"
 ```
 
@@ -171,7 +171,7 @@ The title and the captions stand on the paper in either.
 ## Drawing them
 
 `just notebook <subject>` builds `liven`, draws every folio of `notebooks/<subject>/` into its `out/`, which is
-ignored, and draws the index last; `just notebook skull 03` draws one. `notebooks/folio.liven` drawn alone is the
+ignored, and draws the index last; `just notebook materials 03` draws one. `notebooks/folio.liven` drawn alone is the
 specimen of the paper, the grid and the voices.
 
 Each folio is drawn with `liven still --folio`, which checks it as it draws and prints a `folio:` line for each

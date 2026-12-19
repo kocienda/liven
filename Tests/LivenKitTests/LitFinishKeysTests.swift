@@ -91,7 +91,7 @@ final class LitFinishKeysTests: XCTestCase {
         }
     }
 
-    /// The sixteen keep the lit look they were settled at on the lit skull and the Lit reel, now that it is data:
+    /// The sixteen keep the lit look they were settled at on the Lit reel, now that it is data:
     /// each highlight, scatter, variation and gloss exactly as the finish once held it in code.
     func testTheSixteenKeepTheirSettledLook() throws {
         let highlights: [String: (size: Double, strength: Double)] = [
@@ -155,7 +155,7 @@ final class LitFinishKeysTests: XCTestCase {
     // MARK: Set aside
 
     /// A member may offer both finishes by a param, so each finish sets the other's keys aside rather than refusing
-    /// them: the skull's skin writes `tones = "$tones"` on every mesh and is shown lit beside toned by `finish` alone.
+    /// them: a member may write `tones = "$tones"` on every mesh and be shown lit beside toned by `finish` alone.
     func testTheLitKeysAreSetAsideInTheTones() throws {
         XCTAssertNil(try read(tube(["highlight": 0.5, "highlight_size": 0.5, "scatter": 0.5, "scatter_color": "#ff0000"])).finish)
         XCTAssertNil(try read(tube(["finish": "toned", "scatter": 0.5])).finish, "a scatter with no color is not read in the tones")

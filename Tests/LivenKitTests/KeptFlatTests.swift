@@ -3,7 +3,7 @@ import XCTest
 
 /// The pass that makes a use's kept table works each `let` out as the flat program first (`Bingo.Compiled.work`,
 /// `Scope.keepingLets(flat:workers:)`), in one thread's order or in waves across the cores, and on the tree where that
-/// yields, so the table is the tree's value for value: on a small block and on the skull's uses, loaded flat and with
+/// yields, so the table is the tree's value for value: on a small block and on the individual's uses, loaded flat and with
 /// the flat program withheld (`BingoCompiling.withheld`).
 final class KeptFlatTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -47,13 +47,13 @@ final class KeptFlatTests: XCTestCase {
         }
     }
 
-    /// The skull's uses, as the Lit reel's, loaded flat and on the tree: every kept table the same.
-    func testTheSkullFlatIsTheSkullOnTheTree() throws {
+    /// The individual's uses, loaded flat and on the tree: every kept table the same.
+    func testTheIndividualFlatIsTheIndividualOnTheTree() throws {
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-kept-flat-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: scratch) }
-        let url = scratch.appendingPathComponent("skulls.liven")
-        try KeptSharingTests.skulls(package: package).write(to: url, atomically: true, encoding: .utf8)
+        let url = scratch.appendingPathComponent("individuals.liven")
+        try KeptSharingTests.individuals(package: package).write(to: url, atomically: true, encoding: .utf8)
         let flat = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
         let tree = try XCTUnwrap(try BingoCompiling.withheld { try loadDrawing(scene: url) } as? Scene)
         XCTAssertTrue(flat.env.compiles)

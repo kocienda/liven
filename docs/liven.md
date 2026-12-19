@@ -2263,7 +2263,7 @@ toward `#b5463a`, `muscle` 0.45 toward `#5a0f14`, `cartilage` 0.35 toward
 `#c46a6a` and `bone` 0.15 toward `#c89a6a`; a written `scatter`, 0 among
 it, wins, and a `scatter_color` written alone retints the material's
 amount, as a `scatter` written alone takes the material's color; the
-tissues' were set by eye on the lit skull. The rest were settled on the Lit
+tissues' were set by eye on a lit head. The rest were settled on the Lit
 reel (`reels/lit.liven`), and no dither is added: a ramp encoded from linear
 light pixel by pixel showed no band on an egg 700 px tall. A lit mesh reads
 neither its `shade` nor its deeper tones, and a pattern's first color stands
@@ -2305,7 +2305,7 @@ an edge of the bone passes through the sheet, the share is cast again where
 it crosses, and the covered end is lightened until the blend there meets it,
 so the bone standing out beside the line takes no black from the bone the
 skin hides. The cast is made when the surface is
-first drawn: the lit skull's head in its skin takes about 7 s more in its
+first drawn: a lit head in its skin took about 7 s more in its
 first picture, and nothing in any picture after. A
 slab, a shell and a lock take the finish as a loft does, and toned art over
 a lit mesh is lit with it. A mesh that writes no `finish` is painted exactly
@@ -10142,13 +10142,13 @@ swift run liven sheet --faces --style neomod --out /tmp/neomod-faces.png        
 
 ## A member's surfaces as numbers
 
-`liven measure` reads a member's surfaces as they would be drawn and prints their faults as numbers, painting nothing. It is the gate a quest's round passes before its judge sheet is drawn ("Quests" in `docs/quests.md`): a round whose table shows a new fault is not drawn, and a sweep narrows a number before anyone looks. The picture stays the judge. The table says where something is wrong; it never says that something looks right, and whether a forehead reads as a forehead is not a number here.
+`liven measure` reads a member's surfaces as they would be drawn and prints their faults as numbers, painting nothing. It is a check to run before a surface is drawn: a table that shows a new fault says where to look, and a sweep narrows a number before anyone looks. The picture stays the judge. The table says where something is wrong; it never says that something looks right, and whether a forehead reads as a forehead is not a number here.
 
 ```bash
-swift run liven measure brow.measure.toml                      # what a measure file names, a row a setting
-swift run liven measure props/skull.toml --surface brow-skin --over braincase --over face --from 0,0,1
-swift run liven measure brow.measure.toml --sweep brow=0.02..0.1/5
-swift run liven measure brow.measure.toml --with plain:brow=0.04 --with heavy:brow=0.1,fore_round=2.2
+swift run liven measure skin.measure.toml                      # what a measure file names, a row a setting
+swift run liven measure props/mask.toml --surface skin --over bone --over muscle --from 0,0,1
+swift run liven measure skin.measure.toml --sweep brow=0.02..0.1/5
+swift run liven measure skin.measure.toml --with plain:brow=0.04 --with heavy:brow=0.1,fore_round=2.2
 ```
 
 It loads the member as `liven check` does, makes each surface at the step it is drawn at, carried by its bones, its carriers and its press as the painter carries it (`Scene.surfaceReading(at:)`), and measures one of them, the one `surface` names by its whole name or its shape's `id`. Each fault is given where an author can act on it: the surface, its address (`along` a share, round in degrees), for a mesh of rings in space its ring and its place round as its member's `surface` function counts them, and its point in the member's own space, in px and, with `mm`, in mm. At most five places are given a measure (twelve of what shows through), no two within 8 member px; `places` says how many, and `except`, a list of spheres in the member's own space, each `{ at = [x, y, z], radius = r }` in px, leaves every place inside one out of the lists and the counts alike, so a baseline of places that are no fault, written down once, leaves a measure's counts to the faults (`PlaceRule`).
@@ -10158,28 +10158,27 @@ It loads the member as `liven check` does, makes each surface at the step it is 
 - **Shows through**, where `over` names the surfaces under it and `from` the ways it is seen from: the vertices of the surfaces under it that a view sees with the measured surface behind them, within `depth` member px (30 by default) of it, counted by surface, with how far in front the farthest stands and the worst places (`ShowsThrough`). It is clearance as the picture has it: it reads no normal, so an open border or a back face of the bone cannot turn its sign.
 - **Tones**, for a toned mesh. A mesh with `finish = "lit"` has none: the table says it is lit, its `[map]` is not read, and an `also` that names one is refused. Folds, crossings, clearance, sight and seams are read on it as on any surface. For a toned mesh: each vertex's tone under `light` by the painter's own rule (`SurfaceTone` in `LivenEngine`, held equal to the fragment shader by `SurfaceToneTests`), the islands of one tone smaller than `area`, and each tone edge's stray from a least-squares quadratic fitted over `window` px of it, a closed edge read all the way round. Beside the worst places, each run of edge with at least `window` of it seen is listed by its mean stray, roughest first, with its worst stray and its length, and the whole band's mean stray, each run counting by its length, is a column of the table: a band with ten tongues reads rougher by its mean than one with one tongue of the same size, which the worst stray cannot tell apart. `also` names more toned surfaces, a name or a list, whose tones are read with the measured surface's under the same light and from the same ways, each reported and each with its islands and mean stray in the table, for a band of shade that lies across two surfaces, as the shade under a brow lies across the brow's skin and the eye's.
 - **Seams**, where `seam` names the surfaces it meets: along each one's open border within `reach` of the other, the widest gap and the sharpest turn between their normals.
-- **A tone map**, where `[map]` asks for one: the band from one way over a box in the member's own space, read from the view and not from one mesh, so it reads a band that lies across two skins at once (`ToneMap`, `SurfaceToneMap.swift`). Rays toward the viewer through every surface but art meet the nearest, and each is toned by the painter's rule from the normal blended across the triangle it met. It prints as a picture in characters, a digit the tone of the measured surface or an `also` surface, `+` the shine, `#` any other surface and a blank none, which is the judge sheet's crop as text: read in a glance and diffed between two rounds. From rays `step` apart it reads each tone edge inside the box, its length, its mean and its largest stray from a smooth curve over `window`, and its tongues, the stretches of edge straying more than `tongue` from that curve, two less than half a window apart counting as one; and the islands under `area`. The band's mean stray, each edge counting by its length, its tongues and its islands are columns of the table, so a sweep ranks bands. `step` (member px, 1 by default) and `tongue` (member px, 1.5 by default) were settled on the fixture band `Tests/LivenKitTests/Fixtures/measure/band.measure.toml`, a tube's band drawn clean and ragged by a param: at a `tongue` of 1.5 the ragged band's count held from a step of 0.5 to 2 and the clean band read no tongue and no mean stray at any step. The map's islands are not stable across steps; read them beside the edges, never rank by them alone.
+- **A tone map**, where `[map]` asks for one: the band from one way over a box in the member's own space, read from the view and not from one mesh, so it reads a band that lies across two skins at once (`ToneMap`, `SurfaceToneMap.swift`). Rays toward the viewer through every surface but art meet the nearest, and each is toned by the painter's rule from the normal blended across the triangle it met. It prints as a picture in characters, a digit the tone of the measured surface or an `also` surface, `+` the shine, `#` any other surface and a blank none, which is the picture's crop as text: read in a glance and diffed between two runs. From rays `step` apart it reads each tone edge inside the box, its length, its mean and its largest stray from a smooth curve over `window`, and its tongues, the stretches of edge straying more than `tongue` from that curve, two less than half a window apart counting as one; and the islands under `area`. The band's mean stray, each edge counting by its length, its tongues and its islands are columns of the table, so a sweep ranks bands. `step` (member px, 1 by default) and `tongue` (member px, 1.5 by default) were settled on the fixture band `Tests/LivenKitTests/Fixtures/measure/band.measure.toml`, a tube's band drawn clean and ragged by a param: at a `tongue` of 1.5 the ragged band's count held from a step of 0.5 to 2 and the clean band read no tongue and no mean stray at any step. The map's islands are not stable across steps; read them beside the edges, never rank by them alone.
 
-A measure file, `<name>.measure.toml`, writes down what a quest measures once, beside its judge script, so the gate is one command and the same every round. It is read strictly, and a key it does not know or a value of the wrong kind is refused with the file and the key named.
+A measure file, `<name>.measure.toml`, writes down what is measured once, so the check is one command and the same every time. It is read strictly, and a key it does not know or a value of the wrong kind is refused with the file and the key named.
 
 ```toml
-member = "props/skull.toml"        # relative to this file
-surface = "brow-skin"
-over = ["braincase", "face", "corrugator-r-1", "corrugator-l-2"]
-seam = ["still-skin-r", "still-skin-l"]
-from = [[0, 0, 1], [0.64, 0, 0.77], [1, 0, 0]]   # the judge sheet's front, three-quarter and profile
+member = "props/mask.toml"         # relative to this file
+surface = "skin"
+over = ["bone", "muscle-r", "muscle-l"]
+seam = ["lid-r", "lid-l"]
+from = [[0, 0, 1], [0.64, 0, 0.77], [1, 0, 0]]   # the front, three-quarter and profile
 mm = 1.11                          # member px a mm
 light = [-0.3, 0.85, 0.55]
 
 [with]                             # given in every setting
-muscles = 2
-brow_skin = 1
+covered = 1
 
 [[setting]]
 name = "plain"
 
 [[setting]]
-name = "neanderthal"
+name = "heavy"
 with = { brow = 0.1, fore_round = 2.2 }
 ```
 
@@ -10196,22 +10195,22 @@ tongue = 1.5                            # member px a stretch of edge strays to 
 columns = 72                            # characters across its picture, 64 by default
 ```
 
-**`from` is what makes the table about the picture.** A member's surfaces have parts no view shows: an edge tucked into the bone, a strip that closes a sheet through the head, the back of a fold under the skin. Measured whole, those parts fill the table on a round the eye passes. `from` gives the ways toward the viewer, in the member's own space (x right, y up, z toward the viewer; a member turned `turn = [0, -40, 0]` is seen from `[0.64, 0, 0.77]`), and every measure then counts only what is seen from one of them (`SurfaceSight`): a vertex is seen where a ray from it toward the viewer leaves every surface drawn, art aside, behind it, whichever way the vertex faces, and for clearance a vertex counts where it or the nearest point of the surface under it is seen, so bone standing through the skin is counted and skin buried in the bone is not. Give the judge sheet's own views.
+**`from` is what makes the table about the picture.** A member's surfaces have parts no view shows: an edge tucked into the bone, a strip that closes a sheet through the head, the back of a fold under the skin. Measured whole, those parts fill the table on a round the eye passes. `from` gives the ways toward the viewer, in the member's own space (x right, y up, z toward the viewer; a member turned `turn = [0, -40, 0]` is seen from `[0.64, 0, 0.77]`), and every measure then counts only what is seen from one of them (`SurfaceSight`): a vertex is seen where a ray from it toward the viewer leaves every surface drawn, art aside, behind it, whichever way the vertex faces, and for clearance a vertex counts where it or the nearest point of the surface under it is seen, so bone standing through the skin is counted and skin buried in the bone is not. Give the views the picture is seen from.
 
-How long it takes is mostly the reading: the skull with its skins takes 8 to 10 s for one setting, `from` included, about half of it making the surfaces. Settings load at once, each on a thread of its own with its share of the performance cores, and are measured across the cores: the skull's five settings take about 16 s in one run, where in turn four took 30.
+How long it takes is mostly the reading: a member of some hundred meshes took 8 to 10 s for one setting, `from` included, about half of it making the surfaces. Settings load at once, each on a thread of its own with its share of the performance cores, and are measured across the cores: its five settings took about 16 s in one run, where in turn four took 30.
 
 ### What the measures can and cannot tell
 
-The measures were calibrated on the brow quest's kept rounds (`notes/skin/brow-readings.md`), each round's `skull.toml` measured at its judge sheet's setting and three views, the brow's skin over the bone and muscles under it, beside the verdict its picture was given.
+The measures were calibrated on the kept rounds of a skin laid over a head's bone and muscles, work since taken out of the tree: each round's member measured at one setting and three views, beside the verdict its picture was given.
 
 - **Crossings tell a fold.** With `from`, a skin the eye passed from the judge's views crosses itself nowhere, and each round the eye failed for a fold, a back face or bone through crosses itself hundreds of times (340, 427, 2,017). Where the count is not zero, the places say where. It also counts a pleat too fine to show at the judge's size, which the eye passed and a later round found: read a count above zero as a fold to look for, not as a failed picture.
 - **The sharpest edge near 180° is a sheet doubled back.** Rounds with a fold read 176° to 180°; clean rounds read no more than about 160°. At the default 120° the count of such edges parts the pleated rounds (103 to 274) from the clean ones (10 to 31), though a sheet pushed into a fold by bone under it may show in the sharpest edge and the crossings alone, and the places found the crease along one column of the grid that took seven drawn rounds to find. At 60° the count is the grid's ordinary turns and tells nothing.
 - **Clearance at a floor of 0 tells bone through skin.** Every round has a baseline of places under 0 where an edge is tucked into the bone on purpose; they stand at the same addresses every round, so read the places, not the least. Over that baseline a speck the eye saw reads as a place 0.4 to 0.5 mm through, and it is gone in the round that mended it; bone through skin across a forehead reads as a thousand vertices, 17 mm through at its middle. A floor above 0 counts skin that is merely close and tells less.
-- **Signed clearance misleads over a bone with open edges; read shows through there.** The sign is read off the normal of the nearest triangle of the surface under it, and a bone's cut edges and the hole between its ridges turn that normal: on the brow quest the clearance read 17 mm under at the forehead's midline where the picture showed skin. Shows through asks the picture's question instead, whether a view sees bone with the skin behind it, and it tracked the picture on every round it was read. Its count is of vertices, so it grows with how finely the bone is cut; compare it between rounds of one member, and keep `depth` short of the bone's own thickness so the far side of a thin bone is not counted.
+- **Signed clearance misleads over a bone with open edges; read shows through there.** The sign is read off the normal of the nearest triangle of the surface under it, and a bone's cut edges and the hole between its ridges turn that normal: on those rounds the clearance read 17 mm under at the forehead's midline where the picture showed skin. Shows through asks the picture's question instead, whether a view sees bone with the skin behind it, and it tracked the picture on every round it was read. Its count is of vertices, so it grows with how finely the bone is cut; compare it between rounds of one member, and keep `depth` short of the bone's own thickness so the far side of a thin bone is not counted.
 - **Tone islands tell a blotch on the surface measured, and only there.** At 200 px² the round with a blotch of shade read 19 islands beside 13 to 15 for the rounds after it was mended. A round failed for a blotchy band read like its neighbors on the brow's skin; the diagnosis beside it found most of that band's shade on the eye's skin, which the brow's measure does not read. Measure each skin a fault may lie on.
-- **The tone map ranks bands; it passes none.** On the brow quest's kept rounds, each `skull.toml` read with the brow's skin and both eyes' skins (`also`), from the front and from the three-quarter view over the near brow, the map's mean stray and tongues ordered the rounds as the eye did: q97's blotch 0.54 px and 8 tongues from the front, 0.43 px and 7 from three-quarters; q103's band, with its flick and notch, 0.38 px and 6, 0.32 px and 4; q110's, wavy and angular, 0.34 px and 1, 0.29 px and 0. The wider softening the eye found barely different read barely different, 0.35 px and 1, 0.27 px and 1. The same rounds' mean stray on the brow's skin alone read the other way, 0.38, 0.42 and 0.52 px from q97 to q110, since most of the band lies on the eyes' skin, which shows why the map is read from the view. No kept round had a band the eye passed, so there is no threshold: compare rounds of one member by their map, and let the picture pass the one worth keeping.
+- **The tone map ranks bands; it passes none.** On those rounds, each read with the brow's skin and both eyes' skins (`also`), from the front and from the three-quarter view over the near brow, the map's mean stray and tongues ordered the rounds as the eye did: q97's blotch 0.54 px and 8 tongues from the front, 0.43 px and 7 from three-quarters; q103's band, with its flick and notch, 0.38 px and 6, 0.32 px and 4; q110's, wavy and angular, 0.34 px and 1, 0.29 px and 0. The wider softening the eye found barely different read barely different, 0.35 px and 1, 0.27 px and 1. The same rounds' mean stray on the brow's skin alone read the other way, 0.38, 0.42 and 0.52 px from q97 to q110, since most of the band lies on the eyes' skin, which shows why the map is read from the view. No kept round had a band the eye passed, so there is no threshold: compare rounds of one member by their map, and let the picture pass the one worth keeping.
 - **A tone edge's stray, the seams' gaps and turns, and the count of folds at 60° did not part the rounds** the eye passed from those it failed, and are printed to say where to look, not to pass or fail a round.
-- **Nothing here tells a likeness**, a lit wedge whose cause is the light's angle rather than a lump, or whether a structural idea is right. Those were about one round in five of the brow quest, and the picture is the only judge of them.
+- **Nothing here tells a likeness**, a lit wedge whose cause is the light's angle rather than a lump, or whether a structural idea is right. Those were about one round in five, and the picture is the only judge of them.
 
 ## Spikes
 

@@ -58,7 +58,7 @@ final class ArtRiseTests: XCTestCase {
 
     func testAGrownNostrilOverARoundPitIsLiftedInShortOrderAtEightTimes() throws {
         // The fixture at eight times its written size, where the lift once took a second a frame, and at sixteen
-        // times over four; the skull's close-up, larger again, never finished.
+        // times over four; a head's close-up, larger again, never finished.
         let s = try load("pit") {
             $0.replacingOccurrences(of: "size = [600, 600]", with: "size = [2400, 2400]").replacingOccurrences(of: "at = [300, 300]", with: "at = [1200, 1200]")
                 .replacingOccurrences(of: "size = 480", with: "size = 1920")

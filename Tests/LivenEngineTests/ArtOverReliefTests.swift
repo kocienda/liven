@@ -6,7 +6,7 @@ import XCTest
 /// Art lifted onto a surface with relief (`SurfaceArt.lift` through `SurfaceArt.Relieved`): it stands where the loft's
 /// own point and normal put it, read from a lattice of the rings and each relief's height, and its cut costs what its
 /// triangles do at any size. Before, a place over relief cost twenty-five places of the rings: over a round pit near
-/// a loft's closed end a disc took over six seconds to lift at three sizes, and at the skull's close-up never
+/// a loft's closed end a disc took over six seconds to lift at three sizes, and at a head's close-up never
 /// finished.
 final class ArtOverReliefTests: XCTestCase {
     /// A blunt form closed to a point at its far end, 180 px long, with the reliefs given.

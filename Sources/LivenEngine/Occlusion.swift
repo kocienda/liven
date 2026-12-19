@@ -9,19 +9,19 @@ import simd
 /// lit while a recess closed by a dark one stays dark. It is deterministic, so a cast made twice gives the same floats.
 package enum Occlusion {
     /// The rays each vertex casts unless a caller says otherwise: within a fortieth of 64 on average, measured on
-    /// the skull's skin.
+    /// a skin wrapped over a head's bones.
     package static let rays = 16
 
     /// The share of the reach a ray starts above its vertex, so the surface it leaves does not meet it at once.
     package static let lift = 0.01
 
     /// The reach, px in a member's own space, a mesh casts within unless it writes its own: about the depth of an
-    /// eye's socket on the skull at the size it is written.
+    /// eye's socket on a head written 240 px tall.
     package static let reach = 16.0
 
     /// The share of a closing surface's albedo, its linear luminance, a ray that meets it gives back: one bounce of
     /// light off a neighbor lit as the vertex itself would be were it open, which is 1, held lower since what closes a
-    /// hollow is commonly turned from the light. Settled by eye on the lit blink reel (`reels/skull-blink-lit.liven`).
+    /// hollow is commonly turned from the light. Settled by eye.
     package static let bounce = 0.6
 
     /// How near, px, two crossings of one source along a probe are read as one.
