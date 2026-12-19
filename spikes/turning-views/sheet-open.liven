@@ -1,0 +1,19 @@
+# The turning laptop, open, at a grid of vantage points: a column a spin, 45 degrees apart, and a row a tumble end
+# over end, 45 degrees apart. The sheet to judge whether it is one solid laptop from everywhere.
+
+size = [1920, 1920]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[stills]
+grid = 0
+
+[[shape]]
+cast-member = "laptop-turning"
+each = 64
+at = ["= 120 + mod(i, 8) * 240", "= 100 + floor(i / 8) * 240"]
+size = 150
+with = { spin = "= mod(i, 8) * 45", tumble = "= floor(i / 8) * 45" }

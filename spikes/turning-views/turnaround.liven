@@ -1,5 +1,5 @@
-# The turning laptop at sixteen headings, 22.5 degrees apart, open above and shut below: the sheet to judge whether it
-# is one solid laptop at every heading.
+# The turning laptop on three diagonals of spin and tumble together, sixteen steps of 22.5 degrees each: spin alone,
+# tumble alone, both, and both with a roll in the frame.
 
 size = [1920, 1080]
 fps = 30
@@ -8,30 +8,33 @@ end = 1
 [style]
 name = "neomod"
 
-[[shape]]
-cast-member = "laptop-turning"
-each = 8
-at = ["= 135 + i * 236", 170]
-size = 200
-with = { heading = "= i * 22.5" }
+[stills]
+ring = 0
 
 [[shape]]
 cast-member = "laptop-turning"
-each = 8
-at = ["= 135 + i * 236", 420]
-size = 200
-with = { heading = "= 180 + i * 22.5" }
+each = 16
+at = ["= 80 + i * 117", 140]
+size = 100
+with = { spin = "= i * 22.5" }
 
 [[shape]]
 cast-member = "laptop-turning"
-each = 8
-at = ["= 135 + i * 236", 690]
-size = 200
-with = { heading = "= i * 22.5", open = 0 }
+each = 16
+at = ["= 80 + i * 117", 410]
+size = 100
+with = { tumble = "= i * 22.5" }
 
 [[shape]]
 cast-member = "laptop-turning"
-each = 8
-at = ["= 135 + i * 236", 920]
-size = 200
-with = { heading = "= 180 + i * 22.5", open = 0 }
+each = 16
+at = ["= 80 + i * 117", 680]
+size = 100
+with = { spin = "= i * 22.5", tumble = "= i * 22.5" }
+
+[[shape]]
+cast-member = "laptop-turning"
+each = 16
+at = ["= 80 + i * 117", 950]
+size = 100
+with = { spin = "= i * 22.5", tumble = "= i * 45", roll = "= i * 22.5", open = "= 0.5 + 0.5 * cos(i * 22.5)" }

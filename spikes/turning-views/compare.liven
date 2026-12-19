@@ -1,48 +1,85 @@
-# THE STARTING IDEA BESIDE THE SCHEME. Left: views keyed every 45 degrees, each point tweened straight from one key to
-# the next. Right: the same points turned, the front view weighed by the heading's cosine and the side view by its
-# sine. Both turn once at a steady pace. The stills are taken halfway between two keys, where the straight tween is
-# furthest from the truth.
+# THE FRONT VIEW BESIDE THE CAST'S. Left: the cast's `laptop`. Middle: the turning laptop at rest, its front view
+# settled onto the cast's drawing (`drawn = 1`). Right: the turn alone (`drawn = 0`), as round 1 drew it. Under them
+# the turning laptop's small form at 64 and 48 px, at four vantage points, enlarged three times.
 
 size = [1920, 1080]
 fps = 30
-end = 8
+end = 1
 
 [style]
 name = "neomod"
 
 [stills]
-at_a_key = 1
-between_22 = 0.5
-between_67 = 1.5
-between_112 = 2.5
-between_202 = 4.5
+front = 0
+
+[[shape]]
+cast-member = "laptop"
+at = [330, 360]
+size = 520
 
 [[shape]]
 cast-member = "laptop-turning"
-at = [500, 520]
-size = 560
-with = { heading = "= 45 * t", keyed = 1 }
+at = [960, 360]
+size = 520
 
 [[shape]]
 cast-member = "laptop-turning"
-at = [1420, 520]
-size = 560
-with = { heading = "= 45 * t" }
+at = [1590, 360]
+size = 520
+with = { drawn = 0 }
+
+[group.small64]
+at = [480, 860]
+scale = 3
 
 [[shape]]
+cast-member = "laptop-turning"
+in = "small64"
+each = 4
+at = ["= -120 + i * 80", 0]
+size = 64
+with = { spin = "= i * 50", tumble = "= i * 70" }
+
+[group.small48]
+at = [1440, 860]
+scale = 3
+
+[[shape]]
+cast-member = "laptop-turning"
+in = "small48"
+each = 4
+at = ["= -120 + i * 80", 0]
+size = 48
+with = { spin = "= i * 50", tumble = "= i * 70" }
+
+[template.cap]
 kind = "text"
-text = "KEYED EVERY 45°, TWEENED STRAIGHT"
-at = [500, 980]
 size = 24
 color = "letter"
 shadow = false
 opacity = 0.8
 
 [[shape]]
-kind = "text"
-text = "TWO VIEWS, TURNED"
-at = [1420, 980]
-size = 24
-color = "letter"
-shadow = false
-opacity = 0.8
+like = "cap"
+text = "THE CAST'S LAPTOP"
+at = [330, 640]
+
+[[shape]]
+like = "cap"
+text = "TURNING, AT REST"
+at = [960, 640]
+
+[[shape]]
+like = "cap"
+text = "THE TURN ALONE"
+at = [1590, 640]
+
+[[shape]]
+like = "cap"
+text = "SMALL FORM AT 64, ×3"
+at = [480, 1010]
+
+[[shape]]
+like = "cap"
+text = "SMALL FORM AT 48, ×3"
+at = [1440, 1010]

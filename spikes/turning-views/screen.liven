@@ -1,0 +1,72 @@
+# A MOVIE'S OWN CONTENT ON THE TURNED SCREEN. A bar chart and a word, flat art written face on in the slot's box of
+# 166 by 100, put `in` the laptop's `screen` slot. The slot rides the group `pane`, which the member places in each
+# frame by the glass's middle and its two edges as drawn, so the content turns, narrows and hides with the glass.
+
+size = [1920, 1080]
+fps = 30
+end = 8
+
+[style]
+name = "neomod"
+
+[stills]
+front = 0
+quarter = 0.75
+steep = 1.3
+tumbled = 3.3
+both = 5.2
+typing = 7.3
+
+[[shape]]
+cast-member = "laptop-turning"
+id = "lap"
+at = [960, 520]
+size = 760
+with = { stand_in = 0 }
+play = { gesture = "type", at = 7, count = 3 }
+
+[[go]]
+use = "lap"
+at = 0.5
+dur = 2
+ease = "in-out-cubic"
+params = { spin = 70 }
+
+[[go]]
+use = "lap"
+at = 2.6
+dur = 1.4
+ease = "in-out-cubic"
+params = { spin = 20, tumble = 50 }
+
+[[go]]
+use = "lap"
+at = 4.2
+dur = 2
+ease = "in-out-cubic"
+params = { spin = -40, tumble = -15, roll = 12 }
+
+[[go]]
+use = "lap"
+at = 6.3
+dur = 0.6
+params = { spin = 0, tumble = 0, roll = 0 }
+
+[[shape]]
+kind = "rect"
+in = "lap/screen"
+each = 5
+at = ["= -56 + i * 22", "= 30 - (14 + 11 * i) / 2"]
+size = [14, "= 14 + 11 * i"]
+radius = 2
+color = "turquoise"
+shadow = false
+
+[[shape]]
+kind = "text"
+in = "lap/screen"
+text = "UP 40%"
+at = [-30, -30]
+size = 20
+color = "amber"
+shadow = false

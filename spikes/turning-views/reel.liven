@@ -1,89 +1,104 @@
-# THE TURNING LAPTOP: the reel. One sprite of `props/laptop-turning.toml`, its `heading` and `open` eased by gos.
-# It turns twice round at a steady pace, open; then once round with Neomod's own jaunt, a short wind before it goes
-# and a true stop; then its lid shuts and it goes once round again the same way, shut; and its lid opens.
+# THE TUMBLING LAPTOP: the reel. One sprite of `props/laptop-turning.toml`, its `spin`, `tumble`, `roll` and `open`
+# eased by gos. A steady spin, once round; a steady tumble end over end, once round; both together, with the lid
+# shutting and opening on the way; and once more with a little jaunt, a short wind before it goes and a true stop.
 #
-#     liven render spikes/turning-views/reel.liven --out spikes/turning-views/out/reel.mp4 --codec h264
+#     liven render spikes/turning-views/reel.liven --out spikes/turning-views/out/reel/tumbling-laptop.mp4 --codec h264
 
 size = [1920, 1080]
 fps = 30
-end = 21.5
+end = 22
 
 [style]
 name = "neomod"
 
 [stills]
 front = 0.5
-three_quarter = 1.5625
-side = 2.125
-back_three_quarter = 2.6875
-back = 3.25
-far_side = 4.375
-wind = 11.5
-shut = 15.4
-shut_three_quarter = 16.9
+spin_quarter = 1.5
+spin_back = 3
+tumble_top = 6.5
+tumble_under = 8
+tumble_rising = 9.25
+both_a = 11.6
+both_shut = 13.5
+both_c = 15.4
+wind = 18.1
+jaunt_mid = 19.2
+rest = 21.5
 
 [[shape]]
 cast-member = "laptop-turning"
 id = "lap"
-at = [960, 500]
-size = 800
+at = [960, 520]
+size = 620
 
-# ---- steady: twice round in nine seconds
+# ---- a steady spin, once round
 [[go]]
 use = "lap"
 at = 1
-dur = 9
+dur = 4
 ease = "linear"
-params = { heading = 720 }
+params = { spin = 360 }
 
-# ---- with a little jaunt: once round, winding back a fiftieth of the turn first (0.08 of it at Neomod's 0.25)
+# ---- a steady tumble, end over end, once round
 [[go]]
 use = "lap"
-at = 11
-dur = 2.6
-ease = { anticipate = 0.02 }
-params = { heading = 1080 }
+at = 5.5
+dur = 4
+ease = "linear"
+params = { tumble = 360 }
 
-# ---- the lid shuts
+# ---- both together: twice round end over end while it goes once round, the lid shutting and opening on the way
 [[go]]
 use = "lap"
-at = 14.4
-dur = 0.7
+at = 10
+dur = 7
+ease = "linear"
+params = { spin = 720, tumble = 1080, roll = 360 }
+
+[[go]]
+use = "lap"
+at = 12
+dur = 0.8
 params = { open = 0 }
 
-# ---- shut, once round the same way
 [[go]]
 use = "lap"
-at = 15.8
-dur = 2.6
-ease = { anticipate = 0.02 }
-params = { heading = 1440 }
-
-# ---- and opens again
-[[go]]
-use = "lap"
-at = 19.2
-dur = 0.7
+at = 14.6
+dur = 0.8
 params = { open = 1 }
 
-[[shape]]
+# ---- with a little jaunt: once round both ways, winding back first
+[[go]]
+use = "lap"
+at = 18
+dur = 2.8
+ease = { anticipate = 0.02 }
+params = { spin = 1080, tumble = 1440 }
+
+[template.cap]
 kind = "text"
-id = "steady-caption"
-text = "STEADY"
-at = [960, 980]
+at = [960, 1000]
 size = 34
 color = "letter"
 shadow = false
-opacity = 0.8
-exit = { at = 10.4, dur = 0.3, by = [0, 0] }
+opacity = 0
 
 [[shape]]
-kind = "text"
-id = "jaunt-caption"
+like = "cap"
+text = "A STEADY SPIN"
+frame = { opacity = "= 0.8 * pulse(t, 0, 5.2)" }
+
+[[shape]]
+like = "cap"
+text = "A STEADY TUMBLE"
+frame = { opacity = "= 0.8 * pulse(t, 5.3, 4.4)" }
+
+[[shape]]
+like = "cap"
+text = "BOTH TOGETHER"
+frame = { opacity = "= 0.8 * pulse(t, 9.8, 7.6)" }
+
+[[shape]]
+like = "cap"
 text = "WITH A LITTLE JAUNT"
-at = [960, 980]
-size = 34
-color = "letter"
-shadow = false
-opacity = 0.8
-appear = { at = 10.7, dur = 0.3, scale = 1 }
+frame = { opacity = "= 0.8 * pulse(t, 17.5, 5)" }

@@ -1,19 +1,20 @@
-# A laptop in the Neomod manner that turns: a copy of the cast's `laptop` drawn to any heading from two views of it.
+# A laptop in the Neomod manner that turns: a copy of the cast's `laptop` drawn from any vantage point from two views
+# of it. It spins about the vertical, tumbles end over end about the side-to-side axis and rolls in the frame.
 #
 # The scheme. Every part is a flat enamel plate, an outline through a few points. Each point is written once with
 # three numbers: where it stands seen from the front (across and up) and where it stands seen from the side (how far
-# toward us or away). Those two views are all that is drawn. A heading turns every point about the vertical, the front
-# view's place weighed by the heading's cosine and the side view's by its sine, and the part's outline is built again
-# through the turned points in each frame (`frame.through`). So a plate narrows as it turns edge-on and the parts
-# slide past one another, with no view between the two written.
+# toward us or away). Those two views are all that is drawn. The turn carries every point, and each part's outline is
+# built again through its turned points in each frame (`frame.through`).
 #
 # The laptop is two slabs, a base and a lid hinged at the base's back edge. A slab is three things: its far face in
 # the shade tone, an edge strip on each side of its outline in the shade tone too, and its near face over them in
-# the lit tone. So the thickness always reads as the "side or under plate" of Neomod's rule 4, nothing changes tone
-# as it turns, and the only thing a heading decides beside the points is which of the lid's two faces is the near
-# one. That is read off the outline as drawn: a face's corners run clockwise seen from outside, so a face turned away
-# runs counter-clockwise. It is seen from a little above, as the cast's laptop is.
-about = "a laptop in the Neomod manner that turns to any heading: a putty lid round a navy screen on a steel base, drawn from its front and side views"
+# the lit tone. Which face of a slab is the near one is read off its outline as drawn: a face's corners run clockwise
+# seen from outside. Which slab is in front is read the same way: the lid stands on the top side of the base, so
+# while the base's top face is toward us the lid is drawn after the base, and while its under face is, before it.
+#
+# The front view is the cast's drawing: a key. Near it each plate's four corners are carried to where the cast's
+# laptop draws them, the more the nearer the view is to the front (`drawn`), so at rest it is the cast's laptop.
+about = "a laptop in the Neomod manner that turns to any vantage point: a putty lid round a navy screen on a steel base, drawn from its front and side views"
 category = "tech"
 material = "plastic"
 label = "laptop"
@@ -21,63 +22,116 @@ height = 240
 lines = "scale"
 
 bingo = """
-let H = $heading
+let S = $spin
+let T = $tumble
+let R = $roll
 let A = 100 * $open
 
-# A point of the laptop, x across, y up from the table and z toward us, turned to a heading and seen from 22 degrees
-# above; then laid in the 240 box, a nearer point a little larger about the laptop's middle.
-fn seenAt(p, h) = rotx(roty(p, h), 22)
-fn flat(q) = [x(q), 70 - y(q)] * (1 + 0.0005 * z(q)) + [120, 120]
-fn layAt(p, h) = flat(seenAt(p, h))
+# ---- the turn. A point of the laptop, x across, y up from the table and z toward us, taken about the laptop's
+# middle, spun about the vertical, tumbled about the side-to-side axis from a view 22 degrees above, and rolled in
+# the frame; then laid in the 240 box, a nearer point a little larger.
+let P0 = [0, 32, -10]
+fn turnAt(p, s, tb, r) = rotz(rotx(roty(p - P0, s), 22 + tb), r)
+fn flat(q) = [x(q), 0 - y(q)] * (1 + 0.0005 * z(q)) + [120, 157]
+fn lay0(p) = flat(turnAt(p, 0, 0, 0))
+fn lay(p) = flat(turnAt(p, S, T, R))
+fn spin2(v, a) = [x(v) * cos(a) + y(v) * sin(a), y(v) * cos(a) - x(v) * sin(a)]
+# 1 while three corners of a face, given clockwise seen from outside it, are drawn clockwise: the face is toward us.
+fn seen(a, b, c) = if (x(b) - x(a)) * (y(c) - y(a)) - (y(b) - y(a)) * (x(c) - x(a)) > 0 then 1 else 0
 
-# The starting idea, for comparison: the views keyed every 45 degrees and each point tweened straight between two.
-let K = floor(H / 45) * 45
-fn lay(p) = if $keyed == 1 then mix(layAt(p, K), layAt(p, K + 45), (H - K) / 45) else layAt(p, H)
+# ---- the key. How far each corner of a plate is drawn, in the cast's laptop, from where the turn puts it at the
+# front; a point of the plate takes the blend of its four corners', weighed by how near the view is to the front.
+let W = $drawn * pow(max(0, cos(S)), 2) * pow(max(0, cos(T)), 2)
+let WL = W * smooth(0.7, 1, $open)
+fn res(p, d) = d + [120, 120] - lay0(p)
+fn resx(p, d) = [x(d) + 120 - x(lay0(p)), 0]
+fn bil(r, a, b) = mix(mix(r[0], r[1], a), mix(r[3], r[2], a), b)
 
-# A point of the lid: u across, v up from the hinge, w out of the screen. The hinge is the base's top back edge.
-fn lid(u, v, w) = [0, 10, -70] + rotx([u, v, w], 90 - A)
-fn lidp(p) = lid(x(p), y(p), 0)
-
-fn quad(a, b, c, d) = [lay(a), lay(b), lay(c), lay(d)]
-# 1 while a quad is drawn clockwise, its face toward us.
-fn seen(q) = if (x(q[1]) - x(q[0])) * (y(q[2]) - y(q[0])) - (y(q[1]) - y(q[0])) * (x(q[2]) - x(q[0])) > 0 then 1 else 0
-
-# A slab's outline is twelve points, a rounded corner five of them, so a corner's round is the slab's own and
-# narrows with it.
-
-# The base: 212 across, 10 thick, 140 deep, its front corners rounded. Its outline seen from above, x and z.
+# ---- the base: 212 across, 10 thick, 140 deep, its front corners rounded. Its outline seen from above, x and z;
+# a corner's round is five points of the outline in the slab's own plane, so it narrows with the slab.
+let bres = [res([-106, 10, -70], [-94.4, 35]), res([106, 10, -70], [94.4, 35]), res([106, 10, 70], [118, 93]), res([-106, 10, 70], [-118, 93])]
+fn baseLay(bx, by, bz) = lay([bx, by, bz]) + spin2(bil(bres, (bx + 106) / 212, (bz + 70) / 140), R) * W
 fn basePt(k) = if k < 0.5 then [-106, -70] else if k < 1.5 then [106, -70] else if k < 6.5 then [97 + 9 * cos(22.5 * k - 45), 61 + 9 * sin(22.5 * k - 45)] else [-97 + 9 * cos(22.5 * k - 67.5), 61 + 9 * sin(22.5 * k - 67.5)]
-fn baseAt(k, up) = lay([x(basePt(k)), up, y(basePt(k))])
+fn baseAt(k, up) = baseLay(x(basePt(k)), up, y(basePt(k)))
 fn baseEdge(j) = [baseAt(j, 10), baseAt(mod(j + 1, 12), 10), baseAt(mod(j + 1, 12), 0), baseAt(j, 0)]
+fn onBase(a, b, c, d, up) = [baseLay(x(a), up, y(a)), baseLay(x(b), up, y(b)), baseLay(x(c), up, y(c)), baseLay(x(d), up, y(d))]
+let topSeen = seen(lay([-106, 10, -70]), lay([106, 10, -70]), lay([106, 10, 70]))
+let underSeen = 1 - topSeen
 let baseTop = list(k, 12, baseAt(k, 10))
 let baseUnder = list(k, 12, baseAt(k, 0))
-let keys = quad([-84, 10, -54], [84, 10, -54], [84, 10, 6], [-84, 10, 6])
-let pad = quad([-24, 10, 24], [24, 10, 24], [24, 10, 50], [-24, 10, 50])
+let keys = onBase([-82.9, -50.7], [82.9, -50.7], [85.5, 2.4], [-85.5, 2.4], 10)
+# One unit into the base as drawn: the way the struck keys go.
+let kd = baseLay(0, 9, -24) - baseLay(0, 10, -24)
+let pad = onBase([-22, 27.8], [22, 27.8], [21.3, 49.5], [-21.3, 49.5], 10)
 
-# The lid: 196 across, 7 thick, its top cut on a tilt, 127 tall at its left and 136 at its right, its top corners
-# rounded. Its outline seen from the front, u and v.
+# The under face: a rubber foot at each corner, three vent slots toward the back and the maker's plate.
+fn foot(j) = list(k, 8, baseLay((if mod(j, 2) < 0.5 then -82 else 82) + 9 * cos(45 * k), 0, (if j < 1.5 then -48 else 46) + 9 * sin(45 * k)))
+fn vent(j) = onBase([-47 + 36 * j, -34], [-25 + 36 * j, -34], [-25 + 36 * j, -26], [-47 + 36 * j, -26], 0)
+let tag = onBase([-30, -6], [30, -6], [30, 26], [-30, 26], 0)
+
+# ---- the lid: 196 across, 7 thick, its top cut on a tilt, 127 tall at its left and 136 at its right, its top
+# corners rounded. A point of it: u across, v up from the hinge, w out of the screen; the hinge is the base's top
+# back edge. Its outline seen from the front, u and v.
+fn lidP(u, v, w, a) = [0, 10, -70] + rotx([u, v, w], 90 - a)
+let lres = [resx(lidP(-98, 0, 0, 100), [-94.08, 0]), resx(lidP(98, 0, 0, 100), [94.08, 0]), res(lidP(98, 136, 0, 100), [98, -104]), res(lidP(-98, 127, 0, 100), [-94.08, -94.29])]
+fn lidLay(u, v, w) = lay(lidP(u, v, w, A)) + spin2(bil(lres, (u + 98) / 196, v / (127 + 9 * (u + 98) / 196)), R) * WL
 fn lidPt(k) = if k < 4.5 then [-88 + 10 * cos(180 - 22.5 * k), 117 + 10 * sin(180 - 22.5 * k)] else if k < 9.5 then [88 + 10 * cos(202.5 - 22.5 * k), 126 + 10 * sin(202.5 - 22.5 * k)] else if k < 10.5 then [98, 0] else [-98, 0]
-fn lidAt(k, w) = lay(lid(x(lidPt(k)), y(lidPt(k)), w))
+fn lidAt(k, w) = lidLay(x(lidPt(k)), y(lidPt(k)), w)
 fn lidEdge(j) = [lidAt(j, 0), lidAt(mod(j + 1, 12), 0), lidAt(mod(j + 1, 12), -7), lidAt(j, -7)]
+fn onLid(a, b, c, d, w) = [lidLay(x(a), y(a), w), lidLay(x(b), y(b), w), lidLay(x(c), y(c), w), lidLay(x(d), y(d), w)]
+let frontSeen = seen(lay(lidP(-98, 127, 0, A)), lay(lidP(98, 127, 0, A)), lay(lidP(98, 0, 0, A)))
+let backSeen = 1 - frontSeen
 let lidFace = list(k, 12, lidAt(k, 0))
 let lidRear = list(k, 12, lidAt(k, -7))
-let frontSeen = seen(quad(lid(-98, 127, 0), lid(98, 136, 0), lid(98, 0, 0), lid(-98, 0, 0)))
-let backSeen = seen(quad(lid(98, 136, -7), lid(-98, 127, -7), lid(-98, 0, -7), lid(98, 0, -7)))
-let glass = quad(lid(-83, 113, 0), lid(83, 121, 0), lid(83, 16, 0), lid(-83, 18, 0))
-
-# A band of the glint on the glass, on the diagonal: its middle and half its length.
-fn band(c, h) = quad(lidp(c + [-0.707, -0.707] * h + [-3.2, 3.2]), lidp(c + [0.707, 0.707] * h + [-3.2, 3.2]), lidp(c + [0.707, 0.707] * h + [3.2, -3.2]), lidp(c + [-0.707, -0.707] * h + [3.2, -3.2]))
-let glint1 = band([-50, 90], 23)
-let glint2 = band([-44, 72], 13)
-
+# The glass: four corners, each rounded by three points in the lid's own plane.
+fn glassC(j) = if j < 0.5 then [-84.7, 117] else if j < 1.5 then [83.1, 122.4] else if j < 2.5 then [83.9, 20.6] else [-84.5, 22.6]
+fn glassPt(j, m) = glassC(j) + [if mod(j, 3) < 0.5 then 7 else -7, if j < 1.5 then -7 else 7] + polar(7, 180 - 90 * j - 45 * m)
+let glass = list(k, 12, lidLay(x(glassPt(floor(k / 3), mod(k, 3))), y(glassPt(floor(k / 3), mod(k, 3))), 0))
 # The maker's boss on the lid's back, a round of eight points.
-let boss = list(k, 8, lay(lid(-11 * sin(45 * k), 70 + 11 * cos(45 * k), -7)))
+let boss = list(k, 8, lidLay(-11 * sin(45 * k), 70 + 11 * cos(45 * k), -7))
+
+# ---- which slab is in front. The lid stands on the top side of the base.
+let zb = 20 * underSeen
+let zl = 20 * topSeen
+
+# ---- the light, carried back into the laptop's own space, and the lid's shade on the base's top: the lid's outline
+# moved away from the light onto the top's plane, never raked longer than 1.73 times the lid is tall, and drawn in
+# as the top turns from the light.
+let LO = roty(rotx(rotz(light_from, 0 - R), 0 - 22 - T), 0 - S)
+let ln = y(LO)
+let lh = if ln > 0.001 then [x(LO), z(LO)] / ln else [0, 0]
+let lk = if len(lh) > 1.73 then lh * (1.73 / len(lh)) else lh
+let lo = lk * clamp(ln * 6, 0, 1)
+fn shadeOf(p) = baseLay(x(p) - x(lo) * (y(p) - 10), 10, z(p) - y(lo) * (y(p) - 10))
+let shade = list(k, 12, shadeOf(lidP(x(lidPt(k)), y(lidPt(k)), 0, A)))
+let shadeOn = if ln > 0.001 then topSeen else 0
+
+# ---- the glass's plane as drawn: its middle, and one unit across it and one down it, in the picture.
+let gc = lidLay(0, 70, 0)
+let gu = lidLay(1, 70, 0) - gc
+let gv = lidLay(0, 69, 0) - gc
+let ge = unit(gu)
+let gn = [0 - y(ge), x(ge)]
+
+# ---- the shine: the pair of bands, laid in the picture toward the corner of the glass nearest the light, whichever
+# way the glass is turned, and smaller as the glass narrows.
+let ld = unit([x(light_from), 0 - y(light_from)])
+let det = x(gu) * y(gv) - y(gu) * x(gv)
+let su = clamp(4 * dot(unit(gu), ld), -1, 1)
+let sv = clamp(4 * dot(unit(gv), ld), -1, 1)
+let ss = clamp(sqrt(abs(det)), 0.3, 1)
+let s1 = gc + gu * 50 * su + gv * 20 * sv - [120, 120]
+let s2 = s1 + [6, 18] * ss
+let sd = [0.707, -0.707]
 """
 
 [params]
-heading = 0                # degrees about the vertical: 0 the front, 90 its left side toward us, 180 the back
+spin = 0                   # degrees about the vertical: 0 the front, 90 its left side toward us, 180 the back
+tumble = 0                 # degrees end over end, about the side-to-side axis: its top coming toward us as it grows
+roll = 0                   # degrees in the frame, counter-clockwise
 open = 1                   # the lid: 1 open, leaning back a little past upright; 0 shut on the base
-keyed = 0                  # 1 draws it the starting idea's way: views keyed every 45 degrees, tweened point to point
+drawn = 1                  # 1 settles the front view onto the cast's drawing; 0 is the turn alone
+stand_in = 1               # the shine on the glass; a scene that fills `screen` sets 0
 
 [template.plate]           # a flat part of four points, laid in the member's own 240 box
 kind = "path"
@@ -93,102 +147,237 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 through = [[100, 100], [110, 100], [120, 100], [130, 100], [140, 100], [140, 110], [140, 120], [140, 130], [140, 140], [120, 140], [100, 140], [100, 120]]
-
-# ---- the base: its under face as the rim, its edges, then its top with the keyboard and trackpad on it
-
-[[shape]]
-id = "base-under"
-like = "face"
-z = 0
-color = "steel-shade"
-frame = { through = "= baseUnder" }
-
-[[shape]]
-like = "plate"
-each = 12
-z = 1
-color = "steel-shade"
-frame = { through = "= baseEdge(i)" }
-
-[[shape]]
-id = "base"
-like = "face"
-z = 2
-color = "steel"
 shadow = false
-frame = { through = "= baseTop" }
 
-[[shape]]
-id = "keyboard"
-like = "plate"
-z = 3
-joins = 3
-color = "black"
-frame = { through = "= keys" }
-
-[[shape]]
-id = "trackpad"
-like = "plate"
-z = 3
-joins = 2
-color = "plate"
-frame = { through = "= pad" }
-
-# ---- the lid: both its faces always drawn, the one toward us lit and in front, the other the rim in shade behind
-# the edges; the screen on its front and the boss on its back show with their face
-
-[[shape]]
-id = "lid-back"
-like = "face"
-color = "plate"
-frame = { through = "= lidRear", z = "= 10 + 2 * backSeen", color = "= if backSeen == 1 then 'plate' else 'plate-shade'" }
-
-[[shape]]
-id = "lid-front"
-like = "face"
-color = "plate"
-frame = { through = "= lidFace", z = "= 10 + 2 * frontSeen", color = "= if frontSeen == 1 then 'plate' else 'plate-shade'" }
-
-[[shape]]
-like = "plate"
-each = 12
-z = 11
-color = "plate-shade"
-frame = { through = "= lidEdge(i)" }
-
-[[shape]]
-id = "boss"
+[template.round]           # a round of eight points
 kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 through = [[100, 100], [120, 90], [140, 100], [150, 120], [140, 140], [120, 150], [100, 140], [90, 120]]
 joins = "smooth"
-z = 13
-color = "steel"
 shadow = false
-frame = { through = "= boss", opacity = "= backSeen" }
+
+[template.band]            # a band of the shine
+kind = "limb"
+from = [-10, 0]
+to = [10, 0]
+width = 9
+color = "turquoise"
+shadow = false
+clip = "glass"
+
+# ---- the rig
+
+[group.pane]               # the glass's plane, carried by the turn: what the `screen` slot rides
+joint = [0, 0]
+frame = { at = "= gc - [120, 120]", tilt = "= angle(gu)", scale = "= [len(gu), dot(gv, gn)]", skew = "= [atan(dot(gv, ge) / dot(gv, gn)), 0]", opacity = "= frontSeen", z = "= zl + 4" }
+
+[slot.screen]              # what a scene puts on the screen, in the glass's own plane; nothing shows past the glass
+at = [0, 0]
+size = [166, 100]
+in = "pane"
+clip = "glass"
+
+[pose.closed]              # the lid shut on the base
+params = { open = 0 }
+
+[group.keys]               # the keyboard; whatever moves it down the frame moves it into the base as drawn
+joint = [0, 0]
+frame = { at = "= kd * y(pose)", z = "= zb + 4" }
+
+[gesture.type]             # the keys struck, twice
+span = 0.6
+keys = { at = 0, dur = 0.3, by = [0, 1.5], count = 2 }
+
+# ---- what casts the panel's shadow: both faces of both slabs, under everything, so the laptop throws one shadow
+# on the panel and none on itself
+
+[[shape]]
+like = "face"
+z = -10
+shadow = true
+color = "steel-shade"
+frame = { through = "= baseUnder" }
+
+[[shape]]
+like = "face"
+z = -10
+shadow = true
+color = "steel-shade"
+frame = { through = "= baseTop" }
+
+[[shape]]
+like = "face"
+z = -10
+shadow = true
+color = "plate-shade"
+frame = { through = "= lidRear" }
+
+[[shape]]
+like = "face"
+z = -10
+shadow = true
+color = "plate-shade"
+frame = { through = "= lidFace" }
+
+# ---- the base: both its faces always drawn, the one toward us lit and in front, the other the rim in shade behind
+# the edges; the keyboard and trackpad show with its top, the feet, vents and plate with its under face
+
+[[shape]]
+id = "base-under"
+like = "face"
+color = "steel"
+frame = { through = "= baseUnder", z = "= zb + 2 * underSeen", color = "= if underSeen == 1 then 'steel' else 'steel-shade'" }
+
+[[shape]]
+like = "plate"
+each = 12
+color = "steel-shade"
+frame = { through = "= baseEdge(i)", z = "= zb + 1" }
+
+[[shape]]
+id = "base-top"
+like = "face"
+color = "steel"
+frame = { through = "= baseTop", z = "= zb + 2 * topSeen", color = "= if topSeen == 1 then 'steel' else 'steel-shade'" }
+
+[[shape]]
+id = "lid-shade"
+like = "face"
+color = "steel-shade"
+clip = "base-top"
+frame = { through = "= shade", z = "= zb + 3", opacity = "= shadeOn" }
+
+[[shape]]
+id = "keyboard"
+in = "keys"
+like = "plate"
+joins = 3
+color = "black"
+frame = { through = "= keys", z = "= zb + 4", opacity = "= topSeen" }
+
+[[shape]]
+id = "trackpad"
+like = "plate"
+joins = 2
+color = "plate"
+frame = { through = "= pad", z = "= zb + 4", opacity = "= topSeen" }
+
+[[shape]]
+like = "round"
+each = 4
+color = "black"
+frame = { through = "= foot(i)", z = "= zb + 4", opacity = "= underSeen" }
+
+[[shape]]
+like = "plate"
+each = 3
+joins = 2
+color = "steel-shade"
+frame = { through = "= vent(i)", z = "= zb + 4", opacity = "= underSeen" }
+
+[[shape]]
+id = "tag"
+like = "plate"
+joins = 2
+color = "plate"
+frame = { through = "= tag", z = "= zb + 4", opacity = "= underSeen" }
+
+# ---- the lid, the same way; the screen on its front and the boss on its back show with their face
+
+[[shape]]
+id = "lid-back"
+like = "face"
+color = "plate"
+frame = { through = "= lidRear", z = "= zl + 2 * backSeen", color = "= if backSeen == 1 then 'plate' else 'plate-shade'" }
+
+[[shape]]
+id = "lid-front"
+like = "face"
+color = "plate"
+frame = { through = "= lidFace", z = "= zl + 2 * frontSeen", color = "= if frontSeen == 1 then 'plate' else 'plate-shade'" }
+
+[[shape]]
+like = "plate"
+each = 12
+color = "plate-shade"
+frame = { through = "= lidEdge(i)", z = "= zl + 1" }
+
+[[shape]]
+id = "boss"
+like = "round"
+color = "steel"
+frame = { through = "= boss", z = "= zl + 3", opacity = "= backSeen" }
 
 [[shape]]
 id = "glass"
-like = "plate"
-z = 13
-joins = 6
+like = "face"
 color = "hood"
-frame = { through = "= glass", opacity = "= frontSeen" }
+frame = { through = "= glass", z = "= zl + 3", opacity = "= frontSeen" }
 
 [[shape]]
-id = "glint-1"
-like = "plate"
-z = 14
-joins = 3
-color = "turquoise"
-frame = { through = "= glint1", opacity = "= frontSeen" }
+id = "shine-1"
+like = "band"
+frame = { from = "= s1 - sd * 18.5 * ss", to = "= s1 + sd * 18.5 * ss", width = "= [9 * ss, 9 * ss]", z = "= zl + 5", opacity = "= frontSeen * $stand_in" }
 
 [[shape]]
-id = "glint-2"
+id = "shine-2"
+like = "band"
+frame = { from = "= s2 - sd * 8.5 * ss", to = "= s2 + sd * 8.5 * ss", width = "= [9 * ss, 9 * ss]", z = "= zl + 5", opacity = "= frontSeen * $stand_in" }
+
+# ---- the small form: the same two slabs turned the same way, with the keyboard, the glass and one heavier band of
+# the shine; no shade, no under-face details and no shadow
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "face"
+color = "steel"
+frame = { through = "= baseUnder", z = "= zb + 2 * underSeen", color = "= if underSeen == 1 then 'steel' else 'steel-shade'" }
+
+[[form.small.shape]]
 like = "plate"
-z = 14
+each = 12
+color = "steel-shade"
+frame = { through = "= baseEdge(i)", z = "= zb + 1" }
+
+[[form.small.shape]]
+like = "face"
+color = "steel"
+frame = { through = "= baseTop", z = "= zb + 2 * topSeen", color = "= if topSeen == 1 then 'steel' else 'steel-shade'" }
+
+[[form.small.shape]]
+like = "plate"
 joins = 3
-color = "turquoise"
-frame = { through = "= glint2", opacity = "= frontSeen" }
+color = "black"
+frame = { through = "= keys", z = "= zb + 4", opacity = "= topSeen" }
+
+[[form.small.shape]]
+like = "face"
+color = "plate"
+frame = { through = "= lidRear", z = "= zl + 2 * backSeen", color = "= if backSeen == 1 then 'plate' else 'plate-shade'" }
+
+[[form.small.shape]]
+like = "face"
+color = "plate"
+frame = { through = "= lidFace", z = "= zl + 2 * frontSeen", color = "= if frontSeen == 1 then 'plate' else 'plate-shade'" }
+
+[[form.small.shape]]
+like = "plate"
+each = 12
+color = "plate-shade"
+frame = { through = "= lidEdge(i)", z = "= zl + 1" }
+
+[[form.small.shape]]
+id = "glass-small"
+like = "face"
+color = "hood"
+frame = { through = "= glass", z = "= zl + 3", opacity = "= frontSeen" }
+
+[[form.small.shape]]
+like = "band"
+clip = "glass-small"
+frame = { from = "= s1 - sd * 22 * ss", to = "= s1 + sd * 22 * ss", width = "= [16 * ss, 16 * ss]", z = "= zl + 5", opacity = "= frontSeen" }
