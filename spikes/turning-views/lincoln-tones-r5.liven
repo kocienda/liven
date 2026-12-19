@@ -1,0 +1,91 @@
+# ROUND 5, the tones: the cut head at the four views where the nose or the neck was lost (22.5, 45, 135 and the
+# back), one row a candidate. Row 1 is the pushed casting with none of the round's cleanup. Every candidate
+# carries the round's cleanup (`lincoln-r5`: the hairline lower at the nape, the neck in three tones, the beard's
+# neckline at the jaw and a blunter nose tip) and differs in its light alone.
+
+refer = "people-caricatures.liven"
+size = [2800, 3800]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+tones = 0
+
+[template.lincoln-r5]
+like = "lincoln-c"
+cast-member = "head"
+with = { hair_nape = 3, neck_tones = 3, beard_neck = 110, nose_bulb = 0.07 }
+
+[template.tone-a]
+like = "lincoln-r5"
+with = { tones = 5, lit = 0.42, cast = 1 }
+
+[template.tone-b]
+like = "lincoln-r5"
+with = { tones = 3, lit = 0.42, cast = 1 }
+
+[template.tone-c]
+like = "lincoln-r5"
+with = { tones = 5, lit = 0.42, cast = 1, cast_far = 3, cast_root = 0.95, nose_deep = 1 }
+
+[data]
+rows = [
+  { row = 0, says = "baseline, untouched" },
+  { row = 1, says = "A: round 4's five tones and light marks" },
+  { row = 2, says = "B: the same in three tones" },
+  { row = 3, says = "C: A with the nose's shade longer and deeper" },
+]
+
+[[shape]]
+each = "rows"
+kind = "text"
+at = "= [40, 80 + 950 * $row]"
+align = "left"
+text = "$says"
+font = "IBM Plex Sans Condensed"
+size = 48
+color = "cream"
+
+[group.r0]
+at = [0, 0]
+[group.r1]
+at = [0, 950]
+[group.r2]
+at = [0, 1900]
+[group.r3]
+at = [0, 2850]
+
+[[shape]]
+in = "r0"
+like = "lincoln-c"
+each = 4
+at = ["= 350 + i * 700", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 2 then 22.5 + 22.5 * i else 90 + 45 * (i - 1))" }
+
+[[shape]]
+in = "r1"
+like = "tone-a"
+each = 4
+at = ["= 350 + i * 700", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 2 then 22.5 + 22.5 * i else 90 + 45 * (i - 1))" }
+
+[[shape]]
+in = "r2"
+like = "tone-b"
+each = 4
+at = ["= 350 + i * 700", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 2 then 22.5 + 22.5 * i else 90 + 45 * (i - 1))" }
+
+[[shape]]
+in = "r3"
+like = "tone-c"
+each = 4
+at = ["= 350 + i * 700", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 2 then 22.5 + 22.5 * i else 90 + 45 * (i - 1))" }

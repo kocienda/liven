@@ -1,0 +1,22 @@
+# The laptop as a member in depth on today's keys, at the grid of vantage points `sheet-open.liven` draws the
+# hand-turned one at: a column a spin and a row a tumble, 45 degrees apart.
+
+size = [1920, 1920]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[stills]
+grid = 0
+
+[[shape]]
+cast-member = "laptop-forms"
+each = 64
+at = ["= 120 + mod(i, 8) * 240", "= 150 + floor(i / 8) * 240"]
+size = 150
+frame = { turn = "= turning([1, 0, 0], 22 + floor(i / 8) * 45) * turning([0, 1, 0], mod(i, 8) * 45)" }

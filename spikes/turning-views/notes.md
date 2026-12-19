@@ -84,6 +84,224 @@ Round 1's `compare.liven` (keyed against turned) and `turnaround.liven` (sixteen
 
 **Not checked.** The two videos were rendered and not watched; the judgment is from the sheets, the stills and strips, among them nine consecutive frames through the lid edge-on in the tumble. `roll` was seen only on `turnaround.liven`'s last row and in the reel's third part. `type` was seen in one still, where 1.5 px does not show; that the keys move into the base when turned was not seen. No test or look was run, since nothing outside this folder changed. A go's `settle` and `order = "rig"` were not tried on the turn.
 
+## Round 3: forms the engine turns, and drawn views as corrections
+
+**The round's question.** Can a thing built from forms in depth, with drawn views laid over the turn as corrections weighed by nearness of view, read as one caricature from every vantage point? Asked of a soft thing twice, a head and a dog, and of the laptop once, to see how much of rounds 1 and 2 the engine does already.
+
+**What was drawn.** Three members in depth and a movie each. Rounds 1 and 2's movies are untouched and drawn again into `out/r3/`.
+
+- `props/laptop-forms.toml`, `laptop-forms.liven`: the laptop on the engine's keys as they are, two `block`s, five marks that name a block and its `side`, and the lid a part whose `turn` reads `open`. 60 lines, no `bingo`. The same 8 spins by 8 tumbles as `sheet-open.liven`.
+- `props/head-turning.toml`, `head.liven`: Lincoln's head and hat, of limbs, balls and a block, with marks for the face. Sixteen spins 22.5° apart; rows 1 and 3 the turn alone, rows 2 and 4 the same spins with the drawn views.
+- `props/dog-turning.toml`, `dog.liven`: a dog, laid out the same way.
+
+The sheets in `out/r3/` are small. The three are also drawn full size in `scratch/turning-r3/`.
+
+**The laptop: the engine already does most of rounds 1 and 2.** With nothing written but the forms: the turn, a use's and the hinge's; which face is toward us, each mark showing only with its side; the order of lid and base, right at every cell looked at, from underneath too; and flat art narrowing with its face through edge-on with no break. What it lacks beside `laptop-turning`:
+
+- *No thickness that reads.* A block is one tone. The far face and the edge in shade are what made the slab a solid.
+- *A block is a box.* It takes no outline, so the lid's tilted top and the base's trapezoid cannot be said, and its corners are rounded in the picture, not in its own plane.
+- *Each mark casts the panel's shadow on its own form*: a dark strip under the keyboard, the trackpad and the glass.
+- No slot on a side, no shine, no shade of one part on another, no drawn view.
+
+**The head and the dog: the turn alone gives a silhouette and loses the drawing.** Every form is a solid's outline as seen, so the turn alone is one consistent thing from every side with nothing written. What it loses is what a drawer puts in each view:
+
+- At the profile the face is gone: eyes and mouth lie on the front, which is edge-on. The dog has two legs, the far pair exactly behind the near.
+- At the front the head is a peg with a nose stuck on; nothing is exaggerated toward the viewer.
+
+**The drawn views, as corrections, put it back.** Three views, the front, the three-quarter and the profile, each a few offsets weighed by `cos²` of one and a half times the angle from it, so a view is gone 60° away. On the head: the front narrows the face, pushes the ears out and widens the brim; the profile lengthens the nose, juts the beard and the brow, sets the hair back, and swaps the front's eyes and mouth for one eye and a short mouth on the side; the three-quarter shifts the features toward the near side. On the dog: the front enlarges the head and splays the ears; the profile steps the far legs ahead of the near so four show, lengthens the snout and lifts the tail; the three-quarter turns the head back toward the viewer, a turn of its part. Between the drawn views the picture is the turn with a little of each, and no cell looked at is a wrong shape, which is what tweening between keys gave in round 1.
+
+**Kinds of correction this needed.** Four, and only the first is the one the rule names:
+
+1. An offset to where a form stands or how large it is.
+2. A swap: art that shows in one view and not another (the profile's eye for the front's).
+3. A turn of a part (the dog's head at three-quarter).
+4. Order: which of two overlapping forms is in front, which a view may need to say.
+
+**What does not work.**
+
+- *Forms are ordered whole, nearest first.* The hair is a ball through the skull; from 112° to 135° and again from 225° to 250° it is drawn wholly over the face. Rounds 1 and 2 ordered slabs by the plane between them; two forms that pass through each other have none. In this round the hair was made 1 px smaller than the skull so the profile sorts, which is luck, not a rule.
+- *One tone hides a form on a form.* The ears vanish against the skull in profile. A darker ball was put inside each to say it.
+- *It is not yet a caricature.* The skull is a capsule and the nose a stick. Limb, ball and block give a mannequin; a drawn silhouette, Lincoln's brow and cheek, has no form to be said in.
+- A mark on a limb lies on a flat plane through its middle, so the eyes at three-quarter narrow as on a card and do not wrap.
+
+**The answer so far.** Partly. The turn as the baseline with drawn views as corrections holds for a soft thing: it is consistent, cheap to write and never wrong between views. It is held back by what a form can be, three simple solids ordered whole, and not by the rule.
+
+**Not checked.** Stills only, at sixteen spins; nothing moves, since the weights are fixed for a use (Faked). No tumble on the head or the dog. Each sheet was looked at once at 2400 px; the corners of the laptop on forms were not looked at close.
+
+**Questions for review.**
+
+1. Is the corrected head or dog the right kind of thing, however crude? Or is a peg with features not what a Liven person is, in which case the form itself is the question.
+2. Should a form take a drawn outline: a silhouette given for a view, which the engine settles onto near it, as a correction of the fifth kind?
+3. Order between forms that pass through each other: said by the author for each view, or split by the engine where they cross?
+
+**Review of round 3 (2026-12-19).**
+
+- The sheets were drawn too small to judge. Every picture from here is drawn large, a few views to a sheet.
+- The head is not good enough, at any size. The measure for a person is the six people's sheet at front, three-quarter and side, which the individual's head in depth drew before it was removed from the tree on 2026-12-18.
+- Order is the author's. Which thing is in front is part of the drawing's intent and is said in the drawing: things live in an order in depth in this world, though they are flattened to be drawn. The engine does not guess it from nearness and does not split forms where they cross.
+- Whether a form takes a drawn outline for a view is not settled. Keep pushing on it.
+- Round 2's `screen.liven` reads wrong at its `steep` still: the content on the glass is skewed against the glass. `scratch/turning-r3/laptop-forms-large.png` draws the same content as marks on the lid's block at six views, where it lies true.
+
+## Round 4: the flat individual turned by numbers that are never drawn
+
+The review of round 3 ruled out the peg head and pointed at the six people. The head in depth those were drawn with was recovered from commit `2d09614f` (`props/head.toml`, `props/skull.toml` and what they need) and draws on today's engine. The user's ruling on it: other than its tones it is **the baseline standard to come up to** (`lincoln-ring.liven`, `scratch/turning-r3/lincoln-ring.png`). This round is the other starting point, asked for as a comparison: the flat individual, front view only, with a light scaffold under it.
+
+**What was made.** `props/individual-turning.toml` is today's `reels/props/individual.toml` with one param added, `spin`, and about 60 lines of `bingo`. Nothing in it is a member in depth: no form, no mesh, no part's `turn`. The scaffold is three numbers at each height of the head: how wide the flat outline is there, how deep the head is as a share of that, and how far its middle stands in front of the neck. From those:
+
+- **The outline** is the flat rig's own `skull`, its landmark points sent through the scaffold: at any spin it is the silhouette of the rings, so it is the flat skull from the front and a profile from the side, with no drawn side view.
+- **A place on the face** (an eye, a brow, the hairline's corner) is carried round its ring: it slides across, narrows by how squarely it faces us, and is left out once it faces away. The eyes and brows are the flat rig's own parts, moved and scaled; nothing in them was redrawn.
+- **The bare face** is one outline through eighteen such places (hairline, sideburns, the beard's line). A place that has turned out of sight is pushed past the edge, and the skull's outline cuts it away, so the face closes like a shutter as the head turns.
+- **The nose** is a fin on the middle line: nothing from the front, the whole nose from the side.
+- **Order is written by the view**: the far ear is drawn behind the skull, the near ear over the hair past 20 degrees, and the nose behind the head past the side.
+- **Tones** are places fixed against the light, not the head: two steps of shade on the skin, a deeper side and a light on the hair, each staying where the light puts it as the head turns under it.
+
+Drawn large at the baseline's eight views: `lincoln-flat-ring.liven`, `scratch/turning-r4/lincoln-flat-ring.png`.
+
+**What it shows.**
+
+- **It turns as one person, and it is cheap.** Front to side reads as the same flat Lincoln, the far eye narrows and goes, the face closes behind the nose. No surface is lofted and nothing is lit; a load costs what the flat rig costs.
+- **It is well short of the baseline.** The baseline's hair has a drawn shape at every view and this hair is a cap grown from the skull; the baseline's jaw, cheek and neck have form and these are one outline and a wash; the baseline's rear views have a nape and this has a blank cover.
+- **What the turn alone cannot give is drawing.** The flat rig's `tousled` hair, its beard's lobes and its ears are drawings of the front. Carried round, they have no side. This is round 3's finding again: the scaffold gives place, facing and what hides; each drawn thing still needs a drawn view or two as a correction.
+- **A feature that wraps cannot be one flat part.** The mouth is one flat arc; turned, it should run round the cheek and it only narrows, so at the side it is a curl at the face's edge.
+- **Order by view is a list of thresholds today.** Each "over the hair past 20 degrees" is an `if` in an opacity. It works and it pops.
+
+**More tones on the baseline.** `lincoln-ring-tones.liven` is the baseline with `tones = 5`, `lit = 0.42` and `cast = 1`, nothing else changed (`scratch/turning-r4/lincoln-ring-tones.png`). The nose now stands off the cheek at three-quarter and the neck has a shaded side at the rear views. The forehead's shine and the cheek's patches are new and too busy.
+
+**Questions for review.**
+
+1. Is the flat turn (`lincoln-flat-ring.png`) a path worth pushing, with drawn views for hair, beard, ear and mouth laid on as corrections, or is the gap to the baseline too wide?
+2. Are five tones on the baseline the right direction for the nose and the neck, or should the extra tone be put only where it is needed, as a drawn shade?
+3. The baseline carries a 121-mesh skull that is hidden in every picture. May it be cut out of the baseline, so that what is judged is the 19 meshes that draw?
+
+**Review of round 4 (2026-12-19).**
+
+- **The flat-numbers method is dropped.** The user judged the mesh head of round 3's recovery clearly better than `lincoln-flat-ring.png`, and it is. `props/individual-turning.toml` and `lincoln-flat-ring.liven` stay as the record of what was tried and are not built on.
+- **The recovered head is the starting point.** `props/head.toml` is already the scaffold idea: one loft from the chin's foot to the crown made from the flat rig's landmarks, the flat rig's features laid on it at their addresses, and a few forms for what stands out (nose, ears, neck, hair, beard), 19 meshes in all. The 121-mesh `props/skull.toml` it holds is hidden in every picture (`bones = 0`); the "140 meshes" said of the baseline in round 3 counted it and overstated what draws.
+- **Next, on the recovered head:** cut the hidden skull out so the head is the 19 meshes that draw; fix the tones so the nose and the neck are read without the forehead and cheeks going busy (five tones helped both and overdid the rest); clean up the rear views and the nose in profile.
+- Questions 1 and 3 of round 4 are answered by this: no to pushing the flat turn, yes to cutting the skull. Question 2, how the extra tone is given, is the tone work itself.
+
+## Round 5: the recovered head with its skull cut out, its tones, its rear views and an edge line
+
+**What was made.** `props/head-r5.toml`, a copy of the recovered `props/head.toml`, so the baseline still draws. Two movies: `lincoln-ring-r5.liven`, the baseline's eight views from the copy, and `lincoln-tones-r5.liven`, four views (22.5°, 45°, 135° and the back) in four rows, the baseline untouched and three candidates for the light. Pictures at full size are in `scratch/turning-r5/`: `ring-base.png`, `ring-cut.png`, `ring-r5.png` and `tones-r5.png`.
+
+**1. The skull is cut out.** Removed from the copy: the held `cast-member = "skull"`, the part `bone`, the params `bones`, `flesh`, `bone`, `bone_color`, `tooth`, `muscles` and the 78 pulls handed down to the skull, and about 110 `let`s and `fn`s nothing else read (the bone's landmarks `k…`, the skull's measures `sk_…` and its soft measures `sf_…`). The file was 2,288 lines after the cut where it was 2,571, and `props/skull.toml` (6,360 lines) and `props/skull-mark.toml` are no longer read by it. The ring drawn from the copy before any other change is byte for byte the baseline's (`ring-base.png` and `ring-cut.png` compare equal). The load: cold with the disk cache warm, 726 ms before and 700 ms after; its `expand` phase 148 ms before and 111 after; a load after an edit 127 ms before and 94 after; 418 entries of the cast before and 318 after. The saving is small because a hidden use is left out before its meshes are made. The two skull files and `people-caricatures.liven`'s `lincoln-bone` castings are untouched, since the baseline's `head.toml` still reads them.
+
+**2. The tones.** A first set of candidates painted the neck whole in the skin's shade so it stood off the head. The user's review, during the round: it reads as a farmer's tan, and round 4's five tones with the light's marks are not bad. That option is removed from the file and the candidates are round 4's setting and two near it:
+
+- **A.** `tones = 5`, `lit = 0.42`, `cast = 1`: round 4's setting unchanged.
+- **B.** The same in three tones. The cheek and the forehead are calmer; the nose and the neck keep less of their shaded side.
+- **C.** A with the nose's own shade a step deeper (`nose_deep = 1`) and its drawn cast shade run from the root and further over the cheek (`cast_root = 0.95`, `cast_far = 3`). At 22.5° the ridge has dark behind it on the far cheek.
+
+The three differ little at this size. What was learned about the light:
+
+- At 22.5° and 45° the nose's seen side and the cheek behind it both face the light, so no count of tones parts them. Only a shade the nose casts on the far cheek does, and the engine casts none between toned meshes, so it is a drawn mark (Faked).
+- The nose and the neck take a light of their own in the copy (`nose_deep`, `nose_lit`, `neck_deep`, `neck_lit`, `neck_tones`). The neck in three tones while the head has five takes the stripes off the rear views and keeps its shaded side.
+- `lit` is the first edge's place: higher is less shade. At 0.7 the shade is nearly gone.
+- A deeper `skin_shade` for the whole head was tried once (`#b87a5c`) and read as heavier everywhere without parting anything.
+- Five is the most tones a mesh takes. More is the engine's.
+
+`lincoln-ring-r5.liven` is drawn in A.
+
+**3. The rear views and the nose.** All by the member's own numbers, and carried by every candidate:
+
+- **The hairline at the nape** ran level at the nape's landmark, which left a block of bare skin under it with islands of tone. A new param `hair_nape` lowers it round the back (3 px here). The back and 135° lose most of their patches.
+- **The neck's stripes** at the rear are gone with `neck_tones = 3`.
+- **The beard as a slab behind the jaw** was its underside, written to run far under the jaw (`beard_neck = 150` in Lincoln's casting). At 110 it stops at the jaw's edge and the slab is a narrow edge. It changes the side views too: the beard now ends in a notch behind the chin.
+- **The nose as a spike** was a tip with no roundness (`nose_bulb = 0.025`). At 0.07 the tip is blunt. Its underside is still one straight line from tip to lip.
+- **The dark wedge on the far cheek at 22.5°** is the cheekbone's far side turned from the light. In five tones it is stepped and softer than the baseline's one hard edge. It was not otherwise changed.
+
+**4. An edge line, asked for during the round.** The user's second review: something must set the jawline off the neck where both are one tone, a line between areas of the same tone. A mesh has no outline of its own, so the line is a fake: the skull lofted again 0.35 px larger in one dark tone (`edge`), stood 2 px behind the skull along the line of sight, so its rim shows wherever what is behind the skull's outline is further back than that. The member has to be told the spin it is seen at (`view`), which each copy in the ring hands in.
+
+- At 45°, 67.5° and 315° it draws the jaw from the ear's foot down to the beard as a thin line over the neck, and that is the line asked for.
+- At the profile it draws nothing. There the head does not end in an outline over the neck: the neck comes out of the head's side, and the boundary is where two surfaces cross, which a rim behind an outline cannot find. The picture the user marked is this view, so the fake does not answer it.
+- It also draws a thin dark line round the far cheek against the ground, which nobody asked for.
+
+**What is not right yet.**
+
+- The jaw and the neck at the profile, as above.
+- The nose at 22.5° is better in C and still the weakest thing in the ring.
+- At 135° the jaw and cheek seen from behind are a block of skin with two steps of tone across it.
+- The nose's underside is flat, and in profile the nose is still a wedge more than a nose.
+- The beard's notch behind the chin at 67.5° and the side.
+
+**Needs the engine.**
+
+- **An edge line between surfaces.** A line painted where one surface ends in front of another, or where two cross, when the two sides are the same tone or always, at a width and color the member gives. It is found in the painted picture, from the step in depth or the change of surface from one pixel to the next, so it holds at every view, under a perspective camera and in motion, and needs no spin handed in. This is the one thing in the round the member's numbers cannot do.
+- **A shade one toned mesh casts on another** (the nose on the cheek, the head on the neck). Today only a mesh with `finish = "lit"` receives one.
+- **More than five tones**, if the edge line and the cast shade do not make them unneeded.
+
+**Not checked.** Stills only; nothing turns in time. Lincoln only: the new params' effect on the other five castings was not drawn. No pitch. No test or look was run, since nothing outside this folder changed.
+
+**Questions for review.**
+
+1. Which light: A, B or C?
+2. The edge line as faked at 45° and 67.5°: is that the line, in weight and color? If so the engine's edge line is the next arc, since the fake cannot do the profile.
+3. Is the beard's shorter neckline right, or was the slab the lesser fault?
+4. Should `head-r5.toml` now replace `head.toml`, so `skull.toml`, `skull-mark.toml` and the `bones` castings can be deleted?
+
+**Review of round 5 (2026-12-19).**
+
+- **The light is C:** five tones, `lit = 0.42`, the light's marks, the nose's shade a step deeper and its cast shade run from the root and further over the cheek. `lincoln-ring-r5.liven` is now drawn in it.
+- **The edge line is right** as faked at the three-quarter views, in weight and color. The engine's edge line, painted from the picture's depth and surfaces so it holds at the profile and in motion, is its own piece of work, apart from this spike.
+- **The shorter beard is kept.** The notch behind the chin is smoothed later.
+- **`head-r5.toml` replaces `head.toml`.** The old head, `skull.toml`, `skull-mark.toml` and the castings that draw the bone are to be deleted, the first thing in the next round.
+- **Next: the head animated.** It is to turn, blink, scrunch its nose, smile and frown. A probe found the head reads its expression params once, when the movie is read, and refuses one moved in time, so the lids, brows and mouth are to be rewritten to move in each frame.
+
+## Round 6: the head moving: a turn, a blink, a smile, a frown and a scrunch
+
+**What was made.**
+
+- **The old head is retired.** `props/head-r5.toml` is now `props/head.toml`. Deleted: the old `props/head.toml`, `props/skull.toml`, `props/skull-mark.toml`, `props/individual-turning.toml`, `lincoln-flat-ring.liven`, `lincoln-ring-tones.liven`, and the twelve castings of `people-castings.liven` that drew the bone (`<who>-bone` and `<who>-through`). Every movie in the folder loads. The ring drawn right after the move is byte for byte the ring drawn before it (`scratch/turning-r6/ring-before.png`).
+- **`lincoln-moves.liven`**, eleven seconds at 1400 × 1900: he blinks, turns to three-quarters, smiles, frowns, scrunches his nose, and turns once round through the profile and the back to the front. Rendered to `scratch/turning-r6/lincoln-moves.mp4`.
+- **`lincoln-moves-faces.liven`** and **`lincoln-moves-turn.liven`**, two sheets of sixteen large cells each, four to a row, each cell the movie's own formulas worked at one moment: a row each for the blink, the smile, the frown and the scrunch, and the two turns. Drawn to `scratch/turning-r6/sheet-faces.png` and `sheet-turn.png`.
+- **In the head**, three new numbers a movie moves in time, with `blink`: `smile` (-1 a frown, 0 the resting face, 1 a smile) and `scrunch` (0 to 1). A go's `params` or a `with` formula of `t` moves them; the movie uses formulas.
+
+**How each thing moves.** The finding of the round: nothing had to be redrawn. The face's art already stood on numbers, so moving it was a `frame` line beside each of thirteen shapes and about thirty lines of `let` and `fn`.
+
+- **The turn** is the use's `frame.turn`, a formula of `t`. It draws at every frame, through the profile and the back.
+- **The lids** are three hidden discs an `op` intersects into the eye's white. Their `frame.at` now moves the upper and lower discs, and the white, the iris clipped to it and the lash line follow in each frame. A line where the lids meet is new art, shown by `frame.opacity` as the lid closes; the head had no picture of a shut eye.
+- **The mouth** is one arc. Its `frame.at`, `frame.size` and `frame.tilt` take its curve and width from `smile`.
+- **The brows** are each a path whose `d` no formula of time can set. A brow in the frame is the resting brow moved whole, by `frame.at` and `frame.tilt`: turned about its joint by the change in its tilt and moved by the change in its lift.
+- **The scrunch** is what can move: the nose is now a part of its own (`nose-part`) standing at its root, turned up 8° by `frame.turn`; the brows come down and in, the lids narrow, the mouth tightens, the shade under the nose rides up, and four wrinkles at the root are shown by `frame.opacity`.
+- **The resting face is unchanged.** With all four numbers at 0 the front view compares equal before and after. Two cells of the ring (67.5° and the side) differ from the round's first draw by pixels I could not find at full size; the nose is now written from its root, which moves its numbers in the last place.
+
+**The edge line in motion.** Round 5's fake read the spin as a param `view` in the rim's axis, which is read once, so it could not follow a turn. It is replaced in the movie by a better fake: a second use of the head that draws its rim alone (`rim_only = 1`), set behind the first by the use's `depth` and turned by the same formula. It follows the turn with no spin handed in, and would follow a pitch. The line is the one approved in round 5: the jaw over the neck at three-quarters, and still nothing at the profile. `lincoln-ring-r5.liven` still uses the old `view` fake.
+
+**What a frame costs**, at 1400 × 1900 (`liven timing`):
+
+- The first frame, cold: 4.0 s, nearly all of it making the head's meshes, 5.7 million triangles in 46 surfaces.
+- A frame already painted once: 9 to 21 ms.
+- The first frame after the face's art moves: about 0.4 s, since art whose outline moved is lifted onto the surface again.
+- A frame of the turn alone, first time: 11 ms.
+- The whole video, 331 frames: 46 s, about 0.14 s a frame.
+- The load: 832 ms cold, 31 ms after an edit.
+
+**What is not right yet.**
+
+- **The scrunch is a nose tipped up, not a nose scrunched.** The form keeps its length and width, so it shows its underside as a dark slab and the nostril marks on the skin are left behind. `scratch/turning-r6/still-scrunch.png`.
+- **The frown's far end** runs to the edge of the cheek at three-quarters. The arc is as wide as the smile's and the caricature's mouth is wide. `scratch/turning-r6/still-frown.png`.
+- **The cheeks do not move.** A smile lifts nothing but the mouth's ends, the lower lids and the brows, so it reads as drawn on.
+- **The brows are moved whole**, so a brow cannot arch or bend, only lift, tilt and slide.
+- **The light's marks are fixed to the head**: the nose's cast shade does not follow the lifted nose.
+- **The body does not turn** (from round 4), and the back views keep round 5's faults.
+- **The head is heavy**: 5.7 million triangles for a picture 1900 px tall.
+
+**Needs the engine.**
+
+- **A form whose rings move in time.** The nose's rings take formulas, read once. For the nose itself to shorten, widen at the wings and wrinkle, a mesh's `rings` (or a relief's `rise`, which already moves, laid over the nose) would be worked in each frame. A cage's points already move by `frame.points` and blend on the GPU; a nose written as a cage is the nearest thing the engine has today.
+- **A path's `d` in each frame**, for a brow that bends. Today only a path written `through` points takes `frame.through`.
+- **A moving param read where a mesh is made**, or said the other way, the edge line as the engine's own (round 5's need), which would drop the second use.
+- **Art that moves without being lifted again from nothing.** 0.4 s for the first frame of each new face is the cost of the video.
+
+**Not checked.** Lincoln only; the other five castings load and were not drawn moving. No pitch. No go was used to move the numbers, only formulas of `t`. No test or look was run, since nothing outside this folder changed.
+
+**Questions for review.**
+
+1. Is the face's motion the right kind: blink, smile and frown as they are? Look at `scratch/turning-r6/sheet-faces.png` and the video `scratch/turning-r6/lincoln-moves.mp4`. Recommended: yes for the blink and the smile; the frown wants a narrower mouth, which is one number.
+2. Is the scrunch acceptable as a tipped nose with wrinkles, or does it need the form to change? `scratch/turning-r6/still-scrunch.png`. Recommended: it needs the form; try the nose as a cage whose points move next round, before asking the engine for moving rings.
+3. Is the turn right through the back? `scratch/turning-r6/sheet-turn.png`. Recommended: the turn itself is right; the rear views' faults are round 5's and wait on the edge line.
+4. Should the ring and the other sheets move to the new edge fake (a second use behind) and the `view` param be deleted from the head? Recommended: yes.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -99,6 +317,12 @@ What rounds 1 and 2 used, said as the rules a member would be written by if the 
 - **What the author still decides**: how far above the thing is seen from, how much nearer parts grow, the tones, and what a shine is.
 
 ## Faked
+
+- **The turn in time (round 4).** `spin` is a param read once when a use is made, so the flat individual stands at a view and does not turn in a movie. A turn in time needs these formulas worked in each frame, which is the engine's `frame` formulas on a path's points and a group's place and scale.
+- **The body (round 4).** Only the head turns; the shoulders, coat and tie stay square to us at every view.
+- **Lincoln only (round 4).** The bare face's eighteen places are written for a `curtain` beard and `tousled` hair. Every other hairdo and beard of the flat rig is left out of the turning copy's cover.
+- **The beard's color (round 4).** Hair and beard are one cover in the hair's color; the flat rig's beard density and its own color are not carried.
+- **Pitch (round 4).** The scaffold turns about the upright alone. A nod or a view from above is not in it.
 
 Everything below is written by hand in the laptop's `bingo` block. Each is what the engine would do in its place.
 
@@ -116,6 +340,20 @@ Everything below is written by hand in the laptop's `bingo` block. Each is what 
 - **The gesture's direction.** `keys`'s `frame.at` turns the gesture's flat 1.5 px into the base's normal as drawn. The engine would move a part along its own axis.
 - **The small form.** Nine entries written again. The manner's known gap.
 - **The turnaround sheet.** `sheet-open.liven` and `sheet-shut.liven` are movies with `each = 64`. `liven sheet` would draw one member at a ring or grid of spins and tumbles.
+
+- **How a member is seen.** `head-turning` and `dog-turning` work their corrections from a param `spin` the movie sets to the same number it turns the use by. The engine would hand a member its view, the way from its own space to the eye, and weigh its drawn views by it.
+- **A correction in time.** A form's `at`, `radius` and `width` take no formula of time, so each use's corrections are fixed when the movie is read and a sheet is all that can be drawn. The engine would work them out in each frame.
+- **The view's pitch.** A use's `turn = [x, y, z]` leans the member and then spins it, which is a nod, not a view from above. The sheets compose `turning([1, 0, 0], pitch) * turning([0, 1, 0], spin)` in `frame.turn`. The engine would take spin, tumble and roll in that order, or a view.
+- **A sheet seen square on.** A movie that holds a member in depth is seen through a perspective lens at the frame's middle, so a use off to one side is seen from the side. Each sheet states `[camera] kind = "orthographic"`.
+- **The inside of an ear.** A second ball, to tell a form from the form behind it in one tone.
+- **The nose's shade on the cheek (round 5).** A triangle drawn on the head's surface beside the nose, with the darks under the nose, the brow and the lip and four shines (`cast = 1`). It is fixed to the head, so it turns with the head and does not follow the light. The engine would cast a toned mesh's shade on another toned mesh.
+- **A form's own light (round 5).** The nose and the neck are told apart from the head by params of their own for tone count, first edge and shade, written by hand per form.
+- **The edge line (round 5).** The skull lofted a second time, larger and dark, behind itself along the line of sight, with the spin handed in by the movie as `view`. It works only on an orthographic sheet turned about the vertical, doubles the skull's mesh, and finds no line where two surfaces cross. The engine would paint the line from the picture's depth and surfaces.
+- **The edge line in motion (round 6).** A second use of the whole head that hides everything but the rim (`rim_only`), set behind the first by `depth` and given the same `frame.turn`. Two uses for one head, and still no line where two surfaces cross.
+- **The scrunch (round 6).** The nose's part turned up about its root, and wrinkles as art shown by opacity. The form does not change. The engine would move a mesh's rings, or a relief's rise over it, in each frame.
+- **A brow moved whole (round 6).** `frame.at` and `frame.tilt` on a path whose `d` cannot move. The engine would take a path's `d` in each frame.
+- **A shut eye's line (round 6).** An arc shown by opacity where the lids meet, since three discs intersected leave nothing when they close.
+- **The face's timing (round 6).** Each number is a formula of `t` written in the movie (`hold`, `wink`). Named expressions a go eases to, as the flat cast's face set has, are not on this head.
 
 Dropped from the list round 1 and the conversation named: nothing. Added by this round: the cast shade in depth, the one panel shadow, the hinge as a joint with an axis, the front-view key, a detail naming its face, and ordering by the plane between parts in place of comparing depths.
 - **Art on a turned plate.** The screen's glint and the keyboard are each four points written in depth. Flat art that already exists, a movie's content in the `screen` slot or a face on a head, cannot be laid on a turned plate: a group takes `frame.at`, `scale`, `skew` and `tilt`, so the affine from a plate's three turned corners would have to be taken apart into those by hand. The engine would want a group placed by three points, its content carried by the affine they give.

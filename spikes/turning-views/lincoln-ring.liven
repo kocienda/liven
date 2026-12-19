@@ -1,0 +1,20 @@
+# Lincoln's recovered head in depth, the pushed casting, large at eight spins: the front, 22.5, 45, 67.5 and the
+# side, then 135, the back and 315. The picture to judge the recovered head as a starting point by.
+
+refer = "people-caricatures.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+ring = 0
+
+[[shape]]
+like = "lincoln-c"
+each = 8
+at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 5 then 22.5 * i else if i < 6 then 135 else if i < 7 then 180 else 315)" }

@@ -1,0 +1,73 @@
+# The laptop written as a member in depth on the keys the engine has today: two blocks, marks that name a block and
+# its side, and the lid a part that turns by `open`. No formulas. What it lacks beside `laptop-turning` is the gap.
+about = "the turning laptop as a member in depth, on the engine's forms and marks as they are"
+category = "tech"
+height = 240
+
+[params]
+open = 100
+
+[group.base]
+joint = [0, 0, 0]
+
+[group.lid]
+in = "base"
+joint = [0, 10, -70]
+turn = "= [90 - $open, 0, 0]"
+
+[[shape]]
+in = "base"
+id = "base-block"
+kind = "block"
+at = [0, 5, 0]
+size = [212, 10, 140]
+radius = 4
+color = "steel"
+
+[[shape]]
+in = "base"
+over = "base-block"
+side = "top"
+kind = "rect"
+at = [0, -24]
+size = [168, 53]
+radius = 3
+color = "black"
+
+[[shape]]
+in = "base"
+over = "base-block"
+side = "top"
+kind = "rect"
+at = [0, 39]
+size = [44, 22]
+radius = 2
+color = "plate"
+
+[[shape]]
+in = "lid"
+id = "lid-block"
+kind = "block"
+at = [0, 66, -3.5]
+size = [196, 132, 7]
+radius = 8
+color = "plate"
+
+[[shape]]
+in = "lid"
+over = "lid-block"
+side = "front"
+kind = "rect"
+at = [0, 0]
+size = [168, 100]
+radius = 7
+color = "hood"
+
+[[shape]]
+in = "lid"
+over = "lid-block"
+side = "back"
+kind = "disc"
+at = [0, 0]
+size = [22, 22]
+color = "steel"

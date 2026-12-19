@@ -1,0 +1,34 @@
+# ROUND 6, the turn frame by frame: lincoln-moves.liven at sixteen moments, large. Row 1 the first turn, from the
+# front to three-quarters; rows 2 to 4 the turn once round, through the profile, the back and the far side to the
+# front. Each cell is the movie's own formulas worked at the cell's time `u`.
+
+refer = "lincoln-moves.liven"
+size = [2800, 3800]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+turn = 0
+
+[data]
+moment = [1.2, 1.6, 2.0, 2.4, 8.0, 8.3, 8.5, 8.7, 8.9, 9.1, 9.3, 9.5, 9.7, 9.9, 10.2, 10.6]
+
+[[shape]]
+like = "lincoln-r6"
+each = "moment"
+at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
+size = 2300
+depth = 20
+with = { rim_only = 1, edge = 0.35, edge_back = 0 }
+frame = { turn = "= turning([0, 1, 0], spin($item))" }
+
+[[shape]]
+like = "lincoln-r6"
+each = "moment"
+at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
+size = 2300
+with = { blink = "= blinks($item)", smile = "= smiles($item)", scrunch = "= scrunches($item)" }
+frame = { turn = "= turning([0, 1, 0], spin($item))" }

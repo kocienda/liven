@@ -1,0 +1,179 @@
+# A dog as a member in depth: forms the engine turns, with drawn views laid over the turn as corrections. It faces
+# along its own z, so a spin of 0 sees it head on and 90 in profile. `drawn = 0` is the turn alone.
+#
+# FAKED: as `head-turning`, the weights are worked from `spin`, which the movie sets to the turn it gives the use.
+about = "a dog in the Neomod manner, turned as forms in depth with drawn views as corrections"
+category = "animals"
+height = 240
+
+bingo = """
+let S = $spin
+let D = $drawn
+fn away(a) = abs(mod(S - a + 180, 360) - 180)
+fn near(a) = pow(max(0, cos(min(90, 1.5 * away(a)))), 2)
+let F = D * near(0)
+let Q = D * (near(45) + near(315))
+let P = D * (near(90) + near(270))
+# Which side of the dog is the far one in the picture: 1 its own +x side, -1 its -x side.
+let far = if sin(S) >= 0 then 1 else -1
+let frontEyes = if D < 0.5 then 1 else if away(0) < 62 then 1 else 0
+let sideEye = if D < 0.5 then 0 else if away(0) >= 62 then (if away(180) > 50 then 1 else 0) else 0
+# Profile: the far legs stand a step ahead of the near ones, so four legs show where the turn hides two.
+fn step(sx) = 13 * P * sx * far
+"""
+
+[params]
+spin = 0
+drawn = 1
+
+[template.coat]
+kind = "limb"
+shadow = false
+color = "bakelite"
+
+[template.leg]
+kind = "limb"
+shadow = false
+color = "bakelite"
+far = 6
+
+[group.body]
+joint = [0, 0, 0]
+
+# Three-quarter: the head turns a little back toward us, as a dog drawn at that angle looks at the viewer.
+[group.head]
+in = "body"
+joint = [0, 108, 44]
+turn = "= [0, 0 - 24 * Q * far, 0]"
+
+# ---- the body, the tail and the legs
+
+[[shape]]
+in = "body"
+like = "coat"
+from = [0, 78, -52]
+to = [0, 82, 36]
+width = [52, 58]
+
+[[shape]]
+in = "body"
+like = "coat"
+from = [0, 92, -66]
+to = "= [0, 128 + 10 * P, -92]"
+width = [12, 7]
+
+[[shape]]
+in = "body"
+like = "leg"
+from = [-17, 66, 30]
+to = "= [-17, 10, 32 + step(-1)]"
+width = [18, 14]
+
+[[shape]]
+in = "body"
+like = "leg"
+from = [17, 66, 30]
+to = "= [17, 10, 32 + step(1)]"
+width = [18, 14]
+
+[[shape]]
+in = "body"
+like = "leg"
+from = [-17, 66, -48]
+to = "= [-17, 10, -50 + step(-1)]"
+width = [20, 14]
+
+[[shape]]
+in = "body"
+like = "leg"
+from = [17, 66, -48]
+to = "= [17, 10, -50 + step(1)]"
+width = [20, 14]
+
+# ---- the head: a ball, a snout and two hanging ears. Front: the head larger and the ears out. Profile: the snout
+# longer.
+
+[[shape]]
+in = "head"
+id = "head-ball"
+kind = "ball"
+shadow = false
+color = "bakelite"
+at = [0, 6, 12]
+radius = "= 27 + 4 * F"
+
+[[shape]]
+in = "head"
+like = "coat"
+color = "cream"
+from = [0, 0, 30]
+to = "= [0, -4, 54 + 10 * P]"
+width = [27, 20]
+
+[[shape]]
+in = "head"
+kind = "ball"
+shadow = false
+color = "black"
+at = "= [0, 0, 62 + 10 * P]"
+radius = 7
+
+[[shape]]
+in = "head"
+like = "coat"
+color = "black"
+from = "= [-22 - 5 * F, 24, 8]"
+to = "= [-29 - 9 * F, -12, 6 + 5 * P]"
+width = [15, 19]
+
+[[shape]]
+in = "head"
+like = "coat"
+color = "black"
+from = "= [22 + 5 * F, 24, 8]"
+to = "= [29 + 9 * F, -12, 6 + 5 * P]"
+width = [15, 19]
+
+[[shape]]
+in = "head"
+over = "head-ball"
+side = "front"
+kind = "disc"
+shadow = false
+color = "black"
+at = [-11, -8]
+size = [8, 8]
+opacity = "= frontEyes"
+
+[[shape]]
+in = "head"
+over = "head-ball"
+side = "front"
+kind = "disc"
+shadow = false
+color = "black"
+at = [11, -8]
+size = [8, 8]
+opacity = "= frontEyes"
+
+[[shape]]
+in = "head"
+over = "head-ball"
+side = "left"
+kind = "disc"
+shadow = false
+color = "black"
+at = [14, -8]
+size = [8, 8]
+opacity = "= sideEye"
+
+[[shape]]
+in = "head"
+over = "head-ball"
+side = "right"
+kind = "disc"
+shadow = false
+color = "black"
+at = [-14, -8]
+size = [8, 8]
+opacity = "= sideEye"

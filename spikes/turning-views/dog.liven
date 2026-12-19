@@ -1,0 +1,23 @@
+# The dog at sixteen spins, 22.5 degrees apart: the turn alone over the turn with its drawn views, so each column is
+# one vantage point drawn both ways.
+
+size = [2400, 1560]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[camera]
+kind = "orthographic"
+
+[stills]
+ring = 0
+
+[[shape]]
+cast-member = "dog-turning"
+each = 32
+at = ["= 150 + mod(i, 8) * 300", "= 330 + floor(i / 8) * 390"]
+size = 260
+frame = { turn = "= turning([1, 0, 0], 12) * turning([0, 1, 0], (mod(i, 8) + 8 * floor(i / 16)) * 22.5)" }
+with = { spin = "= (mod(i, 8) + 8 * floor(i / 16)) * 22.5", drawn = "= mod(floor(i / 8), 2)" }

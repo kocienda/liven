@@ -1,0 +1,29 @@
+# ROUND 5: the baseline ring (lincoln-ring.liven) drawn from `props/head.toml`, the recovered head with its
+# hidden skull cut out, in the light chosen in review (candidate C of lincoln-tones-r5.liven) with the
+# round's cleanup: the hairline lower at the nape, the neck in three tones, the beard's neckline at the jaw and
+# a blunter nose tip, and the edge line, a dark rim behind the skull's outline (`edge`), which needs the spin each
+# copy is seen at handed in as `view`. The pushed Lincoln at the same eight spins.
+
+refer = "people-caricatures.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+ring = 0
+
+[template.lincoln-r5]
+like = "lincoln-c"
+cast-member = "head"
+with = { hair_nape = 3, neck_tones = 3, beard_neck = 110, nose_bulb = 0.07, tones = 5, lit = 0.42, cast = 1, cast_far = 3, cast_root = 0.95, nose_deep = 1, edge = 0.35 }
+
+[[shape]]
+like = "lincoln-r5"
+each = 8
+at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
+size = 2300
+with = { view = "= if i < 5 then 22.5 * i else if i < 6 then 135 else if i < 7 then 180 else 315" }
+frame = { turn = "= turning([0, 1, 0], if i < 5 then 22.5 * i else if i < 6 then 135 else if i < 7 then 180 else 315)" }

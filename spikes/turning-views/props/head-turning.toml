@@ -1,0 +1,272 @@
+# Lincoln's head as a member in depth: forms the engine turns, with drawn views laid over the turn as corrections.
+#
+# The turn is the baseline. Every form is a solid's outline as seen, so the silhouette is right from every side with
+# nothing written. A drawn view is a set of offsets from where the turn puts things, each weighed by how near the
+# view is to it: the front, the three-quarter and the profile. `drawn = 0` is the turn alone.
+#
+# FAKED: the weights are worked from `spin`, a param the movie sets to the same number it turns the use by, since a
+# member cannot read how it is seen; and they are fixed for a use, since a form's `at` takes no formula of time.
+about = "Lincoln's head in the Neomod manner, turned as forms in depth with drawn views as corrections"
+category = "people"
+height = 240
+
+bingo = """
+let S = $spin
+let D = $drawn
+# How near the view is to a drawn one, 1 on it and 0 by 60 degrees away. The front is at 0, the three-quarters at 45
+# either side, the profiles at 90 either side, and the back at 180.
+fn away(a) = abs(mod(S - a + 180, 360) - 180)
+fn near(a) = pow(max(0, cos(min(90, 1.5 * away(a)))), 2)
+let F = D * near(0)
+let Q = D * (near(45) + near(315))
+let P = D * (near(90) + near(270))
+let B = D * near(180)
+# Which way the face is turned in the picture: 1 to the right, -1 to the left.
+let side = if sin(S) >= 0 then 1 else -1
+# The face's eyes on the front show until the profile's eye on the side takes over.
+let frontEyes = if D < 0.5 then 1 else if away(0) < 62 then 1 else 0
+let sideEye = if D < 0.5 then 0 else if away(0) >= 62 then (if away(180) > 50 then 1 else 0) else 0
+"""
+
+[params]
+spin = 0
+drawn = 1
+skin = "skin"
+
+[template.flesh]
+kind = "limb"
+shadow = false
+color = "$skin"
+
+[template.dark]
+kind = "limb"
+shadow = false
+color = "black"
+
+[group.bust]
+joint = [0, 0, 0]
+
+[group.head]
+in = "bust"
+joint = [0, 40, 0]
+
+# ---- the coat and the neck
+
+[[shape]]
+in = "bust"
+like = "dark"
+from = [-48, 14, 0]
+to = [48, 14, 0]
+width = [44, 44]
+
+[[shape]]
+in = "bust"
+like = "flesh"
+from = [0, 24, 0]
+to = [0, 52, 0]
+width = [24, 22]
+
+[[shape]]
+in = "bust"
+kind = "block"
+shadow = false
+at = [0, 30, 14]
+size = [26, 20, 6]
+radius = 3
+color = "cream"
+
+# ---- the hair: a mass behind and over the skull. Profile: longer behind. Front: lower, so the forehead is tall.
+
+[[shape]]
+in = "head"
+kind = "ball"
+shadow = false
+color = "black"
+at = "= [0, 78 - 5 * F, -12 - 8 * P]"
+radius = 33
+
+# ---- the skull: a long face, narrow at the chin. Front: narrower still, the gaunt face of the caricature.
+
+[[shape]]
+in = "head"
+id = "skull"
+like = "flesh"
+from = "= [0, 30, 4 + 3 * P]"
+to = [0, 72, -4]
+width = "= [44 - 6 * F, 68 - 4 * F]"
+
+# ---- the ears: large. Front: pushed out and up. Profile: one ear, moved to the middle of the head.
+
+[[shape]]
+in = "head"
+kind = "ball"
+shadow = false
+color = "$skin"
+at = "= [-35 - 7 * F, 58, -4 + 6 * P]"
+radius = "= 11 + 2 * F + 2 * P"
+
+[[shape]]
+in = "head"
+kind = "ball"
+shadow = false
+color = "$skin"
+at = "= [35 + 7 * F, 58, -4 + 6 * P]"
+radius = "= 11 + 2 * F + 2 * P"
+
+# The inside of each ear, a little further out than the ear, so it shows from the side and barely from the front.
+
+[[shape]]
+in = "head"
+kind = "ball"
+shadow = false
+color = "steel"
+at = "= [-40 - 7 * F, 58, -4 + 6 * P]"
+radius = 5
+
+[[shape]]
+in = "head"
+kind = "ball"
+shadow = false
+color = "steel"
+at = "= [40 + 7 * F, 58, -4 + 6 * P]"
+radius = 5
+
+# ---- the beard under the chin. Profile: it juts forward. Three-quarter: it swings toward the near side.
+
+[[shape]]
+in = "head"
+like = "dark"
+from = "= [0, 28, 2 + 5 * P]"
+to = "= [0, 6, 8 + 12 * P]"
+width = "= [46 - 6 * F, 30]"
+
+# ---- the nose. Front: a short narrow wedge. Three-quarter: its tip cheated toward the side. Profile: long.
+
+[[shape]]
+in = "head"
+like = "flesh"
+lit = 0.5
+from = [0, 64, 28]
+to = "= [0, 50 - 2 * P, 37 + 9 * P + 3 * Q]"
+width = "= [10, 17 - 4 * F]"
+
+# ---- the brow: a ridge over the eyes. Profile: it stands out.
+
+[[shape]]
+in = "head"
+like = "dark"
+from = "= [-20, 69, 26 + 4 * P]"
+to = "= [20, 69, 26 + 4 * P]"
+width = [7, 7]
+
+# ---- the face on the front of the skull
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "front"
+kind = "disc"
+shadow = false
+color = "black"
+at = "= [-13 + 3 * Q * side, -9]"
+size = [8, 8]
+opacity = "= frontEyes"
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "front"
+kind = "disc"
+shadow = false
+color = "black"
+at = "= [13 + 3 * Q * side, -9]"
+size = [8, 8]
+opacity = "= frontEyes"
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "front"
+kind = "rect"
+shadow = false
+color = "black"
+radius = 2
+at = "= [4 * Q * side, 22]"
+size = [22, 4]
+opacity = "= frontEyes"
+
+# ---- the profile's eye and mouth, on each side of the skull: only the side toward us shows
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "left"
+kind = "disc"
+shadow = false
+color = "black"
+at = [20, -9]
+size = [8, 8]
+opacity = "= sideEye"
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "right"
+kind = "disc"
+shadow = false
+color = "black"
+at = [-20, -9]
+size = [8, 8]
+opacity = "= sideEye"
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "left"
+kind = "rect"
+shadow = false
+color = "black"
+radius = 2
+at = [22, 22]
+size = [12, 4]
+opacity = "= sideEye"
+
+[[shape]]
+in = "head"
+over = "skull"
+side = "right"
+kind = "rect"
+shadow = false
+color = "black"
+radius = 2
+at = [-22, 22]
+size = [12, 4]
+opacity = "= sideEye"
+
+# ---- the hat: a brim and a stovepipe. Front: the brim wider.
+
+[[shape]]
+in = "head"
+like = "dark"
+flat = "both"
+from = [0, 100, -6]
+to = [0, 105, -6]
+width = "= [104 + 10 * F, 104 + 10 * F]"
+
+[[shape]]
+in = "head"
+like = "dark"
+flat = "both"
+from = [0, 105, -6]
+to = [0, 172, -6]
+width = [62, 66]
+
+[[shape]]
+in = "head"
+kind = "limb"
+shadow = false
+color = "maroon"
+flat = "both"
+from = [0, 106, -6]
+to = [0, 116, -6]
+width = [63, 63]
