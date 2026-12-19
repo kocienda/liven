@@ -1,8 +1,9 @@
-# THE SIX PEOPLE'S CASTINGS, for the sheets that draw their heads and skulls. Each is a casting of the flat
-# individual (`jobs`, `lincoln`, ...), then the head's side on the head in depth (`jobs-d`, ...), then that head
-# as bone alone (`jobs-bone`, ...) and as bone under a faded skin (`jobs-through`, ...). The first two sets are
-# copied from spikes/head-in-depth/six.liven and not changed. The sheets refer to this file and place a casting
-# with `like`.
+
+# THE SIX PEOPLE, the flat individual (`props/individual.toml`) cast six times by a `with` and nothing else: Jobs,
+# Lincoln, King, Monroe, Kahlo and the Mona Lisa, standing side by side. Another movie refers to this file and places
+# a casting with `like`.
+#
+#     swift run liven still reels/people-castings.liven --at 0 --out scratch/people.png
 
 size = [2760, 1640]
 fps = 30
@@ -18,7 +19,7 @@ from = [-0.55, 0.4, 0.73]
 [camera]
 kind = "orthographic"
 
-# THE SIX, each as its flat template and then the head's side. `jobs` and `lincoln` are the approved castings of
+# THE SIX, each a template. `jobs` and `lincoln` are the approved castings of
 # spikes/target-frames/individual.liven, copied and not changed; the four after them are proposed.
 
 [template.jobs]
@@ -49,86 +50,34 @@ with = { head = 44, head_w = 34.5, forehead = 0, cheek = 0.93, cheek_y = 0.36, j
 cast-member = "individual"
 with = { head = 45, head_w = 34.5, forehead = 1.5, temple = 1, cheek = 0.94, cheek_y = 0.3, jaw_w = 0.72, jaw_y = 0.15, chin = 22, chin_point = 0, full = 0.4, age = 0.1, eye = 7.2, eye_gap = 0.24, eye_y = 0.43, look_x = 0.5, eye_shape = "narrow", eyes = "#5a3f28", eyes_state = "sleepy", eyes_amount = 0.6, eye_deep = 0.2, brows = "#e3c08f", brow = 0.8, nose_shape = "long", nose = 1, nose_l = 1.35, nose_w = 0.8, bridge = 0.5, mouth_w = 7.6, mouth_y = 0.19, lips = "line", lip_up = 0.2, lip_low = 0.3, ears = "small", hairdo = "long", hair = "#3a2616", skin = "#e3c08f", neck = 10, neck_w = 12, shoulder = 21, chest = 20, top = "#3b4030", collar = "crew", mood = "none", mouth_state = "smile", mouth_amount = 0.55 }
 
-# THE HEAD'S SIDE for each, on the head in depth: the profile's landmarks, the hairline, the neck and the yoke,
-# under rung C of round 1's light.
-[template.jobs-d]
+# THE SIX, standing in a row.
+
+[[shape]]
 like = "jobs"
-cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "jobs-skin", skin_shade = "jobs-skin-shade", fore_z = 0.43, brow_z = 0.46, root_z = 0.42, own_eye_roll = 3.3, own_ear = 0.477, own_ear_rise = -0.05, own_nose_at = 0.58, own_nose_fair = 2, own_nose_turn = -20, own_nose_tip = 0.115, own_nose_tip_w = 0.09, own_nose_w = 0.173, own_nose_open = 0.121, nose_out = 0.13, nose_bulb = 0.02, nose_tip = -0.35, nose_arch = 0.2, lip_z = 0.44, lip_set = 0.4, lip_up_z = -0.005, lip_low_z = 0, chin_z = 0.44, chin_ball = 0.03, throat_z = 0.15, jaw_z = 0.03, occ_z = 0.42, hl_c = 0.5, hl_r = 0.72, hl_t = 0.3, burn = 0.3, hair_rise = 0.6, adam = 0.6, yoke_slope = 0.35 }
+at = [230, 520]
+size = 1250
 
-[template.lincoln-d]
+[[shape]]
 like = "lincoln"
-cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "lincoln-skin", skin_shade = "lincoln-skin-shade", fore_z = 0.4, brow_z = 0.485, root_z = 0.4, own_eye_open = 0.58, own_lip_below = 0.06, own_eye_roll = 8.5, own_ear_rise = -0.075, own_nose_at = 0.58, own_nose_tip = 0.175, own_nose_fair = 1.4, own_nose_turn = -20, own_nose_tip_w = 0.125, own_nose_root_at = 0.6, own_nose_open = 0.155, nose_out = 0.185, nose_bulb = 0.025, nose_tip = -0.5, nose_arch = -0.2, lip_z = 0.44, lip_set = -0.6, lip_up_z = -0.01, lip_low_z = 0.03, chin_z = 0.47, chin_ball = 0.04, throat_z = 0.13, jaw_z = 0, occ_z = 0.43, occ_y = 0.56, cheek_z = 0.045, hl_c = 0.5, hl_r = 0.5, hl_t = 0.28, burn = 1, hair_rise = 1.4, hair_top = 2.2, hair_back = 1, beard_neck = 150, adam = 0.9, yoke_slope = 0.5 }
+at = [690, 520]
+size = 1250
 
-[template.king-d]
+[[shape]]
 like = "king"
-cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "king-skin", skin_shade = "king-skin-shade", fore_z = 0.445, fore_round = 0.02, brow_z = 0.45, root_z = 0.425, own_eye_open = 0.83, own_eye_roll = 3.5, own_ear_rise = 0.075, own_ear_face = 73, own_nose_at = 0.45, own_nose_tip = 0.09, own_nose_fair = 1, own_nose_turn = 0, own_nose_w = 0.334, own_nose_open = 0.21, own_nostril = 0.06, own_nose_tip_w = 0.13, own_mouth = 0.34, nose_out = 0.105, nose_bulb = 0.035, nose_tip = 0.15, nose_arch = -0.25, lip_z = 0.5, lip_set = 0.1, lip_up_z = 0.025, lip_low_z = 0.04, chin_z = 0.41, chin_ball = 0.03, throat_z = 0.24, jaw_z = 0.05, occ_z = 0.44, occ_y = 0.46, nape_z = 0.33, cheek_z = 0.035, hl_c = 0.5, hl_r = 0.62, hl_t = 0.34, burn = 0.3, hair_rise = 0.3, stache_h = 0.5, stache_w = 0.85, adam = 0.3, yoke_slope = 0.3 }
+at = [1150, 520]
+size = 1250
 
-[template.monroe-d]
+[[shape]]
 like = "monroe"
-cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "monroe-skin", skin_shade = "monroe-skin-shade", fore_z = 0.46, fore_round = 0.02, brow_z = 0.44, root_z = 0.425, own_eye_open = 0.69, own_lid = 0.375, own_lid_low = 0.52, own_nose_at = 0.46, own_nose_tip = 0.1, own_nose_fair = 1, own_nose_turn = 0, own_nose_tip_w = 0.11, own_nose_w = 0.255, own_nose_open = 0.146, own_mouth = 0.36, own_lip_upper = 1.12, own_lip_lower = 1.37, nose_out = 0.11, nose_bulb = 0.025, nose_tip = 0.8, nose_arch = -0.6, lip_z = 0.465, lip_set = 0.2, lip_up_z = 0.025, lip_low_z = 0.03, chin_z = 0.405, chin_ball = 0.028, throat_z = 0.14, jaw_z = 0.045, occ_z = 0.4, cheek_z = 0.035, hl_c = 0.3, hl_r = 0.28, hl_t = 0.1, burn = 0.2, hair_rise = 1.6, hair_top = 1.5, hair_side = 2.5, hair_back = 2, lip_fill = 1, extras = "curls", adam = 0, yoke_slope = 0.75, yoke = "bare", neckline = 6 }
+at = [1610, 520]
+size = 1250
 
-[template.kahlo-d]
+[[shape]]
 like = "kahlo"
-cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "kahlo-skin", skin_shade = "kahlo-skin-shade", fore_z = 0.44, brow_z = 0.46, root_z = 0.43, own_eye_open = 0.77, own_eye_roll = 5.5, own_ear = 0.316, own_ear_rise = -0.055, own_nose_fair = 1.4, own_nose_at = 0.28, own_nose_turn = -20, own_nose_tip_w = 0.11, own_nose_w = 0.196, own_mouth = 0.32, own_lip_upper = 0.9, own_lip_lower = 1.02, nose_out = 0.125, nose_bulb = 0.02, nose_tip = -0.2, nose_arch = 0.2, lip_z = 0.47, lip_set = 0.4, lip_up_z = 0.012, lip_low_z = 0.018, chin_z = 0.425, chin_ball = 0.03, throat_z = 0.16, jaw_z = 0.035, occ_z = 0.41, cheek_z = 0.04, hl_c = 0.34, hl_r = 0.33, hl_t = 0.2, burn = 0.5, hair_rise = 0.8, lip_fill = 1, brow_join = 1, extras = "crown", adam = 0, yoke_slope = 0.65 }
+at = [2070, 520]
+size = 1250
 
-[template.mona-d]
+[[shape]]
 like = "mona"
-cast-member = "head"
-with = { tones = 3, lit = 0.55, skin = "mona-skin", skin_shade = "mona-skin-shade", fore_z = 0.475, fore_round = 0.03, brow_z = 0.44, root_z = 0.43, nose_out = 0.13, nose_bulb = 0.022, nose_tip = -0.25, nose_arch = 0, lip_z = 0.44, lip_set = 0.5, lip_up_z = 0, lip_low_z = 0.006, chin_z = 0.385, chin_ball = 0.03, throat_z = 0.22, jaw_z = 0.04, occ_z = 0.41, cheek_z = 0.03, hl_c = 0.78, hl_r = 0.74, hl_t = 0.3, burn = 0, hair_rise = 0.9, own_eye_open = 0.75, own_eye_roll = 7.5, own_nose_fair = 1.4, own_nose_at = 0.29, own_nose_turn = -20, own_nose_tip_w = 0.11, own_nose_w = 0.156, own_nose_open = 0.097, own_mouth = 0.276, own_mouth_corner = 1.6, own_lip_upper = 0.8, own_lip_lower = 0.48, own_lip_above = 0.085, extras = "veil", adam = 0, yoke_slope = 0.75, yoke = "bare", neckline = 4.5, dress = "#2f3326" }
-
-# THE BONE of each: the head's own skull, cast by the head from the measures above, with the skin left out.
-[template.jobs-bone]
-like = "jobs-d"
-with = { bones = 1, flesh = 0, hairdo = "bald" }
-
-[template.lincoln-bone]
-like = "lincoln-d"
-with = { bones = 1, flesh = 0, hairdo = "bald" }
-
-[template.king-bone]
-like = "king-d"
-with = { bones = 1, flesh = 0, hairdo = "bald" }
-
-[template.monroe-bone]
-like = "monroe-d"
-with = { bones = 1, flesh = 0, hairdo = "bald" }
-
-[template.kahlo-bone]
-like = "kahlo-d"
-with = { bones = 1, flesh = 0, hairdo = "bald" }
-
-# Her small closed smile is one of her three, so her skull rests in it: the corners rest high by her casting's
-# `own_mouth_corner`, and here are drawn up a little more.
-[template.mona-bone]
-like = "mona-d"
-with = { bones = 1, flesh = 0, hairdo = "bald", zygomatic = 0.12 }
-
-# THE BONE UNDER THE SKIN of each: the same skull with the bare skin over it, faded, and the features left out.
-[template.jobs-through]
-like = "jobs-d"
-with = { bones = 1, flesh = 0.4, face = 0, hairdo = "bald", beard = "none", glasses = "none" }
-
-[template.lincoln-through]
-like = "lincoln-d"
-with = { bones = 1, flesh = 0.4, face = 0, hairdo = "bald", beard = "none", glasses = "none" }
-
-[template.king-through]
-like = "king-d"
-with = { bones = 1, flesh = 0.4, face = 0, hairdo = "bald", beard = "none", glasses = "none" }
-
-[template.monroe-through]
-like = "monroe-d"
-with = { bones = 1, flesh = 0.4, face = 0, hairdo = "bald", beard = "none", glasses = "none", extras = "none" }
-
-[template.kahlo-through]
-like = "kahlo-d"
-with = { bones = 1, flesh = 0.4, face = 0, hairdo = "bald", beard = "none", glasses = "none", extras = "none" }
-
-[template.mona-through]
-like = "mona-d"
-with = { bones = 1, flesh = 0.4, face = 0, hairdo = "bald", beard = "none", glasses = "none", extras = "none" }
+at = [2530, 520]
+size = 1250
