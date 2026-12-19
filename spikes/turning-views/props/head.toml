@@ -738,8 +738,6 @@ fn nkc(h) = [0, 0.5 * (nkf(h) + nkb(h))]
 let dnk0 = dhPit - 3
 let dnk1 = dhN + 2.5
 fn nka(h) = (h - dnk0) / (dnk1 - dnk0)
-let djhc = 0.785 * (x(nks(y(dJ))) + y(nks(y(dJ))))
-fn jdn(h) = r2(y(dJ) - h + (if h < dnk1 then ($cast_jaw) else 0))
 fn nkm(u) = mix(dhPit, dhT, u)
 # The yoke: the shoulders the neck stands in, from the trapezius down to a level cut below the shoulder's point.
 # `dyd` is how far the shoulder's point stands below the pit, `yoke_slope` 0 square to 1 sloping.
@@ -1160,13 +1158,11 @@ skin_shade = "own"
 # two forms meet and the shines; `cast_far` is how far the nose's shade reaches across the cheek
 cast = 0
 cast_far = 1
-# ROUND 5: the nose's and the neck's own light, so each stands off what is beside it. `nose_deep` and `neck_deep`
-# step that form's tones a step deeper (1: its shade is the skin's second shade); `nose_lit` and `neck_lit` move
-# that form's own first edge (-1:
-# the head's `lit`); `neck_tones` its own count (0: the head's); `cast_nose` lays the nose's cast shades alone.
+# ROUND 5: the nose's and the neck's own light, so each stands off what is beside it. `nose_deep` steps the nose's
+# tones a step deeper (1: its shade is the skin's second shade); `nose_lit` and `neck_lit` move that form's own first
+# edge (-1: the head's `lit`); `neck_tones` its own count (0: the head's); `cast_nose` lays the nose's cast shades alone.
 nose_deep = 0
 nose_lit = -1
-neck_deep = 0
 neck_lit = -1
 neck_tones = 0
 cast_nose = 0
@@ -1176,11 +1172,13 @@ hair_nape = 0
 # the edge line's color (`own`: the skin's second shade) and width; the skull draws it by the engine's `edge_line`
 edge_color = "own"
 edge_w = 0.35
-# ROUND 9: telling the skin's surfaces apart with less line. `finish` and `occlusion` are the skin meshes' own
-# keys; `cast_jaw` is how far, px, the jaw's shade falls down the neck (0: none), a fake as `cast` is.
-finish = "toned"
-occlusion = 0
-cast_jaw = 0
+# ROUND 10: the skin's forms parted by tone, with no line. `skin_soften`, px, smooths the skull's tones so a bump
+# smaller than it steps none; `neck_tone` and `ear_tone` start that form's tones that many down its ramp; `shaded`
+# drops the skin a tone where another form stands between it and the light (the engine's `tone` and `shaded`).
+skin_soften = 0
+neck_tone = 0
+ear_tone = 0
+shaded = 0
 
 sides = [{ s = 1 }, { s = -1 }]
 
@@ -1225,30 +1223,13 @@ rings = [
   { at = 1, size = [0, 0], shift = "= nkc(dhN + 2.5)" },
 ]
 color = "= skin_x"
-shade = "= if ($neck_deep) > 0 then dsh2 else dsh"
+shade = "= dsh"
 tones = "= if ($neck_tones) > 0 then ($neck_tones) else ($tones)"
 lit = "= if ($neck_lit) < 0 then ($lit) else ($neck_lit)"
 smooth = "$soft"
 shine = "$gloss"
-finish = "$finish"
-occlusion = "$occlusion"
-
-# The jaw's shade on the neck (`cast_jaw`, a fake): a shell a hair off the neck in the skin's shade, from the
-# neck's top down to the jaw's line dropped by `cast_jaw`: lowest under the chin, at the jaw's corner at the side,
-# at the nape behind. Its edge is hard, as a cast shade's is.
-
-[[shape]]
-in = "bust"
-id = "jaw-shade"
-kind = "mesh"
-hide = "= if ($cast_jaw) > 0 then 0 else 1"
-over = "neck"
-address = "= [nka(y(dJ)), 0]"
-d = "= join('M -400 ', jdn(dnk1), ' L 400 ', jdn(dnk1), ' L 400 ', jdn(dhN), ' L ', r2(djhc), ' ', jdn(dhN), ' L ', r2(0.5 * djhc), ' ', jdn(y(dJ)), ' L 0 ', jdn(dhT), ' L ', r2(0 - 0.5 * djhc), ' ', jdn(y(dJ)), ' L ', r2(0 - djhc), ' ', jdn(dhN), ' L -400 ', jdn(dhN), ' Z')"
-rise = 0.05
-edge = "wall"
-color = "= if ($neck_deep) > 0 then dsh2 else dsh"
-shade = "= if ($neck_deep) > 0 then dsh2 else dsh"
+tone = "$neck_tone"
+shaded = "$shaded"
 
 # ---- THE YOKE: the shoulders, cut level below the shoulder's point
 
@@ -1364,8 +1345,8 @@ tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 shine = "$gloss"
-finish = "$finish"
-occlusion = "$occlusion"
+soften = "$skin_soften"
+shaded = "$shaded"
 
 # ---- THE BEARD, from its lines on the surface: the band below the cheek line and inside the neckline, less the
 # bare face. Stubble and a short beard are a tone on the skin; a beard with growth is a shell.
@@ -1928,8 +1909,7 @@ tones = "$tones"
 lit = "= if ($nose_lit) < 0 then ($lit) else ($nose_lit)"
 smooth = "$soft"
 shine = "$gloss"
-finish = "$finish"
-occlusion = "$occlusion"
+shaded = "$shaded"
 
 # ---- THE EARS: the flat ear's round, given depth and stood on the skull's side
 
@@ -1954,8 +1934,8 @@ shade = "= if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
-finish = "$finish"
-occlusion = "$occlusion"
+tone = "$ear_tone"
+shaded = "$shaded"
 
 [[shape]]
 in = "skin"
@@ -1978,8 +1958,8 @@ shade = "= if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
-finish = "$finish"
-occlusion = "$occlusion"
+tone = "$ear_tone"
+shaded = "$shaded"
 
 # ---- THE GLASSES (`round`): the wire as a slab standing before the eyes, a breath of glass in each rim, the
 # bridge, and an arm from each rim back to the ear

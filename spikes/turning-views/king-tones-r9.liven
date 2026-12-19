@@ -4,8 +4,7 @@
 #   a  the line as it is (0.35 px, the skin's second shade)
 #   b  no line, 2 tones        c  no line, 3 tones        d  no line, 5 tones
 #   e  no line, the neck in shade: its first edge moved so all of it takes the skin's shade
-#   f  no line, the jaw's cast shade on the neck
-#   g  no line, `finish = "lit"` with occlusion
+#   f and g, the jaw's shade as a shell and the lit finish, left the head in round 10; their pictures are in out/r9/
 #   h  a thin line (0.15 px) in the skin's first shade, over e
 # "No line" is the line at a width too small to paint: `edge_line` takes no width of 0 and the head cannot leave
 # the key out by a param (notes, Faked).
@@ -43,14 +42,6 @@ with = { edge_w = 0.001 }
 like = "king-r8"
 with = { edge_w = 0.001, neck_lit = 0, neck_tones = 2 }
 
-[template.king-r9-f]
-like = "king-r8"
-with = { edge_w = 0.001, cast_jaw = 3 }
-
-[template.king-r9-g]
-like = "king-r8"
-with = { edge_w = 0.001, finish = "lit", occlusion = 0.8 }
-
 [template.king-r9-h]
 like = "king-r8"
 with = { edge_w = 0.15, edge_color = "king-skin-shade", neck_lit = 0, neck_tones = 2 }
@@ -87,20 +78,6 @@ frame = { turn = "= turning([0, 1, 0], $turn)" }
 like = "king-r9-e"
 each = "cells"
 at = ["= 3150", "= $y"]
-size = 2300
-frame = { turn = "= turning([0, 1, 0], $turn)" }
-
-[[shape]]
-like = "king-r9-f"
-each = "cells"
-at = ["= 3850", "= $y"]
-size = 2300
-frame = { turn = "= turning([0, 1, 0], $turn)" }
-
-[[shape]]
-like = "king-r9-g"
-each = "cells"
-at = ["= 4550", "= $y"]
 size = 2300
 frame = { turn = "= turning([0, 1, 0], $turn)" }
 

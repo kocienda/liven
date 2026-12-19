@@ -470,6 +470,46 @@ Round 8's line, 0.35 px in the skin's second shade drawn always and round the ou
 4. With no line, the nose on the cheek near the front and the ear on the head lose their edge (the front and 22.5° windows of folios 9 and 10). Mend by tone, the nose and the ears a step apart as the neck is, or leave? Recommended: try the ears a step deeper next round and leave the nose to its cast shade.
 5. May the head lose what this round added, and the line if question 2 is no, before anything else is built on it? Recommended: yes, first thing next round.
 
+## Round 10: the same question on the engine's new tone keys
+
+**The question.** Round 9 again, after the engine took what it named: up to twelve tones with `tone_reach`, `tone`, `shaded`, and `edge_line` at `width = 0` (`briefs/toned-surface-steps-brief.md`, landed as `6760b77b`). Can the head's surfaces now be told apart by tone, with no line?
+
+**The answer so far.** Yes, and the tone count was not what did it. Three things do, and only two of them are new keys:
+
+- **`soften` on the skull**, a key the engine already had and the head never used. The scraps and blotches on the faces were the tone edges tracing every small bump of the skull's surface. Working the skull's tones from normals smoothed over 14 px leaves three large clean shapes. This is the round's main finding.
+- **`tone = 1` on the neck and the ears.** The neck keeps its own modeling one tone under the jaw, so the jaw reads over it at all eight views on both people, from behind too. Round 9's `lit = 0` did this by flattening the neck; this does not.
+- **`shaded = 1` on the skull, the neck, the nose and the ears.** The engine's cast shade, hard-edged and one tone: the jaw's and the ear's on the neck, the nose's on the far cheek. It adds less than the other two and breaks nothing. The brief's open question is answered for this head: on the smoothed skull the hard cast step does not stripe.
+
+**What did not work.** More tones. Eight tones to a named deepest tone was drawn first (`scratch/turning-r10/king-t1.png`, its fourth row, and the crop `scratch/turning-r10/k-d-a.png`), and the user called it terrible on sight, rightly: each tone is one more edge round every bump, so the scraps multiply. Round 9's notes already said the fault was not the count. `tone_reach` is unused by the head. The nose a tone down (`tone` on the nose) was drawn too and makes it a dark patch stuck on the face; it is not in the head.
+
+**What was made.** `lincoln-tones-r10.liven` and `king-tones-r10.liven` each cast the person four ways, a column a step: `a` round 9's no line at five tones, `b` three tones smoothed with the hand-drawn light marks off, `c` with the neck and ears a tone down, `d` with cast shade. Folios 13 and 14 lay the four out at 45° over the profile; folios 15 and 16 are `d` as rings of eight. Full-size sheets: `out/r10/folio-13-lincoln-tone-steps-full.png`, `out/r10/folio-14-king-tone-steps-full.png`, `out/r10/folio-15-lincoln-ring-tone-full.png`, `out/r10/folio-16-king-ring-tone-full.png`.
+
+**What the rings show.**
+
+- The jaw over the neck: read at every view on both people.
+- The ear: a tone under the face, so it stands off the cheek on King and off the hair on Lincoln.
+- The nose near the front: Lincoln's casts a clear shade on the far cheek. King's is shallow and casts little under this light; it reads by its ridge and the dark under it, less firmly than round 8's hand-drawn triangle made it.
+- Lincoln's profile: the nose's near side takes two tones, its own deeper shade and the cast one, with a lit scrap at the tip.
+- At 315° the neck takes the tone down, the cast shade and its own turning at once and is the darkest skin on the sheet.
+- King from the back: a ragged sliver of shade is left under the far jaw, and the hairline's tabs are round 8's.
+- In the manner: three flat tones, hard edges, no line and no hand-drawn light.
+
+**Engine finding.** A member cannot offer `tone_reach` by a param: a mesh of two tones refuses the key, the head's default is two tones, and there is no value that means none, as `shaded = 0` and `width = 0` have. Nothing here needs it, so it is recorded and not asked for.
+
+**The head's line count.** 2,446 before the round, 2,426 after. Left: `finish`, `occlusion`, `cast_jaw`, `neck_deep`, `djhc`, `jdn`, the `jaw-shade` shell and the two lit keys on five meshes. Came: four params, `skin_soften`, `neck_tone`, `ear_tone` and `shaded`, and the nine mesh keys that read them. Still in the head and still used by the earlier rings: the skull's `edge_line` with `edge_w` and `edge_color`, the hand-drawn light marks (`cast`, `cast_nose`, `cast_far`, `cast_root`) and `neck_lit`, `neck_tones`, `nose_deep`. I had said both shade fakes would leave this round; the nose's triangle stays until question 3 is answered, since King's nose reads less firmly without it.
+
+**Round 9's sheets.** Settings `f` and `g` of the round 9 movies needed what left the head, so they and folios 6 and 8, which showed them, are deleted. Their pictures are in `out/r9/` and the files in git at `1490c3f8`. Folios 5, 7 and 9 to 12 draw as they did.
+
+**Not checked.** Nothing was drawn moving. The other four people were not drawn in the new setting. No pitch. `skin_soften` was tried at 6, 14 and 30 px on King only, at three tones; 14 was picked by eye. Two tones was drawn for neither person. No test or look was run, since nothing outside this folder changed.
+
+**Questions for review.**
+
+1. Is `d` the look: no line, three smoothed tones, the neck and ears a tone down, cast shade? Look at `out/r10/folio-15-lincoln-ring-tone-full.png` and `out/r10/folio-16-king-ring-tone-full.png`. Recommended: yes.
+2. Is the cast shade worth having over `c`? Look at the last two columns of `out/r10/folio-13-lincoln-tone-steps-full.png` and `out/r10/folio-14-king-tone-steps-full.png`. Recommended: yes on the neck and the skull; on Lincoln's nose at the profile it is heavy, and the nose could leave `shaded` off.
+3. May the hand-drawn light marks leave the head, the nose's triangle first? King's nose near the front is the cost: the first two windows of `out/r10/folio-16-king-ring-tone-full.png` against `out/r10/folio-04-king-ring.png`. Recommended: yes, and give King's nose its read by its own numbers.
+4. May the line leave the head too, `edge_line`, `edge_w` and `edge_color`, with folios 1, 4, 11 and 12 retired as the rings that needed it? Recommended: yes once question 1 is yes.
+5. Should the six people be redrawn in this setting next round, as the test of it? Recommended: yes.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -531,6 +571,9 @@ Everything below is written by hand in the laptop's `bingo` block. Each is what 
 - **No line (round 9).** The settings with no line draw the skull's `edge_line` at 0.001 px, too thin to paint, since its width must be over 0 and a member cannot leave a key out by a param. A member that wants no line would simply not write the key.
 - **The jaw's cast shade (round 9).** A shell, `jaw-shade`, laid on the neck from its top down to the jaw's line dropped by `cast_jaw`, in the skin's shade. It is fixed to the neck, so it does not follow the light or the head's turn against the neck. The engine would cast a toned mesh's shade on another toned mesh, as round 5's entry for the nose says.
 - **More than five tones (round 9): not faked.** They were not needed; the fault is not the count.
+- **No line (round 10): no longer faked.** `edge_line` takes `width = 0`, and the round 10 settings write `edge_w = 0`.
+- **The jaw's cast shade (round 10): no longer faked.** The `jaw-shade` shell is deleted; the neck takes the engine's `shaded`.
+- **The nose's cast shade (round 5): faked still, and off in round 10's settings.** The triangle laid on the cheek by `cast` and `cast_nose` is still in the head for the earlier rings. The engine's `shaded` draws the true one.
 
 Dropped from the list round 1 and the conversation named: nothing. Added by this round: the cast shade in depth, the one panel shadow, the hinge as a joint with an axis, the front-view key, a detail naming its face, and ordering by the plane between parts in place of comparing depths.
 - **Art on a turned plate.** The screen's glint and the keyboard are each four points written in depth. Flat art that already exists, a movie's content in the `screen` slot or a face on a head, cannot be laid on a turned plate: a group takes `frame.at`, `scale`, `skew` and `tilt`, so the affine from a plate's three turned corners would have to be taken apart into those by hand. The engine would want a group placed by three points, its content carried by the affine they give.

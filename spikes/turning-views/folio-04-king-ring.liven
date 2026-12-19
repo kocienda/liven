@@ -5,7 +5,7 @@ refer = ["../../notebooks/folio.liven", "king-ring.liven"]
 end = 1
 
 [data]
-sheet = [{ book = "turning-views", mark = "T", sheet = "04", of = "12" }]
+sheet = [{ book = "turning-views", mark = "T", sheet = "04", of = "16" }]
 views = [
   { col = 0, row = 0, turn = 0, name = "front", says = "heavy lids, the mustache, the hairline back" },
   { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "the nose's shade a dark wedge" },

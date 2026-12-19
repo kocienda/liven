@@ -5,7 +5,7 @@ refer = ["../../notebooks/folio.liven", "lincoln-tones-r9.liven"]
 end = 1
 
 [data]
-sheet = [{ book = "turning-views", mark = "T", sheet = "11", of = "12" }]
+sheet = [{ book = "turning-views", mark = "T", sheet = "11", of = "16" }]
 views = [
   { col = 0, row = 0, turn = 0, name = "front", says = "the neck a shaded column under the beard" },
   { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "the neck dark beside the beard" },

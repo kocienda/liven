@@ -1,0 +1,65 @@
+# ROUND 10: the head's surfaces told apart by tone on the engine's new keys, with no edge line. Lincoln's round 5 casting
+# in four settings, each a template the round's folios place. Drawn here at two views, 45 degrees over the profile,
+# a column a setting: the working view.
+#   a  round 9's no line at five tones: the tone edges trace every small bump of the skull
+#   b  three tones, the skull's tones smoothed over 14 px (`skin_soften`), the hand-drawn light marks off
+#   c  b with the neck and the ears started a tone down (`neck_tone`, `ear_tone`)
+#   d  c with the skin dropped a tone where another form shades it from the light (`shaded`): the recommendation
+
+refer = "lincoln-ring-r5.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+pairs = 0
+
+[data]
+cells = [{ col = 0, turn = 45, y = 800 }, { col = 0, turn = 90, y = 1750 }]
+
+[template.lincoln-r10-a]
+like = "lincoln-r5"
+with = { edge_w = 0 }
+
+[template.lincoln-r10-b]
+like = "lincoln-r5"
+with = { edge_w = 0, tones = 3, neck_tones = 0, skin_soften = 14, cast = 0 }
+
+[template.lincoln-r10-c]
+like = "lincoln-r5"
+with = { edge_w = 0, tones = 3, neck_tones = 0, skin_soften = 14, cast = 0, neck_tone = 1, ear_tone = 1 }
+
+[template.lincoln-r10-d]
+like = "lincoln-r5"
+with = { edge_w = 0, tones = 3, neck_tones = 0, skin_soften = 14, cast = 0, neck_tone = 1, ear_tone = 1, shaded = 1 }
+
+[[shape]]
+like = "lincoln-r10-a"
+each = "cells"
+at = ["= 350", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r10-b"
+each = "cells"
+at = ["= 1050", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r10-c"
+each = "cells"
+at = ["= 1750", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r10-d"
+each = "cells"
+at = ["= 2450", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }

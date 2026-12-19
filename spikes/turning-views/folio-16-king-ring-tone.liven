@@ -1,0 +1,94 @@
+# FOLIO 16, ROUND 10 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the round's recommendation at
+# king's eight views: no edge line, three smoothed tones, the neck and the ears a tone down and the engine's cast
+# shade (`king-r10-d` of king-tones-r10.liven).
+
+refer = ["../../notebooks/folio.liven", "king-tones-r10.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "16", of = "16" }]
+views = [
+  { col = 0, row = 0, turn = 0, name = "front", says = "the jaw a clean curve over the neck" },
+  { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "three shapes on the face, none ragged" },
+  { col = 2, row = 0, turn = 45, name = "45 degrees", says = "the far cheek one shape of shade" },
+  { col = 3, row = 0, turn = 67.5, name = "67.5 degrees", says = "the jaw's edge whole, by tone" },
+  { col = 0, row = 1, turn = 90, name = "the profile", says = "the jaw over the neck, from ear to chin" },
+  { col = 1, row = 1, turn = 135, name = "135 degrees", says = "the jaw from behind, on a darker neck" },
+  { col = 2, row = 1, turn = 180, name = "the back", says = "a ragged sliver left under the far jaw" },
+  { col = 3, row = 1, turn = 315, name = "315 degrees", says = "the far side: the neck two tones down" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "king with no line: three smoothed tones and a neck one tone down, at eight views"
+at = "= title_at"
+
+[[shape]]
+each = "views"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "king-r10-d"
+at = "= window_at($col, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "views"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the skull draws no line and no hand-drawn light mark. its tones are three, worked from the surface smoothed over 14 px. the neck and the ears keep their own modeling one tone down."
+
+[[shape]]
+like = "point"
+text = "the jaw: read at every view by the step down to the neck."
+
+[[shape]]
+like = "point"
+text = "the cast shade: the engine's, hard-edged, one tone."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 10"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Set against folio 4, the ring with the line. Near the front the nose is read by its ridge and the dark under it; it casts little shade of its own under this light."
+
+[[shape]]
+like = "column-note"
+text = "From the back a ragged sliver of shade is left under the far jaw. The hairline's tabs there are round 8's."
+
+[[shape]]
+like = "title-block"
+with = { name = "king, parted by tone", drawn = "19 december 2026", state = "open" }

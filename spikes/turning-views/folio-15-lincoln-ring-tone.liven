@@ -1,0 +1,94 @@
+# FOLIO 15, ROUND 10 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the round's recommendation at
+# lincoln's eight views: no edge line, three smoothed tones, the neck and the ears a tone down and the engine's cast
+# shade (`lincoln-r10-d` of lincoln-tones-r10.liven).
+
+refer = ["../../notebooks/folio.liven", "lincoln-tones-r10.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "15", of = "16" }]
+views = [
+  { col = 0, row = 0, turn = 0, name = "front", says = "the nose's shade on the far cheek, the engine's" },
+  { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "the neck dark beside the beard" },
+  { col = 2, row = 0, turn = 45, name = "45 degrees", says = "the jaw's edge over the neck, by tone" },
+  { col = 3, row = 0, turn = 67.5, name = "67.5 degrees", says = "the jaw whole; the ear's shade on the neck" },
+  { col = 0, row = 1, turn = 90, name = "the profile", says = "the nose's near side takes two tones" },
+  { col = 1, row = 1, turn = 135, name = "135 degrees", says = "the jaw from behind, lit, on the neck" },
+  { col = 2, row = 1, turn = 180, name = "the back", says = "the jaw's corners lit beside the neck" },
+  { col = 3, row = 1, turn = 315, name = "315 degrees", says = "the far side: the neck two tones down" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "lincoln with no line: three smoothed tones and a neck one tone down, at eight views"
+at = "= title_at"
+
+[[shape]]
+each = "views"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r10-d"
+at = "= window_at($col, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "views"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the skull draws no line and no hand-drawn light mark. its tones are three, worked from the surface smoothed over 14 px. the neck and the ears keep their own modeling one tone down."
+
+[[shape]]
+like = "point"
+text = "the jaw: read at every view by the step down to the neck."
+
+[[shape]]
+like = "point"
+text = "the cast shade: the engine's, hard-edged, one tone."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 10"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Set against folio 1, the ring with the line. The nose's edge on the cheek near the front is now its cast shade, and the ear stands off the hair by its own tone."
+
+[[shape]]
+like = "column-note"
+text = "At 315 degrees the neck takes the tone down, the cast shade and its own turning at once, and goes darkest. Is that too dark?"
+
+[[shape]]
+like = "title-block"
+with = { name = "lincoln, parted by tone", drawn = "19 december 2026", state = "open" }
