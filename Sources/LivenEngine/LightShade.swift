@@ -281,10 +281,10 @@ extension PaintPicture {
     }
 
     /// The light's picture of the surfaces that cast, drawn into `commands`; nil where the picture holds no lit
-    /// surface or nothing casts.
+    /// surface, no toned one that takes cast shade (`SurfacePaint.shaded`), or nothing casts.
     func paintLight(_ commands: MTLCommandBuffer) throws -> LightShade.Picture? {
         let surfaces = allSurfaces
-        guard let lit = surfaces.first(where: { $0.row.flags & PaintSurfaceRow.lit != 0 && !$0.depthOnly }) else { return nil }
+        guard let lit = surfaces.first(where: { ($0.row.flags & PaintSurfaceRow.lit != 0 || $0.row.shaded != 0) && !$0.depthOnly }) else { return nil }
         // A caster drawn at no opacity lets all the light through, and is no caster.
         let casters = surfaces.compactMap { s in s.depthOnly || s.row.color.w <= 0 ? nil : s.world.map { (s, $0) } }
         let l = lit.row.light

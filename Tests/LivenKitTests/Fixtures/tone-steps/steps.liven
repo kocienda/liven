@@ -1,0 +1,55 @@
+# The tone stack six times in a row, under a light from the left, above and in front, seen face on: at 5 tones, at
+# 12, at 12 with its deepest tone reaching `#8a7560`, at 12 started two tones down, and at 5 and at 12 taking the small
+# ball's cast shade. Each cell is 450 px wide with its stack at its middle, so `ToneStepsFixtureTests` reads each shaded
+# cell against its unshaded twin pixel for pixel.
+
+size = [2700, 500]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#3d4c5c"
+from = [-0.7, 0.4, 0.6]
+amount = 0.8
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "stack"
+id = "five"
+at = [225, 250]
+with = { tones = 5 }
+
+[[shape]]
+cast-member = "stack"
+id = "twelve"
+at = [675, 250]
+with = { tones = 12 }
+
+[[shape]]
+cast-member = "stack"
+id = "reach"
+at = [1125, 250]
+with = { tones = 12, reach = 1 }
+
+[[shape]]
+cast-member = "stack"
+id = "down"
+at = [1575, 250]
+with = { tones = 12, tone = 2 }
+
+[[shape]]
+cast-member = "stack"
+id = "five-shaded"
+at = [2025, 250]
+with = { tones = 5, shaded = 1 }
+
+[[shape]]
+cast-member = "stack"
+id = "twelve-shaded"
+at = [2475, 250]
+with = { tones = 12, shaded = 1 }

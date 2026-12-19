@@ -288,7 +288,7 @@ package enum Shaders {
         float bend;             // the surface's signed mean curvature there at rest, 1 over px; positive where convex
     };
 
-    // How one surface is painted in one picture: 768 bytes.
+    // How one surface is painted in one picture: 1024 bytes.
     struct SurfaceRow {
         float4x4 place;    // under a camera: the surface's space to the picture's pixels, homogeneous; flat: to the
                            // picture's pixels with z kept as the frame's
@@ -301,10 +301,10 @@ package enum Shaders {
         float depthOffset;
         uint flags;        // bit 0: toned; bit 1: flat; bit 2: art laid on another surface; bit 3: smooth; bit 4:
                            // inside masks, whose coverage is in the clip texture; bit 5: the lit finish
-        float4 deeper[3];  // the tones past the shade, as the color is
+        float4 deeper[10]; // the tones past the shade, as the color is
         float4 shine;      // the cap's color, as the color is
-        float4 pattern[5]; // the pattern's color and its deeper tones, as the color is
-        uint tones;        // the tones painted, 2 to 5
+        float4 pattern[12]; // the pattern's color and its deeper tones, as the color is
+        uint tones;        // the tones painted, 2 to 12
         float shineEdge;   // the cap is painted where the normal's dot with the light is past it; past 1, none
         uint patternKind;  // 0: none; 1: stripes along the axis; 2: bands round it; 3: checks
         float patternCount;
@@ -331,14 +331,14 @@ package enum Shaders {
         uint panels;       // lit: how many panels of the surround the draw's buffer holds after its pattern's numbers,
                            // two fill lights' places each; 0 for none
         float tone;        // lit: its tone curve's shoulder, 0 to 1, laid on once as it is encoded; 0 lays none
-        uint fillPad2;
+        uint toneStart;    // toned: how many steps down its ramp every sample starts, held to the last the light steps
         float4 variation;  // lit: its mottle's amount and one over its size, then its grain's amount and one over its
                            // length, read in the surface's own space at rest; zeros vary nothing
         float4 grainWay;   // lit: the way its grain runs in the surface's own space at rest; w 0 gives it no way
         uint seed;         // lit: the noise's seed, the shape's own
         float wet;         // lit: the strength of its tight second highlight, 0 to 1; 0 adds none
         uint number;       // in a picture that draws an edge line, its surface's number, from 1; else 0
-        uint seedPad2;
+        uint shaded;       // toned: how many steps deeper a sample is painted where another surface shades it from the light; 0 none
         float4 sheen;      // lit: its grazing sheen's tint, sRGB-encoded, and in w how much; 0 adds none
         float4x4 restToMember; // lit: the surface's own space at rest to its member's, the rest skeleton's place of its
                            // part with every turn none and a slab's place in it; identity where it stands in none
@@ -1117,6 +1117,12 @@ package enum Shaders {
     constant float lightTurn = 0.15;
     // The dot of the normal with the light past which the read is whole; below it it fades to nothing at the terminator.
     constant float lightFade = 0.2;
+    // A toned row's read is a tent this many texels wide, thresholded at half by the toned fragment: still a hard
+    // step, but one that follows a line between the texels rather than their stairs.
+    constant float lightTonedTent = 2.0;
+    // A toned row is read this many texels out along its normal: far enough that relief shading itself thinner than
+    // a texel or two, under a ridge, is not read at all, where at the lit finish's offset it read as a row of dashes.
+    constant float lightTonedNormalOffset = 4.0;
 
     // What the lit fragment reads of the light's picture (`LightShade`): the world to the picture's texels and its
     // depth, and the world's length a texel spans; `on` 0 where the picture has none and nothing is shaded.
@@ -1149,19 +1155,26 @@ package enum Shaders {
     // surface's own tangent plane stands at under that tap, not the middle's, so a surface leaning from the light
     // does not reach its own depth across the tent and shade itself in stripes. It fades to nothing as the surface
     // turns from the light, where its own turning is the dark and the wrap and the scatter past the terminator are
-    // left whole. 1 for a row that is not lit, or where there is no picture.
+    // left whole. A toned `shaded` row reads it too, through a narrow tent, further out along its normal and whole
+    // up to its terminator, for the hard step the toned fragment makes of it. 1 for a row that reads neither, or where
+    // there is no picture.
     float surface_reached(SurfaceRaster in, constant SurfaceRow &row, constant LightRead &light, depth2d<float> picture,
                           texture2d<float> veil, depth2d<float> near) {
-        if (!(row.flags & 32u) || light.on == 0u) { return 1.0; }
+        if ((!(row.flags & 32u) && row.shaded == 0u) || light.on == 0u) { return 1.0; }
         float3 n = normalize(in.normal);
         float3 l = row.light.xyz;
         float d = dot(n, l);
-        float fade = smoothstep(0.0, lightFade, d);
+        // A toned row's read is whole where the surface faces the light at all and nothing where it turns from it, its
+        // own back the occluder there: its edge is a hard step anyway, and a fade as wide as the lit finish's would
+        // leave a lit band inside every cast shade beside the terminator.
+        float fade = (row.flags & 32u) ? smoothstep(0.0, lightFade, d) : (d > 0.0 ? 1.0 : 0.0);
         if (fade <= 0.0) { return 1.0; }
         float c = clamp(d, 0.05, 1.0);
         float lean = min(sqrt(max(1.0 - c * c, 0.0)) / max(c, 0.05), 4.0);
-        float soft = max(row.highlight.w, 0.0);
-        float3 p = in.world + n * (lightNormalOffset * light.texel) + l * ((lightBias + lean) * light.texel);
+        // A toned row's cast shade is the manner's hard shape: a narrow tent, its edge settled by the step below.
+        float soft = (row.flags & 32u) ? max(row.highlight.w, 0.0) : lightTonedTent * light.texel;
+        float out = (row.flags & 32u) ? lightNormalOffset : lightTonedNormalOffset;
+        float3 p = in.world + n * (out * light.texel) + l * ((lightBias + lean) * light.texel);
         float4 h = light.toPicture * float4(p, 1.0);
         float2 at = h.xy / light.side;
         float ref = h.z;
@@ -1224,7 +1237,10 @@ package enum Shaders {
         // A sample sunk under its surface is toned a step deeper for each hollow it is sunk, into the tones the
         // row holds past those the light steps through; a row that tones no hollow has no such tones and no sunk.
         float sunk = max(in.sunk, 0.0);
-        if (d > row.shineEdge && sunk < 1.0) { return row.shine; }
+        // Where another surface stands between it and the light, every sample of a `shaded` row is that many steps
+        // deeper, the edge hard where the read, faded toward the terminator, falls past half.
+        uint drop = (row.shaded != 0u && reached < 0.5) ? row.shaded : 0u;
+        if (d > row.shineEdge && sunk < 1.0 && drop == 0u) { return row.shine; }
         // The first edge at the threshold, the rest spread evenly from it to the side turned fully from the light.
         uint last = max(row.tones, 2u) - 1u;
         uint most = row.hollow != 0u ? max(row.hollow - 1u, last) : last;
@@ -1232,7 +1248,7 @@ package enum Shaders {
         if (row.flags & 8u) {
             // Smooth: each edge the middle of a blend a span wide between the tones on either side of it.
             float q = span > 0.0 ? clamp((row.threshold - d) / span + 0.5, 0.0, float(last)) : (d > row.threshold ? 0.0 : float(last));
-            q = min(q + sunk, float(most));
+            q = min(min(q + float(row.toneStart + drop), float(last)) + sunk, float(most));
             uint i = uint(floor(q));
             return mix(surface_tone(row, patterned, i), surface_tone(row, patterned, min(i + 1u, most)), q - floor(q));
         }
@@ -1244,7 +1260,7 @@ package enum Shaders {
         } else {
             i = span > 0.0 ? min(1u + uint(floor((row.threshold - d) / span)), last) : last;
         }
-        return surface_tone(row, patterned, min(i + uint(floor(sunk)), most));
+        return surface_tone(row, patterned, min(min(i + row.toneStart + drop, last) + uint(floor(sunk)), most));
     }
 
     // How much of the pixel a surface inside masks is inside them, read from its cell as a mark's is (`shade`); 1 for
@@ -1809,7 +1825,7 @@ package struct PaintSlot {
     package static let screenPlace = simd_float4x4(columns: (SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0), SIMD4(0, 0, 1, 0), SIMD4(0, 0, 0.5, 1)))
 }
 
-/// How one surface is painted in one picture, as the shaders read it: 768 bytes. Made as it is, it paints a surface
+/// How one surface is painted in one picture, as the shaders read it: 1024 bytes. Made as it is, it paints a surface
 /// in its color and its shade alone: two tones, no smooth, no shine and no pattern.
 package struct PaintSurfaceRow {
     package var place = matrix_identity_float4x4
@@ -1824,12 +1840,26 @@ package struct PaintSurfaceRow {
     package var deeper0 = SIMD4<Float>(0, 0, 0, 0)
     package var deeper1 = SIMD4<Float>(0, 0, 0, 0)
     package var deeper2 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper3 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper4 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper5 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper6 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper7 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper8 = SIMD4<Float>(0, 0, 0, 0)
+    package var deeper9 = SIMD4<Float>(0, 0, 0, 0)
     package var shine = SIMD4<Float>(0, 0, 0, 0)
     package var pattern0 = SIMD4<Float>(0, 0, 0, 0)
     package var pattern1 = SIMD4<Float>(0, 0, 0, 0)
     package var pattern2 = SIMD4<Float>(0, 0, 0, 0)
     package var pattern3 = SIMD4<Float>(0, 0, 0, 0)
     package var pattern4 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern5 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern6 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern7 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern8 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern9 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern10 = SIMD4<Float>(0, 0, 0, 0)
+    package var pattern11 = SIMD4<Float>(0, 0, 0, 0)
     package var tones: UInt32 = 2
     /// Past 1, so no normal reaches it: no shine.
     package var shineEdge: Float = 2
@@ -1871,7 +1901,8 @@ package struct PaintSurfaceRow {
     package var panels: UInt32 = 0
     /// Under the lit finish: its tone curve's shoulder, 0 to 1, laid on once as its color is encoded; 0 lays none.
     package var tone: Float = 0
-    package var fillPad2: UInt32 = 0
+    /// Toned: how many steps down its ramp every sample starts, held to the last tone the light steps it through.
+    package var toneStart: UInt32 = 0
     /// Under the lit finish: its mottle's amount and one over its size, its grain's amount and one over its length,
     /// in the surface's own space at rest; the way its grain runs there, w 0 along its loft; and the noise's seed.
     package var variation = SIMD4<Float>(0, 0, 0, 0)
@@ -1882,7 +1913,8 @@ package struct PaintSurfaceRow {
     /// In a picture that draws an edge line, the surface's number among its surfaces, from 1 (`SurfacePaint.numbered`);
     /// 0 for every other, so two surfaces' rows join as they always did where no line is drawn.
     package var number: UInt32 = 0
-    package var seedPad2: UInt32 = 0
+    /// Toned: how many steps deeper a sample is painted where another surface shades it from the light; 0 reads none.
+    package var shaded: UInt32 = 0
     /// Under the lit finish: its grazing sheen's tint, sRGB-encoded, and in w how much of it.
     package var sheen = SIMD4<Float>(0, 0, 0, 0)
     /// Under the lit finish: the surface's own space at rest to its member's, by the rest skeleton's place of its part
@@ -1923,14 +1955,16 @@ package struct PaintSurfaceRow {
 
     /// Sets the deeper tones past the shade, the third onward of a ramp.
     package mutating func setDeeper(_ tones: [SIMD4<Float>]) {
-        let t = tones + Array(repeating: SIMD4<Float>(0, 0, 0, 0), count: max(0, 3 - tones.count))
-        (deeper0, deeper1, deeper2) = (t[0], t[1], t[2])
+        let t = tones + Array(repeating: SIMD4<Float>(0, 0, 0, 0), count: max(0, 10 - tones.count))
+        (deeper0, deeper1, deeper2, deeper3, deeper4) = (t[0], t[1], t[2], t[3], t[4])
+        (deeper5, deeper6, deeper7, deeper8, deeper9) = (t[5], t[6], t[7], t[8], t[9])
     }
 
     /// Sets the pattern's ramp, its color first.
     package mutating func setPattern(_ tones: [SIMD4<Float>]) {
-        let t = tones + Array(repeating: SIMD4<Float>(0, 0, 0, 0), count: max(0, 5 - tones.count))
-        (pattern0, pattern1, pattern2, pattern3, pattern4) = (t[0], t[1], t[2], t[3], t[4])
+        let t = tones + Array(repeating: SIMD4<Float>(0, 0, 0, 0), count: max(0, 12 - tones.count))
+        (pattern0, pattern1, pattern2, pattern3, pattern4, pattern5) = (t[0], t[1], t[2], t[3], t[4], t[5])
+        (pattern6, pattern7, pattern8, pattern9, pattern10, pattern11) = (t[6], t[7], t[8], t[9], t[10], t[11])
     }
 }
 

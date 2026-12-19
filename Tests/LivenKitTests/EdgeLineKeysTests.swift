@@ -54,6 +54,11 @@ final class EdgeLineKeysTests: XCTestCase {
         XCTAssertNil(try read(rings(nil)).edgeLine)
     }
 
+    func testAWidthOfZeroAsksForNone() throws {
+        XCTAssertNil(try read(rings(["width": 0])).edgeLine)
+        XCTAssertNil(try read(rings(["width": 0, "color": "ink", "where": "always", "outline": true])).edgeLine)
+    }
+
     func testASlabAndALockMayAsk() throws {
         let slab: [String: Any] = ["kind": "mesh", "id": "plate", "in": "body", "color": "#cc8866", "shade": "#884433", "d": "M -10 -10 L 10 -10 L 10 10 Z", "thick": 4,
                                    "edge_line": ["width": 1]]
@@ -77,10 +82,10 @@ final class EdgeLineKeysTests: XCTestCase {
         assertRefused(2, says: ["`\(path).edge_line` is a table", "`{ width, color, where, outline }`"])
     }
 
-    func testItNeedsAWidthOfMoreThanZero() {
+    func testItNeedsAWidthOfZeroOrMore() {
         assertRefused([String: Any](), says: ["`\(path).edge_line` needs `width`"])
-        for bad in [0, -1, Double.infinity] as [Double] {
-            assertRefused(["width": bad], says: ["`\(path).edge_line.width` is how wide the line is in px of the member, more than 0"])
+        for bad in [-1, -0.001, Double.infinity, Double.nan] as [Double] {
+            assertRefused(["width": bad], says: ["`\(path).edge_line.width` is how wide the line is in px of the member, 0 for no line"])
         }
     }
 

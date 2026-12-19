@@ -649,6 +649,10 @@ final class PaintPicture {
             row.threshold = Float(paint.threshold)
             row.tones = UInt32(tone.tones)
             row.hollow = UInt32(tone.hollow)
+            row.toneStart = UInt32(tone.start)
+            row.shaded = UInt32(tone.shaded)
+            // A row that reads cast shade finds its samples in the light's picture by their place in the world.
+            if tone.shaded > 0 { row.world = MetalPainter.float(paint.toWorld.matrix) }
             row.setDeeper(ramp([paint.color, shade] + paint.deeper).dropFirst(2).map { $0 })
             if paint.smooth { row.flags |= PaintSurfaceRow.smooth }
             if let shine = paint.shine, tone.shineEdge <= 1 {

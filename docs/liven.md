@@ -2220,8 +2220,8 @@ once for each size step it is drawn at, the first time a picture asks, and
 shared by every use with the same measures at that step, so a turning mesh
 cuts nothing.
 
-Four keys say how the light falls on a mesh, each fixed for the mesh and
-set by a member's params as any value is. `tones` (2 to 5, 2 by default)
+Seven keys say how the light falls on a mesh, each fixed for the mesh and
+set by a member's params as any value is. `tones` (2 to 12, 2 by default)
 steps it in that many tones from its color, each a step deeper by the same
 rule as its shade ("Light: a scene's own"), or from a `shade` it names, each
 a step deeper than the one before. `smooth = true` blends between the tones
@@ -2235,6 +2235,26 @@ of the color's, `color` a role or hex and never a gradient, and `turn` the
 degrees the pattern slides round, 0 by default. The pattern is stepped in
 the mesh's tones as the mesh is, so a stripe in shade takes its color's
 shade.
+
+Three more choose among the tones, each off where it is not written, so a
+mesh that writes none is painted as it was. `tone_reach`, a role or hex and
+never a gradient, names the color its deepest tone reaches: its tones past
+its shade divide evenly in OKLab from the shade to that color, in place of
+a fixed step each, so twelve tones need not run a skin to black. A mesh of
+two tones has no tone past its shade and refuses it; a mesh with `hollow`
+steps its hollows' tones on past the reach. `tone`, a whole number 0 or
+more, starts every part of the mesh that many tones down its ramp, held to
+its last tone, so a neck sits a tone under a jaw that faces the light as it
+does and keeps its own modeling. `shaded` paints the mesh a tone deeper,
+with a hard edge, wherever another surface stands between it and the
+light: `true` or 1 for one tone, 2 for two, `false` or 0 for none, so a
+param can turn it off. Its edge is hard and follows a line between the
+texels of the light's picture, so it crosses relief cleanly; it reaches up to
+the terminator and no further, past which the surface's own turning is its
+shade, and relief shading itself thinner than a texel or two, under a ridge,
+takes none. The shine is shaded with it, and the drop is held to the last
+tone the light steps through. Only the painter knows where the shade falls, so `liven measure`
+reads a shaded mesh as if the light reached all of it.
 
 `finish` says how the mesh is painted: `"toned"`, the default, is the
 stepped tones above, and `"lit"` paints it smooth, in linear light, from
@@ -2402,8 +2422,9 @@ depth and the change of surface from one pixel to the next, so it holds at
 the profile, under either lens and in motion with no param handed in. At a
 step it is drawn outside the nearer surface's outline, its whole width over
 the farther; at a crossing it is centered, half its width on each side.
-`width`, required and more than 0, is in px of the member and scales with a
-use as `rim` and `hollow` do. `color` is a role or hex, the mesh's own
+`width`, required, is in px of the member and scales with a
+use as `rim` and `hollow` do; `width = 0` draws no line, as if the key were
+not written, so a param can turn the line off. `color` is a role or hex, the mesh's own
 deepest tone where it writes none. `where` is `"same-tone"`, the default,
 drawn only where the picture is one tone on both sides, or `"always"`. By
 default a line is drawn only against another surface of the same use;
@@ -2742,8 +2763,9 @@ deep at least and its foot the wall's depth below that, so the whole of a
 wall is toned deeper, under skin a relief raises as under level skin. The
 deeper tones are the mesh's own, carried on past those the
 light steps it through, by the one rule of shade, so they are found among
-the five a mesh may have: a mesh of `tones = 3` has two for its hollows, and
-one of five has none. Past the last tone there is no shine. 0, the default,
+five tones in all for a mesh of five or fewer and twelve for one of more: a
+mesh of `tones = 3` has two for its hollows, one of five has none and one of
+eight has four. Past the last tone there is no shine. 0, the default,
 tones nothing, and a mesh that writes no `hollow` is painted exactly as it
 was. A mesh grown from another and a slab take none.
 
@@ -4589,7 +4611,7 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `len(p)` | a point, in two dimensions or three | its length, `√(x² + y²)` (`+ z²` in depth) |
 | `min`, `max` | two or more numbers | a number |
 | `mix(a, b, f)` | two numbers, two points, two points in depth or two colors, and a number | `a + (b − a)·f`; for two colors, each a role of the style's palette or a hex color, the color `f` of the way from `a` to `b`, mixed as a move's color change mixes, as a hex word (`#rrggbb`, or `#rrggbbaa` when not opaque) |
-| `shade(c)`, `shade(c, depth)` | a color, a role or hex, and a number from 0 to 4 | the color `depth` tones deep (1 when left out) times `light_amount`, as a hex word: a role's named shade at 1, and else each tone a step deeper in OKLab ("Light: a scene's own") |
+| `shade(c)`, `shade(c, depth)` | a color, a role or hex, and a number from 0 to 11 | the color `depth` tones deep (1 when left out) times `light_amount`, as a hex word: a role's named shade at 1, and else each tone a step deeper in OKLab ("Light: a scene's own") |
 | `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
 | `remap(x, a, b, c, d)` | numbers, `a` not `b` | `x` carried from the range `a…b` to `c…d`, not held to it: `remap(5, 0, 10, 100, 200)` is 150 |
 | `x(p)`, `y(p)` | a point, in two dimensions or three | one of its numbers |
@@ -6290,7 +6312,7 @@ on a panel the manner's:
 | `light_sky` | a word, the sky in hex | the style's ground color |
 | `light_shine` | a number, 0 to 1: a use's own `shine` where it gives one, else its light's | 0.5 |
 | `facing(n)` | `dot(unit(n), light_from)`, from -1 to 1: how squarely a face whose normal is `n` is turned to the light, `n` a point in depth or a point of the frame, whose y runs down, read as `[x, −y, 0]`, not `[0, 0]` | as in a scene |
-| `shade(c)`, `shade(c, depth)` | a word in hex: the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times `light_amount` | at amount 1 |
+| `shade(c)`, `shade(c, depth)` | a word in hex: the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 11) times `light_amount` | at amount 1 |
 
 The four names are known everywhere a formula is, and none of them
 changes in a movie's time, so a `let` that reads them is worked out once.

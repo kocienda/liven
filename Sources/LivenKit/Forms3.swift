@@ -331,6 +331,11 @@ extension Scene {
             /// Its tones blended rather than stepped, its cap of shine's width, 0 for none, and its pattern.
             var smooth = false
             var shine = 0.0
+            /// How many steps down its ramp every sample starts (`tone`); toned art takes its mesh's.
+            var toneStart = 0
+            /// How many steps deeper it is painted where another surface shades it from the light (`shaded`); toned art
+            /// takes its mesh's.
+            var shaded = 0
             var pattern: SurfacePaint.Pattern? = nil
             /// For a mesh bent through parts, the bones it bends by now.
             var bones: SurfaceBones? = nil

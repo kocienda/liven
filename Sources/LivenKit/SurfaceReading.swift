@@ -194,6 +194,8 @@ extension Scene {
         let shine = flat(drawn.shineFill).flatMap { _ in surface.shine > 0 ? SurfacePaint.Shine(color: black, width: surface.shine) : nil }
         var paint = SurfacePaint(color: black, shade: surface.art && !surface.toned ? nil : black, threshold: surface.threshold,
                                  deeper: deeper, smooth: surface.smooth, shine: shine)
+        paint.toneStart = surface.toneStart
+        paint.shaded = surface.shaded
         if let own = surface.hollow {
             let spare = max(0, deeper.count - (own - 2))
             if surface.art { deeper = Array(deeper.dropLast(spare)); paint.deeper = deeper } else { paint.hollow = spare }

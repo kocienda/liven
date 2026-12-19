@@ -232,7 +232,7 @@ final class MannerInstructionsTests: XCTestCase {
         // A scene's light, whose four names `liven bingo` lists after the frame's size.
         ("  light_from   the direction toward the light, [x, y, z] unit, x right, y up, z toward the viewer\n  light_amount how deep the light's shade is, 0 to 1\n  light_sky    the scene's sky, a hex word\n  light_shine  how strong a shine is, 0 to 1: a use's own `shine`, else its light's\n               (on a panel, the manner's fixed light: the upper left, amount 1, the ground as sky, shine 0.5)\n", ""),
         // Bingo's `shade`, listed after `mix`.
-        ("  shade(c, depth)          the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times the light's amount, as a word in hex: a role's named shade at 1\n", ""),
+        ("  shade(c, depth)          the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 11) times the light's amount, as a word in hex: a role's named shade at 1\n", ""),
         // Bingo's `facing`, listed after `dot`.
         ("  facing(n)                how squarely a face whose normal is `n` is turned to the light: `dot(unit(n), light_from)`, from -1 to 1; `n` is a point in depth, or a point of the frame, whose y runs down, read as `[x, −y, 0]`\n", ""),
         // A member that holds a member the cast has rather than drawing it again.

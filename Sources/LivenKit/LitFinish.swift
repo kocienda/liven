@@ -74,7 +74,7 @@ extension MeshShape {
                            "mottle", "mottle_size", "grain", "grain_size", "grain_way", "sheen", "sheen_color", "wet",
                            "anisotropy", "coat", "coat_size", "fresnel", "reflection", "wear", "wear_color"]
         /// The keys of the stepped tones, which a lit finish paints nothing by and sets aside.
-        static let toneKeys = ["tones", "smooth", "shine"]
+        static let toneKeys = ["tones", "tone", "tone_reach", "shaded", "smooth", "shine"]
 
         /// The neutral highlight, a key a mesh and its material's chain both leave out: a thing made of no material,
         /// or of one whose chain writes no highlight. The rest of the look's neutral values are none, and a blotch's or

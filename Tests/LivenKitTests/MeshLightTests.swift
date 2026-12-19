@@ -108,12 +108,81 @@ final class MeshLightTests: XCTestCase {
         XCTAssertEqual(try paint(try scene(member: member("tones = 3"))).deeper.count, 1)
     }
 
+    /// Twelve tones are the most: ten past the shade, each a step deeper by the same rule, and its pattern as many.
+    func testTwelveTonesAreTheMost() throws {
+        let style = try Style.load(name: "neomod", dir: nil, overrides: [:])
+        let p = try paint(try scene(member: member("tones = 12\npattern = { kind = \"bands\", count = 3, color = \"#ff0000\" }"), amount: 0.6))
+        XCTAssertEqual(p.deeper.map { hex($0)! }, try (2...11).map { try Shade.of("cream", depth: Double($0) * 0.6, style: style) })
+        XCTAssertEqual(try XCTUnwrap(p.pattern).ramp.count, 12)
+    }
+
+    /// A mesh that tones its hollows holds five tones in all up to five of its own, as it always did, and twelve past.
+    func testAHollowMeshHoldsTheTonesItDidUpToFive() throws {
+        for (tones, deeper, spare) in [(2, 3, 3), (3, 3, 2), (5, 3, 0), (8, 10, 4)] {
+            let p = try paint(try scene(member: member("tones = \(tones)\nhollow = 2")))
+            XCTAssertEqual(p.deeper.count, deeper, "tones = \(tones)")
+            XCTAssertEqual(p.hollow, spare, "tones = \(tones)")
+        }
+    }
+
     /// A written shade is tone 1, and the tones past it are that shade stepped deeper.
     func testTheTonesPastAWrittenShadeStepFromIt() throws {
         let style = try Style.load(name: "neomod", dir: nil, overrides: [:])
         let p = try paint(try scene(member: member("tones = 3\nshade = \"#806040\""), amount: 0.8))
         XCTAssertEqual(hex(p.shade), "#806040")
         XCTAssertEqual(p.deeper.map { hex($0)! }, [try Shade.of("#806040", depth: 0.8, style: style)])
+    }
+
+    /// A `tone_reach` is the last tone, and the tones between the shade and it divide evenly in OKLab; with none
+    /// written each tone is a fixed step deeper, as it always was.
+    func testAToneReachDividesTheRampEvenly() throws {
+        let style = try Style.load(name: "neomod", dir: nil, overrides: [:])
+        for amount in [1.0, 0.6] {
+            let plain = try paint(try scene(member: member("tones = 6"), amount: amount))
+            let p = try paint(try scene(member: member("tones = 6\ntone_reach = \"#202030\""), amount: amount))
+            XCTAssertEqual(hex(p.shade), hex(plain.shade), "the shade is the one it had, at \(amount)")
+            let shade = try XCTUnwrap(hex(p.shade))
+            let ramp = p.deeper.map { hex($0)! }
+            XCTAssertEqual(ramp.count, 4)
+            XCTAssertEqual(ramp.last, "#202030", "the last tone is the reach")
+            XCTAssertEqual(ramp, try (1...4).map { try Shade.between(shade, "#202030", share: Double($0) / 4) })
+            // Evenly: each tone stands as far in OKLab from the one before it.
+            let steps = zip([shade] + ramp, ramp).map { Shade.distance($0, $1)! }
+            for s in steps { XCTAssertEqual(s, steps[0], accuracy: 0.01, "at \(amount)") }
+            XCTAssertNotEqual(ramp, plain.deeper.map { hex($0)! })
+        }
+    }
+
+    /// A written shade is the first tone a reach divides from; at three tones the reach is the one tone past it.
+    func testAToneReachDividesFromAWrittenShade() throws {
+        let s = try paint(try scene(member: member("tones = 4\nshade = \"#806040\"\ntone_reach = \"#100800\"")))
+        XCTAssertEqual(s.deeper.map { hex($0)! }, [try Shade.between("#806040", "#100800", share: 0.5), "#100800"])
+        let three = try paint(try scene(member: member("tones = 3\ntone_reach = \"#100800\"")))
+        XCTAssertEqual(three.deeper.map { hex($0)! }, ["#100800"])
+    }
+
+    /// A reach names a role as `shade` does, and a hollow mesh's spare tones step deeper from it.
+    func testAToneReachTakesARoleAndHollowsStepPastIt() throws {
+        let style = try Style.load(name: "neomod", dir: nil, overrides: [:])
+        let p = try paint(try scene(member: member("tones = 3\ntone_reach = \"blue\"\nhollow = 2"), amount: 0.7))
+        let blue = try style.hex("blue")
+        XCTAssertEqual(p.deeper.map { hex($0)! }, [blue] + (try (1...2).map { try Shade.of("blue", depth: Double($0) * 0.7, style: style) }))
+        XCTAssertEqual(p.hollow, 2)
+    }
+
+    /// A mesh's `tone` reaches its surface's paint, 0 where it writes none.
+    func testAToneReachesThePainter() throws {
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4"))).toneStart, 0)
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4\ntone = 2"))).toneStart, 2)
+    }
+
+    /// A mesh's `shaded` reaches its surface's paint: true for one step, a number for that many, none where unwritten.
+    func testShadedReachesThePainter() throws {
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4"))).shaded, 0)
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4\nshaded = true"))).shaded, 1)
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4\nshaded = false"))).shaded, 0)
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4\nshaded = 2"))).shaded, 2)
+        XCTAssertEqual(try paint(try scene(member: member("tones = 4\nshaded = 0"))).shaded, 0, "a param may turn it off")
     }
 
     func testSmoothShineAndPatternReachThePainter() throws {
@@ -180,9 +249,17 @@ final class MeshLightTests: XCTestCase {
     // MARK: Refusals
 
     func testEachKeyRefusesWhatItCannotDraw() {
-        XCTAssertTrue(refusal("tones = 6").contains(".tones`"))
-        XCTAssertTrue(refusal("tones = 1").contains("from 2 to 5"))
+        XCTAssertTrue(refusal("tones = 13").contains(".tones`"))
+        XCTAssertTrue(refusal("tones = 1").contains("from 2 to 12"))
         XCTAssertTrue(refusal("tones = 2.5").contains("whole number"))
+        XCTAssertTrue(refusal("tones = 3\ntone_reach = 3").contains(".tone_reach`"))
+        XCTAssertTrue(refusal("tones = 3\ntone_reach = \"nope\"").contains("nope"))
+        XCTAssertTrue(refusal("tone_reach = \"#202030\"").contains("3 or more"))
+        XCTAssertTrue(refusal("tone = -1").contains(".tone`"))
+        XCTAssertTrue(refusal("tone = 1.5").contains("whole number"))
+        XCTAssertTrue(refusal("shaded = 3").contains(".shaded`"))
+        XCTAssertTrue(refusal("shaded = 1.5").contains("true for one"))
+        XCTAssertTrue(refusal("shaded = \"yes\"").contains(".shaded`"))
         XCTAssertTrue(refusal("shine = 1.5").contains(".shine`"))
         XCTAssertTrue(refusal("pattern = { kind = \"spots\", count = 2, color = \"cream\" }").contains("`stripes`"))
         XCTAssertTrue(refusal("pattern = { kind = \"bands\", count = 0, color = \"cream\" }").contains("pattern.count"))

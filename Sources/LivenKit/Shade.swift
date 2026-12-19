@@ -20,15 +20,15 @@ enum Shade {
     /// How much each tone keeps of the one before it, in OKLab's L, a and b: fitted to the palette's named shades.
     static let step = 0.83
 
-    /// The deepest tone asked for.
-    static let deepest = 4.0
+    /// The deepest tone asked for: a mesh's last of the twelve it may be painted in (`SurfacePaint.mostTones`).
+    static let deepest = 11.0
 
     /// `color` (a role or `#rrggbb[aa]`) `depth` tones deep, as hex: 0 the color, 1 its shade. A color with a named
     /// shade is that shade exactly at 1, laid between the two in OKLab below 1 and stepped from the shade past it;
     /// any other is stepped from itself. Alpha is kept.
     static func of(_ color: String, depth: Double, style: Style) throws -> String {
         guard depth.isFinite, (0...deepest).contains(depth) else {
-            throw LivenError("a shade's depth is from 0 to 4 tones, and \(depth) is not")
+            throw LivenError("a shade's depth is from 0 to \(Int(deepest)) tones, and \(depth) is not")
         }
         let hex = try style.hex(color)
         guard let (rgb, alpha) = parse(hex) else {
@@ -43,6 +43,14 @@ enum Shade {
             out = c * pow(step, depth)
         }
         return write(srgb(out), alpha: alpha)
+    }
+
+    /// The color `share` of the way from hex `a` to hex `b` in OKLab, as hex with `a`'s alpha: 0 `a` and 1 `b`.
+    static func between(_ a: String, _ b: String, share: Double) throws -> String {
+        guard let (x, alpha) = parse(a), let (y, _) = parse(b) else { throw LivenError("`\(a)` or `\(b)` is no color in hex") }
+        if share >= 1 { return write(y, alpha: alpha) }
+        let p = oklab(x), q = oklab(y)
+        return write(srgb(p + (q - p) * share), alpha: alpha)
     }
 
     /// The shade the style names for a color: `<role>-shade` for a role that has one, else that of the first role, by

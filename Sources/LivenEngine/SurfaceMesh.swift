@@ -356,6 +356,14 @@ public struct SurfacePaint {
     /// vertex sunk below its loft's ringed surface is stepped on into, one for each of the loft's `hollow`s it is
     /// sunk (`SurfaceMesh.sunk`). 0 tones no hollow, and paints the surface as it always was.
     package var hollow = 0
+    /// How many steps down its ramp every sample starts: 0 paints each where its facing puts it, 1 each a tone deeper,
+    /// held to the last tone the light steps it through. A sample in the cap of shine is shine still.
+    package var toneStart = 0
+    /// How many steps deeper a toned sample is painted where another surface stands between it and the scene's light,
+    /// read from the light's picture as the lit finish's cast shade is but hard-edged, held to the last tone the light
+    /// steps it through and faded out toward its terminator; 0, the default, reads no cast shade and asks for no
+    /// light's picture.
+    package var shaded = 0
     /// The lit finish: the surface painted smooth in linear light from its one color, by a wrapped diffuse term, its
     /// light's sky, a highlight from the eye and a scatter at the terminator, its shade, deeper tones, shine and
     /// hollows read nowhere. Nil paints it in its tones.
@@ -423,8 +431,13 @@ public struct SurfacePaint {
         self.inside = inside
     }
 
-    /// The most tones a surface is painted in: its color, its shade and three deeper.
-    package static let mostTones = 5
+    /// The most tones a surface is painted in: its color, its shade and ten deeper.
+    package static let mostTones = 12
+
+    /// The tones a mesh of `tones` that tones its hollows holds, those past its own its hollows': five for a mesh of
+    /// five tones or fewer, as every hollow mesh held while five was the most, and every tone a surface holds for one
+    /// of more, so no mesh that toned its hollows before steps them any deeper.
+    package static func hollowRamp(tones: Int) -> Int { tones <= 5 ? 5 : mostTones }
 
     /// A surface's lit finish: how it takes its light where it is painted smooth rather than stepped.
     package struct Lit {

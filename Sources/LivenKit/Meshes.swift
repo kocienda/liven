@@ -6,7 +6,7 @@ import simd
 /// A mesh: a surface in a part of a member in depth, lofted from rings along an axis (`Loft`) or extruded from a
 /// flat path `d` by `thick` (`ExtrusionSpec`), a slab standing in its part at `at` with its front face toward
 /// `side`. It is drawn at its true place in the world with its depth written as it paints, in tones stepped by the
-/// light: two by default, up to five with `tones`, blended with `smooth`, with a cap of `shine` where it most faces
+/// light: two by default, up to twelve with `tones`, blended with `smooth`, with a cap of `shine` where it most faces
 /// the light, and a loft with a `[pattern]` laid by its address in its own tones. It is made once when the movie is
 /// read, and every use whose numbers are the same shares the one surface.
 struct MeshShape: Form {
@@ -14,7 +14,7 @@ struct MeshShape: Form {
     let tones: FormTones
     /// The share of a sphere's width the light falls on: the facing past which a fragment is in color.
     let lit: Double
-    /// How many tones the light steps it in, 2 to 5, and whether they blend into one another.
+    /// How many tones the light steps it in, 2 to 12, and whether they blend into one another.
     let toneCount: Int
     let smooth: Bool
     /// The width of its cap of shine, 0 for none to 1 for the whole side facing the light.
@@ -75,6 +75,10 @@ struct MeshShape: Form {
     /// The line the painter draws where it ends in front of another surface or crosses one (`edge_line`); nil for
     /// none.
     private(set) var edgeLine: EdgeLineKeys? = nil
+    /// How many steps down its ramp every sample of it starts (`tone`), 0 for where its facing puts it.
+    private(set) var toneStart = 0
+    /// How many steps deeper it is painted where another surface shades it from the light (`shaded`), 0 for none.
+    private(set) var shaded = 0
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -94,6 +98,8 @@ struct MeshShape: Form {
         try Self.checkWrap(t)
         finish = try Finish(t, env)
         edgeLine = try Self.readEdgeLine(t, env)
+        toneStart = try Self.readToneStart(t)
+        shaded = try Self.readShaded(t)
         if Self.writesShell(t) {
             let read = try Self.readShell(t)
             shell = read.keys
@@ -511,6 +517,7 @@ struct MeshShape: Form {
         guard (2 ... Double(SurfacePaint.mostTones)).contains(count) else {
             throw LivenError("\(t.here("tones")) is how many tones the light steps a mesh in, a whole number from 2 to \(SurfacePaint.mostTones)")
         }
+        try Self.readToneReach(t, env, tones: Int(count))
         let smooth = try t.bool("smooth")
         let shine = try t.number("shine") ?? 0
         guard (0...1).contains(shine) else {
@@ -519,6 +526,37 @@ struct MeshShape: Form {
         let style = env.style, hasFar = tones.far != nil
         return (paint, tones, lit, Int(count), smooth, shine, try fills(t, rampKey, style), try farFills(t, rampKey, style, hasFar: hasFar),
                 try fills(t, shineKey, style).first, try farFills(t, shineKey, style, hasFar: hasFar)?.first)
+    }
+
+    /// A mesh's `tone`: how many steps down its ramp every sample starts, a whole number 0 or more, 0 where unwritten.
+    static func readToneStart(_ t: Table) throws -> Int {
+        guard let tone = try t.number("tone") else { return 0 }
+        guard tone >= 0, tone == tone.rounded(), tone < 1e6 else {
+            throw LivenError("\(t.here("tone")) is how many steps down its tones every part of a mesh starts, a whole number 0 or more")
+        }
+        return Int(tone)
+    }
+
+    /// A mesh's `shaded`: how many steps deeper it is painted where another surface stands between it and the light,
+    /// `true` for 1, `false` or 0 for none, so a param may turn it off, or 1 or 2; 0 where unwritten.
+    static func readShaded(_ t: Table) throws -> Int {
+        guard let v = t.values["shaded"] else { return 0 }
+        if let n = Table.double(v), n == 0 || n == 1 || n == 2 { return Int(n) }
+        if Table.double(v) == nil, let b = v as? Bool { return b ? 1 : 0 }
+        throw LivenError("\(t.here("shaded")) is how many tones deeper a mesh is painted where another surface shades it from the light: true for one, false or 0 for none, or 1 or 2")
+    }
+
+    /// Refuses a `tone_reach` that is no color, or that a mesh of `tones` has no tone past its shade to reach.
+    static func readToneReach(_ t: Table, _ env: Env, tones: Int) throws {
+        guard t.has("tone_reach") else { return }
+        guard let reach = t.values["tone_reach"] as? String else {
+            throw LivenError("\(t.here("tone_reach")) is the color a mesh's deepest tone reaches, a role or hex")
+        }
+        if env.style.gradients[reach] != nil { throw LivenError("\(t.here("tone_reach")) is a color, a role or hex, not a gradient") }
+        _ = try Fill.named(reach, env.style, at: t.here("tone_reach"))
+        guard tones > 2 else {
+            throw LivenError("\(t.here("tone_reach")) is the color a mesh's deepest tone past its shade reaches, and a mesh of \(tones) tones has none: give it `tones` of 3 or more")
+        }
     }
 
     /// The fills of a ramp the build wrote onto the table at `key`.
@@ -591,9 +629,10 @@ extension MeshShape {
               style.gradients[color] == nil else { return t }
         let count = (t.values["tones"].flatMap(Table.double)).flatMap { $0 == $0.rounded() && (2...Double(SurfacePaint.mostTones)).contains($0) ? Int($0) : nil } ?? 2
         var values = t.values
-        // A mesh that tones its hollows has every tone a surface holds: those past its own are its hollows'.
+        // A mesh that tones its hollows holds tones past its own for them: five in all up to five, else twelve.
         let hollowed = (t.values["hollow"].flatMap(Table.double) ?? 0) > 0
-        values[rampKey] = try deeper(color, shade: t.values["shade"] as? String, tones: hollowed ? SurfacePaint.mostTones : count, amount: amount, style: style)
+        values[rampKey] = try deeper(color, shade: t.values["shade"] as? String, reach: t.values["tone_reach"] as? String, own: count,
+                                     tones: hollowed ? SurfacePaint.hollowRamp(tones: count) : count, amount: amount, style: style)
         if let pattern = try? Pattern.Written(t), style.gradients[pattern.color] == nil, let first = try? style.hex(pattern.color) {
             values[patternRampKey] = try [first] + (1 ..< count).map { try Shade.of(pattern.color, depth: Double($0) * amount, style: style) }
         }
@@ -603,9 +642,18 @@ extension MeshShape {
         return Table(values, path: t.path, written: t.written)
     }
 
-    /// `color`'s tones past its shade, as hex, for a mesh of `tones`: from the color, or from a written `shade`.
-    static func deeper(_ color: String, shade: String?, tones: Int, amount: Double, style: Style) throws -> [String] {
+    /// `color`'s tones past its shade, as hex, for a ramp of `tones`: from the color, or from a written `shade`. With
+    /// a `reach`, the mesh's `own` tones divide evenly in OKLab from its shade to that color, its last tone the reach,
+    /// and the spare tones a hollow mesh holds past them step deeper from the reach by `Shade`.
+    static func deeper(_ color: String, shade: String?, reach: String? = nil, own: Int? = nil, tones: Int, amount: Double, style: Style) throws -> [String] {
         guard tones > 2 else { return [] }
+        let own = own ?? tones
+        if let reach, style.gradients[reach] == nil, own > 2, let last = try? style.hex(reach) {
+            let written = shade.flatMap { style.gradients[$0] == nil ? $0 : nil }
+            let first = try written.map { try style.hex($0) } ?? Shade.of(color, depth: amount, style: style)
+            let even = try (2 ..< own).map { try Shade.between(first, last, share: Double($0 - 1) / Double(own - 2)) }
+            return try even + (own ..< max(own, tones)).map { try Shade.of(reach, depth: Double($0 - own + 1) * amount, style: style) }
+        }
         if let shade, style.gradients[shade] == nil {
             return try (2 ..< tones).map { try Shade.of(shade, depth: Double($0 - 1) * amount, style: style) }
         }
@@ -1353,6 +1401,8 @@ extension Scene {
         drawn.solid = solid
         drawn.surface = FormDrawn.Surface(mesh: surface, threshold: 1 - 2 * mesh.lit, toWorld: solid, light: light ?? .near, band: outermostUse(use))
         drawn.surface?.smooth = mesh.smooth
+        drawn.surface?.toneStart = mesh.toneStart
+        drawn.surface?.shaded = mesh.shaded
         drawn.surface?.shine = mesh.shine
         drawn.surface?.bones = bones
         drawn.surface?.lit = finish
@@ -1478,6 +1528,8 @@ extension Scene {
         drawn.surface?.hostAmounts = surface.amounts
         if toned {
             drawn.surface?.smooth = surface.smooth
+            drawn.surface?.toneStart = surface.toneStart
+            drawn.surface?.shaded = surface.shaded
             drawn.surface?.shine = surface.shine
             // Over a lit mesh it is lit as its host is, smooth in its own color.
             drawn.surface?.lit = surface.lit
@@ -1582,6 +1634,8 @@ extension Scene {
                 let spare = max(0, deeper.count - (own - 2))
                 if surface.art { paint.deeper = Array(deeper.dropLast(spare)) } else { paint.hollow = spare }
             }
+            paint.toneStart = surface.toneStart
+            paint.shaded = surface.shaded
             if surface.art { paint.host = surface.host; paint.hostMorph = surface.hostMorph; paint.hostAmounts = surface.hostAmounts }
             if !surface.art || surface.toned { paint.lit = surface.lit }
             if !surface.art { paint.morph = surface.morph; paint.amounts = surface.amounts; paint.edgeLine = surface.edgeLine?.painted(toWorld: surface.toWorld) }

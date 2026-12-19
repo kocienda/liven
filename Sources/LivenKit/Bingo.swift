@@ -3483,19 +3483,19 @@ public enum Bingo {
                 }
                 return m
             }),
-            ("shade", Function(signature: "shade(c, depth)", gives: "the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 4) times the light's amount, as a word in hex: a role's named shade at 1") { v, scope in
+            ("shade", Function(signature: "shade(c, depth)", gives: "the color `c`, a role or hex, `depth` tones deep (1 when left out, 0 to 11) times the light's amount, as a word in hex: a role's named shade at 1") { v, scope in
                 guard (1...2).contains(v.count), case .word(let c) = v[0] else {
-                    throw Refusal(text: "takes a color, a role or hex, and a depth from 0 to 4, not \(described(v))")
+                    throw Refusal(text: "takes a color, a role or hex, and a depth from 0 to 11, not \(described(v))")
                 }
                 var depth = 1.0
                 if v.count == 2 {
                     guard case .number(let d) = v[1] else {
-                        throw Refusal(text: "takes a color and a depth from 0 to 4, and its depth is \(v[1].kind)")
+                        throw Refusal(text: "takes a color and a depth from 0 to 11, and its depth is \(v[1].kind)")
                     }
                     depth = d
                 }
                 guard depth.isFinite, (0...Shade.deepest).contains(depth) else {
-                    throw Refusal(text: "takes a depth from 0 to 4 tones, not \(Value.number(depth).text)")
+                    throw Refusal(text: "takes a depth from 0 to 11 tones, not \(Value.number(depth).text)")
                 }
                 let style: Style
                 if c.hasPrefix("#") {

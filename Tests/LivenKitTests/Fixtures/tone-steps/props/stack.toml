@@ -1,0 +1,133 @@
+# The tone stack: a toned ball of radius 160, `back`, with a small blue ball of radius 70, `front`, standing in front of
+# it toward the light, so the small ball casts on the large one where `shaded` asks. Across the large ball's lower
+# right, where the cast shade falls, lie a ridge and a sunk socket of relief, so a hard cast step crosses relief. Its
+# params choose the large ball's `tones`, its `tone`, its `shaded` and whether it writes a `tone_reach`; a reach is a
+# second copy of the ball, `back-reach`, since a key cannot be left out by a param. `ToneStepsFixtureTests` reads it.
+#
+# SPACE. y up, z toward the viewer; the large ball about the origin, the small one up, left and in front of it.
+
+about = "A toned ball with a smaller one in front of it, for a mesh's tones, tone, tone reach and cast shade"
+
+[params]
+tones = 5
+tone = 0
+shaded = 0
+# 1 draws `back-reach`, whose deepest tone reaches `#8a7560`, in place of `back`.
+reach = 0
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "back"
+kind = "mesh"
+hide = "= $reach"
+axis = [[0, -160, 0], [0, 160, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [62.429, 62.429] },
+  { at = 0.125, size = [122.458, 122.458] },
+  { at = 0.1875, size = [177.782, 177.782] },
+  { at = 0.25, size = [226.274, 226.274] },
+  { at = 0.3125, size = [266.072, 266.072] },
+  { at = 0.375, size = [295.642, 295.642] },
+  { at = 0.4375, size = [313.853, 313.853] },
+  { at = 0.5, size = [320.0, 320.0] },
+  { at = 0.5625, size = [313.853, 313.853] },
+  { at = 0.625, size = [295.642, 295.642] },
+  { at = 0.6875, size = [266.072, 266.072] },
+  { at = 0.75, size = [226.274, 226.274] },
+  { at = 0.8125, size = [177.782, 177.782] },
+  { at = 0.875, size = [122.458, 122.458] },
+  { at = 0.9375, size = [62.429, 62.429] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "cream"
+lit = 0.5
+tones = "$tones"
+tone = "$tone"
+shaded = "$shaded"
+
+# ---- a ridge across the lower right and a socket below it, where the small ball's shade falls
+[[shape]]
+in = "body"
+id = "ridge"
+kind = "relief"
+hide = "= $reach"
+over = "back"
+address = [0.36, 20]
+d = "M -60 0 C -20 -6 20 -6 60 0"
+width = 10
+rise = 6
+
+[[shape]]
+in = "body"
+id = "socket"
+kind = "relief"
+hide = "= $reach"
+over = "back"
+address = [0.27, 14]
+d = "M -22 0 C -22 -12 22 -12 22 0 C 22 12 -22 12 -22 0 Z"
+rise = -7
+edge = "round"
+lip = 5
+
+[[shape]]
+in = "body"
+id = "back-reach"
+kind = "mesh"
+hide = "= 1 - $reach"
+axis = [[0, -160, 0], [0, 160, 0]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [62.429, 62.429] },
+  { at = 0.125, size = [122.458, 122.458] },
+  { at = 0.1875, size = [177.782, 177.782] },
+  { at = 0.25, size = [226.274, 226.274] },
+  { at = 0.3125, size = [266.072, 266.072] },
+  { at = 0.375, size = [295.642, 295.642] },
+  { at = 0.4375, size = [313.853, 313.853] },
+  { at = 0.5, size = [320.0, 320.0] },
+  { at = 0.5625, size = [313.853, 313.853] },
+  { at = 0.625, size = [295.642, 295.642] },
+  { at = 0.6875, size = [266.072, 266.072] },
+  { at = 0.75, size = [226.274, 226.274] },
+  { at = 0.8125, size = [177.782, 177.782] },
+  { at = 0.875, size = [122.458, 122.458] },
+  { at = 0.9375, size = [62.429, 62.429] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "cream"
+lit = 0.5
+tones = "$tones"
+tone = "$tone"
+shaded = "$shaded"
+tone_reach = "#8a7560"
+
+[[shape]]
+in = "body"
+id = "front"
+kind = "mesh"
+axis = [[-30, -20, 240], [-30, 120, 240]]
+rings = [
+  { at = 0.0, size = [0.0, 0.0] },
+  { at = 0.0625, size = [27.313, 27.313] },
+  { at = 0.125, size = [53.576, 53.576] },
+  { at = 0.1875, size = [77.78, 77.78] },
+  { at = 0.25, size = [98.995, 98.995] },
+  { at = 0.3125, size = [116.406, 116.406] },
+  { at = 0.375, size = [129.343, 129.343] },
+  { at = 0.4375, size = [137.311, 137.311] },
+  { at = 0.5, size = [140.0, 140.0] },
+  { at = 0.5625, size = [137.311, 137.311] },
+  { at = 0.625, size = [129.343, 129.343] },
+  { at = 0.6875, size = [116.406, 116.406] },
+  { at = 0.75, size = [98.995, 98.995] },
+  { at = 0.8125, size = [77.78, 77.78] },
+  { at = 0.875, size = [53.576, 53.576] },
+  { at = 0.9375, size = [27.313, 27.313] },
+  { at = 1.0, size = [0.0, 0.0] },
+]
+color = "blue"
+tones = 3

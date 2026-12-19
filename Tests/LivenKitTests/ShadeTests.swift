@@ -70,7 +70,8 @@ final class ShadeTests: XCTestCase {
         XCTAssertEqual(try Shade.of("cream", depth: 0, style: style), try style.hex("cream"))
         XCTAssertTrue(try Shade.of("#e0b07a80", depth: 1, style: style).hasSuffix("80"))
         XCTAssertEqual(try Shade.of("#e0b07a80", depth: 1, style: style).count, 9)
-        XCTAssertThrowsError(try Shade.of("red", depth: 4.5, style: style))
+        XCTAssertNoThrow(try Shade.of("red", depth: 11, style: style), "a mesh's twelfth tone")
+        XCTAssertThrowsError(try Shade.of("red", depth: 11.5, style: style))
         XCTAssertThrowsError(try Shade.of("red", depth: -1, style: style))
     }
 
@@ -87,7 +88,7 @@ final class ShadeTests: XCTestCase {
 
     func testBingoShadeRefusals() throws {
         let s = try scene("size = [200, 200]\n[style]\nname = \"neomod\"\n" + disc)
-        for (formula, says) in [("shade(3)", "takes a color"), ("shade('red', 5)", "from 0 to 4"),
+        for (formula, says) in [("shade(3)", "takes a color"), ("shade('red', 12)", "from 0 to 11"),
                                 ("shade('nope')", "neither a color"), ("shade('#12', 1)", "no hex color"),
                                 ("shade('red', 'deep')", "its depth is")] {
             XCTAssertThrowsError(try value(formula, in: s), formula) { e in

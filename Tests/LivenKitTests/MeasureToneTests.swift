@@ -109,6 +109,26 @@ final class MeasureToneTests: XCTestCase {
         }
     }
 
+    /// A surface that starts tones down its ramp has an edge where its tone changes and nowhere else: those the start
+    /// holds at the last tone are no edges.
+    func testAToneStartsEdgesAreWhereItSteps() {
+        for (start, smooth) in [(1, false), (2, false), (3, false), (1, true)] {
+            let rule = SurfaceTone(threshold: -0.1, tones: 5, smooth: smooth, shineEdge: 0.8, start: start)
+            let levels = SurfaceMeasures.toneLevels(rule)
+            XCTAssertEqual(levels.count, 4 - start + 1, "start \(start)")
+            guard !smooth else { continue }
+            var before: (field: Double, tone: Int)?
+            for d in stride(from: -0.999, through: 0.999, by: 0.001) {
+                let now = (field: SurfaceMeasures.toneField(rule, dot: d, sunk: 0), tone: rule.tone(dot: d) ?? -1)
+                if let b = before {
+                    let crossed = levels.contains { min(b.field, now.field) < $0 && $0 <= max(b.field, now.field) }
+                    XCTAssertEqual(crossed, b.tone != now.tone, "start \(start) at \(d)")
+                }
+                before = now
+            }
+        }
+    }
+
     /// A surface stepped through its hollows changes tone where a whole hollow is reached, whatever its light's
     /// place, since the painter adds the whole hollows to the light's step: on a flat strip facing the light and sunk
     /// one hollow every 120 px across its 300 px, the tone edges are at 120 and 240 px, where `SurfaceTone` steps.

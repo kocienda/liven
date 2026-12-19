@@ -55,8 +55,8 @@ final class EdgeNumbersTests: XCTestCase {
     }
 
     func testTheNumberRidesTheRowWhereTheShadersReadIt() {
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.number), 600)
-        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 800)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.offset(of: \.number), 824)
+        XCTAssertEqual(MemoryLayout<PaintSurfaceRow>.stride, 1024)
         XCTAssertEqual(PaintSurfaceRow().number, 0, "a row as made is no numbered surface")
     }
 

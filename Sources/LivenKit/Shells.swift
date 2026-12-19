@@ -212,6 +212,8 @@ extension Scene {
         // Its surface as made for the step, which carries its open shares where it casts them (`Scene.opened`).
         drawn.surface = FormDrawn.Surface(mesh: made.mesh, threshold: 1 - 2 * mesh.lit, toWorld: under.toWorld, light: under.light, band: under.band)
         drawn.surface?.smooth = mesh.smooth
+        drawn.surface?.toneStart = mesh.toneStart
+        drawn.surface?.shaded = mesh.shaded
         drawn.surface?.shine = mesh.shine
         drawn.surface?.lit = litFinish(n, mesh, loft: made.loft)
         // Its lay is its host's at its addresses, so a weave on it is never fitted round its own vertices.

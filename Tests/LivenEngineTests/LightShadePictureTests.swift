@@ -41,8 +41,12 @@ final class LightShadePictureTests: XCTestCase {
         return SurfaceMesh(positions: positions, normals: normals, indices: indices)
     }()
 
-    private func paint(_ color: CGColor, lit: Bool, place: Transform3 = .identity, bones: SurfaceBones? = nil) -> SurfacePaint {
-        if !lit { return SurfacePaint(color: color, shade: CGColor(gray: 0.3, alpha: 1), threshold: 0, toWorld: place, light: light, bones: bones) }
+    private func paint(_ color: CGColor, lit: Bool, place: Transform3 = .identity, bones: SurfaceBones? = nil, shaded: Int = 0) -> SurfacePaint {
+        if !lit {
+            var p = SurfacePaint(color: color, shade: CGColor(gray: 0.3, alpha: 1), threshold: 0, toWorld: place, light: light, bones: bones)
+            p.shaded = shaded
+            return p
+        }
         var p = SurfacePaint(color: color, toWorld: place, light: light, bones: bones)
         p.lit = .init(size: 0.2, strength: 0, sky: CGColor(gray: 0.5, alpha: 1), ambient: 0.2, soft: 6)
         return p
@@ -50,10 +54,10 @@ final class LightShadePictureTests: XCTestCase {
 
     /// The picture of the plate, lit or toned, and with the bar in front of it turned by `turn` about the way toward
     /// the camera as its bones carry it.
-    private func picture(bar withBar: Bool, turn: Double = 0, lit: Bool = true) throws -> (at: (Int, Int) -> [Int], casters: Int) {
+    private func picture(bar withBar: Bool, turn: Double = 0, lit: Bool = true, shaded: Int = 0) throws -> (at: (Int, Int) -> [Int], casters: Int) {
         try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "no Metal device")
         let behind = Transform3.move(Direction3(0, 0, -gap))
-        var items = [FramePlan.Item(source: .shape(0), place: behind, ops: [.surface(plate, paint(CGColor(gray: 0.7, alpha: 1), lit: lit, place: behind))], route: .direct)]
+        var items = [FramePlan.Item(source: .shape(0), place: behind, ops: [.surface(plate, paint(CGColor(gray: 0.7, alpha: 1), lit: lit, place: behind, shaded: shaded))], route: .direct)]
         if withBar {
             // The bar's part turned: its surface carried by the stretch before its one joint, through its bent draw.
             let bones = try SurfaceBones(before: .init(turn: .z(turn * .pi / 180)), joints: [.init(along: 1, at: Point3(0, 80, 0))])
@@ -155,5 +159,30 @@ final class LightShadePictureTests: XCTestCase {
                 XCTAssertEqual(bare.at(x, y), barred.at(x, y), "the toned plate at (\(x), \(y)) changed")
             }
         }
+    }
+
+    func testAShadedToneSurfaceStepsHardUnderTheBar() throws {
+        let bare = try picture(bar: false, lit: false, shaded: 1), barred = try picture(bar: true, lit: false, shaded: 1)
+        XCTAssertGreaterThan(barred.casters, 0, "a toned surface that takes cast shade asks for the light's picture")
+        // The plate faces the light, so it is its color, 0.7 gray, everywhere but where the bar shades it, where it is
+        // one step deeper, its shade, 0.3 gray: a hard shape, every pixel of the plate one or the other but the one
+        // pixel the picture's samples blend at each edge, as at any hard edge it draws.
+        let y = 100
+        let band = shaded(barred.at, bare.at, row: y, by: 60)
+        let left = cast(x: -15, y: 0, z: 10), right = cast(x: 15, y: 0, z: -10)
+        try XCTSkipIf(band.isEmpty, "no cast shade on the toned plate")
+        XCTAssertEqual(band.min() ?? 0, left, accuracy: 3, "the band's left edge, \(band) against \(left)…\(right)")
+        XCTAssertEqual(band.max() ?? 0, right, accuracy: 3, "the band's right edge, \(band) against \(left)…\(right)")
+        let color = bare.at(100, y)[1], shade = barred.at(band[band.count / 2], y)[1]
+        let between = (30 ..< 170).filter { x in
+            let g = barred.at(x, y)[1]
+            return gray(barred.at(x, y)) && abs(g - color) > 2 && abs(g - shade) > 2
+        }
+        XCTAssertLessThanOrEqual(between.count, 2, "pixels neither color nor shade: \(between), band \(band)")
+        for x in between {
+            XCTAssertTrue(abs(x - (band.min() ?? 0)) <= 1 || abs(x - (band.max() ?? 0)) <= 1, "a blended pixel at \(x) away from the band's edges")
+        }
+        XCTAssertEqual(bare.casters > 0, true, "a shaded plate alone still draws itself into the light's picture")
+        for x in 30 ..< 170 { XCTAssertEqual(bare.at(x, y)[1], color, accuracy: 2, "the plate alone shades itself at \(x)") }
     }
 }

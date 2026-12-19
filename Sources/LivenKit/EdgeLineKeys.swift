@@ -27,7 +27,8 @@ extension MeshShape {
     /// The keys `edge_line` takes.
     static let edgeLineKeys = ["width", "color", "where", "outline"]
 
-    /// A mesh's `edge_line`, nil where it writes none. A shell and a lock may ask for one of their own; a relief and a
+    /// A mesh's `edge_line`, nil where it writes none or writes `width = 0`, so a member's param can leave its line out
+    /// as it can leave out any other key. A shell and a lock may ask for one of their own; a relief and a
     /// region, part of their host's surface, refuse it as no key of theirs.
     static func readEdgeLine(_ t: Table, _ env: Env) throws -> EdgeLineKeys? {
         guard t.has("edge_line") else { return nil }
@@ -38,9 +39,10 @@ extension MeshShape {
             throw LivenError("\(line.here(key)): `edge_line` takes \(edgeLineKeys.map { "`\($0)`" }.joined(separator: ", ")), not `\(key)`")
         }
         guard let width = try line.number("width") else {
-            throw LivenError("`\(line.path)` needs `width`, how wide the line is in px of the member, more than 0")
+            throw LivenError("`\(line.path)` needs `width`, how wide the line is in px of the member, 0 for no line")
         }
-        guard width > 0, width.isFinite else { throw LivenError("\(line.here("width")) is how wide the line is in px of the member, more than 0") }
+        guard width >= 0, width.isFinite else { throw LivenError("\(line.here("width")) is how wide the line is in px of the member, 0 for no line") }
+        if width == 0 { return nil }
         var color: CGColor?
         if let word = try line.string("color") {
             guard case .color(let c) = try Fill.named(word, env.style, at: "`\(line.path).color`") else {

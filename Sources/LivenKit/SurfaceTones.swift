@@ -95,7 +95,9 @@ extension SurfaceMeasures {
     }
 
     /// A smooth field over the surface whose whole numbers are its tone edges: an edge between tone `k` and `k + 1`
-    /// where it is `k`, and the shine's edge where it is the shine's level. As `SurfaceTone.place` steps it.
+    /// where it is `k`, and the shine's edge where it is the shine's level. As `SurfaceTone.place` steps it. A mesh that
+    /// is `shaded` is read as though the light reached all of it: where another surface shades it is said by the
+    /// light's picture, which only the painter draws, so its cast step's edges are read from the picture and never here.
     static func toneField(_ rule: SurfaceTone, dot d: Double, sunk: Double) -> Double {
         guard rule.toned else { return 0 }
         let span = (rule.threshold + 1) / Double(max(rule.tones, 2) - 1)
@@ -122,7 +124,11 @@ extension SurfaceMeasures {
     static func toneLevels(_ rule: SurfaceTone) -> [Double] {
         guard rule.toned else { return [] }
         let last = max(rule.tones, 2) - 1, most = rule.hollow != 0 ? max(rule.hollow - 1, last) : last
-        var levels = (0 ..< most).map(Double.init)
+        // A surface that starts `start` tones down its ramp is held at its last tone past the light's edge
+        // `last - start`, so the light's edges past that one are no edges; a blended surface that tones its hollows
+        // adds how far it is sunk past that hold, and keeps every level.
+        let held = rule.hollow == 0 ? last - rule.start : most
+        var levels = (0 ..< min(most, max(held, 0))).map(Double.init)
         if rule.shineEdge <= 1 { levels.append(toneField(rule, dot: rule.shineEdge, sunk: 0)) }
         return levels
     }
