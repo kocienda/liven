@@ -1,0 +1,112 @@
+
+# FOLIO 19, ROUND 11 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the test of the toned setting, the
+# first three of the six people in it (`jobs-r11`, `lincoln-r11` and `king-r11` of people-r11.liven) at folio 2's
+# four views. Folio 20 is the other three.
+refer = ["../../notebooks/folio.liven", "people-r11.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "19", of = "20" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "jobs, front", says = "the stubble and the neck each a tone" },
+  { col = 1, row = 0, name = "jobs, 45 degrees", says = "the far cheek one shape of shade" },
+  { col = 2, row = 0, name = "jobs, the profile", says = "the jaw over the neck, by the step down" },
+  { col = 3, row = 0, name = "jobs, the back", says = "the jaw's corners lit beside the neck" },
+  { col = 0, row = 1, name = "lincoln, front", says = "the face two shapes inside the beard" },
+  { col = 1, row = 1, name = "lincoln, 45 degrees", says = "the jaw over the neck, whole" },
+  { col = 2, row = 1, name = "lincoln, the profile", says = "the nose one tone on its near side" },
+  { col = 3, row = 1, name = "lincoln, the back", says = "the neck a tone down, in bands" },
+  { col = 0, row = 2, name = "king, front", says = "the nose's far side a plane of shade" },
+  { col = 1, row = 2, name = "king, 45 degrees", says = "the far cheek one shape" },
+  { col = 2, row = 2, name = "king, the profile", says = "the jaw over the neck, from ear to chin" },
+  { col = 3, row = 2, name = "king, the back", says = "no sliver under the far jaw" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the toned setting on jobs, lincoln and king: no line, and the jaw reads at every view"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+each = "views"
+like = "jobs-r11"
+at = "= window_at($col, 4, 0, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r11"
+at = "= window_at($col, 4, 1, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r11"
+at = "= window_at($col, 4, 2, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 3)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a row a person, a column a view, as on folio 2. each casting is given one setting and nothing else: three tones, the skull's smoothed over 14 px, the neck and the ears a tone down. no line, no hand-drawn light mark, no cast shade."
+
+[[shape]]
+like = "point"
+text = "jobs: his casting as it stood, with the setting's five numbers. nothing was cast again."
+
+[[shape]]
+like = "point"
+text = "lincoln and king: their ring castings, folios 17 and 18."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 11"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Set against folio 2, the same castings before the setting. The likenesses are folio 2's; only the light changed. Jobs took the setting with no number of his own."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong, and not the light's: the faults folio 2 lists by kind, the back of the head below the hair first among them."
+
+[[shape]]
+like = "title-block"
+with = { name = "the toned setting: jobs, lincoln, king", drawn = "19 december 2026", state = "open" }

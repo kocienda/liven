@@ -5,6 +5,10 @@
 # standing out as a snout; and the full round face in the light Lincoln is drawn in. Every push is a number the
 # head already has. At eight spins, as Lincoln's ring is.
 
+# ROUND 11: drawn in the toned setting rounds 10 and 11 settled, as Lincoln's ring is: three tones, the skull's
+# smoothed over 14 px, the neck and the ears a tone down, no line and no cast shade. King's nose is shallow, so its
+# own first tone edge is moved (`nose_lit = 0.25`) and its far side takes its shade as a plane.
+
 refer = "people-caricatures.liven"
 size = [2800, 1900]
 fps = 30
@@ -18,7 +22,7 @@ ring = 0
 
 [template.king-r8]
 like = "king-c"
-with = { hl_c = 0.6, hl_r = 0.68, hl_t = 0.36, hair_nape = 5, eye = 7.4, eye_slant = 4, eyes_amount = 0.85, brow = 1.4, lip_z = 0.47, stache_h = 0.5, tones = 5, lit = 0.42, cast_nose = 1, cast_far = 3, cast_root = 0.95, nose_deep = 1, neck_tones = 3 }
+with = { hl_c = 0.6, hl_r = 0.68, hl_t = 0.36, hair_nape = 5, eye = 7.4, eye_slant = 4, eyes_amount = 0.85, brow = 1.4, lip_z = 0.47, stache_h = 0.5, tones = 3, lit = 0.42, nose_deep = 1, nose_lit = 0.25, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
 
 [[shape]]
 like = "king-r8"

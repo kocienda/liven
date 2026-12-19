@@ -1,0 +1,112 @@
+
+# FOLIO 20, ROUND 11 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the test of the toned setting, the
+# other three of the six people in it (`monroe-r11`, `kahlo-r11` and `mona-r11` of people-r11.liven) at folio 3's
+# four views. Folio 19 is the first three.
+refer = ["../../notebooks/folio.liven", "people-r11.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "20", of = "20" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "monroe, front", says = "the pale face takes two tones, cleanly" },
+  { col = 1, row = 0, name = "monroe, 45 degrees", says = "the far cheek one shape of shade" },
+  { col = 2, row = 0, name = "monroe, the profile", says = "the jaw over the neck, by the step down" },
+  { col = 3, row = 0, name = "monroe, the back", says = "the neck a tone under the jaw" },
+  { col = 0, row = 1, name = "kahlo, front", says = "the jaw a clean curve over the neck" },
+  { col = 1, row = 1, name = "kahlo, 45 degrees", says = "the lip's pale patch is round 8's" },
+  { col = 2, row = 1, name = "kahlo, the profile", says = "the jaw whole, from ear to chin" },
+  { col = 3, row = 1, name = "kahlo, the back", says = "the jaw's corners lit beside the neck" },
+  { col = 0, row = 2, name = "mona lisa, front", says = "the cheeks modeled, the jaw over the neck" },
+  { col = 1, row = 2, name = "mona lisa, 45 degrees", says = "the far cheek's shade has corners" },
+  { col = 2, row = 2, name = "mona lisa, the profile", says = "the face one lit shape, the nose weak" },
+  { col = 3, row = 2, name = "mona lisa, the back", says = "the neck a tone down under the hair" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the toned setting on monroe, kahlo and the mona lisa: it carries, with two rough spots"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+each = "views"
+like = "monroe-r11"
+at = "= window_at($col, 4, 0, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "kahlo-r11"
+at = "= window_at($col, 4, 1, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "mona-r11"
+at = "= window_at($col, 4, 2, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 3)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a row a person, a column a view, as on folio 3. each casting as it stood, given the setting's five numbers and nothing else. nothing was cast again."
+
+[[shape]]
+like = "point"
+text = "the jaw parts from the neck by tone on all three, at all four views."
+
+[[shape]]
+like = "point"
+text = "pale skin: monroe's and the mona lisa's take three tones without blotches."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 11"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Set against folio 3, the same castings before the setting. Two rough spots are the light's: the Mona Lisa's far cheek at 45 degrees takes a shade with corners, and her nose at the profile has no tone of its own."
+
+[[shape]]
+like = "column-note"
+text = "Kahlo's pale patch beside the lips is her lip shade, a casting number folio 3 already lists. The likenesses and the hair are folio 3's faults, not this round's."
+
+[[shape]]
+like = "title-block"
+with = { name = "the toned setting: monroe, kahlo, mona lisa", drawn = "19 december 2026", state = "open" }

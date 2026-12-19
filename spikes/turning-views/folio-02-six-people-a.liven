@@ -6,7 +6,7 @@ refer = ["../../notebooks/folio.liven", "people-r8-a.liven"]
 end = 1
 
 [data]
-sheet = [{ book = "turning-views", mark = "T", sheet = "02", of = "16" }]
+sheet = [{ book = "turning-views", mark = "T", sheet = "02", of = "20" }]
 views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
 cells = [
   { col = 0, row = 0, name = "jobs, front", says = "dome, fringe and glasses read" },

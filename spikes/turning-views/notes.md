@@ -510,6 +510,65 @@ Round 8's line, 0.35 px in the skin's second shade drawn always and round the ou
 4. May the line leave the head too, `edge_line`, `edge_w` and `edge_color`, with folios 1, 4, 11 and 12 retired as the rings that needed it? Recommended: yes once question 1 is yes.
 5. Should the six people be redrawn in this setting next round, as the test of it? Recommended: yes.
 
+## Round 11: round 10's four weak spots, and what the answers took out of the head
+
+The user accepted round 10 and all five of its recommendations, and asked for one more round on its four weak spots.
+All four are mended. Three of them had one cause, the cast shade round 10 added last.
+
+**The answer.** The look is round 10's setting less its cast shade: no line, three tones, the skull's smoothed over
+14 px (`skin_soften`), the neck and the ears started a tone down (`neck_tone`, `ear_tone`). A person takes it as five
+numbers in a casting. `out/r11/folio-18-king-ring-r11-full.png` and `out/r11/folio-17-lincoln-ring-r11-full.png`
+are the two rings.
+
+**The four weak spots.**
+
+- *King's nose near the front.* His casting gives the nose its own first tone edge, `nose_lit = 0.25` against the
+  head's 0.42, so the nose's far side falls in its shade as one plane. It does what round 8's hand-drawn triangle did
+  and turns with the head. Tried and left: a longer nose (`nose_out`), which changes his profile, and 0.12, which
+  makes the plane a wedge. Folio 18, the front and 22.5 degrees.
+- *Lincoln's nose at the profile.* The second tone on its near side was cast shade falling on the nose. With no cast
+  shade the near side is one tone. Folio 17, the profile.
+- *The neck at 315 degrees.* The neck took the tone down, the cast shade and its own turning at once. With no cast
+  shade it is one tone down with a band of its own shade, and no longer the darkest skin. Folios 17 and 18.
+- *King's sliver at the back.* It was cast shade on the skull under the far jaw. With none, the far jaw is one soft
+  shape. A wider `skin_soften` (30) did not remove it while the cast shade stayed. Folio 18, the back.
+
+**What the cast shade cost and gave.** Each form was tried with `shaded` on its own in scratch. On the skull it drew
+the sliver and little else; on the nose it drew the second tone; on the neck it drew the dark at 315 degrees. What
+it gave was the nose's shade on Lincoln's far cheek near the front and the dark under the chin. The tone step already
+parts the jaw from the neck, so the key left the head. Lincoln's nose near the front now reads by its ridge and the
+dark under it alone, which is the one thing given up.
+
+**The six people** (`people-r11.liven`, folios 19 and 20). Each pushed casting was given the setting's five numbers
+and nothing else; Lincoln and King are their ring castings. All six take it: the jaw parts from the neck by tone at
+all four views, and the pale skins (Monroe, the Mona Lisa) take three tones with no blotches. Two rough spots are
+the light's: the Mona Lisa's far cheek at 45 degrees takes a shade with corners, and her nose at the profile has no
+tone of its own. No person needed a new mechanism. The likenesses are round 8's and were not touched.
+
+**What left the head.** `props/head.toml` went from 2,426 lines to 2,221. Out: the hand-drawn light marks, all
+nineteen shapes, with `cast`, `cast_nose`, `cast_far` and `cast_root`; the edge line with `edge_w` and `edge_color`;
+the neck's own tone count and edge, `neck_tones` and `neck_lit`; and `shaded`. Nothing came in.
+
+**Movies and folios that went with them.** The head can no longer draw a line, a light mark or a cast shade, so
+what showed those is removed: `lincoln-tones-r5.liven`, `lincoln-tones-r9.liven`, `king-tones-r9.liven`,
+`lincoln-tones-r10.liven`, `king-tones-r10.liven`, and folios 1, 4, 5, 7, 9 to 14. Folios 15 and 16 became 17 and
+18. Their pictures are in `out/r5/` to `out/r10/`, and the files are in git at `3f53f036`. `lincoln-ring-r5.liven`,
+`king-ring.liven` and `lincoln-moves.liven` keep their names and are drawn in the new setting, so the moves movies
+now move in it. Folios 2 and 3 are unchanged in their words, and draw without the line the head used to give every
+casting.
+
+**Not checked.** The moves movies were drawn as strips in the new setting and looked at only on the index, not
+frame by frame. The other four people were drawn at four views, not eight. No test or look was run, since nothing
+outside the spike's folder changed.
+
+**Questions.**
+
+1. Is this the look, with the cast shade gone? `out/r11/folio-18-king-ring-r11-full.png`. Recommended: yes.
+2. Is King's nose firm enough near the front at `nose_lit = 0.25`? Same sheet, the front. Recommended: yes.
+3. Is the spike's question answered, so that it can close and the setting graduate into the six castings?
+   `out/r11/folio-19-six-people-toned-a-full.png` and `out/r11/folio-20-six-people-toned-b-full.png`.
+   Recommended: yes.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -571,9 +630,9 @@ Everything below is written by hand in the laptop's `bingo` block. Each is what 
 - **No line (round 9).** The settings with no line draw the skull's `edge_line` at 0.001 px, too thin to paint, since its width must be over 0 and a member cannot leave a key out by a param. A member that wants no line would simply not write the key.
 - **The jaw's cast shade (round 9).** A shell, `jaw-shade`, laid on the neck from its top down to the jaw's line dropped by `cast_jaw`, in the skin's shade. It is fixed to the neck, so it does not follow the light or the head's turn against the neck. The engine would cast a toned mesh's shade on another toned mesh, as round 5's entry for the nose says.
 - **More than five tones (round 9): not faked.** They were not needed; the fault is not the count.
-- **No line (round 10): no longer faked.** `edge_line` takes `width = 0`, and the round 10 settings write `edge_w = 0`.
-- **The jaw's cast shade (round 10): no longer faked.** The `jaw-shade` shell is deleted; the neck takes the engine's `shaded`.
-- **The nose's cast shade (round 5): faked still, and off in round 10's settings.** The triangle laid on the cheek by `cast` and `cast_nose` is still in the head for the earlier rings. The engine's `shaded` draws the true one.
+- **No line (rounds 10 and 11): no longer faked, and gone.** The head draws no edge line; `edge_w` and `edge_color` left it in round 11.
+- **The jaw's cast shade (round 10): no longer faked, and gone.** The `jaw-shade` shell left in round 10 and the engine's `shaded` in round 11; the neck's tone step parts it from the jaw.
+- **The nose's cast shade and the other light marks (round 5): no longer faked, and gone.** All nineteen hand-drawn marks left the head in round 11. A nose that needs a firmer read takes its own tone edge, `nose_lit`.
 
 Dropped from the list round 1 and the conversation named: nothing. Added by this round: the cast shade in depth, the one panel shadow, the hinge as a joint with an axis, the front-view key, a detail naming its face, and ordering by the plane between parts in place of comparing depths.
 - **Art on a turned plate.** The screen's glint and the keyboard are each four points written in depth. Flat art that already exists, a movie's content in the `screen` slot or a face on a head, cannot be laid on a turned plate: a group takes `frame.at`, `scale`, `skew` and `tilt`, so the affine from a plate's three turned corners would have to be taken apart into those by hand. The engine would want a group placed by three points, its content carried by the affine they give.

@@ -1,0 +1,82 @@
+# ROUND 11, the test of the toned setting: the six pushed castings of people-caricatures.liven, each given the one
+# setting rounds 10 and 11 settled and nothing else: three tones at `lit = 0.42`, the skull's tones smoothed over
+# 14 px, the neck and the ears started a tone down. Lincoln and King are their ring castings. No person was cast
+# again for it. The round's folios place these templates; drawn here at the front and 45 degrees, the working view.
+
+refer = ["lincoln-ring-r5.liven", "king-ring.liven"]
+size = [4200, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+people = 0
+
+[data]
+views = [{ turn = 0, y = 800 }, { turn = 45, y = 1750 }]
+
+[template.jobs-r11]
+like = "jobs-c"
+with = { tones = 3, lit = 0.42, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
+
+[template.lincoln-r11]
+like = "lincoln-r5"
+
+[template.king-r11]
+like = "king-r8"
+
+[template.monroe-r11]
+like = "monroe-c"
+with = { tones = 3, lit = 0.42, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
+
+[template.kahlo-r11]
+like = "kahlo-c"
+with = { tones = 3, lit = 0.42, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
+
+[template.mona-r11]
+like = "mona-c"
+with = { tones = 3, lit = 0.42, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
+
+[[shape]]
+like = "jobs-r11"
+each = "views"
+at = [350, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r11"
+each = "views"
+at = [1050, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "king-r11"
+each = "views"
+at = [1750, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "monroe-r11"
+each = "views"
+at = [2450, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "kahlo-r11"
+each = "views"
+at = [3150, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "mona-r11"
+each = "views"
+at = [3850, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }

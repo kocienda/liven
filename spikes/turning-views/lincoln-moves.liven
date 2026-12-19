@@ -56,7 +56,7 @@ back = 9.3
 
 [template.lincoln-r6]
 like = "lincoln-c"
-with = { hair_nape = 3, neck_tones = 3, beard_neck = 110, nose_bulb = 0.07, tones = 5, lit = 0.42, cast = 1, cast_far = 3, cast_root = 0.95, nose_deep = 1 }
+with = { hair_nape = 3, beard_neck = 110, nose_bulb = 0.07, tones = 3, lit = 0.42, nose_deep = 1, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
 
 
 [[shape]]
