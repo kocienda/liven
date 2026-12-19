@@ -36,9 +36,23 @@ A file with a key missing, a key it does not know, or a value of the wrong kind 
 
 ## Rounds
 
-A spike is drawn in rounds. `liven spike <name>` draws every movie of the spike into `out/r<n>/`, where `n` is the spike's round: one sheet per movie, of its named stills where it has them and otherwise a strip of eight frames across its length, and `index.png`, every movie of the round on one sheet under the spike's question. The index is the picture that is judged.
+A spike is drawn in rounds. `liven spike <name>` draws every movie of the spike into `out/r<n>/`, where `n` is the spike's round: one sheet per movie, of its named stills where it has them and otherwise a strip of eight frames across its length, and `index.png`, every movie of the round on one sheet under the spike's question. The index is the working view, for a quick look while the movies are written; what is judged is the round's folios ("What is reviewed", below).
 
 Drawing again redraws the current round, replacing its folder. `liven spike <name> --round` starts the next round, writing `round` one higher in `spike.toml`, and leaves the last round's pictures where they are, so two rounds can be opened side by side. Pictures are never tracked; the history of a spike's movies and notes is git's.
+
+## What is reviewed
+
+A round is shown to the user as **folios**, the Leonardo-style sheets of `docs/folios.md`, never as a movie's own grid of drawings on its style's ground. Each folio is a movie at the spike's top level named `folio-<nn>-<name>.liven`, which refers to `../../notebooks/folio.liven` first and to the spike's own movies or castings after, and lays the round's drawings in windows with their names and sentences, the column saying what the round tried and saw, and the title block giving the round's state. It writes its own place in the spike as data, so the title block names the spike and not the specimen:
+
+```toml
+refer = ["../../notebooks/folio.liven", "people-castings.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "01", of = "02" }]
+```
+
+`liven spike` draws a folio as it draws any movie, so `out/r<n>/folio-<nn>-<name>.png` is the sheet to open and to hand over; check it with `liven still <folio> --folio` for words that collide or a drawing that spills from its window. The spike's other movies stay as they are, the drawings themselves on their own look, and are what the folios place.
 
 ## Reference pictures
 

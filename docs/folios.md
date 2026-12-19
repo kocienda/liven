@@ -8,6 +8,25 @@ A **folio** is one sheet: a Liven movie drawn as a single still. A **notebook** 
 kept in `notebooks/<subject>/`. Every folio is drawn on the same paper by the same grid in the same three voices,
 which `notebooks/folio.liven` gives.
 
+## What is drawn as a folio
+
+**Every sheet drawn for the user to look at is a folio.** A spike's round, a demo of a cast member or a move, a
+study, a comparison, a diagram of a design: each is laid out on the folio's paper, its drawings in windows with
+their names and sentences, the column saying what was tried and seen, the title block along the foot. It is never a
+bare movie on its style's ground with its drawings set out in a grid of their own, and never the dark index
+`liven spike` and `liven still --strip` lay out alone. Those two are the engine's working views, for a quick look
+while writing a movie; what is shown and judged is the folio.
+
+The drawings keep their own look inside their windows: a Neomod head is still drawn on its own light and in its
+own colors, and the window, not the style's ground, is what stands behind it. A movie that moves is shown by the
+Motion kind below, a row a moment with its time under each, beside the video where the motion itself must be
+seen.
+
+A folio belongs to a notebook, `notebooks/<subject>/`, when the work is a design kept in order. A spike's folios
+stand in the spike's own folder (`spikes/README.md`, "What is reviewed"), referring to `../../notebooks/folio.liven`
+first, and give their own `[data] sheet` so the title block names the spike and the sheet rather than the
+specimen's.
+
 ## The layout
 
 1. **One folio asks or answers one thing, and its title says it** as a sentence or a claim: "oak, from the
