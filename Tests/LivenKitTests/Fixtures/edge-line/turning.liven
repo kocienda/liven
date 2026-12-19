@@ -1,0 +1,22 @@
+# The edge line's fixture turning once a second about its tube under a perspective camera, its heading 45 degrees a
+# frame, worked out by a formula of the time and handed no param. `EdgeLineFixtureTests` reads each frame, and the
+# look `edge-line` draws the second.
+
+size = [600, 400]
+fps = 8
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+
+[[shape]]
+cast-member = "crossing"
+id = "turning"
+at = [300, 200]
+frame.turn = "= [0, 360 * t, 0]"

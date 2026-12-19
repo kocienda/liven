@@ -337,7 +337,7 @@ package enum Shaders {
         float4 grainWay;   // lit: the way its grain runs in the surface's own space at rest; w 0 gives it no way
         uint seed;         // lit: the noise's seed, the shape's own
         float wet;         // lit: the strength of its tight second highlight, 0 to 1; 0 adds none
-        uint seedPad1;
+        uint number;       // in a picture that draws an edge line, its surface's number, from 1; else 0
         uint seedPad2;
         float4 sheen;      // lit: its grazing sheen's tint, sRGB-encoded, and in w how much; 0 adds none
         float4x4 restToMember; // lit: the surface's own space at rest to its member's, the rest skeleton's place of its
@@ -1405,6 +1405,267 @@ package enum Shaders {
         return focus_distance(focus_nearest(depth, uint2(in.position.xy), f.by), f);
     }
 
+    // The number of the surface a sample is, in a picture that draws an edge line: its row's, where its cut leaves
+    // it, drawn after the main pass where it stands no nearer than the depth that pass kept (`PaintPicture.number`).
+    // It writes no depth, so its depth test is made before it runs, though it may discard: only the samples a
+    // surface is nearest at run it.
+    [[early_fragment_tests]]
+    fragment uint surface_number_fragment(SurfaceRaster in [[stage_in]], constant SurfaceRow &row [[buffer(1)]]) {
+        if (in.past > 0.0) { discard_fragment(); }
+        return row.number;
+    }
+
+    // The surface numbers' first sample of each texel, read back whole for a test.
+    fragment uint numbers_read_fragment(Whole in [[stage_in]], texture2d_ms<uint, access::read> numbers [[texture(0)]]) {
+        return numbers.read(uint2(in.position.xy), 0).r;
+    }
+    fragment uint numbers_read_single_fragment(Whole in [[stage_in]], texture2d<uint, access::read> numbers [[texture(0)]]) {
+        return numbers.read(uint2(in.position.xy)).r;
+    }
+
+    // The edge line's own pass, in a picture that draws one (`EdgeLine.swift`). One entry a numbered surface, by its
+    // number less one: 32 bytes.
+    struct EdgeEntry {
+        float4 color;    // premultiplied, sRGB-encoded
+        float width;     // in units of the plan's space; 0 for a surface that asks for no line
+        uint flags;      // 1: drawn at every boundary, not only between one tone; 2: drawn against anything
+        uint group;      // the use it belongs to, whose other surfaces it draws a line against by default
+        uint pad;
+    };
+
+    struct EdgeFrame {
+        float near;      // the camera's near and far limits, which the depth runs between
+        float far;
+        uint orthographic;
+        float perUnit;   // texels a unit of the plan's space spans at a distance of 1, or at any under the flat lens
+        float tolerance; // the most a channel may differ either side of a boundary that is one tone
+        float step;      // texels of depth past which neighbors are a step rather than a crossing
+        uint count;      // the entries
+        uint most;       // the farthest a seed reaches, in texels, that the spread looks
+    };
+
+    uint edge_number(texture2d_ms<uint, access::read> t, int2 p) { return t.read(uint2(p), 0).r; }
+    uint edge_number(texture2d<uint, access::read> t, int2 p) { return t.read(uint2(p)).r; }
+    float edge_depth(depth2d_ms<float, access::read> t, int2 p) { return t.read(uint2(p), 0); }
+    float edge_depth(depth2d<float, access::read> t, int2 p) { return t.read(uint2(p)); }
+
+    // How far from the camera a depth stands, as the focus reads it.
+    float edge_distance(float d, constant EdgeFrame &f) {
+        if (f.orthographic != 0u) { return f.near + (1.0 - d) * (f.far - f.near); }
+        return f.near * f.far / (f.near + d * (f.far - f.near));
+    }
+
+    // Texels a unit of the plan's space spans that far from the camera.
+    float edge_texels(float distance, constant EdgeFrame &f) {
+        return f.orthographic != 0u ? f.perUnit : f.perUnit / max(distance, 1e-6);
+    }
+
+    // Whether the picture is one tone across a boundary: read a texel past each of the two that meet there, so
+    // neither is a sample the boundary blends.
+    bool edge_one_tone(texture2d<float, access::read> picture, int2 p, int2 o, constant EdgeFrame &f) {
+        int2 size = int2(picture.get_width(), picture.get_height());
+        int2 a = clamp(p - o, int2(0), size - 1), b = clamp(p + 2 * o, int2(0), size - 1);
+        float4 d = abs(picture.read(uint2(a)) - picture.read(uint2(b)));
+        return max(max(d.r, d.g), max(d.b, d.a)) <= f.tolerance;
+    }
+
+    // The texels a side of a tile the seed pass marks where it seeds (`EdgeLines.tile`), so the spread looks only
+    // where a seed may reach it.
+    constant int edge_tile = 16;
+
+    // A seed: the number of the surface whose line it is in the low 16 bits; whether it is a crossing,
+    // centered, in bit 16; and the texels it reaches, by 32ths, in the 15 above. 0 is no seed.
+    template <typename Numbers, typename Depth>
+    uint edge_seed(Numbers numbers, Depth depth, texture2d<float, access::read> picture, constant EdgeEntry *entries,
+                   constant EdgeFrame &f, device atomic_uint *most, device uint *tiles, int2 p) {
+        int2 size = int2(picture.get_width(), picture.get_height());
+        uint np = edge_number(numbers, p);
+        float dp = edge_distance(edge_depth(depth, p), f);
+        float reach = 0.0;
+        uint seed = 0u;
+        int2 ways[4] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1) };
+        for (int i = 0; i < 4; i++) {
+            int2 o = ways[i], q = p + o;
+            if (any(q < int2(0)) || any(q >= size)) { continue; }
+            uint nq = edge_number(numbers, q);
+            if (nq == np) { continue; }
+            float dq = edge_distance(edge_depth(depth, q), f);
+            bool step = abs(dp - dq) * edge_texels(min(dp, dq), f) > f.step;
+            if (step) {
+                // One surface ends in front of another: the line is the nearer's, outside it, so it is seeded on the
+                // nearer's side and reaches over the farther one.
+                if (dp >= dq || np == 0u || np > f.count) { continue; }
+                EdgeEntry e = entries[np - 1u];
+                if (e.width <= 0.0) { continue; }
+                // Against another surface of its use, or by `outline` against anything; the tone is compared only
+                // between two surfaces of one use, since what lies beyond the use is another tone as a rule.
+                bool kin = nq != 0u && nq <= f.count && entries[nq - 1u].group == e.group;
+                if ((e.flags & 2u) == 0u && !kin) { continue; }
+                if ((e.flags & 1u) == 0u && kin && !edge_one_tone(picture, p, o, f)) { continue; }
+                float r = e.width * edge_texels(dp, f) + 1.0;
+                if (r > reach) { reach = r; seed = np; }
+            } else {
+                // Two surfaces cross: the line is centered, each side seeded with half of it, by whichever asks,
+                // the wider where both do.
+                float wp = (np != 0u && np <= f.count) ? entries[np - 1u].width * edge_texels(dp, f) : 0.0;
+                float wq = (nq != 0u && nq <= f.count) ? entries[nq - 1u].width * edge_texels(dq, f) : 0.0;
+                uint m = wp >= wq ? np : nq;
+                float w = max(wp, wq);
+                if (w <= 0.0) { continue; }
+                EdgeEntry e = entries[m - 1u];
+                bool kin = np != 0u && nq != 0u && np <= f.count && nq <= f.count && entries[np - 1u].group == entries[nq - 1u].group;
+                if ((e.flags & 2u) == 0u && !kin) { continue; }
+                if ((e.flags & 1u) == 0u && kin && !edge_one_tone(picture, p, o, f)) { continue; }
+                float r = 0.5 * w;
+                if (r > reach) { reach = r; seed = m | 0x10000u; }
+            }
+        }
+        if (reach <= 0.0) { return 0u; }
+        uint quantized = min(uint(ceil(reach * 32.0)), 0x7FFFu);
+        atomic_fetch_max_explicit(most, uint(ceil(reach)), memory_order_relaxed);
+        int across = (size.x + edge_tile - 1) / edge_tile;
+        tiles[(p.y / edge_tile) * across + p.x / edge_tile] = 1u;
+        return seed | (quantized << 17);
+    }
+
+    // The seeds, a threadgroup a tile: each texel's seed found, and the tile's seeds written only where the tile
+    // holds one, since the spread reads the seeds of marked tiles alone. Most of a picture is no boundary, so most
+    // of it is read once and written nowhere.
+    template <typename Numbers, typename Depth>
+    void edge_seed_tile(Numbers numbers, Depth depth, texture2d<float, access::read> picture, texture2d<uint, access::write> seeds,
+                        constant EdgeEntry *entries, constant EdgeFrame &f, device atomic_uint *most, device uint *tiles,
+                        threadgroup uint &seeded, uint2 group, uint2 local) {
+        if (local.x == 0u && local.y == 0u) { seeded = 0u; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        int2 p = int2(group * uint(edge_tile) + local);
+        bool inside = p.x < int(picture.get_width()) && p.y < int(picture.get_height());
+        uint seed = inside ? edge_seed(numbers, depth, picture, entries, f, most, tiles, p) : 0u;
+        if (seed != 0u) { seeded = 1u; }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (seeded != 0u && inside) { seeds.write(seed, uint2(p)); }
+    }
+
+    kernel void edge_seed_kernel(texture2d_ms<uint, access::read> numbers [[texture(0)]], depth2d_ms<float, access::read> depth [[texture(1)]],
+                                 texture2d<float, access::read> picture [[texture(2)]], texture2d<uint, access::write> seeds [[texture(3)]],
+                                 constant EdgeEntry *entries [[buffer(0)]], constant EdgeFrame &f [[buffer(1)]], device atomic_uint *most [[buffer(2)]],
+                                 device uint *tiles [[buffer(3)]], uint2 group [[threadgroup_position_in_grid]], uint2 local [[thread_position_in_threadgroup]]) {
+        threadgroup uint seeded;
+        edge_seed_tile(numbers, depth, picture, seeds, entries, f, most, tiles, seeded, group, local);
+    }
+    kernel void edge_seed_single_kernel(texture2d<uint, access::read> numbers [[texture(0)]], depth2d<float, access::read> depth [[texture(1)]],
+                                        texture2d<float, access::read> picture [[texture(2)]], texture2d<uint, access::write> seeds [[texture(3)]],
+                                        constant EdgeEntry *entries [[buffer(0)]], constant EdgeFrame &f [[buffer(1)]], device atomic_uint *most [[buffer(2)]],
+                                        device uint *tiles [[buffer(3)]], uint2 group [[threadgroup_position_in_grid]], uint2 local [[thread_position_in_threadgroup]]) {
+        threadgroup uint seeded;
+        edge_seed_tile(numbers, depth, picture, seeds, entries, f, most, tiles, seeded, group, local);
+    }
+
+    // The tiles the line's pass is drawn over, as `PaintEdgeGrid`: 32 bytes.
+    struct EdgeGrid {
+        uint across;     // tiles a row
+        uint down;       // rows of tiles
+        uint width;      // the supersampled picture's texels
+        uint height;
+        uint most;       // the farthest a seed reaches, in texels, that the spread looks
+        uint pad0;
+        uint pad1;
+        uint pad2;
+    };
+
+    // Lists each tile within the widest reach of a marked one, counting them into the line pass's draw (the
+    // instances of `args`, an indirect draw's arguments), so the pass runs only where a seed may reach.
+    kernel void edge_tiles_kernel(const device uint *marked [[buffer(0)]], const device uint *reach [[buffer(1)]],
+                                  device atomic_uint *args [[buffer(2)]], device uint *list [[buffer(3)]],
+                                  constant EdgeGrid &g [[buffer(4)]], uint id [[thread_position_in_grid]]) {
+        if (id >= g.across * g.down) { return; }
+        int k = int((min(reach[0], g.most) + uint(edge_tile) - 1u) / uint(edge_tile));
+        int tx = int(id % g.across), ty = int(id / g.across);
+        int x0 = max(tx - k, 0), x1 = min(tx + k, int(g.across) - 1), y0 = max(ty - k, 0), y1 = min(ty + k, int(g.down) - 1);
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) {
+                if (marked[y * int(g.across) + x] != 0u) {
+                    list[atomic_fetch_add_explicit(&args[1], 1u, memory_order_relaxed)] = id;
+                    return;
+                }
+            }
+        }
+    }
+
+    // One listed tile's square, two triangles, over the supersampled picture.
+    vertex Whole edge_tile_vertex(uint vid [[vertex_id]], uint iid [[instance_id]], const device uint *list [[buffer(0)]],
+                                  constant EdgeGrid &g [[buffer(1)]]) {
+        uint id = list[iid];
+        float2 corner = float2((vid == 1u || vid == 2u || vid == 4u) ? 1.0 : 0.0, (vid == 2u || vid == 4u || vid == 5u) ? 1.0 : 0.0);
+        float2 size = float2(g.width, g.height);
+        float2 t = min((float2(id % g.across, id / g.across) + corner) * float(edge_tile), size);
+        Whole out;
+        out.position = float4(t.x / size.x * 2.0 - 1.0, 1.0 - t.y / size.y * 2.0, 0.0, 1.0);
+        return out;
+    }
+
+    // A texel's line: of the seeds within their reach of it, the one that covers it most, unless it is the surface
+    // whose outline that line stands outside, a texel of no surface of the seed's use where the line is no `outline`, or
+    // another surface standing nearer than the seed's by a step. A texel
+    // of the seed's own surface is never refused for its depth, since a surface that turns steeply toward the camera
+    // beside a crossing stands a step nearer within a texel or two and is still the surface the line lies on.
+    // Painted over the picture before it is reduced, so the reduce smooths it.
+    template <typename Numbers, typename Depth>
+    float4 edge_line(Numbers numbers, Depth depth, texture2d<uint, access::read> seeds, constant EdgeEntry *entries,
+                     constant EdgeFrame &f, constant uint &most, const device uint *tiles, int2 p) {
+        int2 size = int2(seeds.get_width(), seeds.get_height());
+        int r = int(min(most, f.most));
+        // Most texels lie farther than any seed reaches, and most of the square a seed may reach from holds none:
+        // only the marked tiles within it are read, so a texel no tile near it marks reads one tile and no seed.
+        int across = (size.x + edge_tile - 1) / edge_tile;
+        int2 lo = max(p - r, int2(0)), hi = min(p + r, size - 1);
+        uint np = 0u;
+        float dp = 0.0;
+        bool read = false;
+        float best = 0.0;
+        uint entry = 0u;
+        for (int ty = lo.y / edge_tile; ty <= hi.y / edge_tile; ty++) {
+            for (int tx = lo.x / edge_tile; tx <= hi.x / edge_tile; tx++) {
+                if (tiles[ty * across + tx] == 0u) { continue; }
+                if (!read) { np = edge_number(numbers, p); dp = edge_distance(edge_depth(depth, p), f); read = true; }
+                int2 a = max(lo, int2(tx, ty) * edge_tile), b = min(hi, int2(tx, ty) * edge_tile + edge_tile - 1);
+                for (int sy = a.y; sy <= b.y; sy++) {
+                    for (int sx = a.x; sx <= b.x; sx++) {
+                        int2 s = int2(sx, sy);
+                        uint seed = seeds.read(uint2(s)).r;
+                        if (seed == 0u) { continue; }
+                        float cover = clamp(float(seed >> 17) / 32.0 - length(float2(s - p)), 0.0, 1.0);
+                        if (cover <= best) { continue; }
+                        uint m = seed & 0xFFFFu;
+                        bool crossing = (seed & 0x10000u) != 0u;
+                        if (!crossing && np == m) { continue; }
+                        // A line lies on another surface of its use, unless `outline` draws it against anything: so
+                        // where a boundary runs off the use's edge, its line stops there and spreads onto no ground.
+                        if ((entries[m - 1u].flags & 2u) == 0u && (np == 0u || np > f.count || entries[np - 1u].group != entries[m - 1u].group)) { continue; }
+                        float ds = edge_distance(edge_depth(depth, s), f);
+                        if (edge_number(numbers, s) != np && (ds - dp) * edge_texels(ds, f) > f.step) { continue; }
+                        best = cover;
+                        entry = m;
+                    }
+                }
+            }
+        }
+        if (best <= 0.0) { discard_fragment(); }
+        return entries[entry - 1u].color * best;
+    }
+
+    fragment float4 edge_line_fragment(Whole in [[stage_in]], texture2d_ms<uint, access::read> numbers [[texture(0)]],
+                                       depth2d_ms<float, access::read> depth [[texture(1)]], texture2d<uint, access::read> seeds [[texture(2)]],
+                                       constant EdgeEntry *entries [[buffer(0)]], constant EdgeFrame &f [[buffer(1)]], constant uint &most [[buffer(2)]],
+                                       const device uint *tiles [[buffer(3)]]) {
+        return edge_line(numbers, depth, seeds, entries, f, most, tiles, int2(in.position.xy));
+    }
+    fragment float4 edge_line_single_fragment(Whole in [[stage_in]], texture2d<uint, access::read> numbers [[texture(0)]],
+                                              depth2d<float, access::read> depth [[texture(1)]], texture2d<uint, access::read> seeds [[texture(2)]],
+                                              constant EdgeEntry *entries [[buffer(0)]], constant EdgeFrame &f [[buffer(1)]], constant uint &most [[buffer(2)]],
+                                              const device uint *tiles [[buffer(3)]]) {
+        return edge_line(numbers, depth, seeds, entries, f, most, tiles, int2(in.position.xy));
+    }
+
     // A pixel gathered from what its neighbors' own blurs reach it with. Each neighbor spreads over its own blur,
     // so one counts where it reaches; one behind the pixel spreads no farther than the pixel's own blur, so a
     // blurred ground does not run over a sharp thing in front of it, and a sharp thing, which spreads nowhere,
@@ -1618,7 +1879,10 @@ package struct PaintSurfaceRow {
     package var seed: UInt32 = 0
     /// Under the lit finish: the strength of its tight second highlight, 0 to 1.
     package var wet: Float = 0
-    package var seedPad1: UInt32 = 0, seedPad2: UInt32 = 0
+    /// In a picture that draws an edge line, the surface's number among its surfaces, from 1 (`SurfacePaint.numbered`);
+    /// 0 for every other, so two surfaces' rows join as they always did where no line is drawn.
+    package var number: UInt32 = 0
+    package var seedPad2: UInt32 = 0
     /// Under the lit finish: its grazing sheen's tint, sRGB-encoded, and in w how much of it.
     package var sheen = SIMD4<Float>(0, 0, 0, 0)
     /// Under the lit finish: the surface's own space at rest to its member's, by the rest skeleton's place of its part

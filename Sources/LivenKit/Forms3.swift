@@ -338,6 +338,9 @@ extension Scene {
             var press: SurfacePress? = nil
             /// The color its back faces are painted, seen through a hole in it; nil for its front's.
             var inside: CGColor? = nil
+            /// The line the painter draws where it ends in front of another surface or crosses one, as its mesh
+            /// writes it (`edge_line`); nil for none, and for art, which is its host's.
+            var edgeLine: MeshShape.EdgeLineKeys? = nil
             /// For a mesh that tones its hollows, how many tones the light steps it through: the tones it holds past
             /// them are its hollows'. Nil for one that tones none.
             var hollow: Int? = nil

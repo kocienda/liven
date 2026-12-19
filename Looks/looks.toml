@@ -639,3 +639,11 @@ at = 227.1
 name = "reel-jaunt"
 movie = "../reels/jaunt.liven"
 at = 32.4
+
+# The edge line's fixture headed 45 degrees under a perspective camera: one cream ball with a tube up through it and a
+# small ball in front, told apart only by the line along the crossing and outside the small ball over the big one, and
+# none against the ground, the fixture `EdgeLineFixtureTests` reads.
+[[look]]
+name = "edge-line"
+movie = "../Tests/LivenKitTests/Fixtures/edge-line/turning.liven"
+at = 0.125

@@ -312,6 +312,15 @@ import UniformTypeIdentifiers
             entry.setAccessibilityLabel(field.label)
             return [LabelRow(field.label, entry)]
 
+        case .edgeLine:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.edgeLineText(ctx?.written(field.key)) },
+                                  placeholder: { "none" }, set: { [weak ctx] typed in
+                guard let line = FieldValue.edgeLine(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                ctx?.set(field, line)
+            })
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .swells:
             let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.swellsText(ctx?.written(field.key)) },
                                   placeholder: { "none" }, set: { [weak ctx] typed in

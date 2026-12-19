@@ -1,0 +1,65 @@
+# The edge line's fixture at eight headings under an orthographic camera and a light straight on, so every surface is
+# one flat cream: the line along the tube's crossing with the ball and outside the small ball's outline over the big
+# one, and none against the ground. `EdgeLineFixtureTests` reads it beside `headings-bare.liven`.
+
+size = [2400, 340]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [0, 0, 1]
+
+[camera]
+kind = "orthographic"
+
+[[shape]]
+cast-member = "crossing"
+id = "h-0"
+at = [150, 170]
+turn = [0, 0, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-45"
+at = [450, 170]
+turn = [0, 45, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-90"
+at = [750, 170]
+turn = [0, 90, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-135"
+at = [1050, 170]
+turn = [0, 135, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-180"
+at = [1350, 170]
+turn = [0, 180, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-225"
+at = [1650, 170]
+turn = [0, 225, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-270"
+at = [1950, 170]
+turn = [0, 270, 0]
+
+[[shape]]
+cast-member = "crossing"
+id = "h-315"
+at = [2250, 170]
+turn = [0, 315, 0]

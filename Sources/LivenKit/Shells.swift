@@ -220,6 +220,7 @@ extension Scene {
         drawn.surface?.press = under.press
         drawn.surface?.step = under.step
         drawn.surface?.host = [under.mesh]
+        drawn.surface?.edgeLine = mesh.edgeLine
         return drawn
     }
 }

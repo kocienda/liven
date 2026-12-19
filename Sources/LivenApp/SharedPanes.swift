@@ -184,6 +184,9 @@ import LivenKit
         case .pattern:
             return [entry({ FieldValue.patternText($0) }) { FieldValue.pattern($0) }]
 
+        case .edgeLine:
+            return [entry({ FieldValue.edgeLineText($0) }) { FieldValue.edgeLine($0) }]
+
         case .swells:
             return [entry({ FieldValue.swellsText($0) }) { FieldValue.swells($0) }]
 

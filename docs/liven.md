@@ -2394,6 +2394,29 @@ function that gives anything but such a number at any place, a name that is
 no `fn` of two parameters, and a name on a mesh no cast member made are
 refused.
 
+**Edge line.** `edge_line = { width, color, where, outline }` draws a line
+where the mesh ends in front of another surface, or where the two cross, so
+a jaw of one tone reads over a neck of the same tone at any view. Nothing
+places it: the painter finds it in the picture as painted, from the step in
+depth and the change of surface from one pixel to the next, so it holds at
+the profile, under either lens and in motion with no param handed in. At a
+step it is drawn outside the nearer surface's outline, its whole width over
+the farther; at a crossing it is centered, half its width on each side.
+`width`, required and more than 0, is in px of the member and scales with a
+use as `rim` and `hollow` do. `color` is a role or hex, the mesh's own
+deepest tone where it writes none. `where` is `"same-tone"`, the default,
+drawn only where the picture is one tone on both sides, or `"always"`. By
+default a line is drawn only against another surface of the same use;
+`outline = true` draws it against anything, the ground included, whatever
+the tones. At a step the nearer surface's key decides; at a crossing either
+surface's does, the wider where both ask. Every mesh may ask, a slab, a
+shell and a lock among them, each for its own; art over a mesh is its host's
+surface and draws none, and a relief and a region, which are part of their
+host's surface, take it no more than any paint key. Only a picture seen
+through a camera draws a line: a flat plan, such as a shot that states no
+camera in a movie where another shot does, draws none, and a picture in
+which no mesh asks is painted exactly as it was.
+
 **Press.** `press`, a distance in px, 0 by default and refused below 0, is
 how far a mesh gives where it rests on its use's `floor`. The mesh is
 lowered that far toward the floor and every point of it that would then be

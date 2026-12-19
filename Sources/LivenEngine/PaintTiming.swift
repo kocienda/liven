@@ -38,6 +38,8 @@ public final class PaintTiming {
         /// The casters drawn into the light's picture: none where it holds no lit surface or its light's picture
         /// was kept.
         public var lightCasters = 0
+        /// The surface draws made into the picture's numbers, where it draws an edge line: none where it draws none.
+        public var edgeSurfaces = 0
 
         public init() {}
     }

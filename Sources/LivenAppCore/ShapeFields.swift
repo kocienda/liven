@@ -45,6 +45,9 @@ public struct ShapeField {
         case rings
         /// A mesh's pattern, typed `kind count color` and then a turn in degrees, as `stripes 4 red 45`.
         case pattern
+        /// A mesh's edge line, typed `width`, then its color, `always` and `outline` where it says them, as
+        /// `0.35 ink always outline`.
+        case edgeLine
         /// A shell's swells, each typed `x y rise reach`, apart by semicolons.
         case swells
         /// The meshes a mesh wraps, each typed `mesh depth`, apart by semicolons.
@@ -290,6 +293,7 @@ public enum ShapeFields {
             ShapeField("wear", "Wear", .slider(0...1, step: 0.01, places: 2)),
             ShapeField("wear_color", "Wear Color", .color),
             ShapeField("press", "Press", .number(0...100000, step: 1, places: 0), fallback: "0"),
+            ShapeField("edge_line", "Edge Line", .edgeLine),
             // A mesh takes no light edge, paint's `edge`: on a mesh the key is how a shell's edge comes down.
         ] + paint(color: "blue").map { $0.key == "edge" ? ShapeField("edge", "Edge", .choice(["wall", "round", "taper"], none: true)) : $0 },
         // A route, drawn nowhere, through points in depth.
@@ -642,6 +646,46 @@ public enum FieldValue {
             guard let turn = Double(words[3]), turn.isFinite else { return nil }
             table.append(("turn", written([turn])[0]))
         }
+        return .some(table)
+    }
+
+    /// A mesh's edge line as the field shows it: its width, then its color, `always` and `outline` where it says
+    /// them; empty where the file says none or says what the field cannot.
+    public static func edgeLineText(_ value: Any?) -> String {
+        let table: [String: Any]
+        if let d = value as? [String: Any] { table = d } else if let pairs = value as? [(String, Any)] { table = Dictionary(pairs, uniquingKeysWith: { a, _ in a }) } else { return "" }
+        guard let width = number(table["width"]) else { return "" }
+        var words = [number(width, places: 2)]
+        if let color = table["color"] as? String { words.append(color) }
+        if table["where"] as? String == "always" { words.append("always") }
+        if table["outline"] as? Bool == true { words.append("outline") }
+        return words.joined(separator: " ")
+    }
+
+    /// A typed edge line, as `edgeLineText` shows it: a width more than 0, then any of a color, `always` (or
+    /// `same-tone`) and `outline`, each once; nothing removes the key; nil where it reads as none.
+    public static func edgeLine(_ text: String) -> Any?? {
+        let words = text.split(separator: " ").map(String.init)
+        guard let first = words.first else { return .some(nil) }
+        guard let width = Double(first), width > 0, width.isFinite else { return nil }
+        var table: [(String, Any)] = [("width", written([width])[0])]
+        var color: String?, rule: String?, outline = false
+        for word in words.dropFirst() {
+            switch word {
+            case "always", "same-tone":
+                guard rule == nil else { return nil }
+                rule = word
+            case "outline":
+                guard !outline else { return nil }
+                outline = true
+            default:
+                guard color == nil else { return nil }
+                color = word
+            }
+        }
+        if let color { table.append(("color", color)) }
+        if rule == "always" { table.append(("where", "always")) }
+        if outline { table.append(("outline", true)) }
         return .some(table)
     }
 

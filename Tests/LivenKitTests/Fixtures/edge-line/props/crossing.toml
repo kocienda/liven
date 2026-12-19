@@ -1,0 +1,70 @@
+about = "two lofts of one tone that cross and a third standing in front, each asking for an edge line"
+category = "things"
+height = 240
+
+# THE EDGE LINE'S FIXTURE. A ball 140 across with a tube 50 across run up through it, so the two cross on a circle
+# about 65 above and below its middle, and a smaller ball 60 across standing clear in front of the big one, below its
+# middle. All three are cream and lit straight on, so the picture is one tone and only the edge line tells them apart:
+# a line along the crossing, centered on it, and a line outside the small ball's outline where it stands over the big
+# one, and none where any of them stands against the ground. `EdgeLineFixtureTests` reads it, and the look
+# `edge-line` draws it. `crossing-bare.toml` is the same with no line asked for.
+#
+# SPACE. The member's own: x across, y up, z out of its front, px at 240 tall. The one part, `body`, stands at the big
+# ball's middle, so a use's `turn` about y carries the small ball round the tube.
+
+[group.body]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "body"
+id = "ball"
+kind = "mesh"
+axis = [[0, -70, 0], [0, 70, 0]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.0670, size = [70, 70] },
+  { at = 0.1464, size = [99, 99] },
+  { at = 0.25, size = [121.2, 121.2] },
+  { at = 0.3706, size = [135.2, 135.2] },
+  { at = 0.5, size = [140, 140] },
+  { at = 0.6294, size = [135.2, 135.2] },
+  { at = 0.75, size = [121.2, 121.2] },
+  { at = 0.8536, size = [99, 99] },
+  { at = 0.9330, size = [70, 70] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 1
+edge_line = { width = 4, color = "#101010" }
+
+[[shape]]
+in = "body"
+id = "tube"
+kind = "mesh"
+axis = [[0, -100, 0], [0, 100, 0]]
+rings = [{ at = 0, size = [50, 50] }, { at = 1, size = [50, 50] }]
+color = "cream"
+lit = 1
+edge_line = { width = 4, color = "#101010" }
+
+[[shape]]
+in = "body"
+id = "front"
+kind = "mesh"
+axis = [[0, -85, 95], [0, -25, 95]]
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.0670, size = [30, 30] },
+  { at = 0.1464, size = [42.4, 42.4] },
+  { at = 0.25, size = [52, 52] },
+  { at = 0.3706, size = [57.9, 57.9] },
+  { at = 0.5, size = [60, 60] },
+  { at = 0.6294, size = [57.9, 57.9] },
+  { at = 0.75, size = [52, 52] },
+  { at = 0.8536, size = [42.4, 42.4] },
+  { at = 0.9330, size = [30, 30] },
+  { at = 1, size = [0, 0] },
+]
+color = "cream"
+lit = 1
+edge_line = { width = 4, color = "#101010" }

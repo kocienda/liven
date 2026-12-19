@@ -72,6 +72,9 @@ struct MeshShape: Form {
     /// For a mesh written as a cage: its points and the faces between them, smoothed by the scene to the size it is
     /// drawn at. Its `loft` is nil and its `mesh` empty until then.
     private(set) var cage: Caged? = nil
+    /// The line the painter draws where it ends in front of another surface or crosses one (`edge_line`); nil for
+    /// none.
+    private(set) var edgeLine: EdgeLineKeys? = nil
 
     /// An axis through parts: each point a part's joint or three numbers in the mesh's part's space, the spec its rings
     /// make with the names standing at the origin until the skeleton places them, and how much of each stretch beside
@@ -90,6 +93,7 @@ struct MeshShape: Form {
         try Self.checkFree(t)
         try Self.checkWrap(t)
         finish = try Finish(t, env)
+        edgeLine = try Self.readEdgeLine(t, env)
         if Self.writesShell(t) {
             let read = try Self.readShell(t)
             shell = read.keys
@@ -1354,6 +1358,7 @@ extension Scene {
         drawn.surface?.lit = finish
         drawn.surface?.press = pressed
         drawn.surface?.inside = mesh.inside
+        drawn.surface?.edgeLine = mesh.edgeLine
         if mesh.hollow > 0 { drawn.surface?.hollow = mesh.toneCount }
         drawn.surface?.step = step
         drawn.surface?.morph = morph?.morph
@@ -1579,7 +1584,7 @@ extension Scene {
             }
             if surface.art { paint.host = surface.host; paint.hostMorph = surface.hostMorph; paint.hostAmounts = surface.hostAmounts }
             if !surface.art || surface.toned { paint.lit = surface.lit }
-            if !surface.art { paint.morph = surface.morph; paint.amounts = surface.amounts }
+            if !surface.art { paint.morph = surface.morph; paint.amounts = surface.amounts; paint.edgeLine = surface.edgeLine?.painted(toWorld: surface.toWorld) }
             return .surface(mesh, paint)
         }
         var ops: [PaintOp] = []

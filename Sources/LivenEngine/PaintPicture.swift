@@ -179,6 +179,17 @@ final class PaintPicture {
     var light: LightShade.Picture?
     /// The light's picture this picture drew, not kept, with what it saw: kept once the picture is committed.
     var freshLight: (seen: LightShade.Seen, picture: LightShade.Picture)?
+    /// Whether the picture draws an edge line (`asksForLines`), set before its items are painted; the paint of each
+    /// surface it numbered, the number less one; the depth its main pass kept, where something after that pass reads
+    /// it; and the surfaces drawn into its numbers.
+    var drawsLines = false
+    var numbered: [SurfacePaint] = []
+    var keptDepth: MTLTexture?
+    var numberDraws = 0
+    /// For a test: the numbers read back once the picture is done, and the texture they are read into meanwhile.
+    var readsNumbers = false
+    var numbersReading: MTLTexture?
+    var numbersRead: (width: Int, height: Int, values: [UInt32])?
 
     /// The ramps of the picture's gradients, made before the passes that read them.
     var rampTexture: MTLTexture
@@ -516,6 +527,7 @@ final class PaintPicture {
         }
         row.color = MetalPainter.flat(paint.color, opacity: opacity)
         if paint.art { row.flags |= PaintSurfaceRow.art }
+        row.number = number(paint)
         if let inside = paint.inside {
             let c = MetalPainter.flat(inside, opacity: opacity)
             func byte(_ v: Float) -> UInt32 { UInt32((min(max(v, 0), 1) * 255).rounded()) }
@@ -894,7 +906,7 @@ final class PaintPicture {
         }
         var sequence: [(index: Int, ends: Bool)] = []
         for (g, group) in groups.enumerated() {
-            for (k, i) in group.enumerated() { sequence.append((i, plan.deep && (g < groups.count - 1 || plan.focus != nil) && k == group.count - 1)) }
+            for (k, i) in group.enumerated() { sequence.append((i, plan.deep && (g < groups.count - 1 || plan.focus != nil || drawsLines) && k == group.count - 1)) }
         }
         return sequence
     }
@@ -917,6 +929,9 @@ final class PaintPicture {
     func paintItems() throws {
         // Where the group being painted began among the main pass's draws.
         var groupStart = body.draws.count
+        // A picture that draws an edge line numbers its surfaces as it paints them, and its last group writes its
+        // depth too, so a flat mark in front of a surface is no surface in its numbers.
+        drawsLines = asksForLines()
         let order = sequence()
         settleBands(order)
         for (i, ends) in order {
@@ -1144,9 +1159,7 @@ final class PaintPicture {
         }
         // Every pass, a page's as the picture's, is told the picture's world: a page's rows reach their cell by an
         // offset added in pixels, after the world has laid them on the picture.
-        var frame = PaintFrame(world: plan.deep ? MetalPainter.float(world.matrix) : PaintFrame.flatWorld, size: SIMD2(Float(w), Float(h)), by: UInt32(by),
-                               focal: Float(plan.focal), deep: plan.deep ? 1 : 0)
-        frame.eye = Self.eye(of: plan.camera)
+        var frame = frameRow(w: w, h: h)
         encoder.setVertexBytes(&frame, length: MemoryLayout<PaintFrame>.stride, index: 2)
         // The lines the pass's own strokes are widened from, or one blank line where it has none.
         var ownLines: MTLBuffer?
@@ -1554,8 +1567,9 @@ final class PaintPicture {
         } else {
             pass.colorAttachments[0].storeAction = .store
         }
-        // A picture blurred about a focus keeps its depth, which the focus reads; any other throws it away.
-        let depthStencil = focusTargets?.depthStencil ?? targets.depthStencil
+        // A picture blurred about a focus or drawing an edge line keeps its depth, which they read after the pass;
+        // any other throws it away.
+        let depthStencil = keptDepth ?? targets.depthStencil
         pass.stencilAttachment.texture = depthStencil
         pass.stencilAttachment.loadAction = .clear
         pass.stencilAttachment.clearStencil = 0
@@ -1563,7 +1577,7 @@ final class PaintPicture {
         pass.depthAttachment.texture = depthStencil
         pass.depthAttachment.loadAction = .clear
         pass.depthAttachment.clearDepth = 0
-        pass.depthAttachment.storeAction = focusTargets == nil ? .dontCare : .store
+        pass.depthAttachment.storeAction = keptDepth == nil ? .dontCare : .store
         if let shade {
             // The shadows' amount, cleared to none.
             pass.colorAttachments[1].texture = shade.color
@@ -1675,12 +1689,15 @@ final class PaintPicture {
         // A picture that holds a soft shadow keeps its shadows' amount in a target of its own.
         shade = body.draws.contains(where: { $0.mode == .soft }) ? try painter.shade(of: targets) : nil
         focusTargets = plan.deep && plan.focus != nil ? try painter.focus(of: targets) : nil
+        keptDepth = try focusTargets?.depthStencil ?? (drawsLines ? painter.keptDepth(of: targets) : nil)
         try makeRamps()
         guard let commands = painter.queue.makeCommandBuffer() else { throw LivenError("the GPU painter could not start a picture") }
         light = try paintLight(commands)
         let layers = try paintLayerPages(commands)
         let clipTextures = try paintClipPages(commands)
         let drawn = try paintMain(commands, into: targets, clips: clipTextures, layers: layers)
+        try paintNumbers(commands, into: targets)
+        try paintLines(commands, into: targets)
         try reduce(commands, from: targets)
 
         timing.tessellate = tessellating
@@ -1698,6 +1715,7 @@ final class PaintPicture {
         if let error = commands.error {
             throw LivenError("the GPU painter's picture failed: \(error.localizedDescription)")
         }
+        takeNumbers()
 
         let read = PaintTiming.now()
         var image: CGImage?
@@ -1725,6 +1743,7 @@ final class PaintPicture {
         timing.triangles = keptTriangles + (body.vertices.count + layerPages.reduce(0) { $0 + $1.vertices.count }) / 3
         timing.surfaces = surfaceDraws
         timing.lightCasters = lightDraws
+        timing.edgeSurfaces = numberDraws
         timing.surfaceTriangles = surfaceTriangles
         return image
     }

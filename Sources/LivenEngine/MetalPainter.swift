@@ -190,6 +190,11 @@ package final class MetalPainter {
     let samples: Int
     /// How long the shaders took to compile, in milliseconds, until the first picture has taken it.
     private var compile: Double?
+    /// The shaders, kept for the pipelines made the first time a picture asks for them (`numbering()`).
+    let library: MTLLibrary
+    /// What numbers a picture's surfaces for its edge line, made the first time a picture draws one.
+    var numberingMade: Numbering?
+    let numberingLock = NSLock()
     private let lock = NSLock()
     private var pool: [Targets] = []
     /// The most sets of targets kept between pictures.
@@ -220,6 +225,7 @@ package final class MetalPainter {
         } catch {
             throw LivenError("the GPU painter's shaders did not compile: \(error.localizedDescription)")
         }
+        self.library = library
         func function(_ name: String) throws -> MTLFunction {
             guard let f = library.makeFunction(name: name) else { throw LivenError("the GPU painter's shaders have no `\(name)`") }
             return f
@@ -481,6 +487,14 @@ package final class MetalPainter {
         /// stencil with their own memory, each pixel's distance read from it, and the picture reduced before it is
         /// blurred.
         var focus: Focusing?
+        /// The depth and stencil with memory of their own, kept past the main pass for what reads them after it:
+        /// made the first time a picture of the size is blurred about a focus or draws an edge line.
+        var keptDepth: MTLTexture?
+        /// Each sample's surface number (`PaintSurfaceRow.number`), made the first time a picture of the size draws
+        /// an edge line.
+        var numbers: MTLTexture?
+        /// Where an edge line is seeded, a texel each, made the first time a picture of the size draws one.
+        var edgeSeeds: MTLTexture?
 
         init(width: Int, height: Int, by: Int, color: MTLTexture, depthStencil: MTLTexture, resolved: MTLTexture, picture: MTLTexture) {
             self.width = width; self.height = height; self.by = by
@@ -581,11 +595,34 @@ package final class MetalPainter {
     /// The targets a picture painted with a focus keeps, made once and kept with them.
     func focus(of targets: Targets) throws -> Focusing {
         if let focus = targets.focus { return focus }
-        let w = targets.width * targets.by, h = targets.height * targets.by
-        let made = Focusing(depthStencil: try texture(Self.depthStencilFormat, w, h, samples: samples, usage: [.renderTarget, .shaderRead]),
+        let made = Focusing(depthStencil: try keptDepth(of: targets),
                             distances: try texture(.r32Float, targets.width, targets.height, usage: [.renderTarget, .shaderRead]),
                             reduced: try texture(.rgba8Unorm, targets.width, targets.height, usage: [.renderTarget, .shaderRead]))
         targets.focus = made
+        return made
+    }
+
+    /// The depth and stencil a picture keeps past its main pass, made once and kept with its targets.
+    func keptDepth(of targets: Targets) throws -> MTLTexture {
+        if let kept = targets.keptDepth { return kept }
+        let made = try texture(Self.depthStencilFormat, targets.width * targets.by, targets.height * targets.by, samples: samples, usage: [.renderTarget, .shaderRead])
+        targets.keptDepth = made
+        return made
+    }
+
+    /// The seeds of a picture's edge line, supersampled, made once and kept with its targets.
+    func edgeSeeds(of targets: Targets) throws -> MTLTexture {
+        if let seeds = targets.edgeSeeds { return seeds }
+        let made = try texture(.r32Uint, targets.width * targets.by, targets.height * targets.by, usage: [.shaderWrite, .shaderRead])
+        targets.edgeSeeds = made
+        return made
+    }
+
+    /// The surface numbers of a picture that draws an edge line, supersampled, made once and kept with its targets.
+    func numbers(of targets: Targets) throws -> MTLTexture {
+        if let numbers = targets.numbers { return numbers }
+        let made = try texture(.r32Uint, targets.width * targets.by, targets.height * targets.by, samples: samples, usage: [.renderTarget, .shaderRead])
+        targets.numbers = made
         return made
     }
 

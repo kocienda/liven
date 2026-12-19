@@ -369,6 +369,33 @@ public struct SurfacePaint {
     package var morph: SurfaceMorph?
     /// Each shape's amount this frame, one a shape of `morph`; read only where there is a morph.
     package var amounts: [Float] = []
+    /// The line drawn where this surface ends in front of another or crosses one (`EdgeLine`), found in the picture
+    /// as painted; nil asks for none. Read only in a picture seen through a camera.
+    package var edgeLine: EdgeLine?
+
+    /// A line found in the painted picture where neighboring pixels are different surfaces: at a step in depth
+    /// outside the nearer surface's outline, its whole width, and at a crossing centered on it.
+    package struct EdgeLine: Equatable {
+        /// Its width, in the world's lengths: the picture's pixels it covers fall as the surface stands farther.
+        package var width: Double
+        /// Its color; nil for the surface's own deepest tone.
+        package var color: CGColor?
+        /// Drawn at every boundary, rather than only where the picture is the same tone on its two sides.
+        package var always: Bool
+        /// Drawn against anything, the ground included, rather than only against another surface of its own group.
+        package var outline: Bool
+
+        package init(width: Double, color: CGColor? = nil, always: Bool = false, outline: Bool = false) {
+            self.width = width
+            self.color = color
+            self.always = always
+            self.outline = outline
+        }
+    }
+
+    /// Whether the surface is one a picture that draws a line numbers: every surface but art, which is its host's,
+    /// and a shadow laid on a floor, which is no surface of a thing.
+    package var numbered: Bool { !art && casts }
 
     /// The box that holds the surface as drawn: its morph's at its amounts where it has one, else its mesh's.
     package func drawnBounds(of mesh: SurfaceMesh) -> Box3 {

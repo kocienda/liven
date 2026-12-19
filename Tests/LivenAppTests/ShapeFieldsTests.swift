@@ -223,6 +223,20 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertNotNil(FieldValue.pattern("") as Any?, "nothing removes the key")
     }
 
+    func testAMeshsEdgeLineIsTypedAsItsWidthAndWords() throws {
+        let typed = try XCTUnwrap(FieldValue.edgeLine("0.35 ink always outline") as? [(String, Any)])
+        XCTAssertEqual(typed.map(\.0), ["width", "color", "where", "outline"])
+        XCTAssertEqual(FieldValue.edgeLineText(typed), "0.35 ink always outline")
+        XCTAssertEqual(FieldValue.edgeLineText(["width": 2]), "2")
+        XCTAssertEqual(FieldValue.edgeLineText(["width": 1.5, "where": "same-tone", "color": "#112233"]), "1.5 #112233")
+        XCTAssertEqual((FieldValue.edgeLine("1 same-tone") as? [(String, Any)])?.count, 1, "the default rule is written as none")
+        XCTAssertNil(FieldValue.edgeLine("0 ink") as Any?, "no width")
+        XCTAssertNil(FieldValue.edgeLine("ink 1") as Any?, "the width comes first")
+        XCTAssertNil(FieldValue.edgeLine("1 ink cream") as Any?, "two colors")
+        XCTAssertNil(FieldValue.edgeLine("1 always same-tone") as Any?, "two rules")
+        XCTAssertNotNil(FieldValue.edgeLine("") as Any?, "nothing removes the key")
+    }
+
     func testNumbersCropsSpansAndPathsAreReadAndWrittenAsTheFileHasThem() {
         XCTAssertEqual(FieldValue.number(24), 24)
         XCTAssertEqual(FieldValue.number(0.24), 0.24)
