@@ -1,0 +1,40 @@
+# ROUND 8, the test of the scheme: the pushed castings of people-caricatures.liven on the one head, exactly as
+# they stand, each a row of four views, the front, 45 degrees, the profile and the back. This sheet is Jobs,
+# Lincoln and King; people-r8-b.liven is Monroe, Kahlo and the Mona Lisa.
+
+refer = "people-caricatures.liven"
+size = [2800, 2850]
+fps = 30
+end = 1
+
+bingo = """
+# The four views of a row: the front, 45 degrees, the profile and the back.
+fn view(k) = if k < 1 then 0 else if k < 2 then 45 else if k < 3 then 90 else 180
+"""
+
+[camera]
+kind = "orthographic"
+
+[stills]
+people = 0
+
+[[shape]]
+like = "jobs-c"
+each = 4
+at = ["= 350 + i * 700", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], view(i))" }
+
+[[shape]]
+like = "lincoln-c"
+each = 4
+at = ["= 350 + i * 700", 1750]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], view(i))" }
+
+[[shape]]
+like = "king-c"
+each = 4
+at = ["= 350 + i * 700", 2700]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], view(i))" }

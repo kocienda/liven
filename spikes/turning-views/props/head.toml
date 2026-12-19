@@ -573,11 +573,6 @@ fn ring(q) = [rq(0, q), rq(7.5, q), rq(15, q), rq(22.5, q), rq(30, q), rq(37.5, 
 fn alo(h) = (h - dfoot) / (dtop - dfoot)
 fn sA(q) = alo(y(q))
 fn sS(q) = [0, zsh(y(q))]
-# THE EDGE LINE (a fake: see the spike's notes, Faked). The skull again, `edge` px larger all round, in one dark
-# tone, a part of its own (`rim`). A movie draws it by a second use of the head with `rim_only = 1`, set behind
-# the first by the use's `depth` and turned as the first is, so its rim shows as a line round the skull's outline
-# wherever what is behind the skull is further back than that.
-fn ringo(q) = list(k, 48, rq(7.5 * k, q) + ($edge))
 # The stations. Below the jaw's corner the rings stand at points of the flat outline, as round 1's did, so the
 # chin's foot is the flat one; above it they stand at even heights, closer through the mouth and the nose so a lip
 # has rings of its own, each as wide as the flat outline is at its height.
@@ -668,11 +663,11 @@ let sgP = max($smile, 0)
 let sgN = max(0 - ($smile), 0)
 let sgC = clamp($scrunch, -0.3, 1.3)
 # The brows may run ahead of the rest of the face: `brow_smile` and `brow_scrunch` are what the brows have more
-# of than the mouth and the lids at this moment (round 7, the brows leading).
+# of than the mouth and the lids at this moment (round 7, the brows leading). The lids squint no further than 1.
 let sbP = max($smile + ($brow_smile), 0)
 let sbN = max(0 - ($smile) - ($brow_smile), 0)
 let sbC = clamp($scrunch + ($brow_scrunch), -0.3, 1.3)
-fn eyF(k, s, P, N, C) = eyS(k, s) + 0.7 * P * eS('happy', k, s) + 0.5 * N * eS('sleepy', k, s) + 0.8 * C * eS('squint', k, s)
+fn eyF(k, s, P, N, C) = eyS(k, s) + 0.7 * P * eS('happy', k, s) + 0.5 * N * eS('sleepy', k, s) + 0.8 * min(C, 1) * eS('squint', k, s)
 fn lidF(s, P, N, C, bl) = lidv(lidr(eye_shape_x), eyF(0, s, P, N, C), bl)
 let lidFR = lidF(1, sgP, sgN, sgC, $blink)
 let lidFL = lidF(-1, sgP, sgN, sgC, $blink)
@@ -975,13 +970,11 @@ blink = 0
 talk = 0
 # THE FACE IN TIME (round 6 of spikes/turning-views). Three numbers a movie may move in time, with `blink`, each
 # read only in `frame` formulas: `smile` from -1, a frown, through 0, the resting face, to 1, a smile; `scrunch`,
-# 0 to 1, the nose drawn up with the brows down and the lids narrowed. `rim_only` draws the edge line's rim and
-# nothing else, for a second use set behind the first (the edge line in motion).
+# 0 to 1, the nose drawn up with the brows down and the lids narrowed.
 smile = 0
 scrunch = 0
 brow_smile = 0
 brow_scrunch = 0
-rim_only = 0
 nose_up = 8
 nose_jy = 0
 nose_jz = -2
@@ -1200,18 +1193,12 @@ joint = "= [0, neck_x + 5, 0]"
 [group.skin]               # the skin and all that lies on it
 in = "head"
 joint = "= [0, neck_x + 5, 0]"
-hide = "= $rim_only"
 
 # The nose, a part of its own on the skin, so a scrunch can turn it up a little about its root.
 [group.nose-part]
 in = "skin"
 joint = "= [0, neck_x + 5, 0] + dnJ"
 frame = { turn = "= turning([1, 0, 0], 0 - ($nose_up) * sgC)" }
-
-# The edge line's rim, a part of its own, so a use may draw it alone (`rim_only`).
-[group.rim]
-in = "head"
-joint = "= [0, neck_x + 5, 0]"
 
 # ---- THE NECK: a part of its own under the head, from inside the yoke up into the skull
 

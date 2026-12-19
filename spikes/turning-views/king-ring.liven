@@ -1,0 +1,28 @@
+# ROUND 8: King as the second man, the pushed casting `king-c` carried forward and pushed again on four traits read
+# from photographs (looked at in scratch and left there): the high hairline cut back at the temples, close to the
+# skull and covering the back of the head down to the nape; the heavy-lidded almond eyes, smaller and less
+# slanted than `king-c`'s round ones; the pencil mustache over full lips that sit back under it rather than
+# standing out as a snout; and the full round face in the light Lincoln is drawn in. Every push is a number the
+# head already has. At eight spins, as Lincoln's ring is.
+
+refer = "people-caricatures.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+ring = 0
+
+[template.king-r8]
+like = "king-c"
+with = { hl_c = 0.6, hl_r = 0.68, hl_t = 0.36, hair_nape = 5, eye = 7.4, eye_slant = 4, eyes_amount = 0.85, brow = 1.4, lip_z = 0.47, stache_h = 0.5, tones = 5, lit = 0.42, cast_nose = 1, cast_far = 3, cast_root = 0.95, nose_deep = 1, neck_tones = 3 }
+
+[[shape]]
+like = "king-r8"
+each = 8
+at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 5 then 22.5 * i else if i < 6 then 135 else if i < 7 then 180 else 315)" }

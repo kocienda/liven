@@ -1,0 +1,23 @@
+# ROUND 8: King moving by Lincoln's own formulas (lincoln-moves.liven's `bingo` block, at its `pep`): he blinks,
+# turns to three-quarters, smiles and frowns. Six seconds, the first half of Lincoln's movie, on `king-r8`.
+
+refer = ["lincoln-moves.liven", "king-ring.liven"]
+size = [1400, 1900]
+fps = 30
+end = 6.2
+
+[camera]
+kind = "orthographic"
+
+[stills]
+rest = 0.1
+blink = 0.6
+smile = 3.9
+frown = 5.4
+
+[[shape]]
+like = "king-r8"
+at = [700, 1600]
+size = 4600
+with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)", brow_smile = "= browSmile(t)", brow_scrunch = "= browScrunch(t)" }
+frame = { turn = "= turning([0, 1, 0], spin(t))" }

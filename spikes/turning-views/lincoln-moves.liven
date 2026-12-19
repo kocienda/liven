@@ -1,10 +1,10 @@
-# ROUNDS 6 AND 7: the pushed Lincoln moving. In eleven seconds he blinks, turns to three-quarters, smiles, frowns,
+# ROUNDS 6 TO 8: the pushed Lincoln moving. In eleven seconds he blinks, turns to three-quarters, smiles, frowns,
 # scrunches his nose, and turns once round through the profile and the back to the front again. The face moves by
 # numbers the head reads in each frame: `blink`, `smile` (-1 a frown, 1 a smile) and `scrunch`, each here a
 # formula of `t`, and `brow_smile` and `brow_scrunch`, what the brows have more of than the rest of the face, by
 # which they lead. Round 7 gave each move the laws of `docs/motion.md`, a little: a wind, a pass beyond the mark
-# and a settle. The edge line is a second use of the head that draws its rim alone (`rim_only`), set behind the
-# first along the line of sight by `depth` and turned with it, so it needs no spin handed in.
+# and a settle; round 8 keeps two thirds of each by one number, `pep`. The edge line is the skull's own, found by
+# the painter in each frame, so it needs no spin handed in.
 
 refer = "people-caricatures.liven"
 size = [1400, 1900]
@@ -16,17 +16,22 @@ bingo = """
 fn sh(u, a, d) = clamp((u - a) / d, 0, 1)
 # A hump that rises from 0 at `a` to 1 and is back at 0 after `d` seconds.
 fn hump(u, a, d) = sin(180 * sh(u, a, d)) * sin(180 * sh(u, a, d))
+# The jaunt: how much of each wind and each pass beyond the mark is kept, 0 none (the plain ease) to 1 all of it
+# (round 7). Round 8 keeps two thirds.
+let pep = 0.67
+fn jaunty(plain, wound) = plain + pep * (wound - plain)
 # On: a small wind the other way, out a little past the mark and back to it. Off: home, a little past rest and
-# back. Ring: home and swinging past rest by a tenth, for the nose.
-fn on(u, a, d) = ease('anticipate-back', sh(u, a, d))
-fn off(u, a, d) = ease('back', sh(u, a, d))
-fn ring(u, a, d) = ease('spring-soft', sh(u, a, d))
+# back. Ring: home and swinging past rest, for the nose. Each a blend of the plain ease and the wound one; on's
+# plain ease waits out the quarter the wound one spends winding, so the blend keeps its timing.
+fn on(u, a, d) = jaunty(ease('out-cubic', clamp((sh(u, a, d) - 0.25) / 0.75, 0, 1)), ease('anticipate-back', sh(u, a, d)))
+fn off(u, a, d) = jaunty(ease('out-cubic', sh(u, a, d)), ease('back', sh(u, a, d)))
+fn ring(u, a, d) = jaunty(ease('out-cubic', sh(u, a, d)), ease('spring-soft', sh(u, a, d)))
 # A blink at `a`: shut in two frames, gathering speed; held a frame; open over eight, fast first and slowing,
 # and for a moment a hair wider than before.
-fn wink(u, a) = ease('in-cubic', sh(u, a, 0.07)) - ease('out-cubic', sh(u, a + 0.1, 0.27)) - 0.05 * hump(u, a + 0.26, 0.4)
+fn wink(u, a) = ease('in-cubic', sh(u, a, 0.07)) - ease('out-cubic', sh(u, a + 0.1, 0.27)) - pep * 0.05 * hump(u, a + 0.26, 0.4)
 # The spin. To three-quarters as a head goes: back 4 degrees first, out past 45 and settling on it. Then once
 # round: a wind back, the trip, and a pass 4 degrees beyond the front that comes home.
-fn spin(u) = 45 * on(u, 1.2, 1.1) - 4 * hump(u, 7.45, 0.7) + 315 * ease('in-out-cubic', sh(u, 7.75, 2.5)) + 28 * (ease('back', sh(u, 9.2, 1.6)) - ease('out-cubic', sh(u, 9.2, 1.6)))
+fn spin(u) = 45 * on(u, 1.2, 1.1) - pep * 4 * hump(u, 7.45, 0.7) + 315 * ease('in-out-cubic', sh(u, 7.75, 2.5)) + pep * 28 * (ease('back', sh(u, 9.2, 1.6)) - ease('out-cubic', sh(u, 9.2, 1.6)))
 # The face's numbers at a time. A blink goes with the start of each turn, as a head's does.
 fn blinks(u) = wink(u, 0.5) + wink(u, 1.28) + wink(u, 2.8) + wink(u, 7.62) + wink(u, 10.5)
 fn smiles(u) = on(u, 3.2, 0.6) - off(u, 4.15, 0.5) - on(u, 4.75, 0.6) + off(u, 5.65, 0.5)
@@ -53,13 +58,6 @@ back = 9.3
 like = "lincoln-c"
 with = { hair_nape = 3, neck_tones = 3, beard_neck = 110, nose_bulb = 0.07, tones = 5, lit = 0.42, cast = 1, cast_far = 3, cast_root = 0.95, nose_deep = 1 }
 
-[[shape]]
-like = "lincoln-r6"
-at = [700, 1600]
-size = 4600
-depth = 40
-with = { rim_only = 1, edge = 0.35 }
-frame = { turn = "= turning([0, 1, 0], spin(t))" }
 
 [[shape]]
 like = "lincoln-r6"
