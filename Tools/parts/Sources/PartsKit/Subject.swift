@@ -6,7 +6,7 @@ import Foundation
 /// once and every command reads them from there, never from the names of the files on disk.
 ///
 ///     kind part              the kind of subject (`part` unless said)
-///     method cage-grid       how its aim is made, once chosen
+///     method cage-grid       how its aim is made, once chosen: `cage-grid` from traced contours, `target` a target mesh drawn
 ///     view <name>            one view it is seen in, a line each, in order; once the model is drawn, its framing:
 ///                            `view <name> turn <x> <y> <z> size <n> at <x> <y>`
 ///     model <member>         the cast member file the model's views draw, from the checkout's root

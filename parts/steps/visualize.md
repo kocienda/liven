@@ -14,6 +14,8 @@
 
 A sketch, not the model: one rough form in depth that gives the later steps something true to aim at. It is **one cage, generated from Measure's contours**. You write two small spec files and a few formulas; two commands write the lists and the cage. You do not type a list or a cage point, and you do not write a surface as a formula of your own.
 
+**Where the part has a target** (a mesh with named places, `parts/tools.md`, "The maquette"), the method is `target` and the maquette is the target itself, drawn: `target.spec`, then `just parts cage <part>`, and rungs 1 and 2 below are that one command. The check is the exam, and the looks judge whether the target is the right aim. `just parts next <part>` names each rung either way.
+
 ## The ladder
 
 1. **`contours.spec`:** every curve of every contour file is read into a list, or set aside with `unused <view> <curve> <why>`. `just parts lists <part>`.

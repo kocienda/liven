@@ -1,3 +1,9 @@
 2026-12-17 state Gather -> Visualize
 2026-12-17 word raw Much improved. The limitations called out are true. At this stage it is a sketch; nostrils as holes to the background may be okay for now.
 2026-12-17 look raw 4a6fbfd3d4e9 13ae34ea Much improved. The limitations called out are true. At this stage it is a sketch; nostrils as holes to the background may be okay for now.
+2026-12-18 check fail d41b75d9227b held=17 aside=0 unchecked=three-quarter
+2026-12-18 check fail c2ed5341e4ec held=17 aside=11 unchecked=three-quarter
+2026-12-18 check fail 355e325459ab held=17 aside=11 unchecked=three-quarter
+2026-12-18 check fail 3f954f629a60 held=17 aside=11 unchecked=three-quarter
+2026-12-18 check fail fe612b956afa held=2 aside=0 unchecked=none
+2026-12-18 check pass be7ac3f3dfd2 held=2 aside=0 unchecked=none

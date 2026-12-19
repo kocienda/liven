@@ -5,7 +5,8 @@ import PartsKit
 // in, wherever it is run from (`Ground`).
 //
 //   parts lists <part>   (cage-grid) write the part's traced contours into its maquette, as the lists its points read
-//   parts cage <part>    (cage-grid) write the maquette's cage, its points and faces, from its grid of rows
+//   parts cage <part>    (cage-grid) write the maquette's cage, its points and faces, from its grid of rows;
+//                        (target) write the target's own points and faces into the maquette as its cage
 //   parts check <part>   the part's method checks its aim, and says what it cannot check
 //   parts sheet <part> [<pass>]  draw the aim's stills and judge sheet, or a pass's model stills and its sheets
 //   parts pair <part> <before> <after>  the paired sheets, a.png and b.png, in an order the ledger keeps

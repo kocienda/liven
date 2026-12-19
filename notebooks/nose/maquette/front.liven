@@ -1,4 +1,5 @@
-# The nose's maquette from the front, the plain nose. `draw.sh` draws it.
+# The nose's maquette from the front, the plain nose, seen as the front's photograph was taken: from below, which
+# is why that photograph shows the nostrils and reads the nose 0.885 of its width long. `just parts sheet nose` draws it.
 
 size = [1000, 1000]
 fps = 2
@@ -21,6 +22,6 @@ lens = 360
 
 [[shape]]
 cast-member = "nose"
-at = [500, 130]
+at = [500, 110]
 size = 960
-turn = [0, 0, 0]
+turn = [-35, 0, 0]

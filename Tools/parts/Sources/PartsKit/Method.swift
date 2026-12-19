@@ -101,11 +101,12 @@ extension Subject {
 }
 
 public enum Methods {
-    public static let names = [CageGridMethod.name]
+    public static let names = [CageGridMethod.name, TargetMethod.name]
 
     public static func make(_ name: String, subject: Subject) -> AimMethod? {
         switch name {
         case CageGridMethod.name: return CageGridMethod(subject: subject)
+        case TargetMethod.name: return TargetMethod(subject: subject)
         default: return nil
         }
     }

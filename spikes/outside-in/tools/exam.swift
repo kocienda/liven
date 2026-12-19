@@ -6,7 +6,9 @@
 //              [--yardstick <part.yardstick>] [--jolt <seed>]
 //
 // The target is a surface in the points format, `v <n> <x> <y> <z>` and `f <a> <b> <c>…`, with `region` lines
-// naming the points that are the part (the rest is its margin), an `mm` line, mm to its unit, and beside it
+// naming the points that are the part (the rest is its margin), `open` lines naming the points inside an
+// opening's rim, a nostril's, where the target's surface is not read (a face that touches one is out of the
+// region, since MakeHuman's nostril is a dish and a real one a tube), an `mm` line, mm to its unit, and beside it
 // `<name>.places`, the named places on it, `place <name> [<n>] <x> <y> <z>`. Its frame is x across, y up and z out
 // the front. Nothing else is asked of it: it may be MakeHuman's skin, a mesh made from a photograph, a dog's.
 //
@@ -103,6 +105,8 @@ struct Surface {
     var points: [Int: V] = [:]
     var faces: [[Int]] = []
     var region: Set<Int> = []
+    /// The points inside an opening's rim, a nostril's: a face that touches one is no part of the region.
+    var open: Set<Int> = []
     var places: [String: V] = [:]
     /// Names for points of the surface, as `liven measure --points` prints a cage's.
     var named: [String: Int] = [:]
@@ -122,6 +126,7 @@ struct Surface {
                 guard words.count == 5, let n = Int(words[1]), let x = Double(words[2]), let y = Double(words[3]), let z = Double(words[4]) else { fail("\(from): cannot read `\(line)`") }
                 moves[n] = V(x, y, z)
             case "region": region.formUnion(words.dropFirst().compactMap { Int($0) })
+            case "open": open.formUnion(words.dropFirst().compactMap { Int($0) })
             case "mm": mm = words.count == 2 ? Double(words[1]) ?? 1 : 1
             case "place":
                 if words.count == 3, let n = Int(words[2]) { named[String(words[1])] = n }
@@ -135,7 +140,7 @@ struct Surface {
         var out = Patch()
         for face in faces where face.count >= 3 {
             guard face.allSatisfy({ points[$0] != nil }) else { continue }
-            let at = face.map { move(points[$0]!) }, inside = !region.isEmpty && face.allSatisfy(region.contains)
+            let at = face.map { move(points[$0]!) }, inside = !region.isEmpty && face.allSatisfy(region.contains) && !face.contains(where: open.contains)
             for corner in 1..<(face.count - 1) { out.add(at[0], at[corner], at[corner + 1], region: inside) }
         }
         return out

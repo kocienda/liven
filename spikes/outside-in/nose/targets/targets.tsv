@@ -1,19 +1,19 @@
 # The nose's targets, written by `atlas targets`: 400 heads, seed 1, spread 0.4; axis ends 2.0 spreads from the plain man.
 # Tab-separated. A `target` line: name, what it is, its mean and largest distance from the plain man in mm as the exam
-# reads them (laid on by the 28 places; over the region, both ways), how far it stands from the plain man along each of
+# reads them (laid on by the 28 places; over the region less the inside of each nostril's rim, both ways), how far it stands from the plain man along each of
 # the first 4 main axes in that axis's spreads, and its nose sliders in the order `sliders` gives, - where it has none.
 sliders	base:down/up compression:compress/uncompress curve:concave/convex flaring:decr/incr greek:decr/incr hump:decr/incr nostrils-angle:down/up nostrils-width:decr/incr point:down/up point-width:decr/incr scale-depth:decr/incr scale-horiz:decr/incr scale-vert:decr/incr septumangle:decr/incr trans:backward/forward trans:down/up volume:decr/incr width1:decr/incr width2:decr/incr width3:decr/incr
 target	plain	the plain man	0.000	0.000	+0.00	+0.00	+0.00	+0.00	-
-target	axis1-less-depth	axis 1, 2.0 spreads toward less depth	1.861	6.546	+1.97	-0.00	-0.01	-0.01	-0.049 +0.006 -0.437 -0.155 -0.399 -0.041 -0.105 -0.078 +0.037 +0.032 -1.000 -0.217 -0.060 +0.010 -0.282 +0.055 +0.207 -0.023 -0.146 -0.069
-target	axis1-more-depth	axis 1, 2.0 spreads toward more depth	1.143	7.370	-1.98	-0.00	+0.00	-0.00	+0.178 -0.168 -0.182 +0.084 -0.019 +0.005 +0.023 +0.137 -0.182 -0.162 +0.962 +0.119 -0.126 -0.070 +0.088 -0.009 -0.652 +0.157 +0.072 +0.034
-target	axis2-less-width-at-the-wing-feet	axis 2, 2.0 spreads toward less width at the wing feet	1.695	5.420	-0.01	-1.98	-0.01	+0.03	-0.038 +0.004 +0.238 +0.035 +0.053 +0.156 +0.103 -0.437 -0.136 +0.005 +0.014 -0.798 +0.178 +0.110 -0.242 +0.039 -0.122 +0.011 -0.145 -0.416
-target	axis2-more-width-at-the-wing-feet	axis 2, 2.0 spreads toward more width at the wing feet	1.429	4.909	-0.00	+1.99	+0.01	-0.00	+0.144 +0.005 -0.290 +0.086 +0.007 -0.077 -0.031 +0.478 +0.362 -0.044 -0.155 +0.473 -0.102 -0.308 +0.206 -0.010 +0.008 +0.231 +0.191 +0.428
-target	axis3-less-angle-at-the-base	axis 3, 2.0 spreads toward less angle at the base	1.075	4.763	-0.01	+0.00	+1.99	-0.00	-0.053 -0.009 -0.114 +0.085 -0.079 -0.024 +0.014 +0.093 -0.565 +0.100 -0.581 -0.032 -0.056 +0.163 -0.384 +0.065 +0.289 -0.107 -0.138 +0.158
-target	axis3-more-angle-at-the-base	axis 3, 2.0 spreads toward more angle at the base	0.763	2.401	-0.02	-0.09	-1.55	-0.03	+1.000 +0.049 -0.448 +0.427 -0.180 +0.259 +0.114 -0.283 +1.000 -0.074 -0.026 -0.183 +0.360 -1.000 +0.709 -0.379 +0.025 -0.027 +0.528 -0.342
-target	axis4-less-length	axis 4, 2.0 spreads toward less length	0.840	3.248	-0.00	-0.00	-0.00	+1.99	+0.307 -0.053 -0.471 -0.129 -0.324 -0.041 -0.096 +0.004 -0.005 -0.076 -0.088 -0.145 -0.597 +0.061 -0.219 +0.049 -0.089 +0.009 -0.105 +0.062
-target	axis4-more-length	axis 4, 2.0 spreads toward more length	0.573	2.415	-0.01	+0.02	+0.00	-1.92	-0.418 -0.014 +0.125 +0.184 +0.270 +0.064 +0.087 -0.002 +0.051 +0.056 +0.018 +0.071 +0.720 -0.160 +0.212 -0.013 +0.121 +0.058 +0.042 -0.018
-target	carl	a drawn person, sized by the eyes (times 1.141)	1.858	5.420	-0.06	-1.60	-0.00	-4.93	-
-target	aldo	a drawn person, sized by the eyes (times 0.959)	1.276	5.037	-1.56	+0.11	+0.40	-1.03	-
-target	ben	a drawn person, sized by the eyes (times 1.000)	2.139	5.840	+1.00	+1.25	+0.39	+0.57	-
-mark	mean	0.287	half the least mean distance between two targets, 0.573 mm, between plain and axis4-more-length
+target	axis1-less-depth	axis 1, 2.0 spreads toward less depth	1.958	6.546	+1.97	-0.00	-0.01	-0.01	-0.049 +0.006 -0.437 -0.155 -0.399 -0.041 -0.105 -0.078 +0.037 +0.032 -1.000 -0.217 -0.060 +0.010 -0.282 +0.055 +0.207 -0.023 -0.146 -0.069
+target	axis1-more-depth	axis 1, 2.0 spreads toward more depth	1.093	7.370	-1.98	-0.00	+0.00	-0.00	+0.178 -0.168 -0.182 +0.084 -0.019 +0.005 +0.023 +0.137 -0.182 -0.162 +0.962 +0.119 -0.126 -0.070 +0.088 -0.009 -0.652 +0.157 +0.072 +0.034
+target	axis2-less-width-at-the-wing-feet	axis 2, 2.0 spreads toward less width at the wing feet	1.661	5.420	-0.01	-1.98	-0.01	+0.03	-0.038 +0.004 +0.238 +0.035 +0.053 +0.156 +0.103 -0.437 -0.136 +0.005 +0.014 -0.798 +0.178 +0.110 -0.242 +0.039 -0.122 +0.011 -0.145 -0.416
+target	axis2-more-width-at-the-wing-feet	axis 2, 2.0 spreads toward more width at the wing feet	1.462	4.909	-0.00	+1.99	+0.01	-0.00	+0.144 +0.005 -0.290 +0.086 +0.007 -0.077 -0.031 +0.478 +0.362 -0.044 -0.155 +0.473 -0.102 -0.308 +0.206 -0.010 +0.008 +0.231 +0.191 +0.428
+target	axis3-less-angle-at-the-base	axis 3, 2.0 spreads toward less angle at the base	1.121	4.763	-0.01	+0.00	+1.99	-0.00	-0.053 -0.009 -0.114 +0.085 -0.079 -0.024 +0.014 +0.093 -0.565 +0.100 -0.581 -0.032 -0.056 +0.163 -0.384 +0.065 +0.289 -0.107 -0.138 +0.158
+target	axis3-more-angle-at-the-base	axis 3, 2.0 spreads toward more angle at the base	0.804	2.401	-0.02	-0.09	-1.55	-0.03	+1.000 +0.049 -0.448 +0.427 -0.180 +0.259 +0.114 -0.283 +1.000 -0.074 -0.026 -0.183 +0.360 -1.000 +0.709 -0.379 +0.025 -0.027 +0.528 -0.342
+target	axis4-less-length	axis 4, 2.0 spreads toward less length	0.865	3.248	-0.00	-0.00	-0.00	+1.99	+0.307 -0.053 -0.471 -0.129 -0.324 -0.041 -0.096 +0.004 -0.005 -0.076 -0.088 -0.145 -0.597 +0.061 -0.219 +0.049 -0.089 +0.009 -0.105 +0.062
+target	axis4-more-length	axis 4, 2.0 spreads toward more length	0.570	2.415	-0.01	+0.02	+0.00	-1.92	-0.418 -0.014 +0.125 +0.184 +0.270 +0.064 +0.087 -0.002 +0.051 +0.056 +0.018 +0.071 +0.720 -0.160 +0.212 -0.013 +0.121 +0.058 +0.042 -0.018
+target	carl	a drawn person, sized by the eyes (times 1.141)	1.912	5.420	-0.06	-1.60	-0.00	-4.93	-
+target	aldo	a drawn person, sized by the eyes (times 0.959)	1.288	5.037	-1.56	+0.11	+0.40	-1.03	-
+target	ben	a drawn person, sized by the eyes (times 1.000)	2.190	5.840	+1.00	+1.25	+0.39	+0.57	-
+mark	mean	0.285	half the least mean distance between two targets, 0.570 mm, between plain and axis4-more-length
 mark	largest	1.201	half the least largest distance between two targets, 2.401 mm, between plain and axis3-more-angle-at-the-base

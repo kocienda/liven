@@ -1122,6 +1122,29 @@ func keptSheet(_ atlas: Atlas, _ plain: Skin) -> (used: [Int], faces: [[Int]]) {
     return (used, faces)
 }
 
+/// The points inside each opening's rim: for every line of the atlas named for a place `<line's stem>-pit-<side>`
+/// (the nose's `nostril-r` and `nostril-l`), the points reached from that pit along the faces' edges without
+/// crossing the line. A target's surface there is not read by the exam: MakeHuman's nostril is a shallow dish, a
+/// real one is a tube and a maquette's a hole, so inside the rim the target says nothing true of a nose. With a
+/// hole cut along the rim, the plain man against himself read 4.99 mm at most, the pit standing 4.44 mm from
+/// the rim; no nose with an open nostril could have passed. The rim itself is read.
+func openings(_ atlas: Atlas, _ skin: Skin) -> Set<Int> {
+    var open: Set<Int> = []
+    for line in atlas.lines {
+        let parts = line.name.split(separator: "-")
+        guard parts.count == 2, let pit = atlas.places.first(where: { $0.name == "\(parts[0])-pit-\(parts[1])" })?.index else { continue }
+        let rim = Set(line.points)
+        guard !rim.contains(pit) else { continue }
+        var inside: Set<Int> = [pit], edge = [pit]
+        while let at = edge.popLast() {
+            for next in skin.beside[at] ?? [] where !rim.contains(next) && !inside.contains(next) { inside.insert(next); edge.append(next) }
+        }
+        guard inside.count < atlas.region.count / 4 else { fail("the line \(line.name) does not close round its pit: \(inside.count) points reached") }
+        open.formUnion(inside)
+    }
+    return open
+}
+
 /// The part's targets: about a dozen noses as surfaces, the exam the inside-out model is set against. The plain
 /// man; both ends of each of the first `axes` main axes of the measures, `ends` spreads from the plain man, each
 /// made from the nose's sliders alone; and the people named, each sized by the eyes. A target is the region and a
@@ -1232,11 +1255,12 @@ func targets(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: 
 
 
     let (used, faces) = keptSheet(atlas, plain)
+    let open = openings(atlas, plain)
 
     func patch(_ skin: Skin, _ move: (V) -> V = { $0 }) -> Patch {
         var out = Patch()
         for face in faces {
-            let at = face.map { move(v(skin.places[$0]!)) }, region = face.allSatisfy(atlas.region.contains)
+            let at = face.map { move(v(skin.places[$0]!)) }, region = face.allSatisfy(atlas.region.contains) && !face.contains(where: open.contains)
             for corner in 1..<(face.count - 1) { out.add(at[0], at[corner], at[corner + 1], region: region) }
         }
         return out
@@ -1250,7 +1274,7 @@ func targets(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: 
     let plainPlaces = atlas.places.map { v(plain.places[$0.index]!) }
     var index = "# The nose's targets, written by `atlas targets`: \(count) heads, seed \(seed), spread \(spread); axis ends \(ends) spreads from the plain man.\n"
     index += "# Tab-separated. A `target` line: name, what it is, its mean and largest distance from the plain man in mm as the exam\n"
-    index += "# reads them (laid on by the 28 places; over the region, both ways), how far it stands from the plain man along each of\n"
+    index += "# reads them (laid on by the 28 places; over the region less the inside of each nostril's rim, both ways), how far it stands from the plain man along each of\n"
     index += "# the first \(axisCount) main axes in that axis's spreads, and its nose sliders in the order `sliders` gives, - where it has none.\n"
     index += "sliders\t" + noseSliders.map { "\($0.name):\($0.less)/\($0.more)" }.joined(separator: " ") + "\n"
     print("target".padding(toLength: 36, withPad: " ", startingAt: 0) + "   mean  largest   along the axes, spreads" + String(repeating: " ", count: max(0, 8 * axisCount - 22)) + "  most slider")
@@ -1260,9 +1284,12 @@ func targets(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: 
         var text = "# \(target.name): \(target.what). A target of the nose, written by `atlas targets`.\n"
         text += "# The atlas's region and a margin, on MakeHuman's own indices: x to the member's left, y up, z out the front,\n"
         text += "# px of a head 240 tall. `mm`: mm to the px. `region`: the points that are the nose; the rest is the margin.\n"
+        text += "# `open`: the points inside each nostril's rim, where the surface is a dish no nose has and the exam reads nothing.\n"
         text += String(format: "mm %.5f\n", mm)
         let region = atlas.region.sorted()
         for start in stride(from: 0, to: region.count, by: 20) { text += "region " + region[start..<min(start + 20, region.count)].map(String.init).joined(separator: " ") + "\n" }
+        let opened = open.sorted()
+        for start in stride(from: 0, to: opened.count, by: 20) { text += "open " + opened[start..<min(start + 20, opened.count)].map(String.init).joined(separator: " ") + "\n" }
         for point in used { let p = target.skin.places[point]!; text += String(format: "v %d %.3f %.3f %.3f\n", point, p[0], p[1], p[2]) }
         for face in faces { text += "f " + face.map(String.init).joined(separator: " ") + "\n" }
         write(text, "\(out)/\(target.name).points")
