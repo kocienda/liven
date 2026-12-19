@@ -1,0 +1,48 @@
+# THE STARTING IDEA BESIDE THE SCHEME. Left: views keyed every 45 degrees, each point tweened straight from one key to
+# the next. Right: the same points turned, the front view weighed by the heading's cosine and the side view by its
+# sine. Both turn once at a steady pace. The stills are taken halfway between two keys, where the straight tween is
+# furthest from the truth.
+
+size = [1920, 1080]
+fps = 30
+end = 8
+
+[style]
+name = "neomod"
+
+[stills]
+at_a_key = 1
+between_22 = 0.5
+between_67 = 1.5
+between_112 = 2.5
+between_202 = 4.5
+
+[[shape]]
+cast-member = "laptop-turning"
+at = [500, 520]
+size = 560
+with = { heading = "= 45 * t", keyed = 1 }
+
+[[shape]]
+cast-member = "laptop-turning"
+at = [1420, 520]
+size = 560
+with = { heading = "= 45 * t" }
+
+[[shape]]
+kind = "text"
+text = "KEYED EVERY 45°, TWEENED STRAIGHT"
+at = [500, 980]
+size = 24
+color = "letter"
+shadow = false
+opacity = 0.8
+
+[[shape]]
+kind = "text"
+text = "TWO VIEWS, TURNED"
+at = [1420, 980]
+size = 24
+color = "letter"
+shadow = false
+opacity = 0.8

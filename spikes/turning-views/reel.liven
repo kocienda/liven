@@ -1,0 +1,89 @@
+# THE TURNING LAPTOP: the reel. One sprite of `props/laptop-turning.toml`, its `heading` and `open` eased by gos.
+# It turns twice round at a steady pace, open; then once round with Neomod's own jaunt, a short wind before it goes
+# and a true stop; then its lid shuts and it goes once round again the same way, shut; and its lid opens.
+#
+#     liven render spikes/turning-views/reel.liven --out spikes/turning-views/out/reel.mp4 --codec h264
+
+size = [1920, 1080]
+fps = 30
+end = 21.5
+
+[style]
+name = "neomod"
+
+[stills]
+front = 0.5
+three_quarter = 1.5625
+side = 2.125
+back_three_quarter = 2.6875
+back = 3.25
+far_side = 4.375
+wind = 11.5
+shut = 15.4
+shut_three_quarter = 16.9
+
+[[shape]]
+cast-member = "laptop-turning"
+id = "lap"
+at = [960, 500]
+size = 800
+
+# ---- steady: twice round in nine seconds
+[[go]]
+use = "lap"
+at = 1
+dur = 9
+ease = "linear"
+params = { heading = 720 }
+
+# ---- with a little jaunt: once round, winding back a fiftieth of the turn first (0.08 of it at Neomod's 0.25)
+[[go]]
+use = "lap"
+at = 11
+dur = 2.6
+ease = { anticipate = 0.02 }
+params = { heading = 1080 }
+
+# ---- the lid shuts
+[[go]]
+use = "lap"
+at = 14.4
+dur = 0.7
+params = { open = 0 }
+
+# ---- shut, once round the same way
+[[go]]
+use = "lap"
+at = 15.8
+dur = 2.6
+ease = { anticipate = 0.02 }
+params = { heading = 1440 }
+
+# ---- and opens again
+[[go]]
+use = "lap"
+at = 19.2
+dur = 0.7
+params = { open = 1 }
+
+[[shape]]
+kind = "text"
+id = "steady-caption"
+text = "STEADY"
+at = [960, 980]
+size = 34
+color = "letter"
+shadow = false
+opacity = 0.8
+exit = { at = 10.4, dur = 0.3, by = [0, 0] }
+
+[[shape]]
+kind = "text"
+id = "jaunt-caption"
+text = "WITH A LITTLE JAUNT"
+at = [960, 980]
+size = 34
+color = "letter"
+shadow = false
+opacity = 0.8
+appear = { at = 10.7, dur = 0.3, scale = 1 }

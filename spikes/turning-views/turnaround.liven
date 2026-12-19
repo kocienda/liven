@@ -1,0 +1,37 @@
+# The turning laptop at sixteen headings, 22.5 degrees apart, open above and shut below: the sheet to judge whether it
+# is one solid laptop at every heading.
+
+size = [1920, 1080]
+fps = 30
+end = 1
+
+[style]
+name = "neomod"
+
+[[shape]]
+cast-member = "laptop-turning"
+each = 8
+at = ["= 135 + i * 236", 170]
+size = 200
+with = { heading = "= i * 22.5" }
+
+[[shape]]
+cast-member = "laptop-turning"
+each = 8
+at = ["= 135 + i * 236", 420]
+size = 200
+with = { heading = "= 180 + i * 22.5" }
+
+[[shape]]
+cast-member = "laptop-turning"
+each = 8
+at = ["= 135 + i * 236", 690]
+size = 200
+with = { heading = "= i * 22.5", open = 0 }
+
+[[shape]]
+cast-member = "laptop-turning"
+each = 8
+at = ["= 135 + i * 236", 920]
+size = 200
+with = { heading = "= 180 + i * 22.5", open = 0 }
