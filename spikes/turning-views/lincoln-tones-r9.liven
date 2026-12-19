@@ -1,0 +1,112 @@
+# ROUND 9: can the head's surfaces be told apart by tone, with no strong edge line? Lincoln's round 5 casting in
+# eight settings of the light, each a template the round's folios place as a ring. Drawn here at two views, 45
+# degrees over the profile, a column a setting: the working view.
+#   a  the line as it is (0.35 px, the skin's second shade)
+#   b  no line, 2 tones        c  no line, 3 tones        d  no line, 5 tones
+#   e  no line, the neck in shade: its first edge moved so all of it takes the skin's shade
+#   f  no line, the jaw's cast shade on the neck
+#   g  no line, `finish = "lit"` with occlusion
+#   h  a thin line (0.15 px) in the skin's first shade, over e
+# "No line" is the line at a width too small to paint: `edge_line` takes no width of 0 and the head cannot leave
+# the key out by a param (notes, Faked).
+
+refer = "lincoln-ring-r5.liven"
+size = [5600, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+pairs = 0
+
+[data]
+cells = [{ col = 0, turn = 45, y = 800 }, { col = 0, turn = 90, y = 1750 }]
+
+[template.lincoln-r9-a]
+like = "lincoln-r5"
+
+[template.lincoln-r9-b]
+like = "lincoln-r5"
+with = { edge_w = 0.001, tones = 2, neck_tones = 2 }
+
+[template.lincoln-r9-c]
+like = "lincoln-r5"
+with = { edge_w = 0.001, tones = 3 }
+
+[template.lincoln-r9-d]
+like = "lincoln-r5"
+with = { edge_w = 0.001 }
+
+[template.lincoln-r9-e]
+like = "lincoln-r5"
+with = { edge_w = 0.001, neck_lit = 0, neck_tones = 2 }
+
+[template.lincoln-r9-f]
+like = "lincoln-r5"
+with = { edge_w = 0.001, cast_jaw = 3 }
+
+[template.lincoln-r9-g]
+like = "lincoln-r5"
+with = { edge_w = 0.001, finish = "lit", occlusion = 0.8 }
+
+[template.lincoln-r9-h]
+like = "lincoln-r5"
+with = { edge_w = 0.15, edge_color = "lincoln-skin-shade", neck_lit = 0, neck_tones = 2 }
+
+[[shape]]
+like = "lincoln-r9-a"
+each = "cells"
+at = ["= 350", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-b"
+each = "cells"
+at = ["= 1050", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-c"
+each = "cells"
+at = ["= 1750", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-d"
+each = "cells"
+at = ["= 2450", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-e"
+each = "cells"
+at = ["= 3150", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-f"
+each = "cells"
+at = ["= 3850", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-g"
+each = "cells"
+at = ["= 4550", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r9-h"
+each = "cells"
+at = ["= 5250", "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }

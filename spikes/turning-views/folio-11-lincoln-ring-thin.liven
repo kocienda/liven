@@ -1,0 +1,93 @@
+# FOLIO 11, ROUND 9 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the thin line at Lincoln's eight views:
+# 0.15 px in the skin's first shade over the neck in shade (`lincoln-r9-h` of lincoln-tones-r9.liven). Folio 1 is the same ring with the line as it is.
+
+refer = ["../../notebooks/folio.liven", "lincoln-tones-r9.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "11", of = "12" }]
+views = [
+  { col = 0, row = 0, turn = 0, name = "front", says = "the neck a shaded column under the beard" },
+  { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "the neck dark beside the beard" },
+  { col = 2, row = 0, turn = 45, name = "45 degrees", says = "the jaw's lit strip over the neck" },
+  { col = 3, row = 0, turn = 67.5, name = "67.5 degrees", says = "the jaw's edge whole, by tone" },
+  { col = 0, row = 1, turn = 90, name = "the profile", says = "the jaw whole, from the ear to the beard" },
+  { col = 1, row = 1, turn = 135, name = "135 degrees", says = "the jaw from behind, lit, on the neck" },
+  { col = 2, row = 1, turn = 180, name = "the back", says = "the jaw's corners lit beside the neck" },
+  { col = 3, row = 1, turn = 315, name = "315 degrees", says = "the far side, the jaw over the neck" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "lincoln with a thin line in the skin's shade over the neck in shade"
+at = "= title_at"
+
+[[shape]]
+each = "views"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r9-h"
+at = "= window_at($col, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "views"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "folio 9 with a line put back: under half the width of the line as it is, and in the skin's first shade where that is in its second."
+
+[[shape]]
+like = "point"
+text = "over the neck: the line is the neck's own tone and is not seen."
+
+[[shape]]
+like = "point"
+text = "on the ground and the hair: a faint edge round the skin."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 9"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Set against folio 9. The line is hard to find at this size, which is the point of it; whether it earns its place is the question."
+
+[[shape]]
+like = "column-note"
+text = "It is still a line, and the manner's third rule is no line."
+
+[[shape]]
+like = "title-block"
+with = { name = "lincoln, a thin line", drawn = "19 december 2026", state = "open" }

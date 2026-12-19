@@ -743,6 +743,8 @@ fn nkc(h) = [0, 0.5 * (nkf(h) + nkb(h))]
 let dnk0 = dhPit - 3
 let dnk1 = dhN + 2.5
 fn nka(h) = (h - dnk0) / (dnk1 - dnk0)
+let djhc = 0.785 * (x(nks(y(dJ))) + y(nks(y(dJ))))
+fn jdn(h) = r2(y(dJ) - h + (if h < dnk1 then ($cast_jaw) else 0))
 fn nkm(u) = mix(dhPit, dhT, u)
 # The yoke: the shoulders the neck stands in, from the trapezius down to a level cut below the shoulder's point.
 # `dyd` is how far the shoulder's point stands below the pit, `yoke_slope` 0 square to 1 sloping.
@@ -1178,15 +1180,19 @@ cast_nose = 0
 cast_root = 0.75
 # how far below the nape's landmark the hairline runs round the back of the head, px of the member
 hair_nape = 0
-# the edge line: its width in px of the member (0: none) and its color (`own`: the skin's second shade)
-edge = 0
+# the edge line's color (`own`: the skin's second shade) and width; the skull draws it by the engine's `edge_line`
 edge_color = "own"
+edge_w = 0.35
+# ROUND 9: telling the skin's surfaces apart with less line. `finish` and `occlusion` are the skin meshes' own
+# keys; `cast_jaw` is how far, px, the jaw's shade falls down the neck (0: none), a fake as `cast` is.
+finish = "toned"
+occlusion = 0
+cast_jaw = 0
 
 sides = [{ s = 1 }, { s = -1 }]
 
 [group.bust]
 joint = [0, 0, 0]
-hide = "= $rim_only"
 
 [group.head]
 joint = "= [0, neck_x + 5, 0]"
@@ -1237,6 +1243,25 @@ tones = "= if ($neck_tones) > 0 then ($neck_tones) else ($tones)"
 lit = "= if ($neck_lit) < 0 then ($lit) else ($neck_lit)"
 smooth = "$soft"
 shine = "$gloss"
+finish = "$finish"
+occlusion = "$occlusion"
+
+# The jaw's shade on the neck (`cast_jaw`, a fake): a shell a hair off the neck in the skin's shade, from the
+# neck's top down to the jaw's line dropped by `cast_jaw`: lowest under the chin, at the jaw's corner at the side,
+# at the nape behind. Its edge is hard, as a cast shade's is.
+
+[[shape]]
+in = "bust"
+id = "jaw-shade"
+kind = "mesh"
+hide = "= if ($cast_jaw) > 0 then 0 else 1"
+over = "neck"
+address = "= [nka(y(dJ)), 0]"
+d = "= join('M -400 ', jdn(dnk1), ' L 400 ', jdn(dnk1), ' L 400 ', jdn(dhN), ' L ', r2(djhc), ' ', jdn(dhN), ' L ', r2(0.5 * djhc), ' ', jdn(y(dJ)), ' L 0 ', jdn(dhT), ' L ', r2(0 - 0.5 * djhc), ' ', jdn(y(dJ)), ' L ', r2(0 - djhc), ' ', jdn(dhN), ' L -400 ', jdn(dhN), ' Z')"
+rise = 0.05
+edge = "wall"
+color = "= if ($neck_deep) > 0 then dsh2 else dsh"
+shade = "= if ($neck_deep) > 0 then dsh2 else dsh"
 
 # ---- THE YOKE: the shoulders, cut level below the shoulder's point
 
@@ -1302,6 +1327,8 @@ lit = "$lit"
 in = "skin"
 id = "skull"
 kind = "mesh"
+# The edge line, found by the painter where the skull ends in front of the neck, the ground or anything else.
+edge_line = { width = "$edge_w", color = "= if '$edge_color' == 'own' then dsh2 else '$edge_color'", where = "always", outline = true }
 axis = "= [[0, dfoot - 6, 0], [0, dtop - 6, 0]]"
 around = 96
 steps = 4
@@ -1350,60 +1377,11 @@ tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
 shine = "$gloss"
+finish = "$finish"
+occlusion = "$occlusion"
 
 # ---- THE BEARD, from its lines on the surface: the band below the cheek line and inside the neckline, less the
 # bare face. Stubble and a short beard are a tone on the skin; a beard with growth is a shell.
-
-[[shape]]
-in = "rim"
-id = "skull-edge"
-kind = "mesh"
-hide = "= if ($edge) > 0 then 0 else 1"
-axis = "= [[0, dfoot - 6, 0], [0, dtop - 6, 0]]"
-around = 96
-steps = 4
-rings = [
-  { at = 0, size = [0, 0], shift = "= [0, dzc]" },
-  { at = "= sA(q01)", radii = "= ringo(q01)", shift = "= sS(q01)" },
-  { at = "= sA(q02)", radii = "= ringo(q02)", shift = "= sS(q02)" },
-  { at = "= sA(q03)", radii = "= ringo(q03)", shift = "= sS(q03)" },
-  { at = "= sA(q04)", radii = "= ringo(q04)", shift = "= sS(q04)" },
-  { at = "= sA(q05)", radii = "= ringo(q05)", shift = "= sS(q05)" },
-  { at = "= sA(q06)", radii = "= ringo(q06)", shift = "= sS(q06)" },
-  { at = "= sA(q07)", radii = "= ringo(q07)", shift = "= sS(q07)" },
-  { at = "= sA(q08)", radii = "= ringo(q08)", shift = "= sS(q08)" },
-  { at = "= sA(q09)", radii = "= ringo(q09)", shift = "= sS(q09)" },
-  { at = "= sA(q10)", radii = "= ringo(q10)", shift = "= sS(q10)" },
-  { at = "= sA(q11)", radii = "= ringo(q11)", shift = "= sS(q11)" },
-  { at = "= sA(q12)", radii = "= ringo(q12)", shift = "= sS(q12)" },
-  { at = "= sA(q13)", radii = "= ringo(q13)", shift = "= sS(q13)" },
-  { at = "= sA(q14)", radii = "= ringo(q14)", shift = "= sS(q14)" },
-  { at = "= sA(q15)", radii = "= ringo(q15)", shift = "= sS(q15)" },
-  { at = "= sA(q16)", radii = "= ringo(q16)", shift = "= sS(q16)" },
-  { at = "= sA(q17)", radii = "= ringo(q17)", shift = "= sS(q17)" },
-  { at = "= sA(q18)", radii = "= ringo(q18)", shift = "= sS(q18)" },
-  { at = "= sA(q19)", radii = "= ringo(q19)", shift = "= sS(q19)" },
-  { at = "= sA(q20)", radii = "= ringo(q20)", shift = "= sS(q20)" },
-  { at = "= sA(q21)", radii = "= ringo(q21)", shift = "= sS(q21)" },
-  { at = "= sA(q22)", radii = "= ringo(q22)", shift = "= sS(q22)" },
-  { at = "= sA(q23)", radii = "= ringo(q23)", shift = "= sS(q23)" },
-  { at = "= sA(q24)", radii = "= ringo(q24)", shift = "= sS(q24)" },
-  { at = "= sA(q25)", radii = "= ringo(q25)", shift = "= sS(q25)" },
-  { at = "= sA(q26)", radii = "= ringo(q26)", shift = "= sS(q26)" },
-  { at = "= sA(q27)", radii = "= ringo(q27)", shift = "= sS(q27)" },
-  { at = "= sA(q28)", radii = "= ringo(q28)", shift = "= sS(q28)" },
-  { at = "= sA(q29)", radii = "= ringo(q29)", shift = "= sS(q29)" },
-  { at = "= sA(q30)", radii = "= ringo(q30)", shift = "= sS(q30)" },
-  { at = "= sA(q31)", radii = "= ringo(q31)", shift = "= sS(q31)" },
-  { at = "= sA(q32)", radii = "= ringo(q32)", shift = "= sS(q32)" },
-  { at = "= sA(q33)", radii = "= ringo(q33)", shift = "= sS(q33)" },
-  { at = "= sA(q34)", radii = "= ringo(q34)", shift = "= sS(q34)" },
-  { at = "= sA(q35)", radii = "= ringo(q35)", shift = "= sS(q35)" },
-  { at = 1, size = [0, 0] },
-]
-color = "= if '$edge_color' == 'own' then dsh2 else '$edge_color'"
-shade = "= if '$edge_color' == 'own' then dsh2 else '$edge_color'"
-tones = 2
 
 [[shape]]
 id = "beard-band"
@@ -1963,6 +1941,8 @@ tones = "$tones"
 lit = "= if ($nose_lit) < 0 then ($lit) else ($nose_lit)"
 smooth = "$soft"
 shine = "$gloss"
+finish = "$finish"
+occlusion = "$occlusion"
 
 # ---- THE EARS: the flat ear's round, given depth and stood on the skull's side
 
@@ -1987,6 +1967,8 @@ shade = "= if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
+finish = "$finish"
+occlusion = "$occlusion"
 
 [[shape]]
 in = "skin"
@@ -2009,6 +1991,8 @@ shade = "= if '$skin_shade' == 'own' then shade(skin_x) else '$skin_shade'"
 tones = "$tones"
 lit = "$lit"
 smooth = "$soft"
+finish = "$finish"
+occlusion = "$occlusion"
 
 # ---- THE GLASSES (`round`): the wire as a slab standing before the eyes, a breath of glass in each rim, the
 # bridge, and an arm from each rim back to the ear

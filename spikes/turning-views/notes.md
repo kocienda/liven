@@ -421,6 +421,55 @@ The round's folios are `folio-01-lincoln-edge.liven` to `folio-04-king-ring.live
 3. The back of the head (folios 2 to 4) is the one fault no casting mends. Is it worth a word on the menu (a nape), or left as a known gap? Recommended: a nape as one menu word, if it can be said as seen from behind without a new mechanism; else stop and say so.
 4. Next: Monroe and the Mona Lisa cast again by numbers, as King was, with curls and a veil asked for as menu words? Recommended: yes, one person a round.
 
+## Round 9: can tone alone part the head's surfaces, with no strong line?
+
+Round 8's line, 0.35 px in the skin's second shade drawn always and round the outline, reads too strong. This round asks whether the surfaces can be told apart by tone instead, and tries it on Lincoln and King.
+
+**What was made.** `lincoln-tones-r9.liven` and `king-tones-r9.liven` each cast the person eight ways from round 8's casting and nothing else, `a` to `h` below. Eight folios lay them out: for each person the four tone counts at 45° over the profile (folios 5 and 7), the four ways of parting the neck at the same two views (folios 6 and 8), and the two that held drawn as rings of eight (folios 9 to 12). Folios 1 and 4, round 8's, are the same rings with the line as it is. The head took four params for the round, `edge_w`, `finish`, `occlusion` and `cast_jaw`, and one shell, `jaw-shade`.
+
+| | Setting | Jaw at the profile | Jaw at 45° | In the manner |
+|---|---|---|---|---|
+| a | the line as it is | reads, by the line alone | reads, by the line alone | no: a line, and a strong one |
+| b | no line, 2 tones | lost: jaw and neck one shape | Lincoln lost; King a hairline of shade | yes |
+| c | no line, 3 tones | lost | the same | yes |
+| d | no line, 5 tones | lost | the same, the cheek stepped finer | yes, at its limit of tones |
+| e | no line, the neck in shade (`neck_lit = 0`, `neck_tones = 2`) | reads, ear to chin | reads | yes: it is the manner's own rule |
+| f | no line, the jaw's cast shade on the neck (`cast_jaw = 3`) | reads, softer | reads | yes, but a second edge runs down the neck |
+| g | no line, `finish = "lit"`, `occlusion = 0.8` | reads | reads | no: blends and gloss, and black pits by Lincoln's nose and ear |
+| h | e with a 0.15 px line in the skin's first shade | as e | as e | nearly: still a line |
+
+**The finding: the fault is not the count of tones.** A mesh's tones step by how a surface faces the light. Where the jaw meets the neck the two face the same way, so they take the same tone at 2, 3 and 5 alike; more tones give finer steps inside each form and nothing between two forms. Six or more would not help, so nothing more than 5 was faked. What parts two forms is a tone chosen per surface, and the head already has that for the neck: `neck_lit`, `neck_tones` and `skin_shade` are round 5's params. Setting `neck_lit = 0` puts the whole neck in the skin's first shade, flat, and the head's lit skin ends on it in a hard edge. Neomod's Light chapter says the same in words: the neck under the chin is in shade.
+
+**Where the neck in shade is weak** (folios 9 and 10):
+
+- King at 22.5° and 67.5°: the chin's and the far jaw's own shade runs into the neck's, and the edge is lost for that stretch.
+- From behind, on both: the jaw's corners are lit shapes beside a dark neck. This is round 8's fault of the back of the head, now plainer.
+- With no line at all, the nose's edge on the cheek near the front and the ear's edge on the head are not drawn. On Lincoln the nose still reads by its own tones; on King at the front it reads by its cast shade alone.
+- The outline on the ground is undrawn, as the manner's rule of no line asks.
+
+**The thin line** (folios 11 and 12). Over the neck in shade the line is the neck's own tone and is not seen. On the ground, the hair and the nose it is a faint edge, hard to find at the folio's size. It adds little and is still a line.
+
+**What the engine would have to change, if more were wanted.** None of this was changed.
+
+- More than 5 tones: `SurfacePaint.mostTones` in `Sources/LivenEngine/SurfaceMesh.swift` (line 427), which the ramp's length and the fragment's step follow, and the range check on `tones` in `MeshShape.painting` in `Sources/LivenKit/Meshes.swift` (line 511). Not needed: see the finding.
+- A tone step chosen per surface: there is no key for it. A mesh has `lit`, the share of it that is lit, and `lit = 0` is the one setting that puts a whole mesh a step down. A key on a mesh that offsets its ramp by whole steps (say `tone = 1`) would be read in `MeshShape.painting` beside `tones` and carried in `SurfacePaint` to the fragment's step in `SurfaceMesh.swift`. The neck needs only the one step `lit = 0` gives.
+- A toned mesh takes no cast shade: only a mesh with `finish = "lit"` reads the light's depth picture (`surface_reached`). Setting f fakes it with a shell.
+- No line by a param: `edge_line` is a table whose `width` must be over 0 (`Sources/LivenKit/EdgeLineKeys.swift`), and a member cannot leave a key out by a param. The comparison draws it at 0.001 px.
+
+**Recommendation.** Setting e: no line, the neck in shade. It parts the jaw at every view on both people, is flat and hard-edged, breaks no rule of the manner and uses what the head had. Then delete from the head what the round added and the line with it, and mend the three weak spots by numbers a person at a time.
+
+**The head's line count.** 2,411 before the round, 2,446 after: it grew by 35 and nothing left, which the fourth head rule does not allow to stand. All 35 are the comparison's and leave on the answer. If e is chosen: `cast_jaw`, `djhc`, `jdn`, the `jaw-shade` shell, `finish`, `occlusion`, `edge_w` and the skull's `edge_line` with `edge_color` all go, and the head ends under 2,411. If the line stays at any width, the first six still go.
+
+**Not checked.** The rings of b, c, d, f and g were drawn to `scratch/turning-r9/` and looked at only at 45° and the profile. Nothing was drawn moving. The other four people were not drawn. No pitch. No test or look was run, since nothing outside this folder changed.
+
+**Questions for review.**
+
+1. Does the neck in shade hold the jaw with no line? Look at `out/r9/folio-09-lincoln-ring-shade.png` and `out/r9/folio-10-king-ring-shade.png` against `out/r9/folio-01-lincoln-edge.png` and `out/r9/folio-04-king-ring.png`. Recommended: yes.
+2. Is the thin line worth keeping over it? Look at `out/r9/folio-11-lincoln-ring-thin.png` and `out/r9/folio-12-king-ring-thin.png`. Recommended: no; drop the line and its keys from the head.
+3. Is the jaw's cast shade better than the whole neck in shade? Look at the second window of `out/r9/folio-06-lincoln-neck.png` and `out/r9/folio-08-king-neck.png`. Recommended: no; it is a hand-laid fake and puts a second edge on the neck.
+4. With no line, the nose on the cheek near the front and the ear on the head lose their edge (the front and 22.5° windows of folios 9 and 10). Mend by tone, the nose and the ears a step apart as the neck is, or leave? Recommended: try the ears a step deeper next round and leave the nose to its cast shade.
+5. May the head lose what this round added, and the line if question 2 is no, before anything else is built on it? Recommended: yes, first thing next round.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -479,6 +528,9 @@ Everything below is written by hand in the laptop's `bingo` block. Each is what 
 - **The edge line (round 8): no longer faked.** The skull asks for the engine's `edge_line`; the rim, the second skull and the second use are deleted. It says `where = "always"` because `same-tone` breaks the jaw's line into dashes (round 8, the engine finding).
 - **The jaunt dialed (round 8).** `pep` in the movie blends each plain ease with its wound one by hand. The engine's `jaunt` dial would do it for a move or a go; these are formulas of `t`.
 - **King's motion (round 8).** `king-moves.liven` borrows Lincoln's formulas whole; neither has a go that eases to a named expression.
+- **No line (round 9).** The settings with no line draw the skull's `edge_line` at 0.001 px, too thin to paint, since its width must be over 0 and a member cannot leave a key out by a param. A member that wants no line would simply not write the key.
+- **The jaw's cast shade (round 9).** A shell, `jaw-shade`, laid on the neck from its top down to the jaw's line dropped by `cast_jaw`, in the skin's shade. It is fixed to the neck, so it does not follow the light or the head's turn against the neck. The engine would cast a toned mesh's shade on another toned mesh, as round 5's entry for the nose says.
+- **More than five tones (round 9): not faked.** They were not needed; the fault is not the count.
 
 Dropped from the list round 1 and the conversation named: nothing. Added by this round: the cast shade in depth, the one panel shadow, the hinge as a joint with an axis, the front-view key, a detail naming its face, and ordering by the plane between parts in place of comparing depths.
 - **Art on a turned plate.** The screen's glint and the keyboard are each four points written in depth. Flat art that already exists, a movie's content in the `screen` slot or a face on a head, cannot be laid on a turned plate: a group takes `frame.at`, `scale`, `skew` and `tilt`, so the affine from a plate's three turned corners would have to be taken apart into those by hand. The engine would want a group placed by three points, its content carried by the affine they give.

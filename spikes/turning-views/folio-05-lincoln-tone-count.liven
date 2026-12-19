@@ -1,0 +1,119 @@
+# FOLIO 5, ROUND 9 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): a comparison. Lincoln with the edge
+# line as it is beside the same head with no line in two, three and five tones, at 45 degrees over the profile.
+# The settings are the templates of lincoln-tones-r9.liven.
+
+refer = ["../../notebooks/folio.liven", "lincoln-tones-r9.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "05", of = "12" }]
+views = [{ row = 0, turn = 45 }, { row = 1, turn = 90 }]
+names = [
+  { col = 0, row = 0, name = "the line as it is, 45 degrees", says = "the jaw drawn from the ear to the beard" },
+  { col = 1, row = 0, name = "no line, two tones", says = "the jaw behind the beard is the neck's" },
+  { col = 2, row = 0, name = "no line, three tones", says = "the same: one tone across jaw and neck" },
+  { col = 3, row = 0, name = "no line, five tones", says = "the same, and the cheek stepped finer" },
+  { col = 0, row = 1, name = "the line as it is, the profile", says = "the jaw over the neck, by the line alone" },
+  { col = 1, row = 1, name = "no line, two tones", says = "the jaw and the neck are one shape" },
+  { col = 2, row = 1, name = "no line, three tones", says = "one shape still" },
+  { col = 3, row = 1, name = "no line, five tones", says = "one shape still" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "lincoln: with no line, no count of tones parts the jaw from the neck"
+at = "= title_at"
+
+[[shape]]
+each = "names"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r9-a"
+at = "= window_at(0, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r9-b"
+at = "= window_at(1, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r9-c"
+at = "= window_at(2, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r9-d"
+at = "= window_at(3, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "names"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "names"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a mesh's tones step by how a surface faces the light. where the jaw meets the neck the two face the same way, so they take the same tone, however many tones there are."
+
+[[shape]]
+like = "point"
+text = "the line: the only thing parting jaw and neck in the first column."
+
+[[shape]]
+like = "point"
+text = "more tones: finer steps inside each form, nothing between two forms."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 9"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Five is the most tones a mesh takes. Six or more would not help here: the fault is not the count."
+
+[[shape]]
+like = "column-note"
+text = "No line is the line at a width too small to paint, since the head cannot leave the key out by a param."
+
+[[shape]]
+like = "title-block"
+with = { name = "lincoln's tone count", drawn = "19 december 2026", state = "open" }

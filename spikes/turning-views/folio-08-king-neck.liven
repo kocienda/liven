@@ -1,0 +1,120 @@
+# FOLIO 8, ROUND 9 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): a comparison. King with no
+# line and the neck in shade, with the jaw's shade cast on the neck, with the lit finish, and with a thin line
+# over the neck in shade, at 45 degrees over the profile.
+# The settings are the templates of king-tones-r9.liven.
+
+refer = ["../../notebooks/folio.liven", "king-tones-r9.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "08", of = "12" }]
+views = [{ row = 0, turn = 45 }, { row = 1, turn = 90 }]
+names = [
+  { col = 0, row = 0, name = "no line, the neck in shade", says = "the lit jaw stands off a shaded neck" },
+  { col = 1, row = 0, name = "no line, the jaw's shade cast", says = "reads, softer; the neck lit again below" },
+  { col = 2, row = 0, name = "no line, the lit finish", says = "blends and gloss: a polished head" },
+  { col = 3, row = 0, name = "a thin line, the neck in shade", says = "the line shows on the nose and the ground" },
+  { col = 0, row = 1, name = "no line, the neck in shade", says = "the jaw whole, ear to chin, by tone" },
+  { col = 1, row = 1, name = "no line, the jaw's shade cast", says = "reads, with a second edge down the neck" },
+  { col = 2, row = 1, name = "no line, the lit finish", says = "a rendered head, out of the manner" },
+  { col = 3, row = 1, name = "a thin line, the neck in shade", says = "tone parts the jaw; the line adds little" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "king: the neck in shade parts the jaw from it with no line"
+at = "= title_at"
+
+[[shape]]
+each = "names"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "king-r9-e"
+at = "= window_at(0, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r9-f"
+at = "= window_at(1, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r9-g"
+at = "= window_at(2, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r9-h"
+at = "= window_at(3, 4, $row, 2) + [0, 236]"
+size = 1850
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "names"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "names"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "what parts two forms is a tone given to one of them whole. the manner already says which: the neck under the chin is in shade. the neck's first edge is moved so all of it takes the skin's shade."
+
+[[shape]]
+like = "point"
+text = "the neck in shade: one flat tone, a hard edge, no line. a param the head had."
+
+[[shape]]
+like = "point"
+text = "the jaw's shade cast: a hard shape laid on the neck by hand, a fake."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 9"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The lit finish with occlusion is smooth light, a highlight and darkened recesses: it parts the forms and is not Neomod, which is flat and hard. On a dark skin its highlights read as polish."
+
+[[shape]]
+like = "column-note"
+text = "The thin line is 0.15 px in the skin's first shade, the neck's own tone, so over the neck it vanishes and tone does the work."
+
+[[shape]]
+like = "title-block"
+with = { name = "king's neck in shade", drawn = "19 december 2026", state = "open" }
