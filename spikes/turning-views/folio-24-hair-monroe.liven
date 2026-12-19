@@ -1,0 +1,117 @@
+# FOLIO 24, ROUND 12 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): hair and hairlines. One person
+# (`monroe-r12` of people-r12.liven) at four views, and under each the same view as a pure black silhouette, the
+# measure hair is judged by first. Folio 21 says how the sheet is made. The silhouettes are the same castings pulled
+# whole to a black sky (`distance = 1`); each use stands in front of the paper (`depth`), so what hangs behind the
+# head is not hidden by the sheet.
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[light]
+sky = "#000000"
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "24", of = "29" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "monroe, front", says = "the wave over the brow, a curl at each cheek" },
+  { col = 1, row = 0, name = "monroe, 45 degrees", says = "the roll beside the part, the curl flicking out" },
+  { col = 2, row = 0, name = "monroe, the profile", says = "the crown full behind, curls at the nape" },
+  { col = 3, row = 0, name = "monroe, the back", says = "three curls across the nape" },
+  { col = 0, row = 1, name = "front, in black", says = "wide at the cheeks, flips either side" },
+  { col = 1, row = 1, name = "45 degrees, in black", says = "the wave breaks the dome" },
+  { col = 2, row = 1, name = "the profile, in black", says = "the forelock's curl out past the brow" },
+  { col = 3, row = 1, name = "the back, in black", says = "a set head of curls on a thin neck" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "monroe's hair: her curls are a part drawn for her alone, and they give her a silhouette"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "monroe-r12"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "monroe-r12"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+distance = 1
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the upper row is the casting, the lower the same four views in black. hair is said three ways, each a thing seen: the hairline's front as points on the skull, the back edge as a nape on the neck, and what leaves the skull as a part of the person's own."
+
+[[shape]]
+like = "point"
+text = "monroe: her round 11 hairline as points. nape 4. the head's top swell brought down to 0.6, the curls now carrying the height."
+
+[[shape]]
+like = "point"
+text = "her part, props/hair-monroe.toml: a wave, a roll, two curls a side, a crown, a loaf across the top and three curls at the nape, each banded."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 12"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The pointed top and the six lumps are gone. No face number and no tone setting changed."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the curls are smooth lumps with no curl drawn in them, and the flips at the lobes read as beads."
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Each curl is banded round its roll, and the bead at the lobe is now the cheek curl's own flick. The rest of her ring is on folio 28."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair: monroe", drawn = "19 december 2026", state = "open" }

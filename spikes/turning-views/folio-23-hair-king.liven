@@ -1,0 +1,117 @@
+# FOLIO 23, ROUND 12 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): hair and hairlines. One person
+# (`king-r12` of people-r12.liven) at four views, and under each the same view as a pure black silhouette, the
+# measure hair is judged by first. Folio 21 says how the sheet is made. The silhouettes are the same castings pulled
+# whole to a black sky (`distance = 1`); each use stands in front of the paper (`depth`), so what hangs behind the
+# head is not hidden by the sheet.
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[light]
+sky = "#000000"
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "23", of = "29" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "king, front", says = "the hairline high and rounded, the temples back" },
+  { col = 1, row = 0, name = "king, 45 degrees", says = "the temple's corner cut back above the ear" },
+  { col = 2, row = 0, name = "king, the profile", says = "a short sideburn, the fourth point" },
+  { col = 3, row = 0, name = "king, the back", says = "a close neat nape, narrower than the neck" },
+  { col = 0, row = 1, name = "front, in black", says = "the round head, the wide jaw" },
+  { col = 1, row = 1, name = "45 degrees, in black", says = "the crop's step at the brow and the nape" },
+  { col = 2, row = 1, name = "the profile, in black", says = "the brow, the lips, the flat crown" },
+  { col = 3, row = 1, name = "the back, in black", says = "the head and the ears alone" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "king's hair: his own hairline in four points, high and rounded with the temples back"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "king-r12"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r12"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+distance = 1
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the upper row is the casting, the lower the same four views in black. hair is said three ways, each a thing seen: the hairline's front as points on the skull, the back edge as a nape on the neck, and what leaves the skull as a part of the person's own."
+
+[[shape]]
+like = "point"
+text = "king: hairline [0, 0.62] [30, 0.72] [56, 0.55] [68, 0.1]. the fourth point is his sideburn. nape 5, at 0.85 of the neck's width. the crop stands off the skull: top 1.4, side 0.5, back 0.8."
+
+[[shape]]
+like = "point"
+text = "no part of his own. a close crop lies inside the outline, so his hair is all hairline."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 12"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The generic cap is gone: the line rises from the middle to the temples and drops to a sideburn. No face number and no tone setting changed."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the nape reads as a band under the cap, darker than the hair above it, and in black his hair says nothing."
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The crop now stands off the skull, so in black it squares the crown and steps at the brow. It is still the quietest of the six in black, as a close crop is."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair: king", drawn = "19 december 2026", state = "open" }

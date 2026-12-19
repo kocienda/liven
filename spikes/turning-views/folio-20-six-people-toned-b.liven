@@ -42,6 +42,7 @@ each = "views"
 like = "monroe-r11"
 at = "= window_at($col, 4, 0, 3) + [0, 141]"
 size = 1200
+depth = -400
 frame = { turn = "= turning([0, 1, 0], $turn)" }
 
 [[shape]]
@@ -49,6 +50,7 @@ each = "views"
 like = "kahlo-r11"
 at = "= window_at($col, 4, 1, 3) + [0, 141]"
 size = 1200
+depth = -400
 frame = { turn = "= turning([0, 1, 0], $turn)" }
 
 [[shape]]
@@ -56,6 +58,7 @@ each = "views"
 like = "mona-r11"
 at = "= window_at($col, 4, 2, 3) + [0, 141]"
 size = 1200
+depth = -400
 frame = { turn = "= turning([0, 1, 0], $turn)" }
 
 [[shape]]

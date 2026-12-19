@@ -1,0 +1,48 @@
+# THE MONA LISA'S HAIR, a part drawn for her alone (round 12): what falls past the skull. A fall at each side, from
+# the temple down past the jaw to the shoulder, and a wide fall down the back from the back of the head to below
+# the shoulders. Her part down the middle and her veil lie on the head's own hair and are the head's words (`part`,
+# `veil`).
+#
+# The head holds it by `hairpiece = "hair-mona"` and hands down what it stands on, each a thing seen on the head
+# (see hair-kahlo.toml). Nothing here reads the head's block.
+
+about = "the Mona Lisa's falls of hair, held by the head in depth"
+category = "people"
+
+[params]
+w = 17
+top = 49
+eye = 15
+line = 38
+front = 21
+back = -20
+occ = 18
+neck = 8
+hair = "#3a2a1c"
+lit = 0.42
+sides = [{ s = 1 }, { s = -1 }]
+
+[group.piece]
+joint = [0, 0, 0]
+
+[template.fall]
+in = "piece"
+kind = "mesh"
+around = 20
+steps = 10
+tones = 2
+lit = "$lit"
+color = "$hair"
+
+[[shape]]                  # the fall at each side
+like = "fall"
+each = "$sides"
+axis = "= [[$s * ($w - 3), $line - 5, -1], [$s * ($w + 0.6), $eye + 1, -4.5], [$s * ($w + 0.2), $eye - 9, -6.5], [$s * ($w + 0.4), 0 - 9, -7], [$s * ($w + 2.5), 0 - $neck - 3.5, -5.5], [$s * ($w + 6), 0 - $neck - 7.5, -2]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.08, size = [2.6, 8] }, { at = 0.3, size = [3.6, 11] }, { at = 0.5, size = [4.8, 12] }, { at = 0.62, size = [4, 11] }, { at = 0.75, size = [5.6, 12] }, { at = 0.88, size = [4.6, 10] }, { at = 0.96, size = [3.4, 7] }, { at = 1, size = [0, 0] }]
+
+[[shape]]                  # the fall down the back
+like = "fall"
+around = 32
+axis = "= [[0, $occ + 3, $back + 3], [0, $eye - 9, $back + 4], [0, 0 - $neck - 4, $back + 3.5], [0, 0 - $neck - 14, $back + 2]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.06, size = "= [0.9 * $w, 4]" }, { at = 0.2, size = "= [1.5 * $w, 5]" }, { at = 0.4, size = "= [1.85 * $w, 5.5]" }, { at = 0.8, size = "= [2.1 * $w, 5.5]" }, { at = 0.95, size = "= [1.6 * $w, 3.6]" }, { at = 1, size = [0, 0] }]
+pattern = { kind = "stripes", count = 14, color = "#2e2116" }

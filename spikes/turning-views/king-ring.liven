@@ -22,7 +22,7 @@ ring = 0
 
 [template.king-r8]
 like = "king-c"
-with = { hl_c = 0.6, hl_r = 0.68, hl_t = 0.36, hair_nape = 5, eye = 7.4, eye_slant = 4, eyes_amount = 0.85, brow = 1.4, lip_z = 0.47, stache_h = 0.5, tones = 3, lit = 0.42, nose_deep = 1, nose_lit = 0.25, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
+with = { hairline = [[0, 0.6], [34, 0.68], [60, 0.36]], hair_nape = 5, eye = 7.4, eye_slant = 4, eyes_amount = 0.85, brow = 1.4, lip_z = 0.47, stache_h = 0.5, tones = 3, lit = 0.42, nose_deep = 1, nose_lit = 0.25, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
 
 [[shape]]
 like = "king-r8"

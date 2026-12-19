@@ -1,0 +1,46 @@
+# ROUND 13: the hairpieces under motion. The four people who hold a part of their own, each moved by Lincoln's
+# formulas (lincoln-moves.liven's `bingo` block): a blink, a turn to three-quarters, a smile and a frown. The check
+# is that a held part rides the head through the turn and stays put while the face moves under it.
+
+refer = ["lincoln-moves.liven", "people-r12.liven"]
+size = [2800, 1000]
+fps = 30
+end = 6.2
+
+[camera]
+kind = "orthographic"
+
+[stills]
+rest = 0.1
+turning = 1.6
+turned = 2.4
+smile = 3.9
+frown = 5.4
+
+[[shape]]
+like = "lincoln-r12"
+at = [350, 860]
+size = 2300
+with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)", brow_smile = "= browSmile(t)", brow_scrunch = "= browScrunch(t)" }
+frame = { turn = "= turning([0, 1, 0], spin(t))" }
+
+[[shape]]
+like = "monroe-r12"
+at = [1050, 860]
+size = 2300
+with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)", brow_smile = "= browSmile(t)", brow_scrunch = "= browScrunch(t)" }
+frame = { turn = "= turning([0, 1, 0], spin(t))" }
+
+[[shape]]
+like = "kahlo-r12"
+at = [1750, 860]
+size = 2300
+with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)", brow_smile = "= browSmile(t)", brow_scrunch = "= browScrunch(t)" }
+frame = { turn = "= turning([0, 1, 0], spin(t))" }
+
+[[shape]]
+like = "mona-r12"
+at = [2450, 860]
+size = 2300
+with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)", brow_smile = "= browSmile(t)", brow_scrunch = "= browScrunch(t)" }
+frame = { turn = "= turning([0, 1, 0], spin(t))" }

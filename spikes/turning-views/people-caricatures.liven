@@ -14,7 +14,7 @@ end = 1
 # back, the flesh leaner, the nose longer, the mouth wider, the eyes smaller and deeper, the frames thin and pale.
 [template.jobs-c]
 like = "jobs-d"
-with = { head = 48, head_w = 31.5, forehead = 3, cheek = 0.9, jaw_w = 0.6, chin = 19, chin_l = 2, full = -0.7, eye = 6.8, eye_deep = 0.9, ridge = 1, brow = 1.5, nose = 1.2, nose_l = 1.4, bridge = 0.8, mouth_w = 12, frames = "#8d8e88", ear_out = 0.4, beard_density = 0.3, neck = 12, neck_w = 11.5, hl_c = 0.78, hl_r = 0.9, hair_rise = 0.4, nose_out = 0.16, nose_tip = -0.5 }
+with = { head = 48, head_w = 31.5, forehead = 3, cheek = 0.9, jaw_w = 0.6, chin = 19, chin_l = 2, full = -0.7, eye = 6.8, eye_deep = 0.9, ridge = 1, brow = 1.5, nose = 1.2, nose_l = 1.4, bridge = 0.8, mouth_w = 12, frames = "#8d8e88", ear_out = 0.4, beard_density = 0.3, neck = 12, neck_w = 11.5, hairline = [[0, 0.78], [34, 0.9], [60, 0.3]], hair_rise = 0.4, nose_out = 0.16, nose_tip = -0.5 }
 
 # LINCOLN. The three: the long hollow face on a long neck; the deep sockets under a heavy brow, with the large
 # nose between them; the chin beard with no mustache, and the large ears standing out. Pushed: longer, narrower and
@@ -51,7 +51,7 @@ with = { head = 45, head_w = 33.5, forehead = 1, jaw_w = 0.72, eye = 8.2, eye_de
 # aside, the nose longer, the mouth smaller and its smile deeper, the cheeks fuller.
 [template.mona-c]
 like = "mona-d"
-with = { head = 48, forehead = 7, eye = 6.8, eyes_amount = 0.75, look_x = 0.7, nose_l = 1.5, mouth_w = 7, mouth_amount = 0.75, full = 0.55, chin = 23, hl_c = 0.7, hl_r = 0.68 }
+with = { head = 48, forehead = 7, eye = 6.8, eyes_amount = 0.75, look_x = 0.7, nose_l = 1.5, mouth_w = 7, mouth_amount = 0.75, full = 0.55, chin = 23, hairline = [[0, 0.7], [34, 0.68], [60, 0.3]] }
 
 [data]
 people = [

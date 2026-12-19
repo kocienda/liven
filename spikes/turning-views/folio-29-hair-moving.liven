@@ -1,0 +1,118 @@
+# FOLIO 29, ROUND 13 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the hairpieces under motion. The
+# four people who hold a part of their own, each at three moments of hair-moves.liven, set by Lincoln's formulas
+# (lincoln-moves.liven's `bingo` block) at fixed times: turned to three-quarters, smiling and frowning.
+refer = ["../../notebooks/folio.liven", "lincoln-moves.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "29", of = "29" }]
+moments = [{ row = 0, at = 2.4 }, { row = 1, at = 3.9 }, { row = 2, at = 5.4 }]
+cells = [
+  { col = 0, row = 0, name = "lincoln, turned", says = "the locks ride the turn" },
+  { col = 1, row = 0, name = "monroe, turned", says = "the curls ride the turn" },
+  { col = 2, row = 0, name = "kahlo, turned", says = "the plait rides the turn" },
+  { col = 3, row = 0, name = "the mona lisa, turned", says = "the falls ride the turn" },
+  { col = 0, row = 1, name = "lincoln, smiling", says = "the forelock stays as the brow lifts" },
+  { col = 1, row = 1, name = "monroe, smiling", says = "the cheek curl stays as the cheek rises" },
+  { col = 2, row = 1, name = "kahlo, smiling", says = "nothing of the plait moves" },
+  { col = 3, row = 1, name = "the mona lisa, smiling", says = "the falls stay beside the cheeks" },
+  { col = 0, row = 2, name = "lincoln, frowning", says = "the brow comes down under the forelock" },
+  { col = 1, row = 2, name = "monroe, frowning", says = "the wave stays over the brow" },
+  { col = 2, row = 2, name = "kahlo, frowning", says = "the same" },
+  { col = 3, row = 2, name = "the mona lisa, frowning", says = "the same" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "a part held by the head rides its turn and stays put while the face moves under it"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+each = "moments"
+like = "lincoln-r12"
+at = "= window_at(0, 4, $row, 3) + [0, 141]"
+size = 1200
+depth = -400
+with = { blink = "= blinks($at)", smile = "= smiles($at)", scrunch = "= scrunches($at)", brow_smile = "= browSmile($at)", brow_scrunch = "= browScrunch($at)" }
+frame = { turn = "= turning([0, 1, 0], spin($at))" }
+
+[[shape]]
+each = "moments"
+like = "monroe-r12"
+at = "= window_at(1, 4, $row, 3) + [0, 141]"
+size = 1200
+depth = -400
+with = { blink = "= blinks($at)", smile = "= smiles($at)", scrunch = "= scrunches($at)", brow_smile = "= browSmile($at)", brow_scrunch = "= browScrunch($at)" }
+frame = { turn = "= turning([0, 1, 0], spin($at))" }
+
+[[shape]]
+each = "moments"
+like = "kahlo-r12"
+at = "= window_at(2, 4, $row, 3) + [0, 141]"
+size = 1200
+depth = -400
+with = { blink = "= blinks($at)", smile = "= smiles($at)", scrunch = "= scrunches($at)", brow_smile = "= browSmile($at)", brow_scrunch = "= browScrunch($at)" }
+frame = { turn = "= turning([0, 1, 0], spin($at))" }
+
+[[shape]]
+each = "moments"
+like = "mona-r12"
+at = "= window_at(3, 4, $row, 3) + [0, 141]"
+size = 1200
+depth = -400
+with = { blink = "= blinks($at)", smile = "= smiles($at)", scrunch = "= scrunches($at)", brow_smile = "= browSmile($at)", brow_scrunch = "= browScrunch($at)" }
+frame = { turn = "= turning([0, 1, 0], spin($at))" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 3)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a column a person, a row a moment of hair-moves.liven: 2.4 s, turned to three-quarters; 3.9 s, the smile; 5.4 s, the frown. each face is moved by lincoln's formulas, as king's was in round 8."
+
+[[shape]]
+like = "point"
+text = "the head has no nod or tilt on its neck yet, so that is not shown."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "A held part is rigid: it does not give when the cheek or the brow moves into it. Where a smile lifts a cheek into a curl, look for skin through hair."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair under motion", drawn = "19 december 2026", state = "open" }

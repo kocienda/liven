@@ -1,0 +1,61 @@
+# KAHLO'S HAIR, a part drawn for her alone (round 12): the braid wound over her head and the three flowers on it.
+# The head holds it by `hairpiece = "hair-kahlo"` and hands down what it stands on, each a thing seen on the head:
+# the half width at the temples, the crown, the eye line and the hairline's middle (heights in the head's part),
+# how far the forehead stands before the ears and the back of the head behind them, the neck's length, and the
+# hair's color and light. Nothing here reads the head's block.
+#
+# The braid rises from behind each ear and lies back on the head, its top forward of its feet, so at the profile
+# it is a band leaning over the crown and never a post.
+
+about = "Kahlo's braid and flowers, held by the head in depth"
+category = "people"
+
+[params]
+w = 16
+top = 40
+eye = 16
+line = 30
+front = 19
+back = -18
+occ = 16
+neck = 10
+hair = "#15100e"
+lit = 0.42
+knots = [{ k = -7 }, { k = -6 }, { k = -5 }, { k = -4 }, { k = -3 }, { k = -2 }, { k = -1 }, { k = 0 }, { k = 1 }, { k = 2 }, { k = 3 }, { k = 4 }, { k = 5 }, { k = 6 }, { k = 7 }]
+
+[group.piece]
+joint = [0, 0, 0]
+
+[template.puff]
+in = "piece"
+kind = "mesh"
+around = 20
+steps = 3
+tones = 2
+lit = "$lit"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [0.7, 0.7] }, { at = 0.5, size = [1, 1] }, { at = 0.85, size = [0.7, 0.7] }, { at = 1, size = [0, 0] }]
+
+[[shape]]
+like = "puff"
+each = "$knots"            # the plait: fifteen knots over the head from ear to ear, each slanted the other way from its neighbors
+axis = "= [[($w + 1.8) * sin(12.86 * $k) - 2.3 * cos(12.86 * $k), $eye + 1 + ($top + 3.2 - $eye - 1) * cos(12.86 * $k) + 2.3 * sin(12.86 * $k), $back * (0.1 + 0.046 * abs($k)) - 1.6 * (4 * fract(($k + 8) / 2) - 1)], [($w + 1.8) * sin(12.86 * $k) + 2.3 * cos(12.86 * $k), $eye + 1 + ($top + 3.2 - $eye - 1) * cos(12.86 * $k) - 2.3 * sin(12.86 * $k), $back * (0.1 + 0.046 * abs($k)) + 1.6 * (4 * fract(($k + 8) / 2) - 1)]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [3.9, 4.2] }, { at = 0.5, size = [5.5, 6] }, { at = 0.85, size = [3.9, 4.2] }, { at = 1, size = [0, 0] }]
+color = "$hair"
+
+[[shape]]
+like = "puff"
+axis = "= [[-6, $top + 1.4, 0.12 * $back + 4.4], [-6.5, $top + 6.4, 0.12 * $back + 5]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [4.2, 4.2] }, { at = 0.5, size = [6, 6] }, { at = 0.85, size = [4.2, 4.2] }, { at = 1, size = [0, 0] }]
+color = "#d6336c"
+
+[[shape]]
+like = "puff"
+axis = "= [[0, $top + 2.6, 0.12 * $back + 5.4], [0, $top + 8.6, 0.12 * $back + 6]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [4.9, 4.9] }, { at = 0.5, size = [7, 7] }, { at = 0.85, size = [4.9, 4.9] }, { at = 1, size = [0, 0] }]
+color = "#e2262c"
+
+[[shape]]
+like = "puff"
+axis = "= [[6.5, $top + 1.4, 0.12 * $back + 4.4], [7, $top + 6.4, 0.12 * $back + 5]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [4.2, 4.2] }, { at = 0.5, size = [6, 6] }, { at = 0.85, size = [4.2, 4.2] }, { at = 1, size = [0, 0] }]
+color = "#f2b332"

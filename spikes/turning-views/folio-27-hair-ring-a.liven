@@ -1,0 +1,107 @@
+# FOLIO 27, ROUND 13 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the rest of the ring. Folios 21 to
+# 26 show each person at the front, 45 degrees, the profile and the back; this is the other four of the ring of
+# eight for the first three people (`jobs-r12`, `lincoln-r12` and `king-r12` of people-r12.liven). Folio 28 is the
+# other three. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "27", of = "29" }]
+views = [{ col = 0, turn = 135 }, { col = 1, turn = 225 }, { col = 2, turn = 270 }, { col = 3, turn = 315 }]
+cells = [
+  { col = 0, row = 0, name = "jobs, 135 degrees", says = "the nape hangs from the hem onto the neck" },
+  { col = 1, row = 0, name = "jobs, 225 degrees", says = "the same from the other side" },
+  { col = 2, row = 0, name = "jobs, the far profile", says = "the crop's edge behind the ear" },
+  { col = 3, row = 0, name = "jobs, 315 degrees", says = "the temple far back" },
+  { col = 0, row = 1, name = "lincoln, 135 degrees", says = "the shag at the back, each lock its own length" },
+  { col = 1, row = 1, name = "lincoln, 225 degrees", says = "the tuft over the ear stands out" },
+  { col = 2, row = 1, name = "lincoln, the far profile", says = "the forelock, the cowlick, the shag" },
+  { col = 3, row = 1, name = "lincoln, 315 degrees", says = "the forelock swept toward us" },
+  { col = 0, row = 2, name = "king, 135 degrees", says = "the crop stands off the skull at the hem" },
+  { col = 1, row = 2, name = "king, 225 degrees", says = "the nape narrower than the neck" },
+  { col = 2, row = 2, name = "king, the far profile", says = "the sideburn and the temple's corner" },
+  { col = 3, row = 2, name = "king, 315 degrees", says = "the hairline high over the brow" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the rest of the ring: jobs, lincoln and king hold from behind and from the far side"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+each = "views"
+like = "jobs-r12"
+at = "= window_at($col, 4, 0, 3) + [0, 141]"
+size = 1200
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r12"
+at = "= window_at($col, 4, 1, 3) + [0, 141]"
+size = 1200
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r12"
+at = "= window_at($col, 4, 2, 3) + [0, 141]"
+size = 1200
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 3)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a row a person, a column a view: 135, 225, 270 and 315 degrees. with folios 21 to 23 these make each person's ring of eight."
+
+[[shape]]
+like = "point"
+text = "the nape is no longer a tab on the neck. it is a lock hung from the skull's hem in the skull's own part, so it turns with the head."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Looked at for a part that swims, flips or shows through the head at a view between the four. None does."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair, the rest of the ring: jobs, lincoln, king", drawn = "19 december 2026", state = "open" }

@@ -1,0 +1,28 @@
+# NO HAIRPIECE: what the head holds for a person whose hair stays on the skull (round 12). It draws nothing. It
+# takes what every hairpiece is handed, so the head hands the same things down whoever it holds.
+
+about = "no hairpiece: the head's own hair alone"
+category = "people"
+
+[params]
+w = 16
+top = 40
+eye = 16
+line = 30
+front = 19
+back = -18
+occ = 16
+neck = 10
+hair = "#15100e"
+lit = 0.42
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "piece"
+kind = "mesh"
+hide = true
+axis = [[0, 0, 0], [0, 1, 0]]
+rings = [{ at = 0, size = [0, 0] }, { at = 0.5, size = [1, 1] }, { at = 1, size = [0, 0] }]
+color = "$hair"

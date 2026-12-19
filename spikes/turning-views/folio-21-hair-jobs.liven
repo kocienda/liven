@@ -1,0 +1,117 @@
+# FOLIO 21, ROUND 12 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): hair and hairlines. One person
+# (`jobs-r12` of people-r12.liven) at four views, and under each the same view as a pure black silhouette, the
+# measure hair is judged by first. Folios 22 to 26 are the other five. The silhouettes are the same castings pulled
+# whole to a black sky (`distance = 1`); each use stands in front of the paper (`depth`), so what hangs behind the
+# head is not hidden by the sheet.
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[light]
+sky = "#000000"
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "21", of = "29" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "jobs, front", says = "the hairline far back at the temples" },
+  { col = 1, row = 0, name = "jobs, 45 degrees", says = "the crop close over the ear" },
+  { col = 2, row = 0, name = "jobs, the profile", says = "the hair's back edge down onto the neck" },
+  { col = 3, row = 0, name = "jobs, the back", says = "a short nape hung from the hem" },
+  { col = 0, row = 1, name = "front, in black", says = "the ears and the long jaw carry it" },
+  { col = 1, row = 1, name = "45 degrees, in black", says = "the glasses, the dome" },
+  { col = 2, row = 1, name = "the profile, in black", says = "the nose and the long neck" },
+  { col = 3, row = 1, name = "the back, in black", says = "the hair says nothing here: it is cropped" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "jobs's hair: his own hairline in three points, and a nape on the neck in place of bare skull"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "jobs-r12"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "jobs-r12"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+distance = 1
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the upper row is the casting, the lower the same four views in black. hair is said three ways, each a thing seen: the hairline's front as points on the skull, the back edge as a nape on the neck, and what leaves the skull as a part of the person's own."
+
+[[shape]]
+like = "point"
+text = "jobs: hairline [0, 0.78] [34, 0.9] [60, 0.3], his round 11 numbers as points. nape 5, at 0.9 of the neck's width."
+
+[[shape]]
+like = "point"
+text = "no part of his own: a crop needs none."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 12"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Round 8's fault is mended at the back: the hair goes down onto the neck. No face number and no tone setting changed."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the nape is a tab with a seam where it meets the skull's hair, and skin shows either side of it under the hem."
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The nape is now a lock hung from the skull's hem in the skull's own part: no seam of its own, and it turns with the head. The rest of his ring is on folio 27."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair: jobs", drawn = "19 december 2026", state = "open" }

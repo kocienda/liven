@@ -1,0 +1,117 @@
+# FOLIO 22, ROUND 12 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): hair and hairlines. One person
+# (`lincoln-r12` of people-r12.liven) at four views, and under each the same view as a pure black silhouette, the
+# measure hair is judged by first. Folio 21 says how the sheet is made. The silhouettes are the same castings pulled
+# whole to a black sky (`distance = 1`); each use stands in front of the paper (`depth`), so what hangs behind the
+# head is not hidden by the sheet.
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[light]
+sky = "#000000"
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "22", of = "29" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "lincoln, front", says = "the thick head of hair, low on the brow" },
+  { col = 1, row = 0, name = "lincoln, 45 degrees", says = "the hair over the ear into the beard" },
+  { col = 2, row = 0, name = "lincoln, the profile", says = "the hair low and shaggy on the neck" },
+  { col = 3, row = 0, name = "lincoln, the back", says = "the shag over the nape, uneven" },
+  { col = 0, row = 1, name = "front, in black", says = "the tall crown, the ears, the beard's width" },
+  { col = 1, row = 1, name = "45 degrees, in black", says = "the tufts break the outline" },
+  { col = 2, row = 1, name = "the profile, in black", says = "hair, nose and beard, three masses" },
+  { col = 3, row = 1, name = "the back, in black", says = "the tall head on the long neck" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "lincoln's hair: the head of hair he had, taken down the back of the neck to the collar"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r12"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r12"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+distance = 1
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the upper row is the casting, the lower the same four views in black. hair is said three ways, each a thing seen: the hairline's front as points on the skull, the back edge as a nape on the neck, and what leaves the skull as a part of the person's own."
+
+[[shape]]
+like = "point"
+text = "lincoln: his ring casting's hairline as points, unchanged. nape 6, the neck's whole width."
+
+[[shape]]
+like = "point"
+text = "his part, props/hair-lincoln.toml (round 13): a forelock, a second lock over it, a tuft over each ear, a cowlick and four locks of shag."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 12"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The back no longer stops at ear height. No face number and no tone setting changed."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the hair is smooth where his was unruly, and the nape is a lump under the hem with the jaw's corners bare beside it."
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn for him now: nine locks that break the smooth cap, most of all in black at the profile. The rest of his ring is on folio 27."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair: lincoln", drawn = "19 december 2026", state = "open" }

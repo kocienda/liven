@@ -1,0 +1,92 @@
+# ROUND 12, hair and hairlines: the six people of people-r11.liven, each given its own hair and nothing else. No
+# face number and no tone setting of any casting is changed. A person's hair is said three ways, each a thing seen:
+#   - `hairline`, the casting's own outline of the hairline's front, three points on the skull;
+#   - `hair_nape` and `nape_w`, the hair's back edge on the back of the neck;
+#   - `hairpiece`, a member drawn for that person alone, which the head holds: what of the hair leaves the skull.
+# The round's folios place these templates; drawn here at four views, the working view.
+
+refer = ["people-r11.liven"]
+size = [2800, 5700]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+people = 0
+
+[data]
+views = [{ turn = 0, x = 350 }, { turn = 45, x = 1050 }, { turn = 90, x = 1750 }, { turn = 180, x = 2450 }]
+
+# JOBS: cropped gray, far back at the temples; a short square nape.
+[template.jobs-r12]
+like = "jobs-r11"
+with = { hair_nape = 5, nape_w = 0.9 }
+
+# LINCOLN: a thick unruly head of hair, low and shaggy on the neck.
+[template.lincoln-r12]
+like = "lincoln-r11"
+with = { hair_nape = 6, hairpiece = "hair-lincoln" }
+
+# KING: his own hairline, high and rounded over the forehead with the temples cut back, and a close neat nape.
+[template.king-r12]
+like = "king-r11"
+with = { hairline = [[0, 0.62], [30, 0.72], [56, 0.55], [68, 0.1]], hair_nape = 5, nape_w = 0.85, hair_top = 1.4, hair_side = 0.5, hair_back = 0.8 }
+
+# MONROE: her curls are her part (props/hair-monroe.toml); under them the nape is short.
+[template.monroe-r12]
+like = "monroe-r11"
+with = { hair_nape = 4, hair_top = 0.6 }
+
+# KAHLO: drawn up tight from a part down the middle into the braid (props/hair-kahlo.toml); the nape is high.
+[template.kahlo-r12]
+like = "kahlo-r11"
+with = { hair_nape = 3 }
+
+# THE MONA LISA: a part down the middle under the veil, and her falls of hair (props/hair-mona.toml).
+[template.mona-r12]
+like = "mona-r11"
+with = { hair_nape = 6 }
+
+[[shape]]
+like = "jobs-r12"
+each = "views"
+at = ["= $x", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-r12"
+each = "views"
+at = ["= $x", 1750]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "king-r12"
+each = "views"
+at = ["= $x", 2700]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "monroe-r12"
+each = "views"
+at = ["= $x", 3650]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "kahlo-r12"
+each = "views"
+at = ["= $x", 4600]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "mona-r12"
+each = "views"
+at = ["= $x", 5550]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }

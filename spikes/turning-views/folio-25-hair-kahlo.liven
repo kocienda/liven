@@ -1,0 +1,117 @@
+# FOLIO 25, ROUND 12 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): hair and hairlines. One person
+# (`kahlo-r12` of people-r12.liven) at four views, and under each the same view as a pure black silhouette, the
+# measure hair is judged by first. Folio 21 says how the sheet is made. The silhouettes are the same castings pulled
+# whole to a black sky (`distance = 1`); each use stands in front of the paper (`depth`), so what hangs behind the
+# head is not hidden by the sheet.
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[light]
+sky = "#000000"
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "25", of = "29" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "kahlo, front", says = "the part down the middle, the flowers on top" },
+  { col = 1, row = 0, name = "kahlo, 45 degrees", says = "the plait up from behind the ear" },
+  { col = 2, row = 0, name = "kahlo, the profile", says = "the plait leans back over the crown, no post" },
+  { col = 3, row = 0, name = "kahlo, the back", says = "the plait an arch of knots, the nape high" },
+  { col = 0, row = 1, name = "front, in black", says = "the knots scallop the whole outline" },
+  { col = 1, row = 1, name = "45 degrees, in black", says = "the plait's knots along the outline" },
+  { col = 2, row = 1, name = "the profile, in black", says = "the crest set back of the crown" },
+  { col = 3, row = 1, name = "the back, in black", says = "the crest again, the same from behind" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "kahlo's hair: the plait is a part of her own, a crown of knots leaning back, and holds at the profile"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "kahlo-r12"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "kahlo-r12"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+distance = 1
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the upper row is the casting, the lower the same four views in black. hair is said three ways, each a thing seen: the hairline's front as points on the skull, the back edge as a nape on the neck, and what leaves the skull as a part of the person's own."
+
+[[shape]]
+like = "point"
+text = "kahlo: her round 11 hairline as points, and the head's word for a part down the middle. nape 3."
+
+[[shape]]
+like = "point"
+text = "her part, props/hair-kahlo.toml: a plait of fifteen knots from ear to ear, each slanted the other way from its neighbors, and three flowers."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 12"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Round 8's striped post at the profile is a band lying back over the head. No face number and no tone setting changed."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the braid's bands are stripes, not a plait, and the braid sits low enough that only the flowers reach the outline."
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 13"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The stripes are gone: the plait is knots, and it reaches the outline at every view. The rest of her ring is on folio 28."
+
+[[shape]]
+like = "title-block"
+with = { name = "hair: kahlo", drawn = "19 december 2026", state = "open" }
