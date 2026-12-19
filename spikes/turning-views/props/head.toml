@@ -573,11 +573,11 @@ fn ring(q) = [rq(0, q), rq(7.5, q), rq(15, q), rq(22.5, q), rq(30, q), rq(37.5, 
 fn alo(h) = (h - dfoot) / (dtop - dfoot)
 fn sA(q) = alo(y(q))
 fn sS(q) = [0, zsh(y(q))]
-# ROUND 5, THE EDGE LINE (a fake: see the spike's notes, Faked). The skull again, `edge` px larger all round, in
-# one dark tone, stood `edge_back` px behind the skull as the viewer at `view` degrees of spin sees it, so its rim
-# shows as a line round the skull's outline wherever what is behind the skull is further back than that.
+# THE EDGE LINE (a fake: see the spike's notes, Faked). The skull again, `edge` px larger all round, in one dark
+# tone, a part of its own (`rim`). A movie draws it by a second use of the head with `rim_only = 1`, set behind
+# the first by the use's `depth` and turned as the first is, so its rim shows as a line round the skull's outline
+# wherever what is behind the skull is further back than that.
 fn ringo(q) = list(k, 48, rq(7.5 * k, q) + ($edge))
-let dev = [($edge_back) * sin($view), 0, 0 - ($edge_back) * cos($view)]
 # The stations. Below the jaw's corner the rings stand at points of the flat outline, as round 1's did, so the
 # chin's foot is the flat one; above it they stand at even heights, closer through the mouth and the nose so a lip
 # has rings of its own, each as wide as the flat outline is at its height.
@@ -666,7 +666,12 @@ let dkC = kxa(daC, dhe, dwe)
 # `smile`, `scrunch` and `blink` add. Lets, so only `frame` formulas read the moving params.
 let sgP = max($smile, 0)
 let sgN = max(0 - ($smile), 0)
-let sgC = clamp($scrunch, 0, 1)
+let sgC = clamp($scrunch, -0.3, 1.3)
+# The brows may run ahead of the rest of the face: `brow_smile` and `brow_scrunch` are what the brows have more
+# of than the mouth and the lids at this moment (round 7, the brows leading).
+let sbP = max($smile + ($brow_smile), 0)
+let sbN = max(0 - ($smile) - ($brow_smile), 0)
+let sbC = clamp($scrunch + ($brow_scrunch), -0.3, 1.3)
 fn eyF(k, s, P, N, C) = eyS(k, s) + 0.7 * P * eS('happy', k, s) + 0.5 * N * eS('sleepy', k, s) + 0.8 * C * eS('squint', k, s)
 fn lidF(s, P, N, C, bl) = lidv(lidr(eye_shape_x), eyF(0, s, P, N, C), bl)
 let lidFR = lidF(1, sgP, sgN, sgC, $blink)
@@ -680,12 +685,12 @@ let loFL = lowy(eye_x, eye_shape_x, eyF(1, -1, sgP, sgN, sgC))
 fn brF(c, s, P, N, C) = brS(c, s) + 0.6 * P * bS('raised', c, s) + N * bS('sad', c, s) + 0.8 * C * bS('furrowed', c, s)
 fn brA(s, P, N, C) = brF(1, s, P, N, C) - brS(1, s)
 fn brT(s, P, N, C) = rt([brS(2, s), brS(0, s)], brA(s, P, N, C)) - [brF(2, s, P, N, C), brF(0, s, P, N, C)]
-let brAR = brA(1, sgP, sgN, sgC)
-let brAL = brA(-1, sgP, sgN, sgC)
-let brTR = brT(1, sgP, sgN, sgC)
-let brTL = brT(-1, sgP, sgN, sgC)
+let brAR = brA(1, sbP, sbN, sbC)
+let brAL = brA(-1, sbP, sbN, sbC)
+let brTR = brT(1, sbP, sbN, sbC)
+let brTL = brT(-1, sbP, sbN, sbC)
 # The mouth in the frame: its curve and its width.
-fn mtF(c, P, N, C) = mtS(c) + 1.3 * P * mS('smile', c) + N * p5(c, -0.3, 0.06, 0, 0, 0) + C * p5(c, -0.05, -0.12, 0, 0, 0)
+fn mtF(c, P, N, C) = mtS(c) + 1.3 * P * mS('smile', c) + N * p5(c, -0.3, -0.2, 0, 0, 0) + C * p5(c, -0.05, -0.12, 0, 0, 0)
 let dsagF = dmw * (0.06 + mtF(0, sgP, sgN, sgC))
 let dmwidF = dmw * (1 + mtF(1, sgP, sgN, sgC))
 fn crow1(s) = join('M ', r2(30 - s * dkC * 0.8), ' ', r2(30 + 0.4), ' L ', r2(30 + s * dkC * 0.8), ' ', r2(30 + 1.1), ' M ', r2(30 - s * dkC * 0.7), ' ', r2(30 - 0.5), ' L ', r2(30 + s * dkC * 0.9), ' ', r2(30 - 0.8))
@@ -972,6 +977,8 @@ talk = 0
 # nothing else, for a second use set behind the first (the edge line in motion).
 smile = 0
 scrunch = 0
+brow_smile = 0
+brow_scrunch = 0
 rim_only = 0
 nose_up = 8
 nose_jy = 0
@@ -1171,11 +1178,8 @@ cast_nose = 0
 cast_root = 0.75
 # how far below the nape's landmark the hairline runs round the back of the head, px of the member
 hair_nape = 0
-# the edge line: its width in px of the member (0: none), how far behind the skull its rim stands, the spin the
-# member is seen at (the movie hands it in), and its color (`own`: the skin's second shade)
+# the edge line: its width in px of the member (0: none) and its color (`own`: the skin's second shade)
 edge = 0
-edge_back = 2
-view = 0
 edge_color = "own"
 
 sides = [{ s = 1 }, { s = -1 }]
@@ -1355,7 +1359,7 @@ in = "rim"
 id = "skull-edge"
 kind = "mesh"
 hide = "= if ($edge) > 0 then 0 else 1"
-axis = "= [[0, dfoot - 6, 0] + dev, [0, dtop - 6, 0] + dev]"
+axis = "= [[0, dfoot - 6, 0], [0, dtop - 6, 0]]"
 around = 96
 steps = 4
 rings = [
@@ -1846,7 +1850,7 @@ color = "#00000000"
 stroke = "= mix(skin_x, '$deep', 0.45)"
 stroke_width = 0.5
 opacity = 0
-frame = { opacity = "= sgC" }
+frame = { opacity = "= clamp(sgC, 0, 1)" }
 d = "M 28.9 27.6 Q 29.5 29.4 29.1 31.4 M 31.1 27.6 Q 30.5 29.4 30.9 31.4 M 28.3 33.2 Q 30 34.1 31.7 33.2 M 28.6 34.6 Q 30 35.3 31.4 34.6"
 
 # ---- THE LINES OF AN AGE: the fold from the nose toward the mouth's corner, and the lines at the eyes' corners

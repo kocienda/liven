@@ -1,7 +1,9 @@
-# ROUND 6: the pushed Lincoln moving. In eleven seconds he blinks, turns to three-quarters, smiles, frowns,
+# ROUNDS 6 AND 7: the pushed Lincoln moving. In eleven seconds he blinks, turns to three-quarters, smiles, frowns,
 # scrunches his nose, and turns once round through the profile and the back to the front again. The face moves by
-# four numbers the head reads in each frame: `blink`, `smile` (-1 a frown, 1 a smile) and `scrunch`, each here a
-# formula of `t`. The edge line is a second use of the head that draws its rim alone (`rim_only`), set behind the
+# numbers the head reads in each frame: `blink`, `smile` (-1 a frown, 1 a smile) and `scrunch`, each here a
+# formula of `t`, and `brow_smile` and `brow_scrunch`, what the brows have more of than the rest of the face, by
+# which they lead. Round 7 gave each move the laws of `docs/motion.md`, a little: a wind, a pass beyond the mark
+# and a settle. The edge line is a second use of the head that draws its rim alone (`rim_only`), set behind the
 # first along the line of sight by `depth` and turned with it, so it needs no spin handed in.
 
 refer = "people-caricatures.liven"
@@ -10,16 +12,28 @@ fps = 30
 end = 11
 
 bingo = """
-# A value that rises from 0 to 1 over `r` seconds from `a`, holds, and falls back over `r` to end at `b`.
-fn hold(u, a, b, r) = smooth(a, a + r, u) - smooth(b - r, b, u)
-# A blink at `a`: shut in a tenth of a second and open again in a little more.
-fn wink(u, a) = smooth(a, a + 0.09, u) - smooth(a + 0.13, a + 0.3, u)
-# The spin: to three-quarters by 2.4 s, held through the faces, then once round to the front.
-fn spin(u) = 45 * smooth(1.2, 2.4, u) + 315 * smooth(7.6, 10.6, u)
-# The face's three numbers at a time.
-fn blinks(u) = wink(u, 0.5) + wink(u, 2.7) + wink(u, 7.3) + wink(u, 10.6)
-fn smiles(u) = hold(u, 3.2, 4.6, 0.5) - hold(u, 4.7, 6.1, 0.5)
-fn scrunches(u) = hold(u, 6.3, 7.4, 0.35)
+# How far through a move that starts at `a` and takes `d` seconds the time `u` is, 0 to 1.
+fn sh(u, a, d) = clamp((u - a) / d, 0, 1)
+# A hump that rises from 0 at `a` to 1 and is back at 0 after `d` seconds.
+fn hump(u, a, d) = sin(180 * sh(u, a, d)) * sin(180 * sh(u, a, d))
+# On: a small wind the other way, out a little past the mark and back to it. Off: home, a little past rest and
+# back. Ring: home and swinging past rest by a tenth, for the nose.
+fn on(u, a, d) = ease('anticipate-back', sh(u, a, d))
+fn off(u, a, d) = ease('back', sh(u, a, d))
+fn ring(u, a, d) = ease('spring-soft', sh(u, a, d))
+# A blink at `a`: shut in two frames, gathering speed; held a frame; open over eight, fast first and slowing,
+# and for a moment a hair wider than before.
+fn wink(u, a) = ease('in-cubic', sh(u, a, 0.07)) - ease('out-cubic', sh(u, a + 0.1, 0.27)) - 0.05 * hump(u, a + 0.26, 0.4)
+# The spin. To three-quarters as a head goes: back 4 degrees first, out past 45 and settling on it. Then once
+# round: a wind back, the trip, and a pass 4 degrees beyond the front that comes home.
+fn spin(u) = 45 * on(u, 1.2, 1.1) - 4 * hump(u, 7.45, 0.7) + 315 * ease('in-out-cubic', sh(u, 7.75, 2.5)) + 28 * (ease('back', sh(u, 9.2, 1.6)) - ease('out-cubic', sh(u, 9.2, 1.6)))
+# The face's numbers at a time. A blink goes with the start of each turn, as a head's does.
+fn blinks(u) = wink(u, 0.5) + wink(u, 1.28) + wink(u, 2.8) + wink(u, 7.62) + wink(u, 10.5)
+fn smiles(u) = on(u, 3.2, 0.6) - off(u, 4.15, 0.5) - on(u, 4.75, 0.6) + off(u, 5.65, 0.5)
+fn scrunches(u) = on(u, 6.3, 0.4) - ring(u, 7.0, 0.6)
+# The brows start first: what they have at `u` is what the face will have a tenth of a second on.
+fn browSmile(u) = smiles(u + 0.1) - smiles(u)
+fn browScrunch(u) = scrunches(u + 0.07) - scrunches(u)
 """
 
 [camera]
@@ -44,12 +58,12 @@ like = "lincoln-r6"
 at = [700, 1600]
 size = 4600
 depth = 40
-with = { rim_only = 1, edge = 0.35, edge_back = 0 }
+with = { rim_only = 1, edge = 0.35 }
 frame = { turn = "= turning([0, 1, 0], spin(t))" }
 
 [[shape]]
 like = "lincoln-r6"
 at = [700, 1600]
 size = 4600
-with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)" }
+with = { blink = "= blinks(t)", smile = "= smiles(t)", scrunch = "= scrunches(t)", brow_smile = "= browSmile(t)", brow_scrunch = "= browScrunch(t)" }
 frame = { turn = "= turning([0, 1, 0], spin(t))" }

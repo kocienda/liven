@@ -302,6 +302,63 @@ The three differ little at this size. What was learned about the light:
 3. Is the turn right through the back? `scratch/turning-r6/sheet-turn.png`. Recommended: the turn itself is right; the rear views' faults are round 5's and wait on the edge line.
 4. Should the ring and the other sheets move to the new edge fake (a second use behind) and the `view` param be deleted from the head? Recommended: yes.
 
+**Review of round 6 (2026-12-19).**
+
+- **The expressions are good and on track**: quirky in a pleasant way. They want jauntiness, a little but enough. A blink is not an even move: quick down, slower open. The smile, the frown and the scrunch get the same kind of life (a wind, an overshoot, a settle), by `docs/motion.md`.
+- **The frown gets a narrower mouth**, by the numbers the head has.
+- **The scrunch stays as it is**: a tipped nose with wrinkles, a caricature's scrunch. The nose as a cage is dropped.
+- **The turn is right.** The rear views wait on the engine's edge line.
+- **The engine's edge line has not been made and is to be made now**, as engine work of its own (a brief and an arc), not in this spike.
+- **Every sheet moves to the new edge fake** (a second use behind) and `view` is deleted from the head, until the engine's line replaces the fake.
+- **After that, more people**: Monroe redone to look more like her, the Mona Lisa revised (a weak first drawing), and King as the second man.
+
+## Round 7: jaunt in the face and the turn, a narrower frown, and one edge fake
+
+**What was made.**
+
+- **`lincoln-moves.liven` moves by the laws of `docs/motion.md`, a little.** Its `bingo` block lost `hold` and `smooth` and has three small curves in their place, each Bingo's `ease` over a named curve: `on` (`anticipate-back`: a small wind the other way, out past the mark, back to it), `off` (`back`: home, a little past rest, back) and `ring` (`spring-soft`, for the nose coming home). Rendered to `scratch/turning-r7/lincoln-moves.mp4`.
+- **The two sheets** are drawn at new moments so each law has a cell: `scratch/turning-r7/sheet-faces.png` and `sheet-turn.png`.
+- **In the head**, two new numbers, `brow_smile` and `brow_scrunch`: what the brows have more of than the rest of the face at this moment. The frown's mouth is narrower (the width in the `N` term of `mtF`, 0.06 to -0.2). `scrunch` is now held to -0.3 to 1.3 where it was 0 to 1, so a wind and a pass beyond the mark are not cut off. `view`, `edge_back` and the `dev` let are deleted.
+- **`lincoln-ring-r5.liven`** draws its edge line by the second use behind, as the movie does. It was the only sheet on the old fake. Every movie in the folder loads. `scratch/turning-r7/ring.png`.
+
+**How each thing moves now.**
+
+- **The blink** shuts in two frames, gathering speed (`in-cubic` over 0.07 s), holds a frame, and opens over eight, fast first and slowing (`out-cubic` over 0.27 s). For a moment after, the eye is a hair wider than at rest (`blink` at -0.05), and settles.
+- **The smile and the frown** each go on over 0.6 s with a wind of 6% the other way (a smile begins as the faintest frown) and pass their mark by 10% before settling. Each comes off past rest by 8% and back, so the frown ends on a moment of relief.
+- **The brows lead by a tenth of a second** (three frames): the movie hands the head `smiles(t + 0.1) - smiles(t)`. In the sheet's second cell of the smile row the brows are up while the mouth has barely moved. In the scrunch they lead by 0.07 s.
+- **The scrunch** goes on in 0.4 s and comes home on a spring that swings past rest by a tenth: the nose dips a little below its place and returns.
+- **The turn** to three-quarters winds back 3.6° first, passes 45° by 4.6° and settles. The turn once round winds back 4°, makes the trip on `in-out-cubic`, passes the front by 4.7° and comes home over half a second. A blink goes with the start of each turn.
+- **The resting face is unchanged**: every number is 0 at rest.
+
+**The frown's far end, a finding.** Narrowing the mouth draws its near end in and leaves its far end where it was. Four widths are in `scratch/turning-r7/`: `frown-w+0.06-round6.png`, `frown-w-0.12.png`, `frown-w-0.20.png` and `frown-w-0.40.png`. At three-quarters the far half of the mouth lies on the part of the face that is turning out of sight, so it is drawn short whatever the width, and its end stands at the edge of the cheek because that is where the face's surface ends. At -0.4 the frown is a horseshoe. It is set at -0.2, a compact frown that is still a mouth. What would take the far end off the edge is a mouth that is not laid symmetrically about the middle line, which is a change to the art and not a number.
+
+**The edge line** is as round 6 left it, now the only fake: the jaw over the neck at 45° and 67.5° in the ring, nothing at the profile.
+
+**What a frame costs**, at 1400 × 1900 (`liven timing`): the first frame cold 3.8 s; a frame painted before 9 to 20 ms; the first frame of each new face about 0.4 s; a frame of the turn alone 10 ms. The whole video 60 s for 331 frames where round 6's took 46 s: with a wind, a pass and a settle, more frames hold a face that has moved. The load 810 ms cold and 36 ms after an edit.
+
+**What is not right yet.**
+
+- **The frown's far end**, as above.
+- **At the scrunch's full reach the eyes are slits.** The pass beyond the mark takes the lids 10% further than round 6's scrunch, which was already near shut. `scratch/turning-r7/sheet-faces.png`, row 4, cell 2.
+- **The head does not nod or tip.** Every move is in the face or about the upright. A smile with a lift of the chin of 2° would be more alive; it wants the head as a part that turns on the neck, which was not tried.
+- **I have not watched the video.** I can read stills and the sheets, not motion: the timing is by the numbers and the cells, and how it feels at speed is for the review.
+- Round 6's list stands otherwise: the cheeks, the brows moved whole, the light's marks, the body, the weight of the head.
+
+**Needs the engine.**
+
+- **The edge line**, now briefed as its own work: `briefs/surface-edge-line-brief.md`. When it lands the head drops `rim_only`, the `rim` part and the second use.
+- **`ease` with a curve's share.** A movie's formula can name `anticipate-back` and gets its fixed 8%; a move's `ease = { anticipate = 0.12 }` has no form inside `ease('…', f)`. The turn's 4° wind is written by hand as a hump for that reason.
+- **A go that eases a param by a curve with the brows led by the rig.** These numbers are formulas of `t` in the movie. The flat cast's faces get `stagger` and `settle` from a go; this head has neither.
+
+**Not checked.** Lincoln only. No pitch. The video not watched. No test or look was run, since nothing outside this folder changed.
+
+**Questions for review.**
+
+1. Is the jaunt the right amount? `scratch/turning-r7/lincoln-moves.mp4`, with `scratch/turning-r7/sheet-faces.png` for the single frames. Recommended: keep it; if anything is too much it is the eye opening wider after a blink, which is one number (0.05 in `wink`).
+2. The frown's width: `scratch/turning-r7/frown-w-0.12.png`, `frown-w-0.20.png` or `frown-w-0.40.png`, against round 6's `frown-w+0.06-round6.png`. Recommended: -0.2, as set.
+3. Should the scrunch's pass beyond the mark be taken off, so the eyes do not go to slits? `scratch/turning-r7/sheet-faces.png`, row 4. Recommended: keep the pass on the nose and the brows and hold the lids at 1; it is one `clamp`.
+4. The turn's wind and its pass beyond the front: `scratch/turning-r7/sheet-turn.png` (cells 1, 3, 5 and 14) and the video. Recommended: keep.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -354,6 +411,9 @@ Everything below is written by hand in the laptop's `bingo` block. Each is what 
 - **A brow moved whole (round 6).** `frame.at` and `frame.tilt` on a path whose `d` cannot move. The engine would take a path's `d` in each frame.
 - **A shut eye's line (round 6).** An arc shown by opacity where the lids meet, since three discs intersected leave nothing when they close.
 - **The face's timing (round 6).** Each number is a formula of `t` written in the movie (`hold`, `wink`). Named expressions a go eases to, as the flat cast's face set has, are not on this head.
+- **The brows leading (round 7).** Two more numbers on the head, `brow_smile` and `brow_scrunch`, which the movie sets to what the face will have a tenth of a second on less what it has now. A rig's go does this with `stagger`.
+- **The turn's wind and settle (round 7).** A hump subtracted before the trip and the difference of two curves added at its end, written in the movie, since `ease('anticipate-back', f)` winds by a fixed share of the whole trip and 8% of a full turn is 25°.
+- **One edge fake (round 7).** Every sheet now draws the line by the second use behind. Round 5's fake, with the spin handed in as `view`, is deleted.
 
 Dropped from the list round 1 and the conversation named: nothing. Added by this round: the cast shade in depth, the one panel shadow, the hinge as a joint with an axis, the front-view key, a detail naming its face, and ordering by the plane between parts in place of comparing depths.
 - **Art on a turned plate.** The screen's glint and the keyboard are each four points written in depth. Flat art that already exists, a movie's content in the `screen` slot or a face on a head, cannot be laid on a turned plate: a group takes `frame.at`, `scale`, `skew` and `tilt`, so the affine from a plate's three turned corners would have to be taken apart into those by hand. The engine would want a group placed by three points, its content carried by the affine they give.

@@ -1,6 +1,8 @@
-# ROUND 6, the faces frame by frame: lincoln-moves.liven at sixteen moments, large, a row an action. Row 1 the
-# blink at the front; row 2 the smile, row 3 the frown and row 4 the scrunch at three-quarters, each from rest to
-# full. Each cell is the movie's own formulas worked at the cell's time `u`, so it is the frame the video shows.
+# ROUNDS 6 AND 7, the faces frame by frame: lincoln-moves.liven at sixteen moments, large, a row an action. Row 1
+# the blink at the front: closing, shut, half open again, and the moment it is a hair wider than rest. Row 2 the
+# smile, row 3 the frown, each at three-quarters: the wind the other way, on the way, past the mark, settled.
+# Row 4 the scrunch: the wind, past the mark, settled, and the swing past rest on the way home. Each cell is the
+# movie's own formulas worked at the cell's time `u`, so it is the frame the video shows.
 
 refer = "lincoln-moves.liven"
 size = [2800, 3800]
@@ -14,7 +16,7 @@ kind = "orthographic"
 faces = 0
 
 [data]
-moment = [0.5, 0.55, 0.6, 0.72, 3.2, 3.37, 3.53, 3.9, 4.7, 4.87, 5.03, 5.4, 6.3, 6.42, 6.53, 6.9]
+moment = [0.55, 0.585, 0.68, 0.96, 3.3, 3.42, 3.65, 3.95, 4.85, 4.97, 5.2, 5.5, 6.38, 6.6, 6.85, 7.2]
 
 [[shape]]
 like = "lincoln-r6"
@@ -22,7 +24,7 @@ each = "moment"
 at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
 size = 2300
 depth = 20
-with = { rim_only = 1, edge = 0.35, edge_back = 0 }
+with = { rim_only = 1, edge = 0.35 }
 frame = { turn = "= turning([0, 1, 0], spin($item))" }
 
 [[shape]]
@@ -30,5 +32,5 @@ like = "lincoln-r6"
 each = "moment"
 at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
 size = 2300
-with = { blink = "= blinks($item)", smile = "= smiles($item)", scrunch = "= scrunches($item)" }
+with = { blink = "= blinks($item)", smile = "= smiles($item)", scrunch = "= scrunches($item)", brow_smile = "= browSmile($item)", brow_scrunch = "= browScrunch($item)" }
 frame = { turn = "= turning([0, 1, 0], spin($item))" }
