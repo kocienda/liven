@@ -1,0 +1,97 @@
+# FOLIO 1 OF ROUND 8 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): a comparison of Lincoln's ring,
+# the eight views of lincoln-ring-r5.liven, drawn with the engine's edge line on the skull in place of the fake.
+
+refer = ["../../notebooks/folio.liven", "lincoln-ring-r5.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "01", of = "04" }]
+views = [
+  { col = 0, row = 0, turn = 0, name = "front", says = "the line round the jaw against the ground" },
+  { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "the far cheek's edge drawn" },
+  { col = 2, row = 0, turn = 45, name = "45 degrees", says = "the jaw over the neck begins" },
+  { col = 3, row = 0, turn = 67.5, name = "67.5 degrees", says = "the jaw over the neck, the line whole" },
+  { col = 0, row = 1, turn = 90, name = "the profile", says = "the jaw over the neck, whole from ear to corner" },
+  { col = 1, row = 1, turn = 135, name = "135 degrees", says = "the cheek's edge behind the hair" },
+  { col = 2, row = 1, turn = 180, name = "the back", says = "the line round the skull's back" },
+  { col = 3, row = 1, turn = 315, name = "315 degrees", says = "the far side, the jaw over the neck" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "lincoln: the engine's edge line, drawn always, shows the jaw over the neck whole"
+at = "= title_at"
+
+[[shape]]
+each = "views"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r5"
+at = "= window_at($col, 4, $row, 2) + [0, 205]"
+size = 1600
+depth = 600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "views"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the skull asks for the engine's edge line, a width, a color, where = always and outline = true, and the painter finds it in each picture where the skull ends in front of anything else, whatever the tones on either side. nothing is handed in and no second use of the head is drawn."
+
+[[shape]]
+like = "point"
+text = "the profile: the jaw's edge drawn over the neck from the ear to the jaw's corner, one line, which the fake could never show."
+
+[[shape]]
+like = "point"
+text = "the outline against the ground, as the fake drew it, by the line's outline."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 8"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The fake is gone: the head lost its rim part, its second skull and two params, and every movie its second use. The head went from 2,475 lines to 2,411."
+
+[[shape]]
+like = "column-note"
+text = "Drawn first at the default, where = same-tone, the line broke into dashes for its upper third at the profile, between the ear and the jaw's corner: the jaw's lit tones stand over the neck's shaded ones there, and the line is drawn only where both sides are one tone. At where = always it is whole at every view, and the skull's line against the hair is drawn as well, which reads as the hairline's edge. The dashes are the engine's to mend."
+
+[[shape]]
+like = "column-note"
+text = "The jaunt is two thirds of round 7's by one number, pep, in the movie's bingo; the scrunch's lids stop at a squint. Both are seen in the video and the two sheets."
+
+[[shape]]
+like = "title-block"
+with = { name = "lincoln's edge line", drawn = "19 december 2026", state = "open" }

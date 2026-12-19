@@ -1,0 +1,120 @@
+# FOLIO 2 OF ROUND 8 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the test of the scheme, the first
+# three of the six pushed castings of people-caricatures.liven on the one head, exactly as they stand, at the four
+# views of people-r8-a.liven. Folio 3 is the other three.
+
+refer = ["../../notebooks/folio.liven", "people-r8-a.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "02", of = "04" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "jobs, front", says = "dome, fringe and glasses read" },
+  { col = 1, row = 0, name = "jobs, 45 degrees", says = "the far lens hangs past the cheek" },
+  { col = 2, row = 0, name = "jobs, the profile", says = "the glasses a stick, the stubble hard" },
+  { col = 3, row = 0, name = "jobs, the back", says = "the fringe cut straight, a v below" },
+  { col = 0, row = 1, name = "lincoln, front", says = "the beard and the ears read" },
+  { col = 1, row = 1, name = "lincoln, 45 degrees", says = "the jaw over the neck, whole" },
+  { col = 2, row = 1, name = "lincoln, the profile", says = "the nose a flat spike" },
+  { col = 3, row = 1, name = "lincoln, the back", says = "the hair cut straight, a v below" },
+  { col = 0, row = 2, name = "king, front", says = "a round disc, the features small in it" },
+  { col = 1, row = 2, name = "king, 45 degrees", says = "the eyes round and wide, not heavy" },
+  { col = 2, row = 2, name = "king, the profile", says = "the lips a muzzle under the mustache" },
+  { col = 3, row = 2, name = "king, the back", says = "the hair a helmet, its hem marked" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "six people on one head: jobs and lincoln read at every view, king weakly"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+each = "views"
+like = "jobs-c"
+at = "= window_at($col, 4, 0, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-c"
+at = "= window_at($col, 4, 1, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-c"
+at = "= window_at($col, 4, 2, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 3)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a row a person, each the pushed casting of people-caricatures as it stands, on the one head; a column a view, the front, 45 degrees, the profile and the back, seen square on. nothing was cast again for this sheet."
+
+[[shape]]
+like = "column-head"
+text = "each fault, by kind"
+
+[[shape]]
+like = "point"
+text = "a casting number: jobs's far lens and stubble; lincoln's nose; king's round face, small features, round eyes and lips that stand out."
+
+[[shape]]
+like = "point"
+text = "a missing menu word: king's hair, a helmet where a close crop cut back at the temples is wanted."
+
+[[shape]]
+like = "point"
+text = "what the head cannot say: the back of the head below the hair is the jaw's outline seen from behind, a v to the neck on the narrow heads and the jaw's corners on king's."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 8"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "King reads weakly because his three traits are drawn in the wrong measure, not because the head lacks them: the face is a broad disc and the features sit small and central in it, the eyes are wide whites where his are heavy-lidded, and the lips push forward under the mustache as a muzzle. The pushes of king-c made him rounder and wider-eyed, away from him. Folio 4 pushes him again by numbers the head has."
+
+[[shape]]
+like = "column-note"
+text = "The back of every head is the same fault: the hair stops in a straight hem and the skin under it is the jaw seen from behind, narrowing to the neck as a chin would on the narrow heads. It is the one fault here no casting can mend."
+
+[[shape]]
+like = "title-block"
+with = { name = "six people: jobs, lincoln, king", drawn = "19 december 2026", state = "open" }

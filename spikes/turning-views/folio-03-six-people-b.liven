@@ -1,0 +1,128 @@
+# FOLIO 3 OF ROUND 8 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the test of the scheme, the last
+# three of the six pushed castings of people-caricatures.liven on the one head, exactly as they stand, at the four
+# views of people-r8-b.liven. Folio 2 is the first three.
+
+refer = ["../../notebooks/folio.liven", "people-r8-b.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "03", of = "04" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "monroe, front", says = "the lips a red stamp, the chin a point" },
+  { col = 1, row = 0, name = "monroe, 45 degrees", says = "the lips stand out past the cheek" },
+  { col = 2, row = 0, name = "monroe, the profile", says = "the lips a red ball, the curls a wedge" },
+  { col = 3, row = 0, name = "monroe, the back", says = "the curls a cap of lumps" },
+  { col = 0, row = 1, name = "kahlo, front", says = "the brow, the stare, the crown read" },
+  { col = 1, row = 1, name = "kahlo, 45 degrees", says = "the lip's shade a pale patch" },
+  { col = 2, row = 1, name = "kahlo, the profile", says = "the braid stands up as a column" },
+  { col = 3, row = 1, name = "kahlo, the back", says = "the braid and the flowers read" },
+  { col = 0, row = 2, name = "mona lisa, front", says = "the forehead half the face" },
+  { col = 1, row = 2, name = "mona lisa, 45 degrees", says = "pale, nothing frames the eyes" },
+  { col = 2, row = 2, name = "mona lisa, the profile", says = "the hair a hood, no veil" },
+  { col = 3, row = 2, name = "mona lisa, the back", says = "the hair cut straight, locks as tubes" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "six people on one head: kahlo reads at every view, monroe and the mona lisa weakly"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 3)"
+size = "= window_size(4, 3)"
+
+[[shape]]
+each = "views"
+like = "monroe-c"
+at = "= window_at($col, 4, 0, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "kahlo-c"
+at = "= window_at($col, 4, 1, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "mona-c"
+at = "= window_at($col, 4, 2, 3) + [0, 141]"
+size = 1200
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 3)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 3)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a row a person, each the pushed casting of people-caricatures as it stands, on the one head; a column a view, as on folio 2. nothing was cast again for this sheet."
+
+[[shape]]
+like = "column-head"
+text = "each fault, by kind"
+
+[[shape]]
+like = "point"
+text = "a casting number: monroe's lips, chin and pale low-toned skin; kahlo's lip shade; the mona lisa's forehead, small features and pale skin."
+
+[[shape]]
+like = "point"
+text = "a missing menu word: monroe's set curls, where the cloud is lumps; the mona lisa's veil."
+
+[[shape]]
+like = "point"
+text = "what the head cannot say: hair that falls past the skull, down the back; the back of the head below the hair, as on folio 2."
+
+[[shape]]
+like = "point"
+text = "a part drawn for one person: kahlo's crown braid, which stands as a column at the profile."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 8"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Monroe reads weakly because her pushes overshot: the lips were made so large they stop reading as a mouth and read as a red stamp, then a ball at the profile; the chin was pointed into an elf's; and her skin is so pale and so few-toned that the face has no form. Her curls are the hair she is known by, and the cloud of lumps is not them."
+
+[[shape]]
+like = "column-note"
+text = "The Mona Lisa reads weakly because the pushes took away what frames her: the forehead raised to half the face leaves the features small and low in a blank oval, there are no brows by right, the skin is pale and flat, and the veil and the hair falling to the shoulders are missing. Her smile is right."
+
+[[shape]]
+like = "column-note"
+text = "Kahlo reads because her three traits are dark marks on a mid-toned face, which the head draws well at every view."
+
+[[shape]]
+like = "title-block"
+with = { name = "six people: monroe, kahlo, mona lisa", drawn = "19 december 2026", state = "open" }

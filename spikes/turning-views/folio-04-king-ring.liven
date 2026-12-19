@@ -1,0 +1,104 @@
+# FOLIO 4 OF ROUND 8 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): King as the second man, `king-r8`
+# of king-ring.liven, pushed again on four traits by numbers the head has, at its eight views.
+
+refer = ["../../notebooks/folio.liven", "king-ring.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "04", of = "04" }]
+views = [
+  { col = 0, row = 0, turn = 0, name = "front", says = "heavy lids, the mustache, the hairline back" },
+  { col = 1, row = 0, turn = 22.5, name = "22.5 degrees", says = "the nose's shade a dark wedge" },
+  { col = 2, row = 0, turn = 45, name = "45 degrees", says = "the jaw over the neck, whole" },
+  { col = 3, row = 0, turn = 67.5, name = "67.5 degrees", says = "the far cheek in patches of tone" },
+  { col = 0, row = 1, turn = 90, name = "the profile", says = "the lips sit back under the mustache" },
+  { col = 1, row = 1, turn = 135, name = "135 degrees", says = "the far cheek bulges past the hair" },
+  { col = 2, row = 1, turn = 180, name = "the back", says = "the hair's hem straight, the jaw below" },
+  { col = 3, row = 1, turn = 315, name = "315 degrees", says = "the far side, the jaw line whole" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "king, pushed again on four traits by numbers the head has, at eight views"
+at = "= title_at"
+
+[[shape]]
+each = "views"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "king-r8"
+at = "= window_at($col, 4, $row, 2) + [0, 205]"
+size = 1600
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "views"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "king-c of folio 2 with four traits pushed again, each a number the head already has, read from photographs looked at and left in scratch, and lit as lincoln is:"
+
+[[shape]]
+like = "point"
+text = "the hairline: high, cut back at the temples, close to the skull and down to the nape."
+
+[[shape]]
+like = "point"
+text = "the eyes: heavy-lidded almonds, smaller and less slanted than king-c's round ones."
+
+[[shape]]
+like = "point"
+text = "the mouth: a pencil mustache over full lips that sit back under it."
+
+[[shape]]
+like = "point"
+text = "the face: full and round, in lincoln's tones with the nose's cast shade."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 8"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "He reads as King more than on folio 2: the lids and the hairline did most of it, and the muzzle is gone at the profile. No mechanism was added; seventeen numbers changed."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the nose's cast shade is a hard dark wedge on the far cheek near the front; the far cheek breaks into patches of tone at three-quarters; the lips are a pale mauve that hardly shows; and the back is folio 2's, a straight hem over the jaw's corners."
+
+[[shape]]
+like = "column-note"
+text = "He moves by Lincoln's own formulas in king-moves.liven, at the same pep: a blink, a turn to three-quarters, a smile and a frown, in six seconds."
+
+[[shape]]
+like = "title-block"
+with = { name = "king's ring", drawn = "19 december 2026", state = "open" }

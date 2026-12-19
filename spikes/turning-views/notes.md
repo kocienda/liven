@@ -359,6 +359,68 @@ The three differ little at this size. What was learned about the light:
 3. Should the scrunch's pass beyond the mark be taken off, so the eyes do not go to slits? `scratch/turning-r7/sheet-faces.png`, row 4. Recommended: keep the pass on the nose and the brows and hold the lids at 1; it is one `clamp`.
 4. The turn's wind and its pass beyond the front: `scratch/turning-r7/sheet-turn.png` (cells 1, 3, 5 and 14) and the video. Recommended: keep.
 
+**Review of round 7 (2026-12-19).**
+
+- **The jaunt is good; dial it back just a little.**
+- **The frown's width is -0.2**, as set.
+- **The scrunch's pass beyond the mark stays on the nose and the brows; the lids are held at 1.**
+- **The turn's wind and its pass beyond the front are right.**
+- **The scheme, one head and many people as settings, is kept, under rules** (asked in review: is it a slippery slope back to building from the inside out?). The rules, to be held from the next round on:
+  - Every number names something seen in the picture and is judged on a picture. Nothing under the skin: no bone, no flesh, no layer that shows only through another.
+  - A person is a short casting. What a person needs that the head lacks is a new word on a menu (a nose, a hairdo, a brow), or a part drawn for that person alone, never a new mechanism in the head.
+  - Likeness is a caricature's: three or four traits pushed, judged by eye on a ring, not measured.
+  - The head does not grow without something leaving it.
+  - The test is the next people. If one of them cannot be cast without a new mechanism, stop and say so before building it.
+
+## Round 8: the engine's edge line, and the six people as the test of the scheme
+
+The round's folios are `folio-01-lincoln-edge.liven` to `folio-04-king-ring.liven`, drawn into `scratch/turning-r8/folios/` and `out/r8/`. They are what is reviewed; this records what they do not say.
+
+**What was made.**
+
+- **The edge line is the engine's.** The skull asks for `edge_line = { width = 0.35, color, where = "always", outline = true }` (`briefs/surface-edge-line-brief.md`, landed in `2678f30d`). The head lost the `rim` part, the second skull `skull-edge` with its `ringo`, the params `edge` and `rim_only` and the two `hide`s that read it; `lincoln-moves.liven` and `lincoln-moves-faces.liven` lost their second use. **The head went from 2,475 lines to 2,411.** Nothing was added to it but the one key and its comment. Folio 1 is Lincoln's ring drawn with it.
+- **Round 7's review, carried out.** The jaunt is two thirds of round 7's by one number, `pep`, in `lincoln-moves.liven`'s `bingo` block, each curve a blend of the plain ease and the wound one; the scrunch's lids stop at 1 by a `min` in `eyF`, the nose and brows still passing the mark. `scratch/turning-r8/lincoln-moves.mp4`, `sheet-faces.png` and `sheet-turn.png`.
+- **The six people, unchanged.** `people-r8-a.liven` and `people-r8-b.liven` draw the pushed castings of `people-caricatures.liven` exactly as they stand, each a row of the front, 45°, the profile and the back. Folios 2 and 3.
+- **King as the second man.** `king-ring.liven`'s `king-r8` is `king-c` with seventeen numbers changed and no mechanism added, pushed on four traits read from photographs (looked at in `scratch/turning-r8/king-photos/` and left there): the hairline high and cut back at the temples, down to the nape; heavy-lidded almond eyes; a pencil mustache over lips that sit back under it; the full face in Lincoln's light. Folio 4. `king-moves.liven` moves him by Lincoln's own formulas at the same `pep` for six seconds (`scratch/turning-r8/king-moves.mp4`).
+
+**What the six-person test shows.** Every person was cast on the one head with no new mechanism, which is the rule's test passed. Jobs, Lincoln and Kahlo read at every view; King, Monroe and the Mona Lisa read weakly. Each fault, by kind:
+
+- **A casting number** (mended by changing a value the head already has):
+  - Jobs: the far lens hangs past the cheek at 45°; the stubble's edge is hard at the profile.
+  - Lincoln: the nose is a flat spike at the profile.
+  - King (`king-c`): the face a round disc with the features small and central in it; the eyes wide round whites; the lips standing out under the mustache as a muzzle. All three are mended on folio 4 by numbers alone.
+  - Monroe: the lips so large they read as a red stamp and a ball at the profile; the chin pointed into an elf's; the skin pale and few-toned, so the face has no form.
+  - Kahlo: the lip's shade a pale patch over the mouth.
+  - The Mona Lisa: the forehead half the face, the features small and low in it, the skin pale and flat.
+  - King (`king-r8`): the nose's cast shade a hard dark wedge on the far cheek near the front, the far cheek in patches of tone at three-quarters, the lips a pale mauve that hardly shows.
+- **A missing menu word** (a hairdo or a thing worn the menu lacks):
+  - King (`king-c`): close-cropped hair, where `king-c` wears a helmet. `king-r8` gets near it with the hairline's numbers, so it may not be missing after all.
+  - Monroe: set curls. The cloud is lumps, and her curls are the hair she is known by.
+  - The Mona Lisa: a veil.
+- **Something the head cannot say:**
+  - The back of every head below the hair: the hair stops in a straight hem and the skin under it is the jaw seen from behind, narrowing to the neck as a chin would on the narrow heads and showing the jaw's corners on King's. The skull is lofted from the front outline's widths, so the back below the hair can only be the jaw. No casting mends it; it wants the hair's hem or the nape said as seen from behind.
+  - Hair that falls past the skull, down the back to the shoulders, which the Mona Lisa wants. The hair is a cover on the skull; her side locks are tubes that hang, and the back is cut straight.
+  - Kahlo's crown braid stands up as a striped column at the profile. It is the kind of thing the rules give to a part drawn for her alone, not to the head.
+
+**Why King, Monroe and the Mona Lisa read weakly.** Not for want of a mechanism. The three who read are told by dark marks on a mid-toned face (glasses and a fringe, a beard and a brow, a joined brow and braid), which the head draws well at every view. The three who do not are told by proportion and by soft things:
+
+- **King's pushes went the wrong way.** `king-c` made him rounder and wider-eyed, away from his heavy-lidded, full-faced look; folio 4 turns the same numbers back the right way and he reads better at once.
+- **Monroe's pushes overshot.** Lips, chin and pallor were each pushed past where they read as her, and the one trait that is hers, the curls, is not on the menu.
+- **The Mona Lisa's pushes took away her frame.** A higher forehead and smaller features on a pale, browless face leave a blank oval; what frames her face in the painting, the veil and the hair falling past the shoulders, is a menu word and a thing the head cannot say.
+
+**The engine finding: `same-tone` breaks one boundary's line into dashes.** Drawn first at the default, `where = "same-tone"`, the line over the neck at the profile broke into dashes for its upper third, between the ear and the jaw's corner, and King's jaw line at three-quarters did the same (`scratch/turning-r8/crop-king-before-top.png` against `crop-king-always-top.png`, and `ring.png` against `ring-always.png`). The jaw's lit tones stand over the neck's shaded ones there, and the line is drawn only where both sides are one tone, so a single boundary whose tones alternate along it is drawn as dashes. The skull now says `where = "always"`, which draws it whole at every view and also draws the skull's line against the hair, where it reads as the hairline's edge. The engine's to mend: `same-tone` should decide once for a boundary's run, not pixel by pixel.
+
+**The head's line count.** 2,475 before the round, 2,411 after. Nothing was added to it for the six people or for King.
+
+**Not checked.** `king-moves.mp4` and `lincoln-moves.mp4` were rendered and not watched. The six people were not drawn moving and King only by Lincoln's formulas. No pitch. No test or look was run, since nothing outside this folder changed.
+
+**Questions for review.**
+
+1. Does folio 1 hold, with the line drawn always and so also against the hair? Recommended: keep it, and ask the engine to mend `same-tone` before any member relies on it.
+2. Does King on folio 4 read as King? Recommended: yes, with the cast shade, the cheek's patches and the lips mended next by numbers.
+3. The back of the head (folios 2 to 4) is the one fault no casting mends. Is it worth a word on the menu (a nape), or left as a known gap? Recommended: a nape as one menu word, if it can be said as seen from behind without a new mechanism; else stop and say so.
+4. Next: Monroe and the Mona Lisa cast again by numbers, as King was, with curls and a veil asked for as menu words? Recommended: yes, one person a round.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -414,6 +476,9 @@ Everything below is written by hand in the laptop's `bingo` block. Each is what 
 - **The brows leading (round 7).** Two more numbers on the head, `brow_smile` and `brow_scrunch`, which the movie sets to what the face will have a tenth of a second on less what it has now. A rig's go does this with `stagger`.
 - **The turn's wind and settle (round 7).** A hump subtracted before the trip and the difference of two curves added at its end, written in the movie, since `ease('anticipate-back', f)` winds by a fixed share of the whole trip and 8% of a full turn is 25°.
 - **One edge fake (round 7).** Every sheet now draws the line by the second use behind. Round 5's fake, with the spin handed in as `view`, is deleted.
+- **The edge line (round 8): no longer faked.** The skull asks for the engine's `edge_line`; the rim, the second skull and the second use are deleted. It says `where = "always"` because `same-tone` breaks the jaw's line into dashes (round 8, the engine finding).
+- **The jaunt dialed (round 8).** `pep` in the movie blends each plain ease with its wound one by hand. The engine's `jaunt` dial would do it for a move or a go; these are formulas of `t`.
+- **King's motion (round 8).** `king-moves.liven` borrows Lincoln's formulas whole; neither has a go that eases to a named expression.
 
 Dropped from the list round 1 and the conversation named: nothing. Added by this round: the cast shade in depth, the one panel shadow, the hinge as a joint with an axis, the front-view key, a detail naming its face, and ordering by the plane between parts in place of comparing depths.
 - **Art on a turned plate.** The screen's glint and the keyboard are each four points written in depth. Flat art that already exists, a movie's content in the `screen` slot or a face on a head, cannot be laid on a turned plate: a group takes `frame.at`, `scale`, `skew` and `tilt`, so the affine from a plate's three turned corners would have to be taken apart into those by hand. The engine would want a group placed by three points, its content carried by the affine they give.
