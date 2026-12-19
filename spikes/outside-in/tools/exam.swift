@@ -29,6 +29,40 @@
 // It exits 1 where the mean or the largest is over its mark, the marks being `--mark`'s or the `mark` lines of
 // the `targets.tsv` beside the target, and 2 where it cannot read what it was given. `--jolt` turns, sizes and
 // moves the examinee by chance first, which the laying must undo.
+//
+//   exam motion <member.toml | rest.points> <field.points> --param <name>[=<end>] | --moved <end.points>
+//              [--strength <k> | fit] [--liven <liven>] [--places <file>] [--surface <name>]… [--with <name>=<value>]…
+//              [--size <px>] [--mark <mean>,<largest>] [--yardstick <part.yardstick>] [--on <target.points>]
+//              [--rulings <file> | none]
+//
+// `motion` scores one muscle. The field is a motion field (`atlas motions`): a target's surface at the full
+// strength of one motion, with a `d <n> <x> <y> <z>` line for each point it moved from rest, and beside it
+// `<name>.places`, whose `move` lines are the places' moves. The examinee is read twice as Liven draws it, at rest
+// and with `--param` at its end (1 unless given; given twice, two params pulled together, as a pair of sides
+// is), and must be one surface point for point both times. At rest it is
+// laid on the field's rest by the places both name, as `score` lays it. Then at every point of the field's region
+// at rest, the examinee's move at its nearest point, carried through the laying, is set against the field's move
+// there: the miss is the length of the difference of the two, in mm. The mean is by the area each point stands
+// for, and the largest is the largest. It is a miss in motion, not in shape: how far the two stand apart at rest is
+// printed and is `score`'s to judge. `--strength <k>` sets the examinee against the field at k times its full
+// strength, a field being a straight blend, and `fit` against the strength its own move fits best, which is printed
+// either way; the marks are multiplied by the strength. It exits 1 where the mean or the largest miss is over its
+// mark, `--mark`'s or the field's `mark` line in the `motions.tsv` beside it, or where a fitted strength is under
+// a quarter, and 2 where it cannot read what it was given.
+//
+// Three things keep the reading to the muscle. Any move of the whole member between rest and its end, read at
+// the places the field holds still, is taken out first, so a head that turns as it flares is scored on the flare.
+// The nearest point is sought on the side of the member that faces as the field does there, so the inside of a
+// fold is not read for its outside. And beside the mean over the region is the mean over only the points the
+// field moves, with the miss as a share of the move. `--on` puts the field on another target of the same points,
+// its moves added to that target's rest, so a muscle is scored on any nose of the targets.
+//
+// A field judges where the skin goes; how far is ruled by photographs. `<part>.rulings` beside the fields'
+// folder, or `--rulings`, holds those: tab-separated `rule <field> <kind> <subject> <low> <high> <source>` lines,
+// each a reading of the examinee that must stand in a range, and `strength <field> fit` lines. The kinds are
+// `ratio` (a measure at the end over at rest), `change` (a measure's change), `move` (a place's move in mm along
+// `x`, `y`, `z` or `out` from the middle) and `rise` (a place's rise as a share of its way to a level the
+// field's places file names). A rule outside its range fails the muscle as a miss does.
 
 import Foundation
 import simd
@@ -72,6 +106,8 @@ struct Surface {
     var places: [String: V] = [:]
     /// Names for points of the surface, as `liven measure --points` prints a cage's.
     var named: [String: Int] = [:]
+    /// A motion field's moves: how far each moved point stands from where it rests.
+    var moves: [Int: V] = [:]
     var mm = 1.0
 
     mutating func read(lines text: String, from: String) {
@@ -82,6 +118,9 @@ struct Surface {
                 guard words.count == 5, let n = Int(words[1]), let x = Double(words[2]), let y = Double(words[3]), let z = Double(words[4]) else { fail("\(from): cannot read `\(line)`") }
                 points[n] = V(x, y, z)
             case "f": faces.append(words.dropFirst().compactMap { Int($0) })
+            case "d":
+                guard words.count == 5, let n = Int(words[1]), let x = Double(words[2]), let y = Double(words[3]), let z = Double(words[4]) else { fail("\(from): cannot read `\(line)`") }
+                moves[n] = V(x, y, z)
             case "region": region.formUnion(words.dropFirst().compactMap { Int($0) })
             case "mm": mm = words.count == 2 ? Double(words[1]) ?? 1 : 1
             case "place":
@@ -147,6 +186,17 @@ struct Patch {
         return (best, found, place)
     }
 
+    /// The nearest point among the triangles that face the way `n` does, or nil where none does.
+    func nearest(to p: V, facing n: V) -> (distance: Double, triangle: Int, at: V)? {
+        var best = Double.infinity, found = -1, place = p
+        for t in corners.indices where simd_distance(p, middles[t]) - reaches[t] < best {
+            guard simd_dot(simd_cross(corners[t].1 - corners[t].0, corners[t].2 - corners[t].0), n) > 0 else { continue }
+            let q = examNearest(p, corners[t]), d = simd_distance(p, q)
+            if d < best { (best, found, place) = (d, t, q) }
+        }
+        return found < 0 ? nil : (best, found, place)
+    }
+
     /// Points spread evenly over the triangles, each with the area it stands for: a triangle is cut in four until
     /// no edge is longer than `edge`, and each piece gives its middle.
     func samples(edge: Double, regionOnly: Bool) -> [(at: V, area: Double)] {
@@ -172,6 +222,19 @@ struct Patch {
             if m.x + r < low.x || m.y + r < low.y || m.z + r < low.z || m.x - r > high.x || m.y - r > high.y || m.z - r > high.z { continue }
             out.add(corners[t].0, corners[t].1, corners[t].2, region: inRegion[t])
         }
+        return out
+    }
+
+    /// The triangles that reach inside a box, by number, and a surface of the triangles numbered.
+    func numbers(within low: V, _ high: V) -> [Int] {
+        corners.indices.filter { t in
+            let m = middles[t], r = reaches[t]
+            return !(m.x + r < low.x || m.y + r < low.y || m.z + r < low.z || m.x - r > high.x || m.y - r > high.y || m.z - r > high.z)
+        }
+    }
+    func picked(_ numbers: [Int]) -> Patch {
+        var out = Patch()
+        for t in numbers { out.add(corners[t].0, corners[t].1, corners[t].2, region: inRegion[t]) }
         return out
     }
 
@@ -353,10 +416,392 @@ struct Dice {
     }
 }
 
+// MARK: A motion
+
+/// A point's weights on a triangle's corners.
+func weights(_ p: V, _ t: (V, V, V)) -> (Double, Double, Double) {
+    let u = t.1 - t.0, w = t.2 - t.0, q = p - t.0
+    let uu = simd_dot(u, u), uw = simd_dot(u, w), ww = simd_dot(w, w), qu = simd_dot(q, u), qw = simd_dot(q, w)
+    let under = uu * ww - uw * uw
+    guard abs(under) > 1e-18 else { return (1, 0, 0) }
+    let b = (ww * qu - uw * qw) / under, c = (uu * qw - uw * qu) / under
+    return (1 - b - c, b, c)
+}
+
+/// The moves of a field's places, from the `move <name> [<n>] <x> <y> <z> <mm>` lines of its places file.
+func readMoves(_ file: String) -> [String: V] {
+    guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("cannot read \(file)") }
+    var out: [String: V] = [:]
+    for line in text.split(separator: "\n") {
+        let words = line.split(separator: " ")
+        guard words.first == "move", words.count >= 6 else { continue }
+        let numbers = words.suffix(4).compactMap { Double($0) }
+        guard numbers.count == 4 else { fail("\(file): cannot read `\(line)`") }
+        out[String(words[1])] = V(numbers[0], numbers[1], numbers[2])
+    }
+    return out
+}
+
+/// Scores one muscle of a member against a motion field, and exits.
+func motion(_ free: [String], _ flags: [String: [String]]) -> Never {
+    guard free.count == 2 else { fail("motion takes the examinee at rest and the field") }
+    func stem(_ file: String) -> String { URL(fileURLWithPath: file).deletingPathExtension().path }
+    func text(_ file: String) -> String {
+        guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { fail("cannot read \(file)") }
+        return text
+    }
+
+    // The field, at rest and at full.
+    var full = Surface()
+    full.read(lines: text(free[1]), from: free[1])
+    guard !full.faces.isEmpty else { fail("\(free[1]) holds no surface") }
+    guard !full.region.isEmpty else { fail("\(free[1]) names no region") }
+    guard !full.moves.isEmpty else { fail("\(free[1]) holds no move: a field's points file has a `d` line for each point it moves") }
+    let unit = full.mm
+    var field = full
+    for (n, by) in full.moves { if let p = full.points[n] { field.points[n] = p - by } }
+    let placeMoves = readMoves(stem(free[1]) + ".places")
+    for (name, at) in readPlaces(stem(free[1]) + ".places").at { field.places[name] = at - (placeMoves[name] ?? V()) }
+    if let on = flags["--on"]?.last {
+        var target = Surface()
+        target.read(lines: text(on), from: on)
+        for n in field.points.keys {
+            guard let p = target.points[n] else { fail("\(on) has no point \(n) of the field's: a field is put only on a target of its own points") }
+            field.points[n] = p
+            full.points[n] = p + (full.moves[n] ?? V())
+        }
+        let places = readPlaces(stem(on) + ".places").at
+        for name in field.places.keys {
+            guard let at = places[name] else { fail("\(stem(on)).places names no place \(name)") }
+            field.places[name] = at
+        }
+    }
+    var levels: [String: Double] = [:]
+    for line in text(stem(free[1]) + ".places").split(separator: "\n") {
+        let words = line.split(separator: " ")
+        if words.count == 3, words[0] == "level", let y = Double(words[2]) { levels[String(words[1])] = y }
+    }
+    let fieldName = URL(fileURLWithPath: free[1]).deletingPathExtension().lastPathComponent
+    // The rulings: what photographs say of the motion's size, and whether the field's own size is to be trusted.
+    var rules: [(kind: String, subject: String, low: Double, high: Double, source: String)] = []
+    var ruledStrength: String?
+    var rulingsFrom = ""
+    do {
+        let folder = URL(fileURLWithPath: free[1]).deletingLastPathComponent().deletingLastPathComponent()
+        let file = flags["--rulings"]?.last ?? folder.appendingPathComponent(folder.lastPathComponent + ".rulings").path
+        if file != "none", let lines = try? String(contentsOfFile: file, encoding: .utf8) {
+            rulingsFrom = file
+            for line in lines.split(separator: "\n") where !line.hasPrefix("#") {
+                let cells = line.split(separator: "\t").map(String.init)
+                guard cells.count >= 3, cells[1] == fieldName else { continue }
+                if cells[0] == "strength" { ruledStrength = cells[2] }
+                if cells[0] == "rule" {
+                    guard cells.count >= 6, let low = Double(cells[4]), let high = Double(cells[5]), ["ratio", "change", "move", "rise"].contains(cells[2]) else { fail("\(file): cannot read `\(line)`") }
+                    rules.append((cells[2], cells[3], low, high, cells.count > 6 ? cells[6] : ""))
+                }
+            }
+        } else if flags["--rulings"] != nil, file != "none" { fail("cannot read \(file)") }
+    }
+    let fieldPatch = field.patch()
+    guard fieldPatch.inRegion.contains(true) else { fail("no face of \(free[1]) lies in its region") }
+
+    // The examinee, at rest and at its end.
+    var rest = Surface(), moved = Surface()
+    let isMember = !free[0].hasSuffix(".points")
+    var end = ""
+    if isMember {
+        guard let params = flags["--param"], !params.isEmpty else { fail("a member needs --param <name>[=<end>], the muscle to score") }
+        let ends = params.map { $0.contains("=") ? $0 : $0 + "=1" }
+        end = ends.joined(separator: " ")
+        let liven = flags["--liven"]?.last ?? ".build/incremental/debug/liven", with = flags["--with"] ?? []
+        rest = drawn(free[0], liven: liven, surfaces: flags["--surface"] ?? [], with: with, size: flags["--size"]?.last)
+        moved = drawn(free[0], liven: liven, surfaces: flags["--surface"] ?? [], with: with + ends, size: flags["--size"]?.last)
+    } else {
+        guard let file = flags["--moved"]?.last else { fail("an examinee given as points needs --moved <its points at the end>") }
+        rest.read(lines: text(free[0]), from: free[0])
+        moved.read(lines: text(file), from: file)
+        end = URL(fileURLWithPath: file).lastPathComponent
+        if flags["--places"] == nil {
+            rest.places = readPlaces(stem(free[0]) + ".places").at
+            moved.places = readPlaces(stem(file) + ".places").at
+        }
+    }
+    guard !rest.faces.isEmpty else { fail("\(free[0]) holds no surface") }
+    guard rest.points.count == moved.points.count, rest.faces == moved.faces else {
+        fail("at rest and at its end the examinee is not one surface point for point (\(rest.points.count) points and \(rest.faces.count) faces against \(moved.points.count) and \(moved.faces.count)): a motion cannot be read")
+    }
+    let bareRest = rest.patch(), bareMoved = moved.patch()
+    guard bareRest.corners.count == bareMoved.corners.count else { fail("at rest and at its end the examinee's triangles differ") }
+    for (name, n) in rest.named { moved.places[name] = moved.points[n] }
+    var given = 0
+    if let file = flags["--places"]?.last {
+        let read = readPlaces(file)
+        for (name, at) in read.at {
+            let found = bareRest.nearest(to: at), w = weights(found.at, bareRest.corners[found.triangle]), end = bareMoved.corners[found.triangle]
+            rest.places[name] = found.at
+            moved.places[name] = w.0 * end.0 + w.1 * end.1 + w.2 * end.2
+            given += 1
+        }
+        for (name, point) in read.named {
+            guard let n = rest.named[point], let at = rest.points[n], let then = moved.points[n] else { fail("\(file): \(free[0]) names no point `\(point)`, wanted for the place \(name)") }
+            rest.places[name] = at
+            moved.places[name] = then
+            given += 1
+        }
+    }
+
+    // The laying, at rest, by the places both name.
+    let shared = field.places.keys.filter { rest.places[$0] != nil }.sorted()
+    guard shared.count >= 4 else {
+        fail("at rest the examinee names \(shared.count) of the field's \(field.places.count) places: four or more are needed to lay it on the field. A member names a place by naming a cage point as the field names it, or `--places` gives them")
+    }
+    // Any move of the whole member between rest and its end, read at the places the field holds still, comes out.
+    let held = shared.filter { simd_length(placeMoves[$0] ?? V()) * unit < 0.05 && moved.places[$0] != nil }
+    var carried = 0.0, left = 0.0
+    var settled = false
+    if held.count >= 4 {
+        let settle = Laying(held.map { moved.places[$0]! }, onto: held.map { rest.places[$0]! })
+        carried = held.map { simd_distance(moved.places[$0]!, rest.places[$0]!) }.max()!
+        left = held.map { simd_distance(settle(moved.places[$0]!), rest.places[$0]!) }.max()!
+        // A move of the whole member is one a turn and a move explain: where they leave half or more of it,
+        // the still places were moved by the muscle itself, which is the muscle's miss and stays in.
+        if left < carried / 2 {
+            settled = true
+            for (n, p) in moved.points { moved.points[n] = settle(p) }
+            for (name, p) in moved.places { moved.places[name] = settle(p) }
+        }
+    }
+    let lay = Laying(shared.map { rest.places[$0]! }, onto: shared.map { field.places[$0]! })
+    let residues = shared.map { simd_distance(lay(rest.places[$0]!), field.places[$0]!) * unit }
+    var low = V(repeating: .infinity), high = V(repeating: -.infinity)
+    for t in fieldPatch.corners { for p in [t.0, t.1, t.2] { low = simd_min(low, p); high = simd_max(high, p) } }
+    let room = V(repeating: simd_length(high - low))
+    let laidRest = rest.patch { lay($0) }, laidMoved = moved.patch { lay($0) }
+    let numbers = laidRest.numbers(within: low - room, high + room)
+    guard !numbers.isEmpty else { fail("laid on the field, the examinee has no surface near it") }
+    let nearRest = laidRest.picked(numbers), nearMoved = laidMoved.picked(numbers)
+
+    // Each point of the field's region at rest: the area it stands for, the field's move, and the examinee's
+    // move at its nearest point.
+    var shares: [Int: Double] = [:], normals: [Int: V] = [:]
+    for face in field.faces where face.count >= 3 && face.allSatisfy({ field.points[$0] != nil }) {
+        for corner in 1..<(face.count - 1) {
+            let a = field.points[face[0]]!, b = field.points[face[corner]]!, c = field.points[face[corner + 1]]!
+            let third = simd_length(simd_cross(b - a, c - a)) / 6
+            for n in [face[0], face[corner], face[corner + 1]] { shares[n, default: 0] += third; normals[n, default: V()] += simd_cross(b - a, c - a) }
+        }
+    }
+    let region = field.region.filter { field.points[$0] != nil && (shares[$0] ?? 0) > 0 }.sorted()
+    // The nearest point is sought on the side of the examinee that faces as the field does: which way round its
+    // triangles run is settled by a vote of the plain nearest points, and a facing point is taken unless it is
+    // 2 mm further off than the plain one.
+    let plainly = each(region.count) { i in nearRest.nearest(to: field.points[region[i]]!) }
+    var vote = 0.0
+    for (i, n) in region.enumerated() {
+        let t = nearRest.corners[plainly[i].triangle]
+        vote += simd_dot(simd_cross(t.1 - t.0, t.2 - t.0), normals[n]!) > 0 ? 1 : -1
+    }
+    let way = vote < 0 ? -1.0 : 1.0
+    let found = each(region.count) { i -> (gap: Double, move: V, turned: Bool) in
+        let p = field.points[region[i]]!
+        var near = plainly[i], turned = false
+        if let facing = nearRest.nearest(to: p, facing: normals[region[i]]! * way), facing.triangle != near.triangle, (facing.distance - near.distance) * unit < 2 { near = facing; turned = true }
+        let w = weights(near.at, nearRest.corners[near.triangle]), end = nearMoved.corners[near.triangle]
+        return (near.distance, w.0 * end.0 + w.1 * end.1 + w.2 * end.2 - near.at, turned)
+    }
+    let turnedCount = found.filter(\.turned).count
+    let area = region.reduce(0) { $0 + shares[$1]! }
+    var over = 0.0, under = 0.0
+    for (i, n) in region.enumerated() {
+        let by = full.moves[n] ?? V()
+        over += shares[n]! * simd_dot(found[i].move, by)
+        under += shares[n]! * simd_dot(by, by)
+    }
+    let fitted = under > 0 ? over / under : 0
+    var strength = 1.0
+    if let word = flags["--strength"]?.last ?? ruledStrength {
+        if word == "fit" { strength = fitted == 0 ? 1 : fitted } else if let k = Double(word), k > 0 { strength = k } else { fail("--strength takes a number above 0, or fit") }
+    }
+    var sums = [0.0, 0.0, 0.0, 0.0], largests = [0.0, 0.0, 0.0, 0.0], worst = region[0]
+    for (i, n) in region.enumerated() {
+        let by = (full.moves[n] ?? V()) * strength
+        let values = [simd_length(found[i].move - by), simd_length(by), simd_length(found[i].move), found[i].gap]
+        for k in 0..<4 { sums[k] += values[k] * shares[n]!; if values[k] > largests[k] { largests[k] = values[k]; if k == 0 { worst = n } } }
+    }
+    let means = sums.map { $0 / area * unit }
+    largests = largests.map { $0 * unit }
+    // The same over only the points the field moves.
+    var movedArea = 0.0, movedMiss = 0.0, movedBy = 0.0, movedCount = 0
+    for (i, n) in region.enumerated() {
+        let by = (full.moves[n] ?? V()) * strength
+        guard simd_length(by) * unit >= 0.05 else { continue }
+        movedCount += 1
+        movedArea += shares[n]!
+        movedMiss += simd_length(found[i].move - by) * shares[n]! * unit
+        movedBy += simd_length(by) * shares[n]! * unit
+    }
+
+    // The marks.
+    var marks: (mean: Double, largest: Double)?
+    var marksFrom = ""
+    if let word = flags["--mark"]?.last {
+        let numbers = word.split(separator: ",").compactMap { Double($0) }
+        guard numbers.count == 2 else { fail("--mark takes <mean>,<largest> in mm") }
+        marks = (numbers[0], numbers[1])
+        marksFrom = "--mark"
+    } else {
+        let file = URL(fileURLWithPath: free[1]).deletingLastPathComponent().appendingPathComponent("motions.tsv").path
+        if let index = try? String(contentsOfFile: file, encoding: .utf8) {
+            for line in index.split(separator: "\n") {
+                let cells = line.split(separator: "\t")
+                if cells.count >= 4, cells[0] == "mark", cells[1] == fieldName, let a = Double(cells[2]), let b = Double(cells[3]) { marks = (a, b); marksFrom = file }
+            }
+        }
+    }
+    guard var marks else { fail("no marks: give --mark <mean>,<largest>, or a motions.tsv with a `mark` line for \(fieldName) beside the field") }
+    marks = (marks.mean * abs(strength), marks.largest * abs(strength))
+
+    let name = URL(fileURLWithPath: free[0]).deletingPathExtension().lastPathComponent
+    print("\(name), \(end), against the field \(fieldName)" + (isMember ? ", read as Liven draws it" : ""))
+    print("  surface: \(rest.points.count) points, \(bareRest.corners.count) triangles, \(numbers.count) of them near the field; the field's region \(region.count) points")
+    print("  laid at rest by \(shared.count) of the field's \(field.places.count) places" + (given > 0 ? ", \(given) of them given by --places" : "")
+        + String(format: ": scale %.4f, the places then %.2f mm from the field's at the mean and %.2f at most (%@)", lay.scale,
+                 residues.reduce(0, +) / Double(residues.count), residues.max()!, shared[residues.indices.max { residues[$0] < residues[$1] }!]))
+    let nearestPlace = field.places.min { simd_distance($0.value, field.points[worst]!) < simd_distance($1.value, field.points[worst]!) }!.key
+    if settled {
+        print(String(format: "  between rest and its end the whole examinee moved %.2f mm at the %d places the field holds still; taken out, %.2f mm is left", carried * lay.scale * unit, held.count, left * lay.scale * unit))
+    } else if held.count >= 4 {
+        print(String(format: "  the %d places the field holds still moved %.2f mm at most, and no move of the whole examinee explains it (%.2f mm left): nothing taken out", held.count, carried * lay.scale * unit, left * lay.scale * unit))
+    } else {
+        print("  the field holds \(held.count) shared places still, under four: any move of the whole examinee is left in")
+    }
+    print("  \(turnedCount) of the region's \(region.count) points read on the facing side in place of the nearest")
+    if let on = flags["--on"]?.last { print("  the field put on \(URL(fileURLWithPath: on).deletingPathExtension().lastPathComponent)") }
+    print("")
+    print(String(format: "  at rest, from the field's region to the examinee   mean %6.3f mm   largest %6.3f mm   (shape, which `score` judges)", means[3], largests[3]))
+    print(String(format: "  the field's move over its region%@   mean %6.3f mm   largest %6.3f mm", strength == 1 ? "                  " : String(format: ", times %-7.3f", strength), means[1], largests[1]))
+    print(String(format: "  the examinee's move there                          mean %6.3f mm   largest %6.3f mm", means[2], largests[2]))
+    print(String(format: "  its end fits the field best at %.3f of the field's full strength", fitted))
+    print(String(format: "  miss                                               mean %6.3f mm   largest %6.3f mm, near %@", means[0], largests[0], nearestPlace))
+    print(String(format: "  mark                                               mean %6.3f mm   largest %6.3f mm   (%@%@)", marks.mean, marks.largest, marksFrom, strength == 1 ? "" : ", times the strength"))
+    if movedArea > 0 {
+        print(String(format: "  over the %d points the field moves: its mean move %.3f mm, the mean miss %.3f mm, %.0f%% of the move", movedCount, movedBy / movedArea, movedMiss / movedArea, 100 * movedMiss / max(movedBy, 1e-12)))
+    }
+
+    // The places' moves, on both.
+    let laidPlacesRest = rest.places.mapValues { lay($0) }
+    var laidPlacesMoved: [String: V] = [:]
+    for (name, at) in moved.places where rest.places[name] != nil { laidPlacesMoved[name] = lay(at) }
+    print("")
+    print("  place".padding(toLength: 22, withPad: " ", startingAt: 0) + "the field's move, mm (x, y, z)     the examinee's                     off")
+    var still = 0
+    for name in field.places.keys.sorted() {
+        let by = (placeMoves[name] ?? V()) * strength * unit
+        var line = ("  " + name).padding(toLength: 22, withPad: " ", startingAt: 0) + String(format: "%6.2f (%+6.2f %+6.2f %+6.2f)", simd_length(by), by.x, by.y, by.z)
+        var mine: V?
+        if let a = laidPlacesRest[name], let b = laidPlacesMoved[name] { mine = (b - a) * unit }
+        if simd_length(by) < 0.05, simd_length(mine ?? V()) < 0.05 { still += 1; continue }
+        if let mine { line += String(format: "   %6.2f (%+6.2f %+6.2f %+6.2f)   %6.2f", simd_length(mine), mine.x, mine.y, mine.z, simd_length(mine - by)) } else { line += "        -" }
+        print(line)
+    }
+    print("  \(still) of the field's \(field.places.count) places move under 0.05 mm on both")
+
+    // The measures' changes, on both, in the field's frame.
+    var yard: [String: Double] = [:]
+    if let file = flags["--yardstick"]?.last {
+        for line in text(file).split(separator: "\n") {
+            let cells = line.split(separator: "\t")
+            if cells.count >= 11, cells[0] == "measure", let mark = Double(cells[10]) { yard[String(cells[1])] = mark }
+        }
+    }
+    var atStrength = field
+    for (n, by) in full.moves { if let p = field.points[n] { atStrength.points[n] = p + by * strength } }
+    var fieldEnd = field.places
+    for (name, by) in placeMoves { if let p = field.places[name] { fieldEnd[name] = p + by * strength } }
+    let fieldFrom = measures(field.places, on: fieldPatch), fieldTo = measures(fieldEnd, on: atStrength.patch())
+    let mineFrom = measures(laidPlacesRest, on: nearRest), mineTo = measures(laidPlacesMoved, on: nearMoved)
+    print("")
+    print("  measure, its change".padding(toLength: 46, withPad: " ", startingAt: 0) + "    field  examinee      off" + (yard.isEmpty ? "" : "     mark"))
+    var read = 0, outside = 0
+    for i in fieldFrom.indices {
+        let k = fieldFrom[i].unit == "mm" ? unit : 1.0, exact = fieldFrom[i].unit.isEmpty
+        var line = ("  " + fieldFrom[i].name).padding(toLength: 46, withPad: " ", startingAt: 0)
+        let theirs = fieldFrom[i].value.flatMap { a in fieldTo[i].value.map { ($0 - a) * k } }
+        let mine = mineFrom[i].value.flatMap { a in mineTo[i].value.map { ($0 - a) * k } }
+        line += theirs.map { String(format: exact ? "%+9.3f" : "%+9.2f", $0) } ?? "        -"
+        line += mine.map { String(format: exact ? " %+9.3f" : " %+9.2f", $0) } ?? "         -"
+        var flag = ""
+        if let theirs, let mine {
+            read += 1
+            line += String(format: exact ? "%+9.3f" : "%+9.2f", mine - theirs)
+            if let mark = yard[fieldFrom[i].name] {
+                line += String(format: exact ? "%9.3f" : "%9.2f", mark)
+                if abs(mine - theirs) > mark { flag = "  over"; outside += 1 }
+            }
+        }
+        print(line + "   " + fieldFrom[i].unit.padding(toLength: 3, withPad: " ", startingAt: 0) + flag)
+    }
+    print("  \(read) of \(fieldFrom.count) measures' changes read on both" + (yard.isEmpty ? "" : ", \(outside) of them further from the field's than the yardstick's mark"))
+
+    // The rulings.
+    var broken: [String] = []
+    if !rules.isEmpty {
+        func measure(_ name: String) -> (from: Double, to: Double, k: Double)? {
+            guard let i = mineFrom.firstIndex(where: { $0.name == name }), let a = mineFrom[i].value, let b = mineTo[i].value else { return nil }
+            return (a, b, mineFrom[i].unit == "mm" ? unit : 1)
+        }
+        print("")
+        print("  ruling, from \(rulingsFrom)".padding(toLength: 60, withPad: " ", startingAt: 0) + "    read      low     high")
+        for rule in rules {
+            var read: Double?
+            let words = rule.subject.split(separator: " ").map(String.init)
+            switch rule.kind {
+            case "ratio": if let m = measure(rule.subject), m.from != 0 { read = m.to / m.from }
+            case "change": if let m = measure(rule.subject) { read = (m.to - m.from) * m.k }
+            case "move":
+                if words.count == 2, let a = laidPlacesRest[words[0]], let b = laidPlacesMoved[words[0]] {
+                    let by = (b - a) * unit
+                    switch words[1] {
+                    case "x": read = by.x
+                    case "y": read = by.y
+                    case "z": read = by.z
+                    case "out": read = by.x * (a.x < 0 ? -1 : 1)
+                    default: break
+                    }
+                }
+            default:
+                if words.count == 2, let level = levels[words[1]], let a = laidPlacesRest[words[0]], let b = laidPlacesMoved[words[0]], let at = field.places[words[0]], level != at.y {
+                    read = (b.y - a.y) / (level - at.y)
+                }
+            }
+            let name = ("  " + rule.kind + " " + rule.subject).padding(toLength: 60, withPad: " ", startingAt: 0)
+            guard let read else { print(name + "       -   cannot be read on the examinee"); broken.append("\(rule.kind) \(rule.subject) cannot be read"); continue }
+            let outside = read < rule.low || read > rule.high
+            print(name + String(format: "%8.3f %8.3f %8.3f", read, rule.low, rule.high) + (outside ? "   OUTSIDE" : "") + (rule.source.isEmpty ? "" : "   " + rule.source))
+            if outside { broken.append(String(format: "%@ %@ reads %.3f, outside %.3f to %.3f", rule.kind, rule.subject, read, rule.low, rule.high)) }
+        }
+    }
+
+    let weak = (flags["--strength"]?.last ?? ruledStrength) == "fit" && fitted < 0.25
+    let failed = means[0] > marks.mean || largests[0] > marks.largest || weak || !broken.isEmpty
+    print("")
+    if failed {
+        print("FAILED: " + (means[0] > marks.mean ? String(format: "mean miss %.3f mm over %.3f. ", means[0], marks.mean) : "")
+            + (largests[0] > marks.largest ? String(format: "largest miss %.3f mm over %.3f. ", largests[0], marks.largest) : "")
+            + (weak ? String(format: "its end fits the field at %.3f of full strength, under a quarter. ", fitted) : "")
+            + broken.map { $0 + ". " }.joined())
+    } else {
+        print(String(format: "passed: mean miss %.3f mm, largest %.3f mm", means[0], largests[0]))
+    }
+    exit(failed ? 1 : 0)
+}
+
 // MARK: The command
 
 var arguments = Array(CommandLine.arguments.dropFirst())
-guard arguments.first == "score" else { fail("usage: exam score <member.toml | examinee.points> <target.points> [--liven <liven>] [--places <file>] [--surface <name>]… [--with <name>=<value>]… [--size <px>] [--mark <mean>,<largest>] [--yardstick <file>] [--jolt <seed>]") }
+guard let command = arguments.first, command == "score" || command == "motion" else {
+    fail("usage: exam score <member.toml | examinee.points> <target.points> [--liven <liven>] [--places <file>] [--surface <name>]… [--with <name>=<value>]… [--size <px>] [--mark <mean>,<largest>] [--yardstick <file>] [--jolt <seed>]\n       exam motion <member.toml | rest.points> <field.points> --param <name>[=<end>] | --moved <end.points> [--strength <k> | fit] [--liven <liven>] [--places <file>] [--surface <name>]… [--with <name>=<value>]… [--size <px>] [--mark <mean>,<largest>] [--yardstick <file>]")
+}
 arguments.removeFirst()
 var free: [String] = []
 var flags: [String: [String]] = [:]
@@ -369,6 +814,7 @@ while !arguments.isEmpty {
         free.append(word)
     }
 }
+if command == "motion" { motion(free, flags) }
 guard free.count == 2 else { fail("score takes the examinee and the target") }
 func stem(_ file: String) -> String { URL(fileURLWithPath: file).deletingPathExtension().path }
 func text(_ file: String) -> String {

@@ -1,0 +1,60 @@
+# nose-left-dilatation: the atlas's places at full strength, px in the frame of nose-left-dilatation.points, and each one's move from rest.
+# place: name, MakeHuman's index, x, y, z. move: name, index, the move's x, y, z in px, and its length in mm.
+# level: a named height in the same frame, here the line through the eyes' corners, which a rise is measured toward.
+level eyes 32.797
+place root 136 0.000 34.924 76.152
+place glabella 227 0.000 48.572 78.571
+place rhinion 131 0.000 23.348 81.668
+place supratip 5134 0.000 6.296 93.473
+place tip 297 0.000 1.970 93.827
+place base 317 0.000 -5.177 83.386
+place lip 455 0.000 -15.996 84.497
+place wing-r 5056 -13.341 3.097 73.993
+place wing-l 11673 14.208 3.333 73.993
+place wing-foot-r 288 -12.647 -0.678 72.701
+place wing-foot-l 7057 13.356 -0.520 72.701
+place bridge-top-r 121 -3.585 31.496 74.899
+place bridge-top-l 6905 3.585 31.496 74.899
+place bridge-mid-r 5257 -6.556 18.794 82.125
+place bridge-mid-l 11865 6.556 18.794 82.125
+place tip-side-r 292 -5.075 4.783 92.180
+place tip-side-l 7060 5.075 4.783 92.180
+place nostril-pit-r 397 -6.619 1.466 79.990
+place nostril-pit-l 7157 7.013 1.466 79.990
+place nostril-front-r 298 -4.689 -0.552 88.571
+place nostril-front-l 7064 4.925 -0.552 88.571
+place nostril-back-r 286 -9.803 -2.388 75.680
+place nostril-back-l 7055 10.512 -2.230 75.680
+place nostril-outer-r 322 -9.472 1.379 83.205
+place nostril-outer-l 7084 10.418 1.615 83.205
+place nostril-inner-r 313 -4.547 -3.499 81.653
+place nostril-inner-l 7076 4.547 -3.499 81.653
+place columella 307 0.000 -1.812 90.659
+move root 136 0.0000 0.0000 0.0000 0.000
+move glabella 227 0.0000 0.0000 0.0000 0.000
+move rhinion 131 0.0000 0.0000 0.0000 0.000
+move supratip 5134 0.0000 0.0000 0.0000 0.000
+move tip 297 0.0000 0.0000 0.0000 0.000
+move base 317 0.0000 0.0000 0.0000 0.000
+move lip 455 0.0000 0.0000 0.0000 0.000
+move wing-r 5056 0.0000 0.0000 0.0000 0.000
+move wing-l 11673 0.8668 0.2364 0.0000 1.140
+move wing-foot-r 288 0.0000 0.0000 0.0000 0.000
+move wing-foot-l 7057 0.7092 0.1576 0.0000 0.922
+move bridge-top-r 121 0.0000 0.0000 0.0000 0.000
+move bridge-top-l 6905 0.0000 0.0000 0.0000 0.000
+move bridge-mid-r 5257 0.0000 0.0000 0.0000 0.000
+move bridge-mid-l 11865 0.0000 0.0000 0.0000 0.000
+move tip-side-r 292 0.0000 0.0000 0.0000 0.000
+move tip-side-l 7060 0.0000 0.0000 0.0000 0.000
+move nostril-pit-r 397 0.0000 0.0000 0.0000 0.000
+move nostril-pit-l 7157 0.3940 0.0000 0.0000 0.500
+move nostril-front-r 298 0.0000 0.0000 0.0000 0.000
+move nostril-front-l 7064 0.2364 0.0000 0.0000 0.300
+move nostril-back-r 286 0.0000 0.0000 0.0000 0.000
+move nostril-back-l 7055 0.7092 0.1576 0.0000 0.922
+move nostril-outer-r 322 0.0000 0.0000 0.0000 0.000
+move nostril-outer-l 7084 0.9456 0.2364 0.0000 1.237
+move nostril-inner-r 313 0.0000 0.0000 0.0000 0.000
+move nostril-inner-l 7076 0.0000 0.0000 0.0000 0.000
+move columella 307 0.0000 0.0000 0.0000 0.000

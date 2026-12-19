@@ -1,0 +1,21 @@
+# nose-both-pinch: the nose's measures at full strength. Tab-separated: name, unit, value at full, value at rest, change.
+measure	length, root to base	mm	51.71	51.71	+0.00
+measure	back, root to tip	mm	47.46	47.46	+0.00
+measure	protrusion, base to tip	mm	16.06	16.06	+0.00
+measure	depth, wing feet to the foremost point	mm	26.81	26.81	+0.00
+measure	width, wing to wing	mm	29.35	33.86	-4.51
+measure	width at the wing feet	mm	28.41	32.10	-3.69
+measure	width of the bridge, top	mm	9.10	9.10	+0.00
+measure	width of the bridge, middle	mm	16.64	16.64	+0.00
+measure	width of the tip	mm	12.88	12.88	+0.00
+measure	hump	mm	-2.42	-2.42	+0.00
+measure	angle at the root, brow to tip	deg	141.74	141.74	+0.00
+measure	angle at the tip, root to base	deg	96.19	96.19	+0.00
+measure	angle at the base, columella to lip	deg	108.97	108.97	+0.00
+measure	slope of the back from upright	deg	28.21	28.21	+0.00
+measure	tip above level, from the base	deg	34.39	34.39	+0.00
+measure	nostril length	mm	17.40	17.75	-0.35
+measure	nostril width	mm	7.02	9.01	-1.99
+measure	nostril axis from the midline, from below	deg	17.83	21.64	-3.81
+measure	columella's share of base to tip	-	0.633	0.633	+0.000
+measure	width over length	-	0.568	0.655	-0.087

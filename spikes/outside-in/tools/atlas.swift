@@ -10,6 +10,9 @@
 //              [--spread s] [--carry 0.8]
 //   atlas targets <nose.atlas> <plain.points> <makehuman/data> --out <dir> [--people <name>=<points>,…]
 //              [--members <dir>] [--ends 2] [--axes 4] [--count n] [--seed n] [--spread s]
+//   atlas motions <nose.atlas> <plain.points> <makehuman/data> --out <dir> [--threshold <mm>] [--race <set>]
+//              [--sheet <png> --liven <liven> --mhhead <mhhead> --work <dir> [--scale s] [--canvas n] [--yaw d]
+//              [--arrows k]]
 //
 // An atlas is three things. The part's region, a set of MakeHuman's vertex indices. Its anatomical places by
 // name, each one vertex index, so a place is exact on every person and from any view. And its measures, numbers
@@ -36,6 +39,18 @@
 // measures beside it, and `targets.tsv` lists them with each one's distance from the plain man and the mark,
 // half the least distance between any two targets. With `--members` each is also written as a cast member and
 // a sheet of them all. It exits 1 where an axis end falls more than a quarter short of its spreads.
+//
+// `motions` writes the part's motion fields, which a muscle is examined against (`exam motion`). It reads every
+// expression unit under `targets/expression/units/<set>` and keeps each that moves a point of the region by
+// more than `--threshold` mm (0.5 unless given) on the plain man, and a pair's two sides pulled together as a
+// field of their own, and the pinch, which has no unit, as the flare reversed until each wing has gone in by a
+// quarter of the nostril's width. A field is the targets' surface at the unit's full strength, `<name>.points`, with a
+// `d <n> <x> <y> <z>` line for each point moved from rest, the places at full and their moves in
+// `<name>.places`, and each measure at full, at rest and its change in `<name>.measures`. `motions.tsv` lists
+// every unit read with what it moved, each field's reading (width, the wing feet's rise toward the eyes' line,
+// the tip, the root) and its mark, half its distance to the nearest other field, rest counted as one. With
+// `--sheet` it draws each field at rest and at full, from the front and at three-quarters, with the moves as
+// arrows.
 //
 // The points file's space is the member's: x to the member's left, y up, z out the front, px of a head 240 tall,
 // the same frame for every person, 78.8 px to MakeHuman's unit, a decimeter. So 1 px is 1.269 mm, and the
@@ -797,7 +812,7 @@ func depths(_ skin: Skin, _ view: View) -> [Double] {
     return depths
 }
 
-func liven(_ liven: String, work: String, member: String, view: View) -> CGImage {
+func liven(_ liven: String, work: String, member: String, view: View, with: String = "") -> CGImage {
     let name = URL(fileURLWithPath: member).deletingPathExtension().lastPathComponent
     let manager = FileManager.default
     try? manager.createDirectory(atPath: work + "/props", withIntermediateDirectories: true)
@@ -805,6 +820,7 @@ func liven(_ liven: String, work: String, member: String, view: View) -> CGImage
     do { try manager.copyItem(atPath: member, toPath: work + "/props/\(name).toml") } catch {
         fail("cannot copy \(member) into \(work)/props")
     }
+    let setting = with.isEmpty ? "" : "\nwith = { " + with + " }"
     let movie = """
         size = [\(view.canvas), \(view.canvas)]
         fps = 30
@@ -822,7 +838,7 @@ func liven(_ liven: String, work: String, member: String, view: View) -> CGImage
         cast-member = "\(name)"
         at = [\(view.origin.x), \(view.origin.y)]
         size = \(240 * view.scale)
-        turn = [\(view.pitch), \(view.yaw), 0]
+        turn = [\(view.pitch), \(view.yaw), 0]\(setting)
 
         """
     let moviePath = work + "/atlas.liven", picture = work + "/atlas.png"
@@ -1072,6 +1088,40 @@ func solve(_ a: [[Double]], _ b: [Double]) -> [Double] {
     return x
 }
 
+/// What is kept of a skin for a target or a motion field: the region, its fringe, the places, and a ring of faces
+/// more; then every face all of whose corners are kept. A point whose kept faces do not join edge to edge into one
+/// fan loses the lesser fans, so the surface is one sheet a cage can hold.
+func keptSheet(_ atlas: Atlas, _ plain: Skin) -> (used: [Int], faces: [[Int]]) {
+    var kept = atlas.region.union(atlas.fringe).union(atlas.places.map(\.index)).union(atlas.lines.flatMap(\.points))
+    kept.formUnion(kept.flatMap { plain.around[$0] ?? [] })
+    var faces = plain.faces.filter { $0.allSatisfy(kept.contains) }
+    while true {
+        var drop: Set<Int> = []
+        var of: [Int: [Int]] = [:]
+        for (f, face) in faces.enumerated() { for corner in face { of[corner, default: []].append(f) } }
+        for (_, mine) in of where mine.count > 1 {
+            var fans: [[Int]] = []
+            var left = Set(mine)
+            while let first = left.first {
+                var fan = [first], edge = [first]
+                left.remove(first)
+                while !edge.isEmpty {
+                    let near = left.filter { f in edge.contains { Set(faces[$0]).intersection(faces[f]).count >= 2 } }
+                    left.subtract(near); fan += near; edge = Array(near)
+                }
+                fans.append(fan)
+            }
+            if fans.count > 1 { for fan in fans.sorted(by: { $0.count > $1.count }).dropFirst() { drop.formUnion(fan) } }
+        }
+        if drop.isEmpty { break }
+        faces = faces.enumerated().filter { !drop.contains($0.offset) }.map(\.element)
+    }
+    let used = Set(faces.flatMap { $0 }).sorted()
+    for place in atlas.places where !used.contains(place.index) { fail("the place \(place.name) is not on the kept surface") }
+    guard atlas.region.isSubset(of: used) else { fail("the kept surface does not hold the whole region") }
+    return (used, faces)
+}
+
 /// The part's targets: about a dozen noses as surfaces, the exam the inside-out model is set against. The plain
 /// man; both ends of each of the first `axes` main axes of the measures, `ends` spreads from the plain man, each
 /// made from the nose's sliders alone; and the people named, each sized by the eyes. A target is the region and a
@@ -1180,37 +1230,8 @@ func targets(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: 
         made.append((person.name, String(format: "a drawn person, sized by the eyes (times %.3f)", scale), skin, nil))
     }
 
-    // What is kept of a skin: the region, its fringe, the places, and a ring of faces more; then every face all of
-    // whose corners are kept. A point whose kept faces do not join edge to edge into one fan loses the lesser
-    // fans, so the surface is one sheet a cage can hold.
-    var kept = atlas.region.union(atlas.fringe).union(atlas.places.map(\.index)).union(atlas.lines.flatMap(\.points))
-    kept.formUnion(kept.flatMap { plain.around[$0] ?? [] })
-    var faces = plain.faces.filter { $0.allSatisfy(kept.contains) }
-    while true {
-        var drop: Set<Int> = []
-        var of: [Int: [Int]] = [:]
-        for (f, face) in faces.enumerated() { for corner in face { of[corner, default: []].append(f) } }
-        for (point, mine) in of where mine.count > 1 {
-            var fans: [[Int]] = []
-            var left = Set(mine)
-            while let first = left.first {
-                var fan = [first], edge = [first]
-                left.remove(first)
-                while !edge.isEmpty {
-                    let near = left.filter { f in edge.contains { Set(faces[$0]).intersection(faces[f]).count >= 2 } }
-                    left.subtract(near); fan += near; edge = Array(near)
-                }
-                fans.append(fan)
-            }
-            _ = point
-            if fans.count > 1 { for fan in fans.sorted(by: { $0.count > $1.count }).dropFirst() { drop.formUnion(fan) } }
-        }
-        if drop.isEmpty { break }
-        faces = faces.enumerated().filter { !drop.contains($0.offset) }.map(\.element)
-    }
-    let used = Set(faces.flatMap { $0 }).sorted()
-    for place in atlas.places where !used.contains(place.index) { fail("the place \(place.name) is not on the kept surface") }
-    guard atlas.region.isSubset(of: used) else { fail("the kept surface does not hold the whole region") }
+
+    let (used, faces) = keptSheet(atlas, plain)
 
     func patch(_ skin: Skin, _ move: (V) -> V = { $0 }) -> Patch {
         var out = Patch()
@@ -1346,6 +1367,312 @@ func targets(_ atlas: Atlas, plainFile: String, data: String, count: Int, seed: 
     }
 }
 
+// MARK: motions
+
+/// A motion field: where one expression unit, or a left and right pair of them together, takes each point of the
+/// skin at full strength, as a pull a point, px.
+struct MotionField {
+    var name: String
+    var what: String
+    var units: [String]
+    var pulls: [Int: P]
+    /// How hard its units are pulled to draw it: 1 for a unit as written.
+    var strength = 1.0
+}
+
+/// What the sheet of the fields is drawn with.
+struct MotionSheet {
+    var png: String, liven: String, mhhead: String, work: String
+    var scale = 4.2, canvas = 400, yaw = 40.0, arrows = 5.0
+}
+
+/// A point's share of a sheet's area: a third of each triangle about it, each face fanned from its first corner.
+func areaShares(_ faces: [[Int]], _ places: [Int: P]) -> [Int: Double] {
+    var out: [Int: Double] = [:]
+    for face in faces where face.count >= 3 {
+        for corner in 1..<(face.count - 1) {
+            let a = v(places[face[0]]!), b = v(places[face[corner]]!), c = v(places[face[corner + 1]]!)
+            let third = simd_length(simd_cross(b - a, c - a)) / 6
+            for n in [face[0], face[corner], face[corner + 1]] { out[n, default: 0] += third }
+        }
+    }
+    return out
+}
+
+func bitmap(_ width: Int, _ height: Int) -> CGContext {
+    CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+}
+func savePNG(_ context: CGContext, _ out: String) {
+    guard let image = context.makeImage(),
+        let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: out) as CFURL, UTType.png.identifier as CFString, 1, nil)
+    else { fail("cannot write \(out)") }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { fail("cannot write \(out)") }
+}
+
+/// The part's motion fields, the fifth piece of its yardstick. Every expression unit of one of MakeHuman's three
+/// sets is read; a unit that moves a point of the atlas's region by `threshold` mm or more is kept, and a left
+/// and a right unit both kept are also written together. A field is the kept sheet at the unit's full strength, in
+/// the targets' space and format, with each moved point's pull beside it, the places' moves and the measures'
+/// changes. `motions.tsv` lists every unit read, each field, what each does to the part as the photographs were
+/// ruled, and each field's mark, half its distance from the nearest other field, rest among them.
+func motions(_ atlas: Atlas, plainFile: String, data: String, race: String, threshold: Double, out: String, sheet: MotionSheet?) {
+    let plain = Skin(plainFile)
+    let (used, faces) = keptSheet(atlas, plain)
+    let region = atlas.region.sorted()
+    let shares = areaShares(faces, plain.places)
+    let regionArea = region.reduce(0) { $0 + (shares[$1] ?? 0) }
+    let zero: P = [0, 0, 0]
+    /// How far two fields stand apart over the region, mm: the mean by area, the largest and where.
+    func apart(_ a: [Int: P], _ b: [Int: P] = [:]) -> (mean: Double, largest: Double, at: Int) {
+        var sum = 0.0, largest = 0.0, at = region[0]
+        for n in region {
+            let d = length(sub(a[n] ?? zero, b[n] ?? zero)) * mm
+            sum += d * (shares[n] ?? 0)
+            if d > largest { (largest, at) = (d, n) }
+        }
+        return (sum / regionArea, largest, at)
+    }
+    func nearestPlace(_ index: Int) -> String {
+        atlas.places.min { distance(plain.places[$0.index]!, plain.places[index]!) < distance(plain.places[$1.index]!, plain.places[index]!) }!.name
+    }
+
+    // The survey: every unit of the set, kept or not.
+    let folder = data + "/targets/expression/units/" + race
+    guard let files = try? FileManager.default.contentsOfDirectory(atPath: folder) else { fail("cannot list \(folder)") }
+    let units = files.filter { $0.hasSuffix(".target") }.map { String($0.dropLast(7)) }.sorted()
+    guard !units.isEmpty else { fail("\(folder) holds no unit") }
+    let others = races.filter { $0 != race && FileManager.default.fileExists(atPath: data + "/targets/expression/units/" + $0) }
+    var index = "# The nose's motion fields, written by `atlas motions`: MakeHuman's expression units, the set `\(race)`, on the plain man.\n"
+    index += "# Tab-separated. A `unit` line, one for every unit read: name, kept or below, the largest move of a point of the atlas's\n"
+    index += "# region in mm, the mean over the region by area, how many of its \(region.count) points move by the threshold or more, the place\n"
+    index += "# nearest the largest move, the largest move anywhere on the head's skin, and how far the other sets' unit stands from this one\n"
+    index += "# over the region at most.\n"
+    index += String(format: "threshold\t%.2f\tmm: a unit is kept where a point of the region moves by this or more at full strength\n", threshold)
+    print("unit".padding(toLength: 32, withPad: " ", startingAt: 0) + "       largest   mean  points  near             on the skin  other sets")
+    var kept: [(name: String, pulls: [Int: P])] = []
+    for unit in units {
+        let by = pulls(data, "expression/units/\(race)/\(unit)", on: plain)
+        let size = apart(by)
+        let moved = region.filter { length(by[$0] ?? zero) * mm >= threshold }.count
+        let whole = (by.values.map { length($0) }.max() ?? 0) * mm
+        let strays = others.map { apart(by, pulls(data, "expression/units/\($0)/\(unit)", on: plain)).largest }.max() ?? 0
+        let keep = size.largest >= threshold
+        if keep { kept.append((unit, by)) }
+        index += ["unit", unit, keep ? "kept" : "below", String(format: "%.3f", size.largest), String(format: "%.3f", size.mean), String(moved),
+                  size.largest > 0 ? nearestPlace(size.at) : "-", String(format: "%.3f", whole), String(format: "%.3f", strays)].joined(separator: "\t") + "\n"
+        print(unit.padding(toLength: 32, withPad: " ", startingAt: 0) + (keep ? "kept " : "     ")
+            + String(format: "%9.2f%7.2f%8d  ", size.largest, size.mean, moved) + (size.largest > 0 ? nearestPlace(size.at) : "-").padding(toLength: 16, withPad: " ", startingAt: 0)
+            + String(format: "%12.2f%12.2f", whole, strays))
+    }
+    guard !kept.isEmpty else { fail("no unit moves the region by \(threshold) mm") }
+
+    // The fields: each kept unit, and each left and right pair together.
+    var fields = kept.map { MotionField(name: $0.name, what: "the unit \($0.name) at full strength", units: [$0.name], pulls: $0.pulls) }
+    for left in kept where left.name.contains("-left-") {
+        let rightName = left.name.replacingOccurrences(of: "-left-", with: "-right-")
+        guard let right = kept.first(where: { $0.name == rightName }) else { continue }
+        var both = left.pulls
+        for (n, by) in right.pulls { both[n] = add(both[n] ?? zero, by) }
+        fields.append(MotionField(name: left.name.replacingOccurrences(of: "-left-", with: "-both-"),
+                                  what: "the units \(left.name) and \(rightName) together at full strength", units: [left.name, rightName], pulls: both))
+    }
+
+    let manager = FileManager.default
+    try? manager.createDirectory(atPath: out, withIntermediateDirectories: true)
+    func write(_ text: String, _ file: String) { do { try text.write(toFile: file, atomically: true, encoding: .utf8) } catch { fail("cannot write \(file)") } }
+    let corners = eyeCorners(plainFile, plain)
+    let eyeLine = corners.reduce(0) { $0 + plain.places[$1]![1] } / Double(corners.count)
+    let rest = measures(atlas, on: plain)
+    // The pinch has no unit. A first field for it is the flare reversed, pulled until each wing has gone in by a
+    // quarter of the nostril's width, which is what the nose's Design asks of the muscle. It is inferred, and its
+    // file says so.
+    if let flare = fields.first(where: { $0.name == "nose-both-dilatation" }) {
+        let nostril = rest.first { $0.name == "nostril width" }!.value
+        let out = ["wing-r", "wing-l"].map { abs((flare.pulls[atlas[$0]] ?? zero)[0]) * mm }.reduce(0, +) / 2
+        if out > 0 {
+            let k = -(nostril / 4) / out
+            fields.append(MotionField(name: "nose-both-pinch",
+                                      what: String(format: "no unit of MakeHuman's: the flare, nose-both-dilatation, reversed and pulled %.2f times, so each wing goes in by a quarter of the nostril's width. Inferred from the flare, not measured", -k),
+                                      units: flare.units, pulls: flare.pulls.mapValues { times($0, k) }, strength: k))
+        }
+    }
+    index += "# A `field` line: name, the units it is, its largest and mean move over the region in mm, the points of its kept sheet it moves.\n"
+    index += "# A `reading` line, the field read as the nose's motions were ruled on photographs: the width across the wings at full over\n"
+    index += "# at rest; the change in the width at the wing feet, mm; each wing foot's rise as a share of its way up to the eyes' line,\n"
+    index += "# right then left; each wing's move out from the midline, mm, right then left; the tip's move up and forward, mm; the\n"
+    index += "# root's and the glabella's move, mm; the change in the nostril's width, mm.\n"
+    var readings = "\n" + "field".padding(toLength: 30, withPad: " ", startingAt: 0) + "  width x  feet mm   foot rise r, l    wing out r, l    tip up  fwd    root  glab  nostril w\n"
+    for field in fields {
+        var skin = plain
+        for (n, by) in field.pulls { skin.places[n] = add(skin.places[n]!, by) }
+        let movedPoints = used.filter { length(field.pulls[$0] ?? zero) > 0 }
+        // The surface at full strength, each moved point's pull beside it.
+        var text = "# \(field.name): \(field.what), on the plain man. A motion field of the nose, written by `atlas motions`.\n"
+        text += "# The atlas's region and a margin, on MakeHuman's own indices, in the targets' space: x to the member's left, y up, z out\n"
+        text += "# the front, px of a head 240 tall. `mm`: mm to the px. `region`: the points that are the nose. `v`: a point at full\n"
+        text += "# strength. `d`: how far the unit moved it from rest, so the point at rest is its `v` less its `d`; a point with no `d` is still.\n"
+        text += String(format: "mm %.5f\n", mm)
+        for start in stride(from: 0, to: region.count, by: 20) { text += "region " + region[start..<min(start + 20, region.count)].map(String.init).joined(separator: " ") + "\n" }
+        for point in used { let p = skin.places[point]!; text += String(format: "v %d %.3f %.3f %.3f\n", point, p[0], p[1], p[2]) }
+        for point in movedPoints { let d = field.pulls[point]!; text += String(format: "d %d %.4f %.4f %.4f\n", point, d[0], d[1], d[2]) }
+        for face in faces { text += "f " + face.map(String.init).joined(separator: " ") + "\n" }
+        write(text, "\(out)/\(field.name).points")
+        // The places at full strength, and each one's move.
+        text = "# \(field.name): the atlas's places at full strength, px in the frame of \(field.name).points, and each one's move from rest.\n"
+        text += "# place: name, MakeHuman's index, x, y, z. move: name, index, the move's x, y, z in px, and its length in mm.\n"
+        text += "# level: a named height in the same frame, here the line through the eyes' corners, which a rise is measured toward.\n"
+        text += String(format: "level eyes %.3f\n", eyeLine)
+        for place in atlas.places { let p = skin.places[place.index]!; text += String(format: "place %@ %d %.3f %.3f %.3f\n", place.name, place.index, p[0], p[1], p[2]) }
+        for place in atlas.places {
+            let d = field.pulls[place.index] ?? zero
+            text += String(format: "move %@ %d %.4f %.4f %.4f %.3f\n", place.name, place.index, d[0], d[1], d[2], length(d) * mm)
+        }
+        write(text, "\(out)/\(field.name).places")
+        // The measures at full strength, at rest, and the change.
+        let full = measures(atlas, on: skin)
+        text = "# \(field.name): the nose's measures at full strength. Tab-separated: name, unit, value at full, value at rest, change.\n"
+        for (a, b) in zip(full, rest) {
+            let form = a.unit.isEmpty ? "%.3f" : "%.2f"
+            text += ["measure", a.name, a.unit.isEmpty ? "-" : a.unit, String(format: form, a.value), String(format: form, b.value),
+                     String(format: a.unit.isEmpty ? "%+.3f" : "%+.2f", a.value - b.value)].joined(separator: "\t") + "\n"
+        }
+        write(text, "\(out)/\(field.name).measures")
+
+        let size = apart(field.pulls)
+        index += ["field", field.name, field.units.joined(separator: " "), String(format: "%.3f", size.largest), String(format: "%.3f", size.mean), String(movedPoints.count)].joined(separator: "\t") + "\n"
+        // The field as the photographs were ruled.
+        func move(_ name: String) -> P { times(field.pulls[atlas[name]] ?? zero, mm) }
+        func value(_ rows: [(name: String, value: Double, unit: String)], _ name: String) -> Double { rows.first { $0.name == name }!.value }
+        func rise(_ name: String) -> Double { move(name)[1] / mm / (eyeLine - plain.places[atlas[name]]![1]) }
+        func outward(_ name: String) -> Double { move(name)[0] * (plain.places[atlas[name]]![0] < 0 ? -1 : 1) }
+        let numbers: [Double] = [
+            value(full, "width, wing to wing") / value(rest, "width, wing to wing"),
+            value(full, "width at the wing feet") - value(rest, "width at the wing feet"),
+            rise("wing-foot-r"), rise("wing-foot-l"), outward("wing-r"), outward("wing-l"),
+            move("tip")[1], move("tip")[2], length(move("root")), length(move("glabella")),
+            value(full, "nostril width") - value(rest, "nostril width"),
+        ]
+        index += (["reading", field.name] + numbers.map { String(format: "%.3f", $0) }).joined(separator: "\t") + "\n"
+        readings += field.name.padding(toLength: 30, withPad: " ", startingAt: 0)
+            + String(format: "%9.3f%+9.2f   %+7.3f %+7.3f   %+7.2f %+7.2f   %+6.2f %+5.2f  %6.2f %5.2f  %+9.2f\n",
+                     numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], numbers[5], numbers[6], numbers[7], numbers[8], numbers[9], numbers[10])
+    }
+    print(readings)
+
+    // The marks: for each field, half its distance from the nearest other field, rest among them, for the mean
+    // and for the largest alike. A muscle whose motion stands nearer its field than that cannot pass as another
+    // field's motion, nor as no motion at all.
+    index += "# A `mark` line: the field, the mean and the largest miss in mm a muscle may stand from it, each half the field's distance\n"
+    index += "# from the nearest other field, rest among them, and which those are.\n"
+    print("field".padding(toLength: 30, withPad: " ", startingAt: 0) + "  mark: mean  largest   half the way to")
+    for field in fields {
+        var gaps: [(name: String, mean: Double, largest: Double)] = [("rest", apart(field.pulls).mean, apart(field.pulls).largest)]
+        for other in fields where other.name != field.name { let gap = apart(field.pulls, other.pulls); gaps.append((other.name, gap.mean, gap.largest)) }
+        let byMean = gaps.min { $0.mean < $1.mean }!, byLargest = gaps.min { $0.largest < $1.largest }!
+        index += ["mark", field.name, String(format: "%.3f", byMean.mean / 2), String(format: "%.3f", byLargest.largest / 2), byMean.name, byLargest.name].joined(separator: "\t") + "\n"
+        print(field.name.padding(toLength: 30, withPad: " ", startingAt: 0) + String(format: "%12.3f%9.3f   ", byMean.mean / 2, byLargest.largest / 2)
+            + byMean.name + (byLargest.name == byMean.name ? "" : " and \(byLargest.name)"))
+    }
+    write(index, "\(out)/motions.tsv")
+    print("\nkept \(kept.count) of \(units.count) units at \(threshold) mm; wrote \(fields.count) fields and motions.tsv into \(out)")
+
+    if let sheet { motionSheet(fields, kept: kept.map(\.name), atlas: atlas, plain: plain, used: used, data: data, race: race, sheet: sheet) }
+}
+
+/// The sheet of the fields: a row a field on the plain man's head, at rest and at full from the front and at
+/// three-quarters, and the field itself as lines from each point at rest to where it goes, drawn longer than life.
+func motionSheet(_ fields: [MotionField], kept: [String], atlas: Atlas, plain: Skin, used: [Int], data: String, race: String, sheet: MotionSheet) {
+    guard race == "caucasian" else { fail("the sheet is drawn by mhhead, which pulls the set `caucasian`") }
+    let manager = FileManager.default
+    try? manager.createDirectory(atPath: sheet.work, withIntermediateDirectories: true)
+    func param(_ unit: String) -> String { unit.replacingOccurrences(of: "-", with: "_") }
+    // The head with the kept units as its muscles, sixteen a member, which is as many as Liven blends.
+    var memberOf: [String: String] = [:]
+    for (number, start) in stride(from: 0, to: kept.count, by: 16).enumerated() {
+        let units = kept[start..<min(start + 16, kept.count)]
+        let muscles = sheet.work + "/motions-\(number).muscles", member = sheet.work + "/motions-\(number).toml"
+        do { try units.map { param($0) + " " + $0 + "\n" }.joined().write(toFile: muscles, atomically: true, encoding: .utf8) } catch { fail("cannot write \(muscles)") }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: sheet.mhhead)
+        process.arguments = [data, "--out", member, "--muscles", muscles]
+        process.standardOutput = FileHandle.nullDevice
+        do { try process.run() } catch { fail("cannot run \(sheet.mhhead)") }
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { fail("mhhead could not write \(member)") }
+        for unit in units { memberOf[unit] = member }
+    }
+
+    var view = View()
+    view.scale = sheet.scale
+    view.canvas = sheet.canvas
+    let held = atlas.region.compactMap { plain.places[$0] }
+    view.center = add(times(held.reduce([0, 0, 0], add), 1 / Double(held.count)), [0, -8, 0])
+    let side = sheet.canvas
+    func still(_ member: String, with: String, yaw: Double) -> CGImage {
+        var turned = view
+        turned.yaw = yaw
+        let image = liven(sheet.liven, work: sheet.work, member: member, view: turned, with: with)
+        let context = bitmap(side, side)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return context.makeImage()!
+    }
+    let titles = ["at rest", "at full", "at rest, three-quarters", "at full, three-quarters", String(format: "the field, lines %g times life", sheet.arrows)]
+    let gap = 8, head = 34, band = 26
+    let width = titles.count * (side + gap) + gap, height = head + fields.count * (side + band + gap)
+    let page = bitmap(width, height)
+    page.setFillColor(CGColor(red: 0.13, green: 0.14, blue: 0.16, alpha: 1))
+    page.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    func label(_ words: String, x: Int, top: Int, size: CGFloat, in context: CGContext, tall: Int) {
+        let font = CTFontCreateWithName("Menlo-Bold" as CFString, size, nil)
+        let text = NSAttributedString(string: words, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(red: 1, green: 1, blue: 1, alpha: 1),
+        ])
+        context.textPosition = CGPoint(x: x, y: tall - top - Int(size))
+        CTLineDraw(CTLineCreateWithAttributedString(text), context)
+    }
+    for (column, title) in titles.enumerated() { label(title, x: gap + column * (side + gap), top: 10, size: 14, in: page, tall: height) }
+
+    let depth = depths(plain, view)
+    var rests: [Double: CGImage] = [:]
+    for (row, field) in fields.enumerated() {
+        let members = Set(field.units.map { memberOf[$0]! })
+        guard members.count == 1, let member = members.first else { fail("the units of \(field.name) fell into two members") }
+        // The side the field moves most is the side turned toward the viewer.
+        let lean = field.pulls.reduce(0.0) { $0 + length($1.value) * (plain.places[$1.key]![0] < 0 ? -1 : 1) }
+        let yaw = lean > 0 ? -sheet.yaw : sheet.yaw
+        let with = field.units.map { param($0) + String(format: " = %.4f", field.strength) }.joined(separator: ", ")
+        for turn in [0, yaw] where rests[turn] == nil { rests[turn] = still(member, with: "", yaw: turn) }
+        // The field: on the head at rest from the front, each moved point of the kept sheet that the viewer sees.
+        let cell = bitmap(side, side)
+        cell.draw(rests[0]!, in: CGRect(x: 0, y: 0, width: side, height: side))
+        cell.setLineWidth(1.2)
+        for point in used {
+            guard let by = field.pulls[point], length(by) * mm >= 0.1 else { continue }
+            let from = view.seen(plain.places[point]!), to = view.seen(add(plain.places[point]!, times(by, sheet.arrows)))
+            guard from.x >= 0, from.y >= 0, from.x < Double(side), from.y < Double(side), from.depth >= depth[Int(from.y) * side + Int(from.x)] - 0.6 else { continue }
+            let inside = atlas.region.contains(point)
+            cell.setStrokeColor(CGColor(red: 1, green: inside ? 0.85 : 0.45, blue: inside ? 0.1 : 0.9, alpha: 1))
+            cell.setFillColor(CGColor(red: 1, green: inside ? 0.85 : 0.45, blue: inside ? 0.1 : 0.9, alpha: 1))
+            cell.move(to: CGPoint(x: from.x, y: Double(side) - from.y))
+            cell.addLine(to: CGPoint(x: to.x, y: Double(side) - to.y))
+            cell.strokePath()
+            cell.fillEllipse(in: CGRect(x: to.x - 1.6, y: Double(side) - to.y - 1.6, width: 3.2, height: 3.2))
+        }
+        let cells = [rests[0]!, still(member, with: with, yaw: 0), rests[yaw]!, still(member, with: with, yaw: yaw), cell.makeImage()!]
+        let top = head + row * (side + band + gap)
+        label(field.name, x: gap, top: top + 4, size: 15, in: page, tall: height)
+        for (column, image) in cells.enumerated() {
+            page.draw(image, in: CGRect(x: gap + column * (side + gap), y: height - (top + band + side), width: side, height: side))
+        }
+        print("drew \(field.name)")
+    }
+    savePNG(page, sheet.png)
+    print("wrote \(sheet.png)")
+}
+
 // MARK: The command
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -1473,6 +1800,21 @@ case "targets":
         Atlas(free[0]), plainFile: free[1], data: free[2], count: Int(numbers("--count", 1)?[0] ?? 400),
         seed: UInt64(numbers("--seed", 1)?[0] ?? 1), spread: numbers("--spread", 1)?[0] ?? 0.4, ends: numbers("--ends", 1)?[0] ?? 2,
         axisCount: Int(numbers("--axes", 1)?[0] ?? 4), people: people, out: out, members: flags["--members"])
+case "motions":
+    guard free.count == 3, let out = flags["--out"] else {
+        fail("usage: atlas motions <nose.atlas> <plain.points> <makehuman/data> --out <dir> [--threshold <mm>] [--race <set>] [--sheet <png> --liven <liven> --mhhead <mhhead> --work <dir> [--scale s] [--canvas n] [--yaw d] [--arrows k]]")
+    }
+    var sheet: MotionSheet?
+    if let png = flags["--sheet"] {
+        guard let liven = flags["--liven"], let mhhead = flags["--mhhead"], let work = flags["--work"] else { fail("--sheet needs --liven, --mhhead and --work") }
+        sheet = MotionSheet(png: png, liven: liven, mhhead: mhhead, work: work)
+        if let scale = numbers("--scale", 1) { sheet!.scale = scale[0] }
+        if let canvas = numbers("--canvas", 1) { sheet!.canvas = Int(canvas[0]) }
+        if let yaw = numbers("--yaw", 1) { sheet!.yaw = yaw[0] }
+        if let arrows = numbers("--arrows", 1) { sheet!.arrows = arrows[0] }
+    }
+    motions(Atlas(free[0]), plainFile: free[1], data: free[2], race: flags["--race"] ?? "caucasian",
+            threshold: numbers("--threshold", 1)?[0] ?? 0.5, out: out, sheet: sheet)
 default:
     fail("unknown command \(command)")
 }

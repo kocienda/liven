@@ -1,0 +1,134 @@
+# The nose's motion fields, written by `atlas motions`: MakeHuman's expression units, the set `caucasian`, on the plain man.
+# Tab-separated. A `unit` line, one for every unit read: name, kept or below, the largest move of a point of the atlas's
+# region in mm, the mean over the region by area, how many of its 343 points move by the threshold or more, the place
+# nearest the largest move, the largest move anywhere on the head's skin, and how far the other sets' unit stands from this one
+# over the region at most.
+threshold	0.50	mm: a unit is kept where a point of the region moves by this or more at full strength
+unit	eye-left-closure	below	0.000	0.000	0	-	10.200	0.000
+unit	eye-left-opened-up	below	0.000	0.000	0	-	3.454	0.000
+unit	eye-left-slit	below	0.000	0.000	0	-	3.800	0.000
+unit	eye-right-closure	below	0.000	0.000	0	-	10.200	0.000
+unit	eye-right-opened-up	below	0.000	0.000	0	-	3.454	0.000
+unit	eye-right-slit	below	0.000	0.000	0	-	3.800	0.000
+unit	eyebrows-left-down	kept	2.280	0.032	5	root	6.512	0.000
+unit	eyebrows-left-extern-up	below	0.000	0.000	0	-	8.538	0.000
+unit	eyebrows-left-inner-up	kept	0.900	0.011	2	root	5.155	0.000
+unit	eyebrows-left-up	below	0.000	0.000	0	-	5.004	0.000
+unit	eyebrows-right-down	kept	2.280	0.032	5	root	6.512	0.000
+unit	eyebrows-right-extern-up	below	0.000	0.000	0	-	8.538	0.000
+unit	eyebrows-right-inner-up	kept	0.900	0.011	2	root	5.155	0.000
+unit	eyebrows-right-up	below	0.000	0.000	0	-	5.004	0.000
+unit	mouth-compression	kept	3.760	0.232	20	nostril-back-r	8.729	0.000
+unit	mouth-corner-puller	kept	2.417	0.233	52	wing-foot-r	12.817	0.100
+unit	mouth-depression	kept	0.900	0.047	13	base	8.454	0.000
+unit	mouth-depression-retraction	kept	7.716	0.509	30	wing-foot-r	10.600	4.950
+unit	mouth-elevation	kept	7.716	1.071	168	wing-foot-r	7.928	1.749
+unit	mouth-eversion	kept	1.400	0.040	18	base	7.280	0.100
+unit	mouth-open	kept	4.531	0.685	155	base	38.859	2.147
+unit	mouth-parling	kept	0.900	0.017	7	nostril-inner-r	3.401	0.000
+unit	mouth-part-later	kept	9.674	1.459	180	wing-foot-r	13.030	2.049
+unit	mouth-protusion	kept	2.759	0.172	39	base	16.726	0.000
+unit	mouth-pursing	kept	3.808	0.406	88	base	16.342	1.800
+unit	mouth-retraction	kept	0.900	0.038	7	nostril-inner-r	8.355	0.100
+unit	mouth-upward-retraction	kept	4.514	0.325	31	wing-foot-r	12.538	0.000
+unit	neck-platysma	kept	1.217	0.078	21	base	8.638	0.100
+unit	nose-compression	kept	1.703	0.131	24	root	1.703	0.000
+unit	nose-depression	kept	4.100	1.207	229	nostril-front-r	4.100	0.000
+unit	nose-left-dilatation	kept	1.360	0.108	48	nostril-outer-l	1.360	1.105
+unit	nose-left-elevation	kept	5.045	0.643	120	wing-foot-l	5.045	0.539
+unit	nose-right-dilatation	kept	1.360	0.108	48	nostril-outer-r	1.360	1.105
+unit	nose-right-elevation	kept	5.045	0.643	120	wing-foot-r	5.045	0.539
+# A `field` line: name, the units it is, its largest and mean move over the region in mm, the points of its kept sheet it moves.
+# A `reading` line, the field read as the nose's motions were ruled on photographs: the width across the wings at full over
+# at rest; the change in the width at the wing feet, mm; each wing foot's rise as a share of its way up to the eyes' line,
+# right then left; each wing's move out from the midline, mm, right then left; the tip's move up and forward, mm; the
+# root's and the glabella's move, mm; the change in the nostril's width, mm.
+field	eyebrows-left-down	eyebrows-left-down	2.280	0.032	30
+reading	eyebrows-left-down	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	eyebrows-left-inner-up	eyebrows-left-inner-up	0.900	0.011	16
+reading	eyebrows-left-inner-up	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	eyebrows-right-down	eyebrows-right-down	2.280	0.032	30
+reading	eyebrows-right-down	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	eyebrows-right-inner-up	eyebrows-right-inner-up	0.900	0.011	16
+reading	eyebrows-right-inner-up	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	mouth-compression	mouth-compression	3.760	0.232	236
+reading	mouth-compression	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	mouth-corner-puller	mouth-corner-puller	2.417	0.233	308
+reading	mouth-corner-puller	1.035	2.000	0.052	0.052	0.600	0.600	0.000	0.000	0.000	0.000	0.000
+field	mouth-depression	mouth-depression	0.900	0.047	244
+reading	mouth-depression	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	mouth-depression-retraction	mouth-depression-retraction	7.716	0.509	231
+reading	mouth-depression-retraction	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	mouth-elevation	mouth-elevation	7.716	1.071	432
+reading	mouth-elevation	1.000	0.600	0.141	0.141	-0.000	0.000	-1.100	0.000	0.000	0.000	-0.897
+field	mouth-eversion	mouth-eversion	1.400	0.040	173
+reading	mouth-eversion	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.138
+field	mouth-open	mouth-open	4.531	0.685	404
+reading	mouth-open	1.018	1.400	0.038	0.038	0.300	0.300	0.000	0.000	0.000	0.000	1.339
+field	mouth-parling	mouth-parling	0.900	0.017	112
+reading	mouth-parling	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	mouth-part-later	mouth-part-later	9.674	1.459	440
+reading	mouth-part-later	1.047	2.800	0.195	0.195	0.800	0.800	0.000	0.000	0.000	0.000	0.330
+field	mouth-protusion	mouth-protusion	2.759	0.172	274
+reading	mouth-protusion	1.006	0.600	-0.019	-0.019	0.100	0.100	0.000	0.000	0.000	0.000	0.000
+field	mouth-pursing	mouth-pursing	3.808	0.406	302
+reading	mouth-pursing	1.000	-0.200	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	-0.262
+field	mouth-retraction	mouth-retraction	0.900	0.038	223
+reading	mouth-retraction	1.000	0.200	0.002	0.002	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	mouth-upward-retraction	mouth-upward-retraction	4.514	0.325	240
+reading	mouth-upward-retraction	1.000	1.000	0.066	0.066	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	neck-platysma	neck-platysma	1.217	0.078	251
+reading	neck-platysma	1.000	0.000	-0.002	-0.002	-0.000	0.000	0.000	0.000	0.000	0.000	0.114
+field	nose-compression	nose-compression	1.703	0.131	50
+reading	nose-compression	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	1.400	0.000	0.000
+field	nose-depression	nose-depression	4.100	1.207	269
+reading	nose-depression	1.000	0.000	-0.071	-0.071	-0.000	0.000	-0.600	0.000	0.000	0.000	-0.655
+field	nose-left-dilatation	nose-left-dilatation	1.360	0.108	78
+reading	nose-left-dilatation	1.033	0.901	0.000	0.005	-0.000	1.100	0.000	0.000	0.000	0.000	0.530
+field	nose-left-elevation	nose-left-elevation	5.045	0.643	180
+reading	nose-left-elevation	1.042	1.241	0.000	0.094	-0.000	1.200	0.000	0.000	0.000	0.000	0.320
+field	nose-right-dilatation	nose-right-dilatation	1.360	0.108	78
+reading	nose-right-dilatation	1.033	0.901	0.005	0.000	1.100	0.000	0.000	0.000	0.000	0.000	0.530
+field	nose-right-elevation	nose-right-elevation	5.045	0.643	180
+reading	nose-right-elevation	1.042	1.241	0.094	0.000	1.200	0.000	0.000	0.000	0.000	0.000	0.320
+field	eyebrows-both-down	eyebrows-left-down eyebrows-right-down	2.280	0.064	60
+reading	eyebrows-both-down	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	eyebrows-both-inner-up	eyebrows-left-inner-up eyebrows-right-inner-up	0.900	0.023	32
+reading	eyebrows-both-inner-up	1.000	0.000	0.000	0.000	-0.000	0.000	0.000	0.000	0.000	0.000	0.000
+field	nose-both-dilatation	nose-left-dilatation nose-right-dilatation	1.360	0.215	156
+reading	nose-both-dilatation	1.065	1.800	0.005	0.005	1.100	1.100	0.000	0.000	0.000	0.000	1.060
+field	nose-both-elevation	nose-left-elevation nose-right-elevation	5.045	1.286	360
+reading	nose-both-elevation	1.071	2.000	0.094	0.094	1.200	1.200	0.000	0.000	0.000	0.000	0.640
+field	nose-both-pinch	nose-left-dilatation nose-right-dilatation	2.787	0.441	156
+reading	nose-both-pinch	0.867	-3.688	-0.010	-0.010	-2.254	-2.254	0.000	0.000	0.000	0.000	-1.990
+# A `mark` line: the field, the mean and the largest miss in mm a muscle may stand from it, each half the field's distance
+# from the nearest other field, rest among them, and which those are.
+mark	eyebrows-left-down	0.016	1.092	eyebrows-both-down	nose-compression
+mark	eyebrows-left-inner-up	0.006	0.450	rest	rest
+mark	eyebrows-right-down	0.016	1.092	rest	nose-compression
+mark	eyebrows-right-inner-up	0.006	0.450	rest	rest
+mark	mouth-compression	0.108	1.208	mouth-upward-retraction	mouth-corner-puller
+mark	mouth-corner-puller	0.113	1.142	mouth-compression	mouth-retraction
+mark	mouth-depression	0.023	0.403	rest	neck-platysma
+mark	mouth-depression-retraction	0.188	2.273	mouth-upward-retraction	mouth-compression
+mark	mouth-elevation	0.281	1.443	mouth-depression-retraction	nose-both-elevation
+mark	mouth-eversion	0.020	0.700	rest	rest
+mark	mouth-open	0.301	2.124	mouth-corner-puller	mouth-eversion
+mark	mouth-parling	0.008	0.450	rest	rest
+mark	mouth-part-later	0.339	1.472	mouth-elevation	mouth-elevation
+mark	mouth-protusion	0.086	1.180	mouth-parling	mouth-parling
+mark	mouth-pursing	0.200	1.773	mouth-parling	mouth-parling
+mark	mouth-retraction	0.019	0.427	rest	neck-platysma
+mark	mouth-upward-retraction	0.108	1.372	mouth-compression	mouth-corner-puller
+mark	neck-platysma	0.036	0.403	mouth-depression	mouth-depression
+mark	nose-compression	0.066	0.851	rest	rest
+mark	nose-depression	0.573	2.050	mouth-protusion	rest
+mark	nose-left-dilatation	0.054	0.680	rest	rest
+mark	nose-left-elevation	0.309	1.433	nose-left-dilatation	mouth-corner-puller
+mark	nose-right-dilatation	0.054	0.680	rest	rest
+mark	nose-right-elevation	0.309	1.433	nose-right-dilatation	mouth-corner-puller
+mark	eyebrows-both-down	0.016	1.092	eyebrows-left-down	nose-compression
+mark	eyebrows-both-inner-up	0.006	0.450	eyebrows-left-inner-up	rest
+mark	nose-both-dilatation	0.054	0.680	nose-left-dilatation	rest
+mark	nose-both-elevation	0.322	1.433	nose-left-elevation	mouth-corner-puller
+mark	nose-both-pinch	0.220	1.393	rest	rest
