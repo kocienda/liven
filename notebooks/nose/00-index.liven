@@ -1,7 +1,7 @@
 # FOLIO 0 OF THE NOSE NOTEBOOK, THE INDEX (`docs/folios.md`): every folio of the notebook as it was last drawn,
 # placed from `out/`, with its number, its name and whether it is open or settled. `just notebook nose` draws it
 # last, after the folios it places. A folio added to the notebook is added here, in its row of `folios`, and takes
-# its tile by its place `k` among them, counted from 0, in three rows of four.
+# its tile by its place `k` among them, counted from 0, in three rows of six.
 #
 #   just notebook nose
 
@@ -20,10 +20,13 @@ folios = [
   { k = 7, file = "out/08-cow.png", name = "8  a cow", state = "failed: no frame to lay skin on" },
   { k = 8, file = "out/09-horse.png", name = "9  a horse", state = "failed: no frame to lay skin on" },
   { k = 9, file = "out/10-mouse.png", name = "10  a mouse", state = "failed: no frame to lay skin on" },
-  { k = 10, file = "out/11-parts.png", name = "11  the parts every nose has", state = "open: the design, on paper" },
-  { k = 11, file = "out/12-six-settings.png", name = "12  one nose, six settings", state = "open: waits on the user's word" },
-  { k = 12, file = "out/13-aim-views.png", name = "13  the aim: views", state = "open: waits on the user" },
-  { k = 13, file = "out/14-aim-motion.png", name = "14  the aim: motion", state = "open: waits on the user" },
+  { k = 10, file = "out/11-parts.png", name = "11  the parts", state = "open: the design, on paper" },
+  { k = 11, file = "out/12-six-settings.png", name = "12  six settings", state = "open: waits on the user's word" },
+  { k = 12, file = "out/13-aim-views.png", name = "13  the flat aim: views", state = "failed: superseded by 15" },
+  { k = 13, file = "out/14-aim-motion.png", name = "14  the flat aim: motion", state = "failed: superseded by 17" },
+  { k = 14, file = "out/15-aim-views.png", name = "15  the aim: views", state = "open: waits on the user" },
+  { k = 15, file = "out/16-aim-range.png", name = "16  the aim: range", state = "open: waits on the user" },
+  { k = 16, file = "out/17-aim-motion.png", name = "17  the aim: motion", state = "open: waits on the user" },
 ]
 
 [[shape]]
@@ -37,8 +40,8 @@ at = "= title_at"
 [[shape]]
 each = "folios"
 like = "window"
-at = "= tile_at($k, 5, 3)"
-size = "= [tile_w(5, 3), tile_h(5, 3)]"
+at = "= tile_at($k, 6, 3)"
+size = "= [tile_w(6, 3), tile_h(5, 3)]"
 
 [[shape]]
 each = "folios"
@@ -46,20 +49,20 @@ kind = "picture"
 path = "$file"
 shadow = false
 depth = 950
-at = "= tile_at($k, 5, 3)"
-size = "= [tile_w(5, 3) - 20, (tile_w(5, 3) - 20) * 7 / 12]"
+at = "= tile_at($k, 6, 3)"
+size = "= [tile_w(6, 3) - 20, (tile_w(6, 3) - 20) * 7 / 12]"
 
 [[shape]]
 each = "folios"
 like = "caption"
 text = "$name"
-at = "= tile_caption_at($k, 5, 3)"
+at = "= tile_caption_at($k, 6, 3)"
 
 [[shape]]
 each = "folios"
 like = "statement"
 text = "$state"
-at = "= tile_caption_at($k, 5, 3) + [0, 38]"
+at = "= tile_caption_at($k, 6, 3) + [0, 38]"
 
 # ---- the column
 
@@ -98,6 +101,15 @@ gap = 44
 [[shape]]
 like = "column-note"
 text = "Folios 13 and 14 are the aim of the parts chain: the nose to be made, drawn from the photographs to the measured numbers, inside out, with its motions and its range."
+
+[[shape]]
+like = "column-note-head"
+text = "18 December 2026"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Folios 15 to 17 are the aim again, as a maquette: the plain target drawn, its range and its motions. 13 and 14, plotted flat by hand, failed their looks and are kept as the record."
 
 [[shape]]
 like = "title-block"

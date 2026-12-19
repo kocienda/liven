@@ -1,4 +1,4 @@
-# The nose's maquette in profile, the plain nose. `draw.sh` draws it.
+# The nose's maquette in profile, the plain nose, framed as its photograph is cropped. `just parts sheet nose` draws it.
 
 size = [1000, 1000]
 fps = 2
@@ -9,7 +9,7 @@ name = "neomod"
 
 [light]
 sky = "#6a6a70"
-from = [-0.25, 0.45, 0.85]
+from = [0.3, 0.45, 0.85]
 amount = 0.8
 soft = 30
 
@@ -21,6 +21,14 @@ lens = 360
 
 [[shape]]
 cast-member = "nose"
-at = [543, -23]
-size = 890
+at = [355, -239]
+size = 1104
 turn = [0, 90, 0]
+
+# What it sits on: the plain head the target was cut from, a little behind the patch along the line of sight.
+[[shape]]
+cast-member = "head"
+at = [355, -239]
+size = 1104
+turn = [0, 90, 0]
+depth = -10

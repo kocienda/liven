@@ -1,0 +1,109 @@
+# FOLIO 16 OF THE NOSE NOTEBOOK: the aim, its range. A survey (`docs/folios.md`): the four main axes that tell one
+# nose from another (`spikes/outside-in/nose/nose.yardstick`), each with the plain nose between its two ends, two
+# spreads either way. Each window is the head at that target's slider weights, drawn by
+# `sh notebooks/nose/maquette/settings.sh` into `out/aim/`.
+#
+#   just notebook nose 16
+
+refer = "../folio.liven"
+end = 1
+
+[data]
+ends = [
+  { c = 0, r = 0, file = "out/aim/set-axis1-less-depth-profile.png", name = "less depth", say = "" },
+  { c = 1, r = 0, file = "out/aim/set-plain-profile.png", name = "plain", say = "axis 1: how far it stands out" },
+  { c = 2, r = 0, file = "out/aim/set-axis1-more-depth-profile.png", name = "more depth", say = "" },
+  { c = 3, r = 0, file = "out/aim/set-axis2-less-width-at-the-wing-feet-front.png", name = "narrower", say = "" },
+  { c = 4, r = 0, file = "out/aim/set-plain-front.png", name = "plain", say = "axis 2: the width at the wings' feet" },
+  { c = 5, r = 0, file = "out/aim/set-axis2-more-width-at-the-wing-feet-front.png", name = "broader", say = "" },
+  { c = 0, r = 1, file = "out/aim/set-axis3-less-angle-at-the-base-profile.png", name = "base turned down", say = "" },
+  { c = 1, r = 1, file = "out/aim/set-plain-profile.png", name = "plain", say = "axis 3: the angle at the base" },
+  { c = 2, r = 1, file = "out/aim/set-axis3-more-angle-at-the-base-profile.png", name = "base turned up", say = "" },
+  { c = 3, r = 1, file = "out/aim/set-axis4-less-length-profile.png", name = "shorter", say = "" },
+  { c = 4, r = 1, file = "out/aim/set-plain-profile.png", name = "plain", say = "axis 4: its length" },
+  { c = 5, r = 1, file = "out/aim/set-axis4-more-length-profile.png", name = "longer", say = "" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "one nose reaches the others along four axes"
+at = "= title_at"
+
+[[shape]]
+each = "ends"
+like = "window"
+at = "= window_at($c, 6, $r, 2)"
+size = "= window_size(6, 2)"
+
+[[shape]]
+each = "ends"
+kind = "picture"
+path = "$file"
+shadow = false
+depth = 950
+at = "= window_at($c, 6, $r, 2)"
+size = [400, 400]
+
+[[shape]]
+each = "ends"
+like = "caption"
+text = "$name"
+at = "= caption_at($c, 6, $r, 2)"
+
+[[shape]]
+each = "ends"
+like = "statement"
+text = "$say"
+wrap = 400
+at = "= statement_at($c, 6, $r, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "the range"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "each end is the same mesh with its points moved: a target the model must reach by its own params, scored by the exam."
+
+[[shape]]
+like = "point"
+text = "depth: how far the tip stands off the face."
+
+[[shape]]
+like = "point"
+text = "width: across the wings' feet."
+
+[[shape]]
+like = "point"
+text = "the base's angle: the strip turned down or up."
+
+[[shape]]
+like = "point"
+text = "length: from the root to the base."
+
+[[shape]]
+like = "column-head"
+text = "not here"
+
+[[shape]]
+like = "para"
+text = "the creatures. they are deferred, not dropped: nothing in the model may assume a human nose."
+
+[[shape]]
+like = "column-note-head"
+text = "18 December 2026, visualize"
+
+[[shape]]
+like = "column-note"
+text = "The ends are two spreads from the plain man over four hundred sampled heads. The range is the sliders' own, not people's: section 3's rows, read on photographs, are what a real range is judged by."
+
+[[shape]]
+like = "title-block"
+with = { name = "the aim: range", drawn = "18 december 2026", state = "open" }

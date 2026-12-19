@@ -22,6 +22,14 @@ lens = 360
 
 [[shape]]
 cast-member = "nose"
-at = [500, 110]
-size = 960
+at = [520, 130]
+size = 1400
 turn = [-35, 0, 0]
+
+# What it sits on: the plain head the target was cut from, a little behind the patch along the line of sight.
+[[shape]]
+cast-member = "head"
+at = [520, 130]
+size = 1400
+turn = [-35, 0, 0]
+depth = -10

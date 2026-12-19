@@ -1,0 +1,127 @@
+# FOLIO 15 OF THE NOSE NOTEBOOK: the aim, its views. A schematic (`docs/folios.md`): the maquette of the parts
+# chain's Visualize, the plain target drawn (`notebooks/nose/maquette/`), from the four views its photographs were
+# taken from, and whole from root to lip. Its drawings are the maquette's stills, placed from `out/aim/`, which
+# `just parts sheet nose` and `sh notebooks/nose/maquette/settings.sh` draw.
+#
+#   just notebook nose 15
+
+refer = "../folio.liven"
+end = 1
+
+[data]
+views = [
+  { c = 0, r = 0, file = "out/aim/front.png", name = "front, from a little below", say = "the back a wedge narrowing up between the eyes; a wing each side of the tip" },
+  { c = 1, r = 0, file = "out/aim/three-quarter.png", name = "three-quarter", say = "the near wing a lobe; the side wall running out into the cheek" },
+  { c = 2, r = 0, file = "out/aim/profile.png", name = "profile", say = "the back's line, the tip's round, the strip in to the lip" },
+  { c = 0, r = 1, file = "out/aim/below.png", name = "from below", say = "widest across the wings, narrowing to the tip; the nostrils are dishes, not holes" },
+  { c = 1, r = 1, file = "out/aim/set-plain-profile.png", name = "whole, in profile", say = "from the root to the lip, on the head it is cut from" },
+  { c = 2, r = 1, file = "out/aim/set-plain-front.png", name = "whole, from the front", say = "the root, the back, the tip, the wings and the base" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the aim is the plain target, drawn: it has the large forms and none of the small ones"
+at = "= title_at"
+
+[[shape]]
+each = "views"
+like = "window"
+at = "= window_at($c, 3, $r, 2)"
+size = "= window_size(3, 2)"
+
+[[shape]]
+each = "views"
+kind = "picture"
+path = "$file"
+shadow = false
+depth = 950
+at = "= window_at($c, 3, $r, 2)"
+size = [690, 690]
+
+[[shape]]
+each = "views"
+like = "caption"
+text = "$name"
+at = "= caption_at($c, 3, $r, 2)"
+
+[[shape]]
+each = "views"
+like = "statement"
+text = "$say"
+wrap = 780
+at = "= statement_at($c, 3, $r, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "the aim"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a mesh with named places, cut from one plain head: its own points and faces are the maquette's cage. nothing in it is traced, typed or fitted."
+
+[[shape]]
+like = "column-head"
+text = "it has"
+
+[[shape]]
+like = "point"
+text = "the back and side walls: one wedge from the root to the tip."
+
+[[shape]]
+like = "point"
+text = "the wings: a lobe each side of the lower nose."
+
+[[shape]]
+like = "point"
+text = "the tip: a round lobe, the most forward point."
+
+[[shape]]
+like = "point"
+text = "the base: the strip between the nostrils, in to the lip."
+
+[[shape]]
+like = "point"
+text = "the root: the saddle between the eyes."
+
+[[shape]]
+like = "column-head"
+text = "the model must add"
+
+[[shape]]
+like = "point"
+text = "nostrils: real openings with a rim and a dark inside."
+
+[[shape]]
+like = "point"
+text = "creases: behind each wing, and the groove above it."
+
+[[shape]]
+like = "point"
+text = "skin that reads as skin."
+
+[[shape]]
+like = "point"
+text = "the curves of a real nose, copied from the photographs."
+
+[[shape]]
+like = "column-note-head"
+text = "18 December 2026, visualize"
+
+[[shape]]
+like = "column-note"
+text = "The traced maquette never read as a nose: four photographs are four people. The target does, and a stranger said yes to all eight statements beside the photographs."
+
+[[shape]]
+like = "column-note"
+text = "The user, of this sheet: it looks described, not copied. The photographs are what the model is shaped against from the block-in on."
+
+[[shape]]
+like = "title-block"
+with = { name = "the aim: views", drawn = "18 december 2026", state = "open" }
