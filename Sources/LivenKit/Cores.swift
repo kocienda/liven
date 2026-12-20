@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// A thing done once: `claim()` is true for the first caller alone.
 final class Once: @unchecked Sendable {
@@ -74,23 +75,23 @@ public enum Cores {
     /// runs in order on the calling thread.
     static func each<T>(_ count: Int, workers: Int, _ body: (Int) -> T) -> [T] {
         guard workers > 1, count > 1 else { return (0..<count).map(body) }
-        let lock = NSLock()
-        var next = 0
-        var results = [T?](repeating: nil, count: count)
+        // The next index is claimed by one atomic add, with no lock; each result is written into its own slot of
+        // memory made for them, which no other worker touches, so nothing guards them.
+        let next = Atomic<Int>(0)
+        let results = UnsafeMutablePointer<T?>.allocate(capacity: count)
+        results.initialize(repeating: nil, count: count)
+        defer {
+            results.deinitialize(count: count)
+            results.deallocate()
+        }
         perform(min(workers, count)) { _ in
             while true {
-                lock.lock()
-                let i = next
-                next += 1
-                lock.unlock()
+                let i = next.wrappingAdd(1, ordering: .relaxed).oldValue
                 guard i < count else { return }
-                let result = body(i)
-                lock.lock()
-                results[i] = result
-                lock.unlock()
+                results[i] = body(i)
             }
         }
-        return results.map { $0! }
+        return (0..<count).map { results[$0]! }
     }
 
     /// `body` of each contiguous range of `0..<count`, split into `min(workers, count)` ranges as even as they
@@ -99,15 +100,17 @@ public enum Cores {
     static func chunks<T>(_ count: Int, workers: Int, _ body: (Range<Int>) -> T) -> [T] {
         guard workers > 1, count > 1 else { return [body(0..<count)] }
         let n = min(workers, count)
-        let lock = NSLock()
-        var results = [T?](repeating: nil, count: n)
-        perform(n) { c in
-            let result = body((c * count / n)..<((c + 1) * count / n))
-            lock.lock()
-            results[c] = result
-            lock.unlock()
+        // Each range's result goes into its own slot of memory made for them, which no other worker touches.
+        let results = UnsafeMutablePointer<T?>.allocate(capacity: n)
+        results.initialize(repeating: nil, count: n)
+        defer {
+            results.deinitialize(count: n)
+            results.deallocate()
         }
-        return results.map { $0! }
+        perform(n) { c in
+            results[c] = body((c * count / n)..<((c + 1) * count / n))
+        }
+        return (0..<n).map { results[$0]! }
     }
 
     /// The lowest address this thread's stack may reach before work that nests is refused: the stack's base and an

@@ -3,6 +3,7 @@ import Foundation
 import LivenEngine
 import os
 import simd
+import Synchronization
 
 /// Bingo, the arithmetic a value may be written in: a string that starts with `=` is an expression, worked out when
 /// the file is read. It has numbers, points (`[x, y]`) and words (`'accent'`), `+ - * /`, unary minus, parentheses,
@@ -1180,6 +1181,10 @@ public enum Bingo {
     }
 
     /// A frame, as a formula under `frame` reads it [P02].
+    ///
+    /// A frame lives for one working out and no longer. `Scene.runChain` hands its readers and moments closures that
+    /// point at the actor and the formula where they stand, with no copy, so nothing may keep a `Now`, or a closure
+    /// taken from one, past the evaluation it was made for.
     struct Now {
         /// The scene's time, in seconds.
         let t: Double
@@ -1344,7 +1349,10 @@ public enum Bingo {
     struct Kept {
         let text: String
         let expression: Expression
-        let scope: Scope
+        /// Its scope, boxed once when the formula is kept: a copy of the formula, and each working of it on the tree,
+        /// retains the one box rather than each of the scope's tables, which every worker of a load shares.
+        let held: Context.Held
+        var scope: Scope { _read { yield held.scope } }
         /// The value's address, `shape[3].frame.at`, for a refusal.
         let path: String
         let renames: [String: String]
@@ -1404,7 +1412,7 @@ public enum Bingo {
         init(text: String, scope: Scope, path: String, renames: [String: String] = [:], namespace: String? = nil) throws {
             self.text = text
             self.expression = try Bingo.expression(text, ownSum: scope.program.functions["sum"] != nil, template: !scope.liveParams.isEmpty)
-            self.scope = scope
+            self.held = Context.Held(scope)
             self.path = path
             self.renames = renames
             self.namespace = namespace
@@ -1625,10 +1633,11 @@ public enum Bingo {
                 }
                 return now
             }
-            var s = scope
-            s.now = frame(t, pose, read, names, place, param)
-            if !strict, s.missing != nil { s.missing = { _ in 0 } }
-            return try Bingo.evaluate(e ?? expression, in: s)
+            // The frame rides on the context, so the scope is read through its box and never copied.
+            var context = Context(held: held)
+            context.now = frame(t, pose, read, names, place, param)
+            context.lenient = !strict
+            return try context.value(e ?? expression)
         }
     }
 
@@ -1668,23 +1677,33 @@ public enum Bingo {
             init(_ scope: consuming Scope) { self.scope = scope }
             /// The flat program a loop met on the tree hands its body to (`Context.flatLoop`): the one the scope's
             /// token holds, or one made for this scope the first time a loop asks, kept for the evaluation, which
-            /// compiles only the `let`s its loops read.
+            /// compiles only the `let`s its loops read. A kept formula's box is shared by every worker, so the one
+            /// made is made under a lock, held inline so a box, made for every evaluation, allocates none.
             var loops: Compiled {
                 if let token = scope.keptToken { return token.compiled(scope) }
-                if let made { return made }
-                let c = Compiled(scope: scope, reached: true)
-                made = c
-                return c
+                return made.withLock { made in
+                    if let made { return made }
+                    let c = Compiled(scope: scope, reached: true)
+                    made = c
+                    return c
+                }
             }
-            private var made: Compiled?
+            private let made = Mutex<Compiled?>(nil)
             /// The fewest turns that pay for handing a loop to `loops`: `Bingo.flatLoopFloor`, and one more for each
             /// `let` where the program is still to be made, which costs about a turn of the walk for each.
             var loopFloor: Double {
-                scope.keptToken != nil || made != nil ? Bingo.flatLoopFloor : Bingo.flatLoopFloor + Double(scope.program.lets.count)
+                if scope.keptToken != nil { return Bingo.flatLoopFloor }
+                let known = made.withLock { $0 != nil }
+                return known ? Bingo.flatLoopFloor : Bingo.flatLoopFloor + Double(scope.program.lets.count)
             }
         }
         var held: Held
         var scope: Scope { _read { yield held.scope } }
+        /// The frame the formula is worked out in, carried apart from the scope so a frame costs no copy of it: the
+        /// held scope's own where the context is made, and a moment's while `ago` or `at_time` works its formula out.
+        var now: Now?
+        /// Whether a name the scope's `missing` would answer reads 0, as a formula worked out leniently does.
+        var lenient = false
         /// Every local bound so far, the current `fn`'s or formula's from `base`: a parameter at its slot, a `sum`'s
         /// index at its. Nil at a slot nothing bound, which a formula worked out alone may leave.
         var stack: [Value?] = []
@@ -1713,6 +1732,7 @@ public enum Bingo {
         /// `scope` is taken, not copied, where the caller's is a last use, as `Kept.evaluate`'s frame scope is.
         init(scope: consuming Scope, active: [Active] = []) {
             self.held = Held(scope)
+            self.now = held.scope.now
             self.active = active
             self.rootDepth = active.count
         }
@@ -1720,6 +1740,7 @@ public enum Bingo {
         /// A context over a scope already held.
         init(held: Held) {
             self.held = held
+            self.now = held.scope.now
         }
 
         /// A list to work a call's values out into, empty.
@@ -1954,15 +1975,16 @@ public enum Bingo {
         /// formula's own name of its text and a list's, and then the copy, the frame or `pi`; where none of those
         /// answers, the name is read in the whole order, which gives a beat, `missing` or the refusal as it did.
         mutating func reserved(_ r: Reserved, at offset: Int) throws -> Value {
-            if let now = scope.now, !now.names.isEmpty, now.names[r.text] != nil { return try name(r.symbol, reserved: r, at: offset) }
+            // The frame's fields are read where they stand: a copy of it retains each of its closures.
+            if now?.names.isEmpty == false, now?.names[r.text] != nil { return try name(r.symbol, reserved: r, at: offset) }
             if !scope.lists.isEmpty, scope.lists[r.text] != nil { return try name(r.symbol, reserved: r, at: offset) }
             switch r {
             case .i: if let each = scope.each { return .number(Double(each.i)) }
             case .n: if let each = scope.each { return .number(Double(each.n)) }
-            case .t: if let now = scope.now { return .number(now.t) }
+            case .t: if let t = now?.t { return .number(t) }
             case .pose:
-                if let now = scope.now {
-                    guard let pose = now.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
+                if now != nil {
+                    guard let pose = now?.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
                     return pose
                 }
             case .pi, .frameW, .frameH:
@@ -1982,7 +2004,7 @@ public enum Bingo {
         mutating func name(_ symbol: Symbol, reserved: Reserved? = nil, at offset: Int) throws -> Value {
             let s = symbol.text
             // A step formula's own names are few and given by text; a `frame` formula has none.
-            if let names = scope.now?.names, !names.isEmpty, let v = names[s] { return v }
+            if now?.names.isEmpty == false, let v = now?.names[s] { return v }
             if let each = scope.each {
                 if reserved == .i { return .number(Double(each.i)) }
                 if reserved == .n { return .number(Double(each.n)) }
@@ -1990,16 +2012,16 @@ public enum Bingo {
             if !scope.lists.isEmpty, scope.lists[s] != nil, scope.program.letIndex[symbol] == nil {
                 throw Failure(offset: offset, expected: Bingo.listRead("`\(s)`", s))
             }
-            if let now = scope.now {
-                if reserved == .t { return .number(now.t) }
+            if now != nil {
+                if reserved == .t, let t = now?.t { return .number(t) }
                 if reserved == .pose {
-                    guard let pose = now.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
+                    guard let pose = now?.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
                     return pose
                 }
             }
             // A param the use moves in time, left as its hole `$name`: its value is the frame's, which the scene gives.
             if symbol.hole {
-                guard let now = scope.now else {
+                guard let now = now else {
                     throw Failure(offset: offset, expected: Bingo.movingReadOnce(s))
                 }
                 guard let param = now.param else {
@@ -2014,20 +2036,21 @@ public enum Bingo {
                 var memo: FrameLetMemo?
                 var stampedKey: FrameLetMemo.StampedKey?
                 var store: FrameLetMemo.Store?
-                if scope.now?.names.isEmpty ?? true {
+                if now?.names.isEmpty ?? true {
                     if let v = scope.kept[symbol] { return v }
                     // One that reads the time besides was worked out once for this moment in the pass, if it was.
-                    if let lets = scope.frameLets, lets.names.contains(symbol), let now = scope.now, let current = FrameLetMemo.current {
-                        let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: now.t.bitPattern, strict: now.strict, use: now.use)
+                    if let lets = scope.frameLets, lets.names.contains(symbol), let nowT = now?.t, let nowStrict = now?.strict, let nowUse = now?.use,
+                       let current = FrameLetMemo.current {
+                        let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: nowT.bitPattern, strict: nowStrict, use: nowUse)
                         if let v = current.values[key] { return v }
                         current.hold(lets)
                         // Not yet in this pass: it may have been worked out in another, for the same stamp, where the
                         // scene stamps this scope's `let`s for this use at this very time (`LetStamps`), as it does
                         // for the frame it draws and never for a moment made from it.
-                        if let stamps = current.stamps, stamps.lets == ObjectIdentifier(lets), stamps.use == now.use,
-                           now.t.bitPattern == current.stampLocal, let spans = stamps.spans[symbol],
+                        if let stamps = current.stamps, stamps.lets == ObjectIdentifier(lets), stamps.use == nowUse,
+                           nowT.bitPattern == current.stampLocal, let spans = stamps.spans[symbol],
                            case let stamp = spans.stamp(at: current.stampTime), stamp.outlivesPass {
-                            let slot = FrameLetMemo.StampedKey(lets: ObjectIdentifier(lets), name: symbol, use: now.use, stamp: stamp, strict: now.strict)
+                            let slot = FrameLetMemo.StampedKey(lets: ObjectIdentifier(lets), name: symbol, use: nowUse, stamp: stamp, strict: nowStrict)
                             if let known = stamps.store.get(slot) {
                                 current.values[key] = known.value
                                 return known.value
@@ -2055,9 +2078,9 @@ public enum Bingo {
             }
             if let b = scope.beatIndex[symbol] { return .number(b) }
             // A thing's place is read after the file's own names and the beats, so a file that names `place` keeps it.
-            if symbol == .place, let place = scope.now?.place { return place }
+            if symbol == .place, let place = now?.place { return place }
             // The travel of the use on a route its thing is in, read off the scene, after the file's own names.
-            if symbol == .travel, let now = scope.now {
+            if symbol == .travel, let now = now {
                 do {
                     return try now.read(Read(what: "travel", name: "", copy: nil, offset: offset))
                 } catch let failure as Failure {
@@ -2073,7 +2096,7 @@ public enum Bingo {
             // `t` and `pose` with no frame are refused before `missing` is asked, which in a cast member drawn alone would
             // read them as a beat its host did not give, worth 0 [P02].
             if reserved == .t || reserved == .pose { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
-            if let missing = scope.missing, let v = missing(s) { return .number(v) }
+            if let missing = scope.missing, let v = lenient ? 0 : missing(s) { return .number(v) }
             let there = scope.names(params: localNames)
             throw Failure(offset: offset, expected: "`\(s)` is not a name here (there are: \(there.joined(separator: ", ")))")
         }
@@ -2228,7 +2251,12 @@ public enum Bingo {
             guard c >= held.loopFloor, stack.count >= base + slot, BingoCompiling.isOn else { return nil }
             let program = held.loops
             guard let routine = program.loopRoutine(slot: slot, body: body, gather: gather, locals: slot) else { return nil }
-            return program.runLoop(routine, slot: slot, body: body, gather: gather, stack[base ..< base + slot], count: c, held)
+            let locals = stack[base ..< base + slot], box = held, lenient = lenient
+            guard now != nil else { return program.runLoop(routine, slot: slot, body: body, gather: gather, locals, count: c, box, lenient: lenient) }
+            // The frame lent to the loop's host by pointer, for the run alone.
+            return withUnsafePointer(to: &now) { frame in
+                program.runLoop(routine, slot: slot, body: body, gather: gather, locals, count: c, box, now: frame, lenient: lenient)
+            }
         }
 
         /// `list(k, count, formula)`: `formula` worked out with `k` bound from 0 to `count - 1`, as `sum` binds it,
@@ -2273,7 +2301,7 @@ public enum Bingo {
         /// indices around it kept, since those are values already bound rather than readings of the frame.
         mutating func moment(_ back: Bool, _ when: Expression, _ body: Expression, at offset: Int) throws -> Value {
             let form = back ? "ago" : "at_time"
-            guard let now = scope.now, let shift = now.moment else {
+            guard let now = now, let shift = now.moment else {
                 throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(form)(…)`"))
             }
             let x = try number(when, back ? "`ago`'s seconds" : "`at_time`'s time")
@@ -2285,11 +2313,9 @@ public enum Bingo {
             } catch {
                 throw Failure(offset: offset, expected: "\(error)")
             }
-            var s = scope
-            s.now = then
             // The same locals, read in the frame of that moment.
             var inner = self
-            inner.held = Held(s)
+            inner.now = then
             let v = try inner.value(body)
             if case .word = v {
                 throw Failure(offset: offset, expected: "a number or a point from `\(form)`'s formula, not a word: `\(form)` takes no word")
@@ -2457,7 +2483,7 @@ public enum Bingo {
             guard Material.keys.contains(key) else {
                 throw Failure(offset: offset, expected: "`\(signature)`: no key `\(key)` (a material's keys are \(Material.keys.joined(separator: ", ")))")
             }
-            guard let now = scope.now else {
+            guard let now = now else {
                 // A move's arithmetic is worked out before any frame, for the thing the move is used on.
                 if scope.jaunt != nil, quoted.count == 1, let value = (scope.material ?? Material.neutral)[key] { return .number(value) }
                 throw Failure(offset: offset, expected: "`\(signature)` reads the material of a thing in the scene, so it is read in a `frame` or `step` formula, or with a key alone in a move's or a gesture's arithmetic")
@@ -2478,7 +2504,7 @@ public enum Bingo {
             guard args.count <= 1, quoted.count == args.count else {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a thing's name in quotes, as `jaunt('ball')`, or nothing for the thing it is on, as `jaunt()`")
             }
-            if let now = scope.now {
+            if let now = now {
                 return try now.read(Read(what: "jaunt", name: quoted.first ?? "", copy: nil, offset: offset))
             }
             if quoted.isEmpty, let own = scope.jaunt { return .number(own) }
@@ -2497,7 +2523,7 @@ public enum Bingo {
             guard args.count <= 1, quoted.count == args.count else {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a thing's name in quotes, as `hang('arm')`, or nothing for the thing it is on, as `hang()`")
             }
-            guard let now = scope.now else {
+            guard let now = now else {
                 throw Failure(offset: offset, expected: "`\(signature)` reads how a thing in the scene stands at rest, so it is read in a `frame` formula")
             }
             return try now.read(Read(what: "hang", name: quoted.first ?? "", copy: nil, offset: offset))
@@ -2516,7 +2542,7 @@ public enum Bingo {
             guard dur.isFinite, dur > 0 else { throw Failure(offset: args[0].offset, expected: "`\(signature)`'s `dur` is seconds, more than 0, not \(dur)") }
             guard distance.isFinite, distance >= 0 else { throw Failure(offset: args[1].offset, expected: "`\(signature)`'s `distance` is px, 0 or more, not \(distance)") }
             let jaunt: Double, weight: Double
-            if let now = scope.now {
+            if let now = now {
                 guard case .number(let j) = try now.read(Read(what: "jaunt", name: "", copy: nil, offset: offset)),
                       case .number(let w) = try now.read(Read(what: "material", name: "", copy: nil, offset: offset, key: "weight")) else {
                     throw Failure(offset: offset, expected: "`\(signature)` reads the thing it is on, and gave no number")
@@ -2570,7 +2596,7 @@ public enum Bingo {
             guard let two = Bingo.pair(args), !two.contains(where: { $0.name.isEmpty }) else {
                 throw Failure(offset: offset, expected: "`\(f)('a', ka, 'b', kb)` takes two things' names in quotes, each with an optional copy, as `\(f)('ball', 'floor')`")
             }
-            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            guard let now = now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
             var copies: [Int?] = []
             for thing in two {
                 guard let e = thing.copy else { copies.append(nil); continue }
@@ -2594,7 +2620,7 @@ public enum Bingo {
             // A speed or strike reader given no value reads the thing its formula is on, which the frame's `read`
             // knows; outside a frame there is none.
             if args.isEmpty, Bingo.ownReaders.contains(f) {
-                guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readsOwnThing(f)) }
+                guard let now = now else { throw Failure(offset: offset, expected: Bingo.readsOwnThing(f)) }
                 do {
                     return try now.read(Read(what: f, name: "", copy: nil, offset: offset))
                 } catch let failure as Failure {
@@ -2611,7 +2637,7 @@ public enum Bingo {
             guard args.count <= 2 else {
                 throw Failure(offset: offset, expected: "`\(f)(name, k)` takes a name and at most a copy, not \(args.count) values")
             }
-            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            guard let now = now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
             var copy: Int?
             if args.count == 2 {
                 let k = try number(args[1], "the copy `\(f)` reads")
@@ -2640,7 +2666,7 @@ public enum Bingo {
                     : f == "world" ? "`world(name)` takes a thing's name in quotes, as `world('walker')`"
                     : "`\(f)(name)` takes a part's name in quotes, as `\(f)('foot')`")
             }
-            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            guard let now = now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
             var local: [Double]?
             if args.count == 2 {
                 guard case .point3(let x, let y, let z) = try value(args[1]) else {
@@ -2665,7 +2691,7 @@ public enum Bingo {
             guard args.count == 1 || named != nil else {
                 throw Failure(offset: offset, expected: "`\(f)(d)` takes a distance along the route of the use its thing rides with, or a route's name in quotes and a distance, as `\(f)('path', travel)`")
             }
-            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            guard let now = now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
             let d = try number(args[args.count - 1], "the distance along the route `\(f)` reads")
             guard d.isFinite else { throw Failure(offset: args[args.count - 1].offset, expected: "a distance that is a number, not \(CastMembers.written(d))") }
             do {
@@ -2686,7 +2712,7 @@ public enum Bingo {
             guard let first = args.first, case .quoted(let name) = first.kind, args.count >= k, args.count <= k + 1 else {
                 throw Failure(offset: offset, expected: shape)
             }
-            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            guard let now = now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
             var share: Double?
             if f != "length" {
                 let s = try number(args[1], "the share of the outline `\(f)` reads")

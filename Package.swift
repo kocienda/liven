@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version:6.0
 // Liven: motion graphics and stills drawn frame by frame from a scene file and a style file.
 //   Underling    a foundational framework for making apps: AI interactions, UI components and more, in AppKit; it
 //                imports nothing of Liven's
@@ -25,7 +25,7 @@ import PackageDescription
 
 let package = Package(
     name: "liven",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS(.v15)],
     products: [
         .library(name: "Underling", targets: ["Underling"]),
         .library(name: "LivenKit", targets: ["LivenKit"]),
@@ -53,5 +53,7 @@ let package = Package(
         .testTarget(name: "LivenKitTests", dependencies: ["LivenKit"], exclude: ["Fixtures"]),
         .testTarget(name: "LivenAppTests", dependencies: ["Underling", "LivenAppCore", "LivenKit"], exclude: ["Fixtures"]),
         .testTarget(name: "LivenShootTests", dependencies: ["LivenShoot", "LivenShootFakes", "LivenKit"], exclude: ["Fixtures"]),
-    ]
+    ],
+    // Every target is written in Swift 5's language mode, which Swift 6's compilers keep.
+    swiftLanguageModes: [.v5]
 )

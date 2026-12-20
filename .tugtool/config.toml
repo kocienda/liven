@@ -45,6 +45,15 @@ unit = "picture"
 match = "just ci"
 unit = "lane"
 
+# The bench of Bingo across the cores reports a unit a movie through `tugtool report unit`.
+[[tugtool.report.runner]]
+match = "just bench-cores"
+unit = "movie"
+
+[[tugtool.report.runner]]
+match = "Scripts/bench-cores.sh"
+unit = "movie"
+
 # A notebook's folios report a unit each through `tugtool report unit`.
 [[tugtool.report.runner]]
 match = "just notebook"

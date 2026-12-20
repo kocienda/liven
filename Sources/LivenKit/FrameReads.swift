@@ -243,7 +243,9 @@ extension Scene {
 
     /// Whether `x` is a form, a mesh or a mark on one that `at`, `size` or `world` cannot read, the refusal's words
     /// where it is: `world` of one is pointed at its part's joint.
-    func inDepthRefusal(_ what: String, _ name: String, _ x: Target) -> String? {
+    func inDepthRefusal(_ what: String, _ named: @autoclosure () -> String, _ x: Target) -> String? {
+        // The name is asked for only where there is a refusal to word: finding a thing's name reads every name.
+        var name: String { named() }
         if Scene.flatSpeedReaders.contains(what), isDeep(x) {
             return "`\(what)('\(name)')`: `\(name)` is simulated in depth, and `\(what)` reads a flat thing's motion in the frame"
         }

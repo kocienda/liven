@@ -26,6 +26,19 @@ extension Bingo {
 
         public init(arrayLiteral elements: Value...) { self.init(elements) }
 
+        /// The same items in storage of its own, shared with no other list: a flat row reads a kept list through its
+        /// own copy, since every thread retaining and releasing one shared buffer makes them wait on one another.
+        func owned() -> List {
+            var copy = self
+            switch storage {
+            case .values(let v): copy.storage = .values(v.withUnsafeBufferPointer { Array($0) })
+            case .numbers(let d): copy.storage = .numbers(d.withUnsafeBufferPointer { Array($0) })
+            case .points(let d): copy.storage = .points(d.withUnsafeBufferPointer { Array($0) })
+            case .points3(let d): copy.storage = .points3(d.withUnsafeBufferPointer { Array($0) })
+            }
+            return copy
+        }
+
         /// The values held packed where they are all of one packable kind.
         public init(_ values: [Value]) {
             storage = .values(values)

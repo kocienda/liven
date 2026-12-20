@@ -1057,6 +1057,9 @@ extension Scene {
                 for n in actors.indices { link(&actors[n]) }
                 for i in groups.indices { link(&groups[i]) }
             }
+            // Every formula is final now: each thing's chains are kept in the order a frame works them out.
+            for n in actors.indices where !actors[n].frame.isEmpty { actors[n].frameOrder = Scene.frameOrder(actors[n].frame) }
+            for i in groups.indices where !groups[i].frame.isEmpty { groups[i].frameOrder = Scene.frameOrder(groups[i].frame) }
         }
 
         /// What a refusal of an unknown name adds where a `hide` formula left the thing out.

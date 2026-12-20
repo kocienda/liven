@@ -196,6 +196,9 @@ public final class Scene: Drawing {
         /// Its `frame` formulas by key, each key a chain worked out in order in each frame after its acts, every
         /// link given the value the link before it gave as `pose`; empty for a thing with none.
         var frame: [String: [Bingo.Kept]] = [:]
+        /// `frame` in the order its keys are worked out, set once the scene's formulas are final (`Scene.frameOrder`);
+        /// empty until then, when a frame reads `frame` by name.
+        var frameOrder: [(key: Int, chain: [Bingo.Kept])] = []
         /// Its `physics`: simulated from a moment on, or moved by its acts and colliding; nil for a thing with none.
         var physics: Physics? = nil
         /// Its `echo`: its earlier selves drawn behind it; nil for a thing with none.
@@ -1679,9 +1682,19 @@ public final class Scene: Drawing {
         let group = a.shape == nil
         var place = Bingo.Value.point(acts.x, acts.y)
         var ends: (from: (Double, Double)?, to: (Double, Double)?) = (nil, nil)
-        for key in Scene.frameKeys {
-            guard let chain = a.frame[key], !chain.isEmpty else { continue }
-            let value = try runChain(a, key: key, through: chain.count - 1, at: t, from: given(a, key: key, in: acts, at: t), place: place, strict: strict, now: true)
+        // Its chains in the order they are worked out: once the scene's formulas are final, as the actor keeps them,
+        // with no key looked up by name; before then, by name.
+        let ordered = !a.frameOrder.isEmpty
+        for i in 0..<(ordered ? a.frameOrder.count : Scene.frameKeys.count) {
+            let keyIndex: Int, chain: [Bingo.Kept]
+            if ordered {
+                (keyIndex, chain) = a.frameOrder[i]
+            } else {
+                guard let c = a.frame[Scene.frameKeys[i]], !c.isEmpty else { continue }
+                (keyIndex, chain) = (i, c)
+            }
+            let key = Scene.frameKeys[keyIndex]
+            let value = try runChain(a, keyIndex: keyIndex, chain: chain, through: chain.count - 1, at: t, from: given(a, key: key, in: acts, at: t), place: place, strict: strict, now: true)
             switch (key, value) {
             case ("at", .point(let x, let y)): p.x = x; p.y = y; place = value
             case ("size", .point(let w, let h)): p.w = w; p.h = h
@@ -1825,108 +1838,142 @@ public final class Scene: Drawing {
     /// scene's time.
     func runChain(_ a: Actor, key: String, through last: Int, at t: Double, from start: Bingo.Value, place: Bingo.Value?, strict: Bool, now: Bool) throws -> Bingo.Value {
         guard let chain = a.frame[key], last >= 0 else { return start }
-        let keyIndex = Scene.frameKeys.firstIndex(of: key)!
-        let spec = Scene.frameKeyTable[keyIndex]
-        let lt = ownTime(a, t)
-        let clocked = a.underClock
-        let memo = now ? a.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } } : nil
+        return try runChain(a, keyIndex: Scene.frameKeys.firstIndex(of: key)!, chain: chain, through: last, at: t, from: start, place: place, strict: strict, now: now)
+    }
+
+    /// `runChain` for the key at `keyIndex` in `frameKeyTable`, whose chain the caller has in hand.
+    ///
+    /// The closures it hands the evaluator capture the actor and each link by pointer, valid only until it returns:
+    /// the evaluator uses them while it works the formula out and keeps none of them (`Bingo.Now`).
+    func runChain(_ a: Actor, keyIndex: Int, chain: [Bingo.Kept], through last: Int, at t: Double, from start: Bingo.Value, place: Bingo.Value?, strict: Bool, now: Bool) throws -> Bingo.Value {
+        guard last >= 0 else { return start }
+        // Each link is read in place and the actor through a pointer, which the closures a link needs capture: a
+        // copy of either retains tables every worker of a load shares, and a frame works out every formula of every
+        // thing on every worker.
+        return try withUnsafePointer(to: a) { ap in
+            try chain.withUnsafeBufferPointer { links in
+                try runLinks(ap, links, keyIndex: keyIndex, through: min(last, links.count - 1), at: t, from: start, place: place, strict: strict, now: now)
+            }
+        }
+    }
+
+    /// `runChain`'s walk of `links` through link `last` for the actor at `ap`, each link read where it stands.
+    private func runLinks(_ ap: UnsafePointer<Actor>, _ links: UnsafeBufferPointer<Bingo.Kept>, keyIndex: Int, through last: Int, at t: Double,
+                          from start: Bingo.Value, place: Bingo.Value?, strict: Bool, now: Bool) throws -> Bingo.Value {
+        guard last >= 0 else { return start }
+        let lt = ownTime(ap.pointee, t)
+        let memo = now ? ap.pointee.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } } : nil
         var value = start
-        for (k, kept) in chain.prefix(last + 1).enumerated() {
-            let given = value
-            let got: Bingo.Value
-            let slot = memo.map { MomentMemo.Key(thing: $0.1, key: keyIndex, link: k, t: t.bitPattern) }
-            let there = key == "at" ? given : place
-            // A value that outlives the pass is kept in the scene under its stamp; any other in the pass's memo.
-            var stampedKey: StampedKey?
-            if kept.still && a.rests && !kept.readsMaterial {
-                stampedKey = StampedKey(kept: kept.id, owner: .shared(pose: Bits(given), place: there.map(Bits.init)), stamp: .whole, strict: strict, moment: false)
-            } else if let x = a.target {
-                let stamp = stamp(of: kept, thing: x, key: keyIndex, link: k, at: t)
-                if stamp.outlivesPass {
-                    stampedKey = StampedKey(kept: kept.id, owner: .thing(x, key: keyIndex, link: k), stamp: stamp, strict: strict, moment: !now && kept.readsThings)
-                }
-            }
-            var held: Bingo.Value?
-            if let stampedKey, let known = stamped.get(stampedKey) {
-                if case .shared = stampedKey.owner {
-                    held = known.value
-                } else if (!kept.readsPose || known.pose == given) && (!kept.readsPlace || known.place == there) {
-                    held = known.value
-                }
-            }
-            if let held {
-                got = held
-            } else if let memo, let slot, let known = memo.0.values[slot] {
-                got = known
-            } else { do {
-                FormulaCount.count()
-                // A behavior's `during` window holds the link's own time; under no clock its readers read at the held
-                // time too, and under a clock at the movie's time unheld.
-                let heldLocal = kept.window.map { min(max(lt, $0.lowerBound), $0.upperBound) } ?? lt
-                let heldTime = kept.window != nil && !clocked ? heldLocal : t
-                let lt = heldLocal, t = heldTime
-                let read: (Bingo.Read) throws -> Bingo.Value = now
-                    ? { try self.read($0, for: kept, reader: a, at: t) }
-                    : { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
-                // A formula that reads a param its use moves is given the param's value in this frame, and in a moment.
-                let moves = !kept.params.isEmpty
-                let use = moves ? a.paramUse ?? -1 : -1
-                // A `let` it reads that hangs only on those params is stamped at the scene's time, which the params'
-                // stretches are in, through the pass's memo for the length of this formula alone; under a clock, by
-                // the moment alone.
-                let stamps = use >= 0 && !a.underClock && !letSpans.isEmpty
-                    ? kept.scope.frameLets.flatMap { letSpans[LetSpansKey(lets: ObjectIdentifier($0), use: use)] } : nil
-                let letMemo = stamps == nil ? nil : FrameLetMemo.current
-                let outer = letMemo.map { ($0.stamps, $0.stampTime, $0.stampLocal) }
-                if let letMemo {
-                    letMemo.stamps = stamps
-                    letMemo.stampTime = t
-                    letMemo.stampLocal = lt.bitPattern
-                }
-                defer { if let letMemo, let outer { (letMemo.stamps, letMemo.stampTime, letMemo.stampLocal) = outer } }
-                let param = moves ? paramResolver(for: a, at: t, strict: strict) : nil
-                // A formula with a routine is worked out flat where the flat program can, and on the tree where it yields.
-                // Under `liven check` each formula's processor time is charged to its place (`BingoProfile.slowFormulas`).
-                let timing = BingoProfile.formulaStart()
-                defer { if let timing { BingoProfile.formulaEnd(timing, "`\(kept.path)`", kept.text) } }
-                if let flat = kept.flat, let v = flat.run(kept, t: lt, pose: given, place: there, strict: strict, use: use, param: param) {
-                    got = v
-                } else {
-                    got = try kept.evaluate(t: lt, pose: given, place: there, read: read, strict: strict,
-                                            param: param, use: use, moment: { w in
-                        let u = clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w
-                        let readsPlace = kept.readsPlace
-                        let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
-                        let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
-                        return (pose: pose, read: { Scene.isFixed($0.what) ? try self.readFixed($0, for: kept, own: a.target) : try self.read($0, for: kept, parent: a.parent, at: u, moment: true, own: a.target) }, names: [:], place: there)
-                    }, momentParam: moves ? { w in self.paramResolver(for: a, at: clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
-                    momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
-                }
-                if let memo, let slot { memo.0.values[slot] = got }
-                if let stampedKey {
-                    if case .shared = stampedKey.owner {
-                        stamped.set(stampedKey, (nil, nil, got))
-                    } else {
-                        stamped.set(stampedKey, (kept.readsPose ? given : nil, kept.readsPlace ? there : nil, got))
-                    }
-                }
-            } catch let failure as Bingo.Failure {
-                guard strict else { continue }
-                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
-            } }
-            if spec.value.accepts(got) {
-                // A cage's points are one in depth for each point it writes.
-                if key == "points", case .list(let parts) = got, let cage = (a.shape as? MeshShape)?.cage, parts.count != cage.cage.points.count {
-                    guard strict else { continue }
-                    throw LivenError("`\(kept.path)` is `\(kept.text)`: \(parts.count) points for `frame.points`, and the cage writes \(cage.cage.points.count), one in depth for each")
-                }
+        for k in 0...last {
+            // A link that gives nothing it may keeps the value before it, where the chain is not strict.
+            if let got = try runLink(links[k], links.baseAddress! + k, k, ap, keyIndex: keyIndex, at: t, lt: lt, given: value, place: place,
+                                     memo: memo, strict: strict, now: now) {
                 value = got
-            } else {
-                guard strict else { continue }
-                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(spec.value.wanted) for `frame.\(key)`, not \(got.kind) (\(got))")
             }
         }
         return value
+    }
+
+    /// One link of `runLinks`, `kept`, borrowed where it stands at `kp`, which the closures a working out on the tree
+    /// needs capture in its place: its value from `given`, or nil where it gives none it may and the chain is not strict.
+    private func runLink(_ kept: borrowing Bingo.Kept, _ kp: UnsafePointer<Bingo.Kept>, _ k: Int, _ ap: UnsafePointer<Actor>, keyIndex: Int,
+                         at t: Double, lt: Double, given: Bingo.Value, place: Bingo.Value?, memo: (MomentMemo, Target)?,
+                         strict: Bool, now: Bool) throws -> Bingo.Value? {
+        let key = Scene.frameKeys[keyIndex]
+        let spec = Scene.frameKeyTable[keyIndex]
+        let clocked = ap.pointee.underClock
+        let got: Bingo.Value
+        let slot = memo.map { MomentMemo.Key(thing: $0.1, key: keyIndex, link: k, t: t.bitPattern) }
+        let there = key == "at" ? given : place
+        // A value that outlives the pass is kept in the scene under its stamp; any other in the pass's memo.
+        var stampedKey: StampedKey?
+        if kept.still && ap.pointee.rests && !kept.readsMaterial {
+            stampedKey = StampedKey(kept: kept.id, owner: .shared(pose: Bits(given), place: there.map(Bits.init)), stamp: .whole, strict: strict, moment: false)
+        } else if let x = ap.pointee.target {
+            let stamp = stamp(of: kept, thing: x, key: keyIndex, link: k, at: t)
+            if stamp.outlivesPass {
+                stampedKey = StampedKey(kept: kept.id, owner: .thing(x, key: keyIndex, link: k), stamp: stamp, strict: strict, moment: !now && kept.readsThings)
+            }
+        }
+        var held: Bingo.Value?
+        if let stampedKey, let known = stamped.get(stampedKey) {
+            if case .shared = stampedKey.owner {
+                held = known.value
+            } else if (!kept.readsPose || known.pose == given) && (!kept.readsPlace || known.place == there) {
+                held = known.value
+            }
+        }
+        if let held {
+            got = held
+        } else if let memo, let slot, let known = memo.0.values[slot] {
+            got = known
+        } else { do {
+            FormulaCount.count()
+            // A behavior's `during` window holds the link's own time; under no clock its readers read at the held
+            // time too, and under a clock at the movie's time unheld.
+            let heldLocal = kept.window.map { min(max(lt, $0.lowerBound), $0.upperBound) } ?? lt
+            let heldTime = kept.window != nil && !clocked ? heldLocal : t
+            let lt = heldLocal, t = heldTime
+            // A formula that reads a param its use moves is given the param's value in this frame, and in a moment.
+            let moves = !kept.params.isEmpty
+            let use = moves ? ap.pointee.paramUse ?? -1 : -1
+            // A `let` it reads that hangs only on those params is stamped at the scene's time, which the params'
+            // stretches are in, through the pass's memo for the length of this formula alone; under a clock, by
+            // the moment alone.
+            let stamps = use >= 0 && !ap.pointee.underClock && !letSpans.isEmpty
+                ? kept.held.scope.frameLets.flatMap { letSpans[LetSpansKey(lets: ObjectIdentifier($0), use: use)] } : nil
+            let letMemo = stamps == nil ? nil : FrameLetMemo.current
+            let outer = letMemo.map { ($0.stamps, $0.stampTime, $0.stampLocal) }
+            if let letMemo {
+                letMemo.stamps = stamps
+                letMemo.stampTime = t
+                letMemo.stampLocal = lt.bitPattern
+            }
+            defer { if let letMemo, let outer { (letMemo.stamps, letMemo.stampTime, letMemo.stampLocal) = outer } }
+            let param = moves ? paramResolver(for: ap.pointee, at: t, strict: strict) : nil
+            // A formula with a routine is worked out flat where the flat program can, and on the tree where it yields.
+            // Under `liven check` each formula's processor time is charged to its place (`BingoProfile.slowFormulas`).
+            let timing = BingoProfile.formulaStart()
+            defer { if let timing { BingoProfile.formulaEnd(timing, "`\(kp.pointee.path)`", kp.pointee.text) } }
+            if let flat = kept.flat, let v = flat.run(kept, t: lt, pose: given, place: there, strict: strict, use: use, param: param) {
+                got = v
+            } else {
+                // The tree's readers and moments, which capture the link and the actor where they stand.
+                let read: (Bingo.Read) throws -> Bingo.Value = now
+                    ? { [unowned(unsafe) self] r in try self.read(r, for: kp.pointee, reader: ap.pointee, at: t) }
+                    : { [unowned(unsafe) self] r in Scene.isFixed(r.what) ? try self.readFixed(r, for: kp.pointee, own: ap.pointee.target) : try self.read(r, for: kp.pointee, parent: ap.pointee.parent, at: t, moment: true) }
+                got = try kept.evaluate(t: lt, pose: given, place: there, read: read, strict: strict,
+                                        param: param, use: use, moment: { [unowned(unsafe) self] w in
+                    let u = clocked ? self.sceneMoment(ap.pointee, local: w, t: t, lt: lt) : w
+                    let readsPlace = kp.pointee.readsPlace
+                    let pose = kp.pointee.readsPose || (key == "at" && readsPlace) ? self.chainValue(ap.pointee, key: key, through: k - 1, at: u) : given
+                    let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(ap.pointee, key: "at", through: Int.max, at: u) : place)
+                    return (pose: pose, read: { Scene.isFixed($0.what) ? try self.readFixed($0, for: kp.pointee, own: ap.pointee.target) : try self.read($0, for: kp.pointee, parent: ap.pointee.parent, at: u, moment: true, own: ap.pointee.target) }, names: [:], place: there)
+                }, momentParam: moves ? { [unowned(unsafe) self] w in self.paramResolver(for: ap.pointee, at: clocked ? self.sceneMoment(ap.pointee, local: w, t: t, lt: lt) : w, strict: strict) } : nil,
+                momentTime: clocked ? { [unowned(unsafe) self] w in self.ownTime(ap.pointee, self.sceneMoment(ap.pointee, local: w, t: t, lt: lt)) } : nil)
+            }
+            if let memo, let slot { memo.0.values[slot] = got }
+            if let stampedKey {
+                if case .shared = stampedKey.owner {
+                    stamped.set(stampedKey, (nil, nil, got))
+                } else {
+                    stamped.set(stampedKey, (kept.readsPose ? given : nil, kept.readsPlace ? there : nil, got))
+                }
+            }
+        } catch let failure as Bingo.Failure {
+            guard strict else { return nil }
+            throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
+        } }
+        guard spec.value.accepts(got) else {
+            guard strict else { return nil }
+            throw LivenError("`\(kept.path)` is `\(kept.text)`: \(spec.value.wanted) for `frame.\(key)`, not \(got.kind) (\(got))")
+        }
+        // A cage's points are one in depth for each point it writes.
+        if key == "points", case .list(let parts) = got, let cage = (ap.pointee.shape as? MeshShape)?.cage, parts.count != cage.cage.points.count {
+            guard strict else { return nil }
+            throw LivenError("`\(kept.path)` is `\(kept.text)`: \(parts.count) points for `frame.points`, and the cage writes \(cage.cage.points.count), one in depth for each")
+        }
+        return got
     }
 
     /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in

@@ -94,6 +94,14 @@ extension Scene {
     /// The keys of a `frame`, in the order they are worked out.
     public static let frameKeys = frameKeyTable.map(\.name)
 
+    /// `frame`'s chains in the order `frameKeys` works them out, each with its key's place in `frameKeyTable`: what a
+    /// frame reads its formulas by, so a thing posed in every frame on every worker looks no key up by name.
+    static func frameOrder(_ frame: [String: [Bingo.Kept]]) -> [(key: Int, chain: [Bingo.Kept])] {
+        frame.compactMap { key, chain in frameKeys.firstIndex(of: key).map { (key: $0, chain: chain) } }
+            .filter { !$0.chain.isEmpty }
+            .sorted { $0.key < $1.key }
+    }
+
     /// The keys whose values are a pose's place, size, tilt and opacity, which a run and the sweep held from the first.
     static let poseFrameKeys: Set<String> = ["at", "size", "tilt", "opacity"]
 

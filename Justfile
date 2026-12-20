@@ -160,6 +160,11 @@ looks *ARGS:
 bench-bingo *ARGS:
     Scripts/bench-bingo.sh {{ARGS}}
 
+# Bingo across the cores: each movie's load and sweep on one worker against twelve, the median of five runs, a row a movie with its speedup and inflation (`Scripts/bench-cores.sh`). Run it alone.
+[group('test')]
+bench-cores *ARGS:
+    Scripts/bench-cores.sh {{ARGS}}
+
 # An arc's reel: draw its small movies' stills, render `reels/<arc>.liven` to the main checkout's `reels/out/<arc>.mp4` and write its sheet, so it outlives an arc's worktree.
 [group('build')]
 reel ARC:

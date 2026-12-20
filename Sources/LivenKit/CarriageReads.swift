@@ -7,21 +7,13 @@ import Foundation
 final class RestBoxes {
     typealias Rest = (height: Double, hang: (x: Double, y: Double), across: (x: Double, y: Double), down: (x: Double, y: Double))
 
-    private let lock = NSLock()
-    private var kept: [Scene.Target: Rest] = [:]
+    private let kept = StripedTable<Scene.Target, Rest>()
 
     /// `x`'s rest, worked out by `make` the first time it is asked.
     func answer(_ x: Scene.Target, _ make: () -> Rest) -> Rest {
-        lock.lock()
-        if let known = kept[x] {
-            lock.unlock()
-            return known
-        }
-        lock.unlock()
+        if let known = kept.get(x) { return known }
         let made = make()
-        lock.lock()
-        kept[x] = made
-        lock.unlock()
+        kept.set(x, made, cap: nil)
         return made
     }
 }
@@ -40,24 +32,59 @@ final class SpeedSamples {
     }
 
     static let cap = 200_000
-    private let lock = NSLock()
-    private var kept: [Key: (x: Double, y: Double)] = [:]
+    private let kept = StripedTable<Key, (x: Double, y: Double)>()
 
     /// `thing`'s velocity at `t`, read by `make` the first time it is asked.
     func answer(_ thing: Scene.Target, acts: Bool, at t: Double, _ make: () -> (x: Double, y: Double)) -> (x: Double, y: Double) {
         let key = Key(thing: thing, acts: acts, t: t.bitPattern)
-        lock.lock()
-        if let known = kept[key] {
-            lock.unlock()
-            return known
-        }
-        lock.unlock()
+        if let known = kept.get(key) { return known }
         let made = make()
-        lock.lock()
-        if kept.count >= SpeedSamples.cap { kept.removeAll(keepingCapacity: true) }
-        kept[key] = made
-        lock.unlock()
+        kept.set(key, made, cap: SpeedSamples.cap / StripedTable<Key, (x: Double, y: Double)>.stripes)
         return made
+    }
+}
+
+/// A table read and written by many threads at once, split by key into stripes each under a small lock of its own,
+/// so threads reading different keys seldom meet on one lock and a reader holds it for one lookup alone.
+final class StripedTable<Key: Hashable, Value>: @unchecked Sendable {
+    static var stripes: Int { 64 }
+    /// One stripe, its lock and its table, padded to a cache line so two stripes' locks never share one.
+    private struct Stripe {
+        var lock = os_unfair_lock()
+        var table: [Key: Value] = [:]
+        var pad: (Int, Int, Int, Int, Int, Int) = (0, 0, 0, 0, 0, 0)
+    }
+    /// The stripes in memory of the table's own, read in place: no lock or table is retained to be used.
+    private let parts: UnsafeMutablePointer<Stripe>
+
+    init() {
+        parts = .allocate(capacity: 64)
+        parts.initialize(repeating: Stripe(), count: 64)
+    }
+
+    deinit {
+        parts.deinitialize(count: 64)
+        parts.deallocate()
+    }
+
+    @inline(__always) private func part(_ key: Key) -> UnsafeMutablePointer<Stripe> {
+        parts + Int(UInt(bitPattern: key.hashValue) % 64)
+    }
+
+    func get(_ key: Key) -> Value? {
+        let p = part(key)
+        os_unfair_lock_lock(&p.pointee.lock)
+        defer { os_unfair_lock_unlock(&p.pointee.lock) }
+        return p.pointee.table[key]
+    }
+
+    /// Keeps `value` for `key`; a stripe past `cap` is emptied whole first.
+    func set(_ key: Key, _ value: Value, cap: Int?) {
+        let p = part(key)
+        os_unfair_lock_lock(&p.pointee.lock)
+        defer { os_unfair_lock_unlock(&p.pointee.lock) }
+        if let cap, p.pointee.table.count >= cap { p.pointee.table.removeAll(keepingCapacity: true) }
+        p.pointee.table[key] = value
     }
 }
 
@@ -248,7 +275,8 @@ extension Scene {
             }
             x = thing
         }
-        let name = r.name.isEmpty ? label(x) : r.name
+        // The thing's name is looked up only for the refusal, which is rare: a lookup reads every name the scene has.
+        var name: String { r.name.isEmpty ? label(x) : r.name }
         if isDeep(x) || { if case .shape(let n) = x { return formPlaces[n] != nil } else { return false } }() {
             throw Bingo.Failure(offset: r.offset, expected: "`hang('\(name)')`: `\(name)` stands in depth, and `hang` reads how a flat thing hangs at rest")
         }

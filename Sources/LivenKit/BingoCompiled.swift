@@ -616,7 +616,7 @@ extension Bingo {
         /// `routine`, a loop's (`loopRoutine`), run where the file is read with `locals` in its first registers and
         /// `count`, already held to a whole number of 0 or more, after them: the loop's value exactly as the tree gives
         /// it, or nil where it yields, a local is unbound or the load is stopped, and the tree works the loop out.
-        func runLoop(_ routine: Routine, slot: Int, body: Expression, gather: Bool, _ locals: ArraySlice<Value?>, count: Double, _ held: Context.Held) -> Value? {
+        func runLoop(_ routine: Routine, slot: Int, body: Expression, gather: Bool, _ locals: ArraySlice<Value?>, count: Double, _ held: Context.Held, now: UnsafePointer<Now?>? = nil, lenient: Bool = false) -> Value? {
             os_unfair_lock_lock(&rowsLock)
             let row = rows.popLast() ?? Row(self)
             os_unfair_lock_unlock(&rowsLock)
@@ -626,7 +626,7 @@ extension Bingo {
                 os_unfair_lock_unlock(&rowsLock)
             }
             let frame = Frame(t: 0, pose: .number(0), place: nil, strict: false, use: -1, param: nil, memo: nil, atLoad: true)
-            return row.run(loop: routine, slot: slot, body: body, gather: gather, locals, count: count, LoadHost(held: held), frame)
+            return row.run(loop: routine, slot: slot, body: body, gather: gather, locals, count: count, LoadHost(held: held, now: now, lenient: lenient), frame)
         }
 
         /// The file's `fn` `s`, one of two numbers, run flat at each place of a grid, `around` places round each of
@@ -1045,6 +1045,12 @@ extension Bingo {
             private var stamps: [UInt64]
             private var valid: [Bool]
             private var letBusy: [Bool]
+            /// The kept `let`s that hold a list, each in a copy of this row's own (`List.owned`), made the first time the
+            /// row reads it: a kept value never changes once the program is shared, and a list read from the program's
+            /// table by every thread at once costs each thread its wait on the one buffer's count. One slot a `let`, in
+            /// storage of the row's own as its registers are, so a read of a `let` that holds no list costs one load.
+            private let ownLists: UnsafeMutablePointer<List?>
+            private let ownCount: Int
             private var fnBusy: [Bool] = []
             /// The numbers a bare form runs on (`BingoBare.swift`), grown to what a form needs before it runs.
             var slots: UnsafeMutablePointer<Double>
@@ -1074,12 +1080,17 @@ extension Bingo {
                 stamps = Array(repeating: 0, count: n)
                 valid = Array(repeating: false, count: n)
                 letBusy = Array(repeating: false, count: n)
+                ownCount = Swift.max(n, 1)
+                ownLists = .allocate(capacity: ownCount)
+                ownLists.initialize(repeating: nil, count: ownCount)
             }
 
             deinit {
                 registers.deinitialize(count: capacity)
                 registers.deallocate()
                 slots.deallocate()
+                ownLists.deinitialize(count: ownCount)
+                ownLists.deallocate()
             }
 
             private func ensure(_ n: Int) {
@@ -1152,6 +1163,15 @@ extension Bingo {
                 }
             }
 
+            /// The kept `let` `n`'s list `parts` as this row reads it: in a copy of its own, kept for later reads. Out of
+            /// line, since a list is read so the first time alone, and a kept number moves straight to its register.
+            @inline(never)
+            private func ownList(_ parts: List, _ n: Int) -> Value {
+                let own = parts.owned()
+                ownLists[n] = own
+                return .list(own)
+            }
+
             /// The `let` `n`'s value in this run, worked out where its stamp is not the frame's.
             private func letValue<H: FlatHost>(_ n: Int, _ top: Int, _ kept: H, _ f: Frame) -> Value? {
                 let moment = compiled.letMoment[n]
@@ -1201,8 +1221,10 @@ extension Bingo {
                         guard let param = f.param, let v = try? param(r.symbols[s]) else { return false }
                         registers[base + to] = v
                     case .letValue(let to, let n):
-                        if let v = compiled.keptValues[n] {
-                            registers[base + to] = v
+                        if let own = ownLists[n] {
+                            registers[base + to] = .list(own)
+                        } else if let v = compiled.keptValues[n] {
+                            if case .list(let parts) = v { registers[base + to] = ownList(parts, n) } else { registers[base + to] = v }
                         } else {
                             guard let v = letValue(n, base + r.width, kept, f) else { return false }
                             registers[base + to] = v
@@ -1591,14 +1613,15 @@ protocol FlatHost {
 }
 
 extension Bingo.Kept: FlatHost {
-    var flatEach: (i: Int, n: Int)? { scope.each }
-    var keepsAnswers: Bool { scope.keepsCalls && scope.missing == nil }
+    // Each read through the box, field by field: the flat program asks these at every instruction that needs them.
+    var flatEach: (i: Int, n: Int)? { held.scope.each }
+    var keepsAnswers: Bool { held.scope.keepsCalls && held.scope.missing == nil }
 
     func tree(_ e: Bingo.Expression, _ f: Bingo.Compiled.Frame) -> Bingo.Value? {
         try? evaluate(expression: e, t: f.t, pose: f.pose, place: f.place, read: Bingo.Compiled.noRead, strict: f.strict, param: f.param, use: f.use)
     }
 
-    func apply(_ fn: Bingo.Function, _ values: [Bingo.Value]) -> Bingo.Value? { try? fn.apply(values, scope) }
+    func apply(_ fn: Bingo.Function, _ values: [Bingo.Value]) -> Bingo.Value? { try? fn.apply(values, held.scope) }
 }
 
 /// A formula worked out where the file is read: its scope, held once in a box so the run retains no table of it.
@@ -1606,12 +1629,19 @@ struct LoadHost: FlatHost {
     let held: Bingo.Context.Held
     /// Whether a kept `fn`'s answers are read and kept; false while the kept `let`s are worked out.
     var answers = true
+    /// The frame and leniency of the context that handed a loop over: a `frame` formula's frame rides on its context
+    /// and not on its held scope, so a part of the loop worked out on the tree reads the frame the loop was met in.
+    /// Held by pointer, valid for the loop's run alone, so the host stays three words and copies as one.
+    var now: UnsafePointer<Bingo.Now?>? = nil
+    var lenient = false
 
     var flatEach: (i: Int, n: Int)? { held.scope.each }
     var keepsAnswers: Bool { answers && held.scope.keepsCalls && held.scope.missing == nil }
 
     func tree(_ e: Bingo.Expression, _ f: Bingo.Compiled.Frame) -> Bingo.Value? {
         var context = Bingo.Context(held: held)
+        if let frame = now?.pointee { context.now = frame }
+        context.lenient = lenient
         return try? context.value(e)
     }
 

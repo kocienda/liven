@@ -356,15 +356,15 @@ extension Scene {
     /// A thing under no clock has `t` back untouched, with no arithmetic, so it draws byte for byte as before.
     func ownTime(_ a: Actor, _ t: Double) -> Double {
         guard a.underClock else { return t }
-        var chain: [Int] = []
-        var up = a.parent
-        while let i = up, chain.count <= groups.count {
-            if groups[i].clock != nil { chain.append(i) }
-            up = groups[i].parent
-        }
-        var x = t
-        for i in chain.reversed() { x = groups[i].clock!.time(x) }
-        return x
+        return timeThrough(a.parent, t, depth: 0)
+    }
+
+    /// Scene time `t` through the clocks of `group` and every group above it, outermost first, walked up and back by
+    /// the stack so it makes nothing: it is asked for every formula of a clocked thing in every frame.
+    private func timeThrough(_ group: Int?, _ t: Double, depth: Int) -> Double {
+        guard let i = group, depth <= groups.count else { return t }
+        let outer = timeThrough(groups[i].parent, t, depth: depth + 1)
+        return groups[i].clock.map { $0.time(outer) } ?? outer
     }
 
     /// The time the things inside `groups[i]` run on at scene time `t`: its clock applied to its own time.

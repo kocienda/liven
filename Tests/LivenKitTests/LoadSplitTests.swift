@@ -231,20 +231,66 @@ final class LoadSplitTests: XCTestCase {
         for (name, url) in ["nudge.liven", "ride.liven", "frame-keys.liven", "behaviors.liven"].map({ ($0, package.appendingPathComponent("Examples").appendingPathComponent($0)) })
             + [("a member whose time-reading lets are kept for a moment", ladder), ("many readers of a few things", readers)] {
             let (one, many) = try both(url)
-            let (ones, manys) = (one.sweptPoseView(), many.sweptPoseView())
-            XCTAssertFalse(ones.isEmpty, name)
-            XCTAssertEqual(Set(ones.keys), Set(manys.keys), name)
-            for (x, a) in ones {
-                let b = manys[x] ?? []
-                XCTAssertEqual(a.count, b.count, "\(name): \(x)")
-                for (k, (p, q)) in zip(a, b).enumerated() {
-                    XCTAssertEqual(p.map { [$0.x, $0.y, $0.w, $0.h, $0.tilt, $0.alpha] }, q.map { [$0.x, $0.y, $0.w, $0.h, $0.tilt, $0.alpha] },
-                                   "\(name): \(x) at frame \(k)")
-                    XCTAssertEqual(p.map { "\($0.framed.sorted { $0.key < $1.key })" }, q.map { "\($0.framed.sorted { $0.key < $1.key })" },
-                                   "\(name): \(x) at frame \(k)")
-                }
+            assertSameSweep(one, many, name)
+        }
+    }
+
+    /// Every thing's swept pose at every frame, the same on one worker and on many.
+    func assertSameSweep(_ one: Scene, _ many: Scene, _ name: String, line: UInt = #line) {
+        let (ones, manys) = (one.sweptPoseView(), many.sweptPoseView())
+        XCTAssertFalse(ones.isEmpty, name, line: line)
+        XCTAssertEqual(Set(ones.keys), Set(manys.keys), name, line: line)
+        for (x, a) in ones {
+            let b = manys[x] ?? []
+            XCTAssertEqual(a.count, b.count, "\(name): \(x)", line: line)
+            for (k, (p, q)) in zip(a, b).enumerated() {
+                XCTAssertEqual(p.map { [$0.x, $0.y, $0.w, $0.h, $0.tilt, $0.alpha] }, q.map { [$0.x, $0.y, $0.w, $0.h, $0.tilt, $0.alpha] },
+                               "\(name): \(x) at frame \(k)", line: line)
+                XCTAssertEqual(p.map { "\($0.framed.sorted { $0.key < $1.key })" }, q.map { "\($0.framed.sorted { $0.key < $1.key })" },
+                               "\(name): \(x) at frame \(k)", line: line)
             }
         }
+    }
+
+    /// A sweep whose formulas look back by `ago`, split by frame: a chunk that reaches past its own first frame
+    /// works those moments out itself and gets what one thread gets, for a lag of a frame and of most of the movie.
+    func testSweptPosesUnderAgoAreTheSame() throws {
+        let beads = package.appendingPathComponent("Examples").appendingPathComponent("beads.liven")
+        let (one, many) = try both(beads)
+        XCTAssertTrue(one.hasMoments)
+        assertSameSweep(one, many, "beads.liven")
+        var movie = "size = [800, 800]\nfps = 20\nend = 4\n"
+        movie += "\n[[shape]]\nkind = \"disc\"\nid = \"lead\"\ncolor = \"red\"\nsize = 20\nat = [100, 100]\nframe.at = \"= pose + [140 * t, 60 * sin(3 * t)]\"\n"
+        for k in 0..<12 {
+            let lag = k % 2 == 0 ? "0.05" : "\(0.25 * Double(k))"
+            movie += "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\n"
+            movie += "frame.at = \"= ago(\(lag), at('lead')) + [0, \(20 * k)]\"\n"
+        }
+        try write(movie, "lag.liven")
+        let (a, b) = try both(scratch.appendingPathComponent("lag.liven"))
+        assertSameSweep(a, b, "lags of a frame and of most of the movie")
+    }
+
+    /// A sweep that reads a simulation whose store keeps checkpoints rather than every step poses every thing on many
+    /// workers as on one. The things its formulas pose are not simulated, so the sweep splits, each worker reading the
+    /// store under its lock and re-stepping a checkpointed segment on its own; this holds that they read what one
+    /// thread reads. A sweep that poses a simulated thing stays on one thread (`Scene.sweepFrames`).
+    func testSweptPosesOverACheckpointedSimulationAreTheSame() throws {
+        let limit = SimulationStore.denseLimit
+        SimulationStore.denseLimit = 100
+        defer { SimulationStore.denseLimit = limit }
+        var movie = "size = [800, 800]\nfps = 30\nend = 4\n\n[physics]\ngravity = [0, 1800]\n"
+        movie += "\n[[shape]]\nkind = \"rect\"\nid = \"floor\"\ncolor = \"teal\"\nat = [400, 760]\nsize = [760, 40]\nphysics = { pushed = false, collide = { bounce = 0.7 } }\n"
+        movie += "\n[[shape]]\nkind = \"disc\"\nid = \"ball\"\ncolor = \"red\"\nsize = 40\nat = [200, 100]\nphysics = { from = 0, collide = { bounce = 0.7 } }\n"
+        for k in 0..<12 {
+            movie += "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\nat = [0, 0]\n"
+            movie += k % 3 == 0 ? "frame.at = \"= ago(0.4, at('ball')) + [\(10 * k), -60]\"\n" : "frame.at = \"= at('ball') + [\(10 * k), -40]\"\n"
+        }
+        try write(movie, "fall.liven")
+        let (one, many) = try both(scratch.appendingPathComponent("fall.liven"))
+        XCTAssertNotNil(one.store?.every, "the store keeps checkpoints")
+        XCTAssertNotNil(many.store?.every, "the store keeps checkpoints")
+        assertSameSweep(one, many, "a checkpointed simulation")
     }
 
     /// Things whose formulas are still, posed once at the first frame and standing in every later row, among

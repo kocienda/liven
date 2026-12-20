@@ -846,10 +846,22 @@ extension Scene {
                 if !moved.isEmpty { anew.append(k) }
             }
         }
-        // Frames are split across the cores only where nothing ties one frame to another: a simulation's frames
-        // follow its bake, and `ago` and `at_time` keep a pass's moments on one thread.
+        // Frames are split across the cores wherever there are enough of them and no thing posed is simulated.
+        // Nothing ties one frame's poses to another's: a formula at a moment `ago` or `at_time` names is a function of
+        // the movie alone, so each chunk, and each part of the first frame, keeps its moments in a `MomentMemo` of its
+        // own, and a chunk that looks back past its first frame works those moments out itself and gets the values
+        // another chunk would have; and a simulation is baked before the sweep and read from its store under
+        // `storeLock`, a checkpointed segment re-stepped by its reader on its own, as a picture painted on another
+        // thread does. But a simulated thing posed by a formula reads the store at every read of its place or speed,
+        // each a copy of the store taken under the one lock, so many workers wait on one another there: a split of
+        // `flock`, whose boids are tilted by their own speed, spent two and a half times the processor time and
+        // bought nothing. A movie whose simulation stands beside the things its formulas pose splits as any other.
         let workers = Cores.workers
-        let split = simulation == nil && !hasMoments && workers > 1
+        let posesSimulated = simulation != nil && framed.contains { x in
+            if case .shape(let i) = x { return actors[i].simulation != nil }
+            return false
+        }
+        let split = !posesSimulated && workers > 1
             && ((count - swept) * framed.count >= Scene.sweepFloor || Cores.ignoresFloors)
         var runs = Runs(minimumCapacity: framed.count)
         var anew: [Int] = []
@@ -860,14 +872,25 @@ extension Scene {
             let parts = Cores.chunks(framed.count, workers: workers) { range -> Result<Runs, Error> in
                 var part = Runs(minimumCapacity: range.count)
                 // The skeletons go with the first part, whose failure is the first one thread would meet.
-                return Result { try pose(framed[range], skeletons: range.lowerBound == 0 ? rigs.uses : [], at: first, into: &part); return part }
+                return Result {
+                    try MomentMemo.during(hasMoments) { try pose(framed[range], skeletons: range.lowerBound == 0 ? rigs.uses : [], at: first, into: &part) }
+                    return part
+                }
             }
             for part in parts { runs.merge(try part.get()) { a, _ in a } }
             anew.append(first)
-            let chunks = Cores.chunks(count - first - 1, workers: workers) { range -> Result<(Runs, [Int]), Error> in
+            // Dealt in pieces several to a worker, each worker taking the next as it finishes the last: a movie's work
+            // lies unevenly along its time, one shot's things busy and the next's still, and a piece's first frame
+            // poses only what moved since the frame before it, as any frame does, so a smaller piece costs nothing.
+            // A movie that reads another moment is dealt one piece a worker: each piece works out again the moments
+            // it looks back to, which a smaller piece would pay for again and again.
+            let frames = count - first - 1
+            let pieces = min(frames, hasMoments ? workers : workers * 4)
+            let chunks = Cores.each(pieces, workers: workers) { c -> Result<(Runs, [Int]), Error> in
+                let range = (c * frames / pieces)..<((c + 1) * frames / pieces)
                 var (part, posed) = (Runs(), [Int]())
                 return Result {
-                    try sweep((range.lowerBound + first + 1)..<(range.upperBound + first + 1), into: &part, anew: &posed)
+                    try MomentMemo.during(hasMoments) { try sweep((range.lowerBound + first + 1)..<(range.upperBound + first + 1), into: &part, anew: &posed) }
                     return (part, posed)
                 }
             }
