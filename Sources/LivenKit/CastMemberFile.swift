@@ -1376,6 +1376,7 @@ enum CastMembers {
                 }
             }
             let ids = Set(kept.compactMap { $0.values["id"] as? String })
+            try CastMembers.refuseHolderIds(kept)
             // A part's own keys are its group's; its joint is where it stands in the part it is in, and its moves'
             // `to` are written in the cast member's space, as its joint is.
             let names = ids.union(partNames.filter { partsOut[$0] == nil }).union(face == nil || faceOut != nil ? [] : ["eyes"])

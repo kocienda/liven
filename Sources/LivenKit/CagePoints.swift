@@ -16,6 +16,9 @@ extension Scene {
         /// The meshes it shades into across its border, by shape index, in the order its `into` names them; empty
         /// for none (`Scene.cageJoins`).
         var joins: [Int] = []
+        /// The `holder/<id>` names its points and its `into` write, in the order written, where its use is held by no
+        /// member in depth: each point that names one stands as written and each `into` entry joins nothing.
+        var unheld: [String] = []
     }
 
     /// Each cage, by shape index, with its points' sources and written parts. A `land` entry names a mesh of its own
@@ -31,10 +34,17 @@ extension Scene {
         for n in cages {
             let caged = (actors[n].shape as! MeshShape).cage!, t = table(n), place = places[n]!
             let path = "\(t.path).cage"
-            let lands = try caged.lands.enumerated().map { k, land in
-                try land.enumerated().map { j, source in
+            // With no holder in depth, a point that names a holder's mesh stands where its `at` writes it.
+            let held = !holders(of: place.use, useRigs: useRigs).isEmpty
+            var unheld: [String] = []
+            for name in caged.lands.flatMap({ $0.map(\.mesh) }) + caged.into where !held && name.hasPrefix(holderWord) && !unheld.contains(name) {
+                unheld.append(name)
+            }
+            let lands = try caged.lands.enumerated().map { k, land -> [Int] in
+                if !held, land.contains(where: { $0.mesh.hasPrefix(holderWord) }) { return [] }
+                return try land.enumerated().map { j, source in
                     try sourceMesh(source.mesh, at: "`\(path).points[\(k)].land[\(j)].mesh`", of: n, as: .point, actors: actors, places: places,
-                                   table: table, leftOut: leftOut, family: family)
+                                   table: table, leftOut: leftOut, family: family, useRigs: useRigs)
                 }
             }
             let rig = useRigs[place.use]
@@ -55,29 +65,46 @@ extension Scene {
                 }
                 return resolved
             }
-            out[n] = CageSources(path: path, lands: lands, written: written, joins: try cageJoins(n, actors: actors, places: places, table: table, leftOut: leftOut))
+            out[n] = CageSources(path: path, lands: lands, written: written, joins: try cageJoins(n, actors: actors, places: places, useRigs: useRigs, table: table, leftOut: leftOut),
+                                 unheld: unheld)
         }
         return out
     }
 
-    /// The meshes cage `n`'s `into` names, by shape index: each a mesh of its own use whose `id` is the name, read as
-    /// the triangles it is made of, so a loft, a lock, a shell, a slab, a wrap, a landed or cast mesh of rings in
-    /// space and another cage alike. A name that is no mesh of the member, one of another use, the cage itself, a
-    /// relief or a region (a part of another mesh's surface, with no triangles of its own) and a mesh a `hide` left
-    /// out are refused, each naming the cage's `into` and the name at fault.
-    static func cageJoins(_ n: Int, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table, leftOut: [String: String]) throws -> [Int] {
+    /// The meshes cage `n`'s `into` names, by shape index: each a mesh of its own use whose `id` is the name, or,
+    /// written `holder/<id>`, of the nearest use that holds it and has one (`Scene.holderMesh`), read as the triangles
+    /// it is made of, so a loft, a lock, a shell, a slab, a wrap, a landed or cast mesh of rings in space and another
+    /// cage alike. A name that is no mesh of the member, one of another use, the cage itself, a relief or a region (a
+    /// part of another mesh's surface, with no triangles of its own) and a mesh a `hide` left out are refused, each
+    /// naming the cage's `into` and the name at fault. A `holder/` name in a use held by no member in depth joins nothing.
+    static func cageJoins(_ n: Int, actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig], table: (Int) -> Table,
+                          leftOut: [String: String]) throws -> [Int] {
         guard let names = (actors[n].shape as? MeshShape)?.cage?.into, !names.isEmpty else { return [] }
         let t = table(n), at = t.here("into"), use = places[n]!.use
         func id(_ m: Int) -> String? { table(m).values["id"] as? String }
         func matches(_ m: Int, _ name: String) -> Bool { id(m).map { $0 == name || $0.hasSuffix("/" + name) } ?? false }
-        return try names.map { name -> Int in
-            guard let m = places.keys.sorted().first(where: { places[$0]?.use == use && matches($0, name) }) else {
+        let held = !holders(of: use, useRigs: useRigs).isEmpty
+        return try names.compactMap { name -> Int? in
+            let found: Int?
+            if name.hasPrefix(holderWord) {
+                guard held else { return nil }
+                guard let m = try holderMesh(name, at: at, of: n, places: places, useRigs: useRigs, table: table, leftOut: leftOut, art: true,
+                                             only: "a cage is shaded only into meshes the movie holds") else {
+                    throw LivenError("\(at) names `\(name)`, a mesh of the member that holds this one, and this use is held by no member in depth")
+                }
+                found = m
+            } else {
+                found = places.keys.sorted().first(where: { places[$0]?.use == use && matches($0, name) })
+            }
+            guard let m = found else {
                 let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
                 if let why = scope.flatMap({ leftOut["\($0)/\(name)"] }) ?? leftOut[name] {
                     throw LivenError("\(at) names `\(name)`, which is left out of the movie (\(why)): a cage is shaded only into meshes the movie holds")
                 }
                 if places.keys.contains(where: { places[$0]?.use != use && matches($0, name) }) {
-                    throw LivenError("\(at) names `\(name)`, a mesh of another use: a cage is shaded only into the meshes of its own member")
+                    let hint = holderFind(name, above: use, places: places, useRigs: useRigs, table: table, art: true) != nil
+                        ? "; name its holder's as `\(holderWord)\(name)`" : ""
+                    throw LivenError("\(at) names `\(name)`, a mesh of another use: a cage is shaded only into the meshes of its own member\(hint)")
                 }
                 throw LivenError("\(at) names `\(name)`, which is no mesh's `id` in this member")
             }
@@ -142,7 +169,9 @@ extension Scene {
                 throw LivenError("`\(sources.path).points[\(members[0])].land`: \(error)")
             }
             for (i, k) in members.enumerated() { points[k] = set[i] }
-            let parts = key.map { places[$0.mesh]?.part ?? place.part }
+            // A mesh of another use, one that holds the cage's, is no part of the cage's rig: a point landed on it
+            // goes with the cage's own part.
+            let parts = key.map { places[$0.mesh].flatMap { $0.use == place.use ? $0.part : nil } ?? place.part }
             if Set(parts).count == 1 {
                 for k in members { landedOn[k] = [parts[0]] }
                 continue

@@ -149,6 +149,15 @@ extension Scene {
             case .point: return "a cage's point is landed on other meshes"
             }
         }
+        /// What a source names when it names a mesh of the member that holds its own, which only a cage's point reads.
+        var ownOnly: String {
+            switch self {
+            case .wrapped: return "a wrap wraps only the meshes of its own member"
+            case .landed: return "a ring is landed only on the meshes of its own member"
+            case .cast: return "a mesh is cast only onto the meshes of its own member"
+            case .point: return "a cage's point is landed on the meshes of its own member or, as `holder/<id>`, of one that holds it"
+            }
+        }
     }
 
     /// The mesh of `n`'s own use whose `id` is `name`, as a source a wrap wraps, a ring is landed on or a sheet
@@ -157,20 +166,34 @@ extension Scene {
     /// relief or a region, a cage named by another cage's point, and a mesh a `hide` left out are refused, each naming
     /// `at`, the entry, and the name at fault.
     static func sourceMesh(_ name: String, at: String, of n: Int, as how: SourceUse, actors: [Actor], places: [Int: FormPlace], table: (Int) -> Table,
-                           leftOut: [String: String], family: Set<Int>) throws -> Int {
+                           leftOut: [String: String], family: Set<Int>, useRigs: [Int: UseRig] = [:]) throws -> Int {
         let lands = how != .wrapped
         func shown(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
         func id(_ n: Int) -> String? { table(n).values["id"] as? String }
         let use = places[n]!.use
-        let found = places.keys.sorted().first { m in
-            guard places[m]?.over == nil, places[m]?.use == use, let mine = id(m) else { return false }
-            return mine == name || mine.hasSuffix("/" + name)
+        let found: Int?
+        if name.hasPrefix(holderWord) {
+            // A cage's point names a mesh of a member that holds its own; nothing else reads one.
+            guard how == .point else { throw LivenError("\(at) names `\(name)`, a mesh of the member that holds this one: \(how.ownOnly)") }
+            guard let m = try holderMesh(name, at: at, of: n, places: places, useRigs: useRigs, table: table, leftOut: leftOut, art: false,
+                                         only: how.only) else {
+                throw LivenError("\(at) names `\(name)`, a mesh of the member that holds this one, and this use is held by no member in depth")
+            }
+            found = m
+        } else {
+            found = places.keys.sorted().first { m in
+                guard places[m]?.over == nil, places[m]?.use == use, let mine = id(m) else { return false }
+                return mine == name || mine.hasSuffix("/" + name)
+            }
         }
         guard let m = found else {
             // A mesh a `hide` left out is named in the use's own scope.
             let scope = id(n).flatMap { own in own.lastIndex(of: "/").map { String(own[..<$0]) } }
             if let why = scope.flatMap({ leftOut["\($0)/\(name)"] }) ?? leftOut[name] {
                 throw LivenError("\(at) names `\(name)`, which is left out of the movie (\(why)): \(how.only)")
+            }
+            if how == .point, holderFind(name, above: use, places: places, useRigs: useRigs, table: table, art: false) != nil {
+                throw LivenError("\(at) names `\(name)`, which is no mesh's `id` in this member; name its holder's as `\(holderWord)\(name)`")
             }
             throw LivenError("\(at) names `\(name)`, which is no mesh's `id` in this member")
         }
@@ -263,9 +286,8 @@ extension Scene {
     static func restPlaced(_ m: Int, into n: Int, actors: [Actor], places: [Int: FormPlace], useRigs: [Int: UseRig],
                            out: [Int: Rooted]) -> (mesh: SurfaceMesh, place: simd_double4x4, loft: Loft?)? {
         guard let place = places[n] else { return nil }
-        let rest = useRigs[place.use].map { $0.skeleton.worlds(root: .identity, turns: []) }
-        let intoPart = rest.flatMap { place.part < $0.count ? $0[place.part].inverse : nil } ?? .identity
         guard let mesh = actors[m].shape as? MeshShape, let at = places[m] else { return nil }
+        guard let between = restBetween(at, into: place, useRigs: useRigs) else { return nil }
         let surface: SurfaceMesh
         // The loft behind the triangles, which the wrap reads a lofted source by.
         var behind: Loft?
@@ -288,7 +310,8 @@ extension Scene {
         } else {
             return nil
         }
-        let partRest = rest.flatMap { at.part < $0.count ? $0[at.part] : nil } ?? .identity
-        return (surface, (intoPart * partRest * slab).matrix, behind)
+        // A loft's smooth surface is read through a place that keeps its normals' directions, and not through a held
+        // use scaled differently across and down, which is read by its triangles.
+        return (surface, (between.place * slab).matrix, between.uniform ? behind : nil)
     }
 }

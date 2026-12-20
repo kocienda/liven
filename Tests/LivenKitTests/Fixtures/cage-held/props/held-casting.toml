@@ -1,0 +1,21 @@
+about = "a member that holds the held patch at its own origin and hands its params through, so the patch stands two levels down"
+category = "things"
+height = 240
+
+# THE HELD CASTING. Nothing of its own but a part `piece` at its origin holding `held-patch` there, so the patch's
+# `holder/ball` is found past it, in the member that holds this one. `HeldCageFixtureTests` reads it through
+# `held-ball` with `deep = 1`.
+
+[params]
+joined = 1
+meld = 6
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "piece"
+id = "nose"
+cast-member = "held-patch"
+at = [0, 0]
+with = { joined = "$joined", meld = "$meld" }

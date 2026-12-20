@@ -1981,7 +1981,10 @@ piece: a `z` on it places it whole, and its own shapes sort among themselves.
 Its form is chosen by the height it is drawn at, its holder's scale counted, so
 a figure drawn small draws small hands. What the holder hands down is worked
 out in the holder's own scope, values or formulas of the holder's params; a
-held member reads nothing of its holder's, and a `with` that hands down a param
+held member reads nothing of its holder's, but for one thing: a cage of a
+member in depth may land its points on and shade its `into` toward a mesh of
+a member that holds it, named `holder/<id>` ("A mesh written as a cage"),
+and a `with` that hands down a param
 the holder's use moves in time is refused, since a moving value is handed down
 by a pose or a go. A holder's pose names the held use by its `id`: the entry
 moves it as a part's does, and its `params` table sets the held member's
@@ -3331,6 +3334,39 @@ way out on a cage of eight points round, so a skin meant to clear a ball
 by a few px lands its points twice or more that far off it: the fixture's
 skin lands 16 px off its ball and its surface stands clear.
 
+**A held cage may land on its holder's meshes.** A cage of a member held
+in a member in depth may write `mesh = "holder/<id>"` in a point's `land`,
+and the same name in its `into`, below: the mesh whose `id` is `<id>` in
+the member that holds this use, or, where that one has none, in the member
+that holds it, and so on outward, the nearest holder that has the mesh
+answering. A member in the middle with a mesh of the same `id` shadows an
+outer one. A bare name still names a mesh of the cage's own member, and
+the two compose: `mesh = "holder/$face"` with the holder handing in
+`face = "skull"`. A holder that has no such mesh is refused, its holders
+named nearest first; what a holder's mesh may be is what the member's own
+may be, by the same refusals; and a shape's own `id` may not start
+`holder/`. The holder's mesh is set down in the cage's part's space
+through the rest skeleton of each member and the held use's place as
+written, its `at`, `scale` and `turn`, so `depth` and `meld` are px of the
+cage's own member: a held use drawn at twice its size lands a `depth = 1`
+point half a px of the holder's space off the skin. The landing and the
+join are worked at rest and ride the cage's own part, its points going
+with its own member's parts and none of the holder's, so the border stays
+on the skin while the holder and the held use move together, and parts
+from it where a holder's part carries the mesh and not the held use, a
+pose, a go or a formula moves the held use from its written place, or the
+held member's own parts turn the cage's part; none of these is refused. A
+member whose cage names `holder/` and is drawn alone, used by a movie
+directly or held by a flat member has no holder in depth: its points stand
+as written, its `holder/` `into` entries join nothing, and `liven check`
+prints `note: <path>.cage names its holder's meshes (holder/<id>), and this
+use is held by no member in depth; its points stand as written`. Only a
+cage's point and its `into` take the word: a wrap, a landed ring, a cast
+sheet and a lofted mesh's own `into` refuse it, each saying it reads only
+its own member's meshes. The fixture under
+`Tests/LivenKitTests/Fixtures/cage-held/` holds a patch landed and joined
+on its holder's ball, at rest, swung, scaled and two levels down.
+
 A point goes with a part of the member, which is how a cage moves with
 its rig. Its `shares = { <part> = <share>, … }` say how much of it goes
 with each named part, each more than 0 and together at most 1, the rest
@@ -3422,13 +3458,15 @@ its border meets it. No point moves; the cage's outline, its landings and
 what reads it as a source are as they were. A named mesh is any mesh of the
 cage's own member that has triangles: a loft, a mesh bent through joints, a
 shell, a slab, a wrap, a mesh of rings in space or another cage, in any
-part. It is read as it rests, placed into the cage's part through the rest
+part, or, written `holder/<id>`, such a mesh of the nearest member that
+holds this use and has it, read in the cage's own px as above. It is read as it rests, placed into the cage's part through the rest
 skeleton with every part at its joint and no turn, once every mesh is made,
 so a cage may be shaded into a wrap made over it; the blended normals then
 move with the cage. There is no default reach: `into` without `meld`,
 `meld` without `into` and a `meld` of 0 or less are refused, as are a name
 given twice, the cage itself, a name that is no mesh's `id` in the member,
-a mesh of another use, a mesh left out of the movie, and a relief or a
+a mesh of another use (a holder's is named `holder/<id>`, and the refusal
+says so), a mesh left out of the movie, and a relief or a
 region, which has no triangles of its own and is refused naming its host.
 A mesh's own `into` may not name a cage: the cage is shaded into it by
 naming it in its own `into`. Six px over a patch 60 px across brings the

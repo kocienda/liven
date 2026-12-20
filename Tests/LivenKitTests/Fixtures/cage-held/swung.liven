@@ -1,0 +1,31 @@
+# The held ball twice, under one camera facing the frame and a light from the left: above, the patch its holder holds
+# shaded into the ball by `into = "holder/ball"`; below, the same patch plain. Here the arm swung 40 degrees about z, the ball and the held patch together.
+# `HeldCageFixtureTests` reads it.
+
+size = [800, 440]
+fps = 2
+end = 1
+
+[style]
+name = "neomod"
+
+[light]
+sky = "#d9cdb4"
+from = [-1, 0.3, 0.6]
+soft = 1
+
+[camera]
+
+# ---- joined
+[[shape]]
+cast-member = "held-ball"
+id = "joined"
+at = [400, 110]
+with = { swing = 40 }
+
+# ---- plain
+[[shape]]
+cast-member = "held-ball"
+id = "plain"
+at = [400, 330]
+with = { swing = 40, joined = 0 }

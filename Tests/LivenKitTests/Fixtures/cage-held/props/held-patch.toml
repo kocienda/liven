@@ -1,0 +1,62 @@
+about = "a raised patch of skin written as a cage, its border landed on its holder's ball and shaded into it, or left plain"
+category = "things"
+height = 240
+
+# THE HELD PATCH. A cage of four by four points, the patch of `cage-join`'s lofted ball, written in this member's own
+# space for a holder that stands it 20 px to the member's left and 10 px up from the middle of a ball 120 across, so the
+# ball's middle is [-20, -10, 0] here. Its twelve border points are landed 1 px off the ball, named `holder/ball`, and
+# its four inner points stand about 14 px proud of it, a bump. `joined` shades it into the ball over `meld` px of its
+# border, or leaves it plain. Drawn by no member but its holder, its points stand as written.
+#
+# SPACE. The member's own: x to its left, y up, z out of its front, px at 240 tall, in the one part `patch`.
+
+[params]
+# 1 shades the patch into its holder's ball over `meld` px of its border; 0 leaves it plain.
+joined = 1
+# How far from its border a joined patch is shaded into the ball, px.
+meld = 6
+
+[group.patch]
+joint = [0, 0, 0]
+
+# ---- the patch, shaded into its holder's ball
+[[shape]]
+in = "patch"
+id = "joined"
+kind = "mesh"
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+into = "holder/ball"
+meld = "$meld"
+hide = "= 1 - $joined"
+cage = { points = [
+  { at = [-50, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [-30, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-10, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [10, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-50, -20, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, [-30, -20, 72], [-10, -20, 72],
+  { at = [10, -20, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-50, 0, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, [-30, 0, 72], [-10, 0, 72],
+  { at = [10, 0, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-50, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [-30, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-10, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [10, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+], faces = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [8, 9, 13, 12], [9, 10, 14, 13], [10, 11, 15, 14]] }
+
+# ---- the same patch, plain
+[[shape]]
+in = "patch"
+id = "plain"
+kind = "mesh"
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+hide = "= $joined"
+cage = { points = [
+  { at = [-50, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [-30, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-10, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [10, -40, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-50, -20, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, [-30, -20, 72], [-10, -20, 72],
+  { at = [10, -20, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-50, 0, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, [-30, 0, 72], [-10, 0, 72],
+  { at = [10, 0, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-50, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [-30, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+  { at = [-10, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] }, { at = [10, 20, 80], land = [{ mesh = "holder/ball", depth = 1 }] },
+], faces = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [8, 9, 13, 12], [9, 10, 14, 13], [10, 11, 15, 14]] }

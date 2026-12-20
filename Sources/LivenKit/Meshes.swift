@@ -1119,6 +1119,9 @@ extension Scene {
             for n in places.keys.sorted() where member(n) {
                 guard let mesh = actors[n].shape as? MeshShape, let name = mesh.into else { continue }
                 let t = table(n)
+                if name.hasPrefix(holderWord) {
+                    throw LivenError("\(t.here("into")) names `\(name)`, a mesh of the member that holds this one: a mesh is shaded only into a mesh of its own member; a cage is shaded into its holder's by its own `into`")
+                }
                 func named(_ m: Int, _ name: String) -> Bool {
                     guard let id = table(m).values["id"] as? String else { return false }
                     return id == name || id.hasSuffix("/" + name)

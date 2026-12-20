@@ -1,0 +1,91 @@
+about = "a lofted ball in a part that swings, holding a member whose cage patch is landed on the ball and shaded into it by `holder/ball`"
+category = "things"
+height = 240
+
+# THE HELD BALL. The fixture of a cage that names its holder's meshes: a ball 120 across lofted about the joint of the
+# part `arm`, and in `arm`, standing 20 px to the member's left and 10 px up from the joint, a held use of `held-patch`
+# (or, with `deep`, of `held-casting`, which holds `held-patch` at its own origin, so the patch stands in the same place
+# two levels down). The patch's border is landed on the ball as `holder/ball` and shaded into it by its `into`.
+# `swing` turns `arm`, the ball and the held use together, clockwise as the viewer sees it, so the patch's lit left
+# edge turns up toward the light; `size` scales the held use. `HeldCageFixtureTests`
+# reads it.
+#
+# SPACE. The member's own: x to its left (the picture's right while it faces the viewer), y up, z out of its front, px
+# at 240 tall.
+
+[params]
+# How far `arm` is turned clockwise about z as the viewer sees it, degrees.
+swing = 0
+# The held use's scale.
+size = 1
+# 1 holds the patch through `held-casting`, two levels down; 0 holds it directly.
+deep = 0
+# Handed to the patch: 1 shades it into the ball, 0 leaves it plain.
+joined = 1
+# Handed to the patch: how far from its border it is shaded into the ball, px of its own space.
+meld = 6
+
+[group.body]
+joint = [0, 0, 0]
+
+[group.arm]
+in = "body"
+joint = [0, 0, 0]
+frame.turn = "= [0, 0, -$swing]"
+
+# ---- the lofted ball: 120 across about the arm's joint, its rings at the cosine shares of a circle
+[[shape]]
+in = "arm"
+id = "ball"
+kind = "mesh"
+axis = [[0, -60, 0], [0, 60, 0]]
+rings = [
+  { at = 0.0000, size = [0.00, 0.00] },
+  { at = 0.0043, size = [15.66, 15.66] },
+  { at = 0.0170, size = [31.06, 31.06] },
+  { at = 0.0381, size = [45.92, 45.92] },
+  { at = 0.0670, size = [60.00, 60.00] },
+  { at = 0.1033, size = [73.05, 73.05] },
+  { at = 0.1464, size = [84.85, 84.85] },
+  { at = 0.1956, size = [95.20, 95.20] },
+  { at = 0.2500, size = [103.92, 103.92] },
+  { at = 0.3087, size = [110.87, 110.87] },
+  { at = 0.3706, size = [115.91, 115.91] },
+  { at = 0.4347, size = [118.97, 118.97] },
+  { at = 0.5000, size = [120.00, 120.00] },
+  { at = 0.5653, size = [118.97, 118.97] },
+  { at = 0.6294, size = [115.91, 115.91] },
+  { at = 0.6913, size = [110.87, 110.87] },
+  { at = 0.7500, size = [103.92, 103.92] },
+  { at = 0.8044, size = [95.20, 95.20] },
+  { at = 0.8536, size = [84.85, 84.85] },
+  { at = 0.8967, size = [73.05, 73.05] },
+  { at = 0.9330, size = [60.00, 60.00] },
+  { at = 0.9619, size = [45.92, 45.92] },
+  { at = 0.9830, size = [31.06, 31.06] },
+  { at = 0.9957, size = [15.66, 15.66] },
+  { at = 1.0000, size = [0.00, 0.00] },
+]
+color = "#c8553d"
+finish = "lit"
+highlight = 0
+
+# ---- the patch, held directly
+[[shape]]
+in = "arm"
+id = "patch"
+cast-member = "held-patch"
+at = [20, -10]
+scale = "$size"
+hide = "= $deep"
+with = { joined = "$joined", meld = "$meld" }
+
+# ---- the patch, held two levels down through the casting
+[[shape]]
+in = "arm"
+id = "casting"
+cast-member = "held-casting"
+at = [20, -10]
+scale = "$size"
+hide = "= 1 - $deep"
+with = { joined = "$joined", meld = "$meld" }

@@ -295,6 +295,8 @@ extension Scene {
     /// One use of a member in depth as the scene keeps it: its group, its parts' groups and its skeleton.
     struct UseRig {
         var use: Int
+        /// The use's name, its group's, which a refusal names it by.
+        var name = ""
         /// Each part's group index, beside the skeleton's joints.
         var parts: [Int]
         /// Each part's own name in its cast member, beside `parts`.
@@ -303,6 +305,10 @@ extension Scene {
         /// For a use held in a part of another use in depth: that use's group and the part's group, whose world it
         /// stands at.
         var holder: (use: Int, part: Int)? = nil
+        /// For a held use: where it stands in its holder's part at rest, by its group as written, `move(x, -y, 0) *
+        /// scale(w, h, w) * turn`, as `workedSkeleton` roots it; and whether that scale is one across and down.
+        var heldRoot = Transform3.identity
+        var heldUniform = true
         /// Its reaches and looks, each in name order, their parts by place in `parts`.
         var reaches: [CastMembers.UseSkeleton.Reach] = []
         var looks: [CastMembers.UseSkeleton.Look] = []
@@ -341,6 +347,7 @@ extension Scene {
                 Skeleton.Joint(parent: $0.parent, offset: Direction3($0.offset[0], $0.offset[1], $0.offset[2]))
             }) else { continue }
             out[u] = UseRig(use: u, parts: indices.map { $0! }, skeleton: skeleton)
+            out[u]?.name = use
             out[u]?.names = s.parts.map(\.name)
             out[u]?.reaches = s.reaches
             out[u]?.looks = s.looks
@@ -351,6 +358,9 @@ extension Scene {
         for u in out.keys {
             guard let p = groups[u].parent, let holder = partOf[p] else { continue }
             out[u]?.holder = (holder, p)
+            let g = groups[u]
+            out[u]?.heldRoot = .move(Direction3(g.x, -g.y, 0)) * .scale(g.w, g.h, g.w) * .turn(g.turn)
+            out[u]?.heldUniform = g.w == g.h
         }
         return out
     }

@@ -101,6 +101,19 @@ extension Scene {
         }
     }
 
+    /// What `liven check` says of each cage that names its holder's meshes in a use held by no member in depth, a line
+    /// a cage as its member writes it, in the order the cages are written: its points stand as written.
+    var cageHolderNotes: [String] {
+        var out: [String] = []
+        for n in cageSources.keys.sorted() {
+            let sources = cageSources[n]!
+            guard !sources.unheld.isEmpty else { continue }
+            let line = "note: \(sources.path) names its holder's meshes (\(sources.unheld.joined(separator: ", "))), and this use is held by no member in depth; its points stand as written"
+            if !out.contains(line) { out.append(line) }
+        }
+        return out
+    }
+
     private struct Refused: Error { var reason: CageMorphReason }
 
     /// Cage `n`'s shapes, or why it has none: its `frame.points` chain must read nothing but its use's moving params,
