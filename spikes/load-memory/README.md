@@ -856,7 +856,7 @@ The second run, the same way:
 | load `spikes/target-frames/individual.liven` | 16,429 ms | 13,787 ms | 0.839 | 1.033 |
 | check `spikes/target-frames/individual.liven` | 17,588 ms | 14,923 ms | 0.848 | 1.033 |
 
-Every other row reads within its mark. **Named: `behaviors`.** Its processor time rose from 290 ms to 529 because its sweep now splits under the built-in `follow` behavior's `ago`, each piece working out again the moments it looks back to; its load's wall time fell from 281 ms to 108 on twelve workers. It is the trade the arc set out to make, the cost the brief's second question settled on, and the gate reads processor time alone.
+Every other row reads within its mark. **Named: `behaviors`.** Its processor time rose from 290 ms to 529 because its sweep now splits under the built-in `follow` behavior's `ago`, each piece working out again the moments it looks back to; its load's wall time fell from 281 ms to 108 on twelve workers. It is the trade the arc set out to make, the cost the brief's second question settled on. The gate then read processor time alone; since the arc after it, Bingo's fast paths, it reads a load's wall time and prints its processor time beside it, ungated, so `behaviors` reads as the gain it is (109 ms wall beside 528 ms processor on `880e7af7`).
 
 **The audit's run, on `1f9013f4`.** The audit gave a loop the tree hands the flat program the frame it was met in, which the arc had left behind on the scope when the frame moved onto the context, so a loop in a `frame` formula that reads the scene runs flat again rather than yielding to the tree; it tried a lock-free box for the loop program and took it out, since every loop row read 5 to 21% slower with it (`fn with sum 64` 1.21 against the arc's last commit) and level without it. `just bench-bingo` against the merge-base then read four rows past their marks:
 
@@ -867,7 +867,7 @@ Every other row reads within its mark. **Named: `behaviors`.** Its processor tim
 | `flat loop` | 3,404 ns | 3,756 ns | 1.103 | 1.063 |
 | load `Examples/behaviors.liven` | 289 ms | 524 ms | 1.813 | 1.029 |
 
-**Named: `written list`, `list item` and `flat loop`.** Each read the same in the arc's own second run above (`list item` 1.057, `flat loop` 1.090), within that run's wider marks, and none moved with the audit's rounds (against `7bee5a15`, on the tree the audit landed, they read 0.971, 1.009 and 0.982 on a mark of 1.049). The causes are inferred, not located: a kept `let` read on the flat program first asks the row's own copy of a list (`Row.ownLists`) before the program's table, a branch at every `.letValue`, which `flat loop` reads in its body; and the tree's context carries the frame beside its box (`Context.now`, `lenient`), a larger value made and copied for every `let` and list call, which `list item` and `written list` pay without reading a frame. Each costs a few tens of ns on a call and moves no load; `behaviors` is named above.
+**Named: `written list`, `list item` and `flat loop`.** Each read the same in the arc's own second run above (`list item` 1.057, `flat loop` 1.090), within that run's wider marks, and none moved with the audit's rounds (against `7bee5a15`, on the tree the audit landed, they read 0.971, 1.009 and 0.982 on a mark of 1.049). Their causes were located by the next arc, "Bingo's fast paths", under "The context copied for every call": `flat loop` and `written list` read level with `90316c82` when sampled against it (0.995 and 1.049 on a mark of 1.063), so the branch at `.letValue` costs nothing a run can read; `list item`, 1.106, spent its 30 ns in making the context, which carries the frame beside its box, and in freeing the box, and the step that took the context's copies out of every call put it at 0.879 of `880e7af7`, under `90316c82` too.
 
 ### Before against after
 
@@ -891,3 +891,209 @@ What each change moved, and what it left alone:
 - **Formulas and scopes read in place, the frame chains in order, the sweep's locks and copies gone.** `ground` sweeps in 577 ms on twelve workers against 1,575, and in 2,628 on one against 4,631: the copies cost one thread as well as twelve. `jaunt-moves` loads on twelve in 1,713 ms against 3,127, and the target movie in 3,552 against 4,506. What remains of `ground`'s inflation of 2.1 is the tree's retains of the shared nodes it walks, copies of `Scene.Actor` as a thing is posed, a pose's values by name and the hasher, left for a later brief.
 - **The profile's clock.** Not taken: a read around a chain is a read around a formula, and the note needs the formula; it costs `liven check` alone.
 - **The test.** `SweepProcessorTests` holds the flat program's gain; the tree's shows in one worker's time, which the bench reads.
+
+## Bingo's fast paths
+
+The arc that follows "Bingo across the cores" takes up what its last samples still showed on the load's fast paths: retains of shared objects, copies, hashing, allocation and locks. Wall time is the metric: a change is taken where it lowers the sweep's wall time on twelve workers or on one, on any movie of the bench, and raises neither on another past the run's noise. Inflation says where to look. Each change is read by `just bench-cores` and written here.
+
+### The baseline, 2026-12-20, `880e7af7`
+
+The engine as `bingo-across-cores` left it, on the same Mac. ms; the sweep as wall / processor.
+
+| Movie | load, 1 | load, 12 | sweep, 1 | sweep, 12 | speedup | inflation |
+|---|---|---|---|---|---|---|
+| `reels/ground.liven` | 2,644 | 627 | 2,561 / 2,558 | 551 / 5,250 | 4.65× | 2.05× |
+| `reels/jaunt-moves.liven` | 4,752 | 1,723 | 3,950 / 3,928 | 1,270 / 5,129 | 3.11× | 1.31× |
+| `reels/jaunt-behaviors.liven` | 2,618 | 1,135 | 2,514 / 2,506 | 1,043 / 3,518 | 2.41× | 1.40× |
+| `reels/naturalistic.liven` | 1,179 | 976 | 312 / 312 | 97 / 896 | 3.22× | 2.87× |
+| `reels/motion.liven` | 577 | 578 | 501 / 500 | 501 / 500 | 1.00× | 1.00× |
+| `reels/materials.liven` | 289 | 296 | 224 / 224 | 234 / 576 | 0.96× | 2.57× |
+| `Examples/beads.liven` | 45 | 44 | 8 / 8 | 8 / 8 | 1.00× | 1.00× |
+| `spikes/target-frames/individual.liven` | 9,462 | 3,572 | 1,184 / 1,180 | 749 / 1,497 | 1.58× | 1.27× |
+
+### What the baseline's samples show
+
+`liven timing <movie> --load --workers 12`, sampled every millisecond by `sample` over its three loads, each leaf grouped by its nearest caller in `liven` past the copy, destroy and table helpers the compiler outlines, read through the call tree's indentation. `ground` gave 10,837 busy samples and `jaunt-moves` 14,613, idle threads left out.
+
+| Cost | `ground` | `jaunt-moves` | Where |
+|---|---|---|---|
+| copies of `Scene.Actor`, with the counts they move | 710 | 2,150 | `readRoute`, `Context.name`, `rigValue`, `Context.value`, `applyFrame`; `Context.read`, `material(of:)`, `Context.value`, `speedRead`, `Context.jaunt`, `groupPose`, `readJaunt`, `strikeValue`, `read`, `actsPlace` |
+| hashing in `Context.name` and `Context.call` | 741 | 322 | `Program.letIndex`, `Scope.kept` and the function tables, by `Symbol` |
+| copies out of those tables in `Context.name` | 279 | 26 | disassembled: a 48-byte entry found by `letIndex`'s lookup has three references retained, then the kept `Value` is copied out of `Scope.kept` |
+| copies of `Bingo.Context` | 263 | 856 | made and destroyed in `Context.value`, around each child it works out |
+| copies of `Bingo.Kept` | 325 | 208 | `applyFrame` and `Context.name`, `Context.read` |
+| retains by the walk itself in `value`, `values` and `call` | 191 | 134 | the nodes of the tree, which the last arc suspected |
+| hashing `Scene.Target` in `speedRead`'s `StripedTable` | 0 | 1,463 | each `carry` and `accel` read hashes its key, and waits on a stripe 86 times |
+| hashing and allocation in `framePose` and `applyFrame` | 22 | 129 | `Pose.framed`, a dictionary by name |
+| `__ulock_wait` | 2,284 | 7,731 | all under `Cores.perform`: the calling thread waiting for its workers, not a lock |
+
+What it says, decision by decision:
+
+- **Actors read in place.** The largest single cost on both movies, and on many more readers than the sweep's own `pose`: every reader that takes `let a = actor(x)` copies the whole thing. Taken next.
+- **The tree walked without counting its nodes.** The walk's own retains of nodes are small, 191 and 134. What the walk pays is copies of the `Context` it carries, 263 and 856, which is the micro rows' second suspect and what the step that slims `Context` takes up; the nodes are taken in the same step only as far as the next sample shows them.
+- **Names found by number.** Shown: 741 samples of hashing and 279 of copying table entries out on `ground`. Taken.
+- **A pose's values in slots.** Shown on `jaunt-moves` alone, 129 samples, and 22 on `ground`. Taken if the sample after the tree and the names still shows it.
+- **Shared tables.** No table's wait matters: 86 waits on `speedRead`'s stripes. But `speedRead` spends 1,463 samples hashing `Scene.Target`, the stripes' key, which a later step reads again after the names are found by number.
+
+### The gate reads wall time
+
+`just bench-bingo` now gates each load, and `liven check` on the target movie, on its wall ms, with its processor ms printed beside it and gating nothing; the micro workloads stay in processor ns, which on their one thread is their wall time. Its first run, on the unchanged engine against `880e7af7`, read no row past its mark: the wall rows' floor came to 2.8%, the processor gaps printed beside them ran to 3.7% (`jaunt`), and two short loads, `narration` and `words`, set their own marks at 1.081 and 1.051 on the wall. The wall marks are no wider than processor time's were, so the gate reads wall time alone rather than the lesser of the two ratios.
+
+### Actors read in place
+
+Every reader that wanted a thing's actor took it out of `Scene.actors` or `groups`, and an `Actor` read out of an array is copied whole, every table and string it holds retained and released again; the readers of a frame did it on every worker at once. The scene now keeps its actors and groups a second time in storage of its own, `ActorCells`, made once when the movie is read and freed with the scene, and the readers the samples named read through a pointer into it, `Scene.actorAt` and `groupAt`: the frame's reader of another thing (`read`, `answer`), `speedRead`, `strikeValue`, `jaunt`, `material`, `isDeep`, a route's and a rig's readers, a group's pose, `ownTime` and the clocks above a thing, and the sweep's own pose of each thing. `pose`, `framePose`, `ownTime` and `read` take the pointer too, so a pose the pass or the sweep has kept is found by the thing's target and the actor is copied only to work one out.
+
+Two ways that did not work are kept here. The first borrowed through `withUnsafeBufferPointer` on the arrays: every call retained the one array buffer, all twelve workers contended for its count, and `ground` on twelve workers rose from 627 ms to 4,943 with 19 times the processor time. The second wrapped the pointer in a generic `withActor` taking a closure: the build optimizes file by file, so the generic could not be specialized into the other files' readers and was called through its witness. A plain function that returns the pointer does neither. And a pointer's `pointee` handed to a function that takes an `Actor` is a copy again, which is why the hot callees take the pointer.
+
+`just bench-cores` against the baseline, ms, load on one worker and twelve, sweep wall on one worker and twelve:
+
+| Movie | load 1 | load 12 | sweep 1 | sweep 12 |
+|---|---|---|---|---|
+| `ground` | 2,644 → 2,641 | 627 → 633 | 2,561 → 2,553 | 551 → 558 |
+| `jaunt-moves` | 4,752 → 4,072 | 1,723 → 1,526 | 3,950 → 3,342 | 1,270 → 1,098 |
+| `jaunt-behaviors` | 2,618 → 2,342 | 1,135 → 1,015 | 2,514 → 2,244 | 1,043 → 925 |
+| `naturalistic` | 1,179 → 1,162 | 976 → 942 | 312 → 309 | 97 → 89 |
+| `motion` | 577 → 549 | 578 → 534 | 501 → 477 | 501 → 470 |
+| `materials` | 289 → 280 | 296 → 284 | 224 → 215 | 234 → 226 |
+| `beads` | 45 → 45 | 44 → 44 | 8 → 7 | 8 → 8 |
+| `individual` | 9,462 → 9,276 | 3,572 → 3,567 | 1,184 → 1,173 | 749 → 738 |
+
+Taken: `jaunt-moves` 14% and 11% faster on the wall, `jaunt-behaviors` 11% on both, and no movie slower past the run's noise. A sample of `jaunt-moves` on twelve workers read 128 samples of actor copies, where the baseline's read 2,150 and the generic `withActor`'s 756; what is left is copied where a pose is worked out, and at the `let a = actor(x)` sites no sample named, which the brief leaves as they are. `./check-tests` and `./check-looks` are green.
+
+### The context copied for every call
+
+The baseline's samples blamed 263 and 856 samples on copies of `Bingo.Context` made in `Context.value`; after actors were read in place they were the largest cost left, 939 samples under `value` on `ground` and 2,224 on `jaunt-moves`, a fifth of the latter's busy time. Disassembled, all of it sat at three lines: `return try finite(try call(f, args, at: e.offset), at: e.offset)`, and the same for `total` and `moment`. `finite` was a method of the context, and a method's `self` is taken before its argument is worked out; the argument being a mutating call on that same context, the compiler copied the whole context first, every table and closure it carries retained, and destroyed the copy after. `finite` is now static, and `value` holds no copy of the context at all, a hundred instructions shorter.
+
+`just bench-cores`, ms, after "Actors read in place" → after this:
+
+| Movie | load 1 | load 12 | sweep 1 | sweep 12 |
+|---|---|---|---|---|
+| `ground` | 2,641 → 2,304 | 633 → 581 | 2,553 → 2,218 | 558 → 503 |
+| `jaunt-moves` | 4,072 → 3,198 | 1,526 → 1,246 | 3,342 → 2,539 | 1,098 → 858 |
+| `jaunt-behaviors` | 2,342 → 1,921 | 1,015 → 833 | 2,244 → 1,820 | 925 → 744 |
+| `naturalistic` | 1,162 → 1,143 | 942 → 918 | 309 → 306 | 89 → 90 |
+| `motion` | 549 → 536 | 534 → 530 | 477 → 468 | 470 → 466 |
+| `materials` | 280 → 275 | 284 → 281 | 215 → 212 | 226 → 224 |
+| `beads` | 45 → 42 | 44 → 43 | 7 → 8 | 8 → 7 |
+| `individual` | 9,276 → 9,076 | 3,567 → 3,522 | 1,173 → 1,089 | 738 → 728 |
+
+Taken: `jaunt-moves` 21% and 18% faster to load, `jaunt-behaviors` 18%, `ground` 13% and 8%. `just bench-bingo` against `880e7af7` read no row past its mark, with `fn with sum 64` at 0.816, `list item` at 0.879 and the load of `behaviors` at 0.873.
+
+**The micro rows, located.** Sampled on this tree against `90316c82`, `liven bingo --bench` alone: `flat loop` read 0.995 and `written list` 1.049 on a mark of 1.063, so neither had a cause to find, and the branch a kept `let` takes at `.letValue` costs nothing a run reads. `list item` read 1.106, and its samples put the difference in two places: making the context, 22% of `Bingo.evaluate` against the base's 19%, now that it carries the frame (`Context.now`) beside its box; and freeing the box, 16% against 11%, the allocator taking a slower path to free it, about 30 ns of the row's 370 together. Holding the box's lock as one word, an `AtomicLazyReference` in place of the `Mutex`, did not move the row and was let go. Taking the context's copies out of every call put it at 345 ns, under `90316c82`'s 372.
+
+**The tree walked without counting its nodes: not taken.** The baseline's samples had already put the walk's own retains of nodes at 191 and 134 samples, and the disassembly says why they are so few: `value`, reading the children of a node out of its `indirect` box through a node held for the call, retains none of them; its 8 retains and 20 releases are of values and of what it calls. Both ways the brief named to stop counting the nodes add counting instead. Dropping `indirect` from `Kind` compiles, and every tree row read 12% to 74% slower, `list numbers` 1.740, as each `switch` copied the whole payload out of the node. Reading a point's, an index's, a comparison's and a negation's operands through `unowned(unsafe)` fields on the node took `value` from 8 retains and 20 releases to 14 and 38, since each read is copied into a strong reference, and `list points` read 1.187. Neither landed; the tree keeps its box.
+
+### Names found by number
+
+After the context's copies came out, `ground`'s sample on twelve workers still put 387 samples of `Hasher` under `Context.name` and `Context.call`: a `let`, a `fn`, a beat and a kept value were each found in a `Dictionary` keyed by `Symbol`, which runs a whole SipHash over the symbol's number at every read of a name. They are now found in `Bingo.SymbolMap`, a table of the evaluator's own keyed by that number, open addressed over a power-of-two run of slots at most three quarters full, the slot a multiplicative mix of the number: the program's `let`s and `fn`s, the scope's beats and kept values, the `let`s kept for a moment and the `fn`s whose calls are kept. A sample of `ground` after it read no hashing under either.
+
+A node does not hold the slot of what it names, as the brief first asked. One parsed tree is shared by every program that writes the same text (`ParseMemo`), each with `let`s of its own, and a template's tree by every fill of it, so no slot fixed at parse would hold for more than one of them; the table by number serves them all.
+
+Three ways the table first read slower, each on `liven bingo --bench` against the step before:
+
+- **In a file of its own.** The build optimizes file by file, and a generic type in its own file is called through its witness from every other file, unspecialized: `tree numbers` read 1.509 and `tree points` 1.331. It is written in `Bingo.swift`, beside the evaluator that reads it.
+- **As two arrays.** A map of two arrays, and the kept values as a dictionary and a map side by side, gave every copy of a scope or a program more to retain than the dictionaries had: `list item`, which reads no name, read 1.108. The slots are one `ManagedBuffer` behind one reference, nil while empty, and the kept values one reference holding both.
+- **Copied by placing again.** A template's fill copies its program and sets its `let`s, and the copy before the first write placed every entry again where a dictionary copies its storage straight; and reading `ManagedBuffer.header` as a property is checked for exclusive access at run time. A copy at the same size is now the slots as they stand, and the header is read through its pointer: `template fill` went from 1.056 to 1.013.
+
+`just bench-bingo` against `880e7af7` then read no row past its mark, the load of `behaviors` at 0.847 on the wall.
+
+`just bench-cores`, ms, after "The context copied for every call" → after this:
+
+| Movie | load 1 | load 12 | sweep 1 | sweep 12 |
+|---|---|---|---|---|
+| `ground` | 2,304 → 2,264 | 581 → 577 | 2,218 → 2,177 | 503 → 498 |
+| `jaunt-moves` | 3,198 → 3,209 | 1,246 → 1,267 | 2,539 → 2,532 | 858 → 879 |
+| `jaunt-behaviors` | 1,921 → 1,922 | 833 → 839 | 1,820 → 1,823 | 744 → 748 |
+| `naturalistic` | 1,143 → 1,181 | 918 → 941 | 306 → 311 | 90 → 89 |
+| `motion` | 536 → 547 | 530 → 542 | 468 → 477 | 466 → 477 |
+| `materials` | 275 → 280 | 281 → 285 | 212 → 217 | 224 → 228 |
+| `beads` | 42 → 43 | 43 → 43 | 8 → 7 | 7 → 7 |
+| `individual` | 9,076 → 9,240 | 3,522 → 3,533 | 1,089 → 1,102 | 728 → 725 |
+
+The run read within its noise both ways: `motion`, which this change barely touches, read 2% slower beside `ground` 2% faster. So the two movies whose samples showed the hashing were read again, the step before's `liven` and this one in turn, five times each, the sweep's wall ms by median: `ground` 2,281 → 2,209 on one worker and 522 → 500 on twelve, 3% and 4% faster, and `jaunt-moves` 2,601 → 2,556 on one and 891 → 903 on twelve, 2% faster and level. Taken.
+
+### A pose's values in slots
+
+A pose's `framed`, the values its `frame` formulas give the keys beyond place, size, tilt and opacity, was a dictionary by the key's name, hashed at every write and every read, and `applyFrame` chose what each value does by comparing the key's name against each case. It is now `FrameValues`: a mask of the keys set and their values in a small array, each key addressed by its place in `Scene.frameKeyTable` (`FrameSlot`), which `Actor.frameOrder` already carried. `applyFrame` and `given` switch on that place, and the readers of `z`, `glow`, `press`, `rise`, `points`, `width` and `swell` read it by constant. Empty, it holds no storage, as the dictionary held none; a pose that sets keys reserves room for all of its own once, so it makes one array where the dictionary made one table and grew it. A read by name stays for the readers that have only the name, a run's `value(key)` and the tests. The table stays append-only; `FrameKeysTests` holds each slot to its key's place and the count under the mask's 64.
+
+Sampled on `jaunt-moves` at twelve workers, five seconds each, the leaves whose nearest caller is `framePose` or `applyFrame` fell from 181 samples after "Names found by number" to 126, the hashing among them from 7 to 2 and the string compares gone. What is left there is the pose and actor copies and another table, which the next sample reads.
+
+`just bench-cores`, ms, after "Names found by number" → after this:
+
+| Movie | load 1 | load 12 | sweep 1 | sweep 12 |
+|---|---|---|---|---|
+| `ground` | 2,264 → 2,254 | 577 → 576 | 2,177 → 2,163 | 498 → 484 |
+| `jaunt-moves` | 3,209 → 3,218 | 1,267 → 1,290 | 2,532 → 2,537 | 879 → 888 |
+| `jaunt-behaviors` | 1,922 → 1,892 | 839 → 839 | 1,823 → 1,784 | 748 → 750 |
+| `naturalistic` | 1,181 → 1,184 | 941 → 943 | 311 → 308 | 89 → 90 |
+| `motion` | 547 → 545 | 542 → 544 | 477 → 476 | 477 → 475 |
+| `materials` | 280 → 280 | 285 → 287 | 217 → 216 | 228 → 228 |
+| `beads` | 43 → 44 | 43 → 43 | 7 → 7 | 7 → 7 |
+| `individual` | 9,240 → 8,861 | 3,533 → 3,446 | 1,102 → 1,060 | 725 → 699 |
+
+A small gain, at the edge of the run's noise: the sweep on one worker 1 to 4% lower on `ground`, `jaunt-behaviors` and `individual`, `jaunt-moves` level, and nothing slower past its noise. It changes no value, and the frame and load tests, `LoadSplitTests` among them, hold it. Taken.
+
+### The tables a fresh sample shows waiting
+
+Sampled again after "A pose's values in slots", `liven timing <movie> --load --workers 12` over five seconds. On `ground` every wait was the calling thread's in `Cores.perform`, 2,604 samples, which is a thread idle until its workers finish and no table. On `jaunt-moves` one shared table showed: `speedRead`'s velocities by thing and moment (`SpeedSamples`), already striped as the last arc left it, waited 243 samples on its stripes' locks, and the lookups themselves cost far more, some 1,900 samples under `speedRead` in all: `Hasher` run over each `SpeedSamples.Key` once to choose a stripe and again inside the stripe's `Dictionary`, 1,188 of them in the dictionary's `find`. The stripes were not too few; each was held for a SipHash and a probe, and the waits were what a long hold costs twelve readers.
+
+So a stripe is now a table of its own, open addressed over a power-of-two run of slots at most three quarters full, and a key is mixed once by its numbers alone (`StripedKey.mix`, splitmix64's finish over a `Scene.Target`, whether the motion is the acts' and the moment's bits), its top six bits choosing the stripe and its low bits the slot; nothing it does runs a `Hasher`. `RestBoxes` takes the same table. A sample after it read no hashing under `speedRead`'s table and 54 samples of waiting on its stripes, from 243.
+
+The other waits the sample showed are left, each too small to read on the wall: `Scene.store`, the bake's published store behind its mutex, 26 samples; `CastMembers.Striped`, 13; `wordLine`, 14, inside Foundation's own attribute dictionary; `SurfaceCache.mesh(for:)`, 8. `reels/materials.liven` splitting for no gain is level on the wall and left, as the brief says.
+
+The step before's `liven` and this one alternated, five runs each, the sweep's wall ms by median:
+
+| Movie | sweep 1 | sweep 12 |
+|---|---|---|
+| `jaunt-moves` | 2,524 → 2,102 | 915 → 810 |
+| `jaunt-behaviors` | 1,794 → 1,539 | 718 → 671 |
+| `ground` | 2,067 → 2,051 | 467 → 465 |
+
+`just bench-cores`, ms, after "A pose's values in slots" → after this:
+
+| Movie | load 1 | load 12 | sweep 1 | sweep 12 |
+|---|---|---|---|---|
+| `ground` | 2,254 → 2,044 | 576 → 531 | 2,163 → 1,965 | 484 → 460 |
+| `jaunt-moves` | 3,218 → 2,567 | 1,290 → 1,085 | 2,537 → 1,986 | 888 → 733 |
+| `jaunt-behaviors` | 1,892 → 1,537 | 839 → 696 | 1,784 → 1,441 | 750 → 611 |
+| `naturalistic` | 1,184 → 1,078 | 943 → 869 | 308 → 295 | 90 → 87 |
+| `motion` | 545 → 516 | 544 → 513 | 476 → 452 | 475 → 453 |
+| `materials` | 280 → 262 | 287 → 272 | 216 → 204 | 228 → 218 |
+| `beads` | 44 → 40 | 43 → 40 | 7 → 7 | 7 → 7 |
+| `individual` | 8,861 → 8,647 | 3,446 → 3,610 | 1,060 → 1,025 | 699 → 730 |
+
+The movies that read no speed, `ground`, `motion` and `materials` among them, read 5 to 9% faster in this run, which is the Mac's own drift between runs: the alternating runs read `ground` level. The gain is `jaunt-moves`'s and `jaunt-behaviors`', the two that read `carry` and `accel`: 17% and 14% faster on one worker and 11% and 7% on twelve by the alternating runs, so it was the hashing more than the waiting. `individual` on twelve read 4% slower here, within what it has read across this arc's runs; it reads no speed. Taken. The carriage readers' tests and the load and frame tests, `CarriageReadersTests`, `OwnReadsTests`, `LoadSplitTests` and `FramesAtOnceTests` among them, are green.
+
+### The test's bound
+
+`SweepProcessorTests` bounds the processor time eight workers spend on a sweep at six times one worker's. Read three times on this tree, the `tree` fixture spent 2.28 to 2.63 times one worker's and the `flat` fixture 1.37 to 1.52, where its header recorded 2.6 and 1.4 before the arc. The tree walk was not changed, so its ratio did not fall, and the bound stays at six: not taken.
+
+### The arc, before against after
+
+`just bench-cores`, ms, the baseline at `880e7af7` → the arc's last step:
+
+| Movie | load 1 | load 12 | sweep 1 | sweep 12 |
+|---|---|---|---|---|
+| `ground` | 2,644 → 2,044 | 627 → 531 | 2,561 → 1,965 | 551 → 460 |
+| `jaunt-moves` | 4,752 → 2,567 | 1,723 → 1,085 | 3,950 → 1,986 | 1,270 → 733 |
+| `jaunt-behaviors` | 2,618 → 1,537 | 1,135 → 696 | 2,514 → 1,441 | 1,043 → 611 |
+| `naturalistic` | 1,179 → 1,078 | 976 → 869 | 312 → 295 | 97 → 87 |
+| `motion` | 577 → 516 | 578 → 513 | 501 → 452 | 501 → 453 |
+| `materials` | 289 → 262 | 296 → 272 | 224 → 204 | 234 → 218 |
+| `beads` | 45 → 40 | 44 → 40 | 8 → 7 | 8 → 7 |
+| `individual` | 9,462 → 8,647 | 3,572 → 3,610 | 1,184 → 1,025 | 749 → 730 |
+
+The two runs are hours apart, and the last one read the movies this arc barely touches, `motion` and `materials`, some 5 to 9% faster than the run before it, so a few percent of every row is the Mac's drift. What each change moved, by the reading taken beside it:
+
+| Change | What it moved |
+|---|---|
+| The gate reads wall time | Nothing in the engine; `just bench-bingo` gates each load on its wall ms |
+| Actors read in place | `jaunt-moves` load 14% and 11% faster on one worker and twelve, `jaunt-behaviors` 11% on both |
+| The context copied for every call | `jaunt-moves` 21% and 18%, `jaunt-behaviors` 18%, `ground` 13% and 8% |
+| The tree walked without counting its nodes | Not taken: without `indirect` every tree row read 12% to 74% slower, `list numbers` 1.740; with `unowned(unsafe)` operands `list points` read 1.187 |
+| Names found by number | `ground`'s sweep 3% and 4% faster, `jaunt-moves` 2% faster on one worker and level on twelve |
+| A pose's values in slots | The sweep on one worker 1 to 4% faster on `ground`, `jaunt-behaviors` and `individual`, `jaunt-moves` level |
+| The tables a fresh sample shows waiting | `jaunt-moves`' sweep 17% and 11% faster, `jaunt-behaviors`' 14% and 7%, `ground` level |
+| The test's bound | Not taken: the tree fixture reads 2.3 to 2.6, as before |
+
+Over the arc the sweep of `jaunt-moves` and `jaunt-behaviors` costs about half what it did on one worker and 41 to 42% less on twelve, and `ground`'s 23% and 17% less. `individual` on twelve workers is level within its noise. `just bench-bingo` against `880e7af7`, run alone, read no row past its mark: `kept answers 8` at 0.233, `fn with sum 64` 0.781, `list item` 0.845 and the load of `behaviors` 0.773 on the wall. `./check-tests`, 5,381 tests, and `./check-looks`, 96 looks, are green.

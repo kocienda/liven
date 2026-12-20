@@ -527,7 +527,7 @@ extension Scene {
     }
 
     /// Whether `x` is simulated, or pushes, in depth (`physics.depth = true`).
-    func isDeep(_ x: Target) -> Bool { actor(x).physics?.depth == true }
+    func isDeep(_ x: Target) -> Bool { actorAt(x).pointee.physics?.depth == true }
 
     /// How deep `x` stands at `t`, in the frame's px away from the viewer: a simulated thing's depth from the bake
     /// while it holds it, and else as its acts stand it.

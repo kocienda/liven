@@ -46,6 +46,62 @@ struct FrameKey {
     let takes: (_ kind: String, _ keys: [String]) -> Bool
 }
 
+/// Each `frame` key's place in `Scene.frameKeyTable`, by which a pose's `FrameValues` is written and read with no key
+/// looked up by name. `FrameKeysTests` holds each equal to the table.
+enum FrameSlot {
+    static let at = 0, size = 1, tilt = 2, opacity = 3, scale = 4, skew = 5, color = 6, stroke = 7, strokeWidth = 8
+    static let radius = 9, draw = 10, text = 11, z = 12, from = 13, to = 14, width = 15, swell = 16, through = 17
+    static let depth = 18, turn = 19, travel = 20, glow = 21, press = 22, rise = 23, points = 24
+}
+
+/// What the `frame` formulas gave a pose's keys beyond place, size, tilt and opacity, by the key's place in
+/// `Scene.frameKeyTable`: a mask of the keys set and their values in the order they were first set. Empty, it holds no
+/// storage, as an empty dictionary held none; its first value makes one array, as a dictionary's first value made
+/// one table. A pose sets a handful of keys, so a read walks a few entries and hashes nothing.
+struct FrameValues: Sequence {
+    private var mask: UInt64 = 0
+    private var slots: ContiguousArray<(slot: Int, value: Bingo.Value)> = []
+
+    var isEmpty: Bool { mask == 0 }
+    var count: Int { slots.count }
+
+    /// Room for `n` values before the first is set, so a pose that sets several keys makes its one array once.
+    mutating func reserve(_ n: Int) {
+        if slots.isEmpty, n > 0 { slots.reserveCapacity(n) }
+    }
+
+    /// The value at a key's place, nil where no formula set it.
+    subscript(slot slot: Int) -> Bingo.Value? {
+        get {
+            guard mask & (1 << UInt64(slot)) != 0 else { return nil }
+            for e in slots where e.slot == slot { return e.value }
+            return nil
+        }
+        set {
+            let bit: UInt64 = 1 << UInt64(slot)
+            if mask & bit != 0, let i = slots.firstIndex(where: { $0.slot == slot }) {
+                if let v = newValue { slots[i].value = v } else { slots.remove(at: i); mask &= ~bit }
+            } else if let v = newValue {
+                slots.append((slot, v))
+                mask |= bit
+            }
+        }
+    }
+
+    /// The value of a key by its name, for a reader that has the name in hand and not the place.
+    subscript(key: String) -> Bingo.Value? {
+        Scene.frameKeys.firstIndex(of: key).flatMap { self[slot: $0] }
+    }
+
+    /// The names of the keys set, in the order they were first set.
+    var keys: [String] { slots.map { Scene.frameKeys[$0.slot] } }
+
+    func makeIterator() -> AnyIterator<(key: String, value: Bingo.Value)> {
+        var i = slots.makeIterator()
+        return AnyIterator { i.next().map { (key: Scene.frameKeys[$0.slot], value: $0.value) } }
+    }
+}
+
 extension Scene {
     /// Every `frame` key, in the order they are worked out: the four a formula first set, then the others beside
     /// them, each appended so the index a `MomentMemo` keeps a key's values under stays put.
@@ -131,45 +187,51 @@ extension Scene {
     /// What `a`'s acts give its `key` in the pose `p` at `t`: the value its chain starts from, which its first link
     /// reads as `pose`.
     func given(_ a: Actor, key: String, in p: Pose, at t: Double) -> Bingo.Value {
+        guard let slot = Scene.frameKeys.firstIndex(of: key) else { return .number(0) }
+        return given(a, slot: slot, in: p, at: t)
+    }
+
+    /// `given` for the key at `slot` in `frameKeyTable`.
+    func given(_ a: Actor, slot: Int, in p: Pose, at t: Double) -> Bingo.Value {
         let written = (a.shape as? Tintable)?.written
-        switch key {
-        case "at": return .point(p.x, p.y)
-        case "size": return .point(p.w, p.h)
-        case "tilt": return .number(p.tilt)
-        case "opacity": return .number(p.alpha)
+        switch slot {
+        case FrameSlot.at: return .point(p.x, p.y)
+        case FrameSlot.size: return .point(p.w, p.h)
+        case FrameSlot.tilt: return .number(p.tilt)
+        case FrameSlot.opacity: return .number(p.alpha)
         // A group's scale is in its box; a shape's beside it.
-        case "scale": return a.shape == nil ? .point(p.w, p.h) : .point(p.sx, p.sy)
-        case "skew": return .point(p.skewX, p.skewY)
-        case "color": return Scene.colorWord(p.tint?.color ?? written?.color)
-        case "stroke": return Scene.colorWord(p.tint?.stroke ?? written?.stroke)
-        case "stroke_width": return .number(p.tint?.strokeWidth ?? written?.strokeWidth ?? 0)
-        case "radius": return .number(Scene.writtenRadius(a.shape))
-        case "draw": return .number(drawn(a, t))
-        case "text": return .word((a.shape as? Word)?.text ?? "")
-        case "z": return .number(a.z ?? 0)
-        case "depth": return .number(p.depth)
-        case "travel": return .number(p.travel)
-        case "glow": return .number(a.glow?.amount ?? 0)
-        case "press": return .number((a.shape as? MeshShape)?.press ?? 0)
-        case "rise": return .number((a.shape as? ReliefShape)?.rise ?? 0)
-        case "turn":
+        case FrameSlot.scale: return a.shape == nil ? .point(p.w, p.h) : .point(p.sx, p.sy)
+        case FrameSlot.skew: return .point(p.skewX, p.skewY)
+        case FrameSlot.color: return Scene.colorWord(p.tint?.color ?? written?.color)
+        case FrameSlot.stroke: return Scene.colorWord(p.tint?.stroke ?? written?.stroke)
+        case FrameSlot.strokeWidth: return .number(p.tint?.strokeWidth ?? written?.strokeWidth ?? 0)
+        case FrameSlot.radius: return .number(Scene.writtenRadius(a.shape))
+        case FrameSlot.draw: return .number(drawn(a, t))
+        case FrameSlot.text: return .word((a.shape as? Word)?.text ?? "")
+        case FrameSlot.z: return .number(a.z ?? 0)
+        case FrameSlot.depth: return .number(p.depth)
+        case FrameSlot.travel: return .number(p.travel)
+        case FrameSlot.glow: return .number(a.glow?.amount ?? 0)
+        case FrameSlot.press: return .number((a.shape as? MeshShape)?.press ?? 0)
+        case FrameSlot.rise: return .number((a.shape as? ReliefShape)?.rise ?? 0)
+        case FrameSlot.turn:
             let d = Scene.degrees(of: p.turn)
             return .point3(d[0], d[1], d[2])
         // Where the acts have its ends: the pose's middle, length and tilt taken back to two points.
-        case "from", "to":
+        case FrameSlot.from, FrameSlot.to:
             let ends = TwoEnds.ends(x: p.x, y: p.y, w: p.w, tilt: p.tilt)
-            let end = key == "from" ? ends.from : ends.to
+            let end = slot == FrameSlot.from ? ends.from : ends.to
             return .point(end.0, end.1)
-        case "width":
+        case FrameSlot.width:
             let w = (a.shape as? LimbShape)?.width ?? [0, 0]
             return .point(w[0], w[1])
-        case "swell":
+        case FrameSlot.swell:
             let s = (a.shape as? LimbShape)?.swell ?? [0, 0]
             return .point(s[0], s[1])
-        case "through":
+        case FrameSlot.through:
             let points = (a.shape as? PathShape)?.through?.points ?? []
             return .list(points.map { .point(Double($0.x), Double($0.y)) })
-        case "points":
+        case FrameSlot.points:
             let points = (a.shape as? MeshShape)?.cage?.cage.points ?? []
             return .list(points.map { .point3($0.x, $0.y, $0.z) })
         default: return .number(0)
@@ -198,11 +260,11 @@ extension Scene {
     }
 
     /// `limb` with the widths and swell a frame's `frame.width` and `frame.swell` give it; nil where it has neither.
-    static func framedLimb(_ limb: LimbShape, _ framed: [String: Bingo.Value]) -> LimbShape? {
+    static func framedLimb(_ limb: LimbShape, _ framed: FrameValues) -> LimbShape? {
         var out = limb
         var changed = false
-        if case .point(let w0, let w1)? = framed["width"] { out.width = [w0, w1]; changed = true }
-        if case .point(let s0, let s1)? = framed["swell"] { out.swell = [s0, s1]; changed = true }
+        if case .point(let w0, let w1)? = framed[slot: FrameSlot.width] { out.width = [w0, w1]; changed = true }
+        if case .point(let s0, let s1)? = framed[slot: FrameSlot.swell] { out.swell = [s0, s1]; changed = true }
         return changed ? out : nil
     }
 

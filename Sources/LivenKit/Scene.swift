@@ -306,7 +306,7 @@ public final class Scene: Drawing {
         var own: CGAffineTransform? = nil
         /// What the `frame` formulas gave the keys beyond place, size, tilt and opacity this frame, by key; empty for
         /// a thing with none of them.
-        var framed: [String: Bingo.Value] = [:]
+        var framed = FrameValues()
         /// A `frame.radius` formula's corner radius, in place of the shape's own; nil where none gives one.
         var radius: Double? = nil
         /// A `frame.draw` formula's share of the outline, in place of what its `draw` acts have revealed; nil where
@@ -329,6 +329,13 @@ public final class Scene: Drawing {
     let actors: [Actor]
     /// The groups, in name order; each may itself be in another.
     let groups: [Actor]
+    /// `actors` and `groups` again, in storage the scene owns and never changes, which `actorAt` and `groupAt` read through: a
+    /// pointer carries no count to retain, where every borrow of an array retains its one buffer and every worker
+    /// of a load contends for it. `cells` owns them and frees them with the scene, a failed load's included.
+    private let cells: ActorCells
+    let actorBase: UnsafePointer<Actor>
+    let groupBase: UnsafePointer<Actor>
+    let cellCounts: (actors: Int, groups: Int)
     let beats: [String: Double]
     /// When the ground starts to clear; nil for a ground that stays.
     let clearAt: Double?
@@ -862,6 +869,10 @@ public final class Scene: Drawing {
         self.paramTracks = built.tracks
         self.actors = actors
         self.groups = groups
+        self.cells = ActorCells(actors: actors, groups: groups)
+        self.actorBase = UnsafePointer(cells.actors)
+        self.groupBase = UnsafePointer(cells.groups)
+        self.cellCounts = (actors.count, groups.count)
         self.useRigs = Scene.useRigs(expanded.skeletons, groupIndex: groupIndex, groups: groups)
         self.impliedCamera = !useRigs.isEmpty && env.camera == nil && env.shotCameras.isEmpty
         self.heldFlat = Scene.heldFlat(useRigs: useRigs, held: Set(expanded.heldGroups.compactMap { groupIndex[$0] }), groups: groups)
@@ -1219,6 +1230,15 @@ public final class Scene: Drawing {
         return try? posed(a, t, strict: false)
     }
 
+    /// `pose` of the actor at `ap`, read where it stands: a pose kept at rest or by the sweep is found by its target
+    /// alone, and the actor is copied only to work one out.
+    func pose(_ ap: UnsafePointer<Actor>, _ t: Double) -> (Pose, Double?)? {
+        let x = ap.pointee.target
+        if let kept = restPoses?.local(x, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(ap, t) - $0 }) } }
+        if keepsFrames, let x, let row = sweptRow(t), let kept = sweptPose(row, x, at: t) { return kept }
+        return try? posed(ap.pointee, t, strict: false)
+    }
+
     /// The frame `t` is the exact time of, `Double(k) / fps`, nil for any other time.
     static func sweptIndex(of t: Double, fps: Double) -> Int? {
         guard t.isFinite, t >= 0 else { return nil }
@@ -1330,7 +1350,7 @@ public final class Scene: Drawing {
     /// A pose's `frame.z`: its place in the frame's draw order, nil where it has none (or the thing is not in the
     /// frame), which counts as its written `z`.
     static func orderOf(_ p: Pose?) -> Double? {
-        guard case .number(let d)? = p?.framed["z"], d.isFinite else { return nil }
+        guard case .number(let d)? = p?.framed[slot: FrameSlot.z], d.isFinite else { return nil }
         return d
     }
 
@@ -1685,6 +1705,10 @@ public final class Scene: Drawing {
         // Its chains in the order they are worked out: once the scene's formulas are final, as the actor keeps them,
         // with no key looked up by name; before then, by name.
         let ordered = !a.frameOrder.isEmpty
+        // Room for every key past the four the pose holds of its own, made once rather than grown key by key.
+        if ordered, let last = a.frameOrder.last, last.key > FrameSlot.opacity {
+            p.framed.reserve(a.frameOrder.count { $0.key > FrameSlot.opacity })
+        }
         for i in 0..<(ordered ? a.frameOrder.count : Scene.frameKeys.count) {
             let keyIndex: Int, chain: [Bingo.Kept]
             if ordered {
@@ -1693,29 +1717,28 @@ public final class Scene: Drawing {
                 guard let c = a.frame[Scene.frameKeys[i]], !c.isEmpty else { continue }
                 (keyIndex, chain) = (i, c)
             }
-            let key = Scene.frameKeys[keyIndex]
-            let value = try runChain(a, keyIndex: keyIndex, chain: chain, through: chain.count - 1, at: t, from: given(a, key: key, in: acts, at: t), place: place, strict: strict, now: true)
-            switch (key, value) {
-            case ("at", .point(let x, let y)): p.x = x; p.y = y; place = value
-            case ("size", .point(let w, let h)): p.w = w; p.h = h
-            case ("tilt", .number(let d)): p.tilt = d
-            case ("opacity", .number(let d)): p.alpha = clamp(d)
-            case ("at", _), ("size", _), ("tilt", _), ("opacity", _): break
+            let value = try runChain(a, keyIndex: keyIndex, chain: chain, through: chain.count - 1, at: t, from: given(a, slot: keyIndex, in: acts, at: t), place: place, strict: strict, now: true)
+            switch (keyIndex, value) {
+            case (FrameSlot.at, .point(let x, let y)): p.x = x; p.y = y; place = value
+            case (FrameSlot.size, .point(let w, let h)): p.w = w; p.h = h
+            case (FrameSlot.tilt, .number(let d)): p.tilt = d
+            case (FrameSlot.opacity, .number(let d)): p.alpha = clamp(d)
+            case (FrameSlot.at, _), (FrameSlot.size, _), (FrameSlot.tilt, _), (FrameSlot.opacity, _): break
             // Where a move's value for each goes: a shape's true scale, a group's box; the skew; the tint.
-            case ("scale", .number(let k)):
+            case (FrameSlot.scale, .number(let k)):
                 if group { p.w = k; p.h = k } else { p.sx = k; p.sy = k }
-                p.framed[key] = value
-            case ("scale", .point(let x, let y)):
+                p.framed[slot: keyIndex] = value
+            case (FrameSlot.scale, .point(let x, let y)):
                 if group { p.w = x; p.h = y } else { p.sx = x; p.sy = y }
-                p.framed[key] = value
-            case ("skew", .point(let x, let y)):
+                p.framed[slot: keyIndex] = value
+            case (FrameSlot.skew, .point(let x, let y)):
                 p.skewX = x; p.skewY = y
-                p.framed[key] = value
-            case ("color", .word(let word)), ("stroke", .word(let word)):
-                guard let framed = try frameColor(word, kept: chain.last!, key: key, strict: strict) else { continue }
+                p.framed[slot: keyIndex] = value
+            case (FrameSlot.color, .word(let word)), (FrameSlot.stroke, .word(let word)):
+                guard let framed = try frameColor(word, kept: chain.last!, key: Scene.frameKeys[keyIndex], strict: strict) else { continue }
                 let c = a.pull.map { $0.apply(framed) } ?? framed
                 var tint = p.tint ?? Tint()
-                if key == "color" {
+                if keyIndex == FrameSlot.color {
                     tint.color = .color(c)
                     // A page's darker tone follows its color, as a move's does.
                     if a.kind == "page" { tint.dark = rgb(try env.style.dark(word)).pulled(by: a.pull) }
@@ -1734,63 +1757,63 @@ public final class Scene: Drawing {
                     tint.stroke = .color(c)
                 }
                 p.tint = tint
-                p.framed[key] = value
-            case ("stroke_width", .number(let d)):
+                p.framed[slot: keyIndex] = value
+            case (FrameSlot.strokeWidth, .number(let d)):
                 var tint = p.tint ?? Tint()
                 tint.strokeWidth = max(0, d)
                 p.tint = tint
-                p.framed[key] = .number(max(0, d))
-            case ("radius", .number(let d)):
+                p.framed[slot: keyIndex] = .number(max(0, d))
+            case (FrameSlot.radius, .number(let d)):
                 p.radius = max(0, d)
-                p.framed[key] = .number(max(0, d))
-            case ("draw", .number(let d)):
+                p.framed[slot: keyIndex] = .number(max(0, d))
+            case (FrameSlot.draw, .number(let d)):
                 p.draw = clamp(d)
-                p.framed[key] = .number(clamp(d))
+                p.framed[slot: keyIndex] = .number(clamp(d))
             // A word as it is, a number as Bingo writes it.
-            case ("text", .word(let s)):
+            case (FrameSlot.text, .word(let s)):
                 p.text = s
-                p.framed[key] = value
-            case ("text", .number):
+                p.framed[slot: keyIndex] = value
+            case (FrameSlot.text, .number):
                 p.text = value.text
-                p.framed[key] = .word(value.text)
+                p.framed[slot: keyIndex] = .word(value.text)
             // A place in the draw order: one that is not finite keeps the written `z`, so the order is always a sort.
-            case ("z", .number(let d)):
-                if d.isFinite { p.framed[key] = value }
+            case (FrameSlot.z, .number(let d)):
+                if d.isFinite { p.framed[slot: keyIndex] = value }
             // How deep it stands: one that is not finite keeps what the acts gave.
-            case ("depth", .number(let d)):
-                if d.isFinite { p.depth = d; p.framed[key] = value }
+            case (FrameSlot.depth, .number(let d)):
+                if d.isFinite { p.depth = d; p.framed[slot: keyIndex] = value }
             // A part's or a use's turn in depth, three numbers of degrees about x, then y, then z.
-            case ("turn", .point3(let x, let y, let z)):
-                if x.isFinite, y.isFinite, z.isFinite { p.turn = Scene.turn(degrees: [x, y, z]); p.framed[key] = value }
-            case ("turn", .turn(let q)):
+            case (FrameSlot.turn, .point3(let x, let y, let z)):
+                if x.isFinite, y.isFinite, z.isFinite { p.turn = Scene.turn(degrees: [x, y, z]); p.framed[slot: keyIndex] = value }
+            case (FrameSlot.turn, .turn(let q)):
                 p.turn = q
-                p.framed[key] = value
+                p.framed[slot: keyIndex] = value
             // How far along its route a use stands: one that is not finite keeps what the acts gave.
-            case ("travel", .number(let d)):
-                if d.isFinite { p.travel = d; p.framed[key] = value }
+            case (FrameSlot.travel, .number(let d)):
+                if d.isFinite { p.travel = d; p.framed[slot: keyIndex] = value }
             // How much of its glow shows, from 0 to 1.
-            case ("glow", .number(let d)):
-                p.framed[key] = .number(clamp(d))
+            case (FrameSlot.glow, .number(let d)):
+                p.framed[slot: keyIndex] = .number(clamp(d))
             // How far a mesh gives on its floor, never below 0: one that is not finite keeps the written `press`.
-            case ("press", .number(let d)):
-                if d.isFinite { p.framed[key] = .number(max(0, d)) }
+            case (FrameSlot.press, .number(let d)):
+                if d.isFinite { p.framed[slot: keyIndex] = .number(max(0, d)) }
             // How far a relief stands out, or in: one that is not finite keeps the written `rise`.
-            case ("rise", .number(let d)):
-                if d.isFinite { p.framed[key] = value }
+            case (FrameSlot.rise, .number(let d)):
+                if d.isFinite { p.framed[slot: keyIndex] = value }
             // A two-ended shape's ends, which place it once both are known, after every key.
-            case ("from", .point(let x, let y)):
+            case (FrameSlot.from, .point(let x, let y)):
                 ends.from = (x, y)
-                p.framed[key] = value
-            case ("to", .point(let x, let y)):
+                p.framed[slot: keyIndex] = value
+            case (FrameSlot.to, .point(let x, let y)):
                 ends.to = (x, y)
-                p.framed[key] = value
+                p.framed[slot: keyIndex] = value
             // A limb's widths, neither below 0, and its swell, one number for both sides or one each.
-            case ("width", .point(let w0, let w1)):
-                p.framed[key] = .point(max(0, w0), max(0, w1))
-            case ("swell", .number(let d)):
-                p.framed[key] = .point(d, d)
+            case (FrameSlot.width, .point(let w0, let w1)):
+                p.framed[slot: keyIndex] = .point(max(0, w0), max(0, w1))
+            case (FrameSlot.swell, .number(let d)):
+                p.framed[slot: keyIndex] = .point(d, d)
             // A path's points, exactly as many as it is written through, which build its outline.
-            case ("through", .list(let parts)):
+            case (FrameSlot.through, .list(let parts)):
                 guard let through = (a.shape as? PathShape)?.through else { continue }
                 guard parts.count == through.points.count else {
                     guard strict else { continue }
@@ -1798,8 +1821,8 @@ public final class Scene: Drawing {
                 }
                 let points = parts.compactMap { v -> CGPoint? in if case .point(let x, let y) = v { return CGPoint(x: x, y: y) } else { return nil } }
                 p.outline = through.data(points)
-                p.framed[key] = value
-            default: p.framed[key] = value
+                p.framed[slot: keyIndex] = value
+            default: p.framed[slot: keyIndex] = value
             }
         }
         // An end no formula sets is where the acts have it; the shape then stands at their middle, as long as they
@@ -1940,7 +1963,7 @@ public final class Scene: Drawing {
             } else {
                 // The tree's readers and moments, which capture the link and the actor where they stand.
                 let read: (Bingo.Read) throws -> Bingo.Value = now
-                    ? { [unowned(unsafe) self] r in try self.read(r, for: kp.pointee, reader: ap.pointee, at: t) }
+                    ? { [unowned(unsafe) self] r in try self.read(r, for: kp.pointee, reader: ap, at: t) }
                     : { [unowned(unsafe) self] r in Scene.isFixed(r.what) ? try self.readFixed(r, for: kp.pointee, own: ap.pointee.target) : try self.read(r, for: kp.pointee, parent: ap.pointee.parent, at: t, moment: true) }
                 got = try kept.evaluate(t: lt, pose: given, place: there, read: read, strict: strict,
                                         param: param, use: use, moment: { [unowned(unsafe) self] w in
@@ -2020,6 +2043,17 @@ public final class Scene: Drawing {
         return pose
     }
 
+    /// `framePose` of the actor at `ap`, read where it stands: a pose the pass has kept is found by the actor's
+    /// target alone, and the actor is copied only to work one out.
+    func framePose(_ ap: UnsafePointer<Actor>, _ t: Double) -> (Pose, Double?)? {
+        guard keepsFrames, let x = ap.pointee.target, let memo = PoseMemo.current else { return workedFramePose(ap.pointee, t) }
+        let key = PoseMemo.FrameKey(scene: ObjectIdentifier(self), thing: x, t: t.bitPattern)
+        if let known = memo.frame[key] { return known }
+        let pose = workedFramePose(ap.pointee, t)
+        memo.frame[key] = .some(pose)
+        return pose
+    }
+
     /// `framePose` worked out.
     private func workedFramePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
         if let kept = restPoses?.inFrame(a, t) { return kept.map { ($0.pose, $0.landing.map { ownTime(a, t) - $0 }) } }
@@ -2039,11 +2073,11 @@ public final class Scene: Drawing {
     /// Group `i`'s pose in the frame at `t`, worked out once in a paint (`PoseMemo`) however many shapes under it ask:
     /// through `framePose`'s memo in a scene that keeps frames.
     func groupPose(_ i: Int, _ t: Double) -> (Pose, Double?)? {
-        if keepsFrames { return framePose(groups[i], t) }
-        guard let memo = PoseMemo.current else { return framePose(groups[i], t) }
+        if keepsFrames { return framePose(groupAt(i), t) }
+        guard let memo = PoseMemo.current else { return framePose(groupAt(i), t) }
         let key = PoseMemo.Key(scene: ObjectIdentifier(self), group: i, t: t.bitPattern)
         if let known = memo.poses[key] { return known }
-        let pose = framePose(groups[i], t)
+        let pose = framePose(groupAt(i), t)
         memo.poses[key] = .some(pose)
         return pose
     }

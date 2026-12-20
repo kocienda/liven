@@ -99,7 +99,7 @@ extension Scene {
 
     /// The material `x` is made of, by name, as the style reads it; nil for a thing with none anywhere above it.
     func material(of x: Target) -> (name: String, material: Material)? {
-        guard let name = actor(x).madeOf, let m = env.style.material(name) else { return nil }
+        guard let name = actorAt(x).pointee.madeOf, let m = env.style.material(name) else { return nil }
         return (name, m)
     }
 
@@ -107,7 +107,7 @@ extension Scene {
     /// (for `weight`) where its `physics` writes one, else its material's, else the value a material leaves out,
     /// which is what a thing with no material has always been.
     func materialNumber(_ key: String, of x: Target) -> Double {
-        if let written = Scene.writtenNumber(key, of: actor(x)) { return written }
+        if let written = Scene.writtenNumber(key, of: actorAt(x).pointee) { return written }
         return material(of: x)?.material[key] ?? Material.neutral[key] ?? 0
     }
 

@@ -737,7 +737,7 @@ extension Scene {
     func actsFramePose(_ a: Actor, _ t: Double, frames: Bool = true) -> Pose? {
         guard let (l, _) = try? posed(a, t, strict: false, simulate: false, frames: frames) else { return nil }
         guard let i = a.parent else { return l }
-        guard let (g, _) = framePose(groups[i], t) else { return nil }
+        guard let (g, _) = framePose(groupAt(i), t) else { return nil }
         return Scene.mapped(l, through: g, group: a.shape == nil)
     }
 
@@ -805,14 +805,14 @@ extension Scene {
         func pose<C: Collection>(_ things: C, skeletons uses: [Int], at k: Int, into runs: inout Runs) throws where C.Element == Target {
             let at = Double(k) / fps
             try PoseMemo.fresh { try FrameLetMemo.during(keeps) { try checkSkeletons(uses, atFrame: k); for x in things {
-                let a = actor(x)
-                let p: (Pose, Double?)?
+                let p: (Pose, Double?)?, own: Double
                 do {
-                    p = try posed(a, at, strict: true)
+                    let ap = actorAt(x)
+                    (p, own) = (try posed(ap.pointee, at, strict: true), ownTime(ap, at))
                 } catch let e as LivenError {
                     throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
                 }
-                runs[x, default: SweptRun()].append(k, (p, p?.1.map { ownTime(a, at) - $0 }))
+                runs[x, default: SweptRun()].append(k, (p, p?.1.map { own - $0 }))
             } } }
         }
         /// The runs of the frames `frames`, and the frames at which some thing was posed anew: every thing at the

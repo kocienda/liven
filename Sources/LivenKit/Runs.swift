@@ -140,7 +140,7 @@ final class SweptFrame {
 struct SweptPose {
     let x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha: Double
     /// What the formulas gave the keys beyond place, size, tilt and opacity.
-    let framed: [String: Bingo.Value]
+    let framed: FrameValues
 
     init(_ p: Scene.Pose) {
         x = p.x; y = p.y; w = p.w; h = p.h; tilt = p.tilt; alpha = p.alpha; framed = p.framed
@@ -307,6 +307,6 @@ extension Scene {
         guard let (p, since) = e.pose else { return .some(nil) }
         if exact || since == nil { return .some((p, since)) }
         guard let landing = e.landing else { return .some((p, nil)) }
-        return .some((p, ownTime(given ?? actor(x), t) - landing))
+        return .some((p, (given.map { ownTime($0, t) } ?? ownTime(actorAt(x), t)) - landing))
     }
 }

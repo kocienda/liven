@@ -10,6 +10,9 @@ import Foundation
 /// entries are removed until it stands at three quarters of the cap, and entries unused for `age` go in the same
 /// sweep; another build's folder goes once it has been unused for `otherBuildGrace`, so two builds run side by side,
 /// the app and its own `liven`, do not empty each other's. The sweep runs on the cache's own queue, never a load's.
+/// A build's folder is known by its `.used` stamp, and the cache reads, counts and removes nothing else under its root:
+/// the root may share its folder with what is not the cache's, as `~/Library/Caches/Liven/` is `liven/` on a volume
+/// that ignores case, where the looks check keeps its references.
 ///
 /// No process has one unless it asks: `shared` is nil until the command or the app sets it, so a test never reads
 /// what another run left (`DiskCache.standard()`, `LIVEN_DISK_CACHE`).
@@ -173,14 +176,21 @@ package final class DiskCache: @unchecked Sendable {
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         fm.createFile(atPath: folder.appendingPathComponent(Self.stamp).path, contents: nil)
         let now = Date()
-        for other in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] where other.lastPathComponent != build {
-            guard (try? other.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { continue }
-            let used = (try? fm.attributesOfItem(atPath: other.appendingPathComponent(Self.stamp).path))?[.modificationDate] as? Date
-                ?? (try? fm.attributesOfItem(atPath: other.path))?[.modificationDate] as? Date ?? .distantPast
+        for other in builds() where other.lastPathComponent != build {
+            guard let used = (try? fm.attributesOfItem(atPath: other.appendingPathComponent(Self.stamp).path))?[.modificationDate] as? Date else { continue }
             if now.timeIntervalSince(used) > otherBuildGrace { try? fm.removeItem(at: other) }
         }
         held = entries().reduce(0) { $0 + $1.size }
         if (held ?? 0) > cap { sweep() }
+    }
+
+    /// The build folders under the root: each folder that holds a `.used` stamp, which only `prepare` writes.
+    private func builds() -> [URL] {
+        let fm = FileManager.default
+        return ((try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []).filter {
+            (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+                && fm.fileExists(atPath: $0.appendingPathComponent(Self.stamp).path)
+        }
     }
 
     private struct Entry {
@@ -189,16 +199,18 @@ package final class DiskCache: @unchecked Sendable {
         var used: Date
     }
 
-    /// Every entry file under the root, the stamps and the temporaries of a write in flight left out.
+    /// Every entry file in the root's build folders, the stamps and the temporaries of a write in flight left out.
     private func entries() -> [Entry] {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey, .contentModificationDateKey]
-        guard let walk = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return [] }
         var found: [Entry] = []
-        for case let url as URL in walk {
-            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true,
-                  !url.lastPathComponent.hasPrefix(".") else { continue }
-            let size = values.totalFileAllocatedSize ?? values.fileSize ?? 0
-            found.append(Entry(url: url, size: size, used: values.contentModificationDate ?? .distantPast))
+        for folder in builds() {
+            guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys) else { continue }
+            for case let url as URL in walk {
+                guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true,
+                      !url.lastPathComponent.hasPrefix(".") else { continue }
+                let size = values.totalFileAllocatedSize ?? values.fileSize ?? 0
+                found.append(Entry(url: url, size: size, used: values.contentModificationDate ?? .distantPast))
+            }
         }
         return found
     }

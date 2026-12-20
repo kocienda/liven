@@ -224,7 +224,7 @@ extension Scene {
         guard let reliefs = risingHosts[n], base.shell == nil else { return base }
         let written = reliefs.map { (actors[$0].shape as? ReliefShape)?.rise ?? 0 }
         let rises = zip(reliefs, written).map { r, rise -> Double in
-            guard actors[r].frame["rise"] != nil, let (p, _) = pose(actors[r], t), case .number(let d)? = p.framed["rise"] else { return rise }
+            guard actors[r].frame["rise"] != nil, let (p, _) = pose(actors[r], t), case .number(let d)? = p.framed[slot: FrameSlot.rise] else { return rise }
             return d
         }
         return risenKept.answer(n, step: step, rises: rises) {

@@ -359,18 +359,26 @@ extension Scene {
         return timeThrough(a.parent, t, depth: 0)
     }
 
+    /// `ownTime` of the actor at `ap`, read where it stands.
+    func ownTime(_ ap: UnsafePointer<Actor>, _ t: Double) -> Double {
+        guard ap.pointee.underClock else { return t }
+        return timeThrough(ap.pointee.parent, t, depth: 0)
+    }
+
     /// Scene time `t` through the clocks of `group` and every group above it, outermost first, walked up and back by
     /// the stack so it makes nothing: it is asked for every formula of a clocked thing in every frame.
     private func timeThrough(_ group: Int?, _ t: Double, depth: Int) -> Double {
         guard let i = group, depth <= groups.count else { return t }
-        let outer = timeThrough(groups[i].parent, t, depth: depth + 1)
-        return groups[i].clock.map { $0.time(outer) } ?? outer
+        let g = groupAt(i)
+        let outer = timeThrough(g.pointee.parent, t, depth: depth + 1)
+        return g.pointee.clock.map { $0.time(outer) } ?? outer
     }
 
     /// The time the things inside `groups[i]` run on at scene time `t`: its clock applied to its own time.
     func innerTime(_ i: Int, _ t: Double) -> Double {
-        let own = ownTime(groups[i], t)
-        return groups[i].clock.map { $0.time(own) } ?? own
+        let g = groupAt(i)
+        let own = ownTime(g, t)
+        return g.pointee.clock.map { $0.time(own) } ?? own
     }
 
     /// The scene time of local moment `u` for a thing that stands at local `lt` at scene time `t`: the line local time

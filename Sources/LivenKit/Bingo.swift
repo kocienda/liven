@@ -888,8 +888,9 @@ public enum Bingo {
             reaches = nil
         }
         /// `lets` and `functions` by symbol, made again whenever either is set, so the evaluator reads no text.
-        private(set) var letIndex: [Symbol: Let] = [:]
-        private(set) var functionIndex: [Symbol: Function] = [:]
+        /// Each finds a name by its number (`SymbolMap`), never hashing it.
+        private(set) var letIndex = SymbolMap<Let>()
+        private(set) var functionIndex = SymbolMap<Function>()
         /// What each `let` and `fn` reads in all, itself and through every definition it reaches (`DefinitionReads.swift`),
         /// made once when the program is finished and read by every formula kept in it; nil until then, and again
         /// once a definition is set, so a program read before it is finished is walked as it stands.
@@ -902,8 +903,8 @@ public enum Bingo {
         /// same holes left (`Template.program(for:)`), and dropped wherever `reaches` is set. Nil where there is none.
         var inputsMemo: InputsMemo? = nil
 
-        static func index<T>(_ table: [String: T]) -> [Symbol: T] {
-            var out: [Symbol: T] = Dictionary(minimumCapacity: table.count)
+        static func index<T>(_ table: [String: T]) -> SymbolMap<T> {
+            var out = SymbolMap<T>(minimumCapacity: table.count)
             for (name, v) in table { out[Symbol(name)] = v }
             return out
         }
@@ -1086,7 +1087,7 @@ public enum Bingo {
         public var each: (i: Int, n: Int)?
         public var beats: [String: Double] { didSet { kept = [:]; frameLets = nil; keptToken = nil; beatIndex = Program.index(beats) } }
         /// `beats` by symbol.
-        private(set) var beatIndex: [Symbol: Double]
+        private(set) var beatIndex: SymbolMap<Double>
         public var frame: (w: Double, h: Double)? { didSet { kept = [:]; frameLets = nil; keptToken = nil } }
         /// A name nothing else gives, asked last; nil where it means nothing here.
         public var missing: ((String) -> Double?)?
@@ -1129,7 +1130,22 @@ public enum Bingo {
         /// The values of the file's `let`s that cannot differ between two reads in this scope, each worked out once
         /// (`keepingLets()`); a `let` read outside a step formula takes its kept value. Emptied whenever an input it
         /// was worked out from is set, so it never outlives them.
-        public internal(set) var kept: [Symbol: Value] = [:]
+        public internal(set) var kept: [Symbol: Value] {
+            get { keptValues?.table ?? [:] }
+            set { keptValues = newValue.isEmpty ? nil : KeptValues(newValue) }
+        }
+        /// `kept` and the same values by number (`SymbolMap`), which a read of a name looks in: set together behind
+        /// one reference, nil while there are none, and carried whole from one scope to another (`keeping`), so the
+        /// second table is made once a table and a copy of the scope retains one thing for both.
+        var keptValues: KeptValues? = nil
+        final class KeptValues {
+            let table: [Symbol: Value]
+            let index: SymbolMap<Value>
+            init(_ table: [Symbol: Value]) {
+                self.table = table
+                index = SymbolMap(table)
+            }
+        }
         /// The `let`s worked out once for each moment rather than for the whole movie, those that read `t` and
         /// otherwise only what a kept `let` may (`Program.frameKeepable`); their values are kept for a pass under this
         /// token (`FrameLetMemo`). Dropped with `kept`, so a scope with no token keeps nothing for a moment.
@@ -1796,7 +1812,10 @@ public enum Bingo {
             return names
         }
 
-        func finite(_ v: Value, at offset: Int) throws -> Value {
+        /// `v`, refused where any number in it is not finite. Static, and never a method of the context: a method's
+        /// `self` is taken before its argument is worked out, so `finite(try call(…))` on a mutating call copied the
+        /// whole context first, every table it carries retained and released again, a fifth of a sweep's busy time.
+        static func finite(_ v: Value, at offset: Int) throws -> Value {
             switch v {
             case .number(let d) where !d.isFinite, .point(let d, _) where !d.isFinite, .point(_, let d) where !d.isFinite:
                 throw Failure(offset: offset, expected: "a finite value: this gives \(v)")
@@ -1825,7 +1844,7 @@ public enum Bingo {
                 guard r.isFinite else { throw Failure(offset: l.offset, expected: "a finite value: this gives \(Value.number(r))") }
                 v = .number(r)
             } else {
-                v = try finite(try Bingo.arithmetic(l.op, v, w, at: l.offset), at: l.offset)
+                v = try Self.finite(try Bingo.arithmetic(l.op, v, w, at: l.offset), at: l.offset)
             }
         }
 
@@ -1853,13 +1872,13 @@ public enum Bingo {
             case .point(let x, let y):
                 let a = try value(x), b = try value(y)
                 guard case .number(let u) = a, case .number(let v) = b else { return .list([a, b]) }
-                return try finite(.point(u, v), at: e.offset)
+                return try Self.finite(.point(u, v), at: e.offset)
             case .list(let parts):
                 // Three parts, nearly always a point in depth, make no list unless they are not three numbers.
                 if parts.count == 3 {
                     let a = try value(parts[0]), b = try value(parts[1]), c = try value(parts[2])
                     if case .number(let x) = a, case .number(let y) = b, case .number(let z) = c {
-                        return try finite(.point3(x, y, z), at: e.offset)
+                        return try Self.finite(.point3(x, y, z), at: e.offset)
                     }
                     return .list([a, b, c])
                 }
@@ -1868,7 +1887,7 @@ public enum Bingo {
                 out.reserveCapacity(parts.count)
                 for p in parts { out.append(try value(p)) }
                 if out.count == 3, case .number(let x) = out[0], case .number(let y) = out[1], case .number(let z) = out[2] {
-                    return try finite(.point3(x, y, z), at: e.offset)
+                    return try Self.finite(.point3(x, y, z), at: e.offset)
                 }
                 return .list(out)
             case .index(let v, let k):
@@ -1943,13 +1962,13 @@ public enum Bingo {
                 try sameKind(taken, other: yes ? b : a, at: e.offset)
                 return taken
             case .call(let f, let args):
-                return try finite(try call(f, args, at: e.offset), at: e.offset)
+                return try Self.finite(try call(f, args, at: e.offset), at: e.offset)
             case .total(let k, let slot, let count, let body):
-                return try finite(try total(k, slot, count, body, at: e.offset), at: e.offset)
+                return try Self.finite(try total(k, slot, count, body, at: e.offset), at: e.offset)
             case .gather(let k, let slot, let count, let body):
                 return try gathered(k, slot, count, body, at: e.offset)
             case .moment(let back, let when, let body):
-                return try finite(try moment(back, when, body, at: e.offset), at: e.offset)
+                return try Self.finite(try moment(back, when, body, at: e.offset), at: e.offset)
             }
         }
 
@@ -2037,9 +2056,9 @@ public enum Bingo {
                 var stampedKey: FrameLetMemo.StampedKey?
                 var store: FrameLetMemo.Store?
                 if now?.names.isEmpty ?? true {
-                    if let v = scope.kept[symbol] { return v }
+                    if let v = scope.keptValues?.index[symbol] { return v }
                     // One that reads the time besides was worked out once for this moment in the pass, if it was.
-                    if let lets = scope.frameLets, lets.names.contains(symbol), let nowT = now?.t, let nowStrict = now?.strict, let nowUse = now?.use,
+                    if let lets = scope.frameLets, lets.lookup.contains(symbol), let nowT = now?.t, let nowStrict = now?.strict, let nowUse = now?.use,
                        let current = FrameLetMemo.current {
                         let key = FrameLetMemo.Key(lets: ObjectIdentifier(lets), name: symbol, t: nowT.bitPattern, strict: nowStrict, use: nowUse)
                         if let v = current.values[key] { return v }
@@ -2118,7 +2137,7 @@ public enum Bingo {
                 // A `fn` that reads nothing a kept `let` may not, called with numbers, has one answer for every
                 // scope that shares this kept table: worked out once and kept with it.
                 var keptCall: KeptToken.Call? = nil
-                if scope.keepsCalls, let token = scope.keptToken, scope.missing == nil, token.fns.contains(callee.symbol) {
+                if scope.keepsCalls, let token = scope.keptToken, scope.missing == nil, token.fnLookup.contains(callee.symbol) {
                     var numbers: [Double] = []
                     numbers.reserveCapacity(bound.count)
                     for v in bound { if case .number(let n) = v { numbers.append(n) } }
@@ -2291,8 +2310,8 @@ public enum Bingo {
                 }
                 out.append(item)
             }
-            if out.count == 2, case .number(let x) = out[0], case .number(let y) = out[1] { return try finite(.point(x, y), at: offset) }
-            if out.count == 3, case .number(let x) = out[0], case .number(let y) = out[1], case .number(let z) = out[2] { return try finite(.point3(x, y, z), at: offset) }
+            if out.count == 2, case .number(let x) = out[0], case .number(let y) = out[1] { return try Self.finite(.point(x, y), at: offset) }
+            if out.count == 3, case .number(let x) = out[0], case .number(let y) = out[1], case .number(let z) = out[2] { return try Self.finite(.point3(x, y, z), at: offset) }
             return .list(out)
         }
 
@@ -3688,4 +3707,169 @@ public enum Bingo {
         ]
         return lines
     }()
+}
+
+extension Bingo {
+    /// A table by symbol that finds a name by its number (`Symbol.id`) and never hashes its text or runs `Hasher`:
+    /// open addressing over a power-of-two run of slots, the slot a multiplicative mix of the number, at most three
+    /// quarters full. A `Dictionary` keyed by `Symbol` pays a whole SipHash for every lookup, and the evaluator looks
+    /// up a name in the `let`s, the `fn`s, the beats and the kept values at every read of one, on every worker at once.
+    ///
+    /// A node cannot hold the slot of what it names instead: one parsed tree is shared by every program that writes
+    /// the same text (`ParseMemo`), each with its own `let`s, so the lookup stays a table and only its key changes.
+    ///
+    /// It is written in this file, beside the evaluator that reads it: the build optimizes file by file, and a
+    /// generic type in a file of its own is called through its witness from every other file, unspecialized, which
+    /// read half again slower than the dictionary it replaced. Its slots are one buffer behind one reference, nil
+    /// while it is empty, so a scope or a program that holds it costs a copy no more than the dictionary did.
+    struct SymbolMap<Value> {
+        struct Slot {
+            /// The symbol's number, -1 where the slot holds nothing.
+            var id: Int
+            var value: Value?
+        }
+        struct Header {
+            var mask: Int
+            var count: Int
+        }
+        final class Slots: ManagedBuffer<Header, Slot> {
+            deinit {
+                _ = withUnsafeMutablePointers { h, e in e.deinitialize(count: h.pointee.mask + 1) }
+            }
+        }
+        private var slots: Slots?
+
+        init() {}
+
+        init(minimumCapacity: Int) {
+            if minimumCapacity > 0 { grow(to: minimumCapacity) }
+        }
+
+        init(_ table: [Symbol: Value]) {
+            self.init(minimumCapacity: table.count)
+            for (s, v) in table { self[s] = v }
+        }
+
+        /// Read through the header's pointer: `ManagedBuffer.header` read as a property is checked for exclusive
+        /// access at run time.
+        var count: Int { slots?.withUnsafeMutablePointerToHeader { $0.pointee.count } ?? 0 }
+        private var capacity: Int { slots?.withUnsafeMutablePointerToHeader { $0.pointee.mask + 1 } ?? 0 }
+        var isEmpty: Bool { count == 0 }
+
+        private static func slot(_ id: Int, _ mask: Int) -> Int {
+            Int(truncatingIfNeeded: (UInt(bitPattern: id) &* 0x9E37_79B9_7F4A_7C15) >> 32) & mask
+        }
+
+        /// Slots for `size` entries, empty, or a copy of `old`'s where it is given, which must be of that size.
+        private static func make(_ size: Int, copying old: Slots? = nil) -> Slots {
+            let held = old?.withUnsafeMutablePointerToHeader { $0.pointee.count } ?? 0
+            let made = unsafeDowncast(Slots.create(minimumCapacity: size) { _ in Header(mask: size - 1, count: held) }, to: Slots.self)
+            made.withUnsafeMutablePointerToElements { e in
+                if let old {
+                    old.withUnsafeMutablePointerToElements { oe in e.initialize(from: oe, count: size) }
+                } else {
+                    e.initialize(repeating: Slot(id: -1, value: nil), count: size)
+                }
+            }
+            return made
+        }
+
+        subscript(symbol: Symbol) -> Value? {
+            get {
+                guard let slots else { return nil }
+                let id = symbol.id
+                return slots.withUnsafeMutablePointers { h, e -> Value? in
+                    let mask = h.pointee.mask
+                    var i = Self.slot(id, mask)
+                    while true {
+                        let k = e[i].id
+                        if k == id { return e[i].value }
+                        if k < 0 { return nil }
+                        i = (i + 1) & mask
+                    }
+                }
+            }
+            set {
+                guard let newValue else { remove(symbol); return }
+                if (count + 1) * 4 > capacity * 3 { grow(to: count + 1) }
+                if !isKnownUniquelyReferenced(&slots) { grow(to: capacity * 3 / 4) }
+                let id = symbol.id
+                slots!.withUnsafeMutablePointers { h, e in
+                    let mask = h.pointee.mask
+                    var i = Self.slot(id, mask)
+                    while true {
+                        let k = e[i].id
+                        if k == id { e[i].value = newValue; return }
+                        if k < 0 { e[i] = Slot(id: id, value: newValue); h.pointee.count += 1; return }
+                        i = (i + 1) & mask
+                    }
+                }
+            }
+        }
+
+        func contains(_ symbol: Symbol) -> Bool {
+            guard let slots else { return false }
+            let id = symbol.id
+            return slots.withUnsafeMutablePointers { h, e -> Bool in
+                let mask = h.pointee.mask
+                var i = Self.slot(id, mask)
+                while true {
+                    let k = e[i].id
+                    if k == id { return true }
+                    if k < 0 { return false }
+                    i = (i + 1) & mask
+                }
+            }
+        }
+
+        /// The slots made again, a power of two `wanted` fills no more than three quarters of, every entry placed
+        /// again: to grow, and to copy before a write where another map shares them.
+        private mutating func grow(to wanted: Int) {
+            var size = 4
+            while size * 3 < wanted * 4 { size *= 2 }
+            if let old = slots, capacity == size {
+                // A copy at the same size: the slots as they stand, every entry where it was.
+                slots = Self.make(size, copying: old)
+                return
+            }
+            let made = Self.make(size)
+            if let old = slots {
+                old.withUnsafeMutablePointers { oh, oe in
+                    made.withUnsafeMutablePointers { h, e in
+                        let mask = size - 1
+                        for k in 0 ... oh.pointee.mask where oe[k].id >= 0 {
+                            var i = Self.slot(oe[k].id, mask)
+                            while e[i].id >= 0 { i = (i + 1) & mask }
+                            e[i] = oe[k]
+                            h.pointee.count += 1
+                        }
+                    }
+                }
+            }
+            slots = made
+        }
+
+        /// `symbol` taken out, the run after it placed again so every lookup still meets its entry before a gap.
+        private mutating func remove(_ symbol: Symbol) {
+            guard contains(symbol) else { return }
+            if !isKnownUniquelyReferenced(&slots) { grow(to: capacity * 3 / 4) }
+            let id = symbol.id
+            slots!.withUnsafeMutablePointers { h, e in
+                let mask = h.pointee.mask
+                var i = Self.slot(id, mask)
+                while e[i].id != id { i = (i + 1) & mask }
+                e[i] = Slot(id: -1, value: nil)
+                h.pointee.count -= 1
+                var j = (i + 1) & mask
+                while e[j].id >= 0 {
+                    let moved = e[j]
+                    e[j] = Slot(id: -1, value: nil)
+                    var k = Self.slot(moved.id, mask)
+                    while e[k].id >= 0 { k = (k + 1) & mask }
+                    e[k] = moved
+                    j = (j + 1) & mask
+                }
+            }
+        }
+    }
 }

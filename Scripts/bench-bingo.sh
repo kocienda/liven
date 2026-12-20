@@ -10,12 +10,15 @@
 # .build/bench/<sha>/build. The head is this working tree, built into .build/incremental as ./build and ./check-tests
 # build it.
 #
-# The rows are `liven bingo --bench`'s workloads in processor ns an operation, and unless --micro the cold load of each
-# example and of the target movie by `liven timing --load` and the whole of `liven check` on the target movie, in
-# processor ms. Each round runs base, head, base again and head again; a row's reading is the least it read on each
-# side. The noise is what the base read against itself: for each row the gap between its two series, held to at least
-# the gap nine rows in ten of its unit (ns or ms) stay within. A row whose head reads past its base by more than its
-# noise is marked SLOWER, and the script then exits 1. A workload or a load the base cannot run is skipped and says so.
+# The rows are `liven bingo --bench`'s workloads in processor ns an operation, which on their one thread is their wall
+# time too, and unless --micro the cold load of each example and of the target movie by `liven timing --load` and the
+# whole of `liven check` on the target movie, in wall ms. Wall time is what a load is gated on, since a load that splits
+# across the cores may spend more processor time to take less of the clock, and that is a gain; each load's processor
+# ms is printed beside it, with its ratio, and gates nothing. Each round runs base, head, base again and head again; a
+# row's reading is the least it read on each side. The noise is what the base read against itself: for each row the
+# gap between its two series, held to at least the gap nine rows in ten of its unit (ns or ms) stay within. A row whose
+# head reads past its base by more than its noise is marked SLOWER, and the script then exits 1. A workload or a load
+# the base cannot run is skipped and says so.
 #
 # Every load is run with LIVEN_DISK_CACHE=off, so no run is warmed by another's disk cache. Run it alone: anything else
 # on the Mac widens the noise.
@@ -31,7 +34,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --rounds) ROUNDS="${2:?--rounds takes a count}"; shift 2 ;;
     --micro) MICRO=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "bench-bingo: unknown option $1" >&2; exit 2 ;;
     *) [ -z "$BASE" ] || { echo "bench-bingo: one base only" >&2; exit 2; }; BASE="$1"; shift ;;
   esac
@@ -111,16 +114,17 @@ read_side() {
   for m in ${MOVIES[@]+"${MOVIES[@]}"}; do
     local line
     if line="$("$liven" timing "$m" --load --at 0 2>&1 | grep -m1 '^load cold ')"; then
-      printf 'ms\tload %s\t%s\n' "$m" "$(echo "$line" | sed -E 's/.* ([0-9]+) ms processor.*/\1/')" >>"$file"
+      printf 'ms\tload %s\t%s\t%s\n' "$m" "$(echo "$line" | sed -E 's/^load cold ([0-9]+) ms wall.*/\1/')" \
+        "$(echo "$line" | sed -E 's/.* ([0-9]+) ms processor.*/\1/')" >>"$file"
     else
       printf 'ms\tload %s\tskip\tno cold load read\n' "$m" >>"$file"
     fi
   done
   if [ "$MICRO" = 0 ] && [ -f "$TARGET" ]; then
     local t
-    TIMEFORMAT='%U %S'
+    TIMEFORMAT='%R %U %S'
     if t="$( { time "$liven" check "$TARGET" >/dev/null 2>&1; } 2>&1 )"; then
-      printf 'ms\tcheck %s\t%s\n' "$TARGET" "$(echo "$t" | awk '{ printf "%d", ($1 + $2) * 1000 }')" >>"$file"
+      printf 'ms\tcheck %s\t%s\n' "$TARGET" "$(echo "$t" | awk '{ printf "%d\t%d", $1 * 1000, ($2 + $3) * 1000 }')" >>"$file"
     else
       printf 'ms\tcheck %s\tskip\tcheck failed\n' "$TARGET" >>"$file"
     fi
@@ -138,6 +142,7 @@ done
 unit finish bench
 
 # The table: each row's least on each side, the base's two series against each other, and the head against the base.
+# A load's processor ms, its fourth field, is read the same way and printed after the mark, gating nothing.
 awk -F'\t' -v base="$SHORT" -v head="$(git rev-parse --short=9 HEAD)$( [ -n "$(git status --porcelain -- Sources)" ] && echo '+' )" '
   function least(arr, key, v) { if (!(key in arr) || v < arr[key]) arr[key] = v }
   FNR == 1 { side = FILENAME; sub(/.*\//, "", side) }
@@ -148,6 +153,11 @@ awk -F'\t' -v base="$SHORT" -v head="$(git rev-parse --short=9 HEAD)$( [ -n "$(g
     if (side == "base-a") least(ba, key, $3 + 0)
     if (side == "base-b") least(bb, key, $3 + 0)
     if (side ~ /^head/) least(hd, key, $3 + 0)
+    if (NF >= 4) {
+      if (side == "base-a") least(pa, key, $4 + 0)
+      if (side == "base-b") least(pb, key, $4 + 0)
+      if (side ~ /^head/) least(ph, key, $4 + 0)
+    }
   }
   END {
     for (i = 1; i <= n; i++) {
@@ -165,7 +175,7 @@ awk -F'\t' -v base="$SHORT" -v head="$(git rev-parse --short=9 HEAD)$( [ -n "$(g
       p = int(0.9 * c + 0.999); if (p < 1) p = 1
       floor[u] = gaps[u, p]
     }
-    printf "%-44s %12s %12s %9s %9s %7s\n", "row (" base " against " head ")", "base", "head", "head/base", "base/base", "mark"
+    printf "%-44s %12s %12s %9s %9s %7s   %s\n", "row (" base " against " head ")", "base", "head", "head/base", "base/base", "mark", "processor: base, head, head/base, base/base (ungated)"
     slower = 0
     for (i = 1; i <= n; i++) {
       k = order[i]
@@ -180,9 +190,15 @@ awk -F'\t' -v base="$SHORT" -v head="$(git rev-parse --short=9 HEAD)$( [ -n "$(g
       noise = gap[k] > f ? gap[k] : f
       flag = (ratio > 1 + noise) ? "  SLOWER" : ""
       if (flag != "") slower++
-      printf "%-44s %9.1f %-2s %9.1f %-2s %9.3f %9.3f %7.3f%s\n", k, b, unit[k], hd[k], unit[k], ratio, 1 + gap[k], 1 + noise, flag
+      cpu = ""
+      if ((k in pa) && (k in pb) && (k in ph) && pa[k] > 0 && pb[k] > 0) {
+        pbase = pa[k] < pb[k] ? pa[k] : pb[k]
+        pgap = pa[k] > pb[k] ? pa[k] / pb[k] : pb[k] / pa[k]
+        cpu = sprintf("   %7d ms %7d ms %7.3f %7.3f", pbase, ph[k], ph[k] / pbase, pgap)
+      }
+      printf "%-44s %9.1f %-2s %9.1f %-2s %9.3f %9.3f %7.3f%s%s\n", k, b, unit[k], hd[k], unit[k], ratio, 1 + gap[k], 1 + noise, cpu, flag
     }
-    printf "\nmark: each row'"'"'s gap between the base and itself, at least the gap nine rows in ten of its unit stay within"
+    printf "\nloads and check gate on wall ms; mark: each row'"'"'s gap between the base and itself, at least the gap nine rows in ten of its unit stay within"
     for (u in floor) printf ", %.1f%% for %s", floor[u] * 100, u
     printf "; %d row%s past it\n", slower, (slower == 1 ? "" : "s")
     exit (slower > 0 ? 1 : 0)

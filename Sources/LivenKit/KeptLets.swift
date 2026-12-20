@@ -298,7 +298,7 @@ extension Bingo.Scope {
     /// program, beats, frame, style and shots.
     func keeping(_ held: Bingo.Scope) -> Bingo.Scope {
         var out = self
-        out.kept = held.kept
+        out.keptValues = held.keptValues
         out.frameLets = held.frameLets
         out.keptToken = held.keptToken
         return out
@@ -311,7 +311,14 @@ extension Bingo.Scope {
 /// whose program, beats, frame, style or shots are set again drops it (`Bingo.Scope`).
 final class FrameLets {
     let names: Set<Bingo.Symbol>
-    init(names: Set<Bingo.Symbol>) { self.names = names }
+    /// `names` by number, which a read of a `let` asks (`Bingo.SymbolMap`).
+    let lookup: Bingo.SymbolMap<Bool>
+    init(names: Set<Bingo.Symbol>) {
+        self.names = names
+        var lookup = Bingo.SymbolMap<Bool>(minimumCapacity: names.count)
+        for n in names { lookup[n] = true }
+        self.lookup = lookup
+    }
 }
 
 /// Whether a load shares a cast member's kept `let`s between its uses, each `let`'s value with every use whose inputs

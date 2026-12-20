@@ -758,7 +758,7 @@ extension Scene {
         // written one, and none at all at 0.
         let glow = a.glow.flatMap { g -> PaintShadow? in
             var amount = g.amount
-            if case .number(let d)? = p.framed["glow"] { amount = d }
+            if case .number(let d)? = p.framed[slot: FrameSlot.glow] { amount = d }
             guard amount > 0 else { return nil }
             return PaintShadow(dx: 0, dy: 0, blur: g.blur * shadowScale * scale, color: MetalPainter.flat(g.ink, opacity: amount), light: true)
         }

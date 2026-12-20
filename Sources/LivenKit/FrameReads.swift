@@ -1,6 +1,31 @@
 import CoreGraphics
 import Foundation
 
+/// A scene's actors and groups in storage of their own, made once when the scene is read and never changed, freed
+/// with it: what `Scene.actorAt` and `groupAt` hand out pointers into.
+final class ActorCells {
+    let actors: UnsafeMutablePointer<Scene.Actor>
+    let groups: UnsafeMutablePointer<Scene.Actor>
+    let actorCount: Int
+    let groupCount: Int
+
+    init(actors all: [Scene.Actor], groups gs: [Scene.Actor]) {
+        actorCount = all.count
+        groupCount = gs.count
+        actors = .allocate(capacity: max(all.count, 1))
+        groups = .allocate(capacity: max(gs.count, 1))
+        _ = UnsafeMutableBufferPointer(start: actors, count: all.count).initialize(from: all)
+        _ = UnsafeMutableBufferPointer(start: groups, count: gs.count).initialize(from: gs)
+    }
+
+    deinit {
+        actors.deinitialize(count: actorCount)
+        groups.deinitialize(count: groupCount)
+        actors.deallocate()
+        groups.deallocate()
+    }
+}
+
 /// What a `frame` formula's readers give, `at`, `size`, `tilt`, `land` and `leave`, and `along`, `heading` and
 /// `length` of an outline, and the check, made when the scene is read, that no thing's pose is worked out from its own.
 extension Scene {
@@ -9,6 +34,29 @@ extension Scene {
         case .shape(let n): return actors[n]
         case .group(let i): return groups[i]
         }
+    }
+
+    /// The actor `x` names, where it stands in the scene's own storage (`ActorCells`), read through the pointer and
+    /// never copied out: valid while the scene lives, and held by no caller past its own return, the invariant
+    /// `runChain` reads its actor by. An actor read out of `actors` or `groups` is copied whole, every table it holds
+    /// retained and released again on whichever worker reads it, and the readers of a frame read one on every
+    /// worker at once. Read a field through it, or hand the pointer on; `pointee` handed to a function that takes
+    /// an `Actor` is a copy again.
+    func actorAt(_ x: Target) -> UnsafePointer<Actor> {
+        switch x {
+        case .shape(let n):
+            precondition(n >= 0 && n < cellCounts.actors, "no shape \(n)")
+            return actorBase + n
+        case .group(let i):
+            precondition(i >= 0 && i < cellCounts.groups, "no group \(i)")
+            return groupBase + i
+        }
+    }
+
+    /// Group `i`'s actor, read where it stands as `actorAt` reads one.
+    func groupAt(_ i: Int) -> UnsafePointer<Actor> {
+        precondition(i >= 0 && i < cellCounts.groups, "no group \(i)")
+        return groupBase + i
     }
 
     /// How a refusal names a thing: its `id` or group name, else where the file writes it, else its kind and place.
@@ -72,20 +120,25 @@ extension Scene {
     /// the frame then, or at rest while it is not in it, taken into the space `a` is written in: through its group's
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
-        if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: a.target) }
+        try withUnsafePointer(to: a) { try read(r, for: kept, reader: $0, at: t) }
+    }
+
+    /// `read` for the reader at `ap`, read where it stands, as `runChain`'s readers hand it.
+    func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader ap: UnsafePointer<Actor>, at t: Double) throws -> Bingo.Value {
+        if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: ap.pointee.target) }
         // A speed or strike reader given no name reads the thing its formula is on.
         if r.name.isEmpty, r.second == nil, Bingo.ownReaders.contains(r.what) {
-            guard let x = a.target else { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
-            if Bingo.speedReaders.contains(r.what), a.simulation == nil {
-                return speedRead(r.what, x, parent: a.parent, at: t, acts: true, since: a.underClock ? nil : kept.window?.lowerBound)
+            guard let x = ap.pointee.target else { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
+            if Bingo.speedReaders.contains(r.what), ap.pointee.simulation == nil {
+                return speedRead(r.what, x, parent: ap.pointee.parent, at: t, acts: true, since: ap.pointee.underClock ? nil : kept.window?.lowerBound)
             }
-            return try read(r, for: kept, parent: a.parent, at: t, own: x)
+            return try read(r, for: kept, parent: ap.pointee.parent, at: t, own: x)
         }
         // A thing's own speed is its acts': its formulas are being worked out, so none of them is read.
-        if Bingo.speedReaders.contains(r.what), r.second == nil, a.simulation == nil, let x = a.target, lookup(r.name, copy: r.copy, for: kept).1 == x {
-            return speedRead(r.what, x, parent: a.parent, at: t, acts: true, since: a.underClock ? nil : kept.window?.lowerBound)
+        if Bingo.speedReaders.contains(r.what), r.second == nil, ap.pointee.simulation == nil, let x = ap.pointee.target, lookup(r.name, copy: r.copy, for: kept).1 == x {
+            return speedRead(r.what, x, parent: ap.pointee.parent, at: t, acts: true, since: ap.pointee.underClock ? nil : kept.window?.lowerBound)
         }
-        return try read(r, for: kept, parent: a.parent, at: t)
+        return try read(r, for: kept, parent: ap.pointee.parent, at: t)
     }
 
     /// What a reader in `kept` gives at `t`, taken into the space of the group `parent`, or the frame's with none.
@@ -106,7 +159,6 @@ extension Scene {
             }
             throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
         }
-        let target = actor(x)
         // A joint is read off its use's skeleton, which the pass keeps whole.
         if Bingo.jointReaders.contains(r.what) { return try jointValue(r, x, parent: parent, at: t) }
         // An answer of a pose or an outline is kept for the pass, so a thing read by many is worked out once.
@@ -114,28 +166,30 @@ extension Scene {
             let key = PoseMemo.ReadKey(scene: ObjectIdentifier(self), what: r.what, thing: x, parent: parent, t: t.bitPattern,
                                        share: r.share?.bitPattern, moment: moment)
             if let known = memo.reads[key] { return known }
-            let value = try answer(r, x, target, parent: parent, at: t, moment: moment)
+            let value = try answer(r, x, actorAt(x), parent: parent, at: t, moment: moment)
             memo.reads[key] = value
             return value
         }
-        return try answer(r, x, target, parent: parent, at: t, moment: moment)
+        return try answer(r, x, actorAt(x), parent: parent, at: t, moment: moment)
     }
 
     /// The readers whose answers a pass keeps: those of a thing's pose and outline.
     static let keptReaders: Set<String> = ["at", "size", "tilt", "along", "heading", "length"]
 
     /// What the reader `r` of the thing `x`, the actor `target`, gives at `t`, worked out.
-    private func answer(_ r: Bingo.Read, _ x: Target, _ target: Actor, parent: Int?, at t: Double, moment: Bool) throws -> Bingo.Value {
+    private func answer(_ r: Bingo.Read, _ x: Target, _ tp: UnsafePointer<Actor>, parent: Int?, at t: Double, moment: Bool) throws -> Bingo.Value {
         if Bingo.outlineReaders.contains(r.what) { return try outlineValue(r, x, parent: parent, at: t) }
         switch r.what {
         case "land":
             // On the clock the reader's `t` runs on: the scene's for a reader outside the target's clock (the first
             // pass), the local time for one inside it.
+            let target = tp.pointee
             guard let at = readerTime(landing(target), of: target, inParent: parent) else {
                 throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` \(readerTimeRefusal(of: target, inParent: parent))")
             }
             return .number(at)
         case "leave":
+            let target = tp.pointee
             let gone = target.underClock ? localGone(target) : Scene.gone(target, groups: groups)
             guard gone.isFinite else { throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` never leaves") }
             guard let at = readerTime(gone, of: target, inParent: parent) else {
@@ -163,12 +217,12 @@ extension Scene {
         default:
             break
         }
-        if moment, r.what == "at", let j = target.simulation {
-            let place = simulatedPlace(j, at: t) ?? actsPlace(target, t) ?? { let p = restFrame(target); return (p.x, p.y) }()
+        if moment, r.what == "at", let j = tp.pointee.simulation {
+            let place = simulatedPlace(j, at: t) ?? actsPlace(tp.pointee, t) ?? { let p = restFrame(tp.pointee); return (p.x, p.y) }()
             let q = intoSpace(ofParent: parent, x: place.x, y: place.y, tilt: 0, w: 0, h: 0, at: t)
             return .point(q.x, q.y)
         }
-        let p = framePose(target, t)?.0 ?? restFrame(target)
+        let p = framePose(tp, t)?.0 ?? restFrame(tp.pointee)
         let (px, py, tilt, w, h) = intoSpace(ofParent: parent, x: p.x, y: p.y, tilt: p.tilt, w: p.w, h: p.h, at: t)
         switch r.what {
         case "at": return .point(px, py)

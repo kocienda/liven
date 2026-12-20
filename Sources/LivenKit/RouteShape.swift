@@ -60,8 +60,8 @@ extension Scene {
     func ridingUse(above parent: Int?) -> Int? {
         var up = parent, steps = 0
         while let g = up, steps <= groups.count {
-            if groups[g].route != nil { return g }
-            up = groups[g].parent
+            if groupAt(g).pointee.route != nil { return g }
+            up = groupAt(g).pointee.parent
             steps += 1
         }
         return nil
@@ -72,19 +72,19 @@ extension Scene {
     func readRoute(_ r: Bingo.Read, parent: Int?, at t: Double) throws -> Bingo.Value {
         let use = ridingUse(above: parent)
         if r.what == "travel" {
-            guard let u = use, let (p, _) = pose(groups[u], t) else {
+            guard let u = use, let (p, _) = pose(groupAt(u), t) else {
                 throw Bingo.Failure(offset: r.offset, expected: "`travel` is the travel of the use on a route a thing is in, and this one is in no use that writes `route`")
             }
             return .number(p.travel)
         }
         let route: Route
         if r.name.isEmpty {
-            guard let u = use, let ride = groups[u].route else {
+            guard let u = use, let ride = groupAt(u).pointee.route else {
                 throw Bingo.Failure(offset: r.offset, expected: "`\(r.what)(d)` reads the route of the use a thing is in, and this one is in no use that writes `route`; name a route, `\(r.what)('<id>', d)`")
             }
             route = ride.route
         } else {
-            let scoped = use.map { CastMembers.scoped(r.name, in: groups[$0].name) }
+            let scoped = use.map { CastMembers.scoped(r.name, in: groupAt($0).pointee.name) }
             guard let found = scoped.flatMap({ routes[$0] }) ?? routes[r.name] else {
                 throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` is no route's `id`" + (routes.isEmpty ? "" : " (there are: \(routes.keys.sorted().joined(separator: ", ")))"))
             }

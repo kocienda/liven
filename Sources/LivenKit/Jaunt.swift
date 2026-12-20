@@ -85,7 +85,7 @@ extension Scene {
     }
 
     /// The jaunt of `x`, fixed for the movie.
-    func jaunt(of x: Target) -> Double { actor(x).jauntOf }
+    func jaunt(of x: Target) -> Double { actorAt(x).pointee.jauntOf }
 
     /// What `jaunt('name')` gives, read in `kept`: the named thing's jaunt, or, with no name, that of `own`, the thing
     /// the formula is on. A name no thing has is refused as every reader refuses it.

@@ -26,6 +26,39 @@ final class FrameKeysTests: XCTestCase {
         "\n[[shape]]\nkind = \"\(kind)\"\nid = \"it\"\nat = [100, 200]\nsize = 40\n\(keys)\n"
     }
 
+    /// Each slot a pose's values are written and read by is its key's place in the table, and every place fits the
+    /// mask that says which are set.
+    func testEachSlotIsItsKeysPlace() {
+        let slots: [(String, Int)] = [
+            ("at", FrameSlot.at), ("size", FrameSlot.size), ("tilt", FrameSlot.tilt), ("opacity", FrameSlot.opacity),
+            ("scale", FrameSlot.scale), ("skew", FrameSlot.skew), ("color", FrameSlot.color), ("stroke", FrameSlot.stroke),
+            ("stroke_width", FrameSlot.strokeWidth), ("radius", FrameSlot.radius), ("draw", FrameSlot.draw),
+            ("text", FrameSlot.text), ("z", FrameSlot.z), ("from", FrameSlot.from), ("to", FrameSlot.to),
+            ("width", FrameSlot.width), ("swell", FrameSlot.swell), ("through", FrameSlot.through),
+            ("depth", FrameSlot.depth), ("turn", FrameSlot.turn), ("travel", FrameSlot.travel), ("glow", FrameSlot.glow),
+            ("press", FrameSlot.press), ("rise", FrameSlot.rise), ("points", FrameSlot.points),
+        ]
+        XCTAssertEqual(slots.map(\.0), Scene.frameKeys, "a slot for every key, in the table's order")
+        for (name, slot) in slots { XCTAssertEqual(Scene.frameKeys[slot], name) }
+        XCTAssertLessThanOrEqual(Scene.frameKeys.count, 64, "a key past 64 needs a wider mask")
+    }
+
+    /// A pose's values answer as a table by name did: set, set again, taken out, and listed in the order first set.
+    func testFrameValuesAnswerByPlaceAndByName() {
+        var v = FrameValues()
+        XCTAssertTrue(v.isEmpty)
+        v[slot: FrameSlot.z] = .number(1)
+        v[slot: FrameSlot.color] = .word("red")
+        v[slot: FrameSlot.z] = .number(2)
+        XCTAssertEqual(v["z"], .number(2))
+        XCTAssertEqual(v[slot: FrameSlot.color], .word("red"))
+        XCTAssertNil(v["glow"])
+        XCTAssertEqual(v.keys, ["z", "color"])
+        v[slot: FrameSlot.z] = nil
+        XCTAssertEqual(v.keys, ["color"])
+        XCTAssertNil(v[slot: FrameSlot.z])
+    }
+
     func testTheOldKeysKeepTheirPlaceInTheOrder() {
         XCTAssertEqual(Array(Scene.frameKeys.prefix(4)), ["at", "size", "tilt", "opacity"])
         XCTAssertEqual(Array(Scene.frameKeys.prefix(13)), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw", "text", "z"])

@@ -25,10 +25,12 @@ final class RestBoxes {
 /// thing's velocity at a moment is what it is however often it is asked, so keeping it changes no value. Behind a
 /// lock, read by frames on several threads at once; emptied whole past `cap` moments, so a long scrub holds no more.
 final class SpeedSamples {
-    struct Key: Hashable {
+    struct Key: StripedKey {
         let thing: Scene.Target
         let acts: Bool
         let t: UInt64
+
+        var mix: UInt64 { StripedTable<Key, Int>.finish((thing.mix << 1 | (acts ? 1 : 0)) &* 0x9E37_79B9_7F4A_7C15 ^ t) }
     }
 
     static let cap = 200_000
@@ -44,15 +46,34 @@ final class SpeedSamples {
     }
 }
 
+/// A key a `StripedTable` finds by: its 64-bit mix, worked out once a lookup from its numbers alone, which chooses
+/// both the stripe and the slot in it, so a lookup runs no `Hasher`.
+protocol StripedKey: Equatable {
+    var mix: UInt64 { get }
+}
+
+extension Scene.Target: StripedKey {
+    var mix: UInt64 {
+        switch self {
+        case .shape(let i): return StripedTable<Self, Int>.finish(UInt64(bitPattern: Int64(i)) << 1)
+        case .group(let i): return StripedTable<Self, Int>.finish(UInt64(bitPattern: Int64(i)) << 1 | 1)
+        }
+    }
+}
+
 /// A table read and written by many threads at once, split by key into stripes each under a small lock of its own,
-/// so threads reading different keys seldom meet on one lock and a reader holds it for one lookup alone.
-final class StripedTable<Key: Hashable, Value>: @unchecked Sendable {
+/// so threads reading different keys seldom meet on one lock and a reader holds it for one lookup alone. Each
+/// stripe is a table of its own, open addressed over a power-of-two run of slots at most three quarters full and
+/// found by the key's mix (`StripedKey`): the top six bits choose the stripe and the low bits the slot, so a key is
+/// mixed once and never hashed by `Hasher`, inside the lock or out of it.
+final class StripedTable<Key: StripedKey, Value>: @unchecked Sendable {
     static var stripes: Int { 64 }
-    /// One stripe, its lock and its table, padded to a cache line so two stripes' locks never share one.
+    /// One stripe, its lock and its slots, padded to a cache line so two stripes' locks never share one.
     private struct Stripe {
         var lock = os_unfair_lock()
-        var table: [Key: Value] = [:]
-        var pad: (Int, Int, Int, Int, Int, Int) = (0, 0, 0, 0, 0, 0)
+        var slots: [(key: Key, value: Value)?] = []
+        var count = 0
+        var pad: (Int, Int, Int, Int, Int) = (0, 0, 0, 0, 0)
     }
     /// The stripes in memory of the table's own, read in place: no lock or table is retained to be used.
     private let parts: UnsafeMutablePointer<Stripe>
@@ -67,24 +88,60 @@ final class StripedTable<Key: Hashable, Value>: @unchecked Sendable {
         parts.deallocate()
     }
 
-    @inline(__always) private func part(_ key: Key) -> UnsafeMutablePointer<Stripe> {
-        parts + Int(UInt(bitPattern: key.hashValue) % 64)
+    /// The last step of a key's mix, splitmix64's, so every bit of the result reads every bit of the numbers.
+    @inline(__always) static func finish(_ x: UInt64) -> UInt64 {
+        var z = x &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 
     func get(_ key: Key) -> Value? {
-        let p = part(key)
+        let mix = key.mix
+        let p = parts + Int(mix >> 58)
         os_unfair_lock_lock(&p.pointee.lock)
         defer { os_unfair_lock_unlock(&p.pointee.lock) }
-        return p.pointee.table[key]
+        let n = p.pointee.slots.count
+        guard n > 0 else { return nil }
+        var i = Int(truncatingIfNeeded: mix) & (n - 1)
+        while let entry = p.pointee.slots[i] {
+            if entry.key == key { return entry.value }
+            i = (i + 1) & (n - 1)
+        }
+        return nil
     }
 
     /// Keeps `value` for `key`; a stripe past `cap` is emptied whole first.
     func set(_ key: Key, _ value: Value, cap: Int?) {
-        let p = part(key)
+        let mix = key.mix
+        let p = parts + Int(mix >> 58)
         os_unfair_lock_lock(&p.pointee.lock)
         defer { os_unfair_lock_unlock(&p.pointee.lock) }
-        if let cap, p.pointee.table.count >= cap { p.pointee.table.removeAll(keepingCapacity: true) }
-        p.pointee.table[key] = value
+        if let cap, p.pointee.count >= cap {
+            for i in p.pointee.slots.indices { p.pointee.slots[i] = nil }
+            p.pointee.count = 0
+        }
+        if (p.pointee.count + 1) * 4 > p.pointee.slots.count * 3 { Self.grow(p) }
+        let n = p.pointee.slots.count
+        var i = Int(truncatingIfNeeded: mix) & (n - 1)
+        while let entry = p.pointee.slots[i] {
+            if entry.key == key { p.pointee.slots[i] = (key, value); return }
+            i = (i + 1) & (n - 1)
+        }
+        p.pointee.slots[i] = (key, value)
+        p.pointee.count += 1
+    }
+
+    /// Doubles a stripe's slots, 16 at the least, and places every entry again; under the stripe's lock.
+    private static func grow(_ p: UnsafeMutablePointer<Stripe>) {
+        let old = p.pointee.slots
+        let n = max(16, old.count * 2)
+        p.pointee.slots = Array(repeating: nil, count: n)
+        for case let entry? in old {
+            var i = Int(truncatingIfNeeded: entry.key.mix) & (n - 1)
+            while p.pointee.slots[i] != nil { i = (i + 1) & (n - 1) }
+            p.pointee.slots[i] = entry
+        }
     }
 }
 
@@ -116,16 +173,20 @@ extension Scene {
     /// else its velocity is the bake's for a simulated thing and its place in the frame for any other. `since` is
     /// where the stretch the formula is held to starts, for a behavior held to one: `rolled` counts from there.
     func speedRead(_ what: String, _ x: Target, parent: Int?, at t: Double, acts: Bool, since: Double? = nil) -> Bingo.Value {
-        let a = actor(x)
+        speedRead(what, x, actorAt(x), parent: parent, at: t, acts: acts, since: since)
+    }
+
+    /// `speedRead` for the actor at `ap`, `x`'s, read where it stands.
+    private func speedRead(_ what: String, _ x: Target, _ ap: UnsafePointer<Actor>, parent: Int?, at t: Double, acts: Bool, since: Double?) -> Bingo.Value {
         func vel(_ u: Double) -> (x: Double, y: Double) {
             // A simulated thing's velocity is the bake's, which may not yet have reached `u`: it is never kept.
-            guard acts || a.simulation == nil else { return velocity(x, at: u) }
-            return speedSamples.answer(x, acts: acts, at: u) { acts ? movingVelocity(a, at: u, acts: true) : velocity(x, at: u) }
+            guard acts || ap.pointee.simulation == nil else { return velocity(x, at: u) }
+            return speedSamples.answer(x, acts: acts, at: u) { acts ? movingVelocity(ap.pointee, at: u, acts: true) : velocity(x, at: u) }
         }
         switch what {
         case "accel":
             // The change of the speed over one step, the step the speed itself is read over.
-            let s = a.simulation != nil && !acts ? 1 / Double(physics.rate) : Stretch.step
+            let s = ap.pointee.simulation != nil && !acts ? 1 / Double(physics.rate) : Stretch.step
             let now = vel(t), was = vel(Carry.onGrid(t - s))
             return speedValue("vel", x, ((now.x - was.x) / s, (now.y - was.y) / s), parent: parent, at: t)
         case "carry":
@@ -139,7 +200,7 @@ extension Scene {
             let q = hypot(qx, qy)
             return q > 0 ? .point(qx / q * length, qy / q * length) : .point(0, 0)
         case "rolled":
-            return .number(rolled(a, x, at: t, acts: acts, since: since))
+            return .number(rolled(ap.pointee, x, at: t, acts: acts, since: since))
         default:
             return speedValue(what, x, vel(t), parent: parent, at: t)
         }

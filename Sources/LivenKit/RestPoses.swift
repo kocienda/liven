@@ -133,7 +133,12 @@ final class RestPoses {
     /// What is kept of `a`'s pose in its group's space at `t`: nil where nothing is, an inner nil where it is not
     /// in the frame.
     func local(_ a: Scene.Actor, _ t: Double) -> Kept?? {
-        switch a.target {
+        local(a.target, t)
+    }
+
+    /// `local` of the thing `x`, nil for an actor with no target.
+    func local(_ x: Scene.Target?, _ t: Double) -> Kept?? {
+        switch x {
         case .shape(let n)?: return t > shapeOwn[n] ? shapeLocal[n] : nil
         case .group(let i)?: return t > groupOwn[i] ? groupLocal[i] : nil
         case nil: return nil

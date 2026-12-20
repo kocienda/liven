@@ -122,7 +122,7 @@ extension Scene {
     /// The points a `frame.points` gives cage `n` in pose `p`, moved as the cage's landing moved them at rest; nil
     /// for any other mesh, and where the formula gave no list of one point in depth a control point.
     func framedCagePoints(_ n: Int, _ p: Pose) -> [Point3]? {
-        guard case .list(let framed)? = p.framed["points"], let made = rootedMeshes[n]?.cage else { return nil }
+        guard case .list(let framed)? = p.framed[slot: FrameSlot.points], let made = rootedMeshes[n]?.cage else { return nil }
         return made.points(framed: framed)
     }
 }

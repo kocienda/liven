@@ -418,7 +418,7 @@ extension Scene {
               let (owner, floor) = pressFloor(ofUse: place.use) else { return nil }
         let hostPose = top == n ? p : framePose(actors[top], t)?.0
         var press = host.press
-        if case .number(let d)? = hostPose?.framed["press"] { press = d }
+        if case .number(let d)? = hostPose?.framed[slot: FrameSlot.press] { press = d }
         // A material's give is a share of the mesh's own height, in its own px, carried into the world by the scale it
         // stands at there; a written press is in the floor's.
         let up = solid.matrix[1]

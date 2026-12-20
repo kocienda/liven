@@ -20,7 +20,15 @@ final class KeptToken: @unchecked Sendable {
     /// dropped, down to three quarters of it, and worked out again where they are next asked.
     static let callsBudget = 64 << 20
 
-    init(fns: Set<Bingo.Symbol> = []) { self.fns = fns }
+    /// `fns` by number, which the tree's `call` asks at every call (`Bingo.SymbolMap`).
+    let fnLookup: Bingo.SymbolMap<Bool>
+
+    init(fns: Set<Bingo.Symbol> = []) {
+        self.fns = fns
+        var lookup = Bingo.SymbolMap<Bool>(minimumCapacity: fns.count)
+        for f in fns { lookup[f] = true }
+        fnLookup = lookup
+    }
 
     /// The answers of the kept `fn`s' calls, shared by the tree and the flat program, held apart from the token so
     /// that the program it makes holds no token.
@@ -372,7 +380,7 @@ extension Bingo {
         private(set) var flatLets = 0
         /// How many grids were sampled whole by a `fn`'s flat routine (`sample`): a count a test reads.
         private(set) var flatGrids = 0
-        let beats: [Symbol: Double]
+        let beats: SymbolMap<Double>
         let frame: (w: Double, h: Double)?
         let lightValues: [Reserved: Value]
         let listNames: Set<String>

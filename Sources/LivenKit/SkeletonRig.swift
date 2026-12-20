@@ -513,14 +513,14 @@ extension Scene {
     }
 
     private func workedSkeleton(_ rig: UseRig, at t: Double, strict: Bool) throws -> SkeletonPose? {
-        guard let (own, _) = pose(groups[rig.use], t) else { return nil }
+        guard let (own, _) = pose(groupAt(rig.use), t) else { return nil }
         let root: Transform3
         if let holder = rig.holder {
             // Held in a part of a use in depth: at that part's joint moved by its own `at`, written in the part's
             // space as flat art in it is, x right and y down, then at its own scale and turned by its own turn.
             guard let up = skeleton(of: holder.use, at: t), let part = up.world(ofGroup: holder.part) else { return nil }
             root = part * .move(Direction3(Double(own.x), -Double(own.y), 0)) * .scale(own.w, own.h, own.w) * .turn(own.turn)
-        } else if let ride = groups[rig.use].route {
+        } else if let ride = groupAt(rig.use).pointee.route {
             // On a route: at its point at the use's travel, headed along it, at the scale it is drawn at.
             guard let (frame, _) = groupPose(rig.use, t) else { return nil }
             let m = frame.frameMatrix(group: true)
@@ -613,12 +613,12 @@ extension Scene {
     /// does and a param the use moves given its value now. `travel`, `route_at` and `route_heading` read the use's own
     /// route, since a reach or a look is the use's, as a part's formula reads the route of the use it is in.
     func rigValue(_ kept: Bingo.Kept, _ rig: UseRig, at t: Double, strict: Bool) throws -> Bingo.Value {
-        let a = groups[rig.use]
+        let own = ownTime(groupAt(rig.use), t)
         let param: ((Bingo.Symbol) throws -> Bingo.Value)? = kept.params.isEmpty || paramTracks[rig.use] == nil ? nil : { symbol in
             try self.paramValue(use: rig.use, symbol: symbol, at: t, strict: strict)
         }
         do {
-            return try kept.evaluate(t: ownTime(a, t), pose: nil, read: { try self.rigRead($0, kept, rig, at: t, moment: false) }, strict: strict,
+            return try kept.evaluate(t: own, pose: nil, read: { try self.rigRead($0, kept, rig, at: t, moment: false) }, strict: strict,
                                      param: param, use: param == nil ? -1 : rig.use, moment: { u in
                 (pose: nil, read: { try self.rigRead($0, kept, rig, at: u, moment: true) }, names: [:], place: nil)
             })
@@ -633,7 +633,7 @@ extension Scene {
         if r.second == nil, r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: rig.use, at: t) }
         // A reach's or a look's formula is its use's own, so `material('key')` reads the use.
         if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: .group(rig.use)) }
-        return try read(r, for: kept, parent: groups[rig.use].parent, at: t, moment: moment)
+        return try read(r, for: kept, parent: groupAt(rig.use).pointee.parent, at: t, moment: moment)
     }
 
     /// Refuses, when the movie is read, a reach's or a look's formula that gives the wrong kind at the movie's start

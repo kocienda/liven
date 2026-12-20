@@ -204,27 +204,31 @@ extension Scene {
     /// the reader in the group `parent` runs on, as `land` is, and its speed and line taken into the frame through the
     /// group the thing is written in.
     func strikeValue(_ what: String, _ x: Target, at t: Double, impacts: [[Impact]]?, parent: Int?) -> Bingo.Value {
-        let target = actor(x)
+        strikeValue(what, x, actorAt(x), at: t, impacts: impacts, parent: parent)
+    }
+
+    /// `strikeValue` for the actor at `ap`, `x`'s, read where it stands.
+    private func strikeValue(_ what: String, _ x: Target, _ ap: UnsafePointer<Actor>, at t: Double, impacts: [[Impact]]?, parent: Int?) -> Bingo.Value {
         let rate = Double(physics.rate)
         var latest: (when: Double, at: Double, speed: Double, lx: Double, ly: Double, since: Double)?
-        if let i = target.simulation, let all = impacts, all.indices.contains(i),
+        if let i = ap.pointee.simulation, let all = impacts, all.indices.contains(i),
            let hit = all[i].last(where: { Double($0.step) / rate <= t + 1e-9 }) {
             let when = Double(hit.step) / rate
             latest = (when, when, hit.speed, hit.lx, hit.ly, t - Double(hit.step) / rate)
         }
         if let own = actStrikes[x] {
-            let lt = ownTime(target, t)
+            let lt = ownTime(ap, t)
             if let hit = own.last(where: { $0.when <= lt + 1e-9 }) {
-                let at = target.underClock ? sceneMoment(target, local: hit.when, t: t, lt: lt) : hit.when
+                let at = ap.pointee.underClock ? sceneMoment(ap.pointee, local: hit.when, t: t, lt: lt) : hit.when
                 if latest.map({ at > $0.at }) ?? true {
                     var vx = hit.vx, vy = hit.vy
-                    if let g = target.parent {
-                        let m = (framePose(groups[g], t)?.0 ?? restFrame(groups[g])).frameMatrix(group: true)
+                    if let g = ap.pointee.parent {
+                        let m = (framePose(groupAt(g), t)?.0 ?? restFrame(groupAt(g).pointee)).frameMatrix(group: true)
                         (vx, vy) = (Double(m.a) * vx + Double(m.c) * vy, Double(m.b) * vx + Double(m.d) * vy)
                     }
                     let speed = (vx * vx + vy * vy).squareRoot()
                     if speed > 0 {
-                        latest = (readerTime(hit.when, of: target, inParent: parent) ?? at, at, speed, vx / speed, vy / speed, lt - hit.when)
+                        latest = (readerTime(hit.when, of: ap.pointee, inParent: parent) ?? at, at, speed, vx / speed, vy / speed, lt - hit.when)
                     }
                 }
             }

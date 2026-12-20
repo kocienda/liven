@@ -130,6 +130,26 @@ final class DiskCacheTests: XCTestCase {
         XCTAssertEqual(near.read(kind: "k", name: "dd44"), Data([4]))
     }
 
+    /// A folder under the root that is no build's, as the looks check's references stand beside the cache on a volume
+    /// that ignores case, is never removed, swept or counted, however old it is and however far past its cap the root.
+    func testAFolderThatIsNoBuildsIsLeftAlone() throws {
+        let fm = FileManager.default
+        let looks = root.appendingPathComponent("looks", isDirectory: true)
+        try fm.createDirectory(at: looks, withIntermediateDirectories: true)
+        let picture = looks.appendingPathComponent("hello.png")
+        try Data(repeating: 9, count: 8 * 4096).write(to: picture)
+        let long = Date(timeIntervalSinceNow: -400 * 24 * 3600)
+        try fm.setAttributes([.modificationDate: long], ofItemAtPath: picture.path)
+        try fm.setAttributes([.modificationDate: long], ofItemAtPath: looks.path)
+
+        let c = cache(cap: 4 * 4096, age: 3600)
+        c.write(kind: "k", name: "ff66", payload: Data([6]))
+        c.flush()
+        c.sweepNow()
+        XCTAssertTrue(fm.fileExists(atPath: picture.path), "a folder with no `.used` stamp is not a build's")
+        XCTAssertEqual(c.read(kind: "k", name: "ff66"), Data([6]), "its files count nothing toward the cap")
+    }
+
     func testTheStandardCacheHonorsItsVariable() {
         XCTAssertNil(DiskCache.standard(environment: ["LIVEN_DISK_CACHE": "off"]))
         let named = DiskCache.standard(environment: ["LIVEN_DISK_CACHE": root.path])
