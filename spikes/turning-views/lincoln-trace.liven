@@ -1,0 +1,94 @@
+# ROUND 16, tool 2, THE TRACING MOVIE: a front photograph and a profile photograph laid with the head at the matching
+# views, so the head's front outline and its profile line are set against what is seen. It is how an honest casting
+# is found, before any push. The photograph is laid OVER the head at half opacity, which blends the two as the head
+# at half opacity over the photograph would: a use of a member in depth given `opacity` is made clear surface by
+# surface, so its skull shows through its nose and its beard (round 16's notes, Faked).
+#
+# THE PHOTOGRAPHS are never in the repo, and neither are their paths' files: the engine refuses a movie that names a
+# picture it cannot read, so this movie names none. Its `photos` list is empty as written, and it then loads and
+# draws the head alone on its two panels. The photographs and their fits are a list handed in from the ignored
+# `scratch/turning-tools/` of the checkout:
+#
+#     liven still lincoln-trace.liven --styles styles --data photos=../../scratch/turning-tools/lincoln-photos.json
+#
+# THE FIT is by hand and by eye, four numbers a photograph: where its middle stands in the frame (`x`, `y`) and how
+# large it is drawn (`w`, `h`, in the photograph's own shape). Move and size each until two things lie on the head's:
+# THE LINE OF THE EYES AND THE FOOT OF THE CHIN (here the beard's). The same two at the front and at the side, so
+# both photographs are fitted to one head. Then read everything else: the crown, the width at the temples,
+# cheekbones and jaw, how far apart the eyes are, the ears, the mouth's line, and at the side the forehead, the
+# brow, the nose's root and tip, the lips and the back of the head.
+#
+# TO TRACE ANOTHER PERSON: change the two paths and their fits, and the template `sitter` to the person's casting.
+
+refer = "lincoln-push.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+trace = 0
+
+[data]
+# No photograph is named here, so the movie loads on any checkout. The list is handed in:
+# `--data photos=../../scratch/turning-tools/lincoln-photos.json`, a file of rows like
+#   { "path": "../../scratch/turning-tools/lincoln-front.jpg", "x": 694, "y": 896, "w": 1101, "h": 1427, "panel": "panel-front" }
+# with `path` relative to this movie and `panel` one of `panel-front` and `panel-side`.
+photos = []
+# the head's two views, each over its photograph; `push` is 1, the honest casting
+heads = [{ turn = 0, x = 700, y = 1300, push = 1 }, { turn = 90, x = 2100, y = 1300, push = 1 }]
+
+# The casting traced: Lincoln's honest numbers (lincoln-push.liven's table at push 1), with no expression.
+[template.sitter]
+like = "lincoln-push"
+with = { mood = "none" }
+
+[[shape]]
+kind = "rect"
+color = "#1b1d20"
+shadow = false
+radius = 0
+corner = [0, 0]
+size = [2800, 1900]
+depth = 600
+
+# the two panels, each the ground its photograph is cut to
+[[shape]]
+id = "panel-front"
+kind = "rect"
+color = "#8f8a80"
+shadow = false
+radius = 0
+corner = [20, 20]
+size = [1370, 1860]
+depth = 550
+
+[[shape]]
+id = "panel-side"
+kind = "rect"
+color = "#8f8a80"
+shadow = false
+radius = 0
+corner = [1410, 20]
+size = [1370, 1860]
+depth = 550
+
+[[shape]]
+each = "photos"
+kind = "picture"
+shadow = false
+path = "$path"
+at = ["= $x", "= $y"]
+size = ["= $w", "= $h"]
+clip = "$panel"
+opacity = 0.5
+depth = -1200
+
+[[shape]]
+each = "heads"
+like = "sitter"
+at = ["= $x", "= $y"]
+size = 4400
+frame = { turn = "= turning([0, 1, 0], $turn)" }

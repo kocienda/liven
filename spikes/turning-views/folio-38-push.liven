@@ -1,0 +1,135 @@
+# FOLIO 38, ROUND 16 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): tool 3, the push. Lincoln's honest
+# casting with every trait number's distance from the head's default multiplied by one amount, at 0.5, 1 and 1.5
+# (`lincoln-push` of lincoln-push.liven, a table in the casting), beside the casting pushed by hand in the earlier
+# rounds (`lincoln-r14`), at the front and at the profile. Each use stands in front of the paper.
+refer = ["../../notebooks/folio.liven", "lincoln-push.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "38", of = "39" }]
+pushed = [
+  { col = 0, row = 0, turn = 0, push = 0.5 }, { col = 1, row = 0, turn = 0, push = 1 }, { col = 2, row = 0, turn = 0, push = 1.5 },
+  { col = 0, row = 1, turn = 90, push = 0.5 }, { col = 1, row = 1, turn = 90, push = 1 }, { col = 2, row = 1, turn = 90, push = 1.5 },
+]
+byhand = [{ row = 0, turn = 0 }, { row = 1, turn = 90 }]
+cells = [
+  { col = 0, row = 0, name = "push 0.5", says = "halfway back to the head's default: anybody with a beard" },
+  { col = 1, row = 0, name = "push 1, honest", says = "the casting as traced, nothing pushed" },
+  { col = 2, row = 0, name = "push 1.5", says = "longer, leaner, the ears and the nose larger" },
+  { col = 3, row = 0, name = "pushed by hand", says = "the earlier rounds' casting, trait by trait" },
+  { col = 0, row = 1, name = "push 0.5, the profile", says = "the nose and the chin drawn in" },
+  { col = 1, row = 1, name = "push 1, the profile", says = "the nose steeper and blunt, set by the tracing" },
+  { col = 2, row = 1, name = "push 1.5, the profile", says = "the nose larger, the lower lip past the upper" },
+  { col = 3, row = 1, name = "by hand, the profile", says = "the nose a spike: pushed by eye" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "one number pushes a whole casting away from the default head, with no mechanism in the head"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "pushed"
+like = "lincoln-push"
+at = "= window_at($col, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "byhand"
+like = "lincoln-r14"
+at = "= window_at(3, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "how it is said"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the casting is a table. each row is one number of the head: its default and the person's honest value. a formula in the casting gives the default plus their difference times the push."
+
+[[shape]]
+like = "param"
+align = "left"
+at = "= [column_x, 0]"
+below = true
+gap = 34
+text = "nose_out = \"= pu(0.075, 0.09, $push)\""
+
+[[shape]]
+like = "para"
+text = "the push is a field of the row a use is copied from, so one casting draws every push side by side."
+
+[[shape]]
+like = "column-head"
+text = "what a push cannot move"
+
+[[shape]]
+like = "point"
+text = "a menu word: a heavy brow, a curtain beard. a word has no distance."
+
+[[shape]]
+like = "point"
+text = "a number whose default is no average: the beard's cover."
+
+[[shape]]
+like = "point"
+text = "a list of points: the hairline."
+
+[[shape]]
+like = "point"
+text = "a number past where the head draws. each such row holds its own range: the nose's tip, and every share from none to all."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 16"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "At the front, 1.5 lands close to the casting pushed by hand over five rounds, from fifty rows and one number. At the profile the two part: the hand's nose was pushed by eye into a spike, and the table's starts from a nose set against the photograph, steeper and blunt."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong at 1.5: the profile's mouth, where the lower lip passes the upper, and the eyes, which grow no smaller because the honest eye is near the default. A push pushes everything; a caricature pushes three or four things."
+
+[[shape]]
+like = "column-note"
+text = "Every casting states a nose's length, `nose_l`, and nothing in the head reads it. The head also carries a dial of its own, `caricature`, that no casting uses."
+
+[[shape]]
+like = "title-block"
+with = { name = "tool 3: the push", drawn = "19 december 2026", state = "open" }

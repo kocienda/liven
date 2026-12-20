@@ -1,0 +1,175 @@
+# FOLIO 36, ROUND 16 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): tool 1, a resting expression and a
+# bearing as part of a casting. Lincoln four ways at the front and at 45 degrees (`lincoln-r14`, `lincoln-blank` and
+# `lincoln-rest` of lincoln-rest.liven, the last once more turned by his bearing). No measure of his head changes
+# across a row: only what his face rests in and how his head is carried. Each use stands in front of the paper.
+refer = ["../../notebooks/folio.liven", "lincoln-rest.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "36", of = "39" }]
+views = [{ row = 0, turn = 0 }, { row = 1, turn = 45 }]
+cells = [
+  { col = 0, row = 0, name = "as cast before", says = "the flat rig's easy mood: a smile he never wore" },
+  { col = 1, row = 0, name = "no expression", says = "every part at its own rest: nobody in particular" },
+  { col = 2, row = 0, name = "his resting face", says = "heavy lids, the sad brow, the mouth set" },
+  { col = 3, row = 0, name = "and his bearing", says = "the head carried forward and a little aside" },
+  { col = 0, row = 1, name = "as cast, 45 degrees", says = "the smile reads as a smirk from here" },
+  { col = 1, row = 1, name = "no expression, 45", says = "the measures alone" },
+  { col = 2, row = 1, name = "resting, 45", says = "the lids and brow hold at the turn" },
+  { col = 3, row = 1, name = "resting and borne, 45", says = "the stoop shows most from the side" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "a casting states the face a person rests in, and how the head is carried"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r14"
+at = "= window_at(0, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-blank"
+at = "= window_at(1, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-rest"
+at = "= window_at(2, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-rest"
+at = "= window_at(3, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= borne($turn, lincoln_nod, lincoln_lean)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what a casting states"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the head already has a state and an amount for each part of the face, and a gaze. a casting writes them beside its measures."
+
+[[shape]]
+like = "point"
+text = "the lids: sleepy, a little over half."
+
+[[shape]]
+like = "param"
+align = "left"
+at = "= [column_x + 28, 0]"
+below = true
+gap = 30
+text = "eyes_state  eyes_amount"
+
+[[shape]]
+like = "point"
+text = "the brows: sad, the inner ends lifted."
+
+[[shape]]
+like = "param"
+align = "left"
+at = "= [column_x + 28, 0]"
+below = true
+gap = 30
+text = "brows_state  brows_amount"
+
+[[shape]]
+like = "point"
+text = "the mouth: a frown, a third of one."
+
+[[shape]]
+like = "param"
+align = "left"
+at = "= [column_x + 28, 0]"
+below = true
+gap = 30
+text = "mouth_state  mouth_amount"
+
+[[shape]]
+like = "point"
+text = "the gaze: a little down and aside."
+
+[[shape]]
+like = "param"
+align = "left"
+at = "= [column_x + 28, 0]"
+below = true
+gap = 30
+text = "look_x  look_y"
+
+[[shape]]
+like = "column-head"
+text = "what the head lacks"
+
+[[shape]]
+like = "point"
+text = "a bearing: the head has no turn of its own on the neck. here the whole bust is turned, the shoulders with it."
+
+[[shape]]
+like = "point"
+text = "one lid or one brow apart from the other, but for a wink."
+
+[[shape]]
+like = "point"
+text = "two states of one part at once: a mouth both flat and turned down."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 16"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Every casting until now rested in the flat rig's easy smile. The third column changes eight words and numbers and no measure, and it is the first Lincoln that looks tired."
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the bearing tips the shoulders and the collar with the head, and the lowered gaze is half hidden under the lids."
+
+[[shape]]
+like = "title-block"
+with = { name = "tool 1: rest and bearing", drawn = "19 december 2026", state = "open" }

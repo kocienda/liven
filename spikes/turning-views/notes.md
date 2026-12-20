@@ -881,6 +881,108 @@ Asked: King's hair is weak and the frizz is not working; a slider to dial the te
 3. What should the default be? I recommend 0.66: every bump, most of the marks, a little quieter than round 14.
 4. Are the nape's strands and the stronger hairpiece strokes right? `out/r15/folio-35-texture-rest-full.png`. I recommend yes.
 
+## Round 16: four tools for casting a real person, proved on Lincoln
+
+The question this round: what tools make a casting of a real person read as that person? Four tools were built,
+each on Lincoln alone. No other person was recast and nothing in the head was changed: `props/head.toml` is
+2,140 lines before and 2,140 after.
+
+### What was made
+
+- **Tool 1, a resting face and bearing** (`lincoln-rest.liven`, `out/r16/folio-36-rest-bearing-full.png`). A
+  casting states the face a person rests in with numbers the head already reads: `mood = "none"`, then
+  `eyes_state`, `brows_state` and `mouth_state` each with an amount, and `look_x` and `look_y`. Lincoln's is
+  sleepy lids at 0.55, sad brows at 0.45, a frown at 0.3, a gaze a little down. Until now every casting rested
+  in the flat rig's `easy` smile, which is why they all looked pleased.
+- **Tool 2, the tracing movie** (`lincoln-trace.liven`, `out/r16/folio-37-tracing-full.png` with the head
+  alone; with the photographs `scratch/turning-tools/folio-37-tracing.png` and
+  `scratch/turning-tools/trace.png`). A front and a profile photograph are laid with the head at half opacity,
+  fitted by hand on two lines, the eyes and the foot of the beard, the same two at both views. The movie names
+  no photograph and loads without them; the photographs and their fits are a list handed in by `--data`.
+- **Tool 3, the push** (`lincoln-push.liven`, `out/r16/folio-38-push-full.png`). The movie language can say it
+  in a casting: a table of about fifty rows, each `default + (honest - default) * $push`, with `$push` a field
+  of the row a use is copied from. Lincoln at 0.5, 1 and 1.5, beside the casting pushed by hand in earlier
+  rounds.
+- **Tool 4, the likeness sheet** (`folio-39-likeness-lincoln.liven`,
+  `out/r16/folio-39-likeness-lincoln-full.png`). One folio: the ring of eight, four black silhouettes, four at
+  96 px crown to chin. Another person is judged by changing the one template `sitter`.
+- **`trait-sheet.md`**: the form of a person's trait sheet, its rule, and Lincoln's as the example.
+
+### The nose, recast in the round
+
+The user, looking at the tracing mid-round: the nose needs to be steeper and not so pointy; and of the first
+try at it: it must not turn up, and it is rounder. The photograph: a long, nearly straight ridge falling
+steeply to a low round tip with a level underside. Set in the push table's honest column: `nose_out` 0.185 to
+0.09 (his reach is near the default head's; the spike was all push), `nose_arch` 0.5 to 0.2, `nose_bulb` 0.07
+to 0.04, `nose_tip` kept at -0.5, and `mouth_y` 0.2 to 0.15, since his eye to mouth is a quarter longer than
+the default head's. The earlier castings (`lincoln-c` to `lincoln-r14`) are untouched and still draw the
+spike; folio 38's fourth column shows it.
+
+The first try was wrong and why is worth keeping: `nose_bulb` reads as a ball at the tip and is not one. It
+cuts the ridge back at the tip, so a larger bulb moves the nose's farthest point up the ridge and the nose
+turns up. And `nose_tip` above about -0.4 lifts the tip over the base, which also turns it up. A round, level
+tip is a small bulb and a low tip, not a large bulb.
+
+### What is not right
+
+- **The nose still ends about a fifth above his** (folio 37 with photographs): its shape is his, its length is not. The head reads no length for a nose:
+  every casting states `nose_l` and nothing reads it.
+- **At the front the eyes are larger and farther apart than his, the hair stands far taller than his crown,
+  the ears sit lower and farther out, and the beard is narrower at the jaw.** At the profile the hair is
+  deeper behind and the chin's beard juts farther. Read off the tracing and not set: one trait was recast this
+  round, at the user's word.
+- **A whole push is not a caricature.** At 1.5 the lower lip passes the upper at the profile, and the eyes do
+  not shrink because the honest eye is near the default. It pushes fifty things; a caricature pushes three or
+  four. It cannot move a menu word, a color, a list (`hairline`) or a number whose default is a sentinel
+  (`beard_cover`), and a number past where the head draws needs a hold of its own (`nose_tip` below -0.6
+  fails to loft).
+- **Bearing is not in the head.** `tilt` and `turn` are declared and read by nothing, and no joint turns the
+  head on the neck. Folio 36's last column turns the whole bust.
+- **The head rests one way a part.** Lids and brows have one state for both sides but `wink` and `skeptical`,
+  and two states of one part cannot be mixed.
+- **The likeness sheet's front silhouette** says a bearded man with tall hair, not Lincoln; the profile's says
+  him.
+
+### What the head carries that nothing uses
+
+Found while reading it for tool 1 and tool 3, none removed: the params `tilt`, `turn`, `talk` and `nose_l`,
+read by nothing; and the flat rig's randomizer, the `caricature` dial with `seed`, `vary`, `sex`, `type` and
+`type_amount` (about 120 lines, `fx(...)` and its tables), which no casting here uses.
+
+### References
+
+Two photographs, fetched with `just collage` in two runs (two paid requests) into the ignored
+`scratch/turning-tools/` and left there; neither is in the repo. The front: Alexander Gardner's portrait of
+November 1863, from the Library of Congress. The profile: Anthony Berger's profile of 1864. Taken from them:
+the two fitting lines and the readings above, by eye.
+
+### Not checked
+
+`./check-tests` and `./check-looks` were not run: nothing under `Sources/`, `Tests/` or `reels/` changed. The
+other five people were not drawn on the new tools.
+
+### Questions
+
+1. **Wire `nose_l`?** Picture: `scratch/turning-tools/folio-37-tracing.png` (the tip above his). One line of
+   the head changes and none is added, but all six people state it, so all six noses move and need a look.
+   Recommendation: yes, next round, with a before and after of all six.
+2. **Is the recast nose right?** Picture: `out/r16/folio-38-push-full.png`, the profile row, columns 2 and 4.
+   Recommendation: take it, and fold the three values into Lincoln's standing casting.
+3. **The resting face.** Picture: `out/r16/folio-36-rest-bearing-full.png`. Recommendation: every person's
+   casting states one, starting from `mood = "none"`; Lincoln's as drawn.
+4. **Bearing.** Same picture, last column. It needs the head to turn on the neck, which is a mechanism.
+   Recommendation: pay for it with the randomizer below, as one round.
+5. **Take the randomizer out of the head?** No picture: nothing draws with it. About 120 lines leave, and with
+   them `tilt`, `turn` and `talk` either get read or go. Recommendation: take it out.
+6. **The push: keep it as a tool?** Picture: `out/r16/folio-38-push-full.png`. Recommendation: keep it only as
+   a look at where a person lies from the default, and caricature by the trait sheet's three or four rows.
+7. **The likeness sheet and the trait sheet as the standing way to judge a person?** Pictures:
+   `out/r16/folio-39-likeness-lincoln-full.png`, and `trait-sheet.md`. Recommendation: yes, and the next
+   person cast is the test of both.
+8. **Set the rest of the tracing's readings on Lincoln** (eyes, hair height, ears, beard width)? Picture:
+   `scratch/turning-tools/folio-37-tracing.png`. Recommendation: yes for the eyes and the hair's height, which
+   are numbers; the ears stay large on purpose.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -959,3 +1061,8 @@ Dropped from the list round 1 and the conversation named: nothing. Added by this
 - **The hair's texture (round 14).** Up to 768 separate pieces of flat art lifted onto the skull's hair, placed by a low-discrepancy rule in the head's block and kept above the hairline by a test written there; and on each hairpiece, strokes written as art over each lock, curl and knot, each list of copies carrying a field to name its form. The engine would paint strokes as a pattern of the surface.
 - **Tight hair (round 15).** Up to 96 reliefs in the skull under the hair, one highlight arc each as flat art, and 16 discs of flat art along the front hairline. The engine would give a shell a surface texture of its own, in form and in tone.
 - **Unread definitions (round 14).** 42 `let`s and `fn`s nothing read were taken out of the head to pay for the texture's 34 lines; 16 more remain.
+- **Bearing (round 16).** Lincoln's carried-forward head is the whole bust turned about x and z by a `frame.turn` on the use, so his shoulders tip with his head. The head would turn on its neck by a joint of its own, and `tilt` and `turn`, declared and unread, would drive it.
+- **The photograph over the head (round 16).** The tracing lays the photograph over the head at half opacity, because a use of a member in depth given `opacity` is made clear surface by surface and shows its inner surfaces. The engine would fade a use as one flattened picture.
+- **Photographs handed in (round 16).** The tracing movie names no picture, since the engine refuses a movie whose picture file is missing; the list comes in by `--data`. The engine would draw nothing for a missing picture under a lenient load, with a note.
+- **The push's holds (round 16).** Each row of the push table that could leave the range the head draws in is held by hand (`pd`, `ph`), and words, colors, lists and sentinel defaults are left unpushed. Nothing in the engine knows a param's range or its default from inside a casting.
+- **The nose's length (round 16).** Lincoln's longer nose is said by lowering his mouth, since the head reads `nose_l` nowhere.

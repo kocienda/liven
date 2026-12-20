@@ -1,0 +1,162 @@
+# FOLIO 39, ROUND 16 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): tool 4, THE LIKENESS SHEET. One
+# template every casting is judged on the same way: the person's ring of eight views, four of them as pure black
+# silhouettes, and four at 96 px from crown to chin.
+#
+# TO JUDGE ANOTHER PERSON: copy this file, change `[template.sitter]` to the person's casting, the title, and the
+# title block's name. Nothing else changes: the places and sizes below are the sheet's, not the person's. (`push`
+# in each row is read only by a casting written as a push table, as Lincoln's is; another casting ignores it.)
+#
+# A silhouette is the same use pulled whole to a black sky (`distance = 1`); every use stands in front of the paper.
+refer = ["../../notebooks/folio.liven", "lincoln-push.liven"]
+end = 1
+
+[light]
+sky = "#000000"
+
+# THE ONE LINE THAT NAMES THE PERSON: the casting as traced (lincoln-push.liven at push 1), in his resting face.
+[template.sitter]
+like = "lincoln-push"
+with = { mood = "none", eyes_state = "sleepy", eyes_amount = 0.55, brows_state = "sad", brows_amount = 0.45, mouth_state = "frown", mouth_amount = 0.3, look_x = 0.2, look_y = -0.25 }
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "39", of = "39" }]
+# the ring: two rows of four, each window 480 tall
+ring = [
+  { col = 0, top = 190, turn = 0, name = "front", push = 1 }, { col = 1, top = 190, turn = 45, name = "45", push = 1 },
+  { col = 2, top = 190, turn = 90, name = "profile", push = 1 }, { col = 3, top = 190, turn = 135, name = "135", push = 1 },
+  { col = 0, top = 740, turn = 180, name = "back", push = 1 }, { col = 1, top = 740, turn = 225, name = "225", push = 1 },
+  { col = 2, top = 740, turn = 270, name = "270", push = 1 }, { col = 3, top = 740, turn = 315, name = "315", push = 1 },
+]
+# the silhouettes and the small row: the front, the three-quarter, the profile and the back three-quarter
+four = [
+  { col = 0, turn = 0, name = "front", push = 1 }, { col = 1, turn = 45, name = "45", push = 1 },
+  { col = 2, turn = 90, name = "profile", push = 1 }, { col = 3, turn = 135, name = "135", push = 1 },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "lincoln on the likeness sheet: the ring, the silhouette and 96 px"
+at = "= title_at"
+
+# ---- the ring of eight
+
+[[shape]]
+each = "ring"
+like = "window"
+at = "= [leaf_x + 337.5 + 675 * $col, $top + 240]"
+size = [635, 480]
+
+[[shape]]
+each = "ring"
+like = "sitter"
+at = "= [leaf_x + 337.5 + 675 * $col, $top + 392]"
+size = 1300
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "ring"
+like = "caption"
+text = "$name"
+at = "= [leaf_x + 337.5 + 675 * $col, $top + 510]"
+
+# ---- four silhouettes, pure black
+
+[[shape]]
+each = "four"
+like = "window"
+at = "= [leaf_x + 337.5 + 675 * $col, 1440]"
+size = [635, 300]
+
+[[shape]]
+each = "four"
+like = "sitter"
+at = "= [leaf_x + 337.5 + 675 * $col, 1533]"
+size = 800
+depth = -400
+distance = 1
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "four"
+like = "caption"
+text = "silhouette, $name"
+at = "= [leaf_x + 337.5 + 675 * $col, 1620]"
+
+# ---- four at 96 px, crown to chin
+
+[[shape]]
+each = "four"
+like = "window"
+at = "= [leaf_x + 337.5 + 675 * $col, 1745]"
+size = [635, 170]
+
+[[shape]]
+each = "four"
+like = "sitter"
+at = "= [leaf_x + 337.5 + 675 * $col, 1789]"
+size = 380
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "four"
+like = "caption"
+text = "96 px, $name"
+at = "= [leaf_x + 337.5 + 675 * $col, 1860]"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "how a casting is judged"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "point"
+text = "the ring: is it one person all the way round, with no view that belongs to somebody else?"
+
+[[shape]]
+like = "point"
+text = "the silhouette: with everything inside it gone, does the outline alone still say who?"
+
+[[shape]]
+like = "point"
+text = "96 px: at the size a movie uses, which traits are left?"
+
+[[shape]]
+like = "column-head"
+text = "lincoln, read off this sheet"
+
+[[shape]]
+like = "point"
+text = "the profile silhouette says him: the brow, the nose and the beard's wedge."
+
+[[shape]]
+like = "point"
+text = "the front silhouette says a man with a beard and tall hair. the ears do the most."
+
+[[shape]]
+like = "point"
+text = "at 96 px the beard, the brows and the hair are left. the mole and the lines are gone."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 16"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "To judge another person, one line changes: the template `sitter`. The places and sizes are the sheet's."
+
+[[shape]]
+like = "title-block"
+with = { name = "tool 4: the likeness sheet", drawn = "19 december 2026", state = "open" }

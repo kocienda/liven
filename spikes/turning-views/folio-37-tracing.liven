@@ -1,0 +1,136 @@
+# FOLIO 37, ROUND 16 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): tool 2, the tracing. The head at the
+# front and at the profile, each over its photograph at half opacity, as lincoln-trace.liven lays them, 0.86 of its
+# size. NO PHOTOGRAPH IS IN THE REPO: as written the `photos` list is empty and the folio draws the head alone in
+# its two windows, which is what `liven spike` draws. With the photographs, from the checkout's root:
+#
+#     liven still spikes/turning-views/folio-37-tracing.liven --folio --styles spikes/turning-views/styles \
+#       --data photos=scratch/turning-tools/lincoln-photos.json --out scratch/turning-tools/folio-37-tracing.png
+#
+# Each row of that list gives the photograph's fit in lincoln-trace.liven's frame and `col` and `win`, the window
+# it is laid in here.
+refer = ["../../notebooks/folio.liven", "lincoln-trace.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "37", of = "39" }]
+views = [{ col = 0, turn = 0, x = 700, push = 1 }, { col = 1, turn = 90, x = 2100, push = 1 }]
+cells = [
+  { col = 0, name = "the front", says = "fitted on the line of the eyes and the foot of the beard" },
+  { col = 1, name = "the profile", says = "the same two lines, so both photographs fit one head" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "a photograph under the head at the same view says which numbers are wrong"
+at = "= title_at"
+
+[[shape]]
+id = "win-front"
+like = "window"
+at = "= window_at(0, 2, 0, 1)"
+size = "= window_size(2, 1)"
+
+[[shape]]
+id = "win-side"
+like = "window"
+at = "= window_at(1, 2, 0, 1)"
+size = "= window_size(2, 1)"
+
+[[shape]]
+each = "photos"
+kind = "picture"
+shadow = false
+path = "$path"
+at = "= window_at($col, 2, 0, 1) + ([$x, $y] - [705 + 1390 * $col, 950]) * 0.86"
+size = ["= $w * 0.86", "= $h * 0.86"]
+clip = "$win"
+opacity = 0.5
+depth = -1200
+
+[[shape]]
+each = "views"
+like = "sitter"
+at = "= window_at($col, 2, 0, 1) + [($x - 705 - 1390 * $col) * 0.86, 301]"
+size = 3784
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 2, 0, 1)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 2, 0, 1)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "read at the front"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "point"
+text = "the eyes are larger and farther apart than his."
+
+[[shape]]
+like = "point"
+text = "the hair stands far taller than his crown."
+
+[[shape]]
+like = "point"
+text = "the ears sit lower and farther out."
+
+[[shape]]
+like = "point"
+text = "the beard is narrower at the jaw."
+
+[[shape]]
+like = "column-head"
+text = "read at the profile"
+
+[[shape]]
+like = "point"
+text = "the nose stood twice too far out and ended in a point. set this round: its reach, a rounder tip and the mouth's height."
+
+[[shape]]
+like = "point"
+text = "it still ends a fifth above his. the head reads no length for a nose."
+
+[[shape]]
+like = "point"
+text = "the hair is deeper behind and the chin's beard juts farther."
+
+[[shape]]
+like = "point"
+text = "his neck leans forward. the head stands upright: that is bearing."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 16"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The photographs are not in the repo, so this sheet as drawn by the spike shows the head alone. The sheet with both photographs is drawn into the ignored scratch folder."
+
+[[shape]]
+like = "column-note"
+text = "The photograph lies over the head, not under it: a head given an opacity shows its inner surfaces."
+
+[[shape]]
+like = "title-block"
+with = { name = "tool 2: the tracing", drawn = "19 december 2026", state = "open" }

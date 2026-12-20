@@ -1,0 +1,74 @@
+# ROUND 16, tool 1, A RESTING EXPRESSION AND A BEARING AS PART OF A CASTING. A person is not only a head's measures:
+# it is the face they rest in and how they carry the head. The head already has the numbers for the face, carried
+# from the flat rig: a state word and an amount for the lids (`eyes_state`, `eyes_amount`), the brows (`brows_state`,
+# `brows_amount`) and the mouth (`mouth_state`, `mouth_amount`), or one `mood` for all three, and the gaze (`look_x`,
+# `look_y`). A casting states them in its `with` beside its measures, as `[template.lincoln-rest]` does.
+#
+# The bearing the head LACKS: it has params `tilt` and `turn` and nothing in it reads either, and its `head` part has
+# no turn of its own on the neck. So a bearing is stated beside the casting, as two numbers (`nod`, degrees the head
+# is carried forward, and `lean`, degrees it is carried to our right), and each use composes them into its own turn
+# with `borne`. That turns the whole bust, shoulders and all, which is the fake.
+#
+# Four columns, the front over 45 degrees: Lincoln as the earlier rounds cast him (the flat rig's `easy` mood, a
+# faint smile); with no expression at all (`mood = "none"`); in his resting face; and in his resting face and bearing.
+
+refer = "people-r12.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+bingo = """
+# A view and a bearing as one turn: the spin about the upright last, so the bearing is the person's and not the view's.
+fn borne(view, nod, lean) = turning([0, 1, 0], view) * turning([1, 0, 0], nod) * turning([0, 0, 1], 0 - lean)
+# LINCOLN'S BEARING: the head carried forward and down a little, and a little to one side.
+let lincoln_nod = 7
+let lincoln_lean = 3
+"""
+
+[camera]
+kind = "orthographic"
+
+[stills]
+rest = 0
+
+[data]
+views = [{ turn = 0, y = 800 }, { turn = 45, y = 1750 }]
+
+# No expression: every part at its own rest.
+[template.lincoln-blank]
+like = "lincoln-r14"
+with = { mood = "none", eyes_state = "mood", eyes_amount = 1, brows_state = "mood", brows_amount = 1, mouth_state = "mood", mouth_amount = 1 }
+
+# LINCOLN'S RESTING FACE: the upper lids heavy, the brows' inner ends lifted (the sad brow), the mouth set and turned
+# down a little, the gaze a little down and aside.
+[template.lincoln-rest]
+like = "lincoln-r14"
+with = { mood = "none", eyes_state = "sleepy", eyes_amount = 0.55, brows_state = "sad", brows_amount = 0.45, mouth_state = "frown", mouth_amount = 0.3, look_x = 0.2, look_y = -0.25 }
+
+[[shape]]
+like = "lincoln-r14"
+each = "views"
+at = [350, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-blank"
+each = "views"
+at = [1050, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-rest"
+each = "views"
+at = [1750, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+like = "lincoln-rest"
+each = "views"
+at = [2450, "= $y"]
+size = 2300
+frame = { turn = "= borne($turn, lincoln_nod, lincoln_lean)" }

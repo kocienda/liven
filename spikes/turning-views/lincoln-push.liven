@@ -1,0 +1,139 @@
+# ROUND 16, tool 3, THE PUSH: a person cast honestly, then every trait number's distance from the head's default
+# multiplied by one amount. Nothing in the head does it. The casting is a TABLE: each row of `[template.lincoln-push]`'s
+# `with` is one number of the head, written `= pu(default, honest)`, the head's default (props/head.toml, `[params]`)
+# and Lincoln's honest value (`lincoln` and `lincoln-d` of people-castings.liven, the approved castings, with round
+# 5's blunter nose tip). `pu` gives default + (honest - default) * push; `pd` is the same held to 0..1, for a dial the
+# head reads as a share, and `ph` the same held to a range its row gives, where the head stops drawing past it. The push is `$push`, a field of the row a use is copied from, so one template draws any
+# number of pushes side by side.
+#
+# What the table does NOT push, and why (round 16's notes say more):
+#   - a menu word (`brow_shape = "heavy"`, `beard = "curtain"`): a word has no distance;
+#   - a color;
+#   - `beard_cover`, whose default, -1, means "the beard's word's own" and is no average;
+#   - `hairline`, a list of points: a list param's items take no formula of a row's field here;
+#   - the look's settings (`tones`, `lit`, `skin_soften`, `neck_tone`, `ear_tone`), the hair (round 12 to 15) and the
+#     body under the neck.
+
+refer = "people-r12.liven"
+size = [2800, 2850]
+fps = 30
+end = 1
+
+bingo = """
+fn pu(d, v, p) = d + (v - d) * p
+fn pd(d, v, p) = clamp(d + (v - d) * p, 0, 1)
+fn ph(d, v, p, lo, hi) = clamp(d + (v - d) * p, lo, hi)
+"""
+
+[camera]
+kind = "orthographic"
+
+[stills]
+push = 0
+
+[data]
+pushes = [{ push = 0.5, x = 350 }, { push = 1, x = 1050 }, { push = 1.5, x = 1750 }]
+
+# THE TABLE. Each row: the number, the head's default, Lincoln's honest value.
+[template.lincoln-push]
+like = "lincoln-r14"
+[template.lincoln-push.with]
+# the outline at the front
+head = "= pu(44, 47, $push)"
+head_w = "= pu(35, 33, $push)"
+forehead = "= pu(0, 3.5, $push)"
+temple = "= pu(1, 0.98, $push)"
+cheek = "= pu(0.885, 0.96, $push)"
+cheek_y = "= pu(0.33, 0.38, $push)"
+jaw_w = "= pu(0.67, 0.66, $push)"
+jaw_y = "= pu(0.16, 0.12, $push)"
+chin = "= pu(24, 24, $push)"
+chin_l = "= pu(0, 2.5, $push)"
+chin_point = "= pu(0, -0.5, $push)"
+full = "= pu(0, -0.7, $push)"
+age = "= pd(0, 0.65, $push)"
+neck = "= pu(8, 11, $push)"
+neck_w = "= pu(15, 12.5, $push)"
+# the features
+eye = "= pu(8.8, 8, $push)"
+eye_y = "= pu(0.43, 0.44, $push)"
+eye_slant = "= pu(0, -3, $push)"
+eye_deep = "= pd(0, 1, $push)"
+ridge = "= pd(0, 1, $push)"
+brow = "= pu(1.7, 1.4, $push)"
+brow_y = "= pu(0, -0.3, $push)"
+nose = "= pu(1, 1.25, $push)"
+nose_l = "= pu(1, 1.5, $push)"
+nose_w = "= pu(1, 1.3, $push)"
+bridge = "= pd(0, 0.8, $push)"
+mouth_w = "= pu(10, 12.5, $push)"
+# set by the tracing (round 16): his eye to mouth is a quarter longer than the default head's, which also
+# lengthens the nose, whose base rides between the two
+mouth_y = "= pu(0.2, 0.15, $push)"
+lip_up = "= pu(0, -0.3, $push)"
+lip_low = "= pu(0, 0.9, $push)"
+ear = "= pu(1, 1.3, $push)"
+ear_out = "= pd(0, 0.6, $push)"
+# the profile line
+fore_z = "= pu(0.435, 0.4, $push)"
+brow_z = "= pu(0.455, 0.485, $push)"
+root_z = "= pu(0.425, 0.4, $push)"
+nose_out = "= pu(0.075, 0.09, $push)"
+nose_bulb = "= pu(0.02, 0.04, $push)"
+# held: below -0.6 the tip drops under the nose's base and the nose's rings no longer loft
+nose_tip = "= ph(0, -0.5, $push, -0.6, 1)"
+nose_arch = "= pu(0, 0.2, $push)"
+lip_z = "= pu(0.455, 0.44, $push)"
+lip_set = "= pu(0.5, -0.6, $push)"
+lip_up_z = "= pu(0, -0.01, $push)"
+lip_low_z = "= pu(0, 0.03, $push)"
+chin_z = "= pu(0.42, 0.47, $push)"
+chin_ball = "= pu(0.023, 0.04, $push)"
+throat_z = "= pu(0.17, 0.13, $push)"
+jaw_z = "= pu(0.03, 0, $push)"
+occ_z = "= pu(0.41, 0.43, $push)"
+occ_y = "= pu(0.5, 0.56, $push)"
+cheek_z = "= pu(0.023, 0.045, $push)"
+adam = "= pd(0.5, 0.9, $push)"
+# not pushed: Lincoln's honest value, where `lincoln-c` had pushed it by hand
+beard_cover = 0.55
+
+[[shape]]
+like = "lincoln-push"
+each = "pushes"
+at = ["= $x", 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], 0)" }
+
+[[shape]]
+like = "lincoln-push"
+each = "pushes"
+at = ["= $x", 1750]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], 45)" }
+
+[[shape]]
+like = "lincoln-push"
+each = "pushes"
+at = ["= $x", 2700]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], 90)" }
+
+# for comparison, the hand-pushed casting the earlier rounds drew (`lincoln-c` under round 14's hair)
+[[shape]]
+like = "lincoln-r14"
+at = [2450, 800]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], 0)" }
+
+[[shape]]
+like = "lincoln-r14"
+at = [2450, 1750]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], 45)" }
+
+[[shape]]
+like = "lincoln-r14"
+at = [2450, 2700]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], 90)" }
