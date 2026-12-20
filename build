@@ -1,32 +1,28 @@
 #!/bin/sh
-# build — build Liven.app or Liven-debug.app and the liven command, and reopen the app if it was running.
+# build — build Liven.app or Liven Dev.app and the liven command, and reopen the app if it was running.
 #
-#   ./build              optimized incremental build; if Liven is running from this bundle, quit it and open the new one
-#   ./build --full       the release build: the same optimized, file-by-file build as ./build (also --release)
-#   ./build --whole-module  whole-module optimized (-c release in .build/release), about four times slower to build
-#   ./build --debug      debug build (faster to compile), which is Liven-debug.app in .build/Debug
-#   ./build --no-launch  build and bundle only, leaving a running Liven alone
-#   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of where its identity puts it
+#   ./build                 Liven, optimized; if it is running from this bundle, quit it and open the new one
+#   ./build --dev           Liven Dev instead of Liven, in .build/, beside Liven with its own settings
+#   ./build --unoptimized   unoptimized, for stepping through in the debugger
+#   ./build --whole-module  optimized a whole module at a time, only to compare against; about 4x slower to build
+#   ./build --no-launch     build and bundle only, leaving a running app alone
+#   ./build --out PATH      write the bundle to PATH (e.g. /tmp/Liven.app) instead of where its identity puts it
 #
-# One `swift build` builds both products. By default it is optimized (-O) but compiled file by file rather than whole
-# module, so a change recompiles the files it touches instead of every file of LivenKit. Swift Build (SwiftPM's build
-# system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
-# debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
-# invalidate .build/debug or the whole-module build in .build/release; check-looks and check-tests build here too.
+# Two choices, made apart: how the code is compiled (Scripts/build-config.sh: optimized, unoptimized or whole-module)
+# and which app it is (Scripts/build-identity.sh: Liven or Liven Dev). Nothing here spells a flag, a bundle id, a name
+# or an icon of its own.
 #
-# The release app is built this way too (--full), as Xcode's Release is (SWIFT_COMPILATION_MODE = singlefile).
+# Optimized is the everyday build and the one Liven ships as: optimized but compiled file by file, so a change
+# recompiles the files it touches instead of every file of LivenKit, in .build/optimized, where ./check-tests and
+# ./check-looks build too. Xcode's Release builds file by file as well (SWIFT_COMPILATION_MODE = singlefile).
 # Whole-module optimization runs each module's optimizer on one core and the four large modules build one after
 # another, so a clean whole-module build took 263 s of wall time for 387 s of processor time, LivenKit alone 139 s,
 # and every edit rebuilt LivenKit and everything above it; file by file the same clean build took 72 s and a one-file
 # edit about 10 s, and `liven timing` read no difference in paint or load time between the two binaries (2026-12-17).
-# --whole-module keeps the old build for a comparison.
 #
-# A build is one of two apps, by its profile: `--debug` is the debug profile and everything else the release one.
-# Scripts/build-identity.sh says what each is, its bundle id, its name and its icon, and nothing here spells one:
-# the release app is Liven.app, written to ./Liven.app, and the debug app is Liven-debug.app, written to
-# .build/Debug/, so the two stand side by side as two apps with their own settings. Scripts/stamp-identity.sh fills
-# the identity into the bundle's Info.plist, App/Info.plist or, for the debug app, App/Info-debug.plist, which
-# leaves only the release app the owner of the `.liven` type.
+# Liven is written to ./Liven.app and Liven Dev to .build/Liven Dev.app, so the two stand side by side as two apps
+# with their own settings. Scripts/stamp-identity.sh fills the identity into the bundle's Info.plist, App/Info.plist
+# or, for Liven Dev, App/Info-dev.plist, which leaves Liven alone the owner of the `.liven` type.
 #
 # The bundle carries the app, the icons and Info.plist from App/ (the same ones
 # Liven.xcodeproj uses), and in Contents/Resources what the AI reads and runs: docs/liven.md and the liven command,
@@ -46,16 +42,17 @@
 # by bundle id alone, so the same build running from another checkout or worktree (same bundle id) is left alone.
 set -e
 cd "$(dirname "$0")"
-CONFIG=incremental
+CONFIG=optimized
+PROFILE=liven
 OUT=
 LAUNCH=1
 usage() { sed -n '4,9s/^# //p' "$0" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
-    --debug) CONFIG=debug ;;
-    --release|--full) CONFIG=incremental ;;
-    --whole-module) CONFIG=whole ;;
-    --incremental) CONFIG=incremental ;;
+    --dev) PROFILE=dev ;;
+    --optimized) CONFIG=optimized ;;
+    --unoptimized) CONFIG=unoptimized ;;
+    --whole-module) CONFIG=whole-module ;;
     --no-launch) LAUNCH=0 ;;
     --out) [ -n "$2" ] || usage; OUT="$2"; shift ;;
     -h|--help) usage ;;
@@ -66,22 +63,18 @@ done
 
 if [ -t 1 ]; then step() { printf '\033[1m==> %s\033[0m\n' "$*"; }; else step() { echo "==> $*"; }; fi
 
-# The identity: who this build is. Only --debug is the debug app; both optimized builds are Liven.
-if [ "$CONFIG" = debug ]; then PROFILE=debug; else PROFILE=release; fi
+# The identity: which app this build is.
 NAME="$(Scripts/build-identity.sh "$PROFILE" product-name)"
 ICON="$(Scripts/build-identity.sh "$PROFILE" icon-name)"
 if [ -z "$OUT" ]; then
-  if [ "$PROFILE" = debug ]; then OUT="$PWD/.build/Debug/$NAME.app"; else OUT="$PWD/$NAME.app"; fi
+  if [ "$PROFILE" = dev ]; then OUT="$PWD/.build/$NAME.app"; else OUT="$PWD/$NAME.app"; fi
 fi
 
-case "$CONFIG" in
-  incremental) LABEL="optimized, incremental"; set -- -c debug --scratch-path .build/incremental -Xswiftc -O ;;
-  whole) LABEL="release, whole module"; set -- -c release ;;
-  debug) LABEL="debug"; set -- -c debug ;;
-esac
-step "swift build ($LABEL)"
+# shellcheck disable=SC2046
+set -- $(Scripts/build-config.sh "$CONFIG" args)
+step "swift build ($CONFIG, $NAME)"
 swift build "$@"
-BIN="$(swift build "$@" --show-bin-path)"
+BIN="$PWD/$(Scripts/build-config.sh "$CONFIG" link)"
 [ -x "$BIN/LivenApp" ] && [ -x "$BIN/liven" ] && [ -x "$BIN/LivenAgent" ] && [ -d "$BIN/liven_LivenKit.bundle" ] || { echo "build: products missing from $BIN" >&2; exit 1; }
 
 # The pid of this identity's app running from $OUT, if any. ps prints the executable's path; compare its folder with

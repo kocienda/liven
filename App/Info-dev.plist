@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Liven-debug's Info.plist: App/Info.plist with the scene type's ownership taken away. Only the release app
+<!-- Liven Dev's Info.plist: App/Info.plist with the scene type's ownership taken away. Only Liven
      exports `com.kocienda.liven-scene` and claims it as Owner; this one declares it as imported and claims it at
      rank Alternate, so it opens a `.liven` file and a double-click on one still reaches Liven. A test holds the two
      files equal in everything else, so a change to one is made in both. -->

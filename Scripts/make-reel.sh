@@ -29,16 +29,18 @@ reel="reels/$arc.liven"
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 out="$(dirname "$common")/reels/out"
 
-liven="$root/.build/incremental/out/Products/Debug/liven"
+liven="$root/$(Scripts/build-config.sh optimized bin)/liven"
 echo "make-reel: building liven"
 # The build's own status decides, so a failed build never leaves the reel drawn by a stale `liven`.
 log=$(mktemp -t make-reel-build)
-if ! swift build -c debug --scratch-path .build/incremental -Xswiftc -O --product liven >"$log" 2>&1; then
+# shellcheck disable=SC2046
+if ! swift build $(Scripts/build-config.sh optimized args) --product liven >"$log" 2>&1; then
     echo "make-reel: liven did not build" >&2
     cat "$log" >&2
     rm -f "$log"
     exit 1
 fi
+Scripts/build-config.sh optimized link >/dev/null
 tail -1 "$log"
 rm -f "$log"
 

@@ -1,12 +1,12 @@
 // The running app's product name, and the folders named from it. Each build identity is an app of its own name
 // (`Scripts/build-identity.sh`), and what an app keeps for itself, its drafts, its transcripts, the folder its
-// Claude Code runs work in and its temporary pictures, is kept under that name, so Liven-debug cannot touch what
+// Claude Code runs work in and its temporary pictures, is kept under that name, so Liven Dev cannot touch what
 // the user's Liven holds. Where there is no app bundle, in the `liven` command and in the tests, the name is Liven.
 
 import Foundation
 
 public enum Product {
-    /// The name where there is no app bundle, and the release app's own.
+    /// The name where there is no app bundle, and Liven's own.
     public static let standard = "Liven"
 
     /// The running app's name.

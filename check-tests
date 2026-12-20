@@ -63,15 +63,15 @@ started=$(date +%s)
 # keeps none.
 export LIVEN_DISK_CACHE=off
 
-# The build, once, for every shard: optimized but file by file, the debug configuration (which keeps `@testable`)
-# with -O, in .build/incremental, the scratch folder `./build` and `./check-looks` build in with the same flags. The
-# tests run about nine times faster than unoptimized ones, and a one-file change to the engine builds in about 10 s.
-build_args=(-c debug --scratch-path .build/incremental -Xswiftc -O)
+# The build, once, for every shard: optimized, file by file, in .build/optimized, where `./build` and `./check-looks`
+# build too (Scripts/build-config.sh says how, and why it keeps `@testable`). The tests run about nine times faster
+# than unoptimized ones, and a one-file change to the engine builds in about 10 s.
+read -ra build_args <<< "$(Scripts/build-config.sh optimized args)"
 if ! swift build --build-tests "${build_args[@]}"; then
     echo "check-tests: the tests do not build" >&2
     exit 1
 fi
-bin=$(swift build "${build_args[@]}" --show-bin-path)
+bin="$root/$(Scripts/build-config.sh optimized link)"
 
 # The tests chosen, one a line as `<Target>.<Class>/<test>`.
 swift test list --skip-build "${build_args[@]}" 2>/dev/null | grep -E '^[A-Za-z0-9_]+\.[A-Za-z0-9_]+/[A-Za-z0-9_]+$' > "$work/all.txt"

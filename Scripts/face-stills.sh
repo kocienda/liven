@@ -12,7 +12,7 @@
 # for comparing a change to how a face is drawn: run it before and after into two folders and `cmp` each file,
 # which `Scripts/face-stills.sh --compare <before> <after>` does, naming each file that differs with how many bytes.
 # The cast is read from this tree's `Sources/LivenKit/Styles`, never from a built bundle, so an edited member is
-# drawn as edited. `liven` is `.build/release/liven` unless given; build it first (`swift build -c release --product liven`).
+# drawn as edited. `liven` is `.build/optimized/bin/liven` unless given; build it first (`./build --no-launch`).
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -35,9 +35,9 @@ framed=0; rev=
 if [ "${1:-}" = "--framed" ]; then framed=1; shift; fi
 if [ "${1:-}" = "--rev" ]; then rev=$2; shift 2; fi
 out=${1:?usage: face-stills.sh [--framed [--rev <commit>]] <out folder> [<liven>]}
-liven=${2:-$root/.build/release/liven}
+liven=${2:-$root/.build/optimized/bin/liven}
 styles=$root/Sources/LivenKit/Styles
-[ -x "$liven" ] || { echo "face-stills: no liven at $liven; build it with: swift build -c release --product liven" >&2; exit 1; }
+[ -x "$liven" ] || { echo "face-stills: no liven at $liven; build it with: ./build --no-launch" >&2; exit 1; }
 mkdir -p "$out"
 export LIVEN_CARRIED_STYLES="$styles"
 failed=0

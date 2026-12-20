@@ -7939,10 +7939,10 @@ TOML stays the syntax on its merits. Notes are comments, and JSON has none, so a
 
 `Liven.app` opens a movie, plays it, and edits it on the Stage, in the Property Inspector and on the Score, writing each
 change straight back to the file it opened by the rules of "What an edit
-keeps" below. Build it with `./build` (`--debug` for a
-debug build, `--out <path>` to put it elsewhere, `--no-launch` to leave a running Liven alone), which gives a
-signed `Liven.app`
-at the package's root; `Liven.xcodeproj` builds the same app from the same
+keeps" below. Build it with `./build` (`--dev` for Liven Dev, a second app with its own bundle id, settings and icon
+that stands beside Liven, `--unoptimized` or `--whole-module` to compile another way, `--out <path>` to put it
+elsewhere, `--no-launch` to leave a running Liven alone), which gives a signed `Liven.app` at the package's root, or
+`.build/Liven Dev.app`; `Liven.xcodeproj` builds the same app from the same
 sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
 over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
 `Tests/LivenAppTests/`. A movie's window opens at once and shows the movie once it has been read, and an edit is saved and shown once the movie has been read again, the Stage keeping its picture meanwhile.
@@ -10535,7 +10535,7 @@ liven grants --open accessibility
 liven grants --json
 ```
 
-The grants belong to Liven's agent, whichever app or terminal starts a shoot, and one grant serves the debug app, the release app and every worktree's build signed by the same identity. macOS asks for Screen Recording again about once a month: it shows the agent an alert saying it is asking to bypass the system's window picker, decided when a recording starts and never in the middle of one. Its approvals record, `~/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist`, keeps for the agent when it last showed the alert and from when it shows it again, 30 days on, and `liven grants` reads it and says both, and in its `--json` as `screenRecordingAlert`; a record it cannot read, or that holds no entry for the agent, is passed over in silence. What the alert does to a recording that starts while it stands unanswered has not been seen, so before a shoot that runs unattended past that date, run one recording while you are at the Mac to answer it.
+The grants belong to Liven's agent, whichever app or terminal starts a shoot, and one grant serves Liven, Liven Dev and every worktree's build signed by the same identity. macOS asks for Screen Recording again about once a month: it shows the agent an alert saying it is asking to bypass the system's window picker, decided when a recording starts and never in the middle of one. Its approvals record, `~/Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals.plist`, keeps for the agent when it last showed the alert and from when it shows it again, 30 days on, and `liven grants` reads it and says both, and in its `--json` as `screenRecordingAlert`; a record it cannot read, or that holds no entry for the agent, is passed over in silence. What the alert does to a recording that starts while it stands unanswered has not been seen, so before a shoot that runs unattended past that date, run one recording while you are at the Mac to answer it.
 
 ### The recorder
 
@@ -10782,7 +10782,7 @@ of the package is checked: look at what it drew rather than `cmp` it. This
 repo's own command draws the same frames given the same files:
 
 ```bash
-swift build -c release --product liven
-.build/release/liven render $V/videos/short-git/overture.toml --styles $V/styles/overture \
+swift build $(Scripts/build-config.sh optimized args) --product liven
+$(Scripts/build-config.sh optimized link)/liven render $V/videos/short-git/overture.toml --styles $V/styles/overture \
     --frames $B/own/short-git --bind $B/inputs/short-git.bind.json
 ```

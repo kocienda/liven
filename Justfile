@@ -8,15 +8,10 @@
 default:
     @just --list
 
-# Build Liven.app (or, with `--debug`, Liven-debug.app) and liven, incrementally; relaunch the app if it runs from this bundle (`--full`, `--debug`, `--no-launch`, `--out`).
+# Build Liven.app and liven, optimized; relaunch the app if it runs from this bundle (`--dev`, `--unoptimized`, `--whole-module`, `--no-launch`, `--out`).
 [group('build')]
 build *ARGS:
     ./build {{ARGS}}
-
-# Build the release app, optimized file by file, as Xcode's Release builds it.
-[group('build')]
-build-full:
-    ./build --full
 
 # The bundled liven finds the engine's resources beside it, in `Contents/Resources`, so it is the one to run.
 # Run the liven of the last build (`just liven check Examples/hello.toml`).
@@ -25,54 +20,49 @@ build-full:
 liven *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
-    bin="{{RELEASE_APP}}/Contents/Resources/liven"
+    bin="{{LIVEN_APP}}/Contents/Resources/liven"
     [ -x "$bin" ] || { echo "liven: not built at $bin; run 'just build' first" >&2; exit 1; }
     exec "$bin" "$@"
 
-# Two apps, so a debug and a release Liven stand side by side: Liven, the release, in the checkout's root, where
-# `./build` writes by default and the bundled `liven` above runs from, and Liven-debug in the build folder, out of
-# the way. What each is called is Scripts/build-identity.sh's to say, and no recipe here spells a name: the bundle
-# is `<product name>.app` and its process the product name. Each app recipe builds without launching and then
-# launches through its launch recipe, which quits the app running from that bundle first, so a recipe never leaves
-# two of the same build open.
-DEBUG_NAME := `Scripts/build-identity.sh debug product-name`
-RELEASE_NAME := `Scripts/build-identity.sh release product-name`
-DEBUG_APP := ".build/Debug/" + DEBUG_NAME + ".app"
-RELEASE_APP := RELEASE_NAME + ".app"
+# Two apps that stand side by side: Liven, in the checkout's root, where `./build` writes by default and the bundled
+# `liven` above runs from, and Liven Dev in the build folder, out of the way, with its own settings. What each is
+# called is Scripts/build-identity.sh's to say, and no recipe here spells a name: the bundle is `<product name>.app`
+# and its process the product name. Which app is apart from how it is compiled: both build optimized, and either
+# takes `--unoptimized` or `--whole-module` (`just app-dev --unoptimized`). Each app recipe builds without launching
+# and then launches through its launch recipe, which quits the app running from that bundle first, so a recipe never
+# leaves two of the same build open.
+DEV_NAME := `Scripts/build-identity.sh dev product-name`
+LIVEN_NAME := `Scripts/build-identity.sh liven product-name`
+DEV_APP := ".build/" + DEV_NAME + ".app"
+LIVEN_APP := LIVEN_NAME + ".app"
 
-# Build Liven optimized but incrementally, the everyday build, and open it.
+# Build Liven, optimized, and open it.
 [group('app')]
-app:
-    ./build --no-launch
-    @just _relaunch {{RELEASE_APP}} {{RELEASE_NAME}}
+app *ARGS:
+    ./build --no-launch {{ARGS}}
+    @just _relaunch "{{LIVEN_APP}}" "{{LIVEN_NAME}}"
 
-# Build Liven-debug (unoptimized, quickest to compile) in the build folder and open it.
+# Build Liven Dev, optimized, in the build folder and open it.
 [group('app')]
-app-debug:
-    ./build --debug --no-launch --out {{DEBUG_APP}}
-    @just _relaunch {{DEBUG_APP}} {{DEBUG_NAME}}
-
-# Build Liven, optimized file by file, as Xcode's Release builds it, and open it.
-[group('app')]
-app-release:
-    ./build --full --no-launch
-    @just _relaunch {{RELEASE_APP}} {{RELEASE_NAME}}
-
-# Open Liven-debug without building, quitting the one running from its bundle first.
-[group('app')]
-launch-debug:
-    @just _relaunch {{DEBUG_APP}} {{DEBUG_NAME}}
+app-dev *ARGS:
+    ./build --dev --no-launch {{ARGS}}
+    @just _relaunch "{{DEV_APP}}" "{{DEV_NAME}}"
 
 # Open Liven without building, quitting the one running from its bundle first.
 [group('app')]
-launch-release:
-    @just _relaunch {{RELEASE_APP}} {{RELEASE_NAME}}
+launch:
+    @just _relaunch "{{LIVEN_APP}}" "{{LIVEN_NAME}}"
 
-# Quit this checkout's Liven-debug and Liven.
+# Open Liven Dev without building, quitting the one running from its bundle first.
+[group('app')]
+launch-dev:
+    @just _relaunch "{{DEV_APP}}" "{{DEV_NAME}}"
+
+# Quit this checkout's Liven Dev and Liven.
 [group('app')]
 stop:
-    @just _quit {{DEBUG_APP}} {{DEBUG_NAME}}
-    @just _quit {{RELEASE_APP}} {{RELEASE_NAME}}
+    @just _quit "{{DEV_APP}}" "{{DEV_NAME}}"
+    @just _quit "{{LIVEN_APP}}" "{{LIVEN_NAME}}"
 
 [private]
 _relaunch APP NAME:
@@ -103,7 +93,7 @@ _quit APP NAME:
     done
     exit 0
 
-# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests, LivenAppTests and LivenShootTests, on several cores at once, built optimized in .build/incremental: about 40 s warm.
+# Every test target, UnderlingTests, LivenEngineTests, LivenKitTests, LivenAppTests and LivenShootTests, on several cores at once, built optimized in .build/optimized: about 40 s warm.
 [group('test')]
 test:
     @just _check-tests test
@@ -209,20 +199,20 @@ collage *ARGS:
 test-collage:
     @Scripts/collage.sh test
 
-# Draw the app's, the debug app's and the scene files' icons from their scenes in App/.
+# Draw Liven's, Liven Dev's and the scene files' icons from their scenes in App/.
 [group('generate')]
 icon:
     Scripts/make-icon.sh
 
-# Remove SwiftPM's builds, the incremental one's scratch folder among them.
+# Remove every build: the optimized, unoptimized and whole-module scratch folders, and SwiftPM's own.
 [group('clean')]
 clean:
     swift package clean
-    rm -rf .build/incremental
+    rm -rf .build/optimized .build/unoptimized .build/whole-module
 
-# Everything a build leaves: quits this checkout's apps, then removes .build (the debug bundle in it), the release
+# Everything a build leaves: quits this checkout's apps, then removes .build (Liven Dev's bundle in it), Liven's
 # bundle and Xcode's DerivedData/ here. The next build starts from nothing.
 # Quit this checkout's Livens and remove every build, both bundles and DerivedData.
 [group('clean')]
 clean-all: stop
-    rm -rf .build {{RELEASE_APP}} DerivedData
+    rm -rf .build "{{LIVEN_APP}}" DerivedData

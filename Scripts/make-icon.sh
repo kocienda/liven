@@ -1,13 +1,14 @@
 #!/bin/sh
-# Draw the app icon, the debug app's icon and the scene files' document icon with Liven itself (frame 0 of
-# App/icon.toml, App/icon-debug.toml and App/document.toml) and pack them as App/AppIcon.icns,
-# App/AppIcon-debug.icns and App/DocumentIcon.icns, which the bundle script and the Xcode project both ship.
+# Draw Liven's icon, Liven Dev's icon and the scene files' document icon with Liven itself (frame 0 of
+# App/icon.toml, App/icon-dev.toml and App/document.toml) and pack them as App/AppIcon.icns,
+# App/AppIcon-dev.icns and App/DocumentIcon.icns, which the bundle script and the Xcode project both ship.
 #
 #   Scripts/make-icon.sh
 set -e
 cd "$(dirname "$0")/.."
-swift build --product liven >/dev/null
-LIVEN="$(swift build --show-bin-path)/liven"
+# shellcheck disable=SC2046
+swift build $(Scripts/build-config.sh optimized args) --product liven >/dev/null
+LIVEN="$(Scripts/build-config.sh optimized link)/liven"
 
 # pack <scene> <icns>: draw the scene's frame 0 at 1024 px and pack it with every smaller size.
 pack() {
@@ -25,5 +26,5 @@ pack() {
 }
 
 pack App/icon.toml App/AppIcon.icns
-pack App/icon-debug.toml App/AppIcon-debug.icns
+pack App/icon-dev.toml App/AppIcon-dev.icns
 pack App/document.toml App/DocumentIcon.icns

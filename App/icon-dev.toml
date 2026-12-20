@@ -1,5 +1,5 @@
-# The debug app's icon, Liven-debug's: the shapes of `App/icon.toml` in black and white, which
-# `Scripts/make-icon.sh` draws and packs as `App/AppIcon-debug.icns`. The tiles step evenly from dark to light
+# Liven Dev's icon: the shapes of `App/icon.toml` in black and white, which
+# `Scripts/make-icon.sh` draws and packs as `App/AppIcon-dev.icns`. The tiles step evenly from dark to light
 # rather than each taking its color's own lightness, by which the second and third would nearly merge. A change
 # to the mark is made in both files.
 

@@ -26,13 +26,13 @@ cd "$root"
 label=check-looks
 # The looks are drawn with no cache on disk, so a verdict never rests on what an earlier run left.
 export LIVEN_DISK_CACHE=off
-# liven is built optimized but file by file, the debug configuration with -O, in .build/incremental, the scratch
-# folder `./build` and `./check-tests` build in with the same flags, so the three share what they compile. A
+# liven is built optimized, file by file, in .build/optimized, where `./build` and `./check-tests` build too
+# (Scripts/build-config.sh says how), so the three share what they compile. A
 # one-file change to the engine builds in about 10 s and the looks draw several times faster than an unoptimized
 # liven draws them. (It was unoptimized while one 2,000-line function, Scene.init, cost the optimizer two minutes of
 # every build; a function that size must not come back.)
-build_args="-c debug --scratch-path .build/incremental -Xswiftc -O --product liven"
-liven="$root/.build/incremental/out/Products/Debug/liven"
+build_args="$(Scripts/build-config.sh optimized args) --product liven"
+liven="$root/$(Scripts/build-config.sh optimized bin)/liven"
 report() {
     command -v tugtool >/dev/null 2>&1 || return 0
     tugtool report unit "$@" >/dev/null 2>&1 || true
@@ -77,6 +77,7 @@ if ! swift build $build_args >"$log" 2>&1; then
     exit 1
 fi
 rm -f "$log"
+Scripts/build-config.sh optimized link >/dev/null
 [ -x "$liven" ] || { echo "check-looks: no liven at $liven after the build" >&2; exit 1; }
 if [ -z "$only" ]; then
     # shellcheck disable=SC2086

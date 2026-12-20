@@ -7,8 +7,8 @@
 # .build/bench/<sha>/src with `git archive` (no worktree is registered), this checkout's
 # Sources/LivenKit/BingoBench.swift copied into it and the one line that runs it put into its main.swift where it
 # lacks one, so base and head run the very same workloads; it is built as ./build builds, optimized file by file, into
-# .build/bench/<sha>/build. The head is this working tree, built into .build/incremental as ./build and ./check-tests
-# build it.
+# .build/bench/<sha>/build. The head is this working tree, built into .build/optimized as ./build and ./check-tests
+# build it (Scripts/build-config.sh).
 #
 # The rows are `liven bingo --bench`'s workloads in processor ns an operation, which on their one thread is their wall
 # time too, and unless --micro the cold load of each example and of the target movie by `liven timing --load` and the
@@ -52,7 +52,8 @@ ROUND_NAMES=()
 for r in $(seq 1 "$ROUNDS"); do ROUND_NAMES+=("round $r"); done
 unit plan bench --unit step --of "build base" "build head" "${ROUND_NAMES[@]}"
 
-FLAGS=(-c debug -Xswiftc -O --product liven)
+read -ra FLAGS <<< "$(Scripts/build-config.sh optimized options) --product liven"
+HEAD_SCRATCH="$(Scripts/build-config.sh optimized scratch)"
 
 # The base: its tree written out once, the bench put in, built.
 unit start bench "build base"
@@ -84,14 +85,14 @@ unit done bench "build base" pass
 
 # The head: this working tree.
 unit start bench "build head"
-if ! swift build "${FLAGS[@]}" --scratch-path .build/incremental >"$ROOT/.build/bench/head-build.log" 2>&1; then
+if ! swift build "${FLAGS[@]}" --scratch-path "$HEAD_SCRATCH" >"$ROOT/.build/bench/head-build.log" 2>&1; then
   tail -20 "$ROOT/.build/bench/head-build.log" >&2
   echo "bench-bingo: the head did not build" >&2
   unit done bench "build head" fail
   unit finish bench
   exit 2
 fi
-HEAD_LIVEN="$(swift build "${FLAGS[@]}" --scratch-path .build/incremental --show-bin-path)/liven"
+HEAD_LIVEN="$ROOT/$(Scripts/build-config.sh optimized link)/liven"
 unit done bench "build head" pass
 
 TARGET=spikes/target-frames/individual.liven

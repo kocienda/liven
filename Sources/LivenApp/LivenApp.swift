@@ -458,7 +458,7 @@ enum MainMenu {
     }
 
     @MainActor private static func appMenu() -> NSMenu {
-        // The app's own name, which a debug build's bundle gives as Liven-debug.
+        // The app's own name, which Liven Dev's bundle gives as Liven Dev.
         let name = Product.name
         let m = NSMenu(title: name)
         m.addItem(item("About \(name)", #selector(AppDelegate.showAbout(_:))))

@@ -1,10 +1,10 @@
 import XCTest
 
-/// The identity of each build variant, as `Scripts/build-identity.sh` answers it: the release app is Liven and the
-/// debug app Liven-debug, each with a bundle id and an icon of its own, and any other profile is refused. And the
-/// `Info.plist` `Scripts/stamp-identity.sh` writes for each from its plist in `App/`, which is the one `build` puts
-/// in the bundle: the identity filled in, and the `.liven` type owned by the release app alone. And the Xcode
-/// project, whose two configurations spell the same two identities as settings.
+/// Which app a build is, as `Scripts/build-identity.sh` answers it: Liven and Liven Dev, each with a bundle id and an
+/// icon of its own, and any other profile refused. And the `Info.plist` `Scripts/stamp-identity.sh` writes for each
+/// from its plist in `App/`, which is the one `build` puts in the bundle: the identity filled in, and the `.liven`
+/// type owned by Liven alone. And the Xcode project, whose two configurations spell the same two identities as
+/// settings. And how a build is compiled, as `Scripts/build-config.sh` answers it, apart from which app it is.
 final class BuildIdentityTests: XCTestCase {
     private static let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -28,24 +28,44 @@ final class BuildIdentityTests: XCTestCase {
         return (process.terminationStatus, String(decoding: data, as: UTF8.self))
     }
 
-    func testTheReleaseIdentityIsLiven() throws {
-        XCTAssertEqual(try identity("release", "bundle-id").output, "com.kocienda.liven\n")
-        XCTAssertEqual(try identity("release", "product-name").output, "Liven\n")
-        XCTAssertEqual(try identity("release", "icon-name").output, "AppIcon\n")
-        XCTAssertEqual(try identity("release").output, "bundle-id com.kocienda.liven\nproduct-name Liven\nicon-name AppIcon\n")
+    func testTheLivenIdentityIsLiven() throws {
+        XCTAssertEqual(try identity("liven", "bundle-id").output, "com.kocienda.liven\n")
+        XCTAssertEqual(try identity("liven", "product-name").output, "Liven\n")
+        XCTAssertEqual(try identity("liven", "icon-name").output, "AppIcon\n")
+        XCTAssertEqual(try identity("liven").output, "bundle-id com.kocienda.liven\nproduct-name Liven\nicon-name AppIcon\n")
     }
 
-    func testTheDebugIdentityIsLivenDebug() throws {
-        XCTAssertEqual(try identity("debug", "bundle-id").output, "com.kocienda.liven.debug\n")
-        XCTAssertEqual(try identity("debug", "product-name").output, "Liven-debug\n")
-        XCTAssertEqual(try identity("debug", "icon-name").output, "AppIcon-debug\n")
-        XCTAssertEqual(try identity("debug").output,
-                       "bundle-id com.kocienda.liven.debug\nproduct-name Liven-debug\nicon-name AppIcon-debug\n")
+    func testTheDevIdentityIsLivenDev() throws {
+        XCTAssertEqual(try identity("dev", "bundle-id").output, "com.kocienda.liven.dev\n")
+        XCTAssertEqual(try identity("dev", "product-name").output, "Liven Dev\n")
+        XCTAssertEqual(try identity("dev", "icon-name").output, "AppIcon-dev\n")
+        XCTAssertEqual(try identity("dev").output,
+                       "bundle-id com.kocienda.liven.dev\nproduct-name Liven Dev\nicon-name AppIcon-dev\n")
     }
 
     func testAnythingElseIsRefusedAndAnswersNothing() throws {
-        for arguments in [[], ["full"], ["Debug"], ["release", "name"], ["release", "bundle-id", "extra"]] {
+        for arguments in [[], ["release"], ["debug"], ["Dev"], ["liven", "name"], ["liven", "bundle-id", "extra"]] {
             let answer = try identity(arguments)
+            XCTAssertEqual(answer.status, 2, "\(arguments)")
+            XCTAssertEqual(answer.output, "", "\(arguments)")
+        }
+    }
+
+    /// How a build is compiled: each of the three ways named by what the compiler does, in a scratch folder of the
+    /// same name, and any other way refused.
+    func testEachWayOfCompilingHasItsArgumentsAndFolder() throws {
+        func config(_ arguments: String...) throws -> String { try run("Scripts/build-config.sh", arguments).output }
+        let rows = [(name: "optimized", options: "-c debug -Xswiftc -O"),
+                    (name: "unoptimized", options: "-c debug"),
+                    (name: "whole-module", options: "-c release")]
+        for row in rows {
+            XCTAssertEqual(try config(row.name, "options"), row.options + "\n", row.name)
+            XCTAssertEqual(try config(row.name, "scratch"), ".build/\(row.name)\n", row.name)
+            XCTAssertEqual(try config(row.name, "bin"), ".build/\(row.name)/bin\n", row.name)
+            XCTAssertEqual(try config(row.name, "args"), "\(row.options) --scratch-path .build/\(row.name)\n", row.name)
+        }
+        for arguments in [["debug", "args"], ["release", "args"], ["optimized"], ["optimized", "flags"]] {
+            let answer = try run("Scripts/build-config.sh", arguments)
             XCTAssertEqual(answer.status, 2, "\(arguments)")
             XCTAssertEqual(answer.output, "", "\(arguments)")
         }
@@ -75,8 +95,8 @@ final class BuildIdentityTests: XCTestCase {
         return scene?["LSHandlerRank"] as? String
     }
 
-    func testTheReleasePlistIsLivenAndOwnsTheSceneType() throws {
-        let plist = try stamped("release")
+    func testLivensPlistOwnsTheSceneType() throws {
+        let plist = try stamped("liven")
         XCTAssertEqual(plist["CFBundleIdentifier"] as? String, "com.kocienda.liven")
         XCTAssertEqual(plist["CFBundleName"] as? String, "Liven")
         XCTAssertEqual(plist["CFBundleDisplayName"] as? String, "Liven")
@@ -87,38 +107,39 @@ final class BuildIdentityTests: XCTestCase {
         XCTAssertEqual(sceneRank(plist), "Owner")
     }
 
-    func testTheDebugPlistIsLivenDebugAndOnlyOpensTheSceneType() throws {
-        let plist = try stamped("debug")
-        XCTAssertEqual(plist["CFBundleIdentifier"] as? String, "com.kocienda.liven.debug")
-        XCTAssertEqual(plist["CFBundleName"] as? String, "Liven-debug")
-        XCTAssertEqual(plist["CFBundleDisplayName"] as? String, "Liven-debug")
-        XCTAssertEqual(plist["CFBundleExecutable"] as? String, "Liven-debug")
-        XCTAssertEqual(plist["CFBundleIconFile"] as? String, "AppIcon-debug")
+    func testLivenDevsPlistOnlyOpensTheSceneType() throws {
+        let plist = try stamped("dev")
+        XCTAssertEqual(plist["CFBundleIdentifier"] as? String, "com.kocienda.liven.dev")
+        XCTAssertEqual(plist["CFBundleName"] as? String, "Liven Dev")
+        XCTAssertEqual(plist["CFBundleDisplayName"] as? String, "Liven Dev")
+        XCTAssertEqual(plist["CFBundleExecutable"] as? String, "Liven Dev")
+        XCTAssertEqual(plist["CFBundleIconFile"] as? String, "AppIcon-dev")
         XCTAssertNil(plist["UTExportedTypeDeclarations"])
         XCTAssertEqual(declared(plist, "UTImportedTypeDeclarations"), ["com.kocienda.liven-scene", "public.toml"])
         XCTAssertEqual(sceneRank(plist), "Alternate")
     }
 
-    /// `App/Info-debug.plist` is `App/Info.plist` but for who owns the scene type: with the exported declarations
-    /// counted among the imported and the scene's rank made Alternate, the release plist is the debug one.
+    /// `App/Info-dev.plist` is `App/Info.plist` but for who owns the scene type: with the exported declarations
+    /// counted among the imported and the scene's rank made Alternate, Liven's plist is Liven Dev's.
     func testTheTwoPlistFilesDifferOnlyInWhoOwnsTheSceneType() throws {
         func file(_ name: String) throws -> [String: Any] {
             let data = try Data(contentsOf: Self.package.appendingPathComponent("App/\(name)"))
             return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         }
-        var release = try file("Info.plist")
-        let debug = try file("Info-debug.plist")
-        let exported = try XCTUnwrap(release.removeValue(forKey: "UTExportedTypeDeclarations") as? [[String: Any]])
-        release["UTImportedTypeDeclarations"] = exported + (release["UTImportedTypeDeclarations"] as? [[String: Any]] ?? [])
-        var types = try XCTUnwrap(release["CFBundleDocumentTypes"] as? [[String: Any]])
+        var liven = try file("Info.plist")
+        let dev = try file("Info-dev.plist")
+        let exported = try XCTUnwrap(liven.removeValue(forKey: "UTExportedTypeDeclarations") as? [[String: Any]])
+        liven["UTImportedTypeDeclarations"] = exported + (liven["UTImportedTypeDeclarations"] as? [[String: Any]] ?? [])
+        var types = try XCTUnwrap(liven["CFBundleDocumentTypes"] as? [[String: Any]])
         XCTAssertEqual(types[0]["LSItemContentTypes"] as? [String], ["com.kocienda.liven-scene"])
         types[0]["LSHandlerRank"] = "Alternate"
-        release["CFBundleDocumentTypes"] = types
-        XCTAssertEqual(release as NSDictionary, debug as NSDictionary)
+        liven["CFBundleDocumentTypes"] = types
+        XCTAssertEqual(liven as NSDictionary, dev as NSDictionary)
     }
 
     /// The Xcode project spells each identity as its configuration's settings, with no script between: they are the
-    /// mapping's, and each configuration builds from its profile's plist and carries its own icon alone.
+    /// mapping's, and each configuration builds from its profile's plist and carries its own icon alone. Xcode's own
+    /// configuration names stay Release and Debug: Release is Liven, Debug is Liven Dev.
     func testTheXcodeProjectsConfigurationsAreTheTwoIdentities() throws {
         let data = try Data(contentsOf: Self.package.appendingPathComponent("Liven.xcodeproj/project.pbxproj"))
         let project = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
@@ -126,8 +147,8 @@ final class BuildIdentityTests: XCTestCase {
         let target = try XCTUnwrap(objects.values.first { $0["isa"] as? String == "PBXNativeTarget" })
         let list = try XCTUnwrap(objects[try XCTUnwrap(target["buildConfigurationList"] as? String)])
         let configurations = try XCTUnwrap(list["buildConfigurations"] as? [String]).compactMap { objects[$0] }
-        let rows = [(name: "Release", profile: "release", plist: "App/Info.plist", other: "AppIcon-debug.icns"),
-                    (name: "Debug", profile: "debug", plist: "App/Info-debug.plist", other: "AppIcon.icns")]
+        let rows = [(name: "Release", profile: "liven", plist: "App/Info.plist", other: "AppIcon-dev.icns"),
+                    (name: "Debug", profile: "dev", plist: "App/Info-dev.plist", other: "AppIcon.icns")]
         for row in rows {
             let configuration = try XCTUnwrap(configurations.first { $0["name"] as? String == row.name }, row.name)
             let settings = try XCTUnwrap(configuration["buildSettings"] as? [String: Any])
@@ -141,7 +162,7 @@ final class BuildIdentityTests: XCTestCase {
     }
 
     func testEachIdentitysIconIsInTheAppFolder() throws {
-        for profile in ["release", "debug"] {
+        for profile in ["liven", "dev"] {
             let icon = try identity(profile, "icon-name").output.trimmingCharacters(in: .newlines)
             XCTAssertTrue(FileManager.default.fileExists(atPath: Self.package.appendingPathComponent("App/\(icon).icns").path), icon)
         }

@@ -81,7 +81,7 @@ props, bindings, stills and the app.
 ## The app
 
 ```bash
-just build                       # builds, signs and reopens Liven.app; --full, --debug, --out, --no-launch
+just build                       # builds, signs and reopens Liven.app; --dev, --unoptimized, --whole-module, --out, --no-launch
 just app                         # builds and opens it, running or not
 ```
 

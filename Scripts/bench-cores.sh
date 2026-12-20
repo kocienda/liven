@@ -4,7 +4,7 @@
 #
 #   Scripts/bench-cores.sh [--runs <n>] [--workers <n>] [<movie>…]
 #
-# It builds this checkout's `liven` as ./check-looks builds it, the debug configuration with -O in .build/incremental,
+# It builds this checkout's `liven` as ./check-looks builds it, optimized in .build/optimized (Scripts/build-config.sh),
 # and for each movie runs `liven timing <movie> --load` with `--workers 1` and with `--workers <n>` (12 unless given),
 # <runs> times each (5 unless given), every run with LIVEN_DISK_CACHE=off so none is warmed by another's disk cache.
 # Of each run it reads the first cold load: its wall time and its sweep phase's wall and processor time. Each number
@@ -58,7 +58,7 @@ unit() { if [ "$REPORT" = 1 ]; then tugtool report unit "$@" >/dev/null 2>&1 || 
 unit plan bench-cores --unit movie --of build "${MOVIES[@]}"
 
 unit start bench-cores build
-FLAGS=(-c debug -Xswiftc -O --scratch-path .build/incremental --product liven)
+read -ra FLAGS <<< "$(Scripts/build-config.sh optimized args) --product liven"
 mkdir -p .build/bench
 if ! swift build "${FLAGS[@]}" >.build/bench/cores-build.log 2>&1; then
   tail -20 .build/bench/cores-build.log >&2
@@ -67,7 +67,7 @@ if ! swift build "${FLAGS[@]}" >.build/bench/cores-build.log 2>&1; then
   unit finish bench-cores
   exit 2
 fi
-LIVEN="$(swift build "${FLAGS[@]}" --show-bin-path)/liven"
+LIVEN="$(Scripts/build-config.sh optimized link)/liven"
 unit done bench-cores build pass
 
 # One run: `<load wall> <sweep wall> <sweep processor>`, in ms, of the first cold load, or nothing when it did not load.
