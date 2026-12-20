@@ -1,0 +1,185 @@
+# ROUND 17: the six people's STANDING castings, each stating the face and the bearing the person rests in, and
+# Lincoln recast from round 16's tools. Drawn here at the front and the profile, the working view; the round's
+# folios place these templates.
+#
+# A RESTING FACE starts from `mood = "none"` and states the lids, the brows and the mouth, each a state and an
+# amount, and the gaze. A BEARING is how the head is carried on the neck: `nod`, `turn` and `tilt`, in degrees.
+#
+# LINCOLN (`lincoln-r17`) is round 16's push table at 1.5, written out as plain numbers so the casting stands with
+# no table behind it, and then set against the tracing: the nose's length (`nose_l`, which the head reads from
+# this round), smaller eyes set closer, lower hair, and the lips as traced where the push had carried the lower
+# lip past the upper. The table (lincoln-push.liven) stays as a tool.
+#
+# `<who>-r17n` is the same person with `nose_l = 1`, which is the nose every casting drew before the head read a
+# nose's length: the Before of folio 40.
+
+refer = ["people-r12.liven"]
+size = [4200, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+people = 0
+
+[data]
+views = [{ turn = 0, y = 800 }, { turn = 90, y = 1750 }]
+
+[template.jobs-r17]        # a knowing half smile, one brow up, the chin a little down
+like = "jobs-r14"
+with = { mood = "none", eyes_state = "squint", eyes_amount = 0.35, brows_state = "skeptical", brows_amount = 0.5, mouth_state = "smirk", mouth_amount = 0.5, look_x = 0, look_y = 0, nod = 5, tilt = -3 }
+
+[template.lincoln-r17]     # tired and grave, the head carried forward
+like = "lincoln-r14"
+[template.lincoln-r17.with]
+head = 48.5
+head_w = 32
+forehead = 5.25
+temple = 0.97
+cheek = 0.9975
+cheek_y = 0.405
+jaw_w = 0.655
+jaw_y = 0.1
+chin = 24
+chin_l = 3.75
+chin_point = -0.75
+full = -1
+age = 0.975
+neck = 12.5
+neck_w = 11.25
+eye = 7
+eye_gap = 0.235
+eye_y = 0.445
+eye_slant = -4.5
+eye_deep = 1
+ridge = 1
+brow = 1.25
+brow_y = -0.45
+nose = 1.375
+nose_l = 1.6
+nose_w = 1.45
+bridge = 1
+mouth_w = 13.75
+mouth_y = 0.125
+lip_up = -0.45
+lip_low = 1.35
+ear = 1.45
+ear_out = 0.9
+fore_z = 0.3825
+brow_z = 0.5
+root_z = 0.3875
+nose_out = 0.0975
+nose_bulb = 0.05
+nose_tip = -0.6
+nose_arch = 0.3
+lip_z = 0.4325
+lip_set = -0.6
+lip_up_z = -0.015
+lip_low_z = 0.03
+chin_z = 0.495
+chin_ball = 0.0485
+throat_z = 0.11
+jaw_z = -0.015
+occ_z = 0.44
+occ_y = 0.59
+cheek_z = 0.056
+adam = 1
+beard_cover = 0.55
+hair_top = 1
+hair_rise = 1
+mood = "none"
+eyes_state = "sleepy"
+eyes_amount = 0.55
+brows_state = "sad"
+brows_amount = 0.45
+mouth_state = "frown"
+mouth_amount = 0.3
+look_x = 0.2
+look_y = -0.25
+nod = 8
+tilt = 2
+
+[template.king-r17]        # calm and resolved, the chin level
+like = "king-r14"
+with = { mood = "none", eyes_state = "sleepy", eyes_amount = 0.2, brows_state = "low", brows_amount = 0.3, mouth_state = "flat", mouth_amount = 0.5, look_x = 0, look_y = 0.1, nod = -2 }
+
+[template.monroe-r17]      # lids half down, brows up, an open smile, the head tipped
+like = "monroe-r14"
+with = { mood = "none", eyes_state = "sleepy", eyes_amount = 0.5, brows_state = "raised", brows_amount = 0.5, mouth_state = "smile", mouth_amount = 0.7, look_x = 0, look_y = 0, nod = -4, tilt = 5 }
+
+[template.kahlo-r17]       # a level stare, the brows low, the chin up
+like = "kahlo-r14"
+with = { mood = "none", eyes_state = "mood", eyes_amount = 1, brows_state = "low", brows_amount = 0.3, mouth_state = "flat", mouth_amount = 0.4, look_x = 0, look_y = 0, nod = -3 }
+
+[template.mona-r17]        # heavy lids, the least smile, the eyes aside
+like = "mona-r14"
+with = { mood = "none", eyes_state = "sleepy", eyes_amount = 0.6, brows_state = "mood", brows_amount = 1, mouth_state = "smile", mouth_amount = 0.55, look_x = 0.5, look_y = 0, nod = 2, turn = -6 }
+
+# The same six with the nose's length unread, as every casting drew before this round.
+[template.jobs-r17n]
+like = "jobs-r17"
+with = { nose_l = 1 }
+
+[template.lincoln-r17n]
+like = "lincoln-r17"
+with = { nose_l = 1 }
+
+[template.king-r17n]
+like = "king-r17"
+with = { nose_l = 1 }
+
+[template.monroe-r17n]
+like = "monroe-r17"
+with = { nose_l = 1 }
+
+[template.kahlo-r17n]
+like = "kahlo-r17"
+with = { nose_l = 1 }
+
+[template.mona-r17n]
+like = "mona-r17"
+with = { nose_l = 1 }
+
+[[shape]]
+each = "views"
+like = "jobs-r17"
+at = [350, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "lincoln-r17"
+at = [1050, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r17"
+at = [1750, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "monroe-r17"
+at = [2450, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "kahlo-r17"
+at = [3150, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "mona-r17"
+at = [3850, "= $y"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }

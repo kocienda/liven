@@ -209,13 +209,9 @@ fn mM(m, c) = if m == 'easy' then 0.65 * mS('smile', c) else if m == 'smile' the
 fn eM2(m, m2, c, s) = if m2 == 'same' then eM(m, c, s) else eM(m2, c, s)
 fn bM2(m, m2, c, s) = if m2 == 'same' then bM(m, c, s) else bM(m2, c, s)
 fn mM2(m, m2, c) = if m2 == 'same' then mM(m, c) else mM(m2, c)
-fn eye0(c, s, m, m2, b, st, am) = if st == 'mood' then am * (eM(m, c, s) + b * (eM2(m, m2, c, s) - eM(m, c, s))) else am * eS(st, c, s)
-fn brw0(c, s, m, m2, b, st, am) = if st == 'mood' then am * (bM(m, c, s) + b * (bM2(m, m2, c, s) - bM(m, c, s))) else am * bS(st, c, s)
-fn mth0(c, m, m2, b, st, am) = if st == 'mood' then am * (mM(m, c) + b * (mM2(m, m2, c) - mM(m, c))) else am * mS(st, c)
-# The same with the personality's rest added (`tey`, `tbr` and `tmo`, below): what every shape reads.
-fn eye(c, s, m, m2, b, st, am) = if '$type' == 'none' then eye0(c, s, m, m2, b, st, am) else eye0(c, s, m, m2, b, st, am) + ($type_amount) * tey('$type', c)
-fn brw(c, s, m, m2, b, st, am) = if '$type' == 'none' then brw0(c, s, m, m2, b, st, am) else brw0(c, s, m, m2, b, st, am) + ($type_amount) * tbr('$type', c)
-fn mth(c, m, m2, b, st, am) = if '$type' == 'none' then mth0(c, m, m2, b, st, am) else mth0(c, m, m2, b, st, am) + ($type_amount) * tmo('$type', c)
+fn eye(c, s, m, m2, b, st, am) = if st == 'mood' then am * (eM(m, c, s) + b * (eM2(m, m2, c, s) - eM(m, c, s))) else am * eS(st, c, s)
+fn brw(c, s, m, m2, b, st, am) = if st == 'mood' then am * (bM(m, c, s) + b * (bM2(m, m2, c, s) - bM(m, c, s))) else am * bS(st, c, s)
+fn mth(c, m, m2, b, st, am) = if st == 'mood' then am * (mM(m, c) + b * (mM2(m, m2, c) - mM(m, c))) else am * mS(st, c)
 
 # The upper lid: its rest and what the eyes' state adds, held, and a `blink` closing it the rest of the way.
 fn lidv(r, d, bl) = clamp(r + d, -0.2, 1.1) + bl * (1.1 - clamp(r + d, -0.2, 1.1))
@@ -232,188 +228,70 @@ fn mopn(mw, m, m2, b, st, am, tk) = mw * max(0, mth(2, m, m2, b, st, am) + 0.3 *
 fn msp(mw, m, m2, b, st, am) = max(msag(mw, m, m2, b, st, am), 0)
 # How far the upper lip's cut is lifted clear of a round mouth, and how deep the teeth show.
 
-# ---- THE EFFECTIVE MEASURES. No shape reads a measure's param: it reads the measure AS IT STANDS for this use,
-# `<measure>_x`, worked out here in four steps, in this order:
-#
-#   1. the param as the use writes it (or the member's default), plus the build's offset where `sex` is `woman`
-#   2. plus the seed's draw, scaled by `vary`
-#   3. plus the personality's offset, the type's place on each axis times what the axis moves, scaled by
-#      `type_amount`
-#   4. pushed away from the rig's AVERAGE by `caricature`: m + caricature * share * (m - average), and then held
-#      to a hard range a little wider than the measure's own, so no setting breaks a face
-#
-# `fx` is that sum: p the param, wo the woman's offset, dw the draw, ty the type's offset, av the average (the
-# member's default: the table of averages is the `av` column of the lets below), cs the caricature's share of
-# the measure (1 on a face, 0.5 on the body's widths, 0 on the lengths that set a figure's height, so a
-# caricature still stands on the ground), and lo and hi the hard range. `rig` is 0 for a use that asks for none
-# of this, and then every measure is its param, untouched.
-let rig = if '$seed/$caricature/$type/$sex' == '0/0/none/man' then 0 else 1
-let sd = if $seed == 0 then 0 else 1
-fn fx(p, wo, dw, ty, av, cs, lo, hi) = clamp((p + ($vary) * dw + ty) * (1 + cs * ($caricature)) - cs * ($caricature) * av + (if wo == 0 then 0 else sw * wo), lo, hi)
-# The same for a measure no type and no caricature moves: the lengths that set a figure's height, and a few more.
-fn fz(p, wo, dw, lo, hi) = clamp(p + ($vary) * dw + (if wo == 0 then 0 else sw * wo), lo, hi)
-
-# THE SEED'S DRAWS. `ru` is one even draw, 0 to 1, for choosing a word; `dr` is a measure's draw, -1 to 1 and
-# WEIGHTED TOWARD THE MIDDLE, the mean of three even draws, so two in three fall inside a third of the way out
-# and about one measure in thirty passes 0.7: a face is particular in a couple of measures and near the middle
-# in the rest. k is the measure's own number, so each has its own draw from one seed. Three draws are SHARED,
-# as bodies share them: `gB` broad or narrow (the face's width, the jaw, the flesh and every girth of the body
-# lean the same way), `gL` long or short (the face, the neck, the arms) and `gG` the share of the height that
-# is leg. `dm` is a measure's draw leaning c of the way to a shared one; `rg` carries a draw into a measure's
-# own range, dn below its default and up above; `r1` is a draw for a measure most people have none of (age's
-# lines, freckles, a bridge), 0 until the draw passes th.
-fn ru(k) = rand($seed, k)
-fn dr(k) = if $seed == 0 then 0 else (rand($seed, k) + rand($seed, k + 100) + rand($seed, k + 200)) / 1.5 - 1
-let gB = dr(901)
-let gL = dr(902)
-let gG = dr(903)
-fn dm(k, g, c) = (1 - c) * dr(k) + c * g
-fn rg(d, dn, up) = if d < 0 then d * dn else d * up
-fn r1(d, th, up) = up * max(0, d - th) / (1 - th)
-
-# MAN OR WOMAN is `sex`: `man`, the build as written; `woman`, the woman's offsets on every measure (the sheet's
-# woman less the man, the `wo` column below) and a woman's words; `any`, which a seed draws, half and half, and
-# which is a man with no seed. `sw` is 1 for a woman.
-let sw = if '$sex' == 'man' then 0 else if '$sex' == 'woman' then 1 else if '$sex' == 'any' then (if $seed == 0 then 0 else if rand($seed, 7) < 0.5 then 1 else 0) else 0
-
-# A PERSONALITY (`type`) IS A PLACE ON SIX AXES, and an axis moves measures. The axes: W, how well-meaning the
-# face seems, -1 to 1 (it moves the rest of the face, below, and little of the bone); F, how forceful, -1 mild
-# to 1 (maturity and strength: the jaw's width, the brow ridge, the lower face's length, smaller eyes); B, the
-# babyface, 0 to 1 (large low eyes, a high round forehead, a small nose and chin, full cheeks); and the three
-# shapes of the drawing convention, R round, Q square and S sharp, 0 to 1 each. `aW` to `aS` are this use's
-# place, times `type_amount`.
-fn tyw(ty) = if ty == 'warm' then 0.7 else if ty == 'jolly' then 1 else if ty == 'innocent' then 0.5 else if ty == 'timid' then 0.1 else if ty == 'stern' then -0.6 else if ty == 'severe' then -1 else if ty == 'shrewd' then -0.3 else if ty == 'bold' then 0.3 else 0
-fn tyf(ty) = if ty == 'warm' then -0.1 else if ty == 'jolly' then 0.2 else if ty == 'innocent' then -0.8 else if ty == 'timid' then -1 else if ty == 'stern' then 0.8 else if ty == 'severe' then 0.4 else if ty == 'bold' then 1 else 0
-fn tyb(ty) = if ty == 'warm' then 0.25 else if ty == 'jolly' then 0.3 else if ty == 'innocent' then 1 else if ty == 'timid' then 0.45 else 0
-fn tyr(ty) = if ty == 'warm' then 0.6 else if ty == 'jolly' then 1 else if ty == 'innocent' then 0.4 else 0
-fn tyq(ty) = if ty == 'stern' then 0.8 else if ty == 'bold' then 0.6 else 0
-fn tys(ty) = if ty == 'severe' then 0.8 else if ty == 'shrewd' then 1 else 0
-let aW = if '$type' == 'none' then 0 else ($type_amount) * tyw('$type')
-let aF = if '$type' == 'none' then 0 else ($type_amount) * tyf('$type')
-let aB = if '$type' == 'none' then 0 else ($type_amount) * tyb('$type')
-let aR = if '$type' == 'none' then 0 else ($type_amount) * tyr('$type')
-let aQ = if '$type' == 'none' then 0 else ($type_amount) * tyq('$type')
-let aS = if '$type' == 'none' then 0 else ($type_amount) * tys('$type')
-
-# A TYPE'S REST: what it adds to the face's channels under any mood, at `type_amount` 1. The brows' three (the
-# lift, the tilt, which lifts the inner ends, and how far they are drawn in), the eyes' four (the upper lid
-# down, the lower lid up, the arch of a shut eye, the eye opened past its rest) and the mouth's first five (its
-# curve, its width, its opening, its roundness and its slant). A well-meaning rest leans to a smile: the
-# corners up, the inner brows up, the eyes open; an ill-meaning one to anger: the brows low and drawn in, the
-# corners down, the lids closer.
-fn tbr(ty, c) = if ty == 'warm' then p3(c, 0.5, 3, 0) else if ty == 'jolly' then p3(c, 0.9, 3, 0) else if ty == 'innocent' then p3(c, 1.2, 5, 0) else if ty == 'timid' then p3(c, 0.6, 9, 0.2) else if ty == 'stern' then p3(c, -1, -6, 0.4) else if ty == 'severe' then p3(c, -1.1, -8, 0.6) else if ty == 'shrewd' then p3(c, -0.5, -5, 0.3) else if ty == 'bold' then p3(c, -0.6, -4, 0.2) else 0
-fn tey(ty, c) = if ty == 'warm' then p4(c, -0.02, 0.2, 0, 0) else if ty == 'jolly' then p4(c, -0.02, 0.26, 0, 0) else if ty == 'innocent' then p4(c, -0.05, 0, 0, 0.25) else if ty == 'timid' then p4(c, -0.05, 0, 0, 0.2) else if ty == 'stern' then p4(c, 0.1, 0.1, 0, 0) else if ty == 'severe' then p4(c, 0.1, 0.14, 0, 0) else if ty == 'shrewd' then p4(c, 0.1, 0.17, 0, 0) else if ty == 'bold' then p4(c, 0.04, 0.12, 0, 0) else 0
-fn tmo(ty, c) = if c > 4 then 0 else if ty == 'warm' then p5(c, 0.1, 0.04, 0, 0, 0) else if ty == 'jolly' then p5(c, 0.15, 0.1, 0, 0, 0) else if ty == 'innocent' then p5(c, 0.05, -0.06, 0, 0, 0) else if ty == 'timid' then p5(c, -0.04, -0.12, 0, 0, 0) else if ty == 'stern' then p5(c, -0.1, 0, 0, 0, 0) else if ty == 'severe' then p5(c, -0.11, -0.06, 0, 0, 0) else if ty == 'shrewd' then p5(c, 0.03, -0.04, 0, 0, -5) else if ty == 'bold' then p5(c, 0.08, 0.06, 0, 0, 0) else 0
-
-# THE FACE'S MEASURES AS THEY STAND. After the param: wo, the seed's draw, the type's offset, av, cs, lo, hi. A
-# measure a shape word multiplies (the jaw, the chin, the cheekbones and the temples by `head_shape`, the brow's
-# weight by `brow_shape`) is worked out WITH its word's factor and handed back without it, so a caricature
-# pushes what is drawn: a `heavy` brow written light is still a heavy brow, and grows heavier.
-# The head's shape word is drawn by a seed as the other words are, where the use left it `egg`: four in ten keep
-# the egg, and a woman's list leans to the heart where a man's leans to the square.
-let head_shape_x = if rig == 0 then '$head_shape' else if sd == 0 then '$head_shape' else if '$head_shape' != 'egg' then '$head_shape' else if sw == 1 then w5(ru(88), 'egg', 0.4, 'round', 0.57, 'long', 0.72, 'heart', 0.93, 'square') else w5(ru(88), 'egg', 0.4, 'round', 0.56, 'long', 0.72, 'square', 0.91, 'heart')
-let head_x = if rig == 0 then ($head) else fx(($head), -1, rg(dm(1, gL, 0.3), 2.2, 2.2), 0.6 * aF - 0.4 * aB, 44, 1, 39, 49)
-let forehead_x = if rig == 0 then ($forehead) else fx(($forehead), 0, rg(dr(2), 1.2, 2), 2 * aB, 0, 1, -3, 5)
-# A CARICATURE KEEPS THE HEAD IN ITS FRAME: it pushes a head's shape, not its size. Under a caricature above 0 the
-# head's width is held so the widest of its three widths (the temples, the cheekbones, the jaw's corners, with
-# the flesh on them) is no more than `held_w` from the middle line, and the chin grows no wider than 0.84 of the
-# jaw's corners unless the person's own chin already is: a broad face grows broader and squarer, never a box
-# wider than its window.
-let cari = if ($caricature) > 0 then 1 else 0
-let held_w = 19.4
-let head_w_r = fx(($head_w), 0, 1.4 * dm(3, gB, 0.5), 0.5 * aB + 0.5 * aR - 0.6 * aS, 35, 1, 30, 40)
-let head_m = max(max(crw(head_shape_x) * temple_x, cheek_x * zpre(head_shape_x)), jaw_w_x * jpre(head_shape_x))
-let head_w_x = if rig == 0 then ($head_w) else if cari == 0 then head_w_r else min(head_w_r, 2 * (held_w - 1.9 * max(full_x, 0)) / head_m)
-let temple_x = if rig == 0 then ($temple) else fx(($temple) * crw(head_shape_x), 0, 0.05 * dr(4), 0.04 * aB, 1, 1, 0.88, 1.14) / crw(head_shape_x)
-let cheek_x = if rig == 0 then ($cheek) else fx(($cheek) * zpre(head_shape_x), 0, rg(dr(5), 0.06, 0.07), 0.03 * aB + 0.04 * aR, 0.885, 1, 0.78, 1.04) / zpre(head_shape_x)
-let cheek_y_x = if rig == 0 then ($cheek_y) else fx(($cheek_y), 0, rg(dr(6), 0.04, 0.05), 0.04 * aS, 0.33, 1, 0.26, 0.42)
-let jaw_w_x = if rig == 0 then ($jaw_w) else fx(($jaw_w) * jpre(head_shape_x), 0, rg(dm(7, gB, 0.3), 0.08, 0.1), 0.07 * aF + 0.04 * aR + 0.06 * aQ - 0.05 * aS, 0.67, 1, 0.5, 0.9) / jpre(head_shape_x)
-let jaw_y_x = if rig == 0 then ($jaw_y) else fx(($jaw_y), 0, rg(dr(8), 0.04, 0.05), 0 - 0.02 * aF - 0.02 * aQ, 0.16, 1, 0.1, 0.23)
-let chin_r = fx(($chin) * chw(head_shape_x), -5, rg(dm(9, gB, 0.2), 5, 5), 2.5 * aF - 2 * aB + 2 * aR + 3 * aQ - 2.5 * aS, 24, 1, 14, 36)
-let chin_b = ($chin) * chw(head_shape_x) + ($vary) * rg(dm(9, gB, 0.2), 5, 5) + 2.5 * aF - 2 * aB + 2 * aR + 3 * aQ - 2.5 * aS - 5 * sw
-let chin_x = if rig == 0 then ($chin) else (if cari == 0 then chin_r else min(chin_r, max(chin_b, 0.84 * head_w_x * jaw_w_x * jpre(head_shape_x)))) / chw(head_shape_x)
-let chin_point_x = if rig == 0 then ($chin_point) else fx(($chin_point) + ptpre(head_shape_x), 0, 0.6 * dr(10), 0.35 * aS - 0.1 * aR - 0.6 * aQ - 0.15 * aB, 0, 1, -1, 1) - ptpre(head_shape_x)
-let chin_l_x = if rig == 0 then ($chin_l) else fx(($chin_l), 0, rg(dr(11), 1.1, 1.8), aF - 0.9 * aB + 0.8 * aS, 0, 1, -2, 3)
-# FULLNESS HAS A SMALLER SHARE OF A CARICATURE, 0.35 where the face is full (a lean face's leanness keeps its
-# whole share), and a caricature brings no second chin to a face that has none: a fullness under 0.45, where the
-# second chin starts, is held under it. `full_b` is the fullness before the caricature.
-let full_b = ($full) + ($vary) * 0.5 * dm(12, gB, 0.45) + 0.3 * aB + 0.3 * aR - 0.25 * aS
-let full_r = fx(($full), 0, 0.5 * dm(12, gB, 0.45), 0.3 * aB + 0.3 * aR - 0.25 * aS, 0, if full_b < 0 then 1 else 0.35, -1, 1)
-let full_x = if rig == 0 then ($full) else if full_b < 0.45 then min(full_r, 0.44) else full_r
-let age_x = if rig == 0 then ($age) else fz(($age), 0, r1(dr(13), 0.2, 1.1), 0, 1)
-let eye_x = if rig == 0 then ($eye) else fx(($eye), 0.6, rg(dr(15), 0.9, 1), 0.8 * aB - 0.6 * aF, 8.8, 1, 7.2, 10.8)
-let eye_gap_x = if rig == 0 then ($eye_gap) else fx(($eye_gap), 0, rg(dr(16), 0.018, 0.022), 0.008 * aB, 0.25, 1, 0.215, 0.29)
-let eye_y_x = if rig == 0 then ($eye_y) else fx(($eye_y), 0, 0.018 * dr(17), 0 - 0.03 * aB, 0.43, 1, 0.38, 0.47)
-let eye_deep_x = if rig == 0 then ($eye_deep) else fx(($eye_deep), 0, r1(dr(18), 0.1, 0.9) * (1 - 0.5 * sw), 0.3 * aF, 0, 1, 0, 1)
-let eye_slant_x = if rig == 0 then ($eye_slant) else fx(($eye_slant), 0, 2.5 * dr(32), 4 * aS, 0, 1, -4, 8)
-let ridge_x = if rig == 0 then ($ridge) else fx(($ridge), 0, r1(dr(19), 0.1, 0.9) * (1 - 0.6 * sw), 0.5 * aF, 0, 1, 0, 1)
-let brow_y_x = if rig == 0 then ($brow_y) else fx(($brow_y), 0, rg(dr(20), 0.7, 1.1), 0.3 * aW - 0.4 * aF, 0, 1, -1.2, 1.8)
-let brow_x = if rig == 0 then ($brow) else fx(($brow) * brwi(brow_shape_x), -0.4, 0.35 * dr(33), 0.35 * aF - 0.3 * aS, 1.7, 1, 0.8, 4) / brwi(brow_shape_x)
-let nose_x = if rig == 0 then ($nose) else fx(($nose), -0.2, 0.12 * dr(21), 0 - 0.2 * aB, 1, 1, 0.6, 1.4)
-let nose_w_x = if rig == 0 then ($nose_w) else fx(($nose_w), 0, rg(dr(23), 0.22, 0.3), 0, 1, 1, 0.65, 1.5)
-let bridge_x = if rig == 0 then ($bridge) else fx(($bridge), 0, r1(dr(24), 0.2, 0.9), 0.4 * aS + 0.2 * aF, 0, 1, 0, 1)
-let mouth_w_x = if rig == 0 then ($mouth_w) else fx(($mouth_w), -1, rg(dr(25), 1.5, 1.8), 0.5 * aW - aB, 10, 1, 7.5, 13)
-let mouth_y_x = if rig == 0 then ($mouth_y) else fx(($mouth_y), 0, 0.012 * dr(26), 0, 0.2, 1, 0.17, 0.24)
-let lip_up_x = if rig == 0 then ($lip_up) else fx(($lip_up), 0, rg(dr(27), 0.35, 0.7), 0.2 * aW, 0, 1, -0.6, 1.1)
-let lip_low_x = if rig == 0 then ($lip_low) else fx(($lip_low), 0, r1(dr(28), 0, 0.8), 0, 0, 1, 0, 1)
-let lip_w_x = if rig == 0 then ($lip_w) else fz(($lip_w), 1, 0, 0.5, 3)
-let ear_x = if rig == 0 then ($ear) else fx(($ear), 0, rg(dr(29), 0.22, 0.28), 0, 1, 1, 0.65, 1.5)
-let ear_out_x = if rig == 0 then ($ear_out) else fx(($ear_out), 0, r1(dr(30), 0.25, 0.7), 0, 0, 1, 0, 1)
-let lash_x = if rig == 0 then ($lash) else fz(($lash), 1, 0, 0, 1)
-
-# THE BODY'S. A seed keeps the height and draws its shares: `gG` moves length between the legs and the trunk,
-# so every seeded figure of one sex stands on one line under one neck. The girths lean on `gB`.
-#   A SEED DRAWS A HEIGHT TOO. `gH` is its draw and `hf` the share of length it adds to every bone that sets a
-# figure's height or goes with it, the trunk's three, the leg's two and the arm's two: up to 9 parts in 100
-# either way and mostly much less (two in three within 3), and a seeded woman 2.5 in 100 less on average, on top
-# of her build's 4.6. The head and the girths are not scaled, so a tall figure is more heads high and a little
-# leaner, a short one fewer and a little stockier.
-let gH = dr(904)
-let hf = if sd == 0 then 0 else 0.09 * gH - 0.025 * sw
-let neck_x = if rig == 0 then ($neck) else fx(($neck), 2, 1.1 * dm(40, gL, 0.4), 0 - aF, 8, 0.5, 4, 14)
-let neck_w_x = if rig == 0 then ($neck_w) else fx(($neck_w), -3.5, 1.6 * dm(41, gB, 0.7), 1.5 * aF, 15, 0.5, 9, 22)
-let ribs_x = if rig == 0 then ($ribs) else fz(($ribs), -5, 43 * hf - 1.5 * gG, 30, 50)
-let waist_x = if rig == 0 then ($waist) else fz(($waist), 1, 14 * hf - 0.5 * gG, 10, 18)
-let pelvis_x = if rig == 0 then ($pelvis) else fz(($pelvis), 1, 20 * hf - 0.5 * gG, 16, 24)
-let thigh_x = if rig == 0 then ($thigh) else fz(($thigh), 0, 45 * hf + 1.4 * gG + 0.6 * dr(43), 34, 56)
-let shin_x = if rig == 0 then ($shin) else fz(($shin), 0, 42 * hf + 1.1 * gG - 0.6 * dr(43), 32, 54)
-let foot_x = if rig == 0 then ($foot) else fz(($foot), -1.6, 0, 8, 14)
-# WHERE THE FEET ARE: the ground under the standing foot at rest, below the pit of the neck. `stand = 1` puts
-# the member's origin there (the part `ground`, below), so figures of any height are placed by their feet.
-let shoulder_x = if rig == 0 then ($shoulder) else fx(($shoulder), -2.5, 1.5 * dm(47, gB, 0.6), aF, 23.5, 0.5, 18, 29)
-let chest_x = if rig == 0 then ($chest) else fx(($chest), -2, 1.7 * dm(48, gB, 0.8), 0.8 * aF, 21.5, 0.5, 17, 28)
-let hip_x = if rig == 0 then ($hip) else fx(($hip), 2, 0.9 * dm(50, gB, 0.5), 0, 10.5, 0.5, 8, 15)
-
-# WHAT IS WORN AND THE WORDS. A caricature and a type move no word. A seed draws a word only where the use
-# left it at the member's default: a word the use writes stands. `w3` to `w8` choose a word by an even draw u:
-# a, up to pa; b, up to pb; and so on, the last for the rest. A woman with no seed has the sheet's woman's
-# words: a bob, a painted lip, a flat.
-fn w3(u, a, pa, b, pb, c) = if u < pa then a else if u < pb then b else c
-fn w4(u, a, pa, b, pb, c, pc, d) = if u < pa then a else if u < pb then b else if u < pc then c else d
-fn w5(u, a, pa, b, pb, c, pc, d, pd, e) = if u < pa then a else if u < pb then b else if u < pc then c else if u < pd then d else e
-fn w6(u, a, pa, b, pb, c, pc, d, pd, e, pe, f) = if u < pa then a else if u < pb then b else if u < pc then c else if u < pd then d else if u < pe then e else f
-fn w8(u, a, b, c, d, e, f, g, h) = if u < 0.125 then a else if u < 0.25 then b else if u < 0.375 then c else if u < 0.5 then d else if u < 0.625 then e else if u < 0.75 then f else if u < 0.875 then g else h
-# The skin, light to deep; a seeded head of hair and the eyes are drawn to go with a drawn skin (any hair on a
-# lighter one, a dark one on a deeper), and the hair grays with the seed's age.
-let skin_x = if rig == 0 then '$skin' else if sd == 0 then '$skin' else if '$skin' != 'skin' then '$skin' else w8(ru(70), '#f2c7a5', '#eab896', '#e3a57c', '#d79a72', '#c98d62', '#a9714a', '#8a5a3c', '#6f4530')
-let fair = if '$skin' != 'skin' then 0 else if ru(70) < 0.5 then 1 else 0
-let hair_x = if rig == 0 then '$hair' else if sd == 0 then '$hair' else if '$hair' != 'bakelite' then '$hair' else mix(if fair == 1 then w6(ru(71), 'black', 0.18, '#2a1d17', 0.42, '#5a3a22', 0.62, 'bakelite', 0.76, '#b5652a', 0.87, '#d2ac62') else w3(ru(71), 'black', 0.55, '#2a1d17', 0.88, '#3a2c22'), '#b9b8b2', smooth(0.4, 0.8, age_x))
-let eyes_x = if rig == 0 then '$eyes' else if sd == 0 then '$eyes' else if '$eyes' != 'blue' then '$eyes' else if fair == 1 then w4(ru(72), 'bakelite', 0.4, 'blue', 0.65, 'green', 0.85, '#6b5a3a') else w3(ru(72), 'bakelite', 0.7, '#4a3020', 0.92, 'green')
-let hairdo_x = if rig == 0 then '$hairdo' else if '$hairdo' != 'short' then '$hairdo' else if sw == 1 then (if sd == 0 then 'bob' else w6(ru(73), 'bob', 0.28, 'long', 0.52, 'pony', 0.68, 'curls', 0.84, 'bun', 0.94, 'short')) else if sd == 0 then 'short' else w6(ru(73), 'short', 0.3, 'side-part', 0.55, 'crop', 0.74, 'curly', 0.88, 'receding', 0.96, 'balding')
-let eye_shape_x = if rig == 0 then '$eye_shape' else if sd == 0 then '$eye_shape' else if '$eye_shape' != 'round' then '$eye_shape' else w4(ru(74), 'round', 0.45, 'almond', 0.75, 'wide', 0.9, 'narrow')
-let brow_shape_x = if rig == 0 then '$brow_shape' else if sd == 0 then '$brow_shape' else if '$brow_shape' != 'soft' then '$brow_shape' else w5(ru(75), 'soft', 0.35, 'straight', 0.55, 'arched', 0.75 + 0.1 * sw, 'heavy', 0.9 + 0.1 * sw, 'thin')
-let nose_shape_x = if rig == 0 then '$nose_shape' else if sd == 0 then '$nose_shape' else if '$nose_shape' != 'tick' then '$nose_shape' else w5(ru(76), 'tick', 0.35, 'button', 0.6, 'long', 0.75, 'broad', 0.9, 'hook')
-let lips_x = if rig == 0 then '$lips' else if sd == 0 then '$lips' else if '$lips' != 'line' then '$lips' else w4(ru(77), 'line', 0.35, 'full', 0.65, 'wide', 0.85, 'thin')
-let lip_x = if rig == 0 then '$lip' else if '$lip' != 'skin' then '$lip' else if sw == 0 then 'skin' else if sd == 0 then '#c63f4c' else w4(ru(78), '#c63f4c', 0.35, '#b0404e', 0.6, '#b5545a', 0.8, 'skin')
-let glasses_x = if rig == 0 then '$glasses' else if sd == 0 then '$glasses' else if '$glasses' != 'none' then '$glasses' else w4(ru(79), 'none', 0.86, 'round', 0.92, 'square', 0.97, 'heavy')
-let beard_x = if rig == 0 then '$beard' else if sd == 0 then '$beard' else if '$beard' != 'none' then '$beard' else if sw == 1 then 'none' else w6(ru(80), 'none', 0.72, 'stubble', 0.82, 'short', 0.89, 'mustache', 0.93, 'goatee', 0.96, 'full')
-let top_x = if rig == 0 then '$top' else if sd == 0 then '$top' else if '$top' != 'red' then '$top' else w8(ru(81), 'red', 'blue', 'teal', 'gold', 'green', 'orange', 'navy', 'rose')
-let cut_x = if rig == 0 then '$cut' else if sd == 0 then '$cut' else if '$cut' != 'plain' then '$cut' else w3(ru(82), 'plain', 0.4, 'jeans', 0.75, 'slacks')
-let shoe_x = if rig == 0 then '$shoe' else if '$shoe' != 'oxford' then '$shoe' else if sw == 1 then (if sd == 0 then 'flat' else w3(ru(84), 'flat', 0.55, 'sneaker', 0.9, 'oxford')) else if sd == 0 then 'oxford' else w3(ru(84), 'oxford', 0.5, 'sneaker', 1, 'oxford')
-let collar_x = if rig == 0 then '$collar' else if sd == 0 then '$collar' else if '$collar' != 'crew' then '$collar' else w3(ru(87), 'crew', 0.6, 'shirt', 0.88, 'mock')
-# A seed's stubble is the light even shadow: a thin density at a high cover, never two lobes beside the mouth.
-let beard_cover_x = if rig == 0 then ($beard_cover) else if sd == 0 then ($beard_cover) else if ($beard_cover) >= 0 then ($beard_cover) else if '$beard' != 'none' then ($beard_cover) else if beard_x == 'stubble' then 0.85 else ($beard_cover)
-let beard_density_x = if rig == 0 then ($beard_density) else if sd == 0 then ($beard_density) else if ($beard_density) >= 0 then ($beard_density) else if '$beard' != 'none' then ($beard_density) else if beard_x == 'stubble' then 0.2 else ($beard_density)
+# ---- THE MEASURES AS THEY STAND. No shape reads a measure's param: it reads `<measure>_x`, which is the param as
+# the use writes it. (The flat rig's randomizer, caricature dial and personality types stood here until round 17 of
+# spikes/turning-views; no casting used them.)
+let head_shape_x = '$head_shape'
+let head_x = ($head)
+let forehead_x = ($forehead)
+let head_w_x = ($head_w)
+let temple_x = ($temple)
+let cheek_x = ($cheek)
+let cheek_y_x = ($cheek_y)
+let jaw_w_x = ($jaw_w)
+let jaw_y_x = ($jaw_y)
+let chin_x = ($chin)
+let chin_point_x = ($chin_point)
+let chin_l_x = ($chin_l)
+let full_x = ($full)
+let age_x = ($age)
+let eye_x = ($eye)
+let eye_gap_x = ($eye_gap)
+let eye_y_x = ($eye_y)
+let eye_deep_x = ($eye_deep)
+let eye_slant_x = ($eye_slant)
+let ridge_x = ($ridge)
+let brow_y_x = ($brow_y)
+let brow_x = ($brow)
+let nose_x = ($nose)
+let nose_w_x = ($nose_w)
+let bridge_x = ($bridge)
+let mouth_w_x = ($mouth_w)
+let mouth_y_x = ($mouth_y)
+let lip_up_x = ($lip_up)
+let lip_low_x = ($lip_low)
+let lip_w_x = ($lip_w)
+let ear_x = ($ear)
+let ear_out_x = ($ear_out)
+let lash_x = ($lash)
+let neck_x = ($neck)
+let neck_w_x = ($neck_w)
+let ribs_x = ($ribs)
+let waist_x = ($waist)
+let pelvis_x = ($pelvis)
+let thigh_x = ($thigh)
+let shin_x = ($shin)
+let foot_x = ($foot)
+let shoulder_x = ($shoulder)
+let chest_x = ($chest)
+let hip_x = ($hip)
+let skin_x = '$skin'
+let hair_x = '$hair'
+let eyes_x = '$eyes'
+let hairdo_x = '$hairdo'
+let eye_shape_x = '$eye_shape'
+let brow_shape_x = '$brow_shape'
+let nose_shape_x = '$nose_shape'
+let lips_x = '$lips'
+let lip_x = '$lip'
+let glasses_x = '$glasses'
+let beard_x = '$beard'
+let top_x = '$top'
+let cut_x = '$cut'
+let shoe_x = '$shoe'
+let collar_x = '$collar'
+let beard_cover_x = ($beard_cover)
+let beard_density_x = ($beard_density)
 
 # ---- THE HEAD IN DEPTH. Everything above this line is the flat individual's own block, carried whole. What follows
 # builds the same head as a surface: the flat skull's outline is still `skull`'s four cubics, and each ring of the
@@ -451,7 +329,7 @@ let dhe = 1 + head_x * eye_y_x
 let dhm = 1 + head_x * mouth_y_x
 let dhn = hnose(head_x, eye_y_x, mouth_y_x)
 let dhb = dhe + eye_x * 0.5 + 2.8 - brnear(brow_shape_x) - 1.2 * ridge_x + brow_y_x
-let dhsn = dhn - 1.5 * nose_x
+let dhsn = dhn - 1.5 * nose_x - 4 * (($nose_l) - 1)
 let dhF = dhb + 0.5 * (dtop - dhb)
 let dhR = dhe + 1.2
 let dhUL = dhm + 0.8 + 0.5 * lip_up_x
@@ -943,6 +821,9 @@ brow_scrunch = 0
 nose_up = 8
 nose_jy = 0
 nose_jz = -2
+# BEARING: how the head is carried on the neck, in degrees. `nod` forward (chin down), `turn` to its left,
+# `tilt` toward its left shoulder. A casting states the bearing a person rests in.
+nod = 0
 tilt = 0
 turn = 0
 # the menu: a shape word for each feature, and what is worn on a face
@@ -1044,13 +925,6 @@ deep = "#5a2a1a"
 sole = "steel"
 buckle = "brass"
 
-# the randomizer, the caricature and the personality (see THE RANDOMIZER, CARICATURE and PERSONALITY, above)
-seed = 0
-vary = 1
-sex = "man"
-caricature = 0
-type = "none"
-type_amount = 1
 # 1 to place the figure by its feet: the origin is then the ground under the standing foot, not the neck's pit
 stand = 0
 
@@ -1149,6 +1023,7 @@ joint = [0, 0, 0]
 
 [group.head]
 joint = "= [0, neck_x + 5, 0]"
+turn = ["= $nod", "= $turn", "= $tilt"]
 
 [group.skin]               # the skin and all that lies on it
 in = "head"
