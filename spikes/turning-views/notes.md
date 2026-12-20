@@ -767,6 +767,120 @@ changed. All 38 movies load.
    `out/r13/folio-29-hair-moving-full.png`. Recommended: yes, as its own round, since it is the head's and by
    rule 4 something must leave for it.
 
+## Round 14: the hair's texture, as marks drawn on the hair
+
+The user accepted the six hairdos' shapes and asked for texture, which rounds 12 and 13 had only stood in for with
+stock stripes. The question: how is hair's texture written so it reads as that person's hair and holds as the head
+turns? No face number, tone setting or hair shape changed.
+
+**What was made.** Texture is marks drawn on the hair's surface: each a tapered stroke in a second color, laid on
+the surface as flat art and toned with it, so it turns, narrows and hides with the hair.
+
+- **On the skull, a word on the head's menu.** `hair_texture` is `none`, `combed` (strokes up and back from the
+  hairline), `tight` (short crescents turned every way) or `parted` (strokes down and away from the middle, and
+  straight down at the back). `hair_marks` says how many, to 96, each drawing eight strokes, and `hair_mark` their
+  color, the hair's shade unless a casting names one. The marks are spread evenly over the hair and kept above the
+  casting's own hairline, so none lies on skin.
+- **On what leaves the skull, in the person's own part.** Each hairpiece draws its own strokes on its own forms:
+  six strands down each of Lincoln's nine locks; strokes wound round each of Monroe's ten curls, in place of
+  round 13's bands; five slanted strokes across each knot of Kahlo's plait, slanted the other way on the next
+  knot; sixteen strands down the Mona Lisa's back fall, in place of round 13's stripes, and ten down each side.
+- **The castings.** Six templates `*-r14` in `people-r12.liven`, each its round 12 casting and three words: Jobs
+  combed 40; Lincoln combed 40 in `#4d423d`; King tight 96 in `#3a3a40`; Monroe combed 30 in `#c2a965`; Kahlo
+  parted 40 in `#3b3534`; the Mona Lisa parted 40. The `*-r12` castings draw as before but for their hairpieces.
+- **The folios.** 30 (Jobs and King), 31 (Lincoln and Monroe) and 32 (Kahlo and the Mona Lisa), each person at the
+  front, 45 degrees, the profile and the back, drawn at 1900.
+
+**What the sheets show.** Jobs's crop reads as combed hair and no longer as a cap. King's is an even field of
+short curls, and for the first time his hair says what it is without leaning on its outline. Lincoln's and
+Kahlo's skulls read as combed and as parted. Monroe's curls read as wound hair. The Mona Lisa's back fall reads
+as strands. The marks hold at all four views; none swims or shows on skin.
+
+**What is not right.**
+
+- The nape carries no marks, so on Jobs and King the texture stops at the skull's hem.
+- The outline is as smooth as it was. Texture is inside the shape only; nothing frays or scallops an edge.
+- The marks on the skull are placed by a rule, evenly, not by hand. That suits a crop and a combed head; it
+  cannot say a cowlick, a wave or a thinning patch.
+- The strokes on the hairpieces are fainter than those on the skull: Lincoln's on his locks and Kahlo's across
+  her knots are hard to see at 1900.
+- Monroe's strokes say hair wound round a roll, not a curl's spiral.
+- The sideburn in front of the ear carries no marks on anyone.
+- The Mona Lisa's veil is still two-toned at the back, more plainly now that the hair under it has strokes.
+
+**The other two ways.** Grooves that catch the tones were not tried: a relief may not lie on a shell, and the
+skull's hair is a shell, so grooves would reach the hairpieces only. A hair pattern in the engine was not mocked
+up; the marks answer the question well enough that it reads as a refinement, written below as a finding.
+
+**Findings for the engine.**
+
+- An `each` copy's `id` is the written one with `-1` onward, so art `over` a copied form names it through a row's
+  own field (`over = "knot-$j"`). It works, and it is a thing to know rather than a thing to change.
+- A relief on a shell would let hair take grooves on the skull.
+- A toned pattern of strokes along a surface's lay, with a count past 64 and a taper, would say what 768 lifted
+  marks say here at far less cost. King at 96 marks is 96 pieces of art on one shell.
+- A hairpiece cannot lay art on its holder's mesh, which is why the skull's texture is the head's word and not the
+  hairpiece's.
+
+**The head's line count.** 2,149 after round 13. The texture added 34 lines (2,183), and 42 definitions that
+nothing read left, most of them the flat rig's body measures: 2,141 now. Sixteen more unread definitions remain.
+The hairpieces grew, as the person's own parts: Monroe 150, Lincoln 111, the Mona Lisa 89, Kahlo 83, none 28.
+
+**Not checked.** The texture was looked at still, at four views, not on the ring of eight and not moving. Cost
+was not measured; the round's 41 movies draw in a few minutes as before. No reference was fetched. No test or
+look was run, since nothing outside the spike's folder changed.
+
+**Questions.**
+
+1. Are drawn marks the way to say hair's texture? All three sheets, `out/r14/folio-30-texture-a-full.png`,
+   `out/r14/folio-31-texture-b-full.png` and `out/r14/folio-32-texture-c-full.png`. Recommended: yes.
+2. Is King's hair his now? `out/r14/folio-30-texture-a-full.png`, the lower row. Recommended: yes; try the marks
+   a little larger and fewer before calling it settled.
+3. Are three words enough for the skull, combed, tight and parted? Recommended: yes for these six; the next
+   person cast is the test, and a fourth word is a word, not a mechanism.
+4. Should the hairpieces' strokes be as strong as the skull's? `out/r14/folio-31-texture-b-full.png`, Lincoln, and
+   `out/r14/folio-32-texture-c-full.png`, Kahlo's plait. Recommended: yes, widen and lighten them next.
+5. Should texture reach the outline, a frayed or scalloped edge? Recommended: not yet; it is the larger change
+   and wants real locks along the hem, so decide after seeing these.
+6. Should the nape and the sideburn take marks? `out/r14/folio-30-texture-a-full.png`, the backs. Recommended:
+   yes, the nape first; it is a stripe pattern or a few strokes on one loft.
+
+## Round 15: King's hair again, a dial for the amount of texture, and round 14's recommended answers
+
+Asked: King's hair is weak and the frizz is not working; a slider to dial the texture down; the rest by round 14's recommended answers. Reviewed once inside the round: nothing read from the front and the highlights were too light, both mended below.
+
+**What was made**
+
+- **Tight hair is now form, not marks.** Three tries at marks on black hair failed by eye (round 14's crescents, large horseshoe coils, a fine stipple): a light mark on black reads as a speck whatever its shape. So `tight` raises up to 96 small round bumps (reliefs, 1.5 px, rise up to 1) in the skull under the hair, and the hair shell lies over them, so the outline scallops at every view. 56 are spread over the whole hair and 40 over the forehead, between the hairline and the top.
+- **The front.** A row of 16 small curls, flat art in the hair's color over the skull, stands along the front hairline from temple to temple, so the hairline is scalloped from the front.
+- **The highlight.** Each bump carries one arc toward the light. It was `#3f3f46`; King's is now `#2a2a2f`, one tone off his hair.
+- **The dial.** `hair_grain`, a number on the head, 1 by default. At 0 nothing of the texture is drawn (round 13's head); as it rises the skull's marks and bumps grow in number and strength, the nape's strands appear and each hairpiece's strokes go from the hair's color to their own. A casting or a use sets it.
+- **Round 14's answers.** The nape takes seven strands for combed and parted hair. Lincoln's, Kahlo's, Mona's and Monroe's hairpiece strokes are wider and nearer the skull's in strength. Three words on the menu stay three. Texture does not reach the outline of combed or parted hair, and the sideburn takes no marks: both left.
+
+**What is not right**
+
+- King's crown behind the front bumps is smooth, and so is his nape.
+- The front bumps and their arcs crowd each other into a jumble at 45 degrees; the hairline curls read as beads at the temple.
+- Inside the outline the bumps show only by their arcs: the hair's two tones are too close together, and round 11's tone settings are not to change.
+- A hairpiece's strokes fade with the dial but do not thin in number.
+- Mona's veil is still two-toned from the back.
+
+**Findings for the engine**
+
+- A shell takes at most 8 swells, and a relief may not lie on a shell, so a hair shell cannot carry its own curls; they are raised in the skull beneath it.
+- 96 reliefs on one loft is the cost of one head of tight hair. Not measured.
+
+**The head's lines.** 2,141 after round 14, 2,140 now. In: the bumps, the hairline curls, the nape's strands, the dial. Out: the three sketch-line shapes, `line_marks`, and the four `let`s only they read. Hairpieces: `hair-none` 29, `hair-kahlo` 85, `hair-mona` 92, `hair-lincoln` 113, `hair-monroe` 152.
+
+**Not checked.** The load's cost with 96 reliefs; the hair moving (round 13's movie) with texture on; `./check-looks` (nothing outside the spike changed).
+
+**Questions**
+
+1. Is King's hair right now, from the front and round the ring? `out/r15/folio-33-texture-king-full.png`. I recommend yes for the outline and the front, and one more pass for the crown and the nape.
+2. Is the dial the slider you meant, one number for all texture? `out/r15/folio-34-texture-dial-full.png`. I recommend yes, with a hairpiece's strokes also thinning in number next.
+3. What should the default be? I recommend 0.66: every bump, most of the marks, a little quieter than round 14.
+4. Are the nape's strands and the stronger hairpiece strokes right? `out/r15/folio-35-texture-rest-full.png`. I recommend yes.
+
 ## Authoring a member so the turn is easy
 
 What rounds 1 and 2 used, said as the rules a member would be written by if the engine did the turning:
@@ -840,5 +954,8 @@ Dropped from the list round 1 and the conversation named: nothing. Added by this
 - **The hairpiece's measures (round 12).** The head hands the held member ten values by `with`, and each hairpiece repeats them as params with defaults. A held member would read its holder's named values.
 - **The silhouettes (round 12).** Each is the casting drawn again with `distance = 1` under a movie whose `[light] sky` is black, which pulls every color to black. There is no key that draws a thing as its outline in one color.
 - **Standing in front of the paper (rounds 12 and 13).** Each head on folios 21 to 29, and from round 13 on folios 3 and 20, is given `depth = -400`, so the folio's window does not hide the hair that hangs behind the head.
-- **Curls, a plait and strands (rounds 12 and 13): not drawn.** Monroe's curls are lofts with a `bands` pattern, Kahlo's plait is fifteen separate knots along an arch with nothing woven, and the Mona Lisa's strands are a `stripes` pattern on one fall.
+- **Curls, a plait and strands (rounds 12 to 14).** Monroe's curls are round lofts, Kahlo's plait is fifteen separate knots along an arch with nothing woven, and the Mona Lisa's falls are plain lofts. Round 13 marked them with `bands` and `stripes` patterns; round 14 draws strokes on them in their place, which say wound, crossed and stranded but are not a curl's spiral or a woven plait.
 - **King's crop (round 13).** A close crop is lifted off the skull by the head's three swells so it steps in the outline; nothing says its texture.
+- **The hair's texture (round 14).** Up to 768 separate pieces of flat art lifted onto the skull's hair, placed by a low-discrepancy rule in the head's block and kept above the hairline by a test written there; and on each hairpiece, strokes written as art over each lock, curl and knot, each list of copies carrying a field to name its form. The engine would paint strokes as a pattern of the surface.
+- **Tight hair (round 15).** Up to 96 reliefs in the skull under the hair, one highlight arc each as flat art, and 16 discs of flat art along the front hairline. The engine would give a shell a surface texture of its own, in form and in tone.
+- **Unread definitions (round 14).** 42 `let`s and `fn`s nothing read were taken out of the head to pay for the texture's 34 lines; 16 more remain.

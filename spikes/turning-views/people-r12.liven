@@ -90,3 +90,29 @@ each = "views"
 at = ["= $x", 5550]
 size = 2300
 frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+# ROUND 14: the hair's texture, marks drawn on the hair. Each person takes the head's word for the hair on the
+# skull (`hair_texture`), how many marks and their color; the marks on what leaves the skull are in each hairpiece.
+[template.jobs-r14]
+like = "jobs-r12"
+with = { hair_texture = "combed", hair_marks = 40 }
+
+[template.lincoln-r14]
+like = "lincoln-r12"
+with = { hair_texture = "combed", hair_marks = 40, hair_mark = "#4d423d" }
+
+[template.king-r14]
+like = "king-r12"
+with = { hair_texture = "tight", hair_marks = 96, hair_mark = "#2a2a2f" }
+
+[template.monroe-r14]
+like = "monroe-r12"
+with = { hair_texture = "combed", hair_marks = 30, hair_mark = "#c2a965" }
+
+[template.kahlo-r14]
+like = "kahlo-r12"
+with = { hair_texture = "parted", hair_marks = 40, hair_mark = "#3b3534" }
+
+[template.mona-r14]
+like = "mona-r12"
+with = { hair_texture = "parted", hair_marks = 40 }

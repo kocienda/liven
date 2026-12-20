@@ -30,7 +30,6 @@ bingo = """
 fn eq(a, b) = if a == b then 1 else 0
 fn eyey(nk, hd, ey) = 0 - nk - hd * ey
 fn mouthy(nk, hd, my) = 0 - nk - hd * my
-fn nosey(nk, hd, ey, my) = mouthy(nk, hd, my) * 0.42 + eyey(nk, hd, ey) * 0.58
 fn p3(c, v0, v1, v2) = if c == 0 then v0 else if c == 1 then v1 else v2
 fn p4(c, v0, v1, v2, v3) = if c == 0 then v0 else if c == 1 then v1 else if c == 2 then v2 else v3
 fn p5(c, v0, v1, v2, v3, v4) = if c == 0 then v0 else if c == 1 then v1 else if c == 2 then v2 else if c == 3 then v3 else v4
@@ -104,15 +103,11 @@ fn brnear(sh) = if sh == 'heavy' then 0.7 else 0
 
 # A nose (`nose_shape`) is one small mark: a wedge (`tick`, `long`, `hook`) or a short curve under its tip
 # (`button`, `broad`).
-fn nwedge(sh) = if sh == 'button' then 0 else if sh == 'broad' then 0 else 1
-fn nup(sh) = if sh == 'long' then 3.6 else if sh == 'hook' then 3.4 else 1.6
 fn nbump(sh) = if sh == 'hook' then 0.8 else 0
-fn ncurve(sh) = if sh == 'broad' then 5.4 else 3.2
 
 # Lips (`lips`): the mouth's width and its line's weight as shares, and whether a lower lip is hinted under it.
 fn lipw(sh) = if sh == 'wide' then 1.18 else 1
 fn lipk(sh) = if sh == 'thin' then 0.72 else if sh == 'full' then 1.15 else 1
-fn lipfull(sh) = if sh == 'full' then 1 else 0
 
 # Ears (`ears`): how large, and where an ear's middle stands: on the outline between the cheekbone and the temple.
 fn earsz(sh) = if sh == 'large' then 1.35 else if sh == 'none' then 0 else 1
@@ -136,7 +131,6 @@ fn bden(sh, d) = if d < 0 then btone(sh) else d
 fn bcol(sk, bc, gy, d) = mix(sk, mix(bc, gy, 0.45 * (1 - d)), d)
 fn bcov(sh, c) = if c < 0 then bcover(sh) else c
 fn bstache(sh) = if sh == 'mustache' then 1 else 0
-fn bgoat(sh) = if sh == 'goatee' then 1 else 0
 
 # The beard's line, in the head's box. `he` is the eye line's height above the chin's line, `c` the cover, `pm`
 # the half width the beard keeps clear at the mouth, `hp` the height beside the mouth's corner where the cheek's
@@ -166,12 +160,10 @@ fn ln(a, b) = join(' M ', pr(a), ' L ', pr(b), ' M ', pl(a), ' L ', pl(b))
 fn cv(a, b, c, d) = join(' M ', pr(a), ' C ', pr(b), ' ', pr(c), ' ', pr(d), ' M ', pl(a), ' C ', pl(b), ' ', pl(c), ' ', pl(d))
 fn afold(ag) = smooth(0.15, 0.45, ag)
 fn acrow(ag) = smooth(0.3, 0.6, ag)
-fn abrow(ag) = smooth(0.55, 0.85, ag)
 fn fold(nw, pm, hn, hm) = cv([nw + 0.4, hn - 0.5], [nw + 1, hn - 1.2], [pm - 1.2, hm + 3.4], [pm - 0.5, hm + 2.2])
 fn crow(ex, he, es) = join(ln([ex + 0.6 * x(es) + 0.4, he - 0.4], [ex + 0.6 * x(es) + 2, he - 1.1]), ln([ex + 0.6 * x(es) + 0.5, he + 0.5], [ex + 0.6 * x(es) + 2.1, he + 0.8]))
 fn under(ex, he, es) = cv([ex - 0.3 * x(es), he - 0.5 * y(es) - 0.7], [ex - 0.15 * x(es), he - 0.5 * y(es) - 1.2], [ex + 0.12 * x(es), he - 0.5 * y(es) - 1.2], [ex + 0.26 * x(es), he - 0.5 * y(es) - 0.8])
 fn bline(w, h) = join(' M ', pl([w, h]), ' C ', pl([0.4 * w, h + 0.45]), ' ', pr([0.4 * w, h + 0.45]), ' ', pr([w, h]))
-fn blines(ex, he, es) = join(bline(6.2, he + 0.5 * x(es) + 6.8), bline(4.6, he + 0.5 * x(es) + 9), under(ex, he, es))
 
 # THE LANDMARKS, shown by `landmarks`: a dot at each landmark of the outline with a line across the face at its
 # height, the width it measures (`marks`), and the lines the features stand on, the eye line, the nose's base
@@ -186,7 +178,6 @@ fn bare(Z, J, he, c, pm, hp, hmu, nw) = join('M ', pr(bup(Z, J, he, c)), ' L ', 
 # cheekbone, to just under the mouth's corner (`pm` out, at the mouth's height `hm`), and dips under the lower lip
 # to `hl`, so the lip, the mouth and the cheeks are bare and the hair is the jaw's edge, widening down it, and the
 # whole chin. The cover is how high the sideburn starts.
-fn barec(Z, J, he, c, pm, hm, hl, bw) = join('M ', pr(bup(Z, J, he, c)), ' L ', pr(bds(Z, J, he, c) - [bw, 0]), ' C ', pr([x(Z) - bw - 0.4, y(J) + 5]), ' ', pr([pm + 3.2, hm + 3.4]), ' ', pr([pm + 0.3, hm - 0.8]), ' C ', pr([pm - 1.2, hl]), ' ', pl([pm - 1.2, hl]), ' ', pl([pm + 0.3, hm - 0.8]), ' C ', pl([pm + 3.2, hm + 3.4]), ' ', pl([x(Z) - bw - 0.4, y(J) + 5]), ' ', pl(bds(Z, J, he, c) - [bw, 0]), ' L ', pl(bup(Z, J, he, c)), ' Z')
 
 # Glasses (`glasses`): whether worn, whether the lens is round, the corner of a square one, and the frame's weight.
 fn gon(sh) = if sh == 'none' then 0 else 1
@@ -239,10 +230,7 @@ fn msag(mw, m, m2, b, st, am) = mw * (0.06 + mth(0, m, m2, b, st, am))
 fn mwid(mw, m, m2, b, st, am) = mw * (1 + mth(1, m, m2, b, st, am))
 fn mopn(mw, m, m2, b, st, am, tk) = mw * max(0, mth(2, m, m2, b, st, am) + 0.3 * tk)
 fn msp(mw, m, m2, b, st, am) = max(msag(mw, m, m2, b, st, am), 0)
-fn misopen(mw, m, m2, b, st, am, tk) = if mopn(mw, m, m2, b, st, am, tk) > 0.03 * mw then 1 else 0
 # How far the upper lip's cut is lifted clear of a round mouth, and how deep the teeth show.
-fn mlift(mw, m, m2, b, st, am, tk) = clamp(mth(3, m, m2, b, st, am), 0, 1) * (msp(mw, m, m2, b, st, am) + mopn(mw, m, m2, b, st, am, tk) + 1)
-fn mteeth(mw, m, m2, b, st, am, tk) = min(0.75 * mopn(mw, m, m2, b, st, am, tk), 0.24 * mw)
 
 # ---- THE EFFECTIVE MEASURES. No shape reads a measure's param: it reads the measure AS IT STANDS for this use,
 # `<measure>_x`, worked out here in four steps, in this order:
@@ -353,7 +341,6 @@ let full_b = ($full) + ($vary) * 0.5 * dm(12, gB, 0.45) + 0.3 * aB + 0.3 * aR - 
 let full_r = fx(($full), 0, 0.5 * dm(12, gB, 0.45), 0.3 * aB + 0.3 * aR - 0.25 * aS, 0, if full_b < 0 then 1 else 0.35, -1, 1)
 let full_x = if rig == 0 then ($full) else if full_b < 0.45 then min(full_r, 0.44) else full_r
 let age_x = if rig == 0 then ($age) else fz(($age), 0, r1(dr(13), 0.2, 1.1), 0, 1)
-let freckles_x = if rig == 0 then ($freckles) else fz(($freckles), 0, r1(dr(14), 0.35, 1.4), 0, 1)
 let eye_x = if rig == 0 then ($eye) else fx(($eye), 0.6, rg(dr(15), 0.9, 1), 0.8 * aB - 0.6 * aF, 8.8, 1, 7.2, 10.8)
 let eye_gap_x = if rig == 0 then ($eye_gap) else fx(($eye_gap), 0, rg(dr(16), 0.018, 0.022), 0.008 * aB, 0.25, 1, 0.215, 0.29)
 let eye_y_x = if rig == 0 then ($eye_y) else fx(($eye_y), 0, 0.018 * dr(17), 0 - 0.03 * aB, 0.43, 1, 0.38, 0.47)
@@ -363,7 +350,6 @@ let ridge_x = if rig == 0 then ($ridge) else fx(($ridge), 0, r1(dr(19), 0.1, 0.9
 let brow_y_x = if rig == 0 then ($brow_y) else fx(($brow_y), 0, rg(dr(20), 0.7, 1.1), 0.3 * aW - 0.4 * aF, 0, 1, -1.2, 1.8)
 let brow_x = if rig == 0 then ($brow) else fx(($brow) * brwi(brow_shape_x), -0.4, 0.35 * dr(33), 0.35 * aF - 0.3 * aS, 1.7, 1, 0.8, 4) / brwi(brow_shape_x)
 let nose_x = if rig == 0 then ($nose) else fx(($nose), -0.2, 0.12 * dr(21), 0 - 0.2 * aB, 1, 1, 0.6, 1.4)
-let nose_l_x = if rig == 0 then ($nose_l) else fx(($nose_l), 0, rg(dr(22), 0.3, 0.4), 0.1 * aF - 0.2 * aB + 0.2 * aS, 1, 1, 0.55, 1.7)
 let nose_w_x = if rig == 0 then ($nose_w) else fx(($nose_w), 0, rg(dr(23), 0.22, 0.3), 0, 1, 1, 0.65, 1.5)
 let bridge_x = if rig == 0 then ($bridge) else fx(($bridge), 0, r1(dr(24), 0.2, 0.9), 0.4 * aS + 0.2 * aF, 0, 1, 0, 1)
 let mouth_w_x = if rig == 0 then ($mouth_w) else fx(($mouth_w), -1, rg(dr(25), 1.5, 1.8), 0.5 * aW - aB, 10, 1, 7.5, 13)
@@ -373,7 +359,6 @@ let lip_low_x = if rig == 0 then ($lip_low) else fx(($lip_low), 0, r1(dr(28), 0,
 let lip_w_x = if rig == 0 then ($lip_w) else fz(($lip_w), 1, 0, 0.5, 3)
 let ear_x = if rig == 0 then ($ear) else fx(($ear), 0, rg(dr(29), 0.22, 0.28), 0, 1, 1, 0.65, 1.5)
 let ear_out_x = if rig == 0 then ($ear_out) else fx(($ear_out), 0, r1(dr(30), 0.25, 0.7), 0, 0, 1, 0, 1)
-let blush_x = if rig == 0 then ($blush) else fx(($blush), 0.5, r1(dr(34), 0.3, 0.5), 0.3 * aB + 0.15 * max(aW, 0), 0, 0, 0, 1)
 let lash_x = if rig == 0 then ($lash) else fz(($lash), 1, 0, 0, 1)
 
 # THE BODY'S. A seed keeps the height and draws its shares: `gG` moves length between the legs and the trunk,
@@ -393,26 +378,11 @@ let pelvis_x = if rig == 0 then ($pelvis) else fz(($pelvis), 1, 20 * hf - 0.5 * 
 let thigh_x = if rig == 0 then ($thigh) else fz(($thigh), 0, 45 * hf + 1.4 * gG + 0.6 * dr(43), 34, 56)
 let shin_x = if rig == 0 then ($shin) else fz(($shin), 0, 42 * hf + 1.1 * gG - 0.6 * dr(43), 32, 54)
 let foot_x = if rig == 0 then ($foot) else fz(($foot), -1.6, 0, 8, 14)
-let foot_l_x = if rig == 0 then ($foot_l) else fz(($foot_l), -3, 1.2 * dr(44), 27, 38)
-let arm_x = if rig == 0 then ($arm) else fx(($arm), -2, 36 * hf + dm(45, gL, 0.5), 0, 36, 0.5, 28, 44)
-let fore_x = if rig == 0 then ($fore) else fx(($fore), -2, 30 * hf + 0.9 * dm(45, gL, 0.5), 0, 30, 0.5, 23, 38)
 # WHERE THE FEET ARE: the ground under the standing foot at rest, below the pit of the neck. `stand = 1` puts
 # the member's origin there (the part `ground`, below), so figures of any height are placed by their feet.
-let ground_y = ribs_x + waist_x + pelvis_x + thigh_x + shin_x + foot_x - 0.087 * hip_x - 0.0014 * thigh_x - 0.0006 * shin_x
-let hand_x = if rig == 0 then ($hand) else fz(($hand), -2.5, 0.7 * dr(46), 18, 26)
 let shoulder_x = if rig == 0 then ($shoulder) else fx(($shoulder), -2.5, 1.5 * dm(47, gB, 0.6), aF, 23.5, 0.5, 18, 29)
 let chest_x = if rig == 0 then ($chest) else fx(($chest), -2, 1.7 * dm(48, gB, 0.8), 0.8 * aF, 21.5, 0.5, 17, 28)
-let waist_w_x = if rig == 0 then ($waist_w) else fx(($waist_w), -2.5, 2.4 * dm(49, gB, 0.7), 0, 17, 0.5, 12, 27)
 let hip_x = if rig == 0 then ($hip) else fx(($hip), 2, 0.9 * dm(50, gB, 0.5), 0, 10.5, 0.5, 8, 15)
-let thigh_w_x = if rig == 0 then ($thigh_w) else fx(($thigh_w), 1.5, 2 * dm(51, gB, 0.8), 0, 22, 0.5, 17, 28)
-let knee_w_x = if rig == 0 then ($knee_w) else fx(($knee_w), -2.6, 1.1 * dm(51, gB, 0.8), 0, 15.6, 0.5, 11, 18)
-let calf_x = if rig == 0 then ($calf) else fx(($calf), 0.6, 0.3 * dm(51, gB, 0.8), 0, 1.8, 0.5, 1, 3)
-let ankle_w_x = if rig == 0 then ($ankle_w) else fx(($ankle_w), -2.4, 0.5 * dm(51, gB, 0.8), 0, 10.4, 0.5, 7, 12)
-let arm_w_x = if rig == 0 then ($arm_w) else fx(($arm_w), -1.5, 1.4 * dm(52, gB, 0.8), 0, 12, 0.5, 9, 17)
-let elbow_w_x = if rig == 0 then ($elbow_w) else fx(($elbow_w), -1.4, dm(52, gB, 0.8), 0, 9.8, 0.5, 7, 13.5)
-let wrist_w_x = if rig == 0 then ($wrist_w) else fx(($wrist_w), -1.2, 0.5 * dm(52, gB, 0.8), 0, 7.2, 0.5, 5, 9)
-let bust_x = if rig == 0 then ($bust) else fz(($bust), 2.4, 0.5 * sw * dr(53), 0, 4)
-let bustline_x = if rig == 0 then ($bustline) else fz(($bustline), 0.2, 0, 0, 1)
 
 # WHAT IS WORN AND THE WORDS. A caricature and a type move no word. A seed draws a word only where the use
 # left it at the member's default: a word the use writes stands. `w3` to `w8` choose a word by an even draw u:
@@ -423,8 +393,6 @@ fn w4(u, a, pa, b, pb, c, pc, d) = if u < pa then a else if u < pb then b else i
 fn w5(u, a, pa, b, pb, c, pc, d, pd, e) = if u < pa then a else if u < pb then b else if u < pc then c else if u < pd then d else e
 fn w6(u, a, pa, b, pb, c, pc, d, pd, e, pe, f) = if u < pa then a else if u < pb then b else if u < pc then c else if u < pd then d else if u < pe then e else f
 fn w8(u, a, b, c, d, e, f, g, h) = if u < 0.125 then a else if u < 0.25 then b else if u < 0.375 then c else if u < 0.5 then d else if u < 0.625 then e else if u < 0.75 then f else if u < 0.875 then g else h
-let skirt_x = if rig == 0 then ($skirt) else if ($skirt) > 0 then ($skirt) else if sd * sw == 0 then 0 else if ru(60) < 0.45 then 1 else 0
-let sleeve_x = if rig == 0 then ($sleeve) else if sd == 0 then ($sleeve) else if ($sleeve) < 1 then ($sleeve) else if ru(61) < 0.3 then 0 else 1
 # The skin, light to deep; a seeded head of hair and the eyes are drawn to go with a drawn skin (any hair on a
 # lighter one, a dark one on a deeper), and the hair grays with the seed's age.
 let skin_x = if rig == 0 then '$skin' else if sd == 0 then '$skin' else if '$skin' != 'skin' then '$skin' else w8(ru(70), '#f2c7a5', '#eab896', '#e3a57c', '#d79a72', '#c98d62', '#a9714a', '#8a5a3c', '#6f4530')
@@ -441,10 +409,7 @@ let glasses_x = if rig == 0 then '$glasses' else if sd == 0 then '$glasses' else
 let beard_x = if rig == 0 then '$beard' else if sd == 0 then '$beard' else if '$beard' != 'none' then '$beard' else if sw == 1 then 'none' else w6(ru(80), 'none', 0.72, 'stubble', 0.82, 'short', 0.89, 'mustache', 0.93, 'goatee', 0.96, 'full')
 let top_x = if rig == 0 then '$top' else if sd == 0 then '$top' else if '$top' != 'red' then '$top' else w8(ru(81), 'red', 'blue', 'teal', 'gold', 'green', 'orange', 'navy', 'rose')
 let cut_x = if rig == 0 then '$cut' else if sd == 0 then '$cut' else if '$cut' != 'plain' then '$cut' else w3(ru(82), 'plain', 0.4, 'jeans', 0.75, 'slacks')
-let trousers_x = if rig == 0 then '$trousers' else if sd == 0 then '$trousers' else if '$trousers' != 'navy' then '$trousers' else if cut_x == 'jeans' then w3(ru(83), '#45638f', 0.6, 'navy', 0.85, 'black') else w5(ru(83), 'navy', 0.3, 'bakelite', 0.5, 'black', 0.68, '#6f6d68', 0.86, 'maroon')
 let shoe_x = if rig == 0 then '$shoe' else if '$shoe' != 'oxford' then '$shoe' else if sw == 1 then (if sd == 0 then 'flat' else w3(ru(84), 'flat', 0.55, 'sneaker', 0.9, 'oxford')) else if sd == 0 then 'oxford' else w3(ru(84), 'oxford', 0.5, 'sneaker', 1, 'oxford')
-let shoes_x = if rig == 0 then '$shoes' else if '$shoes' != 'black' then '$shoes' else if sd == 0 then (if sw == 1 then 'maroon' else 'black') else if shoe_x == 'sneaker' then w4(ru(85), 'red', 0.3, 'plate', 0.55, '#c4c5c0', 0.8, 'navy') else if shoe_x == 'flat' then w3(ru(85), 'maroon', 0.4, 'black', 0.75, 'red') else w3(ru(85), 'black', 0.55, '#6a4a36', 1, 'black')
-let gown_x = if rig == 0 then '$gown' else if sd == 0 then '$gown' else if '$gown' != 'cream' then '$gown' else w5(ru(86), 'maroon', 0.25, 'navy', 0.5, 'black', 0.7, 'bakelite', 0.85, 'plate')
 let collar_x = if rig == 0 then '$collar' else if sd == 0 then '$collar' else if '$collar' != 'crew' then '$collar' else w3(ru(87), 'crew', 0.6, 'shirt', 0.88, 'mock')
 # A seed's stubble is the light even shadow: a thin density at a high cover, never two lobes beside the mouth.
 let beard_cover_x = if rig == 0 then ($beard_cover) else if sd == 0 then ($beard_cover) else if ($beard_cover) >= 0 then ($beard_cover) else if '$beard' != 'none' then ($beard_cover) else if beard_x == 'stubble' then 0.85 else ($beard_cover)
@@ -517,8 +482,6 @@ let dzC0 = dzC - dcr
 let dzM = dzC - 0.06 * dH
 let dzc = dzM
 let dD = dzB - dzO
-let dF = dzB
-let dB = 0 - dzO
 # THE THROAT: where the underside of the jaw meets the neck. The line under the chin rises to it at `dsub` (a
 # quarter, about 14 degrees), less for a full face and an old one, whose flesh hangs.
 let dsub = max(0.06, 0.25 - 0.22 * max(full_x, 0) - 0.1 * jowl(age_x))
@@ -694,7 +657,6 @@ fn crow1(s) = join('M ', r2(30 - s * dkC * 0.8), ' ', r2(30 + 0.4), ' L ', r2(30
 # ridge from root to tip is straight, hooked or scooped by `nose_arch` and the flat `hook` and `bridge`. Its
 # wings' width is the flat mark's.
 fn zc0(h) = Rs(0, h, wat(h)) + zsh(h)
-let dnT = dhR
 let dnB = dhsn
 let dnW = 1.2 + 1.1 * nose_x * nose_w_x
 let dnO = dH * ($nose_out) * nose_x + 0.9 * bridge_x
@@ -744,8 +706,6 @@ fn nkm(u) = mix(dhPit, dhT, u)
 let dysh = shoulder_x
 let dyD = 1.1 * chest_x
 let dyd = 2.5 + 4 * ($yoke_slope)
-let dnd = dzPit - dzC7
-let dync = 0.5 * (dzPit + dzC7)
 let dyz = dzPit + 1.5 - 0.5 * dyD
 let dy0 = 0 - dyd - 8.4
 let dy1 = 4.6
@@ -771,8 +731,6 @@ let dbnw = 1 + 1.1 * nose_x * nose_w_x
 let dbH = max(bdhs(dJ, dhe, dbc), dhn - 0.9 * nose_x - 0.4)
 fn bareS(s) = join(wS(bds(dZ, dJ, dhe, dbc), s), ' C ', wS(bd1(dZ, dJ, dhe, dbc), s), ' ', wS(bd2(dJ, dbpm, dbhp, dbc), s), ' ', wS([dbpm, dbhp], s), ' C ', wS([dbpm - 0.4, dbhp + 0.5 * (dbhmu - dbhp)], s), ' ', wS([dbnw + 1.4, dbhmu - 0.7], s), ' ', wS([dbnw, dbhmu], s))
 fn bareL(s) = join(wS([dbnw, dbhmu], s), ' C ', wS([dbnw + 1.4, dbhmu - 0.7], s), ' ', wS([dbpm - 0.4, dbhp + 0.5 * (dbhmu - dbhp)], s), ' ', wS([dbpm, dbhp], s), ' C ', wS(bd2(dJ, dbpm, dbhp, dbc), s), ' ', wS(bd1(dZ, dJ, dhe, dbc), s), ' ', wS(bds(dZ, dJ, dhe, dbc), s))
-let dbare = join('M ', wSa(96, dtop - 2), ' L ', wSa(96, y(bds(dZ, dJ, dhe, dbc))), ' L ', bareS(1), ' L ', bareL(-1), ' L ', wSa(-96, y(bds(dZ, dJ, dhe, dbc))), ' L ', wSa(-96, dtop - 2), ' Z')
-let dband = join('M ', wSa(-94, dbH), ' L ', wSa(94, dbH), ' L ', wSa(94, dfoot + 0.05), ' L ', wSa(-94, dfoot + 0.05), ' Z')
 # THE HAIR's address on the skull, a little over the brow, and the surface's lengths there.
 let dhH = dhb + 6
 let dpdH = pdeg(dhH)
@@ -819,7 +777,28 @@ let hlA = [181, dhN - 0.9]
 fn hfront(o) = join(crs(mir(hlA), mir(hl9), mir(hl8), mir(hl7), o), crs(mir(hl9), mir(hl8), mir(hl7), mir(hl6), o), crs(mir(hl8), mir(hl7), mir(hl6), mir(hl5), o), crs(mir(hl7), mir(hl6), mir(hl5), mir(hl4), o), crs(mir(hl6), mir(hl5), mir(hl4), mir(hl3), o), crs(mir(hl5), mir(hl4), mir(hl3), mir(hl2), o), crs(mir(hl4), mir(hl3), mir(hl2), mir(hl1), o), crs(mir(hl3), mir(hl2), mir(hl1), hl0, o), crs(mir(hl2), mir(hl1), hl0, hl1, o), crs(mir(hl1), hl0, hl1, hl2, o), crs(hl0, hl1, hl2, hl3, o), crs(hl1, hl2, hl3, hl4, o), crs(hl2, hl3, hl4, hl5, o), crs(hl3, hl4, hl5, hl6, o), crs(hl4, hl5, hl6, hl7, o), crs(hl5, hl6, hl7, hl8, o), crs(hl6, hl7, hl8, hl9, o), crs(hl7, hl8, hl9, hlA, o))
 let dhtop = 0 - (1 - alo(dhH)) * dLH - 40
 let dhairS = join('M ', sPo(mir(hlA), 0), ' L ', sPo(mir(hl9), 0), hfront(0), ' L ', sPo(hlA, 0), ' L ', r2(181 * dpdH), ' ', r2(dhtop), ' L ', r2(0 - 181 * dpdH), ' ', r2(dhtop), ' Z')
-let dhairL = join('M ', sPo(mir(hl9), 200), hfront(200))
+# THE HAIR'S TEXTURE: marks drawn on the hair, each a tapered stroke from one place on the skull to another. Mark
+# `k` starts at a place of its own above the hairline (`hfl`, the hair's lower edge at an angle) and runs the way
+# its word says.
+let tx = '$hair_texture'
+let hmc = mix(hair_x, if '$hair_mark' == 'shade' then shade(hair_x) else '$hair_mark', 0.4 + 0.6 * ($hair_grain))
+fn hfl(a) = 1.2 + (if abs(a) < x(hl1) then mix(y(hl0), y(hl1), abs(a) / x(hl1)) else if abs(a) < x(hl2) then mix(y(hl1), y(hl2), (abs(a) - x(hl1)) / (x(hl2) - x(hl1))) else if abs(a) < 76 then max(y(hl2), dear_t + 2.5) else if abs(a) < 112 then dear_t + 2.5 else dhN + 0.5)
+fn hma(k) = 344 * fract(k * 0.7548776662 + 0.02 * rand(k, 15)) - 172
+fn hmda(a, k) = if tx == 'parted' then (if a < 0 then -18 else 18) * max(0, 1 - abs(a) / 90) else if tx == 'combed' then 6 * (rand(k, 13) - 0.5) else 2.6 * cos(360 * rand(k, 13))
+fn hmdh(k) = if tx == 'parted' then -6 else if tx == 'combed' then 7 else 0.8 * sin(360 * rand(k, 13))
+fn hmh(k) = mix(dhN + 1.5, dtop - 2, fract(k * 0.569840291))
+fn hba(k) = if k < 56 then hma(k + 900) else 170 * fract(k * 0.6180339887) - 85
+fn hbh(k) = if k < 56 then hmh(k + 900) else mix(hfl(hba(k)) - 0.4, dtop - 3, fract(k * 0.569840291))
+fn hbP(k) = sHp(hba(k), hbh(k))
+fn hlc(m) = cir(sHp(12 * m - 90 + 4 * rand(m, 31), hfl(12 * m - 90) - 1.3) + [200, 200], 1.1 + 0.4 * rand(m, 32))
+fn hbR(k) = if tx == 'tight' then (if hbh(k) > hfl(hba(k)) - 0.5 then (if hbh(k) < dtop - (if k < 56 then 4.5 else 2.9) then 1 else 0) else 0) else 0
+fn hmP(a, h) = sHp(a, h) + [200, 200]
+fn pt(p) = join(r2(x(p)), ' ', r2(y(p)))
+fn lens(p, q, w, c) = join('M ', pt(p), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c + w)), ' ', pt(q), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c - w)), ' ', pt(p), ' Z')
+fn hm1(k) = if min(hmh(k), hmh(k) + hmdh(k)) < hfl(hma(k)) then '' else if max(hmh(k), hmh(k) + hmdh(k)) > dtop - 0.6 then '' else lens(hmP(hma(k), hmh(k)), hmP(hma(k) + hmda(hma(k), k), hmh(k) + hmdh(k)), if tx == 'tight' then 0.42 else 0.07, if tx == 'tight' then 0 else 0.12 * (rand(k, 14) - 0.5))
+fn harc(k) = if hbR(k) > 0 then lens(hbP(k) + [198.9, 200.2], hbP(k) + [200.3, 198.9], 0.22, 0.45) else ''
+fn hnp(m) = lens([30 * (m + 0.3 + 0.4 * rand(m, 21)) / 7, 1 + 3 * rand(m, 22)], [30 * (m + 0.3 + 0.4 * rand(m, 23)) / 7, 8 + 3.5 * rand(m, 24)], 0.035, 0)
+fn hmark(k) = if tx == 'tight' then join('M 200 200 ', harc(k)) else join('M 200 200 ', hm1(k), ' ', hm1(k + 96), ' ', hm1(k + 192), ' ', hm1(k + 288), ' ', hm1(k + 384), ' ', hm1(k + 480), ' ', hm1(k + 576), ' ', hm1(k + 672))
 # the veil's line: the hairline brought a little down the forehead, and round the head lower than the ears
 let vl0 = [0, y(hl0) - 1.8]
 let vl1 = [38, y(hl0) - 2.6]
@@ -848,9 +827,6 @@ let dbareC = join('M ', wSa(96, dtop - 2), ' L ', wSa(96, dhs), ' L ', wSa(dbs, 
 let dbAn = ($beard_neck)
 let dbandN = join('M ', wSa(-84, dbH2), ' L ', wSa(84, dbH2), ' L ', wSa(84, y(dJ)), ' L ', wSa(dbAn, y(dJ) - 1), ' L ', wSa(dbAn, dfoot + 0.05), ' L ', wSa(0 - dbAn, dfoot + 0.05), ' L ', wSa(0 - dbAn, y(dJ) - 1), ' L ', wSa(-84, y(dJ)), ' Z')
 # the lines alone, to be shown: the cheek line and the lip line, and the neckline under the jaw
-let dblineC = join('M ', wSa(84, dhs), ' L ', wSa(dbs, dhs), ' C ', vS([x(dZ) - 3, y(dJ) + 5], 1), ' ', vS([dbpm + 3.2, dhm + 3.4], 1), ' ', vS([dbpm + 0.3, dhm - 0.8], 1), ' C ', vS([dbpm - 1.2, dhl], 1), ' ', vS([dbpm - 1.2, dhl], -1), ' ', vS([dbpm + 0.3, dhm - 0.8], -1), ' C ', vS([dbpm + 3.2, dhm + 3.4], -1), ' ', vS([x(dZ) - 3, y(dJ) + 5], -1), ' ', wSa(0 - dbs, dhs), ' L ', wSa(-84, dhs))
-let dblineN = join('M ', wSa(84, dhs), ' L ', bareN(1), ' L ', bareM(-1), ' L ', wSa(-84, dhs))
-let dbneck = join('M ', wSa(84, dhs), ' L ', wSa(84, y(dJ)), ' L ', wSa(dbAn, y(dJ) - 1), ' L ', wSa(dbAn, dfoot + 0.3), ' M ', wSa(-84, dhs), ' L ', wSa(-84, y(dJ)), ' L ', wSa(0 - dbAn, y(dJ) - 1), ' L ', wSa(0 - dbAn, dfoot + 0.3))
 let dbthick = if bgrow(beard_x) > 0 then 1 else 0
 let dbcolor = bcol(skin_x, if '$beard_color' == 'hair' then hair_x else '$beard_color', '#74808a', bden(beard_x, beard_density_x))
 # A MUSTACHE: from under the nose's wings down to the lip's line and out past the mouth's corners, a shell's region
@@ -1125,6 +1101,14 @@ lip_fill = 0
 veil = 0
 part = 0
 hairpiece = "hair-none"
+# the hair's texture on the skull, marks drawn on the hair: `combed` (strokes up and back from the hairline),
+# `tight` (short curls all over) or `parted` (strokes down and away from the middle); how many, to 96; their color
+hair_texture = "none"
+hair_marks = 60
+hair_mark = "shade"
+# how much of the texture shows, everywhere on the head and its hairpiece: 0 none, 1 all of it
+hair_grain = 1
+mark_ks = [{ k = 0 }, { k = 1 }, { k = 2 }, { k = 3 }, { k = 4 }, { k = 5 }, { k = 6 }, { k = 7 }, { k = 8 }, { k = 9 }, { k = 10 }, { k = 11 }, { k = 12 }, { k = 13 }, { k = 14 }, { k = 15 }, { k = 16 }, { k = 17 }, { k = 18 }, { k = 19 }, { k = 20 }, { k = 21 }, { k = 22 }, { k = 23 }, { k = 24 }, { k = 25 }, { k = 26 }, { k = 27 }, { k = 28 }, { k = 29 }, { k = 30 }, { k = 31 }, { k = 32 }, { k = 33 }, { k = 34 }, { k = 35 }, { k = 36 }, { k = 37 }, { k = 38 }, { k = 39 }, { k = 40 }, { k = 41 }, { k = 42 }, { k = 43 }, { k = 44 }, { k = 45 }, { k = 46 }, { k = 47 }, { k = 48 }, { k = 49 }, { k = 50 }, { k = 51 }, { k = 52 }, { k = 53 }, { k = 54 }, { k = 55 }, { k = 56 }, { k = 57 }, { k = 58 }, { k = 59 }, { k = 60 }, { k = 61 }, { k = 62 }, { k = 63 }, { k = 64 }, { k = 65 }, { k = 66 }, { k = 67 }, { k = 68 }, { k = 69 }, { k = 70 }, { k = 71 }, { k = 72 }, { k = 73 }, { k = 74 }, { k = 75 }, { k = 76 }, { k = 77 }, { k = 78 }, { k = 79 }, { k = 80 }, { k = 81 }, { k = 82 }, { k = 83 }, { k = 84 }, { k = 85 }, { k = 86 }, { k = 87 }, { k = 88 }, { k = 89 }, { k = 90 }, { k = 91 }, { k = 92 }, { k = 93 }, { k = 94 }, { k = 95 }]
 lip_up_z = 0
 lip_low_z = 0
 chin_ball = 0.023
@@ -1135,9 +1119,8 @@ hair_back = 0
 nose_bulb = 0.02
 stache_h = 1
 stache_w = 1
-# the sketch's marks: the landmarks as balls, and the hair's and the beard's lines
+# the sketch's marks: the landmarks as balls
 side_marks = 0
-line_marks = 0
 # how the light falls on the skin: how many tones, where the first edge falls, whether the tones blend, the cap of
 # shine, and the skin's shade (`own`: the engine's, one step deeper)
 tones = 2
@@ -1423,6 +1406,32 @@ color = "= hair_x"
 tones = 2
 lit = "$lit"
 
+[[shape]]                  # the nape's strands
+in = "skin"
+kind = "path"
+hide = "= max(max(eq(tx, 'none'), eq(tx, 'tight')), max(eq($hair_grain, 0), if ($hair_nape) > 0 then 0 else 1))"
+over = "nape"
+address = [0.5, 180]
+box = [30, 12]
+at = [0, 0]
+size = [30, 12]
+toned = true
+color = "= hmc"
+d = "= join(hnp(0), ' ', hnp(1), ' ', hnp(2), ' ', hnp(3), ' ', hnp(4), ' ', hnp(5), ' ', hnp(6))"
+
+[[shape]]                  # tight hair's hairline: a row of small curls standing over it
+in = "skin"
+kind = "path"
+hide = "= if tx == 'tight' then eq($hair_grain, 0) else 1"
+over = "skull"
+address = "= [alo(dhH), 0]"
+box = [400, 400]
+at = [0, 0]
+size = [400, 400]
+toned = true
+color = "= hair_x"
+d = "= join(hlc(0), hlc(1), hlc(2), hlc(3), hlc(4), hlc(5), hlc(6), hlc(7), hlc(8), hlc(9), hlc(10), hlc(11), hlc(12), hlc(13), hlc(14), hlc(15))"
+
 [[shape]]                  # a part down the middle
 in = "skin"
 kind = "path"
@@ -1436,6 +1445,32 @@ color = "#00000000"
 stroke = "= mix(hair_x, skin_x, 0.45)"
 stroke_width = 0.4
 d = "= join('M ', sHo(0, y(hl0) + 0.2, 200), ' L ', sHo(0, dtop - 1, 200))"
+
+[[shape]]
+in = "skin"                # tight hair's curls: small bumps raised in the skull under the hair
+kind = "relief"
+each = "$mark_ks"
+hide = "= if $k < 96 * min(1, 2 * ($hair_grain)) then 1 - hbR($k) else 1"
+over = "skull"
+address = "= [alo(dhH), 0]"
+d = "= join(cir(hbP($k), 1.5), ' Z')"
+rise = "= 0.4 + 0.6 * ($hair_grain)"
+edge = "round"
+lip = 1.5
+
+[[shape]]
+in = "skin"                # the hair's texture, a mark each
+kind = "path"
+each = "$mark_ks"
+hide = "= max(eq(tx, 'none'), if $k < ($hair_marks) * ($hair_grain) then 0 else 1)"
+over = "hair"
+address = "= [alo(dhH), 0]"
+box = [400, 400]
+at = [0, 0]
+size = [400, 400]
+toned = true
+color = "= hmc"
+d = "= hmark($k)"
 
 [[shape]]
 id = "veil"
@@ -2022,7 +2057,7 @@ color = "$frames"
 cast-member = "$hairpiece"
 id = "piece"
 in = "skin"
-with = { w = "= x(dK)", top = "= dtop - 6", eye = "= dhe - 6", line = "= y(hl0) - 6", front = "= zc0(y(hl0))", back = "= dzO", occ = "= dho - 6", neck = "= neck_x", hair = "= hair_x", lit = "$lit" }
+with = { w = "= x(dK)", top = "= dtop - 6", eye = "= dhe - 6", line = "= y(hl0) - 6", front = "= zc0(y(hl0))", back = "= dzO", occ = "= dho - 6", neck = "= neck_x", hair = "= hair_x", lit = "$lit", grain = "$hair_grain" }
 
 # ---- THE SKETCH'S MARKS
 
@@ -2102,48 +2137,4 @@ axis = "= mk(x(dZ) * 0.72, y(dZ), zc0(y(dZ)) - 5)"
 [[shape]]
 like = "mkf"
 axis = "= mk(0 - x(dZ) * 0.72, y(dZ), zc0(y(dZ)) - 5)"
-
-# the hair's and the beard's lines, drawn on the surface
-
-[[shape]]
-in = "skin"
-kind = "path"
-hide = "= 1 - $line_marks"
-over = "hair"
-address = "= [alo(dhH), 0]"
-box = [400, 400]
-at = [0, 0]
-size = [400, 400]
-color = "#00000000"
-stroke = "#ffd21f"
-stroke_width = 0.45
-d = "= dhairL"
-
-[[shape]]
-in = "skin"
-kind = "path"
-hide = "= 1 - $line_marks"
-over = "skull"
-address = "= [alo(dhm), 0]"
-box = [400, 400]
-at = [0, 0]
-size = [400, 400]
-color = "#00000000"
-stroke = "#3fd0c2"
-stroke_width = 0.45
-d = "= if bcurt(beard_x) > 0 then dblineC else dblineN"
-
-[[shape]]
-in = "skin"
-kind = "path"
-hide = "= 1 - $line_marks"
-over = "skull"
-address = "= [alo(dhm), 0]"
-box = [400, 400]
-at = [0, 0]
-size = [400, 400]
-color = "#00000000"
-stroke = "#ff5d86"
-stroke_width = 0.45
-d = "= dbneck"
 

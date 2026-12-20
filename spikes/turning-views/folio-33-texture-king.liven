@@ -1,0 +1,92 @@
+# FOLIO 33, ROUND 15 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): King's hair done again. Round 14's
+# tight marks were specks; here the word `tight` raises small bumps in the skull under the hair, so the outline
+# scallops, and draws one highlight arc on each bump. The upper row is `king-r14` of people-r12.liven at the front,
+# 45 degrees, the profile and the back; the lower row is the other four of his ring. Each use stands in front of
+# the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "33", of = "35" }]
+views = [{ col = 0, row = 0, turn = 0 }, { col = 1, row = 0, turn = 45 }, { col = 2, row = 0, turn = 90 }, { col = 3, row = 0, turn = 180 }, { col = 0, row = 1, turn = 135 }, { col = 1, row = 1, turn = 225 }, { col = 2, row = 1, turn = 270 }, { col = 3, row = 1, turn = 315 }]
+cells = [
+  { col = 0, row = 0, name = "king, front", says = "curls stand over the hairline and the forehead" },
+  { col = 1, row = 0, name = "king, 45 degrees", says = "the arc on each curl, now a tone off the hair" },
+  { col = 2, row = 0, name = "king, the profile", says = "the back of the head is bumps, not a dome" },
+  { col = 3, row = 0, name = "king, the back", says = "the outline scallops all round" },
+  { col = 0, row = 1, name = "king, 135 degrees", says = "the curls stop at the hem; the nape is smooth" },
+  { col = 1, row = 1, name = "king, 225 degrees", says = "the same from the other side" },
+  { col = 2, row = 1, name = "king, the far profile", says = "arcs fall in the hair's shade here" },
+  { col = 3, row = 1, name = "king, 315 degrees", says = "the front reads; the crown behind it is smooth" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "king's hair again: curls as bumps in the surface, so the outline says them"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "king-r14"
+at = "= window_at($col, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "light marks on black hair read as specks, whatever their shape. so tight hair is now said by form: up to 96 small round bumps raised in the skull under the hair, which the hair lies over."
+
+[[shape]]
+like = "point"
+text = "the outline scallops at every view, which is what a head of tight curls does in black."
+
+[[shape]]
+like = "point"
+text = "each bump carries one arc on its upper left, toward the light, one tone off the hair, where it was three."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 15"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "After review the same day: a row of small curls now stands over the front hairline, forty of the bumps sit over the forehead, and the arcs are darker. Still wrong: the crown behind the front is smooth, and so is the nape."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: king again", drawn = "19 december 2026", state = "open" }

@@ -1,0 +1,117 @@
+# FOLIO 35, ROUND 15 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): what round 14's answers asked for
+# beside King. The nape takes strands, and the hairpieces' strokes are wider and lighter. Jobs and Lincoln from
+# behind, Kahlo and the Mona Lisa (`*-r14` of people-r12.liven). Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "35", of = "35" }]
+jobs = [{ col = 0, row = 0, turn = 135 }, { col = 1, row = 0, turn = 180 }]
+lincoln = [{ col = 2, row = 0, turn = 45 }, { col = 3, row = 0, turn = 180 }]
+kahlo = [{ col = 0, row = 1, turn = 45 }, { col = 1, row = 1, turn = 135 }]
+mona = [{ col = 2, row = 1, turn = 135 }, { col = 3, row = 1, turn = 180 }]
+cells = [
+  { col = 0, row = 0, who = "jobs", turn = 135, name = "jobs, 135 degrees", says = "strands on the nape, under the hem" },
+  { col = 1, row = 0, who = "jobs", turn = 180, name = "jobs, the back", says = "the texture now runs onto the neck" },
+  { col = 2, row = 0, who = "lincoln", turn = 45, name = "lincoln, 45 degrees", says = "the forelock's strands, wider and lighter" },
+  { col = 3, row = 0, who = "lincoln", turn = 180, name = "lincoln, the back", says = "strands down each lock of shag and the nape" },
+  { col = 0, row = 1, who = "kahlo", turn = 45, name = "kahlo, 45 degrees", says = "the knots' crossing strokes, stronger" },
+  { col = 1, row = 1, who = "kahlo", turn = 135, name = "kahlo, 135 degrees", says = "the plait behind the ear, the nape in strands" },
+  { col = 2, row = 1, who = "mona", turn = 135, name = "mona lisa, 135 degrees", says = "as round 14 drew her" },
+  { col = 3, row = 1, who = "mona", turn = 180, name = "mona lisa, the back", says = "the back fall hides her nape" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "the nape takes strands, and a hairpiece's strokes are as strong as the skull's"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "jobs"
+like = "jobs-r14"
+at = "= window_at($col, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "lincoln"
+like = "lincoln-r14"
+at = "= window_at($col, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "kahlo"
+like = "kahlo-r14"
+at = "= window_at($col, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "mona"
+like = "mona-r14"
+at = "= window_at($col, 4, $row, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "round 14's recommended answers, drawn: marks on the nape, and stronger strokes on what leaves the skull."
+
+[[shape]]
+like = "point"
+text = "the nape: seven strands down it for combed and parted hair. tight hair's nape is still smooth."
+
+[[shape]]
+like = "point"
+text = "lincoln's strands are wider and a tone lighter; kahlo's crossing strokes the same."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 15"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Left as it was, on the round 14 answers: the outline of combed and parted hair, and the sideburn."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: the nape and the hairpieces", drawn = "19 december 2026", state = "open" }

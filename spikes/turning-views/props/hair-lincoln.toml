@@ -7,6 +7,13 @@
 
 about = "Lincoln's forelock, tufts and cowlick, held by the head in depth"
 category = "people"
+# Texture (round 14): strands drawn down each lock, tapered strokes from root to tip, laid on its surface.
+bingo = """
+fn pt(p) = join(round(x(p) * 100) / 100, ' ', round(y(p) * 100) / 100)
+fn lens(p, q, w, c) = join('M ', pt(p), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c + w)), ' ', pt(q), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c - w)), ' ', pt(p), ' Z')
+fn strand(k, cnt, bw, bh, sd) = lens([bw * (k + 0.2 + 0.6 * rand(sd, k)) / cnt, bh * (0.05 + 0.3 * rand(sd, k + 40))], [bw * (k + 0.2 + 0.6 * rand(sd, k + 80)) / cnt, bh * (0.6 + 0.35 * rand(sd, k + 120))], 0.05, 0.14 * (rand(sd, k + 160) - 0.5))
+fn six(bw, bh, sd) = join(strand(0, 6, bw, bh, sd), ' ', strand(1, 6, bw, bh, sd), ' ', strand(2, 6, bw, bh, sd), ' ', strand(3, 6, bw, bh, sd), ' ', strand(4, 6, bw, bh, sd), ' ', strand(5, 6, bw, bh, sd))
+"""
 
 [params]
 w = 16
@@ -19,8 +26,10 @@ occ = 18
 neck = 12
 hair = "#2a2220"
 lit = 0.42
-sides = [{ s = 1 }, { s = -1 }]
-shag = [{ u = -0.7, d = 0 }, { u = -0.2, d = -2.5 }, { u = 0.35, d = 0.5 }, { u = 0.8, d = -1.5 }]
+grain = 1
+mark = "#5c504a"
+sides = [{ s = 1, j = 1 }, { s = -1, j = 2 }]
+shag = [{ u = -0.7, d = 0, j = 1 }, { u = -0.2, d = -2.5, j = 2 }, { u = 0.35, d = 0.5, j = 3 }, { u = 0.8, d = -1.5, j = 4 }]
 
 [group.piece]
 joint = [0, 0, 0]
@@ -37,23 +46,68 @@ rings = [{ at = 0, size = [0, 0] }, { at = 0.12, size = [5.6, 5] }, { at = 0.45,
 
 [[shape]]                  # the forelock, swept across the brow from his left
 like = "tuft"
+id = "fore"
 axis = "= [[0.55 * $w, $line + 4.5, $front - 5], [0.1 * $w, $line + 3.5, $front - 0.5], [0 - 0.5 * $w, $line - 0.5, $front - 1.5], [0 - 0.8 * $w, $line - 3.5, $front - 5]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.12, size = [7, 6] }, { at = 0.45, size = [8.4, 6.4] }, { at = 0.8, size = [5, 4] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # a second lock over it, the other way
 like = "tuft"
+id = "over"
 axis = "= [[0 - 0.2 * $w, $top - 2.5, $front - 9], [0.35 * $w, $top - 1, $front - 6], [0.8 * $w, $top - 4.5, $front - 8]]"
 
 [[shape]]                  # the tuft over each ear, standing out
 like = "tuft"
+id = "ear"
 each = "$sides"
 axis = "= [[$s * ($w - 2.5), $eye + 9, -3], [$s * ($w + 1.2), $eye + 6.5, -5], [$s * ($w + 3), $eye + 3, -7.5]]"
 
 [[shape]]                  # the cowlick behind the crown
 like = "tuft"
+id = "cow"
 axis = "= [[0.15 * $w, $top - 4, 0.6 * $back], [0.05 * $w, $top - 1.2, 0.8 * $back], [0 - 0.25 * $w, $top - 3, $back - 2]]"
 
 [[shape]]                  # the shag at the back of the head, four locks each to its own length
 like = "tuft"
+id = "shag"
 each = "$shag"
 axis = "= [[$u * $w, $occ - 1, $back + 2.5 + 3.5 * abs($u)], [$u * $w * 1.05, $occ - 7, $back - 0.6 + 3.5 * abs($u)], [$u * $w * 1.1, $occ - 12 + $d, $back - 1.4 + 4.5 * abs($u)]]"
+
+[template.hairs]           # the strands on a lock, wrapped all round it
+in = "piece"
+kind = "path"
+address = [0.5, 0]
+box = [20, 18]
+at = [0, 0]
+size = [20, 18]
+toned = true
+color = "= mix('$hair', '$mark', 0.4 + 0.6 * $grain)"
+hide = "= if $grain > 0 then 0 else 1"
+
+[[shape]]
+like = "hairs"
+over = "fore"
+box = [24, 24]
+size = [24, 24]
+d = "= six(24, 24, 1)"
+
+[[shape]]
+like = "hairs"
+over = "over"
+d = "= six(20, 18, 2)"
+
+[[shape]]
+like = "hairs"
+each = "$sides"
+over = "ear-$j"
+d = "= six(20, 14, 3 + $j)"
+
+[[shape]]
+like = "hairs"
+over = "cow"
+d = "= six(20, 14, 6)"
+
+[[shape]]
+like = "hairs"
+each = "$shag"
+over = "shag-$j"
+d = "= six(20, 14, 7 + $j)"

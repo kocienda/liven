@@ -1,0 +1,99 @@
+# FOLIO 31, ROUND 14 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the hair's texture on what leaves
+# the skull. Lincoln and Monroe (`lincoln-r14` and `monroe-r14` of people-r12.liven), whose hairpieces now carry
+# strokes of their own, each at the front, 45 degrees, the profile and the back. Each use stands in front of the
+# paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "31", of = "32" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "lincoln, front", says = "the forelock's strands run its length" },
+  { col = 1, row = 0, name = "lincoln, 45 degrees", says = "combed strokes on the skull under the locks" },
+  { col = 2, row = 0, name = "lincoln, the profile", says = "the strokes run back from the brow" },
+  { col = 3, row = 0, name = "lincoln, the back", says = "strands down the skull and down each lock of shag" },
+  { col = 0, row = 1, name = "monroe, front", says = "each curl wound with strokes round it" },
+  { col = 1, row = 1, name = "monroe, 45 degrees", says = "the wave's strokes follow its roll" },
+  { col = 2, row = 1, name = "monroe, the profile", says = "the cap combed, the curls wound" },
+  { col = 3, row = 1, name = "monroe, the back", says = "the crown's strokes, the nape's curls" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "texture on a person's own part: lincoln's locks in strands, monroe's curls wound"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "lincoln-r14"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "monroe-r14"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "what leaves the skull is the person's own part, and its texture is written there: strokes laid on each lock or curl, along it for a strand and round it for a curl."
+
+[[shape]]
+like = "point"
+text = "lincoln: combed on the skull, 40 marks, and six strands down each of his nine locks."
+
+[[shape]]
+like = "point"
+text = "monroe: combed on the cap, 30 marks, and strokes wound round each of her ten curls. the bands of round 13 are gone."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 14"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: lincoln's strands on his locks are faint beside those on his skull, and monroe's strokes say wound hair but not a curl's spiral."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: lincoln and monroe", drawn = "19 december 2026", state = "open" }

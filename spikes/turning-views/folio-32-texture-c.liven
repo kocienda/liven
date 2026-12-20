@@ -1,0 +1,98 @@
+# FOLIO 32, ROUND 14 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the hair's texture, parted. Kahlo
+# and the Mona Lisa (`kahlo-r14` and `mona-r14` of people-r12.liven), whose hair is combed down from a middle part,
+# each at the front, 45 degrees, the profile and the back. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "32", of = "32" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "kahlo, front", says = "strokes fall away from the part to the plait" },
+  { col = 1, row = 0, name = "kahlo, 45 degrees", says = "the knots crossed by slanted strokes" },
+  { col = 2, row = 0, name = "kahlo, the profile", says = "the hair drawn back and down" },
+  { col = 3, row = 0, name = "kahlo, the back", says = "the strokes straight down the back of the head" },
+  { col = 0, row = 1, name = "mona lisa, front", says = "strands down each fall beside the face" },
+  { col = 1, row = 1, name = "mona lisa, 45 degrees", says = "the parted strokes show through the veil" },
+  { col = 2, row = 1, name = "mona lisa, the profile", says = "the side fall in strands" },
+  { col = 3, row = 1, name = "mona lisa, the back", says = "sixteen strands down the back fall" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "texture from a middle part: kahlo's hair drawn to her plait, the mona lisa's falls in strands"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "kahlo-r14"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "mona-r14"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "the third word, parted: strokes run down and away from the middle of the head, and straight down at the back."
+
+[[shape]]
+like = "point"
+text = "kahlo: parted, 40 marks. each knot of her plait is crossed by five strokes, slanted the other way on the next knot."
+
+[[shape]]
+like = "point"
+text = "the mona lisa: parted, 40 marks, under the veil. her falls carry strands of their own, sixteen down the back and ten a side."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 14"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the plait's strokes are faint at this size, and the veil's two tones at the back are as they were."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: kahlo and the mona lisa", drawn = "19 december 2026", state = "open" }

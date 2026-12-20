@@ -8,6 +8,13 @@
 
 about = "Monroe's set curls, held by the head in depth"
 category = "people"
+# Texture (round 14): each curl is wound with strokes round it, the way set hair wraps its roll.
+bingo = """
+fn pt(p) = join(round(x(p) * 100) / 100, ' ', round(y(p) * 100) / 100)
+fn lens(p, q, w, c) = join('M ', pt(p), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c + w)), ' ', pt(q), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c - w)), ' ', pt(p), ' Z')
+fn hoop(k, cnt, bw, bh, sd) = if k < cnt then lens([bw * 0.5 * rand(sd, k), bh * (k + 0.25 + 0.5 * rand(sd, k + 40)) / cnt], [bw * (0.5 * rand(sd, k) + 0.45), bh * (k + 0.25 + 0.5 * rand(sd, k + 80)) / cnt], 0.025, 0.08) else ''
+fn hoops(cnt, bw, bh, sd) = join(hoop(0, cnt, bw, bh, sd), ' ', hoop(1, cnt, bw, bh, sd), ' ', hoop(2, cnt, bw, bh, sd), ' ', hoop(3, cnt, bw, bh, sd), ' ', hoop(4, cnt, bw, bh, sd), ' ', hoop(0, cnt, bw, bh, sd + 9), ' ', hoop(1, cnt, bw, bh, sd + 9), ' ', hoop(2, cnt, bw, bh, sd + 9), ' ', hoop(3, cnt, bw, bh, sd + 9), ' ', hoop(4, cnt, bw, bh, sd + 9))
+"""
 
 [params]
 w = 18
@@ -20,8 +27,10 @@ occ = 15
 neck = 8
 hair = "#eddfa8"
 lit = 0.42
-sides = [{ s = 1 }, { s = -1 }]
-nape = [{ u = -0.62 }, { u = 0 }, { u = 0.62 }]
+grain = 1
+mark = "#c2a965"
+sides = [{ s = 1, j = 1 }, { s = -1, j = 2 }]
+nape = [{ u = -0.62, j = 1 }, { u = 0, j = 2 }, { u = 0.62, j = 3 }]
 
 [group.piece]
 joint = [0, 0, 0]
@@ -34,26 +43,29 @@ steps = 3
 tones = 2
 lit = "$lit"
 color = "$hair"
-pattern = { kind = "bands", count = 3, color = "#dccb8e" }
 
 [[shape]]                  # the wave over the forehead
 like = "puff"
+id = "wave"
 axis = "= [[0 - 0.5 * $w, $line + 1.5, $front - 2.5], [0.1 * $w, $line + 5.5, $front + 0.5], [0.75 * $w, $line + 3, $front - 4]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [6, 5.6] }, { at = 0.5, size = [8.5, 8] }, { at = 0.85, size = [6, 5.6] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # the roll on the near side of the part
 like = "puff"
+id = "roll"
 axis = "= [[0 - 0.95 * $w, $line - 1, $front - 7], [0 - 0.6 * $w, $line + 3.5, $front - 5]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [5, 5] }, { at = 0.5, size = [7, 7] }, { at = 0.85, size = [5, 5] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # the temple's curl, each side
 like = "puff"
+id = "temple"
 each = "$sides"
 axis = "= [[$s * ($w + 0.5), $eye + 3, -1], [$s * ($w - 0.5), $eye + 12, -2]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [5.6, 8.4] }, { at = 0.5, size = [8, 12] }, { at = 0.85, size = [5.6, 8.4] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # the cheek's curl, the widest
 like = "puff"
+id = "cheek"
 each = "$sides"
 axis = "= [[$s * ($w + 3.6), $eye - 10.5, -2], [$s * ($w + 2.2), $eye - 5, -0.5], [$s * ($w + 2), $eye + 2, -1]]"
 steps = 6
@@ -61,16 +73,80 @@ rings = [{ at = 0, size = [0, 0] }, { at = 0.1, size = [4.2, 5.6] }, { at = 0.3,
 
 [[shape]]                  # the crown and the back
 like = "puff"
+id = "crown"
 axis = "= [[0, $occ - 6, $back + 3], [0, $top - 6, $back + 7]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [17, 6.3] }, { at = 0.5, size = [24, 9] }, { at = 0.85, size = [17, 6.3] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # the top, a loaf from side to side behind the wave
 like = "puff"
+id = "loaf"
 axis = "= [[0 - 0.62 * $w, $top - 3, -1], [0.62 * $w, $top - 2, -2]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [9, 8.4] }, { at = 0.5, size = [13, 12] }, { at = 0.85, size = [9, 8.4] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # the curls at the nape
 like = "puff"
+id = "low"
 each = "$nape"
 axis = "= [[$u * $w, $occ - 12, $back + 5 + 3 * abs($u)], [$u * $w, $occ - 5, $back + 2.5 + 3 * abs($u)]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.15, size = [6.3, 5.6] }, { at = 0.5, size = [9, 8] }, { at = 0.85, size = [6.3, 5.6] }, { at = 1, size = [0, 0] }]
+
+[template.wound]           # the strokes round a curl
+in = "piece"
+kind = "path"
+address = [0.5, 0]
+at = [0, 0]
+toned = true
+color = "= mix('$hair', '$mark', 0.4 + 0.6 * $grain)"
+hide = "= if $grain > 0 then 0 else 1"
+
+[[shape]]
+like = "wound"
+over = "wave"
+box = [26, 18]
+size = [26, 18]
+d = "= hoops(5, 26, 18, 1)"
+
+[[shape]]
+like = "wound"
+over = "roll"
+box = [22, 6]
+size = [22, 6]
+d = "= hoops(3, 22, 6, 2)"
+
+[[shape]]
+like = "wound"
+each = "$sides"
+over = "temple-$j"
+box = [32, 9]
+size = [32, 9]
+d = "= hoops(3, 32, 9, 3 + $j)"
+
+[[shape]]
+like = "wound"
+each = "$sides"
+over = "cheek-$j"
+box = [30, 13]
+size = [30, 13]
+d = "= hoops(4, 30, 13, 5 + $j)"
+
+[[shape]]
+like = "wound"
+over = "crown"
+box = [55, 7]
+size = [55, 7]
+d = "= hoops(3, 55, 7, 8)"
+
+[[shape]]
+like = "wound"
+over = "loaf"
+box = [39, 20]
+size = [39, 20]
+d = "= hoops(5, 39, 20, 9)"
+
+[[shape]]
+like = "wound"
+each = "$nape"
+over = "low-$j"
+box = [27, 7]
+size = [27, 7]
+d = "= hoops(3, 27, 7, 10 + $j)"

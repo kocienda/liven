@@ -1,0 +1,98 @@
+# FOLIO 30, ROUND 14 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the hair's texture, marks drawn on
+# the hair. Jobs and King, whose hair is all on the skull (`jobs-r14` and `king-r14` of people-r12.liven), each at
+# the front, 45 degrees, the profile and the back. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "30", of = "32" }]
+views = [{ col = 0, turn = 0 }, { col = 1, turn = 45 }, { col = 2, turn = 90 }, { col = 3, turn = 180 }]
+cells = [
+  { col = 0, row = 0, name = "jobs, front", says = "little hair faces us, so few marks do" },
+  { col = 1, row = 0, name = "jobs, 45 degrees", says = "strokes run up and back from the hairline" },
+  { col = 2, row = 0, name = "jobs, the profile", says = "the crop reads as combed, not as a cap" },
+  { col = 3, row = 0, name = "jobs, the back", says = "the strokes stop at the hem: the nape has none" },
+  { col = 0, row = 1, name = "king, front", says = "short curls over the top" },
+  { col = 1, row = 1, name = "king, 45 degrees", says = "each mark a small crescent, turned its own way" },
+  { col = 2, row = 1, name = "king, the profile", says = "an even field, none on the skin" },
+  { col = 3, row = 1, name = "king, the back", says = "the same field round the back" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "hair's texture as drawn marks: jobs combed, king in tight curls"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "views"
+like = "jobs-r14"
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "views"
+like = "king-r14"
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "texture is marks drawn on the hair's surface, each a tapered stroke in a second color, toned with the hair. they lie on the surface, so they turn, narrow and hide with it."
+
+[[shape]]
+like = "point"
+text = "the head takes one word, hair_texture: combed, tight or parted. the casting also says how many marks and their color."
+
+[[shape]]
+like = "point"
+text = "jobs: combed, 40. king: tight, 96, in a gray a little lighter than his hair."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 14"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Still wrong: the nape carries no marks, the outline is as smooth as before, and the marks are placed by rule, not by hand."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: jobs and king", drawn = "19 december 2026", state = "open" }

@@ -8,6 +8,12 @@
 
 about = "the Mona Lisa's falls of hair, held by the head in depth"
 category = "people"
+# Texture (round 14): strands drawn on each fall, tapered strokes down its length, each a mark laid on the surface.
+bingo = """
+fn pt(p) = join(round(x(p) * 100) / 100, ' ', round(y(p) * 100) / 100)
+fn lens(p, q, w, c) = join('M ', pt(p), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c + w)), ' ', pt(q), ' Q ', pt((p + q) * 0.5 + [y(p) - y(q), x(q) - x(p)] * (c - w)), ' ', pt(p), ' Z')
+fn strand(k, cnt, bw, bh, sd) = lens([bw * (k + 0.2 + 0.6 * rand(sd, k)) / cnt, bh * (0.05 + 0.3 * rand(sd, k + 40))], [bw * (k + 0.2 + 0.6 * rand(sd, k + 80)) / cnt, bh * (0.6 + 0.35 * rand(sd, k + 120))], 0.02, 0.1 * (rand(sd, k + 160) - 0.5))
+"""
 
 [params]
 w = 17
@@ -20,7 +26,11 @@ occ = 18
 neck = 8
 hair = "#3a2a1c"
 lit = 0.42
+grain = 1
 sides = [{ s = 1 }, { s = -1 }]
+mark = "#241910"
+ks = [{ k = 0 }, { k = 1 }, { k = 2 }, { k = 3 }, { k = 4 }, { k = 5 }, { k = 6 }, { k = 7 }, { k = 8 }, { k = 9 }, { k = 10 }, { k = 11 }, { k = 12 }, { k = 13 }, { k = 14 }, { k = 15 }]
+sks = [{ s = 1, k = 0 }, { s = 1, k = 1 }, { s = 1, k = 2 }, { s = 1, k = 3 }, { s = 1, k = 4 }, { s = 1, k = 5 }, { s = 1, k = 6 }, { s = 1, k = 7 }, { s = 1, k = 8 }, { s = 1, k = 9 }, { s = -1, k = 0 }, { s = -1, k = 1 }, { s = -1, k = 2 }, { s = -1, k = 3 }, { s = -1, k = 4 }, { s = -1, k = 5 }, { s = -1, k = 6 }, { s = -1, k = 7 }, { s = -1, k = 8 }, { s = -1, k = 9 }]
 
 [group.piece]
 joint = [0, 0, 0]
@@ -36,8 +46,14 @@ color = "$hair"
 
 [[shape]]                  # the fall at each side
 like = "fall"
-each = "$sides"
-axis = "= [[$s * ($w - 3), $line - 5, -1], [$s * ($w + 0.6), $eye + 1, -4.5], [$s * ($w + 0.2), $eye - 9, -6.5], [$s * ($w + 0.4), 0 - 9, -7], [$s * ($w + 2.5), 0 - $neck - 3.5, -5.5], [$s * ($w + 6), 0 - $neck - 7.5, -2]]"
+id = "side1"
+axis = "= [[$w - 3, $line - 5, -1], [$w + 0.6, $eye + 1, -4.5], [$w + 0.2, $eye - 9, -6.5], [$w + 0.4, 0 - 9, -7], [$w + 2.5, 0 - $neck - 3.5, -5.5], [$w + 6, 0 - $neck - 7.5, -2]]"
+rings = [{ at = 0, size = [0, 0] }, { at = 0.08, size = [2.6, 8] }, { at = 0.3, size = [3.6, 11] }, { at = 0.5, size = [4.8, 12] }, { at = 0.62, size = [4, 11] }, { at = 0.75, size = [5.6, 12] }, { at = 0.88, size = [4.6, 10] }, { at = 0.96, size = [3.4, 7] }, { at = 1, size = [0, 0] }]
+
+[[shape]]                  # and at the other side
+like = "fall"
+id = "side-1"
+axis = "= [[3 - $w, $line - 5, -1], [0 - $w - 0.6, $eye + 1, -4.5], [0 - $w - 0.2, $eye - 9, -6.5], [0 - $w - 0.4, 0 - 9, -7], [0 - $w - 2.5, 0 - $neck - 3.5, -5.5], [0 - $w - 6, 0 - $neck - 7.5, -2]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.08, size = [2.6, 8] }, { at = 0.3, size = [3.6, 11] }, { at = 0.5, size = [4.8, 12] }, { at = 0.62, size = [4, 11] }, { at = 0.75, size = [5.6, 12] }, { at = 0.88, size = [4.6, 10] }, { at = 0.96, size = [3.4, 7] }, { at = 1, size = [0, 0] }]
 
 [[shape]]                  # the fall down the back
@@ -45,4 +61,32 @@ like = "fall"
 around = 32
 axis = "= [[0, $occ + 3, $back + 3], [0, $eye - 9, $back + 4], [0, 0 - $neck - 4, $back + 3.5], [0, 0 - $neck - 14, $back + 2]]"
 rings = [{ at = 0, size = [0, 0] }, { at = 0.06, size = "= [0.9 * $w, 4]" }, { at = 0.2, size = "= [1.5 * $w, 5]" }, { at = 0.4, size = "= [1.85 * $w, 5.5]" }, { at = 0.8, size = "= [2.1 * $w, 5.5]" }, { at = 0.95, size = "= [1.6 * $w, 3.6]" }, { at = 1, size = [0, 0] }]
-pattern = { kind = "stripes", count = 14, color = "#2e2116" }
+id = "back"
+
+[[shape]]                  # the strands down the back
+in = "piece"
+kind = "path"
+each = "$ks"
+over = "back"
+address = [0.5, 180]
+box = [52, 70]
+at = [0, 0]
+size = [52, 70]
+toned = true
+color = "= mix('$hair', '$mark', 0.4 + 0.6 * $grain)"
+hide = "= if $grain > 0 then 0 else 1"
+d = "= strand($k, 16, 52, 70, 5)"
+
+[[shape]]                  # the strands down each side
+in = "piece"
+kind = "path"
+each = "$sks"
+over = "side$s"
+address = [0.5, 0]
+box = [50, 60]
+at = [0, 0]
+size = [50, 60]
+toned = true
+color = "= mix('$hair', '$mark', 0.4 + 0.6 * $grain)"
+hide = "= if $grain > 0 then 0 else 1"
+d = "= strand($k, 10, 50, 60, 7 + $s)"

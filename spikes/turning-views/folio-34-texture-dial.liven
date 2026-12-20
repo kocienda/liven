@@ -1,0 +1,101 @@
+# FOLIO 34, ROUND 15 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): the dial. `hair_grain`, 0 to 1,
+# says how much of the hair's texture shows, on the skull and on the person's hairpiece alike. King at 135 degrees
+# and Monroe at 45 (`king-r14` and `monroe-r14` of people-r12.liven), each at 0, a third, two thirds and 1. Each use
+# stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "people-r12.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "turning-views", mark = "T", sheet = "34", of = "35" }]
+stops = [{ col = 0, g = 0 }, { col = 1, g = 0.33 }, { col = 2, g = 0.66 }, { col = 3, g = 1 }]
+cells = [
+  { col = 0, row = 0, name = "king, grain 0", says = "the smooth crop of round 13" },
+  { col = 1, row = 0, name = "king, grain 0.33", says = "two thirds of the bumps, lower, a third of the arcs" },
+  { col = 2, row = 0, name = "king, grain 0.66", says = "every bump, most of the arcs" },
+  { col = 3, row = 0, name = "king, grain 1", says = "all of it" },
+  { col = 0, row = 1, name = "monroe, grain 0", says = "smooth curls, no strokes" },
+  { col = 1, row = 1, name = "monroe, grain 0.33", says = "few strokes on the cap, faint ones on the curls" },
+  { col = 2, row = 1, name = "monroe, grain 0.66", says = "more, and stronger" },
+  { col = 3, row = 1, name = "monroe, grain 1", says = "all of it" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "one dial for the amount of texture: hair_grain from none to all"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 4, $row, 2)"
+size = "= window_size(4, 2)"
+
+[[shape]]
+each = "stops"
+like = "king-r14"
+with = { hair_grain = "$g" }
+at = "= window_at($col, 4, 0, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 135)" }
+
+[[shape]]
+each = "stops"
+like = "monroe-r14"
+with = { hair_grain = "$g" }
+at = "= window_at($col, 4, 1, 2) + [0, 250]"
+size = 1900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 45)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 4, $row, 2)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 4, $row, 2)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "hair_grain is one number on the head, 1 unless a casting or a use says otherwise. it reaches the skull's marks, the bumps of tight hair, the nape's strands and every stroke of the hairpiece."
+
+[[shape]]
+like = "point"
+text = "it does two things at once: fewer marks are drawn, and those drawn are closer to the hair's own color."
+
+[[shape]]
+like = "point"
+text = "at 0 nothing of the texture is drawn and the head is round 13's."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 15"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "A hairpiece's strokes fade with the dial but do not thin in number; only the skull's marks and bumps do both."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: the dial", drawn = "19 december 2026", state = "open" }

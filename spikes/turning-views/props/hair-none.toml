@@ -15,6 +15,7 @@ occ = 16
 neck = 10
 hair = "#15100e"
 lit = 0.42
+grain = 1
 
 [group.piece]
 joint = [0, 0, 0]
