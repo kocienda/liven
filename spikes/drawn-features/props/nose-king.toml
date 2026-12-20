@@ -1,0 +1,45 @@
+
+# KING'S NOSE, traced: the profile and the wing off a near-profile photograph, the widths off a front one.
+# A low, broad bridge, a round tip that stands little before the face, and wide, full wings.
+
+about = "King's nose: a low broad bridge, a round tip, wide full wings"
+category = "people"
+
+[params]
+root = [0, 0, 0]
+base = [0, -12, 0]
+scale = 1
+push = [1, 0, 1]
+skin = "#c9a58c"
+shade = "#a37f68"
+tones = 2
+lit = 0.5
+soft = false
+gloss = 0
+face = "seat"
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+cast-member = "nose"
+id = "drawn"
+in = "piece"
+[shape.with]
+profile = [[0, 0], [0.015, 0.194], [0.112, 0.406], [0.23, 0.651], [0.283, 0.825], [0.228, 0.937], [0.101, 0.976], [0, 1]]
+wing = [[0.01, 0.906], [-0.165, 0.916], [-0.306, 0.818], [-0.311, 0.665], [-0.226, 0.54], [-0.078, 0.515], [0.046, 0.647]]
+w_root = 0.42
+w_ridge = 0.46
+w_tip = 0.44
+w_wings = 1.0
+root = "$root"
+base = "$base"
+scale = "$scale"
+push = "$push"
+skin = "$skin"
+shade = "$shade"
+tones = "$tones"
+lit = "$lit"
+soft = "$soft"
+gloss = "$gloss"
+face = "$face"

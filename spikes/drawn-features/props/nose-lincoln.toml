@@ -1,0 +1,45 @@
+
+# LINCOLN'S NOSE, traced: the profile and the wing off his profile photograph, the widths off the front one.
+# A long, straight ridge to a heavy tip that stands well before the lip and hangs a little under the base.
+
+about = "Lincoln's nose: long and straight, a heavy tip, narrow wings"
+category = "people"
+
+[params]
+root = [0, 0, 0]
+base = [0, -12, 0]
+scale = 1
+push = [1, 0, 1]
+skin = "#c9a58c"
+shade = "#a37f68"
+tones = 2
+lit = 0.5
+soft = false
+gloss = 0
+face = "seat"
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+cast-member = "nose"
+id = "drawn"
+in = "piece"
+[shape.with]
+profile = [[0, 0], [0.075, 0.2], [0.256, 0.413], [0.417, 0.635], [0.477, 0.769], [0.433, 0.91], [0.192, 0.956], [0, 1]]
+wing = [[0.067, 0.933], [-0.096, 0.975], [-0.208, 0.942], [-0.229, 0.837], [-0.2, 0.721], [-0.112, 0.644], [0.05, 0.74]]
+w_root = 0.3
+w_ridge = 0.4
+w_tip = 0.36
+w_wings = 0.67
+root = "$root"
+base = "$base"
+scale = "$scale"
+push = "$push"
+skin = "$skin"
+shade = "$shade"
+tones = "$tones"
+lit = "$lit"
+soft = "$soft"
+gloss = "$gloss"
+face = "$face"

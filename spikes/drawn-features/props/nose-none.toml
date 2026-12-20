@@ -1,0 +1,29 @@
+# NO DRAWN NOSE: what the head holds for a person who keeps its formula nose. It draws nothing, and takes what every
+# drawn nose is handed, so the head hands the same things down whoever it holds (as hair-none.toml does).
+
+about = "no drawn nose: the head's formula nose alone"
+category = "people"
+
+[params]
+root = [0, 0, 0]
+base = [0, -12, 0]
+scale = 1
+push = [1, 0, 1]
+skin = "#c9a58c"
+shade = "#a37f68"
+tones = 2
+lit = 0.5
+soft = false
+gloss = 0
+face = "seat"
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "piece"
+kind = "mesh"
+hide = true
+axis = [[0, 0, 0], [0, 1, 0]]
+rings = [{ at = 0, size = [0, 0] }, { at = 0.5, size = [1, 1] }, { at = 1, size = [0, 0] }]
+color = "$skin"

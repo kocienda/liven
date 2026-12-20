@@ -1,0 +1,265 @@
+# neomod — Neomod's one look: the slate blue enamel of a 1950s console panel for its one flat ground, with every
+# thing standing on it as hardware does, cream and putty plates, black bezels and bright caps, each part casting
+# one hard shadow straight down, no line, and one part of each thing lit. Titles in IBM Plex Sans Condensed Bold.
+# It has no twin, and a second ground, a deep teal, a scene may take. The manner it draws in is `manner.md` beside it.
+
+[ground]
+color = "#2f4f5a"
+pattern = "plain"
+second = "#5f7b86"         # its other ground, which a scene takes with `use = "second"` in `[style.ground]`
+
+# Neomod's palette (`manner.md`, "The palette"): a few enamels for bodies, caps in small parts, the lights, the
+# boards of a sign, `letter` for the engraved names and a person's skin in one of two tones, gray or an emoji's yellow,
+# never a flesh color. The shared roles every scene names are mapped onto the enamels. A lamp's gradient and a
+# halo are written in hex where they are drawn, not as roles.
+[palette]
+panel = "#5f7b86"          # the slate blue enamel, the ground's own color; never painted with by name
+hood = "#283846"           # dark navy: a board, a nameplate, fins, whatever a lamp sits on
+plate = "#d9d2bd"          # putty: a faceplate, a board, a folder's front, a gear
+cream = "#f7ecd7"          # the light enamel: a sheet, a dial's face, a hull, a helmet
+steel = "#8d8e88"          # bare metal: a shackle, an arm
+black = "#1d1b18"          # a bezel, a hub, a hand, a clip
+brass = "#c9a24a"          # a hub, a terminal
+orange = "#f89a2b"         # a cap: a nose, a last line, a needle
+red = "#e2262c"            # a cap: a needle, an antenna's tip
+amber = "#f2b332"          # light: a lamp, a bulb
+yellow = "#e9c531"         # a cap
+gold = "#ffd21f"           # a bright sun yellow: the sun, the moon, a star, the emoji face, a coin, a sunflower's petals
+green = "#3a8a58"          # light: a lit button, a lamp
+navy = "#2b3f63"           # a second dark navy
+maroon = "#4b1a38"         # a second board color, for a thing whose body is a sign; a jacket
+pink = "#ff5d86"           # light: a tube
+bakelite = "#7a4a2c"       # the one brown enamel, a radio's bakelite: a vest, a coat, brown hair, a horse
+rose = "#e9a0ae"           # a soft pink enamel, a body color for a person's garment; `pink` stays a light
+turquoise = "#3fd0c2"      # light: a tube
+blue = "#1f5f9c"           # a second board color
+letter = "#f4efe2"         # names and titles, engraved white
+skin-gray = "#9ca5b1"      # a person's skin in gray: plainly a face and apart from the slate ground
+skin-yellow = "#ffcc4d"    # a person's skin in yellow: an emoji's face with no skin tone, as one flat value
+skin = "#9ca5b1"           # a person's skin as drawn when a use chooses no tone: the gray
+# The head-in-depth spike's skin ramp: Jobs's skin as a role, so its shade, its deeper shade and its shine are roles
+# too, each warmer than the engine's own step would make it (a skin turns warmer, not grayer, toward its shade).
+jobs-skin = "#e2aa88"
+jobs-skin-shine = "#f4cfb2"
+jobs-skin-shade = "#cf8c68"
+jobs-skin-shade-shade = "#b06a4c"
+# the #head-side sketch's six skins, each with its shade, its deeper shade and its shine
+lincoln-skin = "#d9a47e"
+lincoln-skin-shine = "#efc9aa"
+lincoln-skin-shade = "#c48660"
+lincoln-skin-shade-shade = "#a36446"
+king-skin = "#7a4c30"
+king-skin-shine = "#9a6a4a"
+king-skin-shade = "#643a24"
+king-skin-shade-shade = "#4c2a1a"
+monroe-skin = "#f3d3bd"
+monroe-skin-shine = "#fbe8da"
+monroe-skin-shade = "#e3b49a"
+monroe-skin-shade-shade = "#c8917a"
+kahlo-skin = "#c68e63"
+kahlo-skin-shine = "#deb08a"
+kahlo-skin-shade = "#ad7449"
+kahlo-skin-shade-shade = "#8c5a36"
+mona-skin = "#e3c08f"
+mona-skin-shine = "#f2dbb4"
+mona-skin-shade = "#cfa26e"
+mona-skin-shade-shade = "#ad8052"
+white = "#f7ecd7"          # the shared roles, mapped onto cream, steel and black
+gray = "#8d8e88"
+ink = "#1d1b18"
+
+# Each body role's shade and shine (`manner.md`, "Drawing a thing", rules 4, 5 and 10): the shade one tone darker,
+# taken from the spelling the cast already used where it had one, and the shine a tint of the role strong enough to
+# read beside the glass's turquoise, the tints of the finish spike's shine sheet where it drew one. A cast member names
+# these in place of a hand-written hex. A body painted through a param (a person's skin, a painted sign or bloom)
+# shades with a veil of `black` and shines in `cream` at part opacity instead, since a named tone cannot follow it.
+# The lights (`amber`, `green` as a lamp, `pink`, `turquoise` as a tube) take neither.
+red-shade = "#b01e24"
+red-shine = "#ff9d94"
+orange-shade = "#c4761c"
+orange-shine = "#ffd09a"
+yellow-shade = "#a88e23"
+yellow-shine = "#fff3a6"
+gold-shade = "#d9a414"
+gold-shine = "#fff6b8"
+brass-shade = "#a6822f"
+brass-shine = "#f6e3a4"
+cream-shade = "#bdb59d"
+cream-shine = "#fff7dc"
+plate-shade = "#b3ac98"
+plate-shine = "#fbf6e8"
+steel-shade = "#6f706b"
+steel-shine = "#d4d6cf"
+black-shade = "#0f0e0c"
+black-shine = "#6a6862"
+hood-shade = "#1a2530"
+hood-shine = "#3fd0c2"     # navy glass shines in turquoise
+navy-shade = "#1f2d48"
+navy-shine = "#7d9ccf"
+blue-shade = "#174a7a"
+blue-shine = "#7db8f2"
+maroon-shade = "#35122a"
+maroon-shine = "#b5578f"
+bakelite-shade = "#5a3520"
+bakelite-shine = "#d9a27a"
+rose-shade = "#c98393"
+rose-shine = "#ffd6de"
+green-shade = "#2c6b45"    # green as an enamel body: a leaf, a stem, a frog
+green-shine = "#9fe0b4"
+turquoise-shade = "#26a195" # turquoise as an enamel body: a button's cap, a grip
+turquoise-shine = "#c4fff6"
+
+[shadow]                   # one hard cast shadow, straight down 6 px at 240, no blur
+dy = -6
+blur = 0
+alpha = 0.28
+
+[type]
+font = "IBMPlexSansCond-Bold"
+
+# The manner draws no line and no light edge, so only its height and its wobble are written: hardware stays true
+# moving and at rest (`manner.md`, "Wobble").
+[drawing]
+height = 240.0
+wobble = 0.0
+
+# A use's label: its cast member's `label` word in capitals, tracked 240, in `letter`, left out below 96 px, its type
+# 19 px tall at 240 px and up and 10 px at 96, read linearly between. It is set in the style's one face and casts
+# the style's shadow (`manner.md`, "Known gaps in the engine").
+[label]
+case = "upper"
+tracking = 240
+color = "letter"
+least = 96
+
+[[label.size]]
+height = 240
+type = 19
+
+[[label.size]]
+height = 96
+type = 10
+
+# The paints a diagram or a chart is drawn in: each part an enamel plate of the palette casting the one hard shadow
+# straight down (`manner.md`, "One ground and its shadow"), and no line anywhere, so no rule between a band's label and
+# its cells and no box outlined (rule 3, "No line"). A crossing's arrow is a solid cream bar, a part like any other.
+[pen]
+band = "hood"              # a navy board a layer stands on
+cell = "plate"             # a putty faceplate on it
+chip = "cream"
+name = "letter"            # engraved white, as a nameplate's
+sub = "steel"
+text = "black"
+cell_sub = "steel-shade"
+rule = "none"              # no line (rule 3)
+connector = "cream"        # a solid enamel bar, not a drawn line (rule 3)
+shadow = true              # one hard shadow straight down
+good = "green"
+bad = "red"
+caution = "amber"
+outside = "navy"           # the second dark navy: what lies outside is a board apart (`panel` is never painted with)
+accent = "orange"          # a cap's color, the one part that stands out (rule 4)
+series = ["orange", "turquoise", "gold", "rose", "green", "blue", "red", "brass"]
+
+# How a thing moves (`docs/motion.md`): Neomod's `jaunt` is 0.25, low, so a move is felt and not seen: a wind of a few
+# pixels, a small arc, a heavy thing a frame late. Set on 2026-12-08 from below, the least setting at which the spike
+# `spikes/jaunt-neomod/` read hardware as lively and living things as alive; 0 and 0.15 read as the plain move, and 0.4
+# and 0.6 were seen. It carries no `carriage`: each built-in move brings only its own.
+[motion]
+jaunt = 0.25
+
+# What a thing is made of, a material a thing names by `material = "<name>"` (`docs/liven.md`, "Materials"): how it
+# bounces and grips as one side of a contact, how far it gives as a share of its size, how a deformation ends (0
+# eases back once, 1 wobbles), and how heavy it is beside things of its size. A key left out is neutral: bounce 0.5,
+# friction 0.2, give 0, ring 0, weight 1. Every style is lent these where it writes none of its own name.
+
+[material.metal]           # a bell, a coin, a key, a lock, a cart, a rocket
+bounce = 0.9
+friction = 0.3
+give = 0
+ring = 0
+weight = 4
+
+[material.glass]           # a screen, a lens, a bulb, an hourglass
+bounce = 0.9
+friction = 0.15
+give = 0
+ring = 0
+weight = 2
+
+[material.stone]           # a building, a hearth, a pot, a cup
+bounce = 0.6
+friction = 0.6
+give = 0
+ring = 0
+weight = 3
+
+[material.plastic]         # a phone, a keyboard, a controller, a case
+bounce = 0.7
+friction = 0.3
+give = 0.01
+ring = 0.2
+weight = 1
+
+[material.wood]            # a table, a board, a trunk, a handle
+bounce = 0.6
+friction = 0.5
+give = 0
+ring = 0
+weight = 1.5
+
+[material.paper]           # a document, a card, an envelope, a book
+bounce = 0.1
+friction = 0.5
+give = 0.03
+ring = 0
+weight = 0.3
+
+[material.cloth]           # a sofa, a bed, a flag, a rug
+bounce = 0.15
+friction = 0.8
+give = 0.12
+ring = 0.1
+weight = 0.5
+
+[material.rubber]          # a tire, a ball, a cable
+bounce = 0.85
+friction = 0.9
+give = 0.06
+ring = 0.4
+weight = 1
+
+[material.flesh]           # a person, an animal, a hand
+bounce = 0.3
+friction = 0.7
+give = 0.08
+ring = 0.5
+weight = 1
+
+[material.leaf]            # a leaf, a petal, a blade of grass, a feather
+bounce = 0.1
+friction = 0.4
+give = 0.1
+ring = 0.7
+weight = 0.2
+
+[material.clay]            # the dead soft pole: what stays where it is put
+bounce = 0
+friction = 0.9
+give = 0.2
+ring = 0
+weight = 2
+
+[material.jelly]           # the ringing soft pole: what quivers
+bounce = 0.4
+friction = 0.5
+give = 0.25
+ring = 1
+weight = 1
+
+[material.air]             # a cloud, a flame, a sparkle, a thought
+bounce = 0
+friction = 0
+give = 0
+ring = 0
+weight = 0.05

@@ -1,0 +1,45 @@
+# A NOSE OF THE MENU: SNUB. A whole nose, drawn: its profile's eight points, its wing's loop and its four widths
+# (props/nose.toml says what each is). A person's own nose starts as a copy of the menu's nearest and has its points
+# nudged against a tracing.
+
+about = "a snub nose: a short ridge to a high tip, a long underside that rises to it"
+category = "people"
+
+[params]
+root = [0, 0, 0]
+base = [0, -12, 0]
+scale = 1
+push = [1, 0, 1]
+skin = "#c9a58c"
+shade = "#a37f68"
+tones = 2
+lit = 0.5
+soft = false
+gloss = 0
+face = "seat"
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+cast-member = "nose"
+id = "drawn"
+in = "piece"
+[shape.with]
+profile = [[0, 0], [0.066, 0.18], [0.191, 0.371], [0.338, 0.522], [0.394, 0.628], [0.37, 0.763], [0.193, 0.886], [0, 1]]
+wing = [[0.061, 0.889], [-0.063, 0.952], [-0.186, 0.95], [-0.252, 0.883], [-0.236, 0.787], [-0.131, 0.725], [0.008, 0.773]]
+w_root = 0.3
+w_ridge = 0.38
+w_tip = 0.4
+w_wings = 0.74
+root = "$root"
+base = "$base"
+scale = "$scale"
+push = "$push"
+skin = "$skin"
+shade = "$shade"
+tones = "$tones"
+lit = "$lit"
+soft = "$soft"
+gloss = "$gloss"
+face = "$face"
