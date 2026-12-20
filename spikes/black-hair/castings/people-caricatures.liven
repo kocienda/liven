@@ -1,0 +1,254 @@
+# THE SIX MODELED PEOPLE, PUSHED (#muscle-people, the study before the hand-through): each person's head as cast today
+# beside the same head with its own distinctive measures pushed toward a caricature, from the front, three-quarter
+# and side. What a caricature is here, and what each push is read from, is in notes/liven-method.md under
+# #muscle-people. Each pushed casting is `<who>-c`: the approved casting `<who>-d` of people-castings.liven with
+# only the measures named here changed, so nothing approved is rewritten. Drawn to reels/out/people-caricatures.png.
+
+refer = "people-castings.liven"
+size = [2760, 2120]
+fps = 30
+end = 1
+
+# JOBS. The three: the long bare dome over a cropped gray fringe; thin round glasses low on a long nose; the gaunt
+# lower face with its wide closed smile. Pushed: the head longer and narrower, the forehead taller, the hairline
+# back, the flesh leaner, the nose longer, the mouth wider, the eyes smaller and deeper, the frames thin and pale.
+[template.jobs-c]
+like = "jobs-d"
+with = { head = 48, head_w = 31.5, forehead = 3, cheek = 0.9, jaw_w = 0.6, chin = 19, chin_l = 2, full = -0.7, eye = 6.8, eye_deep = 0.9, ridge = 1, brow = 1.5, nose = 1.2, nose_l = 1.4, bridge = 0.8, mouth_w = 12, frames = "#8d8e88", ear_out = 0.4, beard_density = 0.3, neck = 12, neck_w = 11.5, hairline = [[0, 0.78], [34, 0.9], [60, 0.3]], hair_rise = 0.4, nose_out = 0.16, nose_tip = -0.5 }
+
+# LINCOLN. The three: the long hollow face on a long neck; the deep sockets under a heavy brow, with the large
+# nose between them; the chin beard with no mustache, and the large ears standing out. Pushed: longer, narrower and
+# leaner, the cheekbones higher and wider, the brow lower and heavier, the nose and the ears larger, the lower lip
+# fuller, the neck longer.
+[template.lincoln-c]
+like = "lincoln-d"
+with = { head = 49, head_w = 31, forehead = 4, cheek = 1, cheek_y = 0.4, jaw_w = 0.6, chin = 22, chin_l = 3, full = -1, eye = 7, brow = 1.7, brow_y = -0.5, age = 0.8, beard_cover = 0.38, nose = 1.4, nose_l = 1.6, ear = 1.5, ear_out = 0.9, lip_low = 1.2, mouth_w = 13, neck = 13, neck_w = 11, cheek_z = 0.055, brow_z = 0.5, nose_out = 0.2 }
+
+# KING. The three: the round broad head on a short strong neck; the wide-set, upswept eyes under a smooth high
+# brow; the trim mustache over full lips. Pushed: shorter and broader, the jaw wider, the eyes larger, wider apart
+# and more slanted, the nose broader, the lips fuller, the neck shorter and thicker.
+[template.king-c]
+like = "king-d"
+with = { head = 43, head_w = 38, jaw_w = 0.86, full = 0.5, eye = 8.4, eye_gap = 0.275, eye_slant = 7, brow_y = 0.8, nose_w = 1.5, mouth_w = 12.5, lip_up = 0.5, lip_low = 1, neck = 6, neck_w = 19, stache_h = 0.4, stache_w = 1 }
+
+# MONROE. The three: the cloud of platinum curls off the forehead; the heavy lids under high thin arched brows;
+# the full red mouth with the mole beside it, on a heart of a face. Pushed: the chin smaller and more pointed, the
+# cheekbones wider, the eyes larger and their lids lower, the brows higher, the nose smaller, the lips larger, the
+# hair fuller, and the neck brought back from a stalk to a neck.
+[template.monroe-c]
+like = "monroe-d"
+with = { head = 42, head_w = 36, jaw_w = 0.56, chin = 15, chin_point = 0.6, cheek = 0.99, eye = 9.2, eyes_amount = 0.9, brow_y = 1.6, brow = 1.3, nose = 0.7, mouth_w = 11, lip_w = 2.2, lip_up = 0.7, lip_low = 1.2, mole = 1.2, neck = 8.5, neck_w = 12, hair_top = 2.4, hair_side = 3.6, hair_back = 2.6 }
+
+# KAHLO. The three: the joined dark brows; the level dark stare; the center part drawn tight under a crown of
+# braid and flowers. Pushed: the brows heavier and lower, the eyes deeper and their lids a little down, the jaw
+# firmer, the lip's shadow darker, the neck longer.
+[template.kahlo-c]
+like = "kahlo-d"
+with = { head = 45, head_w = 33.5, forehead = 1, jaw_w = 0.72, eye = 8.2, eye_deep = 0.6, eyes_state = "sleepy", eyes_amount = 0.3, brow = 2, brow_y = -0.5, lip_w = 2, mouth_w = 9.5, beard_density = 0.12, neck = 11.5 }
+
+# MONA LISA. The three: the high bare forehead with no brows; the heavy-lidded sidelong look; the small closed
+# smile in a soft full oval. Pushed: the forehead higher, the eyes smaller and lower-lidded and looking further
+# aside, the nose longer, the mouth smaller and its smile deeper, the cheeks fuller.
+[template.mona-c]
+like = "mona-d"
+with = { head = 48, forehead = 7, eye = 6.8, eyes_amount = 0.75, look_x = 0.7, nose_l = 1.5, mouth_w = 7, mouth_amount = 0.75, full = 0.55, chin = 23, hairline = [[0, 0.7], [34, 0.68], [60, 0.3]] }
+
+[data]
+people = [
+  { who = "jobs", name = "Jobs", col = 0 },
+  { who = "lincoln", name = "Lincoln", col = 1 },
+  { who = "king", name = "King", col = 2 },
+  { who = "monroe", name = "Monroe", col = 3 },
+  { who = "kahlo", name = "Kahlo", col = 4 },
+  { who = "mona", name = "Mona Lisa", col = 5 },
+]
+rows = [
+  { at = 330, says = "today" },
+  { at = 780, says = "pushed" },
+  { at = 1230, says = "three-quarter" },
+  { at = 1680, says = "side" },
+]
+
+[[shape]]
+kind = "text"
+at = [1380, 70]
+text = "Six people, each as cast today and with its own distinctive measures pushed"
+font = "IBM Plex Sans Condensed"
+size = 54
+color = "cream"
+
+[[shape]]
+each = "people"
+kind = "text"
+at = "= [330 + 430 * $col, 150]"
+text = "$name"
+font = "IBM Plex Sans Condensed"
+size = 40
+color = "cream"
+
+[[shape]]
+each = "rows"
+kind = "text"
+at = "= [28, $at]"
+align = "left"
+text = "$says"
+font = "IBM Plex Sans Condensed"
+size = 28
+color = "plate"
+
+[[shape]]
+like = "jobs-d"
+id = "jobs-d-0"
+at = [330, 560]
+size = 1100
+
+[[shape]]
+like = "jobs-c"
+id = "jobs-c-0"
+at = [330, 1010]
+size = 1100
+
+[[shape]]
+like = "jobs-c"
+id = "jobs-c-40"
+at = [330, 1460]
+size = 1100
+turn = [0, 40, 0]
+
+[[shape]]
+like = "jobs-c"
+id = "jobs-c-90"
+at = [330, 1910]
+size = 1100
+turn = [0, 90, 0]
+
+[[shape]]
+like = "lincoln-d"
+id = "lincoln-d-0"
+at = [760, 560]
+size = 1100
+
+[[shape]]
+like = "lincoln-c"
+id = "lincoln-c-0"
+at = [760, 1010]
+size = 1100
+
+[[shape]]
+like = "lincoln-c"
+id = "lincoln-c-40"
+at = [760, 1460]
+size = 1100
+turn = [0, 40, 0]
+
+[[shape]]
+like = "lincoln-c"
+id = "lincoln-c-90"
+at = [760, 1910]
+size = 1100
+turn = [0, 90, 0]
+
+[[shape]]
+like = "king-d"
+id = "king-d-0"
+at = [1190, 560]
+size = 1100
+
+[[shape]]
+like = "king-c"
+id = "king-c-0"
+at = [1190, 1010]
+size = 1100
+
+[[shape]]
+like = "king-c"
+id = "king-c-40"
+at = [1190, 1460]
+size = 1100
+turn = [0, 40, 0]
+
+[[shape]]
+like = "king-c"
+id = "king-c-90"
+at = [1190, 1910]
+size = 1100
+turn = [0, 90, 0]
+
+[[shape]]
+like = "monroe-d"
+id = "monroe-d-0"
+at = [1620, 560]
+size = 1100
+
+[[shape]]
+like = "monroe-c"
+id = "monroe-c-0"
+at = [1620, 1010]
+size = 1100
+
+[[shape]]
+like = "monroe-c"
+id = "monroe-c-40"
+at = [1620, 1460]
+size = 1100
+turn = [0, 40, 0]
+
+[[shape]]
+like = "monroe-c"
+id = "monroe-c-90"
+at = [1620, 1910]
+size = 1100
+turn = [0, 90, 0]
+
+[[shape]]
+like = "kahlo-d"
+id = "kahlo-d-0"
+at = [2050, 560]
+size = 1100
+
+[[shape]]
+like = "kahlo-c"
+id = "kahlo-c-0"
+at = [2050, 1010]
+size = 1100
+
+[[shape]]
+like = "kahlo-c"
+id = "kahlo-c-40"
+at = [2050, 1460]
+size = 1100
+turn = [0, 40, 0]
+
+[[shape]]
+like = "kahlo-c"
+id = "kahlo-c-90"
+at = [2050, 1910]
+size = 1100
+turn = [0, 90, 0]
+
+[[shape]]
+like = "mona-d"
+id = "mona-d-0"
+at = [2480, 560]
+size = 1100
+
+[[shape]]
+like = "mona-c"
+id = "mona-c-0"
+at = [2480, 1010]
+size = 1100
+
+[[shape]]
+like = "mona-c"
+id = "mona-c-40"
+at = [2480, 1460]
+size = 1100
+turn = [0, 40, 0]
+
+[[shape]]
+like = "mona-c"
+id = "mona-c-90"
+at = [2480, 1910]
+size = 1100
+turn = [0, 90, 0]
+

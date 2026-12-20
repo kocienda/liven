@@ -1,0 +1,96 @@
+# FOLIO 11, ROUND 4 (`docs/folios.md`): the afro's three dials, edge, curl and nap, at three settings, each at 30
+# degrees on the study head. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "castings/hair-words.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "black-hair", mark = "B", sheet = "11", of = "11" }]
+cells = [
+  { col = 0, name = "loose", says = "edge 0.35, curl 1.5, nap 0: few large bumps, no marks" },
+  { col = 1, name = "medium", says = "edge 0.6, curl 1, nap 0.12" },
+  { col = 2, name = "tight", says = "edge 1, curl 0.6, nap 0.25: many small bumps" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "an afro's curl on three dials"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 3, 0, 1)"
+size = "= window_size(3, 1)"
+
+[[shape]]
+like = "afro-loose"
+at = "= window_at(0, 3, 0, 1) + [0, 240]"
+size = 2900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 30)" }
+
+[[shape]]
+like = "afro-mid"
+at = "= window_at(1, 3, 0, 1) + [0, 240]"
+size = 2900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 30)" }
+
+[[shape]]
+like = "afro-tight"
+at = "= window_at(2, 3, 0, 1) + [0, 240]"
+size = 2900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 30)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 3, 0, 1)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 3, 0, 1)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "one afro, three numbers. each window is the same hairpiece at another setting."
+
+[[shape]]
+like = "point"
+text = "edge is the share of up to 300 bumps that are grown. curl is their size: smaller is tighter."
+
+[[shape]]
+like = "point"
+text = "nap is the share of up to 300 faint marks. at 0 there are none."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 4"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn on the study head, which has King's face. King himself wears his crop, on sheet 10. Nobody is cast to wear the afro yet."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: the afro's three dials", drawn = "19 december 2026", state = "open" }

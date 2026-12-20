@@ -1,0 +1,30 @@
+# ROUND 1, THE CUT: King's hair said by its cut alone. `king-r12` is the approved casting of spikes/turning-views
+# (castings/, copied and not changed), before any texture. `king-cut` is the same man with the cut: the crop smooth
+# and close, his hairline flat across with a corner at each temple, the cut run from that corner to over the ear, a
+# fade in two level bands under it, and a short nape to a level hairline. Drawn here at eight
+# views, the working view; the round's folio places `king-cut` and `king-r12`.
+
+refer = ["castings/people-r12.liven"]
+size = [5600, 2000]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+king = 0
+
+[data]
+views = [{ turn = 0, x = 350 }, { turn = 45, x = 1050 }, { turn = 90, x = 1750 }, { turn = 135, x = 2450 }, { turn = 180, x = 3150 }, { turn = 225, x = 3850 }, { turn = 270, x = 4550 }, { turn = 315, x = 5250 }]
+
+[template.king-cut]
+like = "king-r12"
+with = { hair_fade = 6, hairline = [[0, 0.64], [34, 0.66], [54, 0.6], [66, 0.22]], hair_top = 0.8, hair_side = 0.2, hair_back = 0.4, hair_nape = 4.5, nape_w = 1, hair_flat = 1 }
+
+[[shape]]
+like = "king-cut"
+each = "views"
+at = ["= $x", 1150]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], $turn)" }

@@ -1,0 +1,32 @@
+# ROUND 8: King as the second man, the pushed casting `king-c` carried forward and pushed again on four traits read
+# from photographs (looked at in scratch and left there): the high hairline cut back at the temples, close to the
+# skull and covering the back of the head down to the nape; the heavy-lidded almond eyes, smaller and less
+# slanted than `king-c`'s round ones; the pencil mustache over full lips that sit back under it rather than
+# standing out as a snout; and the full round face in the light Lincoln is drawn in. Every push is a number the
+# head already has. At eight spins, as Lincoln's ring is.
+
+# ROUND 11: drawn in the toned setting rounds 10 and 11 settled, as Lincoln's ring is: three tones, the skull's
+# smoothed over 14 px, the neck and the ears a tone down, no line and no cast shade. King's nose is shallow, so its
+# own first tone edge is moved (`nose_lit = 0.25`) and its far side takes its shade as a plane.
+
+refer = "people-caricatures.liven"
+size = [2800, 1900]
+fps = 30
+end = 1
+
+[camera]
+kind = "orthographic"
+
+[stills]
+ring = 0
+
+[template.king-r8]
+like = "king-c"
+with = { hairline = [[0, 0.6], [34, 0.68], [60, 0.36]], hair_nape = 5, eye = 7.4, eye_slant = 4, eyes_amount = 0.85, brow = 1.4, lip_z = 0.47, stache_h = 0.5, tones = 3, lit = 0.42, nose_deep = 1, nose_lit = 0.25, skin_soften = 14, neck_tone = 1, ear_tone = 1 }
+
+[[shape]]
+like = "king-r8"
+each = 8
+at = ["= 350 + mod(i, 4) * 700", "= 800 + floor(i / 4) * 950"]
+size = 2300
+frame = { turn = "= turning([0, 1, 0], if i < 5 then 22.5 * i else if i < 6 then 135 else if i < 7 then 180 else 315)" }

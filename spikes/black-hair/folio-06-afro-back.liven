@@ -1,0 +1,82 @@
+# FOLIO 6, ROUND 2 (`docs/folios.md`): the mass. An afro, `afro-study` of castings/hair-words.liven, in profile
+# and at the back. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "castings/hair-words.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "black-hair", mark = "B", sheet = "06", of = "08" }]
+cells = [
+  { col = 0, turn = 90, name = "profile", says = "it stands as far behind the head as above it" },
+  { col = 1, turn = 180, name = "back", says = "a plain round, down to the nape" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "an afro said as one mass, from the side and the back"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 2, 0, 1)"
+size = "= window_size(2, 1)"
+
+[[shape]]
+each = "cells"
+like = "afro-study"
+at = "= window_at($col, 2, 0, 1) + [0, 300]"
+size = 3800
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 2, 0, 1)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 2, 0, 1)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "an afro is one round shape. it is said by its outline, never by curls drawn on it, and it is painted in one flat tone."
+
+[[shape]]
+like = "point"
+text = "a ball of hair stands off the whole cranium. below the hairline it stops at the ears, so the face is clear."
+
+[[shape]]
+like = "point"
+text = "one number, big, sets how far it stands off the head."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 2"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "First drawn with six lumps on its outline, which read as buns. Most afros are simply round. Drawn on King's head as a study head."
+
+[[shape]]
+like = "title-block"
+with = { name = "the mass: an afro, back", drawn = "19 december 2026", state = "open" }

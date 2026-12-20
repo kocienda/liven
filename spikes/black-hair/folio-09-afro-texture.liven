@@ -1,0 +1,96 @@
+# FOLIO 9, ROUND 3 (`docs/folios.md`): texture. The round afro of folio 5 three ways, each at 30 degrees: an uneven
+# edge alone, faint scattered marks alone, and both. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "castings/hair-words.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "black-hair", mark = "B", sheet = "09", of = "09" }]
+cells = [
+  { col = 0, name = "the edge alone", says = "small bumps of uneven size break the outline; the fill is flat" },
+  { col = 1, name = "the marks alone", says = "faint crescents, scattered, only where the light falls" },
+  { col = 2, name = "both", says = "the edge says curl; the marks say it again inside" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "an afro's texture, three ways"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 3, 0, 1)"
+size = "= window_size(3, 1)"
+
+[[shape]]
+like = "afro-edge"
+at = "= window_at(0, 3, 0, 1) + [0, 240]"
+size = 2900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 30)" }
+
+[[shape]]
+like = "afro-nap"
+at = "= window_at(1, 3, 0, 1) + [0, 240]"
+size = 2900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 30)" }
+
+[[shape]]
+like = "afro-both"
+at = "= window_at(2, 3, 0, 1) + [0, 240]"
+size = 2900
+depth = -400
+frame = { turn = "= turning([0, 1, 0], 30)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 3, 0, 1)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 3, 0, 1)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "tight hair is said without a pattern. nothing here lies on a grid: every bump and mark has its own place and size."
+
+[[shape]]
+like = "point"
+text = "the edge: about 150 low bumps grown from the ball, so its outline is never a ruled curve."
+
+[[shape]]
+like = "point"
+text = "the marks: about 150 small crescents a step lighter than the hair. on the shaded side they take the hair's own tone and vanish."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 3"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "A regular check pattern was tried first and read as a hairnet. Light swirls, tried in the turning-views spike, read as drawn on. These are uneven and quiet."
+
+[[shape]]
+like = "title-block"
+with = { name = "texture: an afro, three ways", drawn = "19 december 2026", state = "open" }

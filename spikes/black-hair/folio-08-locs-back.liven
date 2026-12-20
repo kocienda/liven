@@ -1,0 +1,82 @@
+# FOLIO 8, ROUND 2 (`docs/folios.md`): the strands. Locs, `locs-study` of castings/hair-words.liven, in profile
+# and at the back. Each use stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "castings/hair-words.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "black-hair", mark = "B", sheet = "08", of = "08" }]
+cells = [
+  { col = 0, turn = 90, name = "profile", says = "the locs fall from the crown past the ear" },
+  { col = 1, turn = 180, name = "back", says = "a curtain of locs with an uneven lower edge" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "locs said as strands, from the side and the back"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 2, 0, 1)"
+size = "= window_size(2, 1)"
+
+[[shape]]
+each = "cells"
+like = "locs-study"
+at = "= window_at($col, 2, 0, 1) + [0, 300]"
+size = 3800
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 2, 0, 1)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 2, 0, 1)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a loc is a cylinder with a stroke pattern. twenty-three of them leave the crown, lie over the side of the head and hang."
+
+[[shape]]
+like = "point"
+text = "the bands round each loc are its turns, in a second tone close to the hair's own."
+
+[[shape]]
+like = "point"
+text = "their lengths differ and each wavers a little, so no edge is ruled. two numbers set the longest and the width."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 2"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "Drawn on King's head as a study head. Nobody is cast to wear it yet."
+
+[[shape]]
+like = "title-block"
+with = { name = "the strands: locs, back", drawn = "19 december 2026", state = "open" }

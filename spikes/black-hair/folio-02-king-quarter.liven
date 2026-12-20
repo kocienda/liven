@@ -1,0 +1,88 @@
+# FOLIO 2, ROUND 1 (`docs/folios.md`, `spikes/README.md` "What is reviewed"): King's hair said by its cut alone,
+# at 45 degrees. Left, `king-cut` of king.liven; right, `king-r12`, the crop he had before any texture. Each use
+# stands in front of the paper (`depth`).
+refer = ["../../notebooks/folio.liven", "king.liven"]
+end = 1
+
+[data]
+sheet = [{ book = "black-hair", mark = "B", sheet = "02", of = "04" }]
+turn = [{ turn = 45 }]
+cells = [
+  { col = 0, name = "the cut", says = "from the temple corner straight back to over the ear" },
+  { col = 1, name = "before", says = "the edge wanders down in front of the ear" },
+]
+
+[[shape]]
+like = "paper"
+
+[[shape]]
+like = "title"
+text = "king's hair said by its cut, at 45 degrees"
+at = "= title_at"
+
+[[shape]]
+each = "cells"
+like = "window"
+at = "= window_at($col, 2, 0, 1)"
+size = "= window_size(2, 1)"
+
+[[shape]]
+each = "turn"
+like = "king-cut"
+at = "= window_at(0, 2, 0, 1) + [0, 290]"
+size = 4600
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "turn"
+like = "king-r12"
+at = "= window_at(1, 2, 0, 1) + [0, 290]"
+size = 4600
+depth = -400
+frame = { turn = "= turning([0, 1, 0], $turn)" }
+
+[[shape]]
+each = "cells"
+like = "caption"
+text = "$name"
+at = "= caption_at($col, 2, 0, 1)"
+
+[[shape]]
+each = "cells"
+like = "statement"
+text = "$says"
+at = "= statement_at($col, 2, 0, 1)"
+
+# ---- the column
+
+[[shape]]
+like = "column-head"
+below = false
+text = "what it shows"
+at = "= [column_x, column_y]"
+
+[[shape]]
+like = "para"
+text = "a close crop has no curl to show at this size. what reads is the cut: where the hair stops, and how. nothing is drawn on the hair."
+
+[[shape]]
+like = "point"
+text = "one number, the fade, cuts the edge up from the ear, and the skin shows through under it in two level bands."
+
+[[shape]]
+like = "column-head"
+text = "notes"
+
+[[shape]]
+like = "column-note-head"
+text = "19 December 2026, round 1"
+gap = 44
+
+[[shape]]
+like = "column-note"
+text = "The fade's bands are level and end square at the sideburn."
+
+[[shape]]
+like = "title-block"
+with = { name = "king: the cut, 45 degrees", drawn = "19 december 2026", state = "open" }

@@ -1,0 +1,59 @@
+# ROUND 2, THE MASS AND THE STRANDS: an afro and a head of locs, each a hairpiece of its own (props/hair-afro.toml,
+# props/hair-locs.toml) held by the head. Both are cast on King's head of round 12 as a study head, with his flat
+# hairline of round 1 and the cap under the piece painted flat; nobody has been cast to wear them yet.
+refer = ["people-r12.liven"]
+
+[template.afro-study]
+like = "king-r12"
+with = { hairline = [[0, 0.64], [34, 0.66], [54, 0.6], [66, 0.22]], hair_top = 0, hair_side = 0, hair_back = 0, hair_nape = 3, hair_flat = 1, hairpiece = "hair-afro" }
+
+[template.locs-study]
+like = "king-r12"
+with = { hairline = [[0, 0.64], [34, 0.66], [54, 0.6], [66, 0.22]], hair_top = 0, hair_side = 0, hair_back = 0, hair_nape = 3, hair_flat = 1, hairpiece = "hair-locs" }
+
+# ROUND 3, TEXTURE: the same afro with an uneven edge, with faint scattered marks, and with both.
+[template.afro-edge]
+like = "afro-study"
+with = { hairpiece = "hair-afro-edge" }
+
+[template.afro-nap]
+like = "afro-study"
+with = { hairpiece = "hair-afro-nap" }
+
+[template.afro-both]
+like = "afro-study"
+with = { hairpiece = "hair-afro-both" }
+
+# ROUND 4, THE DIALS: the afro at three settings of edge, curl and nap, and King back in his close crop of round 1
+# with the head's own tight texture (`hair_texture`, `hair_marks`, `hair_mark`, `hair_grain`) at three strengths.
+[template.afro-loose]
+like = "afro-study"
+with = { hairpiece = "hair-afro-loose" }
+
+[template.afro-mid]
+like = "afro-study"
+with = { hairpiece = "hair-afro-mid" }
+
+[template.afro-tight]
+like = "afro-study"
+with = { hairpiece = "hair-afro-tight" }
+
+[template.king-crop]
+like = "king-r12"
+with = { hair_fade = 6, hairline = [[0, 0.64], [34, 0.66], [54, 0.6], [66, 0.22]], hair_top = 0.8, hair_side = 0.2, hair_back = 0.4, hair_nape = 4.5, nape_w = 1, hair_flat = 1 }
+
+[template.king-curl-a]
+like = "king-crop"
+with = { hair_texture = "tight", hair_marks = 96, hair_mark = "#262220", hair_grain = 1 }
+
+[template.king-curl-b]
+like = "king-crop"
+with = { hair_texture = "tight", hair_marks = 96, hair_mark = "#2d2825", hair_grain = 1 }
+
+[template.king-curl-c]
+like = "king-crop"
+with = { hair_texture = "tight", hair_marks = 96, hair_mark = "#36302c", hair_grain = 1 }
+
+# SETTLED (the user, 2026-12-19): King wears the strong setting.
+[template.king-curl]
+like = "king-curl-c"

@@ -1,0 +1,65 @@
+# LOCS, the strands (round 2): each loc is a cylinder with a stroke pattern. It leaves the scalp near the crown,
+# lies over the side of the head and hangs, ending in a rounded tip. The locs go round the sides and the back
+# and leave the face clear; their lengths differ, so the lower edge is uneven. Each is banded round in a second
+# tone, the turns of the loc. The head's own hair is the cap under them, and its hairline is their front edge.
+#
+# The head holds it by `hairpiece = "hair-locs"` and hands down what it stands on (see hair-none.toml). `long` is
+# how far below the eye line the longest loc ends, `thick` a loc's width. Nothing here reads the head's block.
+
+about = "locs: banded cylinders hanging round the head, held by the head in depth"
+category = "people"
+bingo = """
+let cz = 0.5 * ($front + $back)
+let dz = 0.5 * ($front - $back) + 1.5
+fn root(a) = [0.3 * ($w) * sin(a), $top + 0.5, cz + 0.3 * dz * cos(a)]
+fn brim(a) = [($w + 2.2) * sin(a), $eye + 13, cz + (dz + 0.8) * cos(a)]
+fn tip(a, l) = [($w + 3) * sin(a), $eye - l * ($long), cz + (dz + 0.2) * cos(a) - 1.5]
+fn mid(a, l, j) = mix(brim(a), tip(a, l), 0.5) + [0.9 * sin(97 * j), 0, 0.9 * cos(61 * j)]
+"""
+
+[params]
+w = 16
+top = 40
+eye = 16
+line = 30
+front = 19
+back = -18
+occ = 16
+neck = 10
+hair = "#15100e"
+lit = 0.42
+grain = 1
+mark = "#2b2523"
+long = 16
+thick = 3.6
+locs = [
+  { a = 62, l = 0.7, j = 1 }, { a = 80, l = 1, j = 2 }, { a = 98, l = 0.85, j = 3 }, { a = 116, l = 1, j = 4 },
+  { a = 134, l = 0.8, j = 5 }, { a = 152, l = 0.95, j = 6 }, { a = 170, l = 0.75, j = 7 },
+  { a = -62, l = 0.8, j = 8 }, { a = -80, l = 0.9, j = 9 }, { a = -98, l = 1, j = 10 }, { a = -116, l = 0.75, j = 11 },
+  { a = -134, l = 1, j = 12 }, { a = -152, l = 0.8, j = 13 }, { a = -170, l = 0.95, j = 14 },
+  { a = 71, l = 0.45, j = 15 }, { a = 107, l = 0.55, j = 16 }, { a = 143, l = 0.5, j = 17 }, { a = 180, l = 0.6, j = 18 },
+  { a = -71, l = 0.5, j = 19 }, { a = -107, l = 0.4, j = 20 }, { a = -143, l = 0.55, j = 21 },
+  { a = 48, l = -0.3, j = 22 }, { a = -48, l = -0.2, j = 23 },
+]
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+in = "piece"
+kind = "mesh"
+each = "$locs"
+around = 16
+steps = 8
+tones = 2
+lit = "$lit"
+color = "$hair"
+axis = "= [root($a), brim($a), mid($a, $l, $j), tip($a, $l) + [0.7 * cos(43 * $j), 0, 0]]"
+rings = [
+  { at = 0, size = [0, 0] },
+  { at = 0.06, size = "= [$thick, $thick]" },
+  { at = 0.95, size = "= [$thick, $thick]" },
+  { at = 0.99, size = "= 0.7 * [$thick, $thick]" },
+  { at = 1, size = [0, 0] },
+]
+pattern = { kind = "bands", count = 24, color = "$mark" }

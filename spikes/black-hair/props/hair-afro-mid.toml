@@ -1,0 +1,27 @@
+# AN AFRO, MID (round 4): the afro of hair-afro-curl.toml at one setting of its three dials. It hands down what
+# the head hands it and sets the dials.
+
+about = "an afro, mid curl: hair-afro-curl at one setting"
+category = "people"
+
+[params]
+w = 16
+top = 40
+eye = 16
+line = 30
+front = 19
+back = -18
+occ = 16
+neck = 10
+hair = "#15100e"
+lit = 0.42
+grain = 1
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]
+cast-member = "hair-afro-curl"
+id = "afro"
+in = "piece"
+with = { w = "$w", top = "$top", eye = "$eye", line = "$line", front = "$front", back = "$back", occ = "$occ", neck = "$neck", hair = "$hair", lit = "$lit", grain = "$grain", edge = 0.6, curl = 1, nap = 0.12 }

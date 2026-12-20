@@ -1,0 +1,68 @@
+# AN AFRO, the mass (round 2): one round shape, said by its outline. A ball of hair stands off the whole cranium.
+# Above the hairline it comes forward over the forehead; below it, it stops at the ears, so the face is clear.
+# It is painted in one flat tone, so what reads at every heading is the round silhouette. The head's own hair is
+# the cap under it, whose hairline is the afro's front edge.
+#
+# The head holds it by `hairpiece = "hair-afro"` and hands down what it stands on (see hair-none.toml). `big` is
+# how far the ball stands off the head. Nothing here reads the head's block.
+
+about = "an afro: one round mass, held by the head in depth"
+category = "people"
+bingo = """
+let hb = $eye - 5 - 0.2 * $big
+let ht = $top + 1.5 * $big
+let wd = 2 * $w + 1.7 * $big
+let cz = 0.5 * ($front + $back) - 0.3 * $big
+let dp = $front - $back + 1.1 * $big
+fn rs(u) = sqrt(max(0, 1 - pow(2 * u - 1, 2)))
+fn hh(u) = mix(hb, ht, u)
+fn lim(h) = if h < $line then mix(1.5, $front + 0.5, smooth($line - 8, $line, h)) else $front + 0.5 + 3 * (h - $line)
+fn fe(u) = min(cz + 0.5 * dp * rs(u), lim(hh(u)))
+fn be(u) = cz - 0.5 * dp * rs(u)
+fn sz(u) = [wd * rs(u), max(0.01, fe(u) - be(u))]
+fn sh(u) = [0, 0.5 * (fe(u) + be(u))]
+"""
+
+[params]
+w = 16
+top = 40
+eye = 16
+line = 30
+front = 19
+back = -18
+occ = 16
+neck = 10
+hair = "#15100e"
+lit = 0.42
+grain = 1
+big = 9
+
+[group.piece]
+joint = [0, 0, 0]
+
+[[shape]]                  # the ball: round the cranium, stopped at the ears below the hairline
+in = "piece"
+kind = "mesh"
+id = "mass"
+around = 40
+steps = 4
+tones = 2
+lit = "$lit"
+color = "$hair"
+shade = "$hair"
+axis = "= [[0, hb, 0], [0, ht, 0]]"
+rings = [
+  { at = 0, size = [0, 0], shift = "= sh(0.02)" },
+  { at = 0.03, size = "= sz(0.03)", shift = "= sh(0.03)" },
+  { at = 0.1, size = "= sz(0.1)", shift = "= sh(0.1)" },
+  { at = 0.2, size = "= sz(0.2)", shift = "= sh(0.2)" },
+  { at = 0.32, size = "= sz(0.32)", shift = "= sh(0.32)" },
+  { at = 0.44, size = "= sz(0.44)", shift = "= sh(0.44)" },
+  { at = 0.56, size = "= sz(0.56)", shift = "= sh(0.56)" },
+  { at = 0.68, size = "= sz(0.68)", shift = "= sh(0.68)" },
+  { at = 0.8, size = "= sz(0.8)", shift = "= sh(0.8)" },
+  { at = 0.9, size = "= sz(0.9)", shift = "= sh(0.9)" },
+  { at = 0.97, size = "= sz(0.97)", shift = "= sh(0.97)" },
+  { at = 0.993, size = "= sz(0.993)", shift = "= sh(0.993)" },
+  { at = 1, size = [0, 0], shift = "= sh(0.98)" },
+]
