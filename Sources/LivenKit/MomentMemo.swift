@@ -28,25 +28,21 @@ final class MomentMemo {
     /// Each moving param's value in the pass (`Scene.paramValue`).
     var params: [ParamKey: Bingo.Value] = [:]
 
-    private static let slot = "liven.moment-memo"
-
     /// The memo of the pass this thread is in; nil outside one.
-    static var current: MomentMemo? { Thread.current.threadDictionary[slot] as? MomentMemo }
+    static var current: MomentMemo? { PassSlots.held?.moment }
 
     /// Runs `body` with a memo installed when `on`, a fresh one unless the thread is already in a pass, whose memo
     /// it shares; with nothing installed when not `on`.
     static func during<T>(_ on: Bool, _ body: () throws -> T) rethrows -> T {
-        let dictionary = Thread.current.threadDictionary
-        let outer = dictionary[slot]
+        let slots = PassSlots.here
+        let outer = slots.moment
         if on {
             if outer != nil { return try body() }
-            dictionary[slot] = MomentMemo()
+            slots.moment = MomentMemo()
         } else {
-            dictionary.removeObject(forKey: slot)
+            slots.moment = nil
         }
-        defer {
-            if let outer { dictionary[slot] = outer } else { dictionary.removeObject(forKey: slot) }
-        }
+        defer { slots.moment = outer }
         return try body()
     }
 }
@@ -92,30 +88,37 @@ final class FrameLetMemo {
     /// Each use's row of the flat program in the pass (`Bingo.Compiled.Row`), by the program, the use and strictness.
     var flatRows: [Bingo.Compiled.RowKey: Bingo.Compiled.Row] = [:]
 
+    /// A `frame` formula of the time alone (`Bingo.Kept.timeAlone`) by its number, the time it is worked out at, held
+    /// to its window, and strictness: one value in the pass, shared by every thing that holds the formula.
+    struct AloneKey: Hashable {
+        let kept: Int
+        let t: UInt64
+        let strict: Bool
+    }
+
+    /// The values of the pass's formulas of the time alone.
+    var alone: [AloneKey: Bingo.Value] = [:]
+
     func hold(_ lets: FrameLets) {
         let id = ObjectIdentifier(lets)
         if tokens[id] == nil { tokens[id] = lets }
     }
 
-    private static let slot = "liven.frame-let-memo"
-
     /// The memo of the pass this thread is in; nil outside one.
-    static var current: FrameLetMemo? { Thread.current.threadDictionary[slot] as? FrameLetMemo }
+    static var current: FrameLetMemo? { PassSlots.held?.frameLets }
 
     /// Runs `body` with a memo installed when `on`, a fresh one unless the thread is already in a pass, whose memo it
     /// shares; with nothing installed when not `on`.
     static func during<T>(_ on: Bool, _ body: () throws -> T) rethrows -> T {
-        let dictionary = Thread.current.threadDictionary
-        let outer = dictionary[slot]
+        let slots = PassSlots.here
+        let outer = slots.frameLets
         if on {
             if outer != nil { return try body() }
-            dictionary[slot] = FrameLetMemo()
+            slots.frameLets = FrameLetMemo()
         } else {
-            dictionary.removeObject(forKey: slot)
+            slots.frameLets = nil
         }
-        defer {
-            if let outer { dictionary[slot] = outer } else { dictionary.removeObject(forKey: slot) }
-        }
+        defer { slots.frameLets = outer }
         return try body()
     }
 }
@@ -221,27 +224,25 @@ final class PoseMemo {
     /// the scene (`Scene.cameraValues`).
     var cameras: [CameraKey: CameraTrack.Values] = [:]
 
-    private static let slot = "liven.pose-memo"
-
     /// The memo of the paint this thread is in; nil outside one.
-    static var current: PoseMemo? { Thread.current.threadDictionary[slot] as? PoseMemo }
+    static var current: PoseMemo? { PassSlots.held?.pose }
 
     /// Runs `body` with a memo installed, the one already there when the thread is in a paint.
     static func during<T>(_ body: () throws -> T) rethrows -> T {
-        let dictionary = Thread.current.threadDictionary
-        if dictionary[slot] != nil { return try body() }
-        dictionary[slot] = PoseMemo()
-        defer { dictionary.removeObject(forKey: slot) }
+        let slots = PassSlots.here
+        if slots.pose != nil { return try body() }
+        slots.pose = PoseMemo()
+        defer { slots.pose = nil }
         return try body()
     }
 
     /// Runs `body` with a memo of its own installed, the one there before put back after: a pass that must not share
     /// what an outer pass kept, as each frame of the load's sweep is.
     static func fresh<T>(_ body: () throws -> T) rethrows -> T {
-        let dictionary = Thread.current.threadDictionary
-        let outer = dictionary[slot]
-        dictionary[slot] = PoseMemo()
-        defer { dictionary[slot] = outer }
+        let slots = PassSlots.here
+        let outer = slots.pose
+        slots.pose = PoseMemo()
+        defer { slots.pose = outer }
         return try body()
     }
 }

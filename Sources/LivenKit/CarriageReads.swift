@@ -44,6 +44,105 @@ final class SpeedSamples {
         kept.set(key, made, cap: SpeedSamples.cap / StripedTable<Key, (x: Double, y: Double)>.stripes)
         return made
     }
+
+    // MARK: The track
+
+    /// A thing's velocities on the grid of `Stretch.step` are its track: slot `i` stands at `slotTime(i)`, the
+    /// moment `Carry.onGrid` names `i` steps from 0 by, which is the moment `carry` and `accel` read a step or a
+    /// `Carry.step` back from a time on the grid. A carriage behavior's `carry` reads 48 slots a frame; kept in runs
+    /// of `run` slots under one lock each, a read is an array read where the table above was a locked lookup by hash.
+    /// A slot's velocity is worked out from its own time alone, so whichever reader fills it fills it alike.
+    struct RunKey: StripedKey {
+        let thing: Scene.Target
+        let acts: Bool
+        let run: Int
+
+        var mix: UInt64 {
+            StripedTable<RunKey, Int>.finish((thing.mix << 1 | (acts ? 1 : 0)) &* 0x9E37_79B9_7F4A_7C15 ^ UInt64(bitPattern: Int64(run)))
+        }
+    }
+
+    /// One run of a track's slots, each filled once, and the lock its slots are read and written under.
+    final class Run: @unchecked Sendable {
+        let values = UnsafeMutablePointer<(x: Double, y: Double)>.allocate(capacity: SpeedSamples.run)
+        let filled = UnsafeMutablePointer<UInt64>.allocate(capacity: SpeedSamples.run / 64)
+        let lock = UnsafeMutablePointer<os_unfair_lock>.allocate(capacity: 1)
+
+        init() {
+            values.initialize(repeating: (0, 0), count: SpeedSamples.run)
+            filled.initialize(repeating: 0, count: SpeedSamples.run / 64)
+            lock.initialize(to: os_unfair_lock())
+        }
+
+        deinit {
+            values.deallocate()
+            filled.deallocate()
+            lock.deallocate()
+        }
+
+        func get(_ k: Int) -> (x: Double, y: Double)? {
+            os_unfair_lock_lock(lock)
+            defer { os_unfair_lock_unlock(lock) }
+            return filled[k >> 6] & (1 << UInt64(k & 63)) != 0 ? values[k] : nil
+        }
+
+        func set(_ k: Int, _ v: (x: Double, y: Double)) {
+            os_unfair_lock_lock(lock)
+            defer { os_unfair_lock_unlock(lock) }
+            values[k] = v
+            filled[k >> 6] |= 1 << UInt64(k & 63)
+        }
+    }
+
+    /// Slots a run.
+    static let run = 256
+    /// The most runs kept, about 16 MB of them; a stripe past its share is emptied whole, as the table above is.
+    static let runCap = 4096
+    private let runs = StripedTable<RunKey, Run>()
+
+    /// The slot `t` stands at on the grid of `Stretch.step`, nil for a time off it.
+    static func slot(_ t: Double) -> Int? {
+        let f = t / Stretch.step
+        guard f.isFinite, abs(f) < 1e12 else { return nil }
+        let i = f.rounded()
+        return abs(f - i) < 1e-6 ? Int(i) : nil
+    }
+
+    /// The moment slot `i` stands for: `i` steps of `Stretch.step` from 0, laid on `Carry.onGrid`'s grid.
+    static func slotTime(_ i: Int) -> Double { Carry.onGrid(Double(i) * Stretch.step) }
+
+    /// `thing`'s velocity at slot `i` of its track, read by `make` at `slotTime(i)` the first time it is asked.
+    func answer(_ thing: Scene.Target, acts: Bool, slot i: Int, _ make: (Double) -> (x: Double, y: Double)) -> (x: Double, y: Double) {
+        let (r, k) = (i >= 0 ? i / Self.run : (i + 1) / Self.run - 1, ((i % Self.run) + Self.run) % Self.run)
+        let key = RunKey(thing: thing, acts: acts, run: r)
+        let run = runs.answer(key, cap: Self.runCap / StripedTable<RunKey, Run>.stripes) { Run() }
+        if let v = run.get(k) { return v }
+        let made = make(Self.slotTime(i))
+        run.set(k, made)
+        return made
+    }
+
+    /// `answer` at each of `slots` in order, each run found once for the slots of it that follow one another.
+    func answers<S: Sequence>(_ thing: Scene.Target, acts: Bool, slots: S, _ make: (Double) -> (x: Double, y: Double)) -> [(x: Double, y: Double)] where S.Element == Int {
+        var out: [(x: Double, y: Double)] = []
+        out.reserveCapacity(slots.underestimatedCount)
+        var held: (r: Int, run: Run)?
+        for i in slots {
+            let (r, k) = (i >= 0 ? i / Self.run : (i + 1) / Self.run - 1, ((i % Self.run) + Self.run) % Self.run)
+            let run: Run
+            if let h = held, h.r == r {
+                run = h.run
+            } else {
+                run = runs.answer(RunKey(thing: thing, acts: acts, run: r), cap: Self.runCap / StripedTable<RunKey, Run>.stripes) { Run() }
+                held = (r, run)
+            }
+            if let v = run.get(k) { out.append(v); continue }
+            let made = make(Self.slotTime(i))
+            run.set(k, made)
+            out.append(made)
+        }
+        return out
+    }
 }
 
 /// A key a `StripedTable` finds by: its 64-bit mix, worked out once a lookup from its numbers alone, which chooses
@@ -132,6 +231,35 @@ final class StripedTable<Key: StripedKey, Value>: @unchecked Sendable {
         p.pointee.count += 1
     }
 
+    /// The value kept for `key`, or, where none is, `make`'s, kept: under the stripe's lock, so two threads that ask
+    /// at once share one value. `make` is called under the lock and must be quick and touch no table.
+    func answer(_ key: Key, cap: Int?, _ make: () -> Value) -> Value {
+        let mix = key.mix
+        let p = parts + Int(mix >> 58)
+        os_unfair_lock_lock(&p.pointee.lock)
+        defer { os_unfair_lock_unlock(&p.pointee.lock) }
+        let n = p.pointee.slots.count
+        if n > 0 {
+            var i = Int(truncatingIfNeeded: mix) & (n - 1)
+            while let entry = p.pointee.slots[i] {
+                if entry.key == key { return entry.value }
+                i = (i + 1) & (n - 1)
+            }
+        }
+        if let cap, p.pointee.count >= cap {
+            for i in p.pointee.slots.indices { p.pointee.slots[i] = nil }
+            p.pointee.count = 0
+        }
+        if (p.pointee.count + 1) * 4 > p.pointee.slots.count * 3 { Self.grow(p) }
+        let m = p.pointee.slots.count
+        var i = Int(truncatingIfNeeded: mix) & (m - 1)
+        while p.pointee.slots[i] != nil { i = (i + 1) & (m - 1) }
+        let value = make()
+        p.pointee.slots[i] = (key, value)
+        p.pointee.count += 1
+        return value
+    }
+
     /// Doubles a stripe's slots, 16 at the least, and places every entry again; under the stripe's lock.
     private static func grow(_ p: UnsafeMutablePointer<Stripe>) {
         let old = p.pointee.slots
@@ -183,16 +311,30 @@ extension Scene {
             guard acts || ap.pointee.simulation == nil else { return velocity(x, at: u) }
             return speedSamples.answer(x, acts: acts, at: u) { acts ? movingVelocity(ap.pointee, at: u, acts: true) : velocity(x, at: u) }
         }
+        // A simulated thing's velocity is the bake's, which may not yet have reached a moment: it is never kept.
+        let keeps = acts || ap.pointee.simulation == nil
+        func worked(_ u: Double) -> (x: Double, y: Double) {
+            acts ? movingVelocity(ap.pointee, at: u, acts: true) : velocity(x, at: u)
+        }
+        /// The velocities `back` slots of the track apart, `count` of them before `t`, from the track where `t` stands
+        /// on its grid, else each worked out at its moment on `Carry.onGrid`'s grid.
+        func before(_ back: Int, _ count: Int) -> [(x: Double, y: Double)] {
+            if keeps, let i = SpeedSamples.slot(t) {
+                return speedSamples.answers(x, acts: acts, slots: stride(from: i - back, through: i - back * count, by: -back), worked)
+            }
+            return (1...count).map { vel(Carry.onGrid(t - Double($0 * back) * Stretch.step)) }
+        }
         switch what {
         case "accel":
             // The change of the speed over one step, the step the speed itself is read over.
-            let s = ap.pointee.simulation != nil && !acts ? 1 / Double(physics.rate) : Stretch.step
-            let now = vel(t), was = vel(Carry.onGrid(t - s))
+            let simulated = ap.pointee.simulation != nil && !acts
+            let s = simulated ? 1 / Double(physics.rate) : Stretch.step
+            let now = vel(t), was = simulated ? vel(Carry.onGrid(t - s)) : before(1, 1)[0]
             return speedValue("vel", x, ((now.x - was.x) / s, (now.y - was.y) / s), parent: parent, at: t)
         case "carry":
-            let m = material(of: x)?.material
+            let m = materialNumbers(of: x)
             guard let give = m?.give, give > 0 else { return .point(0, 0) }
-            let velocities = (0...Carry.samples).map { vel($0 == 0 ? t : Carry.onGrid(t - Double($0) * Carry.step)) }
+            let velocities = [vel(t)] + before(Int((Carry.step / Stretch.step).rounded()), Carry.samples)
             let share = Carry.share(give: give, ring: m?.ring ?? 0, velocities: velocities)
             // A share has no size of its own: it is turned into the reader's space and keeps its length.
             let length = hypot(share.x, share.y)
@@ -319,7 +461,7 @@ extension Scene {
 
     /// What `hang('name')` gives, read in `kept`: the named thing's hang, or, with no name, that of `own`, the thing
     /// the formula is on. A thing in depth stands in the world, not the frame, and is refused.
-    func readHang(_ r: Bingo.Read, for kept: Bingo.Kept, own: Target?) throws -> Bingo.Value {
+    func readHang(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, own: Target?) throws -> Bingo.Value {
         let x: Target
         if r.name.isEmpty {
             guard let own else {
@@ -327,12 +469,12 @@ extension Scene {
             }
             x = own
         } else {
-            let (base, found) = lookup(r.name, copy: r.copy, for: kept)
+            let (base, found) = lookup(r.name, copy: r.copy, in: kp)
             guard let thing = found else {
                 if let k = r.copy, copies(of: base) > 0 {
                     throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` has \(copies(of: base)) copies, 0 to \(copies(of: base) - 1), not \(k)")
                 }
-                throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
+                throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, in: kp))
             }
             x = thing
         }

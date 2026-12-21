@@ -291,6 +291,63 @@ final class FrameKeepingTests: XCTestCase {
                           Self.fingerprint(s.sweptPose(try XCTUnwrap(s.sweptRow(end)), x, at: end) ?? nil))
     }
 
+    /// Eight uses of one member whose shape's `frame.tilt` reads `t` alone, and whose second shape's reads `pose` too:
+    /// the first formula is worked out once a frame and shared by every use, the second once a frame for each, and
+    /// every swept pose is the one a load that keeps nothing works out.
+    func testAFormulaOfTheTimeAloneIsWorkedOutOnceAFrame() throws {
+        let member = "[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nsize = [10, 4]\nat = [0, 0]\nframe = { tilt = \"= 30 * sin(t * 3)\" }\n"
+            + "\n[[shape]]\nkind = \"rect\"\ncolor = \"red\"\nsize = [10, 4]\nat = [0, 20]\nframe = { tilt = \"= pose + t\" }\n"
+        try Data(member.utf8).write(to: scratch.appendingPathComponent("props/swinger.toml"))
+        let movie = "size = [400, 300]\nfps = 30\nend = 2\n" + (1...8).map { k in
+            "\n[[shape]]\ncast-member = \"swinger\"\nid = \"s\(k)\"\nat = [\(k * 40), 100]\n"
+        }.joined()
+        let url = scratch.appendingPathComponent("swingers.liven")
+        try Data(movie.utf8).write(to: url)
+        var scene: Scene?
+        let count = try FormulaCount.counting { scene = try load(url) }
+        let s = try XCTUnwrap(scene)
+        XCTAssertEqual(s.frames, 61)
+        let alone = s.actors.filter { $0.frame["tilt"]?.last?.timeAlone == true }
+        let posed = s.actors.filter { $0.frame["tilt"]?.last?.timeAlone == false }
+        XCTAssertEqual(alone.count, 8)
+        XCTAssertEqual(posed.count, 8)
+        XCTAssertEqual(Set(alone.compactMap { $0.frame["tilt"]?.last?.id }).count, 1, "the uses hold one formula")
+        // Once a frame for the shared formula and once a frame a use for the one that reads `pose`; shared by none,
+        // it was 2 · 8 · 61. The rest poses may work each thing's formula out twice more off the frame grid.
+        XCTAssertLessThanOrEqual(count, (1 + 8) * 61 + 2 * 16, "the formula of the time alone shared by the uses")
+        XCTAssertGreaterThan(count, 0)
+        let worked = try FrameKeeping.withheld { try load(url) }
+        assertSameSweep(s, worked, "swingers")
+    }
+
+    /// A formula that reads nothing, a member's param filled in or not, is worked out once where it is read and
+    /// never in a frame, on a thing at rest and on one a formula of the time moves; one that reads `pose` is not.
+    func testAFormulaThatReadsNothingIsWorkedOutWhereItIsRead() throws {
+        let member = "[params]\nlean = 5\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nsize = [10, 4]\nat = [0, 0]\nframe = { tilt = \"= 15 + $lean * 2\" }\n"
+            + "\n[[shape]]\nkind = \"rect\"\ncolor = \"red\"\nsize = [10, 4]\nat = [0, 20]\nframe = { opacity = \"= 0.25 * 2\", at = \"= pose + [t * 10, 0]\" }\n"
+            + "\n[[shape]]\nkind = \"rect\"\ncolor = \"red\"\nsize = [10, 4]\nat = [0, 40]\nframe = { tilt = \"= pose + 10\" }\n"
+        try Data(member.utf8).write(to: scratch.appendingPathComponent("props/still-one.toml"))
+        let movie = "size = [400, 300]\nfps = 30\nend = 2\n" + (1...8).map { k in
+            "\n[[shape]]\ncast-member = \"still-one\"\nid = \"s\(k)\"\nat = [\(k * 40), 100]\nwith = { lean = \(k) }\n"
+        }.joined()
+        let url = scratch.appendingPathComponent("still-ones.liven")
+        try Data(movie.utf8).write(to: url)
+        var scene: Scene?
+        let count = try FormulaCount.counting { scene = try load(url) }
+        let s = try XCTUnwrap(scene)
+        let links = s.actors.flatMap { $0.frame.values.flatMap { $0 } }
+        let nothing = links.filter(\.readsNothing)
+        XCTAssertEqual(nothing.count, 16, "each use's tilt and opacity read nothing")
+        XCTAssertTrue(nothing.allSatisfy { $0.folded != nil }, "each worked out where it was read")
+        XCTAssertEqual(Set(nothing.compactMap(\.folded).map { "\($0)" }), ["17", "19", "21", "23", "25", "27", "29", "31", "0.5"])
+        XCTAssertTrue(links.filter { !$0.readsNothing }.allSatisfy { $0.folded == nil }, "a formula that reads `pose` or `t` is not")
+        var withheld: Scene?
+        let worked = try FrameKeeping.withheld { try FormulaCount.counting { withheld = try load(url) } }
+        // Withheld, each of the sixteen is worked out at least once in the load; kept, none is.
+        XCTAssertGreaterThanOrEqual(worked - count, 16)
+        assertSameSweep(s, try XCTUnwrap(withheld), "still-ones")
+    }
+
     func testASweptFrameIsPaintedWithNoFormula() throws {
         let s = try load(example("nudge.liven"))
         let fps = s.env.fps

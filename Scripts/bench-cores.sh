@@ -11,7 +11,8 @@
 # in the table is the median of its runs, taken on its own.
 #
 # The columns: the cold load's wall time at 1 and at <n> workers, the sweep's wall / processor time at each, the
-# speedup, sweep wall at 1 over sweep wall at <n>, and the inflation, sweep processor at <n> over sweep processor at 1.
+# speedup, sweep wall at 1 over sweep wall at <n>, the inflation, sweep processor at <n> over sweep processor at 1,
+# and the busy cores, sweep processor at <n> over sweep wall at <n>, how many cores the sweep kept working on average.
 # A speedup near the worker count is the sweep split well; one near 1 is a sweep on one thread, and below 1 is a sweep
 # the split slowed. An inflation near 1 is work that costs what it cost on one thread; well above 1 is threads paying
 # for one another. The table is markdown, so it is pasted as it stands into spikes/load-memory/README.md.
@@ -32,7 +33,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --runs) RUNS="${2:?--runs takes a count}"; shift 2 ;;
     --workers) MANY="${2:?--workers takes a count}"; shift 2 ;;
-    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "bench-cores: unknown option $1" >&2; exit 2 ;;
     *) MOVIES+=("$1"); shift ;;
   esac
@@ -96,26 +97,26 @@ for m in "${MOVIES[@]}"; do
     for f in 1 2 3; do col+=("$(printf '%s' "$out" | awk -v f="$f" 'NF { print $f }' | median)"); done
   done
   if [ "$ok" = 0 ]; then
-    ROWS+=("| \`$m\` | did not load | | | | | |")
+    ROWS+=("| \`$m\` | did not load | | | | | | |")
     unit done bench-cores "$m" fail --title "did not load"
     failed=1
   else
     # col: load1 sweep-wall1 sweep-proc1 loadN sweep-wallN sweep-procN
     ROWS+=("$(awk -v m="$m" -v l1="${col[0]}" -v w1="${col[1]}" -v p1="${col[2]}" -v ln="${col[3]}" -v wn="${col[4]}" -v pn="${col[5]}" '
       function n(x,   s) { s = sprintf("%d", x + 0.5); while (s ~ /[0-9][0-9][0-9][0-9]/) sub(/[0-9][0-9][0-9]($|,)/, ",&", s); return s }
-      BEGIN { printf "| `%s` | %s | %s | %s / %s | %s / %s | %.2f× | %.2f× |", m, n(l1), n(ln), n(w1), n(p1), n(wn), n(pn),
-              (wn > 0 ? w1 / wn : 0), (p1 > 0 ? pn / p1 : 0) }')")
+      BEGIN { printf "| `%s` | %s | %s | %s / %s | %s / %s | %.2f× | %.2f× | %.1f |", m, n(l1), n(ln), n(w1), n(p1), n(wn), n(pn),
+              (wn > 0 ? w1 / wn : 0), (p1 > 0 ? pn / p1 : 0), (wn > 0 ? pn / wn : 0) }')")
     unit done bench-cores "$m" pass
   fi
   unset col
 done
 unit finish bench-cores
 
-echo "| Movie | load, 1 | load, $MANY | sweep, 1 | sweep, $MANY | speedup | inflation |"
-echo "|---|---|---|---|---|---|---|"
+echo "| Movie | load, 1 | load, $MANY | sweep, 1 | sweep, $MANY | speedup | inflation | busy cores |"
+echo "|---|---|---|---|---|---|---|---|"
 printf '%s\n' "${ROWS[@]}"
 echo
 echo "ms, the median of $RUNS runs; load is the cold load's wall time, sweep its sweep phase's wall / processor time;" \
-  "speedup is sweep wall at 1 over at $MANY, inflation sweep processor at $MANY over at 1." \
+  "speedup is sweep wall at 1 over at $MANY, inflation sweep processor at $MANY over at 1, busy cores sweep processor over wall at $MANY." \
   "$(git rev-parse --short=8 HEAD)$( [ -n "$(git status --porcelain -- Sources)" ] && echo '+' ), $(sysctl -n hw.model) with $(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || echo '?') performance cores."
 exit "$failed"

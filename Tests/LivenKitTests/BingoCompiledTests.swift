@@ -248,6 +248,118 @@ final class BingoCompiledTests: XCTestCase {
         }
     }
 
+    /// A behavior on a plain shape of the movie, in a `during` window, reading its thing's own `material` and
+    /// `jaunt`: each formula has a routine that reads those numbers as its own and yields nowhere, and every swept pose
+    /// is the tree's to the bit, four ways.
+    func testABehaviorInAWindowReadingItsOwnNumbersRunsFlat() throws {
+        let movie = """
+            size = [400, 400]
+            fps = 24
+            end = 3
+
+            [[shape]]
+            kind = "rect"
+            id = "pillow"
+            at = [200, 200]
+            size = [80, 40]
+            material = "rubber"
+            jaunt = 0.6
+            behave = [{ use = "breathe", from = 0.5, until = 2 }, { use = "tick", from = 0.25, until = 2.5 }]
+            """
+        try assertFourWays("pillow") { try self.load(movie) }
+        let s = try BingoCompiling.forced { try self.load(movie) }
+        guard case .shape(let n)? = s.named["pillow"] else { return XCTFail("no pillow") }
+        for key in ["scale", "tilt"] {
+            let link = try XCTUnwrap(s.actors[n].frame[key]?.first?.flat, key)
+            XCTAssertTrue(link.compiled.readsOwn, key)
+            XCTAssertFalse(link.routine.code.contains { if case .yield = $0 { return true } else { return false } }, key)
+            XCTAssertFalse(link.routine.holdsTree, key)
+        }
+    }
+
+    /// Formulas that call readers with their arguments written, another thing's place, a speed and the `stretch`
+    /// behavior's strike and speed readers: each has a routine that declares its reads, reads them before its run,
+    /// yields nowhere and holds no tree instruction, and every swept pose is the tree's to the bit, four ways.
+    func testAReaderWithItsArgumentsWrittenRunsFlat() throws {
+        let movie = """
+            size = [400, 400]
+            fps = 24
+            end = 3
+
+            [[shape]]
+            kind = "disc"
+            id = "lead"
+            at = [60, 200]
+            size = 30
+            move = { at = 0.25, dur = 2, to = [340, 120], ease = "in-cubic" }
+
+            [[shape]]
+            kind = "disc"
+            id = "follow"
+            at = [60, 260]
+            size = 30
+            material = "rubber"
+            jaunt = 1
+            move = { at = 0.5, dur = 1.5, to = [300, 300], ease = "in-out-cubic" }
+            behave = "stretch"
+            frame = { at = "= at('lead') + [0, 60]", opacity = "= clamp(1 - len(vel()) / 4000, 0, 1)", tilt = "= if t > 99 then 0 else x(vel('lead')) / 100" }
+            """
+        try assertFourWays("follow") { try self.load(movie) }
+        let s = try BingoCompiling.forced { try self.load(movie) }
+        guard case .shape(let n)? = s.named["follow"] else { return XCTFail("no follow") }
+        var declared = 0
+        for (key, chain) in s.actors[n].frame {
+            for kept in chain where kept.callsReaders {
+                let link = try XCTUnwrap(kept.flat, "\(key): \(kept.text)")
+                XCTAssertFalse(link.reads.isEmpty, "\(key): \(kept.text)")
+                XCTAssertFalse(link.routine.code.contains { if case .yield = $0 { return true } else { return false } }, key)
+                declared += link.reads.count
+            }
+        }
+        XCTAssertGreaterThan(declared, 3)
+    }
+
+    /// A reader whose argument is worked out has no read to declare before the run, and its formula is the tree's whole.
+    func testAReaderWithAWorkedArgumentIsOnTheTree() throws {
+        let (_, link) = try kept("= at('x', 1 + 1)", "")
+        XCTAssertNil(link)
+        let (_, written) = try kept("= at('x', 2)", "")
+        XCTAssertEqual(try XCTUnwrap(written).reads.map(\.read.copy), [2])
+    }
+
+    /// The depth mannequin walking its route (`Fixtures/skeleton/`): every reach and look formula, which reads the
+    /// route at distances its own `fn`s work out, has a flat routine that declares its route and yields nowhere, and
+    /// every joint of the figure stands where the tree puts it, to the bit, across its walk.
+    func testAReachAndALookRunFlatAndStandWhereTheTreePutsThem() throws {
+        let url = package.appendingPathComponent("Tests/LivenKitTests/Fixtures/skeleton/scene.liven")
+        let flat = try BingoCompiling.forced { try XCTUnwrap(try loadDrawing(scene: url) as? Scene) }
+        let tree = try BingoCompiling.withheld { try XCTUnwrap(try loadDrawing(scene: url) as? Scene) }
+        var linked = 0
+        for rig in flat.useRigs.values {
+            let formulas = rig.reaches.map(\.target).compactMap { aim -> Bingo.Kept? in
+                if case .formula(let k) = aim { return k } else { return nil }
+            } + rig.looks.compactMap { l -> Bingo.Kept? in
+                if case .formula(let k) = l.toward { return k } else { return nil }
+            }
+            for kept in formulas {
+                let link = try XCTUnwrap(kept.flat, kept.text)
+                XCTAssertFalse(link.reads.isEmpty, kept.text)
+                XCTAssertFalse(link.compiled.reachesTree(link.routine), kept.text)
+                linked += 1
+            }
+        }
+        XCTAssertGreaterThanOrEqual(linked, 4)
+        XCTAssertTrue(tree.useRigs.values.allSatisfy { rig in rig.reaches.allSatisfy { if case .formula(let k) = $0.target { return k.flat == nil } else { return true } } })
+        for u in flat.useRigs.keys.sorted() {
+            for k in stride(from: 0, through: 360, by: 7) {
+                let t = Double(k) / 30
+                let a = PoseMemo.fresh { flat.skeleton(of: u, at: t) }
+                let b = PoseMemo.fresh { tree.skeleton(of: u, at: t) }
+                XCTAssertEqual(a?.worlds, b?.worlds, "use \(u) at \(t)")
+            }
+        }
+    }
+
     func testAFlatFormulaAllocatesNoValue() throws {
         for text in ["= sided(moving, 1) * 2 + sin(t * 30) - kept", "= tot(t) + nest(t) + sum(k, 3, gauss(k, 2))"] {
             let (_, link) = try kept(text, Self.block)

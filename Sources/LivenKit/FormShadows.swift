@@ -388,7 +388,7 @@ extension Scene {
     /// `frame.press`, and one whose material gives nothing or that has none.
     func restingPress(_ n: Int) -> Double? {
         guard let mesh = actors[n].shape as? MeshShape, !mesh.pressWritten, actors[n].frame["press"] == nil,
-              let give = material(of: .shape(n))?.material.give, give > 0, mesh.girth > 0 else { return nil }
+              let give = materialNumbers(of: .shape(n))?.give, give > 0, mesh.girth > 0 else { return nil }
         return give * mesh.girth
     }
 
@@ -398,7 +398,7 @@ extension Scene {
     /// a stretch can take it below its rest. Nil where `restingPress` is.
     func materialPress(_ n: Int, at t: Double) -> Double? {
         guard let resting = restingPress(n), let mesh = actors[n].shape as? MeshShape,
-              let m = material(of: .shape(n))?.material else { return nil }
+              let m = materialNumbers(of: .shape(n)) else { return nil }
         guard let use = formPlaces[n]?.use, let i = groups[use].simulation,
               let impacts = store?.last.impacts, impacts.indices.contains(i) else { return resting }
         let rate = Double(physics.rate)

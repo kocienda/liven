@@ -337,8 +337,9 @@ extension Scene {
         func world(ofGroup group: Int) -> Transform3? { parts.firstIndex(of: group).map { worlds[$0] } }
     }
 
-    /// The scene's uses in depth, by group index, from what the expansion kept.
-    static func useRigs(_ skeletons: [String: CastMembers.UseSkeleton], groupIndex: [String: Int], groups: [Actor]) -> [Int: UseRig] {
+    /// The scene's uses in depth, by group index, from what the expansion kept; with `linking`, each reach's and
+    /// look's formula given its routine in its program's flat form, as a `frame` formula is (`Bingo.Compiled.link`).
+    static func useRigs(_ skeletons: [String: CastMembers.UseSkeleton], groupIndex: [String: Int], groups: [Actor], linking: Bool = false) -> [Int: UseRig] {
         var out: [Int: UseRig] = [:]
         for (use, s) in skeletons {
             guard let u = groupIndex[use] else { continue }
@@ -349,8 +350,18 @@ extension Scene {
             out[u] = UseRig(use: u, parts: indices.map { $0! }, skeleton: skeleton)
             out[u]?.name = use
             out[u]?.names = s.parts.map(\.name)
-            out[u]?.reaches = s.reaches
-            out[u]?.looks = s.looks
+            out[u]?.reaches = !linking ? s.reaches : s.reaches.map { r in
+                var r = r
+                r.target = linked(r.target)
+                r.amount = linked(r.amount)
+                return r
+            }
+            out[u]?.looks = !linking ? s.looks : s.looks.map { l in
+                var l = l
+                l.toward = linked(l.toward)
+                l.amount = linked(l.amount)
+                return l
+            }
             out[u]?.formulas = s.formulas
         }
         // A use held in a part of a use in depth stands at that part's world.
@@ -363,6 +374,25 @@ extension Scene {
             out[u]?.heldUniform = g.w == g.h
         }
         return out
+    }
+
+    /// A reach's or a look's formula given its flat routine; one that reads `pose` or `place`, which a reach's has
+    /// none of and the tree refuses, is left on the tree.
+    private static func linked(_ kept: Bingo.Kept) -> Bingo.Kept {
+        guard !kept.readsPose, !kept.readsPlace else { return kept }
+        var kept = kept
+        kept.flat = Bingo.Compiled.link(for: kept)
+        return kept
+    }
+
+    private static func linked(_ aim: CastMembers.UseSkeleton.Aim) -> CastMembers.UseSkeleton.Aim {
+        guard case .formula(let kept) = aim else { return aim }
+        return .formula(linked(kept))
+    }
+
+    private static func linked(_ amount: CastMembers.UseSkeleton.Amount) -> CastMembers.UseSkeleton.Amount {
+        guard case .formula(let kept) = amount else { return amount }
+        return .formula(linked(kept))
     }
 
     /// The flat uses held in a part of a use in depth, by group index, each with that use and the part's group. A
@@ -616,6 +646,17 @@ extension Scene {
         let own = ownTime(groupAt(rig.use), t)
         let param: ((Bingo.Symbol) throws -> Bingo.Value)? = kept.params.isEmpty || paramTracks[rig.use] == nil ? nil : { symbol in
             try self.paramValue(use: rig.use, symbol: symbol, at: t, strict: strict)
+        }
+        // Worked out flat where its routine can, its reads read before the run as `rigRead` reads them, and on the tree
+        // where it yields or a read refuses.
+        if let flat = kept.flat {
+            let travel: Bingo.Value? = kept.readsTravel ? try? readRoute(Bingo.Read(what: "travel", name: "", copy: nil, offset: 0), parent: rig.use, at: t) : nil
+            let numbers = flat.compiled.readsOwn ? ownNumbers(.group(rig.use)) : nil
+            if let v = flat.run(kept, t: own, pose: .number(0), place: nil, strict: strict, use: param == nil ? -1 : rig.use, param: param,
+                                travel: travel, own: numbers, fill: { r in try rigRead(r, kept, rig, at: t, moment: false) },
+                                route: { r in try resolvedRoute(r, parent: rig.use) }) {
+                return v
+            }
         }
         do {
             return try kept.evaluate(t: own, pose: nil, read: { try self.rigRead($0, kept, rig, at: t, moment: false) }, strict: strict,

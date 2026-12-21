@@ -237,7 +237,7 @@ extension Scene {
             guard let latest else { return .list([.number(until + 1), .number(0), .point(0, 0)]) }
             return .list([.number(latest.when), .number(latest.speed), .point(latest.lx, latest.ly)])
         }
-        guard let latest, let m = material(of: x)?.material else { return .number(0) }
+        guard let latest, let m = materialNumbers(of: x) else { return .number(0) }
         return .number(Squash.share(give: m.give, ring: m.ring, speed: latest.speed, since: latest.since))
     }
 

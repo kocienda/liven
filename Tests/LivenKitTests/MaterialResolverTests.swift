@@ -62,7 +62,7 @@ final class MaterialResolverTests: XCTestCase {
 
     private func made(_ s: Scene, _ name: String) throws -> String? {
         let x = try XCTUnwrap(s.target(.named(name)), name)
-        return s.material(of: x)?.name
+        return s.actor(x).madeOf
     }
 
     private func value(_ s: Scene, _ name: String, _ key: String = "opacity") throws -> Double {
@@ -281,6 +281,6 @@ final class MaterialResolverTests: XCTestCase {
         try toy.write(to: file, atomically: true, encoding: .utf8)
         let s = try loadDrawing(castMember: file, style: "neomod")
         let body = try XCTUnwrap(s.actors.indices.first { s.actors[$0].address == SceneFile.Address("shape[0]") })
-        XCTAssertEqual(s.material(of: .shape(body))?.name, "plastic")
+        XCTAssertEqual(s.actor(.shape(body)).madeOf, "plastic")
     }
 }

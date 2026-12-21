@@ -1,4 +1,6 @@
 import Foundation
+import LivenEngine
+import Synchronization
 
 /// The token every scope holding one `kept` table carries (`Bingo.Scope.keptToken`), made with the table by
 /// `keepingLets()` and dropped with it. The scopes that share one read the same program, beats, frame, lists, light and
@@ -178,6 +180,18 @@ extension Bingo {
             case time(Int)
             case pose(Int)
             case place(Int)
+            /// `travel`, the travel of the use on a route the thing is in, which the frame carries read.
+            case travel(Int)
+            /// A number of the thing the formula is on, fixed for the movie, which the frame carries read: `jaunt()`
+            /// at 0 and `material('key')` at 1 and on, in `Material.keys`' order (`Own`).
+            case own(Int, Int)
+            /// A reader's call with every argument written, declared when the routine is made (`Compiled.reads`) and
+            /// read off the scene before the run, which the frame carries filled: the `k`th of the program's reads.
+            case declared(Int, Int)
+            /// `route_at(d)` or `route_heading(d)` where `d` is worked out: the route the `k`th of the program's reads
+            /// resolves (`Compiled.routeRead`), read off the scene before the run, at the register's distance; a
+            /// heading where true.
+            case route(Int, Int, Int, Bool)
             /// `i`, or `n` where true.
             case copy(Int, Bool)
             case param(Int, Int)
@@ -234,6 +248,25 @@ extension Bingo {
         typealias Arith = Bingo.Arith
         typealias Comparison = Bingo.Comparison
 
+        /// The numbers of the thing a formula is on that are fixed for the movie, as `Op.own` reads them: its jaunt,
+        /// then its material's numbers in `Material.keys`' order, each as the tree's `jaunt()` and `material('key')`
+        /// give it (`Scene.ownNumbers`).
+        struct Own {
+            let jaunt: Double
+            let material: (Double, Double, Double, Double, Double)
+
+            subscript(k: Int) -> Double {
+                switch k {
+                case 0: jaunt
+                case 1: material.0
+                case 2: material.1
+                case 3: material.2
+                case 4: material.3
+                default: material.4
+                }
+            }
+        }
+
         /// The built-ins called on their numeric bodies (`Bingo.polarPoint` and the rest).
         enum Native {
             case sin, cos, abs, round, floor, ceil, fract, sqrt, exp, sign, min, max, clamp, remap, pulse, polar, turn
@@ -272,12 +305,41 @@ extension Bingo {
             let holdsTree: Bool
             /// The `let`s it reads, itself and through the `fn`s it calls.
             let lets: Set<Int>
+            /// The program's reads it declares, itself and through the `fn`s it calls (`Op.declared`).
+            let reads: Set<Int>
             /// A `fn`'s name, by which its bare forms are made (`Compiled.bare`); nil for any other routine.
             let symbol: Symbol?
             /// Its bare forms asked for so far, by the kinds of the values it was called with: the form, or nil
             /// where there is none, and the count of kept values the answer was made at where more may change it.
             var bareKnown: [(signature: UInt64, bare: Bare?, epoch: Int)] = []
             var bareLock = os_unfair_lock()
+            /// The first answer of `bareKnown` settled for good, its signature and form written once before `settled`
+            /// is set and never again, so a call that finds it reads it with no lock: every worker of a sweep asks the
+            /// same routine for the same form, and the lock taken at each call was a line they all fought over.
+            @exclusivity(unchecked) private(set) var settledSignature: UInt64 = 0
+            @exclusivity(unchecked) private(set) var settledBare: Bare?
+            let settled = Atomic<Bool>(false)
+
+            /// The form settled for good for `signature`, read with no lock; nil where none is settled for it yet,
+            /// and the caller asks `bareKnown` under the lock.
+            func settledForm(_ signature: UInt64) -> Bare?? {
+                guard settled.load(ordering: .acquiring), settledSignature == signature else { return nil }
+                return .some(settledBare)
+            }
+
+            /// Records `bare` as the form for `signature`, under `bareLock`, and the first one settled for good as
+            /// the lock-free answer.
+            func record(_ signature: UInt64, _ bare: Bare?, epoch: Int) {
+                os_unfair_lock_lock(&bareLock)
+                bareKnown.removeAll { $0.signature == signature }
+                bareKnown.append((signature, bare, epoch))
+                if epoch < 0, !settled.load(ordering: .relaxed) {
+                    settledSignature = signature
+                    settledBare = bare
+                    settled.store(true, ordering: .releasing)
+                }
+                os_unfair_lock_unlock(&bareLock)
+            }
 
             init(_ b: Builder, result: Int, fn: Int, symbol: Symbol? = nil) {
                 self.symbol = symbol
@@ -296,6 +358,7 @@ extension Bingo {
                 self.fn = fn
                 holdsTree = b.holdsTree || b.callees.contains { $0.holdsTree }
                 lets = b.callees.reduce(into: b.lets) { $0.formUnion($1.lets) }
+                reads = b.callees.reduce(into: b.reads) { $0.formUnion($1.reads) }
             }
         }
 
@@ -314,6 +377,7 @@ extension Bingo {
             var items: [[Value]] = []
             var holdsTree = false
             var lets: Set<Int> = []
+            var reads: Set<Int> = []
             /// The register each `sum`'s or `list`'s index is bound to, by its slot, while its body is compiled.
             var slots: [Int: Int] = [:]
             /// How many `sum`s and `list`s the expression being compiled is inside: inside one, nothing is worked
@@ -329,12 +393,13 @@ extension Bingo {
                 let code, constants, callees, expressions, functions, symbols, lists, curves, texts, items: Int
                 let holdsTree: Bool
                 let lets: Set<Int>
+                let reads: Set<Int>
             }
 
             var mark: Mark {
                 Mark(code: code.count, constants: constants.count, callees: callees.count, expressions: expressions.count,
                      functions: functions.count, symbols: symbols.count, lists: lists.count, curves: curves.count,
-                     texts: texts.count, items: items.count, holdsTree: holdsTree, lets: lets)
+                     texts: texts.count, items: items.count, holdsTree: holdsTree, lets: lets, reads: reads)
             }
 
             mutating func rollBack(to m: Mark) {
@@ -350,6 +415,7 @@ extension Bingo {
                 items.removeLast(items.count - m.items)
                 holdsTree = m.holdsTree
                 lets = m.lets
+                reads = m.reads
             }
 
             mutating func constant(_ v: Value) -> Int {
@@ -370,6 +436,11 @@ extension Bingo {
         struct Link {
             let compiled: Compiled
             let routine: Routine
+            /// The program's reads the routine reaches, itself and through the `let`s and `fn`s it reads, each with its
+            /// number, which the sweep reads off the scene before the run (`Op.declared`); and one past the largest
+            /// number, the room a frame's filled reads take.
+            var reads: [(number: Int, read: Read)] = []
+            var span = 0
         }
 
         let program: Program
@@ -400,6 +471,13 @@ extension Bingo {
         let lock = NSLock()
         /// The bare forms of the file's `fn`s (`BingoBare.swift`), read and written under `lock`.
         var bares = BareTable()
+        /// Whether a routine of the program reads a number of the thing its formula is on (`Op.own`), so a frame
+        /// of it carries them; set under `lock` as the routine is made, before a frame of it runs.
+        private(set) var readsOwn = false
+        /// Every reader's call declared by a routine of the program (`declare`), each read made once however many
+        /// routines make it, by its number; appended under `lock` as a routine is made, and copied into each `Link`.
+        private(set) var reads: [Read] = []
+        private var readNumbers: [Read: Int] = [:]
         private var fnRoutines: [Symbol: Routine?] = [:]
         private var fnBusy: Set<Symbol> = []
         private var fnCount = 0
@@ -527,12 +605,25 @@ extension Bingo {
         }
 
         /// The link of `kept`'s formula, compiled the first time it is asked; nil where the formula is worked out on
-        /// the tree: it reads another thing or another moment, or its scope carries no token.
+        /// the tree: it reads another moment, or its scope carries no token. A behavior's `during` window is no bar:
+        /// the chain hands the routine the time held to it, as it hands the tree; nor is a reader's call, which is
+        /// declared and read before the run where its arguments are written (`declare`).
         static func link(for kept: Kept) -> Link? {
-            guard kept.window == nil, let token = kept.scope.keptToken, !kept.callsReaders, !kept.readsMoment else { return nil }
+            guard let token = kept.scope.keptToken, !kept.readsMoment else { return nil }
             let c = token.compiled(kept.scope)
             guard let routine = c.routine(for: kept.expression) else { return nil }
-            return Link(compiled: c, routine: routine)
+            // A formula that calls a reader the routine could not declare works it out on the tree with no reader, which
+            // fails every time, so the formula is the tree's whole.
+            if kept.callsReaders, c.reachesTree(routine) { return nil }
+            var link = Link(compiled: c, routine: routine)
+            let numbers = c.readsReached(routine)
+            if !numbers.isEmpty {
+                c.lock.lock()
+                link.reads = numbers.sorted().map { ($0, c.reads[$0]) }
+                c.lock.unlock()
+                link.span = (numbers.max() ?? -1) + 1
+            }
+            return link
         }
 
         /// The routine of a formula of this program.
@@ -616,7 +707,7 @@ extension Bingo {
         /// Whether `op` reads what only a frame gives.
         private static func framed(_ op: Op) -> Bool {
             switch op {
-            case .time, .pose, .place, .param: return true
+            case .time, .pose, .place, .param, .declared, .route: return true
             default: return false
             }
         }
@@ -769,7 +860,7 @@ extension Bingo {
                 b.code[over] = .jump(b.code.count)
                 return to
             case .call(let callee, let args):
-                return call(callee, args, &b, params: params)
+                return call(callee, args, &b, params: params, at: e.offset)
             case .total(_, let slot, let count, let body):
                 return loop(slot, count, body, gather: false, &b, params: params)
             case .gather(_, let slot, let count, let body):
@@ -833,6 +924,12 @@ extension Bingo {
                 b.code.append(.place(to))
                 return to
             }
+            // The use's travel, read after the file's own names, the beats and `place`, as `Context.name` reads it.
+            if s == .travel {
+                let to = b.register()
+                b.code.append(.travel(to))
+                return to
+            }
             return b.yielding()
         }
 
@@ -875,11 +972,16 @@ extension Bingo {
             }
         }
 
-        /// A call, as `Context.call` makes it: a reader is never flat; a file's own `fn` is its routine; `ease` and
-        /// `format` with their quoted names; a built-in on its numeric body where it has one and else boxed; the list
-        /// functions, the outline and pair readers, `vel`, `sum` and `shot_length` on the tree.
-        private func call(_ callee: Callee, _ args: [Expression], _ b: inout Builder, params: Int?) -> Int? {
-            if case .reader = callee.kind { return nil }
+        /// A call, as `Context.call` makes it: a reader with every argument written is declared and read before the
+        /// run (`declare`), and any other is on the tree; a file's own `fn` is its routine; `ease` and `format` with
+        /// their quoted names; a built-in on its numeric body where it has one and else boxed; the list functions,
+        /// `sum` and `shot_length` on the tree.
+        private func call(_ callee: Callee, _ args: [Expression], _ b: inout Builder, params: Int?, at offset: Int) -> Int? {
+            // A reader and a joint's reader are no `fn`'s to replace, as `Context.call` asks them first.
+            switch callee.kind {
+            case .reader, .joint: return declare(callee, args, &b, at: offset)
+            default: break
+            }
             if let fn = program.functionIndex[callee.symbol] {
                 guard args.count == fn.params.count else { return b.yielding() }
                 guard let routine = fnRoutine(callee.symbol) else { return nil }
@@ -898,7 +1000,18 @@ extension Bingo {
             switch callee.kind {
             case .list:
                 return listCall(callee.name, args, &b, params: params)
-            case .reader, .outline, .sum, .pair, .vel, .shotLength, .material, .jaunt, .hang, .tripTime, .route, .joint:
+            case .jaunt where args.isEmpty:
+                // The thing's own jaunt, as `Context.jaunt` reads it with no name.
+                return own(0, &b)
+            case .material where args.count == 1:
+                // The thing's own material's number under a key written in quotes, as `Context.material` reads it.
+                guard case .quoted(let key) = args[0].kind, let k = Material.keys.firstIndex(of: key) else { return nil }
+                return own(k + 1, &b)
+            case .route:
+                return routeCall(callee, args, &b, params: params, at: offset)
+            case .reader, .outline, .pair, .vel, .material, .jaunt, .hang, .joint:
+                return declare(callee, args, &b, at: offset)
+            case .sum, .shotLength, .tripTime:
                 return nil
             case .unknown:
                 return b.yielding()
@@ -929,6 +1042,127 @@ extension Bingo {
                 b.code.append(.finite(to))
                 return to
             }
+        }
+
+        /// `read`'s number among the program's reads, made the next where it is new.
+        private func number(_ read: Read) -> Int {
+            if let known = readNumbers[read] { return known }
+            reads.append(read)
+            readNumbers[read] = reads.count - 1
+            return reads.count - 1
+        }
+
+        /// A reader's call declared for the run: the read it makes, numbered among the program's reads, and an
+        /// instruction that takes its value from what the frame filled before the run. Nil, and the formula worked
+        /// out on the tree, where an argument is not written as the read takes it, which the tree refuses in its
+        /// words, or is worked out, which only the run would know.
+        private func declare(_ callee: Callee, _ args: [Expression], _ b: inout Builder, at offset: Int) -> Int? {
+            guard let read = Compiled.declaredRead(callee, args, at: offset) else { return nil }
+            let k = number(read)
+            b.reads.insert(k)
+            let to = b.register()
+            b.code.append(.declared(to, k))
+            return to
+        }
+
+        /// A route reader's call: with its distance written, a read declared as any other (`declare`); with it worked
+        /// out, the route it reads resolved before the run as a read of its own (`routeRead`) and read at the distance
+        /// the run works out (`Op.route`), as `Context.readRoute` reads it.
+        private func routeCall(_ callee: Callee, _ args: [Expression], _ b: inout Builder, params: Int?, at offset: Int) -> Int? {
+            if Compiled.declaredRead(callee, args, at: offset) != nil { return declare(callee, args, &b, at: offset) }
+            let named: String?
+            if args.count == 2, case .quoted(let name) = args[0].kind { named = name } else { named = nil }
+            guard args.count == 1 || named != nil else { return nil }
+            guard let d = operand(args[args.count - 1], &b, params: params) else { return nil }
+            let k = number(Read(what: Compiled.routeRead, name: named ?? "", copy: nil, offset: offset))
+            b.reads.insert(k)
+            let to = b.register()
+            b.code.append(.route(to, k, d, callee.name == "route_heading"))
+            return to
+        }
+
+        /// The `what` of a read that resolves a route alone, which no formula writes: its `name` a route's `id`, or
+        /// empty for the route of the use the formula's thing rides with, as `Context.readRoute` finds it.
+        static let routeRead = "route"
+
+        /// The read a reader's call makes, as `Context.read`, `readOutline`, `readPair`, `readRoute`, `readJoint`,
+        /// `material`, `jaunt` and `hang` make it, where every argument is written: a name in quotes, a copy as a
+        /// whole number, a share or a distance as a number. Nil for any other, which the tree works out or refuses.
+        static func declaredRead(_ callee: Callee, _ args: [Expression], at offset: Int) -> Read? {
+            let f = callee.name
+            func quoted(_ e: Expression) -> String? {
+                if case .quoted(let s) = e.kind, !s.isEmpty { return s }
+                return nil
+            }
+            func copy(_ e: Expression) -> Int? {
+                guard case .number(let k) = e.kind, k >= 0, k == k.rounded(), k < 1e9 else { return nil }
+                return Int(k)
+            }
+            func finite(_ e: Expression) -> Double? {
+                guard case .number(let d) = e.kind, d.isFinite else { return nil }
+                return d
+            }
+            switch callee.kind {
+            case .reader, .vel:
+                if args.isEmpty { return Bingo.ownReaders.contains(f) ? Read(what: f, name: "", copy: nil, offset: offset) : nil }
+                guard args.count <= 2, let name = quoted(args[0]) else { return nil }
+                if args.count == 1 { return Read(what: f, name: name, copy: nil, offset: offset) }
+                guard let k = copy(args[1]) else { return nil }
+                return Read(what: f, name: name, copy: k, offset: offset)
+            case .outline:
+                let at = Bingo.outlineCopyIndex(f)
+                guard args.count >= at, args.count <= at + 1, case .quoted(let name) = args[0].kind else { return nil }
+                var share: Double?
+                if f != "length" {
+                    guard let s = finite(args[1]) else { return nil }
+                    share = s
+                }
+                var k: Int?
+                if args.count == at + 1 {
+                    guard let c = copy(args[at]) else { return nil }
+                    k = c
+                }
+                return Read(what: f, name: name, copy: k, offset: offset, share: share)
+            case .pair:
+                guard let two = Bingo.pair(args), !two.contains(where: { $0.name.isEmpty }) else { return nil }
+                var copies: [Int?] = []
+                for thing in two {
+                    guard let e = thing.copy else { copies.append(nil); continue }
+                    guard let k = copy(e) else { return nil }
+                    copies.append(k)
+                }
+                return Read(what: f, name: two[0].name, copy: copies[0], offset: offset, second: two[1].name, secondCopy: copies[1])
+            case .route:
+                let named: String?
+                if args.count == 2, case .quoted(let name) = args[0].kind { named = name } else { named = nil }
+                guard args.count == 1 || named != nil, let d = finite(args[args.count - 1]) else { return nil }
+                return Read(what: f, name: named ?? "", copy: nil, offset: offset, share: d)
+            case .joint:
+                guard args.count == 1, let name = quoted(args[0]) else { return nil }
+                return Read(what: f, name: name, copy: nil, offset: offset)
+            case .material:
+                guard args.count == 2, case .quoted(let name) = args[0].kind, case .quoted(let key) = args[1].kind,
+                      Material.keys.contains(key) else { return nil }
+                return Read(what: "material", name: name, copy: nil, offset: offset, key: key)
+            case .jaunt, .hang:
+                guard args.count <= 1 else { return nil }
+                var name = ""
+                if args.count == 1 {
+                    guard case .quoted(let q) = args[0].kind else { return nil }
+                    name = q
+                }
+                return Read(what: f, name: name, copy: nil, offset: offset)
+            default:
+                return nil
+            }
+        }
+
+        /// A number of the thing the formula is on, the `k`th of `Own`, read from what the frame carries.
+        private func own(_ k: Int, _ b: inout Builder) -> Int {
+            readsOwn = true
+            let to = b.register()
+            b.code.append(.own(to, k))
+            return to
         }
 
         /// A list function, as `Context.listCall` works it out. Its list is fixed for the program, so it is resolved
@@ -1036,6 +1270,17 @@ extension Bingo {
             let use: Int
             let param: ((Symbol) throws -> Value)?
             let memo: FrameLetMemo?
+            /// `travel` as the formula reads it in this frame, read off the scene before the run; nil where it reads
+            /// none or the read refuses, and a read of it yields to the tree, which gives the refusal.
+            var travel: Value? = nil
+            /// The numbers of the thing the formula is on that `Op.own` reads; nil where the program reads none or
+            /// the formula is on no thing, and a read of one yields to the tree, which gives the refusal.
+            var own: Own? = nil
+            /// The program's reads the routine reaches, each read off the scene before the run, by the read's number
+            /// (`Compiled.reads`); nil where the frame fills none, and a read yields to the tree.
+            var filled: UnsafePointer<Value>? = nil
+            /// The routes the routine's route reads resolve (`Op.route`), by the read's number, beside `filled`.
+            var routes: UnsafePointer<Route?>? = nil
             /// Whether the formula is worked out where the file is read, with no frame: `t`, `pose`, `place` and a
             /// moving param yield there, and the tree gives its refusal.
             var atLoad = false
@@ -1222,6 +1467,23 @@ extension Bingo {
                     case .place(let to):
                         guard let p = f.place else { return false }
                         registers[base + to] = p
+                    case .travel(let to):
+                        guard let v = f.travel else { return false }
+                        registers[base + to] = v
+                    case .own(let to, let k):
+                        guard let o = f.own else { return false }
+                        registers[base + to] = .number(o[k])
+                    case .declared(let to, let k):
+                        guard let filled = f.filled else { return false }
+                        registers[base + to] = filled[k]
+                    case .route(let to, let k, let d, let heading):
+                        guard let routes = f.routes, let route = routes[k], case .number(let x) = registers[base + d], x.isFinite else { return false }
+                        if heading {
+                            registers[base + to] = .number(Scene.heading(of: route, at: x))
+                        } else {
+                            let p = route.point(at: x)
+                            registers[base + to] = .point3(p.x, p.y, p.z)
+                        }
                     case .copy(let to, let isN):
                         guard let each = kept.flatEach else { return false }
                         registers[base + to] = .number(Double(isN ? each.n : each.i))
@@ -1661,9 +1923,43 @@ struct LoadHost: FlatHost {
 
 extension Bingo.Compiled.Link {
     /// The formula `kept` worked out flat in a frame: its value exactly as the tree gives it, or nil where it yields
-    /// and is worked out on the tree.
+    /// and is worked out on the tree. Each read the routine declares is read through `fill` before the run, as the
+    /// tree's reader reads it; a read that refuses makes the whole formula the tree's, which words the refusal, so a
+    /// read in a branch the tree does not take refuses nothing ([B10], [B11] of the arc's brief).
     func run(_ kept: Bingo.Kept, t: Double, pose: Bingo.Value, place: Bingo.Value?, strict: Bool, use: Int,
-             param: ((Bingo.Symbol) throws -> Bingo.Value)?) -> Bingo.Value? {
+             param: ((Bingo.Symbol) throws -> Bingo.Value)?, travel: Bingo.Value? = nil, own: Bingo.Compiled.Own? = nil,
+             fill: (Bingo.Read) throws -> Bingo.Value = { _ in throw Bingo.Failure(offset: 0, expected: "a read") },
+             route: (Bingo.Read) throws -> Route = { _ in throw Bingo.Failure(offset: 0, expected: "a route") }) -> Bingo.Value? {
+        guard !reads.isEmpty else { return run(kept, t: t, pose: pose, place: place, strict: strict, use: use, param: param, travel: travel, own: own, filled: nil, routes: nil) }
+        // The reads are made before the row is taken, so a read that works another formula of the row out flat
+        // finds it free, and into room of this call's own, which no such formula writes. A read that resolves a route
+        // fills the routes beside the values (`Op.route`).
+        return withUnsafeTemporaryAllocation(of: Bingo.Value.self, capacity: span) { room -> Bingo.Value? in
+            let base = room.baseAddress!
+            base.initialize(repeating: .number(0), count: span)
+            defer { base.deinitialize(count: span) }
+            return withUnsafeTemporaryAllocation(of: Route?.self, capacity: span) { held -> Bingo.Value? in
+                let routes = held.baseAddress!
+                routes.initialize(repeating: nil, count: span)
+                defer { routes.deinitialize(count: span) }
+                for (k, r) in reads {
+                    if r.what == Bingo.Compiled.routeRead {
+                        guard let found = try? route(r) else { return nil }
+                        routes[k] = found
+                    } else {
+                        guard let v = try? fill(r) else { return nil }
+                        base[k] = v
+                    }
+                }
+                return run(kept, t: t, pose: pose, place: place, strict: strict, use: use, param: param, travel: travel, own: own,
+                           filled: UnsafePointer(base), routes: UnsafePointer(routes))
+            }
+        }
+    }
+
+    private func run(_ kept: Bingo.Kept, t: Double, pose: Bingo.Value, place: Bingo.Value?, strict: Bool, use: Int,
+                     param: ((Bingo.Symbol) throws -> Bingo.Value)?, travel: Bingo.Value?, own: Bingo.Compiled.Own?,
+                     filled: UnsafePointer<Bingo.Value>?, routes: UnsafePointer<Route?>?) -> Bingo.Value? {
         let memo = FrameLetMemo.current
         let row: Bingo.Compiled.Row
         if let memo {
@@ -1677,7 +1973,11 @@ extension Bingo.Compiled.Link {
         } else {
             row = Bingo.Compiled.Row(compiled)
         }
-        let frame = Bingo.Compiled.Frame(t: t, pose: pose, place: place, strict: strict, use: use, param: param, memo: memo)
+        var frame = Bingo.Compiled.Frame(t: t, pose: pose, place: place, strict: strict, use: use, param: param, memo: memo)
+        frame.travel = travel
+        frame.own = own
+        frame.filled = filled
+        frame.routes = routes
         return row.run(routine, kept, frame)
     }
 }
@@ -1695,6 +1995,23 @@ extension Bingo.Compiled {
             return false
         }
         return reaches(routine)
+    }
+}
+
+extension Bingo.Compiled {
+    /// The program's reads `routine` reaches, itself and through the `let`s it reads and theirs, under `lock`.
+    func readsReached(_ routine: Routine) -> Set<Int> {
+        lock.lock()
+        defer { lock.unlock() }
+        var out = routine.reads
+        var seen = Set<Int>()
+        var pending = Array(routine.lets)
+        while let n = pending.popLast() {
+            guard seen.insert(n).inserted, let l = letRoutines[n] else { continue }
+            out.formUnion(l.reads)
+            pending.append(contentsOf: l.lets)
+        }
+        return out
     }
 }
 

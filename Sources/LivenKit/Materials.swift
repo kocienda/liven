@@ -1,5 +1,31 @@
 import Foundation
 
+/// A material's five numbers and nothing else, plain values with no reference in them: what the scene freezes for
+/// each thing when it is read (`ActorCells`), so a reader in the sweep takes them where they stand.
+struct MaterialNumbers: Equatable, Sendable {
+    let bounce: Double
+    let friction: Double
+    let give: Double
+    let ring: Double
+    let weight: Double
+
+    init(_ m: Material) {
+        (bounce, friction, give, ring, weight) = (m.bounce, m.friction, m.give, m.ring, m.weight)
+    }
+
+    /// The number under `key`, as `Material`'s subscript gives it; nil for a key that is not one of the five.
+    subscript(key: String) -> Double? {
+        switch key {
+        case "bounce": bounce
+        case "friction": friction
+        case "give": give
+        case "ring": ring
+        case "weight": weight
+        default: nil
+        }
+    }
+}
+
 /// What a thing is made of, under a name, read from a style's or a movie's `[material.<name>]` table: five numbers
 /// that say how it bounces, grips, gives, rings and weighs, which every reader of those numbers takes from it, and
 /// its look under the lit finish (`Look`). A table may name its family with `like` and take every key it leaves out

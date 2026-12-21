@@ -190,6 +190,24 @@ final class RouteSceneTests: XCTestCase {
         XCTAssertEqual(spins[2], 30, accuracy: 1e-9)
     }
 
+    /// A `frame` formula that reads `travel`, bare and through a `fn`, runs on the flat program with its travel read
+    /// in, and every swept pose is the tree's to the bit, with the keeping and the compiling each withheld.
+    func testAFormulaReadingTravelRunsFlatAsTheTreeGivesIt() throws {
+        let arm = Self.arm(lower: "frame.turn = \"= [0, 0, travel / 10 + spun(travel)]\"", more: "bingo = \"fn spun(d) = sin(d / 40) * 5\"")
+        let text = movie("travel = 0\nmove = { at = 0, dur = 1.5, travel = 300 }")
+        let reference = BingoCompiledTests.sweep(try FrameKeeping.withheld { try BingoCompiling.withheld { try scene(text, arm: arm) } })
+        XCTAssertFalse(reference.isEmpty)
+        for (way, s) in [("flat", try BingoCompiling.forced { try scene(text, arm: arm) }), ("flat, withheld", try FrameKeeping.withheld { try BingoCompiling.forced { try scene(text, arm: arm) } })] {
+            XCTAssertEqual(BingoCompiledTests.sweep(s), reference, way)
+        }
+        // Its routine reads the travel the frame carries, and runs with no instruction that yields.
+        let s = try BingoCompiling.forced { try scene(text, arm: arm) }
+        guard case .group(let g)? = s.named["a/lower"] else { return XCTFail("no part") }
+        let link = try XCTUnwrap(s.groups[g].frame["turn"]?.last?.flat)
+        XCTAssertTrue(link.routine.code.contains { if case .travel = $0 { return true } else { return false } })
+        XCTAssertFalse(link.routine.code.contains { if case .yield = $0 { return true } else { return false } })
+    }
+
     func testGuidesDrawARouteWithATickEvery100() throws {
         let s = try scene(movie("travel = 0"))
         let course = try XCTUnwrap(s.guides(at: 0).courses.first { $0.points.count > 1 && $0.address != nil && s.routes["sq"] != nil })

@@ -24,21 +24,20 @@ enum FrameKeeping {
 /// How many `frame` formulas this thread has worked out (`Scene.runChain`) while a count is open, so a test can say
 /// that a frame was drawn from what the load kept and worked nothing out. Nothing counts outside `counting`.
 enum FormulaCount {
-    private final class Box { var n = 0 }
-    private static let slot = "liven.formula-count"
+    final class Box { var n = 0 }
 
     /// One formula worked out, counted where a count is open on this thread.
     static func count() {
-        (Thread.current.threadDictionary[slot] as? Box)?.n += 1
+        PassSlots.held?.count?.n += 1
     }
 
     /// How many formulas `body` worked out on this thread.
     static func counting(_ body: () throws -> Void) rethrows -> Int {
-        let dictionary = Thread.current.threadDictionary
+        let slots = PassSlots.here
         let box = Box()
-        let outer = dictionary[slot]
-        dictionary[slot] = box
-        defer { dictionary[slot] = outer }
+        let outer = slots.count
+        slots.count = box
+        defer { slots.count = outer }
         try body()
         return box.n
     }

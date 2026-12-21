@@ -162,12 +162,13 @@ public enum Cores {
     static func deep<T>(atLeast least: Int = stackSize, _ body: () throws -> T) throws -> T {
         if pthread_get_stacksize_np(pthread_self()) >= least { return try body() }
         let switches = Thread.current.threadDictionary.filter { ($0.key as? String)?.hasPrefix("liven.") == true }
+        let carried = PassSlots.carried()
         var result: Result<T, Error>?
         perform(1) { _ in
             let dictionary = Thread.current.threadDictionary
             let before = switches.map { ($0.key, dictionary[$0.key]) }
             for (key, value) in switches { dictionary[key] = value }
-            result = Result { try body() }
+            result = Result { try PassSlots.with(carried) { try body() } }
             for (key, value) in before { dictionary[key] = value }
         }
         return try result!.get()

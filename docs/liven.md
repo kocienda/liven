@@ -4913,6 +4913,24 @@ many times is read about as fast as its distinct poses are many. A use
 that hands its member a list is worked out whole. Neither changes a frame:
 they are how long a movie takes to read, not what it draws.
 
+Every `frame` formula has one kind, fixed when the movie is read: a number,
+a point, a point in depth, a word, a turn, a transform, or a list of a fixed
+shape, such as a 2×2 matrix, the kind its value has in every frame. A
+formula with no one kind, a list whose length is worked out in each frame or
+an `if` whose branches give a number and a list, still draws, worked out the
+slow way, and `liven check` notes it, a note that fails nothing:
+
+```
+note: `frame` formulas with no one kind, which are worked out the slow way (the movie draws as it is):
+  `shape[0].frame.opacity` is `= count(list(k, 1 + floor(t), k)) / 10`
+```
+
+A formula that reads nothing at all, no `t`, `pose`, `place`, moving param,
+other thing, moment, material or jaunt, is worked out once where it is read
+and never in a frame, so it has the one kind of its one value and is never
+noted. Every formula of the examples and the reels Liven carries is of one
+kind.
+
 A formula's value is read, not guessed from a picture: `liven bingo
 --eval` works one out and `liven trace` prints a thing's values down the
 movie's time (both under the commands, above); in the app the Property Inspector

@@ -641,7 +641,7 @@ extension Scene {
 
     /// What a reader in a step formula of `a` gives at `t`, the step before: a simulated thing's place from that
     /// step's state, and everything else as its acts put it, all in the frame's space.
-    func stepRead(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, state p: SimulationState, at t: Double) throws -> Bingo.Value {
+    func stepRead(_ r: Bingo.Read, for kept: borrowing Bingo.Kept, reader a: Actor, state p: SimulationState, at t: Double) throws -> Bingo.Value {
         if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: a.target) }
         if r.name.isEmpty, Bingo.ownReaders.contains(r.what) { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
         if Scene.flatSpeedReaders.contains(r.what) { throw Bingo.Failure(offset: r.offset, expected: Scene.readInFrame(r.what)) }
@@ -680,7 +680,7 @@ extension Scene {
         case "stretch":
             var v = movingVelocity(target, at: t)
             if let j = target.simulation, p.on[j] { v = (p.vx[j], p.vy[j]) }
-            return .number(Stretch.share(give: material(of: x)?.material.give ?? 0, speed: hypot(v.x, v.y)))
+            return .number(Stretch.share(give: materialNumbers(of: x)?.give ?? 0, speed: hypot(v.x, v.y)))
         case "world_vel":
             // In the world's axes, y up and z toward the viewer, from the state where the bake holds the thing.
             if let j = target.simulation, p.on[j] { return .point3(p.vx[j], -p.vy[j], -p.vdepth[j]) }
@@ -701,7 +701,7 @@ extension Scene {
 
     /// `hit` and `overlaps` as a step formula reads them at `t`, the step before: a touch the bake had found by then,
     /// and both bodies as they stood, a simulated one at its place in that step's state.
-    private func stepReadPair(_ r: Bingo.Read, for kept: Bingo.Kept, state p: SimulationState, at t: Double) throws -> Bingo.Value {
+    private func stepReadPair(_ r: Bingo.Read, for kept: borrowing Bingo.Kept, state p: SimulationState, at t: Double) throws -> Bingo.Value {
         let (x, y) = try pairTargets(r, for: kept)
         if r.what == "hit" { return .number(hitTime(x, y, in: p.hits)) }
         func bodyThen(_ z: Target) -> BodyShape? {

@@ -1097,3 +1097,223 @@ The two runs are hours apart, and the last one read the movies this arc barely t
 | The test's bound | Not taken: the tree fixture reads 2.3 to 2.6, as before |
 
 Over the arc the sweep of `jaunt-moves` and `jaunt-behaviors` costs about half what it did on one worker and 41 to 42% less on twelve, and `ground`'s 23% and 17% less. `individual` on twelve workers is level within its noise. `just bench-bingo` against `880e7af7`, run alone, read no row past its mark: `kept answers 8` at 0.233, `fn with sum 64` 0.781, `list item` 0.845 and the load of `behaviors` 0.773 on the wall. `./check-tests`, 5,381 tests, and `./check-looks`, 96 looks, are green.
+
+## Bingo's sweep, bare
+
+The arc after "Bingo's fast paths" changes how Bingo executes rather than repairing it again: inside today's frame-by-frame sweep, every evaluation made cheap and the cores actually used. Its brief is `briefs/bingo-bare-sweep-brief.md`. The yardstick is the sweep's wall time on twelve workers, read beside two numbers: its processor growth from one worker to twelve, which [F03] of the brief shows can be near 1.1×, and how many cores it keeps busy. `just bench-cores` prints all three, the last as its `busy cores` column, the sweep's processor time over its wall on twelve workers. Every change landed behind a switch a test already withholds, a formula run flat behind `BingoCompiling` and what is kept or folded behind `FrameKeeping`, so every load can be held equal to the same load worked out on the tree; the switch of its own the yardstick step added, `BareSweeping`, never had anything put behind it and was taken out at the arc's end.
+
+### The brief's readings
+
+Taken on main at `c9287d34` with the disk cache off; the samples and throwaway programs behind them were kept in `scratch/` and are not durable. The sweep is the load for the three reels: `jaunt-moves` sweeps 1,921 ms of a 2,489 ms load on one worker, `jaunt-behaviors` 1,403 of 1,493 and `ground` 1,946 of 2,022. On twelve workers the sweeps read 744 / 3,104, 610 / 2,256 and 456 / 4,370 ms, processor time growing 1.6×, 1.6× and 2.2×. Twelve separate `liven` processes each loading on one worker grow it 0 to 9%, so the loss is sharing inside one process and not the Mac.
+
+On one worker, by self time, the evaluator's own code is about a sixth of the sweep, copying, reference counting and allocating a third, and hashing, strings and bridging a sixth to a fifth. The traffic has named causes: thread-dictionary lookups for `PoseMemo`, `MomentMemo`, `FrameLetMemo` and `FormulaCount`, 12% to 22% of the sweep; the tree's calls, names and argument lists; pose building; `Scene.material(of:)` copying a whole `Style` (`jaunt-moves` alone); a closure made per formula in `Scene.runLink`; and reads back into the scene. In `jaunt-moves` about 89% of the sweep sits under `Scene.speedRead`, which poses the thing again at an earlier moment; in `ground`, `Scene.checkSkeletons` and `Scene.readRoute`. A census of the frame chains found nothing in `jaunt-moves` or `jaunt-behaviors` run flat, every value the three reels give a number, a point or a point in depth, and `ground`'s ten formulas of `t` alone worked out 716,466 times. `fn lengthened` and `fn times` of the `stretch` behavior read about 3.7 µs a frame against 20 ns for the same arithmetic written by hand over doubles.
+
+### The yardstick, 2026-12-20, `deeaf493`
+
+`just bench-cores`, ms, the median of five runs; the sweep as wall / processor:
+
+| Movie | load, 1 | load, 12 | sweep, 1 | sweep, 12 | speedup | inflation | busy cores |
+|---|---|---|---|---|---|---|---|
+| `reels/ground.liven` | 2,284 | 632 | 2,190 / 2,149 | 550 / 4,786 | 3.98× | 2.23× | 8.7 |
+| `reels/jaunt-moves.liven` | 2,728 | 2,257 | 2,093 / 2,086 | 1,737 / 3,770 | 1.20× | 1.81× | 2.2 |
+| `reels/jaunt-behaviors.liven` | 1,942 | 814 | 1,820 / 1,585 | 720 / 2,500 | 2.53× | 1.58× | 3.5 |
+| `reels/naturalistic.liven` | 1,702 | 1,598 | 420 / 331 | 261 / 741 | 1.61× | 2.24× | 2.8 |
+| `reels/motion.liven` | 566 | 589 | 486 / 483 | 500 / 490 | 0.97× | 1.01× | 1.0 |
+| `reels/materials.liven` | 302 | 297 | 223 / 221 | 234 / 536 | 0.95× | 2.43× | 2.3 |
+| `Examples/beads.liven` | 62 | 58 | 7 / 7 | 8 / 7 | 0.88× | 1.00× | 0.9 |
+| `spikes/target-frames/individual.liven` | 9,210 | 4,261 | 1,075 / 1,073 | 751 / 1,479 | 1.43× | 1.38× | 2.0 |
+
+The movies of `just bench-bingo`, every example, were read the same way at three runs each. Only one sweeps for more than 50 ms: `Examples/behaviors.liven`, 135 / 131 on one worker and 44 / 321 on twelve, 3.07× faster, 2.45× inflated and 7.3 cores busy. `flock` sweeps 231 ms and `follow-in-depth` 50 ms, each on one thread, `flock` since its formulas pose simulated things and `follow-in-depth` since its frames are too few to split; every other example sweeps in 25 ms or less, most in none.
+
+### Why `jaunt-moves` keeps two to four cores busy
+
+`jaunt-moves`' twelve-worker sweep is the unsteadiest reading of the bench, 744 ms in the brief and 1,737 here. A trace of the sweep phase's parts on twelve workers, taken once and removed, found its cause in how the frames are dealt. The checks before the sweep take about 10 ms, and the draw order's rows 24 ms after it. The first frame poses all 244 things, split evenly by count across the workers, in about 110 ms of wall on about 480 of processor. The rest is dealt as 48 pieces of 143 frames, four a worker, and six of the 48 hold nearly all of it: the pieces over frames 3295 to 4441 and 6733 to 6877, the shots at full measure that carry `stretch`, took 250 to 670 ms each while the other 42 took 20 ms or less. The sweep's wall can fall no lower than its largest piece, and how many of the six land on the cores at once decides the rest, which is why the reading wanders.
+
+So it is a split, but a finer one does not pay yet. Dealt as 192 or 768 pieces, `jaunt-moves`' sweep processor time on twelve workers rose from 3,351 ms to 5,939 and 8,440 and its wall did not fall; the first frame split four times finer rose from 463 to 1,154 ms of processor, and `jaunt-behaviors`' from 454 to 3,117. On two workers the same 128 pieces cost what 8 do, 2,524 ms against 2,612, so the pieces cost nothing of their own: what costs is the heavy shots run on all twelve cores at once, each worker paying for the others through the shared traffic above, reference counts on shared objects, thread-dictionary lookups and locks. The grain stays as it is until that traffic is gone, and the frozen read side's step reads it again.
+
+### The pass's memos off the thread dictionary
+
+`PoseMemo`, `MomentMemo`, `FrameLetMemo` and an open `FormulaCount` are reached through one object a pthread key holds for each thread (`PassSlots`), in place of Foundation's thread dictionary looked up by a string at every formula. `Cores.deep` carries them to the thread it runs on, as it carries the switches. The other slots of the dictionary are switches read once a load and stay where they are. `just bench-cores`, 5 runs, at `474cd300` with the change, against the yardstick above:
+
+| Movie | sweep, 1 | sweep, 12 | before, 1 | before, 12 |
+|---|---|---|---|---|
+| `reels/ground.liven` | 1,814 / 1,792 | 502 / 3,963 | 2,190 / 2,149 | 550 / 4,786 |
+| `reels/jaunt-moves.liven` | 1,921 / 1,897 | 752 / 3,129 | 2,093 / 2,086 | 1,737 / 3,770 |
+| `reels/jaunt-behaviors.liven` | 1,334 / 1,332 | 617 / 2,236 | 1,820 / 1,585 | 720 / 2,500 |
+
+`ground`'s sweep costs 17% less processor on one worker and on twelve, close to the 21% of its samples the lookups held, and its twelve-worker wall 9% less. `jaunt-moves`' twelve-worker wall is the unsteady reading above and says nothing alone; its processor fell 9% on one worker and 17% on twelve.
+
+### One pass value down a chain, and no closure a formula
+
+Each walk of a thing's `frame` chain now fetches the pass's memos from the thread once and carries them down its links as one value that cannot be copied (`ChainPass`), and a formula that reads a moving param reads it through the thread's one `ParamReader`, pointed at the use and time for that formula and put back after, where `Scene.paramResolver` made a closure for every such formula. `just bench-cores`, 5 runs, at `287b0a45` with the change, against the step before:
+
+Wall clock is the time the sweep takes; processor time is every core's time added up, so on twelve workers it is larger than the wall clock, and growing it is the cost of spreading the work. All in ms.
+
+| Movie | Wall clock, 1 worker | Wall clock, 12 workers | Before: wall clock, 1 | Before: wall clock, 12 | Processor (all cores), 1 | Processor (all cores), 12 | Before: processor, 1 | Before: processor, 12 |
+|---|---|---|---|---|---|---|---|---|
+| `reels/ground.liven` | 1,622 | 399 | 1,814 | 502 | 1,620 | 3,725 | 1,792 | 3,963 |
+| `reels/jaunt-moves.liven` | 1,879 | 776 | 1,921 | 752 | 1,876 | 3,105 | 1,897 | 3,129 |
+| `reels/jaunt-behaviors.liven` | 1,362 | 649 | 1,334 | 617 | 1,360 | 2,312 | 1,332 | 2,236 |
+
+`ground`, whose rigs' moving params are read by nearly every formula, sweeps 10% faster on one worker and 21% faster on twelve. The two jaunt reels read few moving params and stand where they were, within the bench's noise.
+
+### Every formula's kind
+
+Each `frame` formula is now given one kind, fixed when the movie is read (`Scene.formulaKinds`, `BingoKinds.swift`), and `liven check` notes any formula that has none. Every example, the three reels and the target movie are wholly typed. Nothing in a load reads a kind yet, so only `liven check` pays for the walk, and its first form cost the target movie's check a second of wall clock: each formula was read alone, so the people's shared `bingo` blocks were read again under every formula. The walk now reads each formula once for each `pose` kind it is given, shares the kinds of a scope's `let`s and `fn` calls across every formula that scope holds, takes the first link's `pose` kind from the key table where the key has one kind, and copies no `Actor`. A sample puts it at about 160 ms of the check, against 307 ms before the last three of those and the lint note's 350 ms beside it.
+
+`just bench-bingo` on a quiet Mac, `deeaf493` against this change, wall clock gating and processor time (all cores added up) beside it:
+
+| Row | Wall clock, base | Wall clock, head | Head/base | Mark | Processor (all cores), base | Processor (all cores), head |
+|---|---|---|---|---|---|---|
+| `liven check` on the target movie | 4,188 ms | 4,319 ms | 1.031 | 1.038 | 14,418 ms | 14,347 ms |
+| load of the target movie | 3,333 ms | 3,309 ms | 0.993 | 1.038 | 13,415 ms | 13,259 ms |
+| load of `Examples/hello.toml` | 70 ms | 76 ms | 1.086 | 1.057 | 51 ms | 50 ms |
+
+The one row past its mark is the load of `hello.toml`, a path this change does not reach: a load never walks the kinds, and its processor time fell. Two runs before it on the same tree each marked a different row, `kept answers 8` at 1.53 against its own base gap of 1.24, a row the bench's first run, above, read at 1.475 against itself, and the check at 1.048 inside a mark of 1.098, so the row is the bench's noise on a 70 ms load and not a cost.
+
+### A frozen read side: materials as numbers, a link by its pointer
+
+A sample of `jaunt-moves`' load on twelve workers, taken once the work above had landed, credited each copy the runtime made to the Liven frame that asked for it. Three causes stood out of about 6,000 active samples: `Scene.material(of:)` copying a whole `Style` and resolving the material's `like` chain at every `stretch`, `carry`, `squash` and `material()` read (about 650); the tree's reader closures in `runLink` copying the whole `Bingo.Kept` they read in at every read (about 350); and `Actor` copies in `strikeValue`, `speedRead` and `framePose` (about 190).
+
+Each thing's material is now frozen when the scene is read, as its five numbers (`MaterialNumbers`), into storage beside the actors that `ActorCells` already held, and read by index (`Scene.materialNumbers(of:)`). The tables sit inside `ActorCells` rather than beside it: the actors, the groups and what is resolved of them are one read-only store a scene owns, made once and freed with it. A reader of the sweep now takes the link it reads in by its pointer (`read(_:in:reader:at:)`, `lookup(_:copy:in:)`, `readFixed(_:in:own:)` and the rest), and the value-taking forms are wrappers over them for the readers outside the sweep. A `borrowing` parameter alone did not stop the copy: handing `kp.pointee` to one still copied the whole `Kept`, and the same held for an `Actor` handed to a `borrowing` helper, so those `Actor` copies, about 2% of the samples, stand for now. In the next sample the `Style` and `Kept` copies are gone.
+
+`liven timing --load --workers 12` on `jaunt-moves`, the base binary and this change interleaved twice, three loads each, with the disk cache off. All in ms:
+
+| Load | Wall clock, before | Wall clock, after | Processor (all cores), before | Processor (all cores), after |
+|---|---|---|---|---|
+| whole load | 962 to 1,083 | 815 to 915 | 3,506 to 3,799 | 2,916 to 3,216 |
+| its sweep | 684 to 718 | 562 to 580 | 2,871 to 3,008 | 2,357 to 2,408 |
+
+The sweep takes about 18% less wall clock and 19% less processor time.
+
+The grain was read again with this change in place, dealing the sweep in 16 pieces a worker against today's 4, interleaved as above: the sweep's processor time rose from about 2,400 ms to 5,500 to 6,200 ms and its wall clock from about 590 ms to 750 to 790 ms. The shared traffic this section removed was not the whole of what a small piece costs, so the grain stays at four pieces a worker.
+
+### Frame formulas flat
+
+A count of every working of a `frame` formula in `runLink`, one `liven check` each, taken with a temporary patch applied and taken out again, said why each that had no flat routine had none. Beyond the readers, which are the next step's, two causes held formulas off the flat program that the brief's census had not named: a behavior's `during` window, which barred a routine though the chain already hands one the held time, and a behavior's own scope, made with no kept `let`s and so with no token to make a routine from. `travel` was the one input the flat program did not read, which is why `ground`'s formulas that read it yielded, and a thing's own `jaunt()` and `material('key')` made the rest yield.
+
+`travel` is now read once before the run, as the tree's reader reads it, and handed in (`Op.travel`); a thing's own jaunt and material numbers are fixed for the movie and handed in only to a program that reads them (`Op.own`, `Scene.ownNumbers`); a window no longer bars a routine; and a behavior's scope keeps its `let`s and carries a token. Workings in one load, `ground`'s before as the brief's census read them ([F11]) and `jaunt-behaviors`' before from this count on the binary before the change:
+
+| | `ground`, before | `ground`, after | `jaunt-behaviors`, before | `jaunt-behaviors`, after | `jaunt-moves`, after |
+|---|---|---|---|---|---|
+| Run flat | 716,466 | 877,854 | 0 | 45,266 | 0 |
+| Yielded to the tree | 188,286 | 0 | 0 | 0 | 0 |
+| No routine: calls a reader | 6,726 | 6,724 | 172,113 | 172,113 | 185,276 |
+| No routine: a window or no token | 0 | 2 | 45,266 | 0 | 0 |
+
+`liven timing --load --workers 12`, the binary before this change and after it interleaved three times, the disk cache off, the Mac's load average between 6 and 9. All in ms:
+
+| Movie | Sweep wall clock, before | Sweep wall clock, after | Sweep processor (all cores), before | Sweep processor (all cores), after |
+|---|---|---|---|---|
+| `ground` | 383 to 445 | 337 to 359 | 3,583 to 3,736 | 3,031 to 3,131 |
+| `jaunt-behaviors` | 544 to 550 | 549 to 575 | 1,954 to 1,983 | 2,008 to 2,067 |
+| `jaunt-moves` | 602 to 620 | 598 to 604 | 2,481 to 2,533 | 2,467 to 2,485 |
+
+`ground`'s sweep takes about 12% less wall clock and 16% less processor time. `jaunt-behaviors` reads within its noise on the clock and 1% to 3% more processor time: its 45,266 workings now run flat, but its 172,113 that call readers still run on the tree, now in behavior scopes that carry a token and kept `let`s the tree consults. `jaunt-moves` reads level.
+
+A sample of `ground` after the change puts the flat program's own code at about 4% of the sweep's busy samples and the tree's at about 10%; the rest is posing, the skeleton check and route reads. A bare form for a `frame` formula, and the single check at its end, wait for the readers to come onto the flat program, where the arithmetic of `jaunt-moves`' `stretch` is.
+
+### Reads declared and filled
+
+A reader's call whose arguments are written, `vel()`, `stretch()`, `impact()`, `at('lead')`, `joint('foot')`, `material('ball', 'give')` and the rest, is now declared when its formula's flat routine is made and read off the scene before the run, so the formulas of `stretch`, `carry`, `settle`, `lean` and the other carriage behaviors, which were all of `jaunt-moves`' tree workings, run flat. A route reader whose distance is worked out, as the depth mannequin's feet read `route_at(c)` inside its own `fn`s, declares the route alone, which the sweep resolves before the run, and the run reads the route at its distance, since a route is fixed for the movie. That brought a skeleton's reach and look formulas onto the flat program too, which were about a third of `ground`'s sweep worked out on the tree.
+
+`liven timing --load`, the binary of the step before (`a4ad1dd4`) and this change interleaved, three loads each, the disk cache off, the Mac's load average between 12 and 27 from other work. Sweep, wall clock and processor time (all cores added up), in ms:
+
+| Movie | Workers | Wall clock, before | Wall clock, after | Processor (all cores), before | Processor (all cores), after |
+|---|---|---|---|---|---|
+| `ground` | 1 | 1,424 to 1,443 | 881 to 902 | 1,392 to 1,407 | 867 to 874 |
+| `ground` | 12 | 355 to 381 | 197 to 210 | 3,182 to 3,273 | 1,519 to 1,620 |
+| `jaunt-moves` | 1 | 1,663 to 1,670 | 907 to 916 | 1,628 to 1,635 | 883 to 889 |
+| `jaunt-moves` | 12 | 619 to 635 | 301 to 310 | 2,494 to 2,517 | 1,096 to 1,124 |
+| `jaunt-behaviors` | 1 | 1,264 to 1,282 | 904 to 918 | 1,235 to 1,245 | 886 to 894 |
+| `jaunt-behaviors` | 12 | 582 to 598 | 329 to 351 | 2,049 to 2,061 | 1,290 to 1,339 |
+
+Each sweep takes 40% to 52% less wall clock on twelve workers and 28% to 45% less on one. A sample on one worker after the change puts the flat program's own code at about 5% of `jaunt-moves`' sweep and 9% of `ground`'s, and the tree's at under 1% of either: the bare form of a `frame` formula still pays little, and waits again. What `jaunt-moves` spends now is `Scene.speedRead`, about 72% of its sweep, posing a thing again at earlier moments for `vel`, `accel` and `carry`, which the place tracks are for; what `ground` spends is the skeleton check's posing of each use's parts and groups.
+
+### Speed reads on a track
+
+A sample of `jaunt-moves`' sweep on one worker after the reads were declared put about 16% of it, 326 of 1,995 samples, in `StripedTable.get` under `Scene.speedRead`: `carry` reads its thing's velocity at 48 moments a `Carry.step` apart, each a locked lookup by hash in `SpeedSamples`, a carriage behavior's `carry` once a frame and once again for each pose of the parts above it. The rest of a speed read was `actsPlace` posing the thing's group again a `Stretch.step` before, whose own `vel()` poses its group in turn. A count of the poses worked out off the swept frames over one load, 168,203 in `jaunt-moves` and 119,695 in `jaunt-behaviors`, found 94% and 89% of them distinct by thing and moment, so a pose kept across frames would be found again almost never: those poses are the work the readers' semantics ask for, and they stay.
+
+What changed is the lookup. A thing's velocities on the grid of `Stretch.step` are its track, kept in runs of 256 slots under one lock a run (`SpeedSamples.answer(_:acts:slot:)`, `answers`), slot `i` standing at `Carry.onGrid(i · Stretch.step)`, which is bit for bit the moment `carry` and `accel` named before, back from any frame of 24, 30, 60 or 120 fps (`SpeedReadTests`). A read at a time off the grid, and the velocity at the frame's own time, keep the table by exact time. No value changes: every thing of the carriage shots of `jaunt-behaviors` traces the same with the track and with it switched off.
+
+`liven timing --load`, the binary of the step before (`914d569d`) and this change interleaved, three loads each, the disk cache off, the Mac's load average between 13 and 14 from other work. Sweep, wall clock and processor time (all cores added up), in ms:
+
+| Movie | Workers | Wall clock, before | Wall clock, after | Processor (all cores), before | Processor (all cores), after |
+|---|---|---|---|---|---|
+| `ground` | 1 | 854 to 897 | 891 to 994 | 843 to 878 | 873 to 909 |
+| `ground` | 12 | 212 to 219 | 206 to 210 | 1,631 to 1,659 | 1,570 to 1,647 |
+| `jaunt-moves` | 1 | 895 to 900 | 540 to 543 | 878 to 879 | 530 to 534 |
+| `jaunt-moves` | 12 | 291 to 292 | 180 to 183 | 1,069 to 1,081 | 655 to 659 |
+| `jaunt-behaviors` | 1 | 868 to 883 | 623 to 627 | 852 to 862 | 614 to 616 |
+| `jaunt-behaviors` | 12 | 321 to 328 | 221 to 225 | 1,258 to 1,288 | 970 to 976 |
+
+`jaunt-moves`' sweep takes 38% less wall clock on twelve workers and 40% less on one, `jaunt-behaviors`' 32% and 29% less; `ground` reads no speed and stands where it stood, within the Mac's noise. A sample after the change puts the striped lookups under a speed read at about 5% of `jaunt-moves`' sweep, 46 of 917 samples, from 16%. The sweep fell by more than the lookups were: the old table, emptied a stripe at a time past 200,000 moments, also dropped velocities a later frame read again, which a run kept whole by its thing does not, but that share is inferred and not measured. What is left of a speed read is the posing at the moment a step before. `ago` and `at_time` read a formula's value at another moment, not a place, so a place track serves neither: they keep `MomentMemo`. Only `follow` reads `ago` among the built-ins, twice in `jaunt-behaviors` and never in `jaunt-moves` or `ground`, and a sample of `jaunt-behaviors`' sweep puts `Bingo.Context.moment` at 26 of about 800 samples, about 3%.
+
+### One value a pass for a formula of the time alone
+
+A formula whose reach reads `t` and nothing else of the clock, no other thing, moment, speed, strike, route, `travel`, moving param, `pose`, `place`, copy, material or jaunt (`Bingo.Inputs.timeAlone`), is kept in the pass's `FrameLetMemo` by its number, the time it is worked out at, held to its window, and strictness (`FrameLetMemo.alone`). Every thing that holds the formula, and every read of one thing within the pass, works it out once there. The brief expected the repeats to be across things. They are not: in `ground` each of the ten such formulas, eight `frame.travel`s and two `frame.turn`s on the uses, is held by one use alone, and the repeats are reads of that use's travel within one pass, by its parts' skeletons and its route. The memo serves both.
+
+Formulas worked out in one load on one worker (`FormulaCount` under `Cores.splitting(workers: 1)`), the step before (`4da62223`) and this change:
+
+| Movie | Before | After |
+|---|---|---|
+| `ground` | 494,256 | 225,296 |
+| `jaunt-moves` | 125,261 | 125,261 |
+| `jaunt-behaviors` | 162,578 | 162,578 |
+
+`liven timing --load` on `ground`, the two binaries interleaved, three loads each, the disk cache off, the Mac's load average about 12 from other work. Sweep, wall clock and processor time (all cores added up), in ms:
+
+| Workers | Wall clock, before | Wall clock, after | Processor (all cores), before | Processor (all cores), after |
+|---|---|---|---|---|
+| 1 | 854 to 869 | 828 to 838 | 842 to 847 | 815 to 822 |
+| 12 | 199 to 214 | 199 to 203 | 1,550 to 1,634 | 1,567 to 1,571 |
+
+The workings fall by more than half and the sweep by about 3% on one worker, within the noise on twelve: the formulas shared already ran flat, and the 25 ms the one-worker sweep lost over 269,000 fewer workings puts each near 100 ns, a division and not a timing. What holds `ground`'s sweep is elsewhere: the skeleton check and the route reads, which held most of it when this arc began.
+
+### A formula that reads nothing, worked out where it is read
+
+A `frame` formula whose reach reads nothing that changes where or when it is read, no time, clock, moving param, other thing, moment, speed, strike, route, `travel`, `pose`, `place`, material or jaunt (`Bingo.Inputs.readsNothing`), is worked out once, strictly, when its file is read (`Kept.fold()`, from `BingoValues.keepFrame`), and a frame reads its value (`Kept.folded`) in place of working it out, before any stamp or memo is asked. A formula that fails is not folded, so its refusal is still given where it was. The scope's lists, beats, light and copy are fixed in the scope a formula is kept with, so it may read those. A load that withholds `FrameKeeping` reads none of the folded values.
+
+In `individual` every such working was on a thing at rest, and each formula was worked out about twice (which two passes asked was not traced): `z` 16,764 workings of 8,548 formulas, `color` 13,540 of 6,910, `from` and `to` 11,636 each of 5,933, then `swell`, `opacity`, `through`, `width`, `scale`, `tilt` and `size`.
+
+Formulas worked out in one load of `individual` on one worker (`FormulaCount` under `Cores.splitting(workers: 1)`), the step before (`56865190`) and this change: 128,975 before and 49,260 after, none of the 49,260 reading nothing.
+
+`liven timing --load` on `individual`, the two binaries interleaved, two loads each, the disk cache off, the Mac's load average about 11 from other work. Cold load, wall clock and processor time (all cores added up), in ms:
+
+| Workers | Wall clock, before | Wall clock, after | Processor (all cores), before | Processor (all cores), after |
+|---|---|---|---|---|
+| 1 | 8,563 to 8,787 | 8,230 to 8,459 | 8,475 to 8,669 | 8,157 to 8,402 |
+| 12 | 3,354 to 3,369 | 3,359 to 3,502 | 13,107 to 13,192 | 12,832 to 13,046 |
+
+On one worker the sweep falls from 956–1,060 to 768–813 and the rest poses from 2,349–2,412 to 2,111–2,160, while the expansion, which now works each formula out once, rises by about 80. The load is about 4% faster on one worker and within the noise on twelve, where the expansion, the build and the outline unions hold its wall clock: the formulas were each cheap and worked out about twice, so folding them saves the second working and the stamps around both, and no more.
+
+### What the gates found
+
+The arc's last step ran every gate on the finished tree, and `just bench-cores` found one movie worse on twelve workers than at the yardstick: `reels/naturalistic.liven`'s sweep at 352 / 4,053 ms, wall / processor, against 261 / 741, with 11.5 cores busy and 19.6× the processor time of one worker. A sample put about 1,430 of its busy samples in `swift_retain` and `swift_release` called from the closure of `ParamReader`, the one param reader a thread that "One pass value down a chain, and no closure a formula" made, and about 400 in `os_unfair_lock` waits under `Bingo.Compiled.bare`. Both were contention on one line every core shares. The reader held the scene as an `Unmanaged` and took it with `takeUnretainedValue()`, which still retains what it gives, so every moving param read on every core counted the one scene up and down; it now reads through `_withUnsafeGuaranteedRef`, which retains nothing. A `fn`'s bare form was found under its routine's lock at every call, and once its frame formulas ran flat `naturalistic` called one from all twelve cores at once; the first form settled for good is now written once before an atomic flag and read with no lock (`Routine.settledForm`, `record`). The sweep then read 44 / 382 on twelve workers and 196 / 196 on one.
+
+`just bench-bingo` then read one row past its mark, `liven check` on `individual` at 4,467 ms against 4,299 (1.039, mark 1.026), its load level at 0.995. Base and head sampled side by side put the difference in the check's summary: 149 samples in `untypedFormulas`, the walk of every formula's kind ("Every formula's kind"), which the base did not have, about 3 µs for each of `individual`'s 46,836 formulas. Most of them read nothing and are folded where they are read ("A formula that reads nothing, worked out where it is read"), so their kind is their value's: the walk now takes it from `Kept.folded` and reads none of them, and since such a formula never reaches the sweep it is never noted as worked out the slow way (`BingoKindsTests`). Three pairs of runs read base and head at 4,365 / 4,357, 4,363 / 4,379 and 4,350 / 4,715, the last the first run after a build.
+
+The settled form's fast path then read `flat loop` 1.117 and 1.063 against marks of 1.091 and 1.050, where the two runs before it read 1.021 and 0.930: the workload asks `bareLoop` for its form at every evaluation, and the two fields the fast path reads carried Swift's dynamic exclusivity checks. Written once before the flag that publishes them, they are now `@exclusivity(unchecked)`, and the row read 0.941 at five rounds.
+
+The last `just bench-bingo` against `deeaf493`, run alone, read no row past its mark; `flat loop` read 0.876, `flat formula` 0.928, the load of `behaviors` 0.747 and of `follow-in-depth` 0.678 on the wall, and `check` on `individual` 1.016. `./check-tests`, 5,396 tests, and `./check-looks`, 96 looks, are green.
+
+A fresh sample of `jaunt-moves` and `ground` on twelve workers, three loads each, found every wait a calling thread's join (`_pthread_join`), no lock waited on, and no frame of Liven's holding the sweep: the flat program's `Row.exec` is the largest of Liven's own by self time in both, beside reference counting, copying and dictionary lookups spread through pose building. What is left is what a frame-by-frame sweep costs, which the sweep in columns is briefed from.
+
+### The arc, before against after
+
+`just bench-cores`, ms, the median of five runs, the yardstick at `deeaf493` → the arc's end; the sweep as wall / processor:
+
+| Movie | load, 1 | load, 12 | sweep, 1 | sweep, 12 | speedup | inflation | busy cores |
+|---|---|---|---|---|---|---|---|
+| `reels/ground.liven` | 2,284 → 911 | 632 → 272 | 2,190 / 2,149 → 825 / 824 | 550 / 4,786 → 193 / 1,489 | 3.98× → 4.27× | 2.23× → 1.81× | 8.7 → 7.7 |
+| `reels/jaunt-moves.liven` | 2,728 → 1,045 | 2,257 → 488 | 2,093 / 2,086 → 547 / 546 | 1,737 / 3,770 → 181 / 667 | 1.20× → 3.02× | 1.81× → 1.22× | 2.2 → 3.7 |
+| `reels/jaunt-behaviors.liven` | 1,942 → 740 | 814 → 310 | 1,820 / 1,585 → 640 / 639 | 720 / 2,500 → 217 / 979 | 2.53× → 2.95× | 1.58× → 1.53× | 3.5 → 4.5 |
+| `reels/naturalistic.liven` | 1,702 → 1,049 | 1,598 → 895 | 420 / 331 → 198 / 197 | 261 / 741 → 45 / 389 | 1.61× → 4.40× | 2.24× → 1.97× | 2.8 → 8.6 |
+| `reels/motion.liven` | 566 → 423 | 589 → 419 | 486 / 483 → 353 / 352 | 500 / 490 → 354 / 354 | 0.97× → 1.00× | 1.01× → 1.01× | 1.0 → 1.0 |
+| `reels/materials.liven` | 302 → 268 | 297 → 282 | 223 / 221 → 204 / 204 | 234 / 536 → 224 / 565 | 0.95× → 0.91× | 2.43× → 2.77× | 2.3 → 2.5 |
+| `Examples/beads.liven` | 62 → 42 | 58 → 41 | 7 / 7 → 6 / 6 | 8 / 7 → 6 / 6 | 0.88× → 1.00× | 1.00× → 1.00× | 0.9 → 1.0 |
+| `spikes/target-frames/individual.liven` | 9,210 → 8,781 | 4,261 → 3,517 | 1,075 / 1,073 → 826 / 825 | 751 / 1,479 → 660 / 1,101 | 1.43× → 1.25× | 1.38× → 1.33× | 2.0 → 1.7 |
+
+On twelve workers the sweep of `ground` takes 2.8 times less wall clock than at the yardstick, `jaunt-behaviors`' 3.3 times and `naturalistic`'s 5.8 times; `jaunt-moves`' read 1,737 ms at the yardstick and 744 in the brief, so 4 to 10 times. Their cold loads on twelve workers take 1.8 to 4.6 times less, and on one worker 1.6 to 2.6 times less. `individual`, whose load is not its sweep, is 18% faster on twelve workers, and `motion` and `materials`, which sweep on one thread or a few things, are level within the Mac's drift.
+
+The growth in processor time from one worker to twelve stands at 1.22× for `jaunt-moves`, 1.53× for `jaunt-behaviors`, 1.81× for `ground` and 1.97× for `naturalistic`, short of the 1.1× the brief set as the target, which twelve separate processes reach. `jaunt-moves` still keeps under four cores busy, since six of its 48 pieces hold nearly all its work ("Why `jaunt-moves` keeps two to four cores busy"), and a finer grain was read again with the frozen read side and did not pay. Both are the next piece's to answer, the sweep run over a formula's frames at once.

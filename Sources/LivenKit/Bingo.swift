@@ -1233,7 +1233,7 @@ public enum Bingo {
     typealias Call = (what: String, name: String, copy: Expression?, over: Over?, offset: Int, moment: Bool)
 
     /// One reader call: `at('window-2')` is `what` `at`, `name` `window-2`, no copy.
-    struct Read: Equatable {
+    struct Read: Hashable {
         /// `at`, `size`, `tilt`, `land` or `leave`.
         let what: String
         let name: String
@@ -1398,6 +1398,15 @@ public enum Bingo {
         /// Whether the formula reads the clock: `t`, or a call of `Bingo.clocked`, itself or through a `let` or `fn` it
         /// reads. Such a formula may change at any time, whatever else stands still.
         var readsClock: Bool { inputs.clock }
+        /// Whether the formula reads the time and nothing else (`Inputs.timeAlone`): every thing that holds it gives
+        /// one value at one time, worked out once a pass (`FrameLetMemo.alone`).
+        var timeAlone: Bool { inputs.timeAlone }
+        /// Whether the formula reads nothing that changes where or when it is read (`Inputs.readsNothing`).
+        var readsNothing: Bool { inputs.readsNothing }
+        /// The value of a formula that reads nothing, worked out once where the formula is kept (`fold()`), which a
+        /// frame reads in its place where the load keeps frames (`Scene.keepsFrames`); nil for every other formula
+        /// and for one that fails, which is worked out in each frame as before so its refusal is said where it was.
+        private(set) var folded: Value? = nil
         /// Whether the formula reads the clock otherwise than through `t`: a call of `Bingo.clocked`, itself or
         /// through a `let` or `fn` it reads.
         var readsClockedCall: Bool { inputs.clockedCall }
@@ -1439,6 +1448,18 @@ public enum Bingo {
             // Only a call of `hit` the file does not define, or a moment, can make it read later; the walk decides
             // only for those, once, rather than at each read.
             self.inputs = scope.program.inputs(of: expression)
+        }
+
+        /// Works a formula that reads nothing out once, strictly, and keeps its value as `folded`. A strict value is
+        /// the value a frame that is not strict gives too, since the two differ only where the strict one fails, and
+        /// a failure keeps nothing. Anything but a failure of the formula, a stopped load among it, is thrown.
+        mutating func fold() throws {
+            guard folded == nil, readsNothing else { return }
+            do {
+                folded = try evaluate(t: 0, pose: nil, read: { _ in throw Failure(offset: 0, expected: "no reader in a formula that reads nothing") }, strict: true)
+            } catch is Failure {
+                folded = nil
+            }
         }
 
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s

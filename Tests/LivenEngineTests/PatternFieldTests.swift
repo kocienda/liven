@@ -271,14 +271,17 @@ final class PatternFieldTests: XCTestCase {
     }
 
     /// A way written as a mix of the place's two steps is the same mix of the world's, in the tangent plane; with no
-    /// place to read, there is none.
+    /// place to read, there is none. The mixes are taken round a circle, so none cancels to a way too short to read.
     func testTheWayIsCarriedIntoTheWorld() {
         for p in footprints() {
-            let a = Float.random(in: -1 ... 1), b = Float.random(in: -1 ... 1)
-            let w = PatternField.way(a * p.dpx + b * p.dpy, dpx: p.dpx, dpy: p.dpy, dwx: p.dwx, dwy: p.dwy)
-            let truth = simd_normalize(a * p.dwx + b * p.dwy)
-            XCTAssertEqual(simd_length(w - truth), 0, accuracy: 1e-3, "at \(p)")
-            XCTAssertEqual(simd_dot(w, p.n), 0, accuracy: 1e-3)
+            for k in 0 ..< 8 {
+                let angle = Float(k) * .pi / 4 + 0.3
+                let a = cos(angle), b = sin(angle)
+                let w = PatternField.way(a * p.dpx + b * p.dpy, dpx: p.dpx, dpy: p.dpy, dwx: p.dwx, dwy: p.dwy)
+                let truth = simd_normalize(a * p.dwx + b * p.dwy)
+                XCTAssertEqual(simd_length(w - truth), 0, accuracy: 1e-3, "at \(p)")
+                XCTAssertEqual(simd_dot(w, p.n), 0, accuracy: 1e-3)
+            }
         }
         XCTAssertEqual(PatternField.way(SIMD3(1, 0, 0), dpx: .zero, dpy: .zero, dwx: SIMD3(1, 0, 0), dwy: SIMD3(0, 1, 0)), .zero)
         XCTAssertEqual(PatternField.bumped(SIMD3(0, 0, 1), slope: SIMD3(5, 5, 5), dpx: .zero, dpy: .zero, dwx: SIMD3(1, 0, 0), dwy: SIMD3(0, 1, 0)), SIMD3(0, 0, 1))

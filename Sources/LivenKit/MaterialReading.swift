@@ -97,10 +97,17 @@ extension Scene {
         return 1 / (p.mass * area / Material.areaUnit)
     }
 
-    /// The material `x` is made of, by name, as the style reads it; nil for a thing with none anywhere above it.
-    func material(of x: Target) -> (name: String, material: Material)? {
-        guard let name = actorAt(x).pointee.madeOf, let m = env.style.material(name) else { return nil }
-        return (name, m)
+    /// The numbers of the material `x` is made of, frozen when the scene was read (`ActorCells`); nil for a thing
+    /// with none anywhere above it.
+    func materialNumbers(of x: Target) -> MaterialNumbers? {
+        switch x {
+        case .shape(let n):
+            precondition(n >= 0 && n < cellCounts.actors, "no shape \(n)")
+            return materialBase[n]
+        case .group(let i):
+            precondition(i >= 0 && i < cellCounts.groups, "no group \(i)")
+            return materialBase[cellCounts.actors + i]
+        }
     }
 
     /// The number `key` of `x`'s material that every reader uses: its own written `bounce`, `friction` or `mass`
@@ -108,7 +115,7 @@ extension Scene {
     /// which is what a thing with no material has always been.
     func materialNumber(_ key: String, of x: Target) -> Double {
         if let written = Scene.writtenNumber(key, of: actorAt(x).pointee) { return written }
-        return material(of: x)?.material[key] ?? Material.neutral[key] ?? 0
+        return materialNumbers(of: x)?[key] ?? Material.neutral[key] ?? 0
     }
 
     /// The number a thing writes itself in the place of its material's `key`; nil where it writes none.
@@ -122,7 +129,7 @@ extension Scene {
 
     /// What `material('name', 'key')` gives, read in `kept`: the named thing's number, or, with no name, that of `own`,
     /// the thing the formula is on. A name no thing has is refused as every reader refuses it.
-    func readMaterial(_ r: Bingo.Read, for kept: Bingo.Kept, own: Target?) throws -> Bingo.Value {
+    func readMaterial(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, own: Target?) throws -> Bingo.Value {
         let key = r.key ?? "bounce"
         if r.name.isEmpty {
             guard let own else {
@@ -130,12 +137,12 @@ extension Scene {
             }
             return .number(materialNumber(key, of: own))
         }
-        let (base, found) = lookup(r.name, copy: r.copy, for: kept)
+        let (base, found) = lookup(r.name, copy: r.copy, in: kp)
         guard let x = found else {
             if let k = r.copy, copies(of: base) > 0 {
                 throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` has \(copies(of: base)) copies, 0 to \(copies(of: base) - 1), not \(k)")
             }
-            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
+            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, in: kp))
         }
         return .number(materialNumber(key, of: x))
     }

@@ -67,6 +67,28 @@ extension Scene {
         return nil
     }
 
+    /// The route a route reader of a thing in the group `parent` reads, as `readRoute` finds it: the one its `name`
+    /// names, scoped first within the use it rides with, or with no name that use's own; what a flat routine's route
+    /// read resolves before the run (`Bingo.Compiled.routeRead`).
+    func resolvedRoute(_ r: Bingo.Read, parent: Int?) throws -> Route {
+        try routeRead(r, use: ridingUse(above: parent))
+    }
+
+    private func routeRead(_ r: Bingo.Read, use: Int?) throws -> Route {
+        let what = r.what == Bingo.Compiled.routeRead ? "route_at" : r.what
+        if r.name.isEmpty {
+            guard let u = use, let ride = groupAt(u).pointee.route else {
+                throw Bingo.Failure(offset: r.offset, expected: "`\(what)(d)` reads the route of the use a thing is in, and this one is in no use that writes `route`; name a route, `\(what)('<id>', d)`")
+            }
+            return ride.route
+        }
+        let scoped = use.map { CastMembers.scoped(r.name, in: groupAt($0).pointee.name) }
+        guard let found = scoped.flatMap({ routes[$0] }) ?? routes[r.name] else {
+            throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` is no route's `id`" + (routes.isEmpty ? "" : " (there are: \(routes.keys.sorted().joined(separator: ", ")))"))
+        }
+        return found
+    }
+
     /// What `travel`, `route_at` and `route_heading` read for a formula of a thing in `parent` at `t`: the travel of
     /// the use it rides with this frame, and a point and a heading of its route or of the route a name gives.
     func readRoute(_ r: Bingo.Read, parent: Int?, at t: Double) throws -> Bingo.Value {
@@ -77,19 +99,7 @@ extension Scene {
             }
             return .number(p.travel)
         }
-        let route: Route
-        if r.name.isEmpty {
-            guard let u = use, let ride = groupAt(u).pointee.route else {
-                throw Bingo.Failure(offset: r.offset, expected: "`\(r.what)(d)` reads the route of the use a thing is in, and this one is in no use that writes `route`; name a route, `\(r.what)('<id>', d)`")
-            }
-            route = ride.route
-        } else {
-            let scoped = use.map { CastMembers.scoped(r.name, in: groupAt($0).pointee.name) }
-            guard let found = scoped.flatMap({ routes[$0] }) ?? routes[r.name] else {
-                throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` is no route's `id`" + (routes.isEmpty ? "" : " (there are: \(routes.keys.sorted().joined(separator: ", ")))"))
-            }
-            route = found
-        }
+        let route = try routeRead(r, use: use)
         let d = r.share ?? 0
         if r.what == "route_heading" { return .number(Scene.heading(of: route, at: d)) }
         let p = route.point(at: d)

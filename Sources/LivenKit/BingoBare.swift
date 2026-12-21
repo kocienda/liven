@@ -215,6 +215,7 @@ extension Bingo.Compiled {
 
     /// The bare form of `routine`, the `fn` `symbol`'s, for values of the kinds in `signature`; nil where it has none.
     func bare(_ routine: Routine, _ symbol: Bingo.Symbol, _ signature: UInt64, count: Int) -> Bare? {
+        if let settled = routine.settledForm(signature) { return settled }
         os_unfair_lock_lock(&routine.bareLock)
         for known in routine.bareKnown where known.signature == signature && (known.epoch < 0 || known.epoch == bares.epoch) {
             os_unfair_lock_unlock(&routine.bareLock)
@@ -226,10 +227,7 @@ extension Bingo.Compiled {
         let made = bareRoutine(symbol, Bare.kinds(of: signature, count: count))
         let epoch = made == nil && bares.metUnkept && !bares.sealed ? bares.epoch : -1
         lock.unlock()
-        os_unfair_lock_lock(&routine.bareLock)
-        routine.bareKnown.removeAll { $0.signature == signature }
-        routine.bareKnown.append((signature, made, epoch))
-        os_unfair_lock_unlock(&routine.bareLock)
+        routine.record(signature, made, epoch: epoch)
         return made
     }
 
@@ -347,6 +345,7 @@ extension Bingo.Compiled {
     /// for locals and a count of the kinds in `signature`, the count's last; nil where it has none. Kept on the
     /// routine by the kinds, as a `fn`'s forms are.
     func bareLoop(_ routine: Routine, slot: Int, body: Bingo.Expression, _ signature: UInt64, count: Int) -> Bare? {
+        if let settled = routine.settledForm(signature) { return settled }
         os_unfair_lock_lock(&routine.bareLock)
         for known in routine.bareKnown where known.signature == signature && (known.epoch < 0 || known.epoch == bares.epoch) {
             os_unfair_lock_unlock(&routine.bareLock)
@@ -363,10 +362,7 @@ extension Bingo.Compiled {
         }
         let epoch = made == nil && bares.metUnkept && !bares.sealed ? bares.epoch : -1
         lock.unlock()
-        os_unfair_lock_lock(&routine.bareLock)
-        routine.bareKnown.removeAll { $0.signature == signature }
-        routine.bareKnown.append((signature, made, epoch))
-        os_unfair_lock_unlock(&routine.bareLock)
+        routine.record(signature, made, epoch: epoch)
         return made
     }
 

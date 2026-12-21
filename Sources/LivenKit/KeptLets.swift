@@ -85,6 +85,12 @@ extension Bingo.Program {
         Set(keepableWalk(beats: beats, frame: frame, time: true).lets).subtracting(keepable(beats: beats, frame: frame))
     }
 
+    /// Whether a call of the built-in `f` with `args` reads a number of the thing its formula is on: `material('key')`,
+    /// `jaunt()` and `trip_time`, whose value is that thing's own (`Bingo.Inputs.material`).
+    static func readsOwnThing(_ f: String, _ args: [Bingo.Expression]) -> Bool {
+        (f == "material" && args.count == 1) || (f == "jaunt" && args.isEmpty) || f == "trip_time"
+    }
+
     /// `keepable`'s walk, admitting the bare name `t` where `time`.
     private func keepableWalk(beats: Set<String>, frame: Bool, time: Bool) -> (lets: [String], fns: Set<String>) {
         var order: [String] = []
@@ -168,6 +174,11 @@ extension Bingo.Program {
                           listArgument(first, bound: bound) || keeps(first, bound: bound) else { return false }
                     return args.dropFirst().allSatisfy { keeps($0, bound: bound) }
                 } else if Bingo.outlineReaders.contains(f) || Bingo.pairReaders.contains(f) || Bingo.strikeReaders.contains(f) || ["vel", "world_vel", "stretch", "accel", "carry", "rolled", "hang", "spread", "stagger", "grid"].contains(f) {
+                    return false
+                } else if time, Self.readsOwnThing(f, args) {
+                    // The thing the formula is on is no part of a moment's key, which is the scope's token, the name
+                    // and the time: two things that share a token, two uses of one member or one behavior, would share
+                    // the first one's material or jaunt.
                     return false
                 } else {
                     fnKeeps = Bingo.functions[f] != nil

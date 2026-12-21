@@ -551,6 +551,9 @@ public final class BehaviorCatalog {
         }
         var inner = Bingo.Scope(program: own, each: scope.each, beats: [:], frame: scope.frame, missing: scope.missing, style: scope.style)
         inner.shots = scope.shots
+        // Its `let`s that cannot change are kept, and the scope carries the token its formulas' flat routines are
+        // made from (`Bingo.Compiled.link`), as a use's own scope does.
+        inner = inner.keepingLets()
 
         var out = Expanded(source: behavior.source)
         out.parts = behavior.parts

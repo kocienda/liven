@@ -57,6 +57,24 @@ extension Bingo {
         /// copy it is of: it reads no time, no other thing, no other moment and no moving param.
         var still: Bool { !timed && params.isEmpty }
 
+        /// Whether the value hangs on the time it is given and nothing else: it reads `t`, and no other thing, moment,
+        /// speed, strike, route, travel, moving param, `pose`, `place`, copy, material or jaunt, itself or through what
+        /// it reaches. Its scope's lists and light are the scope's own, so every holder of one kept formula (one
+        /// `Kept.id`) gives it one value at one time (`FrameLetMemo.alone`).
+        var timeAlone: Bool {
+            clock && !clockedCall && !things && !strikes && !speeds && !readers && !pose && !place && !travel && !routes
+                && params.isEmpty && !copy && !moment && !material && !later
+        }
+
+        /// Whether the value hangs on nothing at all: it reads no time, no clock, no moving param, no other thing,
+        /// moment, speed, strike, route or `travel`, no `pose` and no `place`, and neither its material nor its jaunt,
+        /// itself or through what it reaches. What else it may read, its scope's lists, beats, light and copy, is fixed
+        /// in the scope it is kept with, so it gives one value wherever and whenever it is read (`Kept.folded`).
+        var readsNothing: Bool {
+            still && !clock && !clockedCall && !things && !strikes && !speeds && !readers && !pose && !place && !travel
+                && !routes && !moment && !material && !later
+        }
+
         init() {}
 
         /// The inputs `reach` holds, of a formula or a definition of `program`. `later` is left false.

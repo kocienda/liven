@@ -167,4 +167,41 @@ final class SpeedReadTests: XCTestCase {
         XCTAssertEqual(stirs.map(\.upperBound).max() ?? .nan, 2 + Stretch.step, accuracy: 1e-9)
         XCTAssertEqual(Set(s.frameKeys[62...]).count, 1, "resting after")
     }
+
+    /// A speed read at a frame's time finds the moments `carry` and `accel` read back from it on its thing's track,
+    /// and each slot stands at exactly the moment those readers named before the track, `Carry.onGrid` of the frame's
+    /// time less their steps: so a velocity read off the track is the one worked out at that moment, bit for bit, at
+    /// every common rate across ten minutes.
+    func testATracksSlotsStandAtTheMomentsCarryAndAccelRead() {
+        let back = Int((Carry.step / Stretch.step).rounded())
+        for fps in [24, 30, 60, 120] {
+            for k in 0..<(600 * fps) {
+                let t = Double(k) / Double(fps)
+                guard let i = SpeedSamples.slot(t) else { return XCTFail("frame \(k) at \(fps) fps is off the grid") }
+                XCTAssertEqual(SpeedSamples.slotTime(i - 1).bitPattern, Carry.onGrid(t - Stretch.step).bitPattern, "accel at \(t)")
+                for j in 1...Carry.samples where SpeedSamples.slotTime(i - back * j).bitPattern != Carry.onGrid(t - Double(j) * Carry.step).bitPattern {
+                    return XCTFail("carry's moment \(j) back from \(t) at \(fps) fps")
+                }
+            }
+        }
+        XCTAssertNil(SpeedSamples.slot(1.0 / 25), "a frame at 25 fps off the grid reads as it did")
+    }
+
+    /// A slot of a track is worked out once, read again from the run that holds it, and a run is found across
+    /// slots before 0 as after.
+    func testATracksSlotIsWorkedOutOnceAndReadAfter() {
+        let samples = SpeedSamples()
+        var made: [Double] = []
+        func make(_ u: Double) -> (x: Double, y: Double) { made.append(u); return (u, -u) }
+        let first = samples.answers(.shape(3), acts: true, slots: stride(from: 300, through: -300, by: -2), make)
+        let again = samples.answers(.shape(3), acts: true, slots: stride(from: 300, through: -300, by: -2), make)
+        XCTAssertEqual(made.count, 301)
+        XCTAssertEqual(first.map(\.x), again.map(\.x))
+        XCTAssertEqual(first.map(\.x), stride(from: 300, through: -300, by: -2).map { SpeedSamples.slotTime($0) })
+        XCTAssertEqual(samples.answer(.shape(3), acts: true, slot: -257, make).x, SpeedSamples.slotTime(-257))
+        XCTAssertEqual(samples.answer(.shape(3), acts: true, slot: -258, make).x, SpeedSamples.slotTime(-258))
+        XCTAssertEqual(made.count, 302, "-258 was kept, -257 was not")
+        _ = samples.answer(.shape(3), acts: false, slot: 0, make)
+        XCTAssertEqual(made.count, 303, "a thing's acts and its frame are two tracks")
+    }
 }

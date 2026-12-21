@@ -2,27 +2,43 @@ import CoreGraphics
 import Foundation
 
 /// A scene's actors and groups in storage of their own, made once when the scene is read and never changed, freed
-/// with it: what `Scene.actorAt` and `groupAt` hand out pointers into.
+/// with it: what `Scene.actorAt` and `groupAt` hand out pointers into. Beside them, each thing's material as the
+/// plain numbers a reader takes of it (`MaterialNumbers`), resolved through the style once here, the actors' and
+/// then the groups', so a reader in the sweep copies no `Style` and resolves no `like` chain.
 final class ActorCells {
     let actors: UnsafeMutablePointer<Scene.Actor>
     let groups: UnsafeMutablePointer<Scene.Actor>
+    let materials: UnsafeMutablePointer<MaterialNumbers?>
     let actorCount: Int
     let groupCount: Int
 
-    init(actors all: [Scene.Actor], groups gs: [Scene.Actor]) {
+    init(actors all: [Scene.Actor], groups gs: [Scene.Actor], material: (String) -> Material?) {
         actorCount = all.count
         groupCount = gs.count
         actors = .allocate(capacity: max(all.count, 1))
         groups = .allocate(capacity: max(gs.count, 1))
         _ = UnsafeMutableBufferPointer(start: actors, count: all.count).initialize(from: all)
         _ = UnsafeMutableBufferPointer(start: groups, count: gs.count).initialize(from: gs)
+        materials = .allocate(capacity: max(all.count + gs.count, 1))
+        var resolved: [String: MaterialNumbers?] = [:]
+        for (k, a) in (all + gs).enumerated() {
+            let numbers = a.madeOf.flatMap { name in
+                if let known = resolved[name] { return known }
+                let found = material(name).map(MaterialNumbers.init)
+                resolved[name] = found
+                return found
+            }
+            (materials + k).initialize(to: numbers)
+        }
     }
 
     deinit {
         actors.deinitialize(count: actorCount)
         groups.deinitialize(count: groupCount)
+        materials.deinitialize(count: actorCount + groupCount)
         actors.deallocate()
         groups.deallocate()
+        materials.deallocate()
     }
 }
 
@@ -68,23 +84,30 @@ extension Scene {
 
     /// The name a read reaches, as the scene knows it: the formula's group copy renames it, a copy appends `-<k+1>`,
     /// and a cast member's use holds it (`<use>/<name>`). `base` is the same with no copy, for counting a thing's copies.
-    func lookup(_ name: String, copy: Int?, for kept: Bingo.Kept) -> (base: String, thing: Target?) {
+    func lookup(_ name: String, copy: Int?, for kept: borrowing Bingo.Kept) -> (base: String, thing: Target?) {
+        withUnsafePointer(to: kept) { lookup(name, copy: copy, in: $0) }
+    }
+
+    /// `lookup` in the link at `kp`, read where it stands. The sweep's readers hold a link by its pointer and hand
+    /// the pointer down, since handing `kp.pointee` on, even to a `borrowing` parameter, copies the whole `Kept`,
+    /// every table it holds retained and released again, at every read.
+    func lookup(_ name: String, copy: Int?, in kp: UnsafePointer<Bingo.Kept>) -> (base: String, thing: Target?) {
         // A movie's shot scoped its names before the copies were made, so a copy's renames are keyed by the
         // scoped name; and a name of another shot, `<shot>/<name>`, is read as written.
-        if let shots = env.shots, let ns = kept.namespace, shots.shotIndex(ofGroup: ns) != nil {
+        if let shots = env.shots, let ns = kp.pointee.namespace, shots.shotIndex(ofGroup: ns) != nil {
             let scoped = CastMembers.scoped(name, in: ns)
-            let renamed = kept.renames[scoped] ?? kept.renames[name].map { CastMembers.scoped($0, in: ns) } ?? scoped
+            let renamed = kp.pointee.renames[scoped] ?? kp.pointee.renames[name].map { CastMembers.scoped($0, in: ns) } ?? scoped
             let key = copy.map { "\(renamed)-\($0 + 1)" } ?? renamed
             if named[key] == nil, name.contains("/") {
-                let asWritten = kept.renames[name] ?? name
+                let asWritten = kp.pointee.renames[name] ?? name
                 return (asWritten, named[copy.map { "\(asWritten)-\($0 + 1)" } ?? asWritten])
             }
             return (renamed, named[key])
         }
-        let renamed = kept.renames[name] ?? name
+        let renamed = kp.pointee.renames[name] ?? name
         let local = copy.map { "\(renamed)-\($0 + 1)" } ?? renamed
-        let key = kept.namespace.map { CastMembers.scoped(local, in: $0) } ?? local
-        let base = kept.namespace.map { CastMembers.scoped(renamed, in: $0) } ?? renamed
+        let key = kp.pointee.namespace.map { CastMembers.scoped(local, in: $0) } ?? local
+        let base = kp.pointee.namespace.map { CastMembers.scoped(renamed, in: $0) } ?? renamed
         return (base, named[key])
     }
 
@@ -96,13 +119,18 @@ extension Scene {
     }
 
     /// The refusal of a name no thing has, listing the names the formula may read.
-    func unknown(_ name: String, for kept: Bingo.Kept) -> String {
+    func unknown(_ name: String, for kept: borrowing Bingo.Kept) -> String {
+        withUnsafePointer(to: kept) { unknown(name, in: $0) }
+    }
+
+    /// `unknown` in the link at `kp`, read where it stands.
+    func unknown(_ name: String, in kp: UnsafePointer<Bingo.Kept>) -> String {
         var there = named.keys.sorted()
-        if let ns = kept.namespace {
+        if let ns = kp.pointee.namespace {
             there = there.filter { $0.hasPrefix(ns + "/") }.map { String($0.dropFirst(ns.count + 1)) }
         }
         let shown = there.prefix(30).joined(separator: ", ") + (there.count > 30 ? ", …" : "")
-        let full = kept.namespace.map { "\($0)/\(name)" } ?? name
+        let full = kp.pointee.namespace.map { "\($0)/\(name)" } ?? name
         let why = (leftOut[full] ?? leftOut[name]).map { " (`\(name)` is left out by its `hide` formula, `\($0)`)" } ?? ""
         return "`\(name)` is no thing's `id` or group's name (there are: \(shown.isEmpty ? "none" : shown))" + why
     }
@@ -119,45 +147,51 @@ extension Scene {
     /// What a reader in `kept`, a formula of `a`, gives at `t`. A place, size or tilt is the thing as it stands in
     /// the frame then, or at rest while it is not in it, taken into the space `a` is written in: through its group's
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
-    func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
-        try withUnsafePointer(to: a) { try read(r, for: kept, reader: $0, at: t) }
+    func read(_ r: Bingo.Read, for kept: borrowing Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
+        try withUnsafePointer(to: kept) { kp in try withUnsafePointer(to: a) { try read(r, in: kp, reader: $0, at: t) } }
     }
 
-    /// `read` for the reader at `ap`, read where it stands, as `runChain`'s readers hand it.
-    func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader ap: UnsafePointer<Actor>, at t: Double) throws -> Bingo.Value {
-        if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: ap.pointee.target) }
+    /// `read` for the reader at `ap` in the link at `kp`, both read where they stand, as `runChain`'s readers hand
+    /// them (`lookup(_:copy:in:)` says why a link is handed down by its pointer).
+    func read(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, reader ap: UnsafePointer<Actor>, at t: Double) throws -> Bingo.Value {
+        if Scene.isFixed(r.what) { return try readFixed(r, in: kp, own: ap.pointee.target) }
         // A speed or strike reader given no name reads the thing its formula is on.
         if r.name.isEmpty, r.second == nil, Bingo.ownReaders.contains(r.what) {
             guard let x = ap.pointee.target else { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
             if Bingo.speedReaders.contains(r.what), ap.pointee.simulation == nil {
-                return speedRead(r.what, x, parent: ap.pointee.parent, at: t, acts: true, since: ap.pointee.underClock ? nil : kept.window?.lowerBound)
+                return speedRead(r.what, x, parent: ap.pointee.parent, at: t, acts: true, since: ap.pointee.underClock ? nil : kp.pointee.window?.lowerBound)
             }
-            return try read(r, for: kept, parent: ap.pointee.parent, at: t, own: x)
+            return try read(r, in: kp, parent: ap.pointee.parent, at: t, own: x)
         }
         // A thing's own speed is its acts': its formulas are being worked out, so none of them is read.
-        if Bingo.speedReaders.contains(r.what), r.second == nil, ap.pointee.simulation == nil, let x = ap.pointee.target, lookup(r.name, copy: r.copy, for: kept).1 == x {
-            return speedRead(r.what, x, parent: ap.pointee.parent, at: t, acts: true, since: ap.pointee.underClock ? nil : kept.window?.lowerBound)
+        if Bingo.speedReaders.contains(r.what), r.second == nil, ap.pointee.simulation == nil, let x = ap.pointee.target, lookup(r.name, copy: r.copy, in: kp).1 == x {
+            return speedRead(r.what, x, parent: ap.pointee.parent, at: t, acts: true, since: ap.pointee.underClock ? nil : kp.pointee.window?.lowerBound)
         }
-        return try read(r, for: kept, parent: ap.pointee.parent, at: t)
+        return try read(r, in: kp, parent: ap.pointee.parent, at: t)
     }
 
     /// What a reader in `kept` gives at `t`, taken into the space of the group `parent`, or the frame's with none.
     /// In a `moment` (`ago` or `at_time`), a simulated thing's place is the bake's at `t`, else its acts' or its place
     /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment. A speed or
     /// strike reader given no name reads `own`, the thing the formula is on, and is refused where there is none.
-    func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false, own: Target? = nil) throws -> Bingo.Value {
-        if Scene.isFixed(r.what) { return try readFixed(r, for: kept, own: nil) }
-        if r.second != nil { return try readPair(r, for: kept, at: t) }
+    func read(_ r: Bingo.Read, for kept: borrowing Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false, own: Target? = nil) throws -> Bingo.Value {
+        try withUnsafePointer(to: kept) { try read(r, in: $0, parent: parent, at: t, moment: moment, own: own) }
+    }
+
+    /// `read` in the group `parent`'s space, in the link at `kp`, read where it stands.
+    func read(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, parent: Int?, at t: Double, moment: Bool = false, own: Target? = nil) throws -> Bingo.Value {
+        if Scene.isFixed(r.what) { return try readFixed(r, in: kp, own: nil) }
+        if r.second != nil { return try readPair(r, in: kp, at: t) }
         if r.what == "travel" || Bingo.routeReaders.contains(r.what) { return try readRoute(r, parent: parent, at: t) }
         let ownRead = r.name.isEmpty && Bingo.ownReaders.contains(r.what)
         if ownRead, own == nil { throw Bingo.Failure(offset: r.offset, expected: Bingo.readsOwnThing(r.what)) }
-        let (base, found) = ownRead ? ("", own) : lookup(r.name, copy: r.copy, for: kept)
+        let (base, found) = ownRead ? ("", own) : lookup(r.name, copy: r.copy, in: kp)
         guard let x = found else {
             if let k = r.copy {
                 let n = copies(of: base)
                 if n > 0 { throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` has \(n) copies, 0 to \(n - 1), not \(k)") }
             }
-            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
+            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, in: kp))
         }
         // A joint is read off its use's skeleton, which the pass keeps whole.
         if Bingo.jointReaders.contains(r.what) { return try jointValue(r, x, parent: parent, at: t) }
@@ -365,7 +399,7 @@ extension Scene {
     /// group `parent`, by the group's mapping less its origin, since a velocity has no place; `stretch` the share
     /// its material lengthens by at that speed in the frame, where its size is seen, 0 for a thing with no material.
     func speedValue(_ what: String, _ x: Target, _ v: (x: Double, y: Double), parent: Int?, at t: Double) -> Bingo.Value {
-        if what == "stretch" { return .number(Stretch.share(give: material(of: x)?.material.give ?? 0, speed: hypot(v.x, v.y))) }
+        if what == "stretch" { return .number(Stretch.share(give: materialNumbers(of: x)?.give ?? 0, speed: hypot(v.x, v.y))) }
         let o = intoSpace(ofParent: parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
         let q = intoSpace(ofParent: parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
         return .point(q.x - o.x, q.y - o.y)
@@ -391,7 +425,7 @@ extension Scene {
     /// copy of an index, or a count known only in a frame, reads every copy of the name. A name with no copies is
     /// refused as an unknown name is, and `size` of a group as it is for any copy; `land` and `leave` read no pose, so
     /// they reach nothing.
-    func totalReads(_ what: String, _ name: String, copy: Bingo.Expression, over: Bingo.Over, for kept: Bingo.Kept) throws -> [Target] {
+    func totalReads(_ what: String, _ name: String, copy: Bingo.Expression, over: Bingo.Over, for kept: borrowing Bingo.Kept) throws -> [Target] {
         do {
             _ = try Bingo.evaluate(copy, in: kept.scope, binding: zip(over.slots, over.indices).map { (slot: $0, name: $1, value: Bingo.Value.number(0)) })
         } catch let f as Bingo.Failure {
@@ -439,14 +473,14 @@ extension Scene {
     /// group and a copy worked out from what is known only in a frame. A copy that is no whole number from 0, or past
     /// the copies, reaches nothing here; a frame that makes the read refuses it. `land` and `leave` reach their
     /// thing, though they read no pose.
-    func reached(_ r: Bingo.Call, for kept: Bingo.Kept) throws -> [Target] {
+    func reached(_ r: Bingo.Call, for kept: borrowing Bingo.Kept) throws -> [Target] {
         try reached(r, for: kept, own: nil)
     }
 
     /// `reached(_:for:)` of a formula on `own`: a speed or strike reader given no name reaches `own`, the thing the
     /// formula is on, and is refused where the formula is on none (a camera's, a step's, a reach's or a look's, or a
     /// `with` param's).
-    func reached(_ r: Bingo.Call, for kept: Bingo.Kept, own: Target?) throws -> [Target] {
+    func reached(_ r: Bingo.Call, for kept: borrowing Bingo.Kept, own: Target?) throws -> [Target] {
         if r.name.isEmpty, Bingo.ownReaders.contains(r.what) {
             guard let own else { throw LivenError("`\(kept.path)` is `\(kept.text)`: \(Bingo.readsOwnThing(r.what))") }
             if let refusal = inDepthRefusal(r.what, label(own), own) { throw LivenError("`\(kept.path)`: \(refusal)") }

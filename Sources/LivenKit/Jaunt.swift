@@ -89,19 +89,19 @@ extension Scene {
 
     /// What `jaunt('name')` gives, read in `kept`: the named thing's jaunt, or, with no name, that of `own`, the thing
     /// the formula is on. A name no thing has is refused as every reader refuses it.
-    func readJaunt(_ r: Bingo.Read, for kept: Bingo.Kept, own: Target?) throws -> Bingo.Value {
+    func readJaunt(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, own: Target?) throws -> Bingo.Value {
         if r.name.isEmpty {
             guard let own else {
                 throw Bingo.Failure(offset: r.offset, expected: "`jaunt()` reads the thing its formula is on, and this formula is on none: name the thing, as `jaunt('ball')`")
             }
             return .number(jaunt(of: own))
         }
-        let (base, found) = lookup(r.name, copy: r.copy, for: kept)
+        let (base, found) = lookup(r.name, copy: r.copy, in: kp)
         guard let x = found else {
             if let k = r.copy, copies(of: base) > 0 {
                 throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` has \(copies(of: base)) copies, 0 to \(copies(of: base) - 1), not \(k)")
             }
-            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
+            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, in: kp))
         }
         return .number(jaunt(of: x))
     }
@@ -112,11 +112,16 @@ extension Scene {
     static func isFixed(_ what: String) -> Bool { what == "material" || what == "jaunt" || what == "hang" }
 
     /// A fixed read answered: `material`, `jaunt` or `hang`.
-    func readFixed(_ r: Bingo.Read, for kept: Bingo.Kept, own: Target?) throws -> Bingo.Value {
+    func readFixed(_ r: Bingo.Read, for kept: borrowing Bingo.Kept, own: Target?) throws -> Bingo.Value {
+        try withUnsafePointer(to: kept) { try readFixed(r, in: $0, own: own) }
+    }
+
+    /// `readFixed` in the link at `kp`, read where it stands.
+    func readFixed(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, own: Target?) throws -> Bingo.Value {
         switch r.what {
-        case "jaunt": return try readJaunt(r, for: kept, own: own)
-        case "hang": return try readHang(r, for: kept, own: own)
-        default: return try readMaterial(r, for: kept, own: own)
+        case "jaunt": return try readJaunt(r, in: kp, own: own)
+        case "hang": return try readHang(r, in: kp, own: own)
+        default: return try readMaterial(r, in: kp, own: own)
         }
     }
 }

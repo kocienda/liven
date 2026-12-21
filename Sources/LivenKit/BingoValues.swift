@@ -202,6 +202,8 @@ enum BingoValues {
                     throw LivenError("`\(path).frame.\(k)` is `\(s)`: \(failure)")
                 }
             }
+            // A link that reads nothing is worked out once, here, where it is read.
+            for n in chain.indices { try chain[n].fold() }
             kept[k] = chain
         }
         values["frame"] = kept

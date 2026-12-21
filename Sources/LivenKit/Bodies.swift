@@ -490,15 +490,20 @@ extension Scene {
     }
 
     /// The two things a `hit` or `overlaps` reads, by name and copy.
-    func pairTargets(_ r: Bingo.Read, for kept: Bingo.Kept) throws -> (Target, Target) {
+    func pairTargets(_ r: Bingo.Read, for kept: borrowing Bingo.Kept) throws -> (Target, Target) {
+        try withUnsafePointer(to: kept) { try pairTargets(r, in: $0) }
+    }
+
+    /// `pairTargets` in the link at `kp`, read where it stands.
+    func pairTargets(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>) throws -> (Target, Target) {
         func one(_ name: String, _ copy: Int?) throws -> Target {
-            let (base, found) = lookup(name, copy: copy, for: kept)
+            let (base, found) = lookup(name, copy: copy, in: kp)
             guard let x = found else {
                 if let k = copy {
                     let n = copies(of: base)
                     if n > 0 { throw Bingo.Failure(offset: r.offset, expected: "`\(name)` has \(n) copies, 0 to \(n - 1), not \(k)") }
                 }
-                throw Bingo.Failure(offset: r.offset, expected: unknown(name, for: kept))
+                throw Bingo.Failure(offset: r.offset, expected: unknown(name, in: kp))
             }
             return x
         }
@@ -514,8 +519,8 @@ extension Scene {
 
     /// `hit` and `overlaps` as a `frame` formula reads them at `t`: the bake's record, and both bodies as they stand,
     /// a simulated thing let go by then being no body.
-    func readPair(_ r: Bingo.Read, for kept: Bingo.Kept, at t: Double) throws -> Bingo.Value {
-        let (x, y) = try pairTargets(r, for: kept)
+    func readPair(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, at t: Double) throws -> Bingo.Value {
+        let (x, y) = try pairTargets(r, in: kp)
         if r.what == "hit" { return .number(hitTime(x, y, in: store?.last.hits ?? [:])) }
         for z in [x, y] { if let j = actor(z).simulation, letGo(j, at: t) { return .number(0) } }
         guard let a = body(x, pose: { self.framePose($0, t)?.0 }), let b = body(y, pose: { self.framePose($0, t)?.0 }) else { return .number(0) }
@@ -550,7 +555,7 @@ extension Scene {
     /// Refuses, when the scene is read, a `hit` of two things that are not both colliding or of which neither is
     /// simulated, an `overlaps` naming a thing that has no body, and either across a thing in depth and a flat one. A
     /// pair's two reads come next to each other.
-    func checkPairs(_ calls: [Bingo.Call], for kept: Bingo.Kept) throws {
+    func checkPairs(_ calls: [Bingo.Call], for kept: borrowing Bingo.Kept) throws {
         var n = 0
         while n + 1 < calls.count {
             let r = calls[n]
