@@ -16,17 +16,19 @@ extension Scene {
     /// member's top-level `material` unless it writes its own, and each part its own, so in the expanded scene a
     /// shape's own wins, then its part's and the parts above it, then the use's or the member's.
     static func resolveMaterials(groups: inout [Actor], actors: inout [Actor]) {
-        var known: [Int: String?] = [:]
+        // Each group's answer kept by its index; a walk ends at a group's own, the top, or past as many steps as there
+        // are groups, which only a loop of parents takes, so no set of the groups seen is made.
+        var known = [String??](repeating: nil, count: groups.count)
         func ofGroup(_ g: Int) -> String? {
             if let k = known[g] { return k }
-            var seen: Set<Int> = []
-            var up: Int? = g
+            var up: Int? = g, steps = 0
             var found: String?
-            while let u = up, seen.insert(u).inserted {
+            while let u = up, steps < groups.count {
                 if let own = groups[u].material { found = own; break }
                 up = groups[u].parent
+                steps += 1
             }
-            known[g] = found
+            known[g] = .some(found)
             return found
         }
         for g in groups.indices { groups[g].madeOf = ofGroup(g) }
@@ -114,15 +116,16 @@ extension Scene {
     /// (for `weight`) where its `physics` writes one, else its material's, else the value a material leaves out,
     /// which is what a thing with no material has always been.
     func materialNumber(_ key: String, of x: Target) -> Double {
-        if let written = Scene.writtenNumber(key, of: actorAt(x).pointee) { return written }
+        // The thing's `physics` read through its pointer, so the actor is not copied whole to read one number.
+        if let written = Scene.writtenNumber(key, physics: actorAt(x).pointee.physics) { return written }
         return materialNumbers(of: x)?[key] ?? Material.neutral[key] ?? 0
     }
 
     /// The number a thing writes itself in the place of its material's `key`; nil where it writes none.
-    static func writtenNumber(_ key: String, of a: Actor) -> Double? {
+    static func writtenNumber(_ key: String, physics: Physics?) -> Double? {
         switch key {
-        case "bounce", "friction": a.physics?.written[key]
-        case "weight": a.physics?.written["mass"]
+        case "bounce", "friction": physics?.written[key]
+        case "weight": physics?.written["mass"]
         default: nil
         }
     }

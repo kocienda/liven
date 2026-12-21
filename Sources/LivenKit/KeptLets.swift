@@ -16,6 +16,34 @@ extension Bingo.Program {
         keepableWalk(beats: beats, frame: frame, time: false).lets
     }
 
+    /// The beats and frame a scope's kept names are worked out for.
+    struct KeepableKey: Hashable {
+        let beats: Set<String>
+        let frame: Bool
+    }
+
+    /// What a scope keeps: `keepable`'s `let`s, `frameKeepable`'s and `keepableFunctions`' names.
+    struct Keepable {
+        let lets: [String]
+        let frameLets: Set<String>
+        let fns: Set<String>
+    }
+
+    /// `keepable`, `frameKeepable` and `keepableFunctions` for one scope, each walk made once: from the family's memo
+    /// where the program has one (`inputsMemo`), so the uses of a member filled alike walk its block once and not
+    /// once a use, else walked here.
+    func keepableNames(beats: Set<String>, frame: Bool) -> Keepable {
+        func make() -> Keepable {
+            let kept = keepableWalk(beats: beats, frame: frame, time: false)
+            let timed = keepableWalk(beats: beats, frame: frame, time: true)
+            return Keepable(lets: kept.lets,
+                            frameLets: Set(timed.lets).subtracting(kept.lets),
+                            fns: weighty(kept.fns))
+        }
+        guard let memo = inputsMemo else { return make() }
+        return memo.keepable(KeepableKey(beats: beats, frame: frame), make: make)
+    }
+
     /// `names`, kept `let`s in `keepable`'s order, as waves to work out across the cores: a `let` stands one wave
     /// past the last of the kept `let`s before it in `names` that it reaches (`reaches`), each wave in `names`'
     /// order. So it finds in the table every kept `let` one thread in order would have found there; one after it,
@@ -42,7 +70,11 @@ extension Bingo.Program {
     /// less than working it out again (`callWeight` nodes or more): a call of one with numbers is worked out once
     /// for the scopes that share a kept table (`KeptToken.call`).
     func keepableFunctions(beats: Set<String>, frame: Bool) -> Set<String> {
-        let kept = keepableWalk(beats: beats, frame: frame, time: false).fns
+        weighty(keepableWalk(beats: beats, frame: frame, time: false).fns)
+    }
+
+    /// Those of `kept`, `fn`s, large enough, themselves and through the `fn`s they call, to keep (`callWeight`).
+    private func weighty(_ kept: Set<String>) -> Set<String> {
         var sizes: [String: Int] = [:]
         var busy: Set<String> = []
         func size(fn name: String) -> Int {
@@ -231,10 +263,11 @@ extension Bingo.Scope {
         base.each = nil
         base.missing = nil
         base.kept = [:]
-        let names = program.keepable(beats: Set(beats.keys), frame: frame != nil)
-        let frameNames = program.frameKeepable(beats: Set(beats.keys), frame: frame != nil)
+        let keepable = program.keepableNames(beats: Set(beats.keys), frame: frame != nil)
+        let names = keepable.lets
+        let frameNames = keepable.frameLets
         let frameLets = frameNames.isEmpty ? nil : FrameLets(names: Set(frameNames.map { Bingo.Symbol($0) }))
-        let token = KeptToken(fns: Set(program.keepableFunctions(beats: Set(beats.keys), frame: frame != nil).map { Bingo.Symbol($0) }))
+        let token = KeptToken(fns: Set(keepable.fns.map { Bingo.Symbol($0) }))
         var compiled: Bingo.Compiled? = nil
         if flat, !names.isEmpty {
             var shared = base

@@ -145,8 +145,16 @@ extension Scene {
     /// Things with no strike have no entry.
     func workActStrikes() -> [Target: [ActStrike]] {
         var out: [Target: [ActStrike]] = [:]
-        for a in groups + actors {
-            guard let x = a.target else { continue }
+        // Only a `fly` and a move strike: each thing is asked through its array, and copied only where it has one.
+        for j in 0 ..< groups.count + actors.count {
+            let x: Target = j < groups.count ? .group(j) : .shape(j - groups.count)
+            let strikes: Bool
+            switch x {
+            case .shape(let n): strikes = !actors[n].moves.isEmpty || actors[n].enter.isFly
+            case .group(let i): strikes = !groups[i].moves.isEmpty || groups[i].enter.isFly
+            }
+            guard strikes else { continue }
+            let a = actor(x)
             var found: [ActStrike] = []
             func add(_ when: Double, _ vx: Double, _ vy: Double) {
                 guard when.isFinite, vx.isFinite, vy.isFinite, vx != 0 || vy != 0 else { return }

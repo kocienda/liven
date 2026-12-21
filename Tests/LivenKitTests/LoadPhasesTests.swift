@@ -43,7 +43,7 @@ final class LoadPhasesTests: XCTestCase {
             .init(name: "sweep", wall: 438.6, processor: 6800),
             .init(name: "rest", wall: 344, processor: 2316),
         ])
-        XCTAssertEqual(line, "  expand 768 / 5,210   build 794 / 3,120   sweep 439 / 6,800   rest 344 / 2,316")
+        XCTAssertEqual(line, "  expand 768 wall, 5,210 processor, 6.8 busy   build 794 wall, 3,120 processor, 3.9 busy   sweep 439 wall, 6,800 processor, 15.5 busy   rest 344 wall, 2,316 processor, 6.7 busy")
         XCTAssertNil(LoadReading.line(phases: []))
     }
 

@@ -906,7 +906,7 @@ extension Scene {
     /// chain longer than `rootChain` are refused, naming the chain.
     static func meshRoots(actors: [Actor], places: inout [Int: FormPlace], table: (Int) -> Table) throws {
         let locks = actors.indices.filter {
-            ((actors[$0].shape as? MeshShape)?.over != nil || actors[$0].shape is ReliefShape || actors[$0].shape is RegionShape) && places[$0] != nil
+            places[$0] != nil && ((actors[$0].shape as? MeshShape)?.over != nil || actors[$0].shape is ReliefShape || actors[$0].shape is RegionShape)
         }
         func name(_ n: Int) -> String { (table(n).values["id"] as? String).map { "`\($0)`" } ?? "`\(table(n).path)`" }
         for n in locks {

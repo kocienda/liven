@@ -280,19 +280,35 @@ extension CastMembers {
             inputs[i].framed = gives(values)
         }
         var shapes: [DrawOrder.ShapeInput] = []
-        for (n, s) in out.shapes.enumerated() {
-            var values = s.values
-            if let like = values["like"] as? String, let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) {
-                values = deepMerge(base, values)
-            }
-            var value: Double?
-            if let v = values["z"] {
-                guard let d = Table.double(v), d.isFinite else {
-                    throw LivenError("\(s.here("z")) is a shape's place among its group's shapes, a number: larger is drawn in front" + s.note("z"))
+        // Each shape's `in`, `z` and whether a formula gives its `z`, read across the cores above the build's floor,
+        // each read on its own; the groups an `in` names are then added in shape order, and the first refusal in
+        // shape order is the one thrown, as one thread reading them in order would.
+        typealias ShapeRead = (group: String?, z: Double?, framed: Bool)
+        let count = out.shapes.count
+        let workers = count >= Scene.buildFloor || Cores.ignoresFloors ? Cores.workers : 1
+        let reads: [Result<ShapeRead, Error>] = Cores.chunks(count, workers: workers) { range in
+            range.map { n in
+                Result {
+                    let s = out.shapes[n]
+                    var values = s.values
+                    if let like = values["like"] as? String, let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) {
+                        values = deepMerge(base, values)
+                    }
+                    var value: Double?
+                    if let v = values["z"] {
+                        guard let d = Table.double(v), d.isFinite else {
+                            throw LivenError("\(s.here("z")) is a shape's place among its group's shapes, a number: larger is drawn in front" + s.note("z"))
+                        }
+                        value = d
+                    }
+                    return (values["in"] as? String, value, gives(values))
                 }
-                value = d
             }
-            shapes.append(DrawOrder.ShapeInput(group: (values["in"] as? String).map(add), writtenZ: value, framed: gives(values), rank: n))
+        }.flatMap { $0 }
+        shapes.reserveCapacity(count)
+        for (n, read) in reads.enumerated() {
+            let r = try read.get()
+            shapes.append(DrawOrder.ShapeInput(group: r.group.map(add), writtenZ: r.z, framed: r.framed, rank: n))
         }
         guard let order = DrawOrder(shapes: shapes, groups: inputs).loadOrder() else { return }
         var sorted: [Table] = []

@@ -150,10 +150,13 @@ extension Scene {
     /// The keys of a `frame`, in the order they are worked out.
     public static let frameKeys = frameKeyTable.map(\.name)
 
+    /// Each key's place in `frameKeys`, looked up once a key rather than searched for.
+    static let frameKeyPlaces = Dictionary(frameKeys.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+
     /// `frame`'s chains in the order `frameKeys` works them out, each with its key's place in `frameKeyTable`: what a
     /// frame reads its formulas by, so a thing posed in every frame on every worker looks no key up by name.
     static func frameOrder(_ frame: [String: [Bingo.Kept]]) -> [(key: Int, chain: [Bingo.Kept])] {
-        frame.compactMap { key, chain in frameKeys.firstIndex(of: key).map { (key: $0, chain: chain) } }
+        frame.compactMap { key, chain in frameKeyPlaces[key].map { (key: $0, chain: chain) } }
             .filter { !$0.chain.isEmpty }
             .sorted { $0.key < $1.key }
     }
@@ -165,6 +168,30 @@ extension Scene {
     /// does not know takes the keys every shape takes. `turn` and `travel` are a group's in `depth` alone: a part or a use of a
     /// member in depth.
     public static func frameKeys(group: Bool, kind: String?, depth: Bool = false) -> [String] {
+        if let known = knownFrameKeys[FrameKeysAsked(group: group, kind: kind, depth: depth)] { return known }
+        return workedFrameKeys(group: group, kind: kind, depth: depth)
+    }
+
+    /// What `frameKeys` asks after: a group or a shape of a kind, flat or in depth.
+    private struct FrameKeysAsked: Hashable {
+        let group: Bool, kind: String?, depth: Bool
+    }
+
+    /// `frameKeys` for a group, a shape of no kind and a shape of each kind the engine knows, flat and in depth,
+    /// worked out once: the load asks it of every thing with a `frame`.
+    private static let knownFrameKeys: [FrameKeysAsked: [String]] = {
+        var table: [FrameKeysAsked: [String]] = [:]
+        for group in [false, true] {
+            for kind in [nil] + ShapeKinds.all.map(\.name) {
+                for depth in [false, true] {
+                    table[FrameKeysAsked(group: group, kind: kind, depth: depth)] = workedFrameKeys(group: group, kind: kind, depth: depth)
+                }
+            }
+        }
+        return table
+    }()
+
+    private static func workedFrameKeys(group: Bool, kind: String?, depth: Bool) -> [String] {
         let keys = kind.flatMap { k in ShapeKinds.all.first { $0.name == k }?.keys } ?? []
         let names = frameKeyTable.filter { (group ? $0.group : $0.takes(kind ?? "", keys)) && (($0.name != "turn" && $0.name != "travel") || depth) }.map(\.name)
         // A relief is its host's surface: a formula stands it out or in, and no more.

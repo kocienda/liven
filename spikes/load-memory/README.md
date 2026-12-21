@@ -729,6 +729,8 @@ Run on a quiet Mac; an earlier run beside other work read the target's cold load
 
 `template fill` and `flat formula` are named, not inside the line. Across the five runs of this pass they read 1.019 to 1.055 and 1.021 to 1.056, sometimes past a mark of 2.7 to 5% and sometimes inside it; read alone, `flat formula` runs 353 to 374 ns on the base and 369 to 397 on the head, and 365 against 365 over 400 runs each. Each is one short formula worked out whole, with no loop and no list, and its cost is a few nanoseconds fixed on each call: a value's `.list` now holds a `Bingo.List`, its storage and its wanted count, where it held an array, so every copy and release of a value in a register goes through a larger outlined copy (39 samples of it on the head against 24 on the base), and an evaluation's `Context.Held` carries the lazily made loop program. Taking it out means holding a list as one reference again, which the packed lists this arc keeps were built on; at about 10 to 20 ns on a 360 ns formula and 300 on a 6,000 ns fill, no load reads it.
 
+`kept answers 8` read past its mark once, on 2026-12-21, at `3f0a9bb7` against `e84465a0`: 4,834 ns against a base of 3,313, head/base 1.459 against a mark of 1.442 that its own base against itself had set. It is eight threads working out one kept `fn`'s answers through one shared table, and nothing under it changed between the two commits. Its base readings that sitting ran from 3,313 to 5,220 ns, on a Mac at a load average of 8 to 10, and the median the gate compared was the one fast sitting. Read alone after, three times each, alternating, base 5,051 to 5,107 ns and head 5,035 to 5,121.
+
 ## Bingo across the cores
 
 A movie's `frame` formulas are swept across the workers when it is read, and on several movies twelve workers bought little, nothing, or less than one: one `ago` or a simulation put the whole sweep on one thread, and where it did split, the flat program and the tree spent their time on the same reference counts. This section holds the readings of the arc that removed what it could, one table a change, read by `just bench-cores` (`Scripts/bench-cores.sh`).
@@ -1317,3 +1319,224 @@ A fresh sample of `jaunt-moves` and `ground` on twelve workers, three loads each
 On twelve workers the sweep of `ground` takes 2.8 times less wall clock than at the yardstick, `jaunt-behaviors`' 3.3 times and `naturalistic`'s 5.8 times; `jaunt-moves`' read 1,737 ms at the yardstick and 744 in the brief, so 4 to 10 times. Their cold loads on twelve workers take 1.8 to 4.6 times less, and on one worker 1.6 to 2.6 times less. `individual`, whose load is not its sweep, is 18% faster on twelve workers, and `motion` and `materials`, which sweep on one thread or a few things, are level within the Mac's drift.
 
 The growth in processor time from one worker to twelve stands at 1.22× for `jaunt-moves`, 1.53× for `jaunt-behaviors`, 1.81× for `ground` and 1.97× for `naturalistic`, short of the 1.1× the brief set as the target, which twelve separate processes reach. `jaunt-moves` still keeps under four cores busy, since six of its 48 pieces hold nearly all its work ("Why `jaunt-moves` keeps two to four cores busy"), and a finer grain was read again with the frozen read side and did not pay. Both are the next piece's to answer, the sweep run over a formula's frames at once.
+
+## The target movie's load, every core fed
+
+The target movie, `spikes/target-frames/individual.liven`, loads in about 3.4 s on twelve workers, and for about 70% of that wall clock one thread works while the other eleven wait. The arc that follows "Bingo's sweep, bare" splits, or makes cheap, the serial passes over every thing that hold the build and the sweep. The yardstick is the cold load's wall clock on twelve workers, with each phase's cores busy, its processor time over its wall clock, read beside it: `liven timing --load` prints each phase's wall clock, processor time and cores busy, and `just bench-cores` prints the target movie's phases as a table of their own.
+
+### The yardstick
+
+`just bench-cores spikes/target-frames/individual.liven` at `e84465a0`, the median of five runs, the disk cache off, the Mac's load average 8 to 23 from other work. Each phase of the first cold load, ms:
+
+| Phase | Wall (clock), 1 worker | Wall (clock), 12 workers | Processor (all cores), 12 workers | Cores busy, 12 workers |
+|---|---|---|---|---|
+| expand | 3,597 | 707 | 6,755 | 9.6 |
+| build | 1,865 | 1,527 | 2,302 | 1.5 |
+| sweep | 806 | 629 | 1,072 | 1.7 |
+| rest | 2,182 | 461 | 3,010 | 6.5 |
+
+The whole cold load reads 8,507 ms of wall clock on one worker and 3,375 on twelve. The build and the sweep are 2.2 s of the 3.4 and keep fewer than two cores busy; expand and rest are split already and cost twice and 1.4 times the processor time of one worker for it.
+
+### `readShapeActs`, made cheap
+
+A sample of three cold loads on twelve workers, credited by line, put 793 samples in `Scene.Builder.readShapeActs`, the serial pass that reads every shape's acts and makes its actor. They were spread over the table reads of each shape rather than held by one: `Scene.readFrame` 139, rebuilding the list of keys a kind takes by filtering the whole key table for every shape with a `frame` and casting each value up to three times; `made` 80 and `inheritedJaunt` 61, each walking up every group above the shape with a fresh `Set` at each call, nearly all of it the set's hashing; copies of the whole `Actor` at each `actors[actors.count - 1]` read and each `checkFramed…` call; and a copy of the `Style` at each read of `env.style`.
+
+What changed: each kind's frame keys are worked out once for the process (`Scene.knownFrameKeys`); the jaunt and the material name a thing in each group takes are worked out once for all groups (`Builder.nearestUp`, `jauntsUp`, `materialsUp`); each shape's actor is made in a local and appended once; the shape's own material and jaunt are read once rather than twice; `reading(pull)` is skipped for a shape with no `glow`; and `readFrame` casts each value once. A second sample put 406 samples in the pass, about half.
+
+A split by thing was tried for what was left that reads nothing shared, each shape's `frame` read across the cores before the serial pass: the build read 1,340 ms of wall clock against 1,350 without it, within the noise, for 370 ms more processor time, since every worker retains the same `Bingo.Kept` values the uses of a member share. It was taken out. What the pass still holds is the act readers, which write the `Env` as they read (`env.sources`, the style swap of a far thing's `reading`, `env.miss`), so they are not split as they stand.
+
+The yardstick's median beside three cold loads by `liven timing --load` after, the Mac's load average 3 to 9, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), before | Processor (all cores), after | Cores busy, after |
+|---|---|---|---|---|---|
+| build | 1,527 | 1,335 to 1,372 | 2,302 | 2,122 to 2,146 | 1.6 |
+
+### The builder's other passes
+
+A sample of three cold loads on twelve workers, the loading thread read apart from the workers, put the build's other serial passes at, in samples: `buildShapes` 732, of which the loading thread's own share of the split made 265 and the serial placing pass after it most of the rest; `finishActs` 482; `readStates` 388; `checkActs` 181; `readGroupActs` 100; `readLookups` 84; and the builder's release, freeing every shape's table at the end of the load, 46 a load. Most of it was the same kind of cost `readShapeActs` had: a whole `Actor` copied for each thing a loop walked (`for a in groups + actors` in `checkActs`, `for (n, a) in actors.enumerated()` in `checkPaint` and the `op` cycle check, `for a in actors` in `checkMaterialLook`); a string built for every thing before any refusal needed it (each shape's two paint keys in `checkPaint`, each pose entry's place in `readStates`); a dictionary and a fresh `Set` for each group walk in `resolveMaterials` and `resolveJaunts`, which run twice; and a linear search of the key table for each `frame` chain in `frameOrder`.
+
+What changed: each shape's resting place, its size, tilt, skew, pivot, place and address, is worked out beside its make on the workers (`Builder.place`), the serial pass keeping only what writes, the `id`s, the sources and the append, and a refusal of the place still thrown at its own shape in entry order; the loops read each thing through its array and copy one only where it holds what the loop checks (a move along a track, an `op`, a change of paint, a morph, a mesh); a refusal's place is an `@autoclosure` and a paint key's table is read only for a thing whose moves change paint; the group walks keep their answers in an array by index and stop after as many steps as there are groups; `frameOrder` looks each key up in `Scene.frameKeyPlaces`; and the builder with the shapes' tables is let go of on a thread of its own once the sweep has read them (`Scene.letGo`).
+
+Two cold loads by `liven timing --load` after, the Mac's load average 3 to 6, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), after | Cores busy, after |
+|---|---|---|---|---|
+| build | 1,335 to 1,372 | 1,082 to 1,107 | 2,201 to 2,221 | 2.0 to 2.1 |
+
+The whole cold load reads 2,917 to 2,934 ms of wall clock on twelve workers. What keeps the build under four cores busy now is the act readers of `readShapeActs` and `readGroupActs`, which write the `Env`, and the states' gos, which merge into each thing's moves in order.
+
+### The checks after the builder
+
+The step-3 sample put the passes `Scene.init` runs after the builder at, in samples over three loads: `checkBuilt` 241, nearly all of it `checkDeepPhysics` (a list of every group and actor copied whole and joined into a second list before a thing's `physics` was read) and `makeStandings` (`groups + actors` copied for the `stand` refusal and each actor copied again for `facing`, `held` and `shapes`); `formPlaces` 161, each actor copied by `enumerated()`, each flat shape's table asked for five keys and `meshRoots` casting every shape three times before asking whether it had a place; and `ActorCells.init` 152, the whole list of actors and groups joined into one copy to read each thing's `material`.
+
+What changed: those loops read each thing through its array; `meshRoots` asks for the place first; `ActorCells` reads `madeOf` through the index; and each shape's place in `formPlaces`, or its refusal, is worked across the cores above the build's floor, each range stopping at its first refusal and the ranges taken in order, so the refusal thrown is still the first in the file. Split, the `is Form` cast every shape made contended across the workers, 299 samples against 22 on one thread, so a shape answers it by its own witness, `Shape.standsInDepth`.
+
+Two runs of three loads by `liven timing --load` after, the Mac's load average 3 to 6, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), after | Cores busy, after |
+|---|---|---|---|---|
+| build | 1,082 to 1,107 | 888 to 949 | 1,990 to 2,069 | 2.2 |
+
+The whole cold load reads 2,753 to 2,919 ms of wall clock on twelve workers. What is left of these passes is the copy of every actor into `ActorCells`' storage, which the scene reads its things through and which a frame never copies again.
+
+### The sweep's serial passes
+
+A sample of three cold loads on twelve workers put the passes `sweepLoad` runs before the sweep of `frame` formulas at, in samples on the loading thread: `workThingStirs` 210, `clipOnlyUnions` 200, `checkReads` 169, `makeValueSpans` 60, `workActStrikes` 60 and `DrawOrder.init` 21. Each began with `groups + actors`, a copy of every thing into a new array, or walked every thing and copied it whole to find the few that hold what it asks: a `frame` formula, a move, a `fly`, an `op = "union"` path. `readEdges` and `clipOnlyUnions` looked every `frame` key up by name for every thing, about twenty finds a thing; `clipOnlyUnions` read a use's params' formulas once for every thing in the use; and the stirs walk worked each operand's groups' own stirs out again for every operand of a path.
+
+What changed: each pass asks a thing through its array whether it holds what the pass reads (`Scene.framed`, `Enter.isFly`) and copies only those that do; a thing's chains are walked by `Scene.frameOrder`, in the order the key table gives; a use's params are read once; the stirs walk keeps each group's own stirs for the walk of one path, under the same path and with what they reach already kept, so the answer is the one it would work out again; and `readEdges` and `clipOnlyUnions` are split across the cores in pieces above a floor (`Scene.readsFloor`, `Scene.buildFloor`), each piece stopping at its first refusal and the pieces gathered in order, so the reads are made as one thread makes them and the refusal thrown is the first in the file. `readEdges` split bought 40 ms of wall clock for 80 ms of processor time; `clipOnlyUnions` split bought 30 ms for none.
+
+What stays serial is `workThingStirs`, about 45 ms a load: each thing's stirs are read through the stirs of the things it reads, kept in one memo the walk shares, so it is not split as it stands, and nothing it could run beside is worth a thread (`DrawOrder.init`, the one pass that reads none of it, is about 6 ms). The sweep of `frame` formulas, about 225 ms, is the next step's.
+
+Two runs of three loads by `liven timing --load` after, the Mac's load average 7 to 12, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), after | Cores busy, after |
+|---|---|---|---|---|
+| sweep | 680 to 703 | 416 to 422 | 994 to 1,025 | 2.4 |
+
+The whole cold load reads 2,540 to 2,605 ms of wall clock on twelve workers.
+
+### The sweep's rows, and its readers of the simulation
+
+After the passes above, the sweep of `frame` formulas was what was left of the sweep phase, and on the loading thread most of its own share was the serial loop after the pieces that made each frame's row with its draw order (`DrawOrder.frameOrder`, which looks every member's pose up in the runs), about 108 samples over three loads. Each frame's order reads that frame's poses alone, so the orders of the frames where something was posed anew are now worked across the cores once the runs are joined, and the loop only gathers them into rows: about 29 samples. The first frame was already split by thing; dealt in smaller pieces, as the later frames are, it bought nothing, and was left as it was.
+
+Two readers of the simulation copied more than they read: `Scene.materialNumber` handed the whole `Actor` to `writtenNumber` to read its `physics`, and every reader of the store copied the whole `SimulationStore`, a dozen arrays, under `storeLock`, with the other workers waiting. `materialNumber` now reads `physics` through the actor's pointer, and the store is published in a box (`StoreBox`), so a reader takes one reference under the lock and reads the store where it stands.
+
+Two cold loads of the target movie by `liven timing --load` after, the Mac's load average 9 to 17, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), after | Cores busy, after |
+|---|---|---|---|---|
+| sweep | 416 to 422 | 368 to 375 | 1,041 to 1,096 | 2.8 to 2.9 |
+
+The whole cold load reads 2,559 to 2,634 ms of wall clock on twelve workers. The reels' sweeps, one cold load each by main's build at `e84465a0` and after, ms of wall clock (processor):
+
+| Movie | Before | After |
+|---|---|---|
+| `jaunt-moves` | 175 (650) | 147 (656) |
+| `ground` | 191 (1,509) | 193 (1,773) |
+| `naturalistic` | 47 (408) | 44 (454) |
+| `jaunt-behaviors` | 229 (1,029) | 189 (890) |
+
+`ground` and `naturalistic` read no simulation, and their rows were 33 and 8 ms of their sweeps; one load each on a Mac at a load average near 10 does not resolve that, and the gate's quiet bench reads them again.
+
+### The rest phase's serial passes, and expand's
+
+Sampled on the loading thread over three loads, the rest phase's own share was about 140 samples in `RestPoses.make` outside its two splits, 70 in `makeChangeSpans` and 30 in the crowded-staging notes, beside a protocol cast on every shape for the light edge's shapes. Each was a copy or a walk repeated:
+
+- `makeChangeSpans` walked `groups + actors`, a new array of every actor copied whole; it now reads each thing's stirs by its place, from the stirs the load already kept.
+- `RestPoses.make` read each thing's own settle through a copied actor, walked every group chain to the top again for each thing beneath it, and unpacked the shapes' results by four maps over the array; it now reads the kept stirs by place, works each group's frame settle once from its parent's, and unpacks the four columns in one pass.
+- The staging notes copied every shape before skipping a cast member's; the skip is read first.
+- The light edge's cast to `Outlined` is split across the cores above the build's floor.
+
+Expand's serial share on the loading thread was already small: of about 580 samples over three loads, 473 were the wait on its bodies and about 60 the release of their work. What was left was `sortByZ`, about 30 samples, which read each shape's `in`, `z` and template once more and walked each shape's stacks with a set made for it; the reads are split across the cores above the build's floor, the groups an `in` names added in shape order after, and `DrawOrder`'s stacks are held in arrays by group. The release is the memory of the bodies' own work, and stays where it is.
+
+Two cold loads of the target movie by `liven timing --load` after, the Mac's load average 9 to 10, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), after | Cores busy, after |
+|---|---|---|---|---|
+| expand | 690 to 730 | 658 to 662 | 6,363 to 6,522 | 9.7 to 9.9 |
+| rest | 453 to 461 | 346 to 358 | 3,056 to 3,089 | 8.6 to 8.8 |
+
+The whole cold load reads 2,313 to 2,379 ms of wall clock on twelve workers.
+
+### Expand's and rest's processor on twelve workers
+
+On twelve workers expand spent about twice the processor it spends on one (3,300 ms), and rest about 1.46 times its 2,095 ms. A pure loop of arithmetic split the same way costs the same per step on one thread and on twelve, so the growth was the load's own. The workers were sampled through three cold loads on each count and the samples credited to their Liven callers.
+
+Expand had three causes, the last of them the largest:
+
+- **Nested splits.** Each cast member body keeps its `let`s by the reach graph's waves (`keepingLets`), and it split each wave across `Cores.workers`, twelve, from inside a body already on one of twelve workers. So up to a hundred and forty-four threads ran at once, each made with an 8 MB stack and joined per wave: `_pthread_create`, `_pthread_join`, `__ulock_wait` and `mach_vm_deallocate` stood under `keepingLets` on twelve workers and nowhere on one. A probe giving the bodies' waves one worker took about 500 ms of processor off expand and no wall clock. `Cores` now gives each split's worker its share of that split's workers, the workers over its threads and at least 1 (`Cores.share`, `Cores.shared`). A split started on a worker takes no more than its share, so twelve bodies each work their waves in order, and a round of two bodies gives each six. A split started on a thread no split made still has every core (`CoresTests`).
+- **Keepable walks.** Every use worked out again which of its program's `let`s and `fn`s may be kept: four walks of the program per scope, its program's whole reach each time. They are now kept once for a program family by the beats and frame they were asked with, in the family's `InputsMemo` (`Program.keepableNames`).
+- **Scope copies per formula.** `BingoValues.evaluate` worked each `=` value of a table through `Bingo.evaluate(_:in:)`, which boxes the whole `Scope` for every formula: a copy of its program, beats, lists, style, light and kept table, a retain of each and a release after. The values of one table now share one box (`Bingo.evaluate(_:held:)`).
+
+What is left is diffuse: the retains and releases of shared references, and allocations, grow from about a tenth of a body's samples on one worker to about a fifth on twelve, spread over every reader of a `Scope` and a `Style`. No one owner holds more than a few percent.
+
+Rest has no shared cause. Its work is the posing of every resting thing in chunks across the cores. On twelve workers its samples grow by about 1.36 times and every large owner grows alike:
+
+- Core Graphics' clipping of each clip-only union's outline (`clipOnlyOutline`, through `CGPathCreateCopyByNormalizing` and Clipper) from 2,925 to 3,675 samples.
+- `framePose` from 1,222 to 1,760.
+- `lineScale` from 588 to 892.
+- The allocator's own frames about doubling.
+
+It reads as memory traffic shared by twelve cores rather than anything waited on: the 723 `__ulock_wait` samples on twelve workers are the loading thread's join, not a lock. It is recorded here as such.
+
+Three cold loads of the target movie by `liven timing --load` on twelve workers after, and one on one worker, ms:
+
+| Phase | Wall (clock), before | Wall (clock), after | Processor (all cores), before | Processor (all cores), after | Processor on one worker, after | Growth, after |
+|---|---|---|---|---|---|---|
+| expand | 658 to 662 | 594 to 624 | 6,363 to 6,522 | 5,482 to 5,660 | 3,458 | 1.6 |
+| rest | 346 to 358 | 363 to 365 | 3,056 to 3,089 | 3,087 to 3,167 | 2,173 | 1.45 |
+
+The whole cold load reads 2,324 to 2,368 ms of wall clock and 11,802 to 11,993 ms of processor on twelve workers. It reads 7,762 ms of wall clock on one worker.
+
+### The arc's gates, and where the load stands
+
+`./check-tests`: 5,399 tests green. `./check-looks`: 96 looks, none differ. No function in `Sources/` is past 400 lines (`FunctionLengthTests`). `just bench-bingo`: every load and `liven check` level or faster, the target's cold load 0.668 and `check` on it 0.743 of the base, and one workload past its mark, `kept answers 8`, whose base ran from 3,313 to 5,220 ns in the same sitting; read alone, the two are equal. It is named in "Bingo never slower".
+
+`just bench-cores spikes/target-frames/individual.liven`, the median of five runs, the disk cache off, the Mac's load average 6 to 8. Before is the yardstick at `e84465a0`, at a load average of 8 to 23; after is at `3f0a9bb7`. Each phase of the first cold load, ms:
+
+| Phase | Wall (clock), 12 workers, before | Wall (clock), 12 workers, after | Processor (all cores), 12 workers, before | Processor (all cores), 12 workers, after | Cores busy, before | Cores busy, after | Wall (clock), 1 worker, after |
+|---|---|---|---|---|---|---|---|
+| expand | 707 | 576 | 6,755 | 5,377 | 9.6 | 9.3 | 3,361 |
+| build | 1,527 | 922 | 2,302 | 2,042 | 1.5 | 2.2 | 1,378 |
+| sweep | 629 | 356 | 1,072 | 1,023 | 1.7 | 2.9 | 643 |
+| rest | 461 | 345 | 3,010 | 3,068 | 6.5 | 8.9 | 2,102 |
+
+The whole cold load reads 2,256 ms of wall clock on twelve workers against 3,375 before, and 7,535 on one worker against 8,507. Twelve workers buy 3.3 times where they bought 2.5.
+
+What each part bought, as the sections above read it:
+
+- The builder's passes: `readShapeActs` halved by reading each shape's tables once and copying no whole `Actor`, and its other passes made to read each thing through its array, with each shape's place worked beside its make on the workers.
+- The checks after the builder: read through the arrays, with the shapes' places split.
+- The sweep's serial passes: they copy only the things that hold what they read, and two of them are split.
+- The sweep's rows: worked across the cores, and the simulation's readers no longer copy the store.
+- Rest's serial passes and expand's `sortByZ`: made to read through the kept stirs and split above the floor.
+- Expand's processor growth: a nested split no longer runs past the cores it was given, the keepable walks are made once a family, and a table's formulas share one scope.
+
+Two phases still keep fewer than four cores busy:
+
+- **The build, at 2.2.** What is left serial there is the act readers of `readShapeActs` and `readGroupActs`, which write the `Env` as they read: a split of them would first need the `Env`'s writes gathered and replayed in order. Beside them are the states' gos, which merge into each thing's moves in order, and the copy of every actor into `ActorCells`.
+- **The sweep, at 2.9.** What stays serial is `workThingStirs`, about 45 ms, whose walk shares one memo of what each thing reads, and the first frame's posing. The pieces and the rows are split.
+
+The reels, one run of `just bench-cores` at `3f0a9bb7` with the Mac's load average rising from 10 to 17 through it, so its twelve-worker column reads high, ms:
+
+| Movie | Load, wall (clock), 1 worker | Load, wall (clock), 12 workers | Sweep, wall (clock) / processor, 1 worker | Sweep, wall (clock) / processor, 12 workers | Busy cores |
+|---|---|---|---|---|---|
+| `reels/ground.liven` | 883 | 270 | 802 / 801 | 195 / 1,729 | 8.9 |
+| `reels/jaunt-moves.liven` | 950 | 429 | 484 / 484 | 152 / 689 | 4.5 |
+| `reels/jaunt-behaviors.liven` | 694 | 281 | 597 / 596 | 194 / 902 | 4.6 |
+| `reels/naturalistic.liven` | 1,068 | 909 | 198 / 197 | 47 / 473 | 10.1 |
+| `reels/motion.liven` | 424 | 426 | 355 / 351 | 358 / 354 | 1.0 |
+| `reels/materials.liven` | 262 | 243 | 201 / 201 | 188 / 322 | 1.7 |
+| `Examples/beads.liven` | 42 | 42 | 6 / 6 | 6 / 6 | 1.0 |
+
+### The census of the sweep, before the sweep in columns
+
+These readings were taken at `60719ee2`, before this arc, by a throwaway probe that counted every working of a `frame` formula in the load's sweep and every pose. A column is one formula of one thing at one key and one link of its chain, worked out at each frame it is posed at. A column's length is the count of its workings. A distinct pose is a thing posed at one time over one set of frames, however many readers asked for it.
+
+| Movie | Framed things, frames | Workings | Flat, on the tree | Columns | Column length: median, longest | Workings in columns of 128 or more | Folded answers | Distinct poses | Things posed |
+|---|---|---|---|---|---|---|---|---|---|
+| `individual` | 41,316, 301 | 49,260 | 36,127, 13,133 | 12,763 | 2, 6 | none | 242,162 | 189,992 | 92,560 |
+| `ground` | 70, 1,681 | 225,294 | all flat | 70 | 1,681, 1,681 | all | 2 | 330,006 | 466 |
+| `jaunt-behaviors` | 80, 1,741 | 162,578 | 152,132, 10,446 | 96 | 1,741, 4,126 | 162,144 of 162,566 | none | 250,685 | 792 |
+| `jaunt-moves` | 244, 6,878 | 125,261 | all flat | 296 | 89, 4,838 | 97,713 of 115,231 | none | 264,023 | 4,335 |
+| `naturalistic` | 25, 1,201 | 20,417 | all flat | 17 | 1,201, 1,201 | all | 8 | 20,478 | 78 |
+
+The target movie's formulas are many short columns: 41,316 things, each worked out at a frame or two, most of their answers folded before the sweep. The reels' formulas are few long columns, a column the whole length of the movie. So the sweep in columns is the reels' work, and none of it is this movie's. The target's poses were each its own: 189,992 distinct poses of 92,560 things, about two a thing, and its sweep's rows 38 ms beside 425 ms of pieces. `ground`'s 466 things were posed 330,006 times distinct, and asked for again inside other poses 599,782 times, its eight rigs reading their parts.
+
+The sweep's self time by kind, on one worker, the samples of three loads under `Scene.sweepFrames` each grouped by the kind of its own frame, percent:
+
+| Kind | `ground` | `jaunt-moves` | `jaunt-behaviors` |
+|---|---|---|---|
+| copying | 19.2 | 19.3 | 21.4 |
+| reference counting | 17.7 | 21.8 | 19.9 |
+| the evaluator | 14.8 | 12.3 | 9.0 |
+| hashing and lookups | 7.6 | 10.7 | 15.5 |
+| posing and its math | 9.2 | 4.8 | 5.8 |
+| exclusivity checks | 7.1 | 4.1 | 3.3 |
+| allocating | 5.6 | 5.1 | 5.8 |
+| reading the scene | 4.1 | 6.4 | 2.2 |
+| strings, casts and metadata | 2.9 | 3.7 | 6.0 |
+| the pass's memos | 0.3 | 0.2 | 0.3 |
+| the rest, each small | 11.6 | 11.6 | 10.6 |
+
+The evaluator's own code is a tenth to a seventh of the sweep. Copying and reference counting together are two fifths of it, and hashing a tenth. That is where a sweep in columns would save: a column worked as one loop over its frames copies the scope and looks its names up once, not once a frame. The pass's memos, once a fifth of the sweep through the thread dictionary, are a fraction of a percent since they went through a pthread key.

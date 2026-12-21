@@ -15,6 +15,7 @@ protocol Form: Shape {
 extension Form {
     /// A form is drawn by the scene, which hands its kind the outline on the picture; asked alone it draws nothing.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp] { [] }
+    var standsInDepth: Bool { true }
 }
 
 /// A place a form names: a part's joint by the part's name, or three numbers in its own part's space, y up.
@@ -398,56 +399,80 @@ extension Scene {
     /// and every other shape there is a mark, which names the form of its part it lies on by `over` and may say its
     /// `side`; `over` and `side` are refused anywhere else.
     static func formPlaces(actors: [Actor], groups: [Actor], useRigs: [Int: UseRig], table: (Int) -> Table, here: (Int) -> String) throws -> [Int: FormPlace] {
-        var partOf: [Int: (use: Int, part: Int)] = [:]
-        for (u, rig) in useRigs { for (i, g) in rig.parts.enumerated() { partOf[g] = (u, i) } }
-        var out: [Int: FormPlace] = [:]
-        var marks: [Int] = []
-        for (n, a) in actors.enumerated() {
-            let inDepth = a.parent.flatMap { partOf[$0] }
-            if a.shape is Form {
+        var parts: [Int: (use: Int, part: Int)] = [:]
+        for (u, rig) in useRigs { for (i, g) in rig.parts.enumerated() { parts[g] = (u, i) } }
+        let partOf = parts
+        /// Shape `n`'s place and whether it is a mark, nil for a flat shape outside any use in depth; read through
+        /// the index so no actor is copied whole.
+        func formPlace(_ n: Int) throws -> (FormPlace, Bool)? {
+            guard let shape = actors[n].shape else { return nil }
+            let inDepth = actors[n].parent.flatMap { partOf[$0] }
+            if shape.standsInDepth {
                 guard let p = inDepth else {
-                    throw LivenError("\(here(n)): a `\(a.kind)` in depth stands in a part of a cast member whose joints give three numbers")
+                    throw LivenError("\(here(n)): a `\(actors[n].kind)` in depth stands in a part of a cast member whose joints give three numbers")
                 }
-                out[n] = FormPlace(use: p.use, part: p.part)
-            } else if let p = inDepth, a.shape != nil {
-                let t = table(n)
-                guard t.has("over") else {
-                    if a.shape is LimbShape {
-                        throw LivenError("\(here(n)): a limb in a part of a member in depth runs between two joints: its `from` and `to` are parts' names or three numbers")
-                    }
-                    throw LivenError("\(here(n)): a `\(a.kind)` in a part of a member in depth is a mark, flat art laid on a form: name the form it lies on with `over`")
-                }
-                guard a.shape is Outlined else {
-                    throw LivenError("\(t.here("over")): a mark is laid on its form by its outline, and a `\(a.kind)` has none (`liven shapes`)")
-                }
-                for key in markRefused where t.has(key) {
-                    throw LivenError("\(t.here(key)): a mark lies on its form as the camera sees it, and takes no `\(key)`")
-                }
-                var side: Direction3?
-                if let v = t.values["side"] {
-                    if let word = v as? String {
-                        guard let way = markSides[word] else {
-                            throw LivenError("\(t.here("side")) is front, back, left, right, top or bottom, or three numbers, not `\(word)`")
-                        }
-                        side = way
-                    } else {
-                        guard let d = try? t.numbers("side", count: [3]), let way = Direction3(d[0], d[1], d[2]).unit else {
-                            throw LivenError("\(t.here("side")) is front, back, left, right, top or bottom, or three numbers `[x, y, z]` not all 0, in its part's space")
-                        }
-                        side = way
-                    }
-                }
-                out[n] = FormPlace(use: p.use, part: p.part, over: -1, side: side)
-                marks.append(n)
-            } else if a.shape != nil {
-                let t = table(n)
+                return (FormPlace(use: p.use, part: p.part), false)
+            }
+            let t = table(n)
+            guard let p = inDepth else {
                 for key in ["over", "side", "address", "toned"] where t.has(key) {
                     throw LivenError("\(t.here(key)): a mark lies on a form, in a part of a member whose joints give three numbers")
                 }
-                if a.shape is LimbShape, t.has("far") {
+                if t.has("far"), shape is LimbShape {
                     throw LivenError("\(t.here("far")): a limb takes its far tone by how far it stands behind its use's root joint, so only in a part of a member in depth")
                 }
+                return nil
             }
+            guard t.has("over") else {
+                if shape is LimbShape {
+                    throw LivenError("\(here(n)): a limb in a part of a member in depth runs between two joints: its `from` and `to` are parts' names or three numbers")
+                }
+                throw LivenError("\(here(n)): a `\(actors[n].kind)` in a part of a member in depth is a mark, flat art laid on a form: name the form it lies on with `over`")
+            }
+            guard shape is Outlined else {
+                throw LivenError("\(t.here("over")): a mark is laid on its form by its outline, and a `\(actors[n].kind)` has none (`liven shapes`)")
+            }
+            for key in markRefused where t.has(key) {
+                throw LivenError("\(t.here(key)): a mark lies on its form as the camera sees it, and takes no `\(key)`")
+            }
+            var side: Direction3?
+            if let v = t.values["side"] {
+                if let word = v as? String {
+                    guard let way = markSides[word] else {
+                        throw LivenError("\(t.here("side")) is front, back, left, right, top or bottom, or three numbers, not `\(word)`")
+                    }
+                    side = way
+                } else {
+                    guard let d = try? t.numbers("side", count: [3]), let way = Direction3(d[0], d[1], d[2]).unit else {
+                        throw LivenError("\(t.here("side")) is front, back, left, right, top or bottom, or three numbers `[x, y, z]` not all 0, in its part's space")
+                    }
+                    side = way
+                }
+            }
+            return (FormPlace(use: p.use, part: p.part, over: -1, side: side), true)
+        }
+        var out: [Int: FormPlace] = [:]
+        var marks: [Int] = []
+        // Each shape's place, or its refusal, is its own: worked across the cores above the build's floor, each range
+        // stopping at its first refusal, and the ranges taken in order, so the refusal thrown is the first in the file.
+        let split = Cores.workers > 1 && (actors.count >= Scene.buildFloor || Cores.ignoresFloors) ? Cores.workers : 1
+        let ranges = Cores.chunks(actors.count, workers: split) { range -> (placed: [(Int, FormPlace, Bool)], refused: Error?) in
+            var placed: [(Int, FormPlace, Bool)] = []
+            for n in range {
+                do {
+                    if let (place, mark) = try formPlace(n) { placed.append((n, place, mark)) }
+                } catch {
+                    return (placed, error)
+                }
+            }
+            return (placed, nil)
+        }
+        for range in ranges {
+            for (n, place, mark) in range.placed {
+                out[n] = place
+                if mark { marks.append(n) }
+            }
+            if let refused = range.refused { throw refused }
         }
         // Each mark's form: the form of its own part whose `id` it names.
         for n in marks {

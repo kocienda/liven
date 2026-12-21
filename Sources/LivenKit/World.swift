@@ -68,10 +68,11 @@ extension Scene {
     /// group's plane at every step; and a use of a member in depth whose body is not a written sphere, since it has
     /// no flat outline to find one from.
     func checkDeepPhysics() throws {
-        for (target, a) in groups.enumerated().map({ (Target.group($0.offset), $0.element) })
-            + actors.enumerated().map({ (Target.shape($0.offset), $0.element) }) {
-            guard let p = a.physics, p.depth else { continue }
-            var up = a.parent, seen = 0
+        for k in 0 ..< groups.count + actors.count {
+            let target = k < groups.count ? Target.group(k) : .shape(k - groups.count)
+            let physics = k < groups.count ? groups[k].physics : actors[k - groups.count].physics
+            guard let p = physics, p.depth else { continue }
+            var up = k < groups.count ? groups[k].parent : actors[k - groups.count].parent, seen = 0
             while let g = up, seen <= groups.count {
                 if standings.groups[g] {
                     throw LivenError("`\(label(target)).physics.depth`: it is inside `\(label(.group(g)))`, which stands in the world by a `depth`, `plane` or `stand` of its own: a thing simulated in depth stands in the frame's own space, in groups that stand on the picture plane")
@@ -102,16 +103,19 @@ extension Scene {
             }
             return nil
         }
-        for a in groups + actors where a.stand != .card {
-            if let f = facer(above: a.parent) {
-                throw LivenError("`\(a.name)` is written `stand = \"\(a.stand.rawValue)\"` inside `\(groups[f.group].name)`, a \(f.stand.rawValue == "held" ? "held thing" : "billboard"): it already faces the camera, so leave `stand` out")
+        for k in 0 ..< groups.count + actors.count {
+            let stand = k < groups.count ? groups[k].stand : actors[k - groups.count].stand
+            guard stand != .card else { continue }
+            if let f = facer(above: k < groups.count ? groups[k].parent : actors[k - groups.count].parent) {
+                let name = k < groups.count ? groups[k].name : actors[k - groups.count].name
+                throw LivenError("`\(name)` is written `stand = \"\(stand.rawValue)\"` inside `\(groups[f.group].name)`, a \(f.stand.rawValue == "held" ? "held thing" : "billboard"): it already faces the camera, so leave `stand` out")
             }
         }
-        s.facing = actors.map { $0.stand != .card || facer(above: $0.parent) != nil }
-        s.held = actors.map { $0.stand == .held || facer(above: $0.parent)?.stand == .held }
+        s.facing = actors.indices.map { actors[$0].stand != .card || facer(above: actors[$0].parent) != nil }
+        s.held = actors.indices.map { actors[$0].stand == .held || facer(above: actors[$0].parent)?.stand == .held }
         // A flat use held in a part of a use in depth stands at the part's joint, as a held thing does.
         s.groups = groups.indices.map { Scene.stands(groups[$0]) || heldFlat[$0] != nil }
-        s.shapes = actors.map(Scene.stands)
+        s.shapes = actors.indices.map { Scene.stands(actors[$0]) }
         s.groupPlane = [Int](repeating: Scene.picturePlane, count: groups.count)
         // A group's plane is its own or the one above it; each is asked once, the groups above it first.
         var done = [Bool](repeating: false, count: groups.count)
@@ -263,11 +267,11 @@ extension Scene {
     /// Refuses a cast shade that does not stand on its receiver's plane: it is laid on its receiver, so it is drawn
     /// where the receiver is.
     func checkCastPlanes() throws {
-        for (n, a) in actors.enumerated() {
-            guard let path = a.shape as? PathShape, path.reach != nil, a.operands.count > 1 else { continue }
-            let receiver = a.operands[1]
+        for n in actors.indices {
+            guard actors[n].operands.count > 1, let path = actors[n].shape as? PathShape, path.reach != nil else { continue }
+            let receiver = actors[n].operands[1]
             guard plane(of: .shape(n)) != plane(of: .shape(receiver)) else { continue }
-            throw LivenError("`\(a.name)` is a cast shade onto `\(actors[receiver].name)`, which stands on another plane: write the cast shade in the group its receiver is in")
+            throw LivenError("`\(actors[n].name)` is a cast shade onto `\(actors[receiver].name)`, which stands on another plane: write the cast shade in the group its receiver is in")
         }
     }
 

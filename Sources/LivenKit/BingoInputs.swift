@@ -127,6 +127,24 @@ extension Bingo {
 final class InputsMemo: @unchecked Sendable {
     private let lock = NSLock()
     private var known: [ObjectIdentifier: (expression: Bingo.Expression, inputs: Bingo.Inputs, mayReadLater: Bool)] = [:]
+    private var keepables: [Bingo.Program.KeepableKey: Bingo.Program.Keepable] = [:]
+
+    /// What the family keeps for a scope of `key`'s beats and frame (`Program.keepableNames`): from the memo, or
+    /// `make` the first time. The walks read the definitions' shapes alone, which every program of the family shares,
+    /// a hole filled by a number being a number to them whatever its value.
+    func keepable(_ key: Bingo.Program.KeepableKey, make: () -> Bingo.Program.Keepable) -> Bingo.Program.Keepable {
+        lock.lock()
+        if let hit = keepables[key] {
+            lock.unlock()
+            return hit
+        }
+        lock.unlock()
+        let made = make()
+        lock.lock()
+        keepables[key] = made
+        lock.unlock()
+        return made
+    }
 
     /// `e`'s inputs, less `later`, and whether `later` must be walked: from the memo, or `make` the first time.
     func answer(_ e: Bingo.Expression, make: () -> (Bingo.Inputs, Bool)) -> (inputs: Bingo.Inputs, mayReadLater: Bool) {

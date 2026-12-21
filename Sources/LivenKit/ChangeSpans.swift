@@ -128,9 +128,11 @@ extension Scene {
     func workThingStirs() -> [Target: [ClosedRange<Double>]?] {
         var memo: [Target: [ClosedRange<Double>]?] = [:]
         var path = Set<Target>()
-        for a in groups + actors {
-            guard let x = a.target, memo[x] == nil else { continue }
-            let s = stirs(of: a, memo: &memo, path: &path)
+        // Each thing read through its array, and copied only where its stirs are still to be worked out.
+        for k in 0 ..< groups.count + actors.count {
+            let x: Target = k < groups.count ? .group(k) : .shape(k - groups.count)
+            guard memo[x] == nil else { continue }
+            let s = stirs(of: actor(x), memo: &memo, path: &path)
             // `updateValue`, since a subscript set to nil would take the key out rather than keep the whole movie.
             memo.updateValue(s, forKey: x)
         }
@@ -152,13 +154,24 @@ extension Scene {
 
     private func work(_ a: Actor, memo: inout [Target: [ClosedRange<Double>]?], path: inout Set<Target>) -> [ClosedRange<Double>]? {
         guard var own = actStirs(of: a, memo: &memo, path: &path) else { return nil }
+        // The groups above the operands are mostly the same groups: each one's own stirs are worked out once for this
+        // walk, which, under the same path and with every thing it reaches already kept in `memo`, is the answer
+        // working it out again would give.
+        var groupStirs: [Int: [ClosedRange<Double>]?] = [:]
         // The read refuses an operand built, however far down, from the path it builds, so this walk ends.
         for m in a.operands {
             guard let operand = stirs(of: actors[m], memo: &memo, path: &path) else { return nil }
             own += operand
             var up = actors[m].parent, steps = 0
             while let g = up, steps <= groups.count {
-                guard let above = actStirs(of: groups[g], memo: &memo, path: &path) else { return nil }
+                let found: [ClosedRange<Double>]?
+                if let known = groupStirs[g] {
+                    found = known
+                } else {
+                    found = actStirs(of: groups[g], memo: &memo, path: &path)
+                    groupStirs.updateValue(found, forKey: g)
+                }
+                guard let above = found else { return nil }
                 own += above
                 up = groups[g].parent
                 steps += 1
@@ -175,7 +188,9 @@ extension Scene {
         // Whether a formula reads this thing's own speed, which lasts a short step past each of its acts.
         var ownReach: Double?
         for chain in a.frame.values {
-            for kept in chain where !kept.still {
+            // A still formula is passed over in place, so it is never copied.
+            for k in chain.indices where !chain[k].still {
+                let kept = chain[k]
                 guard let own = formulaStirs(kept, of: a, push: push), let struck = strikeStirs(kept, push: push, own: a.target),
                       let sped = speedStirs(kept, within: a.target, push: push, memo: &memo, path: &path) else { return nil }
                 eased += own + struck + sped.stirs
@@ -357,11 +372,14 @@ extension Scene {
         let last = max(until, Double(max(frames - 1, 0)) / env.fps)
         var memo: [Target: [ClosedRange<Double>]?] = [:]
         var path = Set<Target>()
-        for a in groups + actors where !a.frame.isEmpty {
-            guard let x = a.target else { continue }
+        // Each thing read through its array, and copied only where it has formulas.
+        for j in 0 ..< groups.count + actors.count {
+            let x: Target = j < groups.count ? .group(j) : .shape(j - groups.count)
+            guard framed(x) else { continue }
+            let a = actor(x)
             var read: [ClosedRange<Double>]??
             for (key, chain) in a.frame {
-                guard let keyIndex = Scene.frameKeys.firstIndex(of: key) else { continue }
+                guard let keyIndex = Scene.frameKeyPlaces[key] else { continue }
                 for (k, kept) in chain.enumerated() where !kept.still && !kept.readsClock {
                     var stirs = a.underClock ? nil : formulaStirs(kept, of: a, push: 0)
                     if stirs != nil { stirs = strikeStirs(kept, push: 0, own: x).map { stirs! + $0 } }
@@ -407,9 +425,14 @@ extension Scene {
     /// and the scene's own: each shot's cut, a ground clearing and a cell's light.
     func makeChangeSpans() -> ChangeSpans {
         var all: [ClosedRange<Double>] = []
-        for a in groups + actors {
-            guard let own = stirs(of: a) else { return ChangeSpans(stirs: [], whole: true) }
-            all += own
+        // Each thing's stirs read by its place, kept where the load kept them, so no actor is copied out.
+        func own(_ x: Target) -> [ClosedRange<Double>]? {
+            if let kept = thingStirs, let s = kept[x] { return s }
+            return stirs(of: actor(x))
+        }
+        for x in groups.indices.lazy.map(Target.group) + actors.indices.lazy.map(Target.shape) {
+            guard let s = own(x) else { return ChangeSpans(stirs: [], whole: true) }
+            all.append(contentsOf: s)
         }
         // A camera that moves changes the whole picture while it does.
         guard let seen = cameraStirs else { return ChangeSpans(stirs: [], whole: true) }
@@ -419,9 +442,9 @@ extension Scene {
             for s in shots.shots { all.append(s.start...s.start) }
         }
         if let clearAt { all.append(clearAt...(clearAt + env.style.motion.clear)) }
-        for a in actors {
-            guard let k = a.tuck, k.light else { continue }
-            let arrive = k.at + a.index * k.stagger + k.dur
+        for n in actors.indices {
+            guard let k = actors[n].tuck, k.light else { continue }
+            let arrive = k.at + actors[n].index * k.stagger + k.dur
             all.append((arrive - 0.12)...arrive)
         }
         if let allIn { all.append(allIn...(allIn + Scene.glow)) }

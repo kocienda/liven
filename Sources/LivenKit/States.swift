@@ -138,7 +138,7 @@ extension Scene {
         var things: [Thing] = []
         var byName: [String: Int] = [:]
         let groupIndex = Dictionary(groupNames.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
-        func thing(_ key: String, at here: String) throws -> Int {
+        func thing(_ key: String, at here: @autoclosure () -> String) throws -> Int {
             if let k = byName[key] { return k }
             var made: Thing
             if let i = groupIndex[key] {
@@ -152,7 +152,7 @@ extension Scene {
                                          tint: (a.shape as? Tintable)?.written ?? Tint(), outline: (a.shape as? PathShape)?.data))
             } else {
                 let there = (groupNames + ids.keys).sorted()
-                throw LivenError("\(here) names `\(key)`, which is no shape's `id` and no group's name" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                throw LivenError("\(here()) names `\(key)`, which is no shape's `id` and no group's name" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
             }
             things.append(made)
             byName[key] = things.count - 1
@@ -776,7 +776,7 @@ extension Scene {
     /// Each `d` paired with the outline before it, in the order the thing's moves now run: from the path's written
     /// outline, through every morph before it, made or written.
     static func pairOutlines(_ actors: inout [Actor]) throws {
-        for n in actors.indices {
+        for n in actors.indices where actors[n].moves.contains(where: { $0.dTarget != nil }) {
             guard var outline = (actors[n].shape as? PathShape)?.data else { continue }
             for k in actors[n].moves.indices {
                 let m = actors[n].moves[k]
@@ -795,10 +795,13 @@ extension Scene {
 
     /// Each change of paint walked in the order the moves run, from what the shape is written with: two gradients
     /// blend only stop for stop. `tables` is each shape's table path, which names the paint it is written with.
-    static func checkPaint(_ actors: [Actor], tables: [String]) throws {
-        for (n, a) in actors.enumerated() {
+    static func checkPaint(_ actors: [Actor], tables: (Int) -> String) throws {
+        // Read through the array, so a thing whose moves change no paint is never copied whole and names no key.
+        for n in actors.indices where actors[n].moves.contains(where: { $0.tint?.color != nil || $0.tint?.stroke != nil }) {
+            let a = actors[n]
             let written = (a.shape as? Tintable)?.written
-            func key(_ k: String) -> String { tables[n].isEmpty ? "`\(k)`" : "`\(tables[n]).\(k)`" }
+            let table = tables(n)
+            func key(_ k: String) -> String { table.isEmpty ? "`\(k)`" : "`\(table).\(k)`" }
             var fillFrom = (written?.color, key("color")), strokeFrom = (written?.stroke, key("stroke"))
             for m in a.moves {
                 for (target, k, from) in [(m.tint?.color, "color", fillFrom), (m.tint?.stroke, "stroke", strokeFrom)] {

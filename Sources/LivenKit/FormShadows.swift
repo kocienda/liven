@@ -400,7 +400,7 @@ extension Scene {
         guard let resting = restingPress(n), let mesh = actors[n].shape as? MeshShape,
               let m = materialNumbers(of: .shape(n)) else { return nil }
         guard let use = formPlaces[n]?.use, let i = groups[use].simulation,
-              let impacts = store?.last.impacts, impacts.indices.contains(i) else { return resting }
+              let impacts = stored?.store.last.impacts, impacts.indices.contains(i) else { return resting }
         let rate = Double(physics.rate)
         guard let latest = impacts[i].last(where: { Double($0.step) / rate <= t + 1e-9 }) else { return resting }
         let share = Squash.share(give: m.give, ring: m.ring, speed: latest.speed, since: t - Double(latest.step) / rate)

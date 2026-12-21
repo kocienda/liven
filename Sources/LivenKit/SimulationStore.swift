@@ -42,6 +42,13 @@ struct Impact: Equatable {
     var lx = 0.0, ly = 0.0
 }
 
+/// A published `SimulationStore`, shared by reference: what a reader takes under the scene's `storeLock` is this one
+/// reference, and the store is read through it where it stands.
+final class StoreBox {
+    let store: SimulationStore
+    init(_ store: SimulationStore) { self.store = store }
+}
+
 /// A simulation worked out: each simulated thing's place and velocity in the frame's space at every step from the
 /// one it was handed over at, up to the frontier, the last step worked out. Step `k` is at `k / rate` exactly, so
 /// any frame rate reads the same numbers, and a time between two steps reads the place between them.

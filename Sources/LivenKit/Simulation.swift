@@ -132,8 +132,13 @@ struct Simulation {
 }
 
 extension Scene {
-    /// The simulation as far as it is worked out; nil before any of it is.
-    var store: SimulationStore? {
+    /// The simulation as far as it is worked out; nil before any of it is. A copy of the whole store: a reader in a
+    /// frame reads `stored`, through its box.
+    var store: SimulationStore? { stored?.store }
+
+    /// The box the simulation as far as it is worked out is published in; nil before any of it is. One reference
+    /// taken under `storeLock`, the store read through it where it stands.
+    var stored: StoreBox? {
         storeLock.lock()
         defer { storeLock.unlock() }
         return published
@@ -142,31 +147,31 @@ extension Scene {
     /// Where simulated thing `i` is in the frame at `t`; nil while its acts hold it, before its handover or from its
     /// `until` on, or the bake has not reached it.
     func simulatedPlace(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
-        guard let s = store, !letGo(i, at: t) else { return nil }
-        return s.place(i, at: t, segment: { self.state(at: $0, in: s) })
+        guard let box = stored, !letGo(i, at: t) else { return nil }
+        return box.store.place(i, at: t, segment: { self.state(at: $0, in: box.store) })
     }
 
     /// How deep simulated thing `i` stands at `t`, in the frame's px away from the viewer; nil while its acts hold
     /// it, as for its place, and 0 for a thing simulated in the flat.
     func simulatedDepth(_ i: Int, at t: Double) -> Double? {
-        guard let s = store, !letGo(i, at: t) else { return nil }
-        return s.depth(i, at: t, segment: { self.state(at: $0, in: s) })
+        guard let box = stored, !letGo(i, at: t) else { return nil }
+        return box.store.depth(i, at: t, segment: { self.state(at: $0, in: box.store) })
     }
 
     /// How fast simulated thing `i` moves at `t`; nil before its handover or before the bake has reached it, and
     /// (0, 0) from its `until` on, since a thing let go is handed back at rest.
     func simulatedVelocity(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
-        guard let s = store else { return nil }
-        if letGo(i, at: t) { return s.start[i] == nil ? nil : (0, 0) }
-        return s.velocity(i, at: t, segment: { self.state(at: $0, in: s) })
+        guard let box = stored else { return nil }
+        if letGo(i, at: t) { return box.store.start[i] == nil ? nil : (0, 0) }
+        return box.store.velocity(i, at: t, segment: { self.state(at: $0, in: box.store) })
     }
 
     /// How fast simulated thing `i` moves in depth at `t`, by the rule `simulatedVelocity` reads its speed by: 0 for
     /// a thing simulated in the flat.
     func simulatedDepthSpeed(_ i: Int, at t: Double) -> Double? {
-        guard let s = store else { return nil }
-        if letGo(i, at: t) { return s.start[i] == nil ? nil : 0 }
-        return s.depth(i, at: t, velocity: true, segment: { self.state(at: $0, in: s) })
+        guard let box = stored else { return nil }
+        if letGo(i, at: t) { return box.store.start[i] == nil ? nil : 0 }
+        return box.store.depth(i, at: t, velocity: true, segment: { self.state(at: $0, in: box.store) })
     }
 
     /// When simulated thing `i` is let go, in the scene's time; nil for one simulated to the end.
@@ -235,14 +240,14 @@ extension Scene {
     /// first step it may be, at its `from`.
     func handoverTime(of i: Int) -> Double {
         let simulation = simulation!
-        let k = store?.start[i] ?? simulation.things[i].from
+        let k = stored?.store.start[i] ?? simulation.things[i].from
         return Double(k) / simulation.rate
     }
 
     /// True while there is a simulation not yet worked out to the scene's end.
     public var needsBake: Bool {
         guard let simulation else { return false }
-        return (store?.frontier ?? Int.min) < simulation.last(through: until)
+        return (stored?.store.frontier ?? Int.min) < simulation.last(through: until)
     }
 
     /// Simulated things times steps to the scene's end: how big the whole bake is. 0 with none.
@@ -301,7 +306,7 @@ extension Scene {
                 }
             }
             storeLock.lock()
-            published = s
+            published = StoreBox(s)
             segments.removeAll()
             storeLock.unlock()
         }
@@ -906,16 +911,23 @@ extension Scene {
         }
         let segment = SweptSegment(first: first, runs: runs)
         // Each frame's draw order, from the poses just kept: a `frame.z` is worked out once, in the sweep, and only at
-        // a frame where some thing was posed anew, the frame before's standing otherwise.
+        // a frame where some thing was posed anew, the frame before's standing otherwise. Each such frame's order reads
+        // that frame's poses alone, so they are worked out across the cores, and the loop below only gathers them.
+        let orders: [[Int]?] = depthOrder.map { depthOrder in
+            let work = { (i: Int) -> [Int]? in
+                let k = anew[i]
+                return depthOrder.frameOrder { thing in Scene.orderOf(segment.runs[Scene.target(thing)]?.entry(at: k)?.entry.pose?.0) }
+            }
+            guard split, anew.count > 1 else { return anew.indices.map(work) }
+            return Cores.chunks(anew.count, workers: workers) { range in range.map(work) }.flatMap { $0 }
+        } ?? []
         var order: [Int]? = nil
-        var next = anew.makeIterator(), due = next.next()
+        var next = anew.indices.makeIterator(), due = next.next()
         var rows: [SweptFrame] = []
         rows.reserveCapacity(count - first)
         for k in first..<count {
-            if k == due {
-                if let depthOrder {
-                    order = depthOrder.frameOrder { thing in Scene.orderOf(segment.runs[Scene.target(thing)]?.entry(at: k)?.entry.pose?.0) }
-                }
+            if let i = due, k == anew[i] {
+                if depthOrder != nil { order = orders[i] }
                 due = next.next()
             }
             rows.append(SweptFrame(frame: k, order: order, segment: segment))

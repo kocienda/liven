@@ -123,10 +123,16 @@ enum BingoValues {
     /// string or a list of values, the value as written; for a table or a list of tables, the same tree of what
     /// was written inside it. Nil where it held no expression. `path` is where it is written, for a refusal.
     static func evaluate(_ value: Any, at path: String, in scope: Bingo.Scope) throws -> (value: Any, written: Any?) {
+        var held: Bingo.Context.Held? = nil
+        return try evaluate(value, at: path, in: scope, held: &held)
+    }
+
+    /// `evaluate(_:at:in:)` with the scope boxed once, the first time a formula asks, for every formula of `value`.
+    private static func evaluate(_ value: Any, at path: String, in scope: Bingo.Scope, held: inout Bingo.Context.Held?) throws -> (value: Any, written: Any?) {
         if let d = value as? [String: Any] {
             var out: [String: Any] = [:], written: [String: Any] = [:]
             for (k, v) in d {
-                let (worked, w) = try evaluate(v, at: "\(path).\(k)", in: scope)
+                let (worked, w) = try evaluate(v, at: "\(path).\(k)", in: scope, held: &held)
                 out[k] = worked
                 if let w { written[k] = w }
             }
@@ -135,7 +141,7 @@ enum BingoValues {
         if let a = value as? [Any] {
             var out: [Any] = [], inner: [Any?] = []
             for (i, v) in a.enumerated() {
-                let (worked, w) = try evaluate(v, at: "\(path)[\(i)]", in: scope)
+                let (worked, w) = try evaluate(v, at: "\(path)[\(i)]", in: scope, held: &held)
                 out.append(worked)
                 inner.append(w)
             }
@@ -150,7 +156,9 @@ enum BingoValues {
         // `==` escapes a text that begins with `=`: the string, with one `=` dropped.
         if t.dropFirst().first == "=" { return (String(s[..<t.startIndex]) + String(t.dropFirst()), nil) }
         do {
-            let worked = try BingoProfile.timed("`\(path)`", s) { try Bingo.evaluate(s, in: scope) }
+            let box = held ?? Bingo.Context.Held(scope)
+            held = box
+            let worked = try BingoProfile.timed("`\(path)`", s) { try Bingo.evaluate(s, held: box) }
             if case .transform = worked {
                 throw Bingo.Failure(offset: 0, expected: "a value a key takes, not a transform: a transform moves a point by `moved(m, p)` and is taken by no key")
             }

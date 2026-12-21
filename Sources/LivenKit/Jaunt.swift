@@ -42,15 +42,16 @@ extension Scene {
     /// Each thing's `jauntOf`: its own `jaunt`, else the nearest group's above it, else `movie`, the movie's own or its
     /// style's. A cast member's use is a group, so a use's `jaunt` reaches every part and shape of it.
     static func resolveJaunts(groups: inout [Actor], actors: inout [Actor], movie: Double) {
-        var known: [Int: Double] = [:]
+        // Each group's answer kept by its index, a walk bounded as `resolveMaterials`' is.
+        var known = [Double?](repeating: nil, count: groups.count)
         func ofGroup(_ g: Int) -> Double {
             if let k = known[g] { return k }
-            var seen: Set<Int> = []
-            var up: Int? = g
+            var up: Int? = g, steps = 0
             var found = movie
-            while let u = up, seen.insert(u).inserted {
+            while let u = up, steps < groups.count {
                 if let own = groups[u].jaunt { found = own; break }
                 up = groups[u].parent
+                steps += 1
             }
             known[g] = found
             return found

@@ -60,6 +60,10 @@ extension Scene {
         var routeShapeIndex: [String: Int] = [:]
         var groupJaunts: [Double?] = []
         var groupMaterials: [String?] = []
+        /// The jaunt and the material name a thing in each group takes where it writes none: the group's own, else the
+        /// nearest group's above it, worked out once for every group rather than walked up for each thing.
+        var jauntsUp: [Double?] = []
+        var materialsUp: [String?] = []
         var groups: [Actor] = []
         var namingNotes: [String] = []
         /// What the file writes once, noted once, however many copies its `each`, or a group's, makes of it.
@@ -422,6 +426,105 @@ extension Scene {
                 let pulled: Pull?
                 /// Nil for a shape made in the serial pass: see `build`.
                 let shape: Shape?
+                /// Its resting place, worked out beside its make where the shape was made there; nil where the serial
+                /// pass makes it, which then places it.
+                let placed: Result<Placed, Error>?
+            }
+            /// A shape's resting place, worked out from its table and its made shape alone, which writes nothing, so it
+            /// runs on any thread beside the make.
+            struct Placed {
+                let on: On?
+                let w: Double, h: Double, tilt: Double
+                let skew: [Double]
+                let pivot: Pivot?
+                let x: Double, y: Double
+                /// Thrown after the shape's `id` is checked, where the serial pass works that out.
+                let address: Result<SceneFile.Address?, Error>
+                let label: String
+            }
+            func place(_ n: Int, _ s: Table, _ kind: ShapeKind, _ shape: Shape, parent: Int?) throws -> Placed {
+                let raw = expanded.shapes[n]
+                let on = try acts.readOn(s)
+                if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
+
+                // The resting pose. A boolean path has none of its own: its place is its operands', worked out in each
+                // frame, so it takes no key that places it and no act that moves it. It may be in a group, whose
+                // fade, hide and clip reach it (`framePose`).
+                var w: Double, h: Double
+                let line = shape as? any TwoEnded
+                if (shape as? PathShape)?.op != nil {
+                    for key in ["at", "corner", "size", "skew", "pivot", "on", "fly", "move", "tuck", "accent", "physics"] where s.has(key) {
+                        throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
+                    }
+                    // Its `frame` may fade it and set its depth, which place nothing.
+                    if let framed = s.values["frame"] as? [String: Any], let key = framed.keys.sorted().first(where: { !["opacity", "z"].contains($0) }) {
+                        throw LivenError("`\(s.path).frame.\(key)`: a path built by `op` stands where its operands do, so its `frame` takes `opacity` and `z` alone; place and move them")
+                    }
+                    w = 1; h = 1
+                } else if shape is Form {
+                    // A form stands where its use's joints put it, worked out on the picture in each frame
+                    // (`Forms3.swift`): it takes nothing that places it in the frame.
+                    if shape is MeshShape { try Scene.checkMesh(s) } else if shape is ReliefShape { try Scene.checkRelief(s) } else if shape is RegionShape { try Scene.checkRegion(s) } else { try Scene.checkForm(s, kind: kind.name) }
+                    w = 1; h = 1
+                } else if shape is RouteShape {
+                    // A route is drawn nowhere, its points in the world or its member's space: nothing places it.
+                    for key in ["at", "corner", "size", "tilt", "skew", "pivot", "on", "fly", "move", "frame", "physics", "depth"] where s.has(key) {
+                        throw LivenError("\(s.here(key)): a route is drawn nowhere and stands where its `through` points are, so it takes no `\(key)`")
+                    }
+                    w = 1; h = 1
+                } else if let line {
+                    // A line and a limb are written by their ends: each stands at their middle, as long as they are
+                    // apart, as tall as its stroke or its width and turned their way.
+                    for key in ["at", "corner", "size", "tilt"] where s.has(key) {
+                        throw LivenError("\(s.here(key)): a \(kind.name) is placed by `from` and `to`, so it takes no `\(key)`")
+                    }
+                    w = line.length; h = line.thickness
+                } else if let one = Table.double(s.values["size"]) {
+                    w = one
+                    h = one * (shape.aspect ?? 1)
+                } else {
+                    let wh = try s.require("size", try s.numbers("size", count: [2]))
+                    w = wh[0]; h = wh[1]
+                }
+                let tilt = try line?.angle ?? s.number("tilt", or: 0)
+                let skew = try Scene.skew(s) ?? [0, 0]
+                let pivot = try Scene.pivot(s)
+                var x: Double, y: Double
+                if (shape as? PathShape)?.op != nil || shape is Form || shape is RouteShape {
+                    x = 0; y = 0
+                } else if let line {
+                    (x, y) = line.middle
+                } else if let c = try s.numbers("corner", count: [2]) {
+                    x = c[0] + w / 2; y = c[1] + h / 2
+                    // `corner` is the box's top-left at rest; `at` is where its pivot then stands.
+                    if let pivot {
+                        let (px, py) = pivot.resolve(w: w, h: h)
+                        let q = CGPoint(x: px, y: py).applying(Scene.placement(Pose(x: 0, y: 0, w: w, h: h, tilt: tilt, skewX: skew[0], skewY: skew[1]), group: false))
+                        x += Double(q.x); y += Double(q.y)
+                    }
+                } else if on != nil {
+                    let c = try s.numbers("at", count: [2]) ?? [0, 0]
+                    x = c[0]; y = c[1]
+                } else {
+                    let c = try s.require("at", try s.numbers("at", count: [2]))
+                    x = c[0]; y = c[1]
+                }
+                // A cast member's shapes are the children of its use's group: the scene file writes the use, not them. Drawn
+                // alone, the cast member file is the file, and each has its own entry's address there: in its form's table,
+                // for a shape of one of the cast member's smaller forms.
+                let address = Result { () throws -> SceneFile.Address? in
+                    if expanded.diagramShapes.contains(n) {
+                        // A part a diagram's form laid out is written nowhere: its diagram's entry is.
+                        return nil
+                    } else if !ofCastMember(n, parent: parent) {
+                        return try SceneFile.Address(parsing: raw.path)
+                    } else {
+                        let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
+                        return env.alone == nil || expanded.takenShapes.contains(n) || expanded.heldShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
+                    }
+                }
+                let label = expanded.diagramShapes.contains(n) ? raw.path : "shape[\(n)]"
+                return Placed(on: on, w: w, h: h, tilt: tilt, skew: skew, pivot: pivot, x: x, y: y, address: address, label: label)
             }
             func build(_ n: Int) throws -> Built {
                 let raw = expanded.shapes[n]
@@ -498,7 +601,8 @@ extension Scene {
                 // That swaps the `Env`'s look, and a crop notes in the `Env` the cells the bindings lack, so those two
                 // are made in the serial pass; every other kind reads the `Env` and writes nothing.
                 let shape = pulled == nil && kind.name != "crop" ? try kind.make(s, env) : nil
-                return Built(s: s, kind: kind, wobble: wobble, parent: parent, light: light, shadeDepth: shadeDepth, pulled: pulled, shape: shape)
+                let placed = shape.map { made in Result { try place(n, s, kind, made, parent: parent) } }
+                return Built(s: s, kind: kind, wobble: wobble, parent: parent, light: light, shadeDepth: shadeDepth, pulled: pulled, shape: shape, placed: placed)
             }
             // Every lazy of the `Env` a shape's make reads, made on this thread before the split.
             _ = env.fontCatalog
@@ -509,99 +613,22 @@ extension Scene {
             let built = Cores.each(expanded.shapes.count, workers: split) { n in Result { try build(n) } }
             // The serial pass, in entry order: a shape's build refusal is thrown at its own place, before its own checks
             // and after every earlier shape's, so the first refusal and the sources' order are one thread's.
-            for (n, raw) in expanded.shapes.enumerated() {
+            for n in expanded.shapes.indices {
                 let b = try built[n].get()
                 let s = b.s, kind = b.kind, parent = b.parent, light = b.light, pulled = b.pulled
                 if let wobble = b.wobble { wobbleGiven[n] = wobble }
                 if let depth = b.shadeDepth { shadeDepths[n] = depth }
                 let shape = try b.shape ?? reading(pulled) { try kind.make(s, env) }
                 if let picture = shape as? LivenKit.Picture { env.sources.append(picture.url) }
-                let on = try acts.readOn(s)
-                if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
-
-                // The resting pose. A boolean path has none of its own: its place is its operands', worked out in each
-                // frame, so it takes no key that places it and no act that moves it. It may be in a group, whose
-                // fade, hide and clip reach it (`framePose`).
-                var w: Double, h: Double
-                let line = shape as? any TwoEnded
-                if (shape as? PathShape)?.op != nil {
-                    for key in ["at", "corner", "size", "skew", "pivot", "on", "fly", "move", "tuck", "accent", "physics"] where s.has(key) {
-                        throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
-                    }
-                    // Its `frame` may fade it and set its depth, which place nothing.
-                    if let framed = s.values["frame"] as? [String: Any], let key = framed.keys.sorted().first(where: { !["opacity", "z"].contains($0) }) {
-                        throw LivenError("`\(s.path).frame.\(key)`: a path built by `op` stands where its operands do, so its `frame` takes `opacity` and `z` alone; place and move them")
-                    }
-                    w = 1; h = 1
-                } else if shape is Form {
-                    // A form stands where its use's joints put it, worked out on the picture in each frame
-                    // (`Forms3.swift`): it takes nothing that places it in the frame.
-                    if shape is MeshShape { try Scene.checkMesh(s) } else if shape is ReliefShape { try Scene.checkRelief(s) } else if shape is RegionShape { try Scene.checkRegion(s) } else { try Scene.checkForm(s, kind: kind.name) }
-                    w = 1; h = 1
-                } else if shape is RouteShape {
-                    // A route is drawn nowhere, its points in the world or its member's space: nothing places it.
-                    for key in ["at", "corner", "size", "tilt", "skew", "pivot", "on", "fly", "move", "frame", "physics", "depth"] where s.has(key) {
-                        throw LivenError("\(s.here(key)): a route is drawn nowhere and stands where its `through` points are, so it takes no `\(key)`")
-                    }
-                    w = 1; h = 1
-                } else if let line {
-                    // A line and a limb are written by their ends: each stands at their middle, as long as they are
-                    // apart, as tall as its stroke or its width and turned their way.
-                    for key in ["at", "corner", "size", "tilt"] where s.has(key) {
-                        throw LivenError("\(s.here(key)): a \(kind.name) is placed by `from` and `to`, so it takes no `\(key)`")
-                    }
-                    w = line.length; h = line.thickness
-                } else if let one = Table.double(s.values["size"]) {
-                    w = one
-                    h = one * (shape.aspect ?? 1)
-                } else {
-                    let wh = try s.require("size", try s.numbers("size", count: [2]))
-                    w = wh[0]; h = wh[1]
-                }
-                let tilt = try line?.angle ?? s.number("tilt", or: 0)
-                let skew = try Scene.skew(s) ?? [0, 0]
-                let pivot = try Scene.pivot(s)
-                var x: Double, y: Double
-                if (shape as? PathShape)?.op != nil || shape is Form || shape is RouteShape {
-                    x = 0; y = 0
-                } else if let line {
-                    (x, y) = line.middle
-                } else if let c = try s.numbers("corner", count: [2]) {
-                    x = c[0] + w / 2; y = c[1] + h / 2
-                    // `corner` is the box's top-left at rest; `at` is where its pivot then stands.
-                    if let pivot {
-                        let (px, py) = pivot.resolve(w: w, h: h)
-                        let q = CGPoint(x: px, y: py).applying(Scene.placement(Pose(x: 0, y: 0, w: w, h: h, tilt: tilt, skewX: skew[0], skewY: skew[1]), group: false))
-                        x += Double(q.x); y += Double(q.y)
-                    }
-                } else if on != nil {
-                    let c = try s.numbers("at", count: [2]) ?? [0, 0]
-                    x = c[0]; y = c[1]
-                } else {
-                    let c = try s.require("at", try s.numbers("at", count: [2]))
-                    x = c[0]; y = c[1]
-                }
+                let p = try (b.placed ?? Result { try place(n, s, kind, shape, parent: parent) }).get()
                 if let id = try s.string("id") {
                     if id.contains(".") { throw LivenError("\(s.here("id")) cannot have a dot, which `on` reads as the start of a part") }
                     if names.contains(id) { throw LivenError("\(s.here("id")): `\(id)` is already a group's name or another shape's `id`") }
                     names.insert(id)
                     ids[id] = n
                 }
-                // A cast member's shapes are the children of its use's group: the scene file writes the use, not them. Drawn
-                // alone, the cast member file is the file, and each has its own entry's address there: in its form's table,
-                // for a shape of one of the cast member's smaller forms.
-                let address: SceneFile.Address?
-                if expanded.diagramShapes.contains(n) {
-                    // A part a diagram's form laid out is written nowhere: its diagram's entry is.
-                    address = nil
-                } else if !ofCastMember(n, parent: parent) {
-                    address = try SceneFile.Address(parsing: raw.path)
-                } else {
-                    let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
-                    address = env.alone == nil || expanded.takenShapes.contains(n) || expanded.heldShapes.contains(n) ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
-                }
-                let label = expanded.diagramShapes.contains(n) ? raw.path : "shape[\(n)]"
-                shapeRest.append(Rest(table: s, label: label, kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n], light: light, pull: pulled))
+                let address = try p.address.get()
+                shapeRest.append(Rest(table: s, label: p.label, kind: kind.name, shape: shape, x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt, parent: parent, on: p.on, fit: nil, address: address, skewX: p.skew[0], skewY: p.skew[1], pivot: p.pivot, copy: expanded.copies[n], light: light, pull: pulled))
             }
 
         }
@@ -743,6 +770,8 @@ extension Scene {
             // group's material's above it, else no material's. A `mass` the thing's own `physics` writes comes first, as
             // `material('weight')` reads it in a frame (`Scene.writtenNumber`), so `trip_time` gives one answer in both.
             groupMaterials = try groupRest.map { try Scene.readMaterial($0.table, env.style) }
+            jauntsUp = nearestUp(groupJaunts)
+            materialsUp = nearestUp(groupMaterials)
         }
 
         func readGroupActs() throws {
@@ -829,12 +858,18 @@ extension Scene {
         }
 
         func readShapeActs() throws {
+            // The look every shape's own material is read in, outside a far thing's pulled style, read once: a `Style`
+            // copied out of the `Env` at each read retains every table it holds.
+            let style = env.style
+            actors.reserveCapacity(actors.count + shapeRest.count)
             for (n, r) in shapeRest.enumerated() {
                 let s = r.table
                 guard let shape = r.shape else { continue }
                 acts.timeShot = shot(under: r.parent)
-                acts.actJaunt = try Jaunt.read(s) ?? inheritedJaunt(r.parent)
-                acts.actMaterial = made(try Scene.readMaterial(s, env.style), under: r.parent, in: s)
+                let ownJaunt = try Jaunt.read(s)
+                acts.actJaunt = ownJaunt ?? inheritedJaunt(r.parent)
+                let ownMaterial = try Scene.readMaterial(s, style)
+                acts.actMaterial = made(ownMaterial, under: r.parent, in: s)
                 let enter = try acts.readEnter(s, x: r.x, y: r.y, group: false, base: r.address)
                 if (shape as? PathShape)?.op != nil, case .fly = enter {
                     throw LivenError("\(s.here("enter")): a path built by `op` stands where its operands do, so it does not fly in; `appear` fades it in")
@@ -854,27 +889,29 @@ extension Scene {
 
                 let exit = try acts.readExit(s, group: false, base: r.address)
 
-                actors.append(Actor(
+                // The actor is made and finished here and appended once: each read of `actors[actors.count - 1]`
+                // copied the whole of it.
+                var a = Actor(
                     name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                     index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                     enter: enter, moves: moves, accents: accents, draws: try acts.readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try acts.readBlink(s), type: try acts.readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                    hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: acts.time), echo: try Scene.readEcho(s)))
-                try Scene.checkFramedText(actors[actors.count - 1], s)
-                try Scene.checkFramedEnds(actors[actors.count - 1], s)
-                try Scene.checkFramedThrough(actors[actors.count - 1], s)
-                actors[actors.count - 1].ofCastMember = ofCastMember(n, parent: r.parent)
-                actors[actors.count - 1].material = try Scene.readMaterial(s, env.style)
-                actors[actors.count - 1].jaunt = try Jaunt.read(s)
-                actors[actors.count - 1].real = try Real.read(s)
+                    hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: acts.time), echo: try Scene.readEcho(s))
+                try Scene.checkFramedText(a, s)
+                try Scene.checkFramedEnds(a, s)
+                try Scene.checkFramedThrough(a, s)
+                a.ofCastMember = ofCastMember(n, parent: r.parent)
+                a.material = ownMaterial
+                a.jaunt = ownJaunt
+                a.real = try Real.read(s)
                 // Under a scene's light the style's shadow is off, a label's too: the light draws its own shadows.
-                actors[actors.count - 1].light = r.light
-                actors[actors.count - 1].pull = r.pull
+                a.light = r.light
+                a.pull = r.pull
                 // A glow's color is read as the thing's own colors are, pulled toward the sky where it stands far.
-                actors[actors.count - 1].glow = try reading(r.pull) { try Scene.readGlow(s, env.style) }
-                try Scene.checkFramedGlow(actors[actors.count - 1], s)
-                if r.light != nil { actors[actors.count - 1].shadow = false }
-                actors[actors.count - 1].shadeDepth = shadeDepths[n]
-                if let f = try floorShape(s, own: n, light: r.light) { actors[actors.count - 1].floor = f.shape; actors[actors.count - 1].contactInk = f.ink; actors[actors.count - 1].patchInk = f.patch }
+                if s.values["glow"] != nil { a.glow = try reading(r.pull) { try Scene.readGlow(s, env.style) } }
+                try Scene.checkFramedGlow(a, s)
+                if r.light != nil { a.shadow = false }
+                a.shadeDepth = shadeDepths[n]
+                if let f = try floorShape(s, own: n, light: r.light) { a.floor = f.shape; a.contactInk = f.ink; a.patchInk = f.patch }
                 if let name = try s.string("lamp") {
                     guard let light = r.light else {
                         throw LivenError("\(s.here("lamp")): a lamp is a scene's light's, and this plane stands under none; give the movie, or its shot, a `[light]` with a `[[light.lamp]]`")
@@ -883,29 +920,30 @@ extension Scene {
                         throw LivenError("\(s.here("lamp")) names `\(name)`, which no lamp of its light is" + (light.lamps.isEmpty ? " (it has none)" : " (it has: \(light.lamps.map(\.id).joined(separator: ", ")))"))
                     }
                     guard shape is Outlined else { throw LivenError("\(s.here("lamp")): a `\(r.kind)` has no outline for a lamp to tint") }
-                    actors[actors.count - 1].lamp = lamp
+                    a.lamp = lamp
                     if let glass = lamp.glass {
                         // A plane in a shot names its glass as the shot's things are named, `<shot>/<name>`, which a
                         // shot's own light writes as the bare name; the movie's names are tried after.
                         let shotName = acts.timeShot.flatMap { env.shots?.shots[$0].name }
                         let names = (shotName.map { [CastMembers.scoped(glass, in: $0)] } ?? []) + [glass]
-                        if let k = names.lazy.compactMap({ self.ids[$0] }).first { actors[actors.count - 1].glass = .shape(k) }
-                        else if let k = names.lazy.compactMap({ self.groupNames.firstIndex(of: $0) }).first { actors[actors.count - 1].glass = .group(k) }
+                        if let k = names.lazy.compactMap({ self.ids[$0] }).first { a.glass = .shape(k) }
+                        else if let k = names.lazy.compactMap({ self.groupNames.firstIndex(of: $0) }).first { a.glass = .group(k) }
                         else { throw LivenError("the lamp `\(lamp.id)`'s `glass` names `\(glass)`, which no shape's `id` or group's name is" + leftOutNote(glass)) }
                     }
                 }
-                actors[actors.count - 1].isLabel = s.has("label-of")
-                actors[actors.count - 1].z = try s.number("z")
-                (actors[actors.count - 1].depth, actors[actors.count - 1].plane, actors[actors.count - 1].stand) = try Scene.readStanding(s)
-                actors[actors.count - 1].rank = expanded.ranks.isEmpty ? n : expanded.ranks[n]
+                a.isLabel = s.has("label-of")
+                a.z = try s.number("z")
+                (a.depth, a.plane, a.stand) = try Scene.readStanding(s)
+                a.rank = expanded.ranks.isEmpty ? n : expanded.ranks[n]
                 // A cast member's shapes are the cast member file's to name, and take no `id` in the scene.
-                if r.address != nil, !actors[actors.count - 1].ofCastMember, first(r) {
+                if r.address != nil, !a.ofCastMember, first(r) {
                     if let id = try s.string("id") {
                         if short(id) { namingNotes.append("`\(id)` (\(r.label)) is too short to say what it is") }
-                    } else if Scene.acts(actors[actors.count - 1]) {
+                    } else if Scene.acts(a) {
                         namingNotes.append("\(r.label), a \(r.kind) with acts, has no `id`")
                     }
                 }
+                actors.append(a)
             }
             // One actor a shape, in order: the ranks copied across stand beside the shapes they were made for.
             assert(actors.count == expanded.shapes.count)
@@ -928,7 +966,7 @@ extension Scene {
                                               liveParams: expanded.liveParams, stateReading)
             try Scene.checkThroughMoves(actors)
             try Scene.pairOutlines(&actors)
-            try Scene.checkPaint(actors, tables: shapeRest.map(\.table.path))
+            try Scene.checkPaint(actors, tables: { shapeRest[$0].table.path })
 
         }
 
@@ -936,8 +974,10 @@ extension Scene {
             // A track is followed where it is drawn, so it may not itself be finding its place from a track: neither the
             // shape nor any group it is in travels along a named shape. That also keeps a thing off a track inside it.
             func follows(_ a: Actor) -> Bool { a.moves.contains { if case .shape = $0.along { return true } else { return false } } }
-            for a in groups + actors {
-                for m in a.moves {
+            // Read through the arrays, so a thing that follows no track is never copied whole.
+            func moves(_ n: Int) -> [Move] { n < groups.count ? groups[n].moves : actors[n - groups.count].moves }
+            for k in 0 ..< groups.count + actors.count where moves(k).contains(where: { $0.along != nil }) {
+                for m in moves(k) {
                     guard case .shape(let n, _, let key, let name)? = m.along else { continue }
                     var up: Actor? = actors[n]
                     while let b = up {
@@ -950,7 +990,8 @@ extension Scene {
             }
 
             // A boolean path is built from its operands, so none of them may be built, however far down, from it.
-            for (n, a) in actors.enumerated() where !a.operands.isEmpty {
+            for n in actors.indices where !actors[n].operands.isEmpty {
+                let a = actors[n]
                 var seen: Set<Int> = [], next = a.operands
                 while let m = next.popLast() {
                     if m == n {
@@ -1017,8 +1058,9 @@ extension Scene {
             Scene.foldMaterials(groups: &groups, actors: &actors, style: env.style)
             try Scene.checkMaterialLook(actors, style: env.style)
             simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
-            for n in actors.indices { actors[n].target = .shape(n); actors[n].rests = Scene.restsThroughout(actors[n]) }
-            for i in groups.indices { groups[i].target = .group(i); groups[i].rests = Scene.restsThroughout(groups[i]) }
+            // Each read worked out before the write, so the thing is borrowed rather than copied for the read.
+            for n in actors.indices { let rests = Scene.restsThroughout(actors[n]); actors[n].target = .shape(n); actors[n].rests = rests }
+            for i in groups.indices { let rests = Scene.restsThroughout(groups[i]); groups[i].target = .group(i); groups[i].rests = rests }
             // Each use's params that move in time, by its group's index, and for every thing in a use the nearest
             // such use above it, whose params its formulas read.
             if !expanded.liveParams.isEmpty {
@@ -1323,13 +1365,35 @@ extension Scene {
         }
 
         func inheritedJaunt(_ parent: Int?) -> Double {
-            var up = parent
-            var seen: Set<Int> = []
-            while let u = up, seen.insert(u).inserted {
-                if let own = groupJaunts[u] { return own }
-                up = groupRest[u].parent
+            parent.flatMap { jauntsUp[$0] } ?? writtenJaunt ?? env.style.motion.jaunt
+        }
+
+        /// For each group, its own value, else the nearest group's above it that has one, else nil: each group's answer
+        /// is its parent's where it has none, so every group is walked once. A loop of parents, which the file cannot
+        /// write, ends the walk as the one-by-one walk it stands in for did, with none.
+        func nearestUp<T>(_ own: [T?]) -> [T?] {
+            var found = [T?](repeating: nil, count: own.count)
+            var done = [Bool](repeating: false, count: own.count)
+            for start in own.indices where !done[start] {
+                // The chain from `start` up to the first group whose answer is known, or that has its own, or the root.
+                var chain: [Int] = []
+                var onChain = Set<Int>()
+                var up: Int? = start
+                var answer: T?
+                while let u = up {
+                    if done[u] { answer = found[u]; break }
+                    if !onChain.insert(u).inserted { break }
+                    chain.append(u)
+                    if let value = own[u] { answer = value; break }
+                    up = groupRest[u].parent
+                }
+                for u in chain.reversed() {
+                    if let value = own[u] { answer = value }
+                    found[u] = answer
+                    done[u] = true
+                }
             }
-            return writtenJaunt ?? env.style.motion.jaunt
+            return found
         }
 
         /// How far toward its material's real end a shape's table is drawn as it is built: its own `real`, else the
@@ -1359,13 +1423,7 @@ extension Scene {
         }
 
         func made(_ own: String?, under parent: Int?, in t: Table) -> Material {
-            var name = own
-            var up = parent
-            var seen: Set<Int> = []
-            while name == nil, let u = up, seen.insert(u).inserted {
-                name = groupMaterials[u]
-                up = groupRest[u].parent
-            }
+            let name = own ?? parent.flatMap { materialsUp[$0] }
             var material = name.flatMap { env.style.material($0) } ?? Material.neutral
             if let mass = Table.double((t.values["physics"] as? [String: Any])?["mass"]), mass > 0 { material.weight = mass }
             return material

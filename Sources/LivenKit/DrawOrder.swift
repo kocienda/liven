@@ -72,7 +72,7 @@ struct DrawOrder {
             }
         }
         /// The nearest stack from `start` up, the group itself counted; nil for the top level.
-        var nearestMemo: [Int: Int?] = [:]
+        var nearestMemo = [Int??](repeating: nil, count: groups.count)
         func nearest(from start: Int?) -> Int? {
             guard let start else { return nil }
             if let known = nearestMemo[start] { return known }
@@ -97,19 +97,21 @@ struct DrawOrder {
         }
         // Each shape belongs to its nearest stack and to every unit above that, up to the top level.
         var direct: [Int: [Int]] = [:]          // stack → its own shapes
-        var under: [Int: [Int]] = [:]           // stack group → every shape under it
+        var under = [[Int]](repeating: [], count: groups.count)     // stack group → every shape under it
         for (n, s) in shapes.enumerated() {
             let own = nearest(from: s.group)
             direct[key(own), default: []].append(n)
-            var g = own, seen: Set<Int> = []
-            while let i = g, seen.insert(i).inserted {
-                under[i, default: []].append(n)
+            // Up the stacks to the top level; a circle, refused elsewhere, is walked no further than every group once.
+            var g = own, steps = 0
+            while let i = g, steps < groups.count {
+                under[i].append(n)
                 g = nearest(from: groups[i].parent)
+                steps += 1
             }
         }
         // The units of each stack: the stack groups whose nearest stack it is.
         var units: [Int: [Int]] = [:]
-        for i in groups.indices where isStack[i] && under[i] != nil {
+        for i in groups.indices where isStack[i] && !under[i].isEmpty {
             units[key(nearest(from: groups[i].parent)), default: []].append(i)
         }
         var out: [Stack] = []
@@ -119,7 +121,7 @@ struct DrawOrder {
                 Member(thing: .shape(n), shapes: [n], rank: shapes[n].rank, writtenZ: shapes[n].writtenZ, framed: shapes[n].framed)
             }
             for i in units[k] ?? [] where whole || gives(groups[i]) {
-                let held = under[i]!
+                let held = under[i]
                 members.append(Member(thing: .group(i), shapes: held, rank: held.map { shapes[$0].rank }.min()!,
                                       writtenZ: groups[i].writtenZ, framed: groups[i].role != .slot && groups[i].framed))
             }

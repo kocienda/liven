@@ -522,8 +522,10 @@ extension Scene {
     /// its real end names and any color of its pattern at either end, that the style cannot read is refused naming
     /// the material, so the painter never meets one.
     static func checkMaterialLook(_ actors: [Actor], style: Style) throws {
-        for a in actors {
-            guard let finish = (a.shape as? MeshShape)?.finish else { continue }
+        for i in actors.indices {
+            // Read through the array, so a thing that is no mesh is never copied whole.
+            guard let finish = (actors[i].shape as? MeshShape)?.finish else { continue }
+            let a = actors[i]
             let material = a.madeOf.flatMap { style.material($0) }
             let look = material?.dialed(a.realOf, style: style).look
             if let name = a.madeOf, let material {

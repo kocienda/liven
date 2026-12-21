@@ -70,6 +70,9 @@ public protocol Shape {
     /// True for a shape that draws differently as time passes while it stands, with no act of its own: a live
     /// mark's pulse, a wave's loop, a crop playing its capture. A scene that holds one is not a still.
     var moves: Bool { get }
+    /// True for a form, drawn in depth in a part of a member in depth: what `is Form` says, answered by the shape's
+    /// own witness so a reader over every shape at once makes no dynamic cast.
+    var standsInDepth: Bool { get }
     /// The marks the shape makes at this moment, as paint operations in the shape's own space about its origin.
     func ops(_ f: ShapeFrame, _ env: Env) throws -> [PaintOp]
 }
@@ -81,6 +84,7 @@ public extension Shape {
     func parts(w: Double, h: Double) -> [String: CGRect] { [:] }
     var characters: Int? { nil }
     var moves: Bool { false }
+    var standsInDepth: Bool { false }
 }
 
 public struct ShapeKind {

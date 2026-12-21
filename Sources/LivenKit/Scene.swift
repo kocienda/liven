@@ -33,7 +33,11 @@ public final class Scene: Drawing {
     /// `parts` is the seconds between a part of a sprite's rig and the part it is in: with it each part appears on its
     /// own, that long after the part it is in, from the rig's root outward (`Scene.byParts`).
     struct Appear { var at: Double, dur: Double, scale: Double, ease: Curve? = nil, spin: Double = 0, named: MoveUse? = nil, stretch: [Double]? = nil, hinge: [Double]? = nil, parts: Double? = nil }
-    enum Enter { case still, fly(Fly), appear(Appear) }
+    enum Enter {
+        case still, fly(Fly), appear(Appear)
+        /// Whether it is a `fly`, asked in place with nothing copied out.
+        var isFly: Bool { if case .fly = self { return true } else { return false } }
+    }
     struct Move {
         var at: Double, stagger: Double, dur: Double
         var to: [Double]?, size: [Double]?, scale: Double?
@@ -521,8 +525,9 @@ public final class Scene: Drawing {
     /// The things a `hide` formula left out when the movie was read, each by its name with the place of the formula
     /// that left it out, and every thing in one: none of them is in the movie, and a name that reaches one says why.
     public private(set) var leftOut: [String: String] = [:]
-    /// The simulation as far as it is worked out, read through `store` under `storeLock`.
-    var published: SimulationStore?
+    /// The simulation as far as it is worked out, read through `stored` under `storeLock`. Held in a box, so a
+    /// reader takes one reference under the lock rather than copying every array the store holds while others wait.
+    var published: StoreBox?
     let storeLock = NSLock()
     /// A checkpointed store's segments re-stepped for lookups, the most recently read last; under `storeLock`.
     var segments: [(c: Int, states: [SimulationState])] = []
@@ -658,6 +663,8 @@ public final class Scene: Drawing {
     static let glow = 0.3
     /// The shapes a load builds below which it builds them on the calling thread alone.
     static let buildFloor = 2_000
+    /// The framed things below which their reads are checked on the loading thread alone (`readEdges`).
+    static let readsFloor = 1_000
     /// The meshes a load builds from which it splits the build whatever the count of its shapes: a mesh's make lofts
     /// its surface, which costs what hundreds of flat shapes do.
     static let meshBuildFloor = 8
@@ -687,9 +694,17 @@ public final class Scene: Drawing {
                 let what = group ? "a group" : "a `\(kind ?? "shape")`"
                 throw LivenError("\(t.here("frame.\(k)")): \(what) has no `\(k)` a formula sets, so its `frame` takes \(allowed.joined(separator: ", "))")
             }
-            let chain = (table[k] as? Bingo.Kept).map { [$0] } ?? (table[k] as? [Any])?.compactMap { $0 as? Bingo.Kept }
-            guard let chain, !chain.isEmpty, chain.count == ((table[k] as? [Any])?.count ?? 1) else {
-                throw LivenError("\(t.here("frame.\(k)")) is \(BingoValues.shown(table[k]!)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+            // Each value is cast once: a formula, or a list every item of which is one.
+            let value = table[k]!
+            var chain: [Bingo.Kept] = []
+            if let one = value as? Bingo.Kept {
+                chain = [one]
+            } else if let list = value as? [Any] {
+                chain.reserveCapacity(list.count)
+                for item in list { if let kept = item as? Bingo.Kept { chain.append(kept) } else { chain = []; break } }
+            }
+            guard !chain.isEmpty else {
+                throw LivenError("\(t.here("frame.\(k)")) is \(BingoValues.shown(value)): a value under `frame` is a formula, written `= …`, worked out in each frame")
             }
             out[k] = chain
         }
@@ -925,11 +940,20 @@ public final class Scene: Drawing {
         LoadPhases.current?.mark("build")
         try LoadStop.check()
         try sweepLoad(bentMeshes: bentMeshes, carriedMeshes: carriedMeshes, table: { shapeRest[$0].table }, extent: extent)
+        // The builder and the shapes' tables are read no further, and are many and slow to let go of: the load's last
+        // references are handed to a thread of their own, so the load does not wait while they are freed.
+        Scene.letGo((built, shapeRest))
         LoadPhases.current?.mark("sweep")
         try LoadStop.check()
         findCageMorphs()
         settleLoad(ids: ids)
         LoadPhases.current?.mark("rest")
+    }
+
+    /// Lets go of `held` on a thread of its own, once the caller's own references have gone: freeing what a load
+    /// built and no longer reads is no work the load waits on.
+    static func letGo<T>(_ held: T) {
+        DispatchQueue.global(qos: .utility).async { withExtendedLifetime(held) {} }
     }
 
     /// When the movie ends: a picture's and a still's at once, a movie with shots at its last shot's end, else its
@@ -1052,7 +1076,11 @@ public final class Scene: Drawing {
             return d
         }
         echoGroups = groups.indices.filter({ groups[$0].echo != nil }).sorted(by: { (depth($0), $0) < (depth($1), $1) })
-        edgedShapes = actors.indices.filter { (actors[$0].shape as? Outlined)?.paint.edge == true && !hidden(actors[$0]) }
+        // A cast to `Outlined` on every shape is slow enough to split above the build's floor; the pieces in order.
+        let edgeWorkers = actors.count >= Scene.buildFloor || Cores.ignoresFloors ? Cores.workers : 1
+        edgedShapes = Cores.chunks(actors.count, workers: edgeWorkers) { range in
+            range.filter { (actors[$0].shape as? Outlined)?.paint.edge == true && !hidden(actors[$0]) }
+        }.flatMap { $0 }
         for i in echoGroups {
             guard let n = actors.indices.first(where: { isUnder($0, group: i) && !hidden(actors[$0]) }) else { continue }
             echoStarts[n, default: []].append(i)

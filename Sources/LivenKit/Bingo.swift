@@ -1683,6 +1683,19 @@ public enum Bingo {
         try evaluate(try expression(text, ownSum: scope.program.functions["sum"] != nil), in: scope)
     }
 
+    /// `text` (with its `=`) worked out in the scope `held` holds, as `evaluate(_:in:)` works it out: a caller that
+    /// works many formulas out in one scope boxes it once, where each `evaluate(_:in:)` copies the whole scope,
+    /// retaining every one of its tables, which every worker of a load shares.
+    static func evaluate(_ text: String, held: Context.Held) throws -> Value {
+        let e = try expression(text, ownSum: held.scope.program.functions["sum"] != nil)
+        let scope = held.scope
+        if scope.flat, scope.now == nil, let token = scope.keptToken {
+            if let v = token.compiled(scope).load(e, held) { return v }
+        }
+        var context = Context(held: held)
+        return try context.value(e)
+    }
+
     /// `e` worked out in `scope`, with each of `binding`'s locals bound at its slot as a `fn`'s parameters are: a
     /// formula written inside a `sum`, worked out alone with its indices given.
     static func evaluate(_ e: Expression, in scope: consuming Scope, binding: [(slot: Int, name: String, value: Value)] = []) throws -> Value {

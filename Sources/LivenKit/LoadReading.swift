@@ -43,11 +43,15 @@ public enum LoadReading {
         "load \(label) \(Int(wall.rounded())) ms wall, \(Int(processor.rounded())) ms processor" + (note.map { " (\($0))" } ?? "")
     }
 
-    /// The line under a load's line, its phases in order, each `name wall / processor` in whole milliseconds:
-    /// `  expand 768 / 5,210   build 794 / 3,120   sweep 439 / 6,800   rest 344 / 2,316`. Nil where the load marked
-    /// no phase, as a pile's does.
+    /// The line under a load's line, its phases in order, each its wall clock and its processor time (all cores added
+    /// up) in whole milliseconds and the cores it kept busy, processor over wall:
+    /// `  expand 768 wall, 5,210 processor, 6.8 busy   build 794 wall, 3,120 processor, 3.9 busy`. Nil where the load
+    /// marked no phase, as a pile's does.
     public static func line(phases: [LoadPhases.Phase]) -> String? {
         if phases.isEmpty { return nil }
-        return "  " + phases.map { "\($0.name) \(Bingo.formatted($0.wall, "count")) / \(Bingo.formatted($0.processor, "count"))" }.joined(separator: "   ")
+        return "  " + phases.map { phase in
+            let busy = phase.wall > 0 ? String(format: "%.1f", phase.processor / phase.wall) : "–"
+            return "\(phase.name) \(Bingo.formatted(phase.wall, "count")) wall, \(Bingo.formatted(phase.processor, "count")) processor, \(busy) busy"
+        }.joined(separator: "   ")
     }
 }

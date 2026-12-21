@@ -21,8 +21,10 @@ final class ActorCells {
         _ = UnsafeMutableBufferPointer(start: groups, count: gs.count).initialize(from: gs)
         materials = .allocate(capacity: max(all.count + gs.count, 1))
         var resolved: [String: MaterialNumbers?] = [:]
-        for (k, a) in (all + gs).enumerated() {
-            let numbers = a.madeOf.flatMap { name in
+        // Each thing's material read through its index, the actors' and then the groups', so no actor is copied.
+        for k in 0 ..< all.count + gs.count {
+            let madeOf = k < all.count ? all[k].madeOf : gs[k - all.count].madeOf
+            let numbers = madeOf.flatMap { name in
                 if let known = resolved[name] { return known }
                 let found = material(name).map(MaterialNumbers.init)
                 resolved[name] = found
@@ -49,6 +51,14 @@ extension Scene {
         switch x {
         case .shape(let n): return actors[n]
         case .group(let i): return groups[i]
+        }
+    }
+
+    /// Whether thing `x` has a `frame` formula, read in place, so a pass over every thing copies only those that do.
+    func framed(_ x: Target) -> Bool {
+        switch x {
+        case .shape(let n): return !actors[n].frame.isEmpty
+        case .group(let i): return !groups[i].frame.isEmpty
         }
     }
 
@@ -236,7 +246,7 @@ extension Scene {
         case "at":
             if let refusal = inDepthRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
         case "impact", "squash":
-            return strikeValue(r.what, x, at: t, impacts: store?.last.impacts, parent: parent)
+            return strikeValue(r.what, x, at: t, impacts: stored?.store.last.impacts, parent: parent)
         case "vel":
             return speedValue(r.what, x, velocity(x, at: t), parent: parent, at: t)
         case "stretch":
@@ -540,46 +550,82 @@ extension Scene {
 
     /// `frameReads`, and beside it each read edge `[x, y]` that only reads made in a moment give.
     func readEdges(bake: Bool) throws -> (reads: [Target: [Target]], moments: Set<[Target]>) {
+        // The framed things in order, groups first, then their reads worked out across the cores in pieces, each
+        // stopping at its first refusal; the pieces are gathered in order, so the reads are made as one thread makes
+        // them and the refusal thrown is the first in that order.
+        let things = (groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }).filter(framed)
+        let workers = Cores.workers
+        let split = workers > 1 && (things.count >= Scene.readsFloor || Cores.ignoresFloors) ? workers : 1
+        let pieces = split > 1 ? min(things.count, split * 8) : 1
+        let done = Cores.each(pieces, workers: split) { c -> (read: [ThingReads], refused: Error?) in
+            var read: [ThingReads] = []
+            for k in (c * things.count / pieces) ..< ((c + 1) * things.count / pieces) {
+                do { read.append(try thingReads(things[k], bake: bake)) } catch { return (read, error) }
+            }
+            return (read, nil)
+        }
         var reads: [Target: [Target]] = [:]
         var now = Set<[Target]>(), then = Set<[Target]>()
-        let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
-        for x in things {
-            let a = actor(x)
-            // A thing's own formulas are on it, so a reader given no name reads it; a param's formula is on none.
-            var formulas = Scene.frameKeys.flatMap { a.frame[$0] ?? [] }.map { (kept: $0, own: Optional(x)) }
-            // A formula that reads a param its use moves reads, as its own, what the param's formula reads.
-            if let use = a.paramUse {
-                let read = Set(formulas.flatMap(\.kept.params))
-                formulas += read.sorted().compactMap { paramTracks[use]?[$0]?.formula }.map { (kept: $0, own: nil) }
+        for piece in done {
+            for t in piece.read {
+                if let edges = t.edges { reads[t.thing] = edges }
+                for y in t.now { now.insert([t.thing, y]) }
+                for y in t.then { then.insert([t.thing, y]) }
             }
-            for (kept, own) in formulas {
-                let calls = kept.reads()
-                try checkPairs(calls, for: kept)
-                for r in calls {
-                    var targets = try reached(r, for: kept, own: own)
-                    if r.what == "land" || r.what == "leave" { continue }
-                    if !bake, r.what == "hit" { continue }
-                    // A strike is read off the bake's record or the thing's acts and no pose; an act's is taken into
-                    // the frame through the group the thing is written in, so that group is what it reads.
-                    if !bake, Bingo.strikeReaders.contains(r.what) {
-                        targets = targets.compactMap { y in actStrikes[y] == nil ? nil : actor(y).parent.map(Target.group) }
-                    }
-                    if !bake, r.moment, r.what == "at" || Bingo.velReaders.contains(r.what) {
-                        targets = targets.flatMap { y in actor(y).simulation == nil ? [y] : dependencies(y, reads: [:]).map(\.thing) }
-                    } else if !bake, Bingo.velReaders.contains(r.what) {
-                        targets.removeAll { actor($0).simulation != nil }
-                        // A thing's own speed is its acts', read with none of its formulas: it reads what its
-                        // acts' place is worked out from and not itself.
-                        if Bingo.speedReaders.contains(r.what) {
-                            targets = targets.flatMap { y in y == x ? dependencies(y, reads: [:]).map(\.thing) : [y] }
-                        }
-                    }
-                    reads[x, default: []].append(contentsOf: targets)
-                    for y in targets { if r.moment { then.insert([x, y]) } else { now.insert([x, y]) } }
-                }
-            }
+            if let refused = piece.refused { throw refused }
         }
         return (reads, then.subtracting(now))
+    }
+
+    /// What one framed thing's formulas read: its read edges, nil where no read was kept, and the things read now
+    /// and in a moment, each as often as a read gives it.
+    struct ThingReads {
+        let thing: Target
+        let edges: [Target]?
+        let now: [Target]
+        let then: [Target]
+    }
+
+    /// `readEdges` of one framed thing `x`, which reads the scene and writes nothing, so it runs on any worker.
+    func thingReads(_ x: Target, bake: Bool) throws -> ThingReads {
+        var edges: [Target]?
+        var now: [Target] = [], then: [Target] = []
+        let a = actor(x)
+        // A thing's own formulas are on it, so a reader given no name reads it; a param's formula is on none.
+        var formulas = Scene.frameOrder(a.frame).flatMap(\.chain).map { (kept: $0, own: Optional(x)) }
+        // A formula that reads a param its use moves reads, as its own, what the param's formula reads.
+        if let use = a.paramUse {
+            let read = Set(formulas.flatMap(\.kept.params))
+            formulas += read.sorted().compactMap { paramTracks[use]?[$0]?.formula }.map { (kept: $0, own: nil) }
+        }
+        for (kept, own) in formulas {
+            let calls = kept.reads()
+            try checkPairs(calls, for: kept)
+            for r in calls {
+                var targets = try reached(r, for: kept, own: own)
+                if r.what == "land" || r.what == "leave" { continue }
+                if !bake, r.what == "hit" { continue }
+                // A strike is read off the bake's record or the thing's acts and no pose; an act's is taken into
+                // the frame through the group the thing is written in, so that group is what it reads.
+                if !bake, Bingo.strikeReaders.contains(r.what) {
+                    targets = targets.compactMap { y in actStrikes[y] == nil ? nil : actor(y).parent.map(Target.group) }
+                }
+                if !bake, r.moment, r.what == "at" || Bingo.velReaders.contains(r.what) {
+                    targets = targets.flatMap { y in actor(y).simulation == nil ? [y] : dependencies(y, reads: [:]).map(\.thing) }
+                } else if !bake, Bingo.velReaders.contains(r.what) {
+                    targets.removeAll { actor($0).simulation != nil }
+                    // A thing's own speed is its acts', read with none of its formulas: it reads what its
+                    // acts' place is worked out from and not itself.
+                    if Bingo.speedReaders.contains(r.what) {
+                        targets = targets.flatMap { y in y == x ? dependencies(y, reads: [:]).map(\.thing) : [y] }
+                    }
+                }
+                if edges == nil { edges = [] }
+                edges!.append(contentsOf: targets)
+                if r.moment { then += targets } else { now += targets }
+            }
+        }
+        return ThingReads(thing: x, edges: edges, now: now, then: then)
     }
 
     /// Refuses, when the scene is read, a `frame` read `frameReads` refuses, and a loop of things that passes

@@ -74,6 +74,7 @@ public enum Cores {
     /// the last, so a slow index holds up no other; the results in index order. `workers <= 1` or `count <= 1`
     /// runs in order on the calling thread.
     static func each<T>(_ count: Int, workers: Int, _ body: (Int) -> T) -> [T] {
+        let workers = shared(workers)
         guard workers > 1, count > 1 else { return (0..<count).map(body) }
         // The next index is claimed by one atomic add, with no lock; each result is written into its own slot of
         // memory made for them, which no other worker touches, so nothing guards them.
@@ -84,7 +85,7 @@ public enum Cores {
             results.deinitialize(count: count)
             results.deallocate()
         }
-        perform(min(workers, count)) { _ in
+        perform(min(workers, count), share: workers) { _ in
             while true {
                 let i = next.wrappingAdd(1, ordering: .relaxed).oldValue
                 guard i < count else { return }
@@ -98,6 +99,7 @@ public enum Cores {
     /// come, range `c` being `c * count / n ..< (c + 1) * count / n`, so none is empty and none starts past
     /// `count`; the results in order. `workers <= 1` or `count <= 1` runs `0..<count` on the calling thread.
     static func chunks<T>(_ count: Int, workers: Int, _ body: (Range<Int>) -> T) -> [T] {
+        let workers = shared(workers)
         guard workers > 1, count > 1 else { return [body(0..<count)] }
         let n = min(workers, count)
         // Each range's result goes into its own slot of memory made for them, which no other worker touches.
@@ -107,7 +109,7 @@ public enum Cores {
             results.deinitialize(count: n)
             results.deallocate()
         }
-        perform(n) { c in
+        perform(n, share: workers) { c in
             results[c] = body((c * count / n)..<((c + 1) * count / n))
         }
         return (0..<n).map { results[$0]! }
@@ -164,7 +166,7 @@ public enum Cores {
         let switches = Thread.current.threadDictionary.filter { ($0.key as? String)?.hasPrefix("liven.") == true }
         let carried = PassSlots.carried()
         var result: Result<T, Error>?
-        perform(1) { _ in
+        perform(1, share: share) { _ in
             let dictionary = Thread.current.threadDictionary
             let before = switches.map { ($0.key, dictionary[$0.key]) }
             for (key, value) in switches { dictionary[key] = value }
@@ -172,6 +174,37 @@ public enum Cores {
             for (key, value) in before { dictionary[key] = value }
         }
         return try result!.get()
+    }
+
+    /// The workers a split started on this thread may take: every core it is asked for on a thread no split made,
+    /// and on a split's worker its share of the split's, the split's workers over its threads, at least 1. So a
+    /// split nested in another divides the cores the outer one holds and makes no threads past them: twelve bodies
+    /// split across twelve workers each work their own waves in order, where each making twelve threads of its own
+    /// ran a hundred and forty-four at once and paid for their stacks, their scheduling and the cache lines they
+    /// fought over. A body alone in its split still has every core.
+    static var share: Int {
+        let kept = Int(bitPattern: pthread_getspecific(shareKey))
+        return kept > 0 ? kept : Int.max
+    }
+
+    /// `workers`, held to this thread's `share`.
+    static func shared(_ workers: Int) -> Int { min(workers, share) }
+
+    /// Each split's worker's `share`, its value the count; unset on a thread no split made.
+    private static let shareKey: pthread_key_t = {
+        var k = pthread_key_t()
+        pthread_key_create(&k, nil)
+        return k
+    }()
+
+    /// `body(i)` for each `i` in `0..<n` as `perform(_:_:)` runs it, each worker's `share` the `share` given over
+    /// `n` threads.
+    private static func perform(_ n: Int, share: Int, _ body: (Int) -> Void) {
+        let each = max(1, share / max(1, n))
+        perform(n) { i in
+            pthread_setspecific(shareKey, UnsafeRawPointer(bitPattern: each))
+            body(i)
+        }
     }
 
     /// `body(i)` for each `i` in `0..<n`, each on a thread of its own with a stack of `stackSize`, returning when

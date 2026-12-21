@@ -70,7 +70,8 @@ extension Scene {
         var out: [Target: String] = [:]
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         for x in things {
-            for kept in Scene.frameKeys.flatMap({ actor(x).frame[$0] ?? [] }) {
+            guard framed(x) else { continue }
+            for kept in Scene.frameOrder(actor(x).frame).flatMap(\.chain) {
                 for r in kept.reads() {
                     for y in try reached(r, for: kept) {
                         if out[x] == nil, let why = asksCamera(r.what, r.name, y) { out[x] = why }

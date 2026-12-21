@@ -13,29 +13,66 @@ extension Scene {
     /// `floor`, a move `along` it, or a `frame` or `step` formula's `along`, `heading` or `length`.
     func clipOnlyUnions() throws -> Set<Int> {
         let candidates = actors.indices.filter { n in
+            // The shape asked first, so a thing that is no union is never copied whole.
+            guard let path = actors[n].shape as? PathShape, path.op == .union, path.radius == 0, path.reach == nil else { return false }
             let a = actors[n]
-            guard let path = a.shape as? PathShape, path.op == .union, path.radius == 0, path.reach == nil,
-                  a.echo == nil, a.simulation == nil, a.physics == nil else { return false }
+            guard a.echo == nil, a.simulation == nil, a.physics == nil else { return false }
             let paint = path.paint
             return hidden(a) || (paint.fill == nil && paint.stroke == nil && !paint.edge && paint.core == nil)
         }
         guard !candidates.isEmpty else { return [] }
-        var read = Set<Int>()
-        for a in actors + groups {
-            if let trace = a.trace { read.insert(trace.shape) }
-            read.formUnion(a.operands)
-            if let floor = a.floor { read.insert(floor) }
-            for m in a.moves {
-                if case .shape(let n, _, _, _)? = m.along { read.insert(n) }
+        func readOutlines(_ kept: Bingo.Kept, _ read: inout Set<Int>) throws {
+            for r in kept.reads() where Bingo.outlineReaders.contains(r.what) {
+                for case .shape(let n) in try reached(r, for: kept) { read.insert(n) }
             }
-            var formulas = Scene.frameKeys.flatMap { a.frame[$0] ?? [] }
-            if let use = a.paramUse { formulas += (paramTracks[use] ?? [:]).values.compactMap(\.formula) }
-            if let physics = a.physics { formulas += physics.step.values }
-            for kept in formulas {
-                for r in kept.reads() where Bingo.outlineReaders.contains(r.what) {
-                    for case .shape(let n) in try reached(r, for: kept) { read.insert(n) }
+        }
+        // Each thing read through its array, so the many that read no outline are never copied whole; the
+        // formulas are taken in the order they were gathered in, so a refusal is the one it was.
+        func scan(_ things: [Actor], _ n: Int, _ read: inout Set<Int>, _ usesRead: inout Set<Int>) throws {
+            if let trace = things[n].trace { read.insert(trace.shape) }
+            if !things[n].operands.isEmpty { read.formUnion(things[n].operands) }
+            if let floor = things[n].floor { read.insert(floor) }
+            if !things[n].moves.isEmpty {
+                for m in things[n].moves {
+                    if case .shape(let n, _, _, _)? = m.along { read.insert(n) }
                 }
             }
+            let frame = things[n].frame
+            if !frame.isEmpty {
+                for (_, chain) in Scene.frameOrder(frame) {
+                    for kept in chain { try readOutlines(kept, &read) }
+                }
+            }
+            // A use's params are read once a piece, by the first of its things there; a refusal in them is met first
+            // at the use's first thing, as it was.
+            if let use = things[n].paramUse, usesRead.insert(use).inserted, let tracks = paramTracks[use] {
+                for track in tracks.values { if let kept = track.formula { try readOutlines(kept, &read) } }
+            }
+            if let step = things[n].physics?.step {
+                for kept in step.values { try readOutlines(kept, &read) }
+            }
+        }
+        // The shapes and then the groups, worked across the cores in pieces, each stopping at its first refusal; the
+        // pieces are gathered in order, so the refusal thrown is the first one thread would meet.
+        let count = actors.count + groups.count
+        let workers = Cores.workers
+        let split = workers > 1 && (count >= Scene.buildFloor || Cores.ignoresFloors) ? workers : 1
+        let pieces = split > 1 ? min(count, split * 4) : 1
+        let done = Cores.each(pieces, workers: split) { c -> (read: Set<Int>, refused: Error?) in
+            var read = Set<Int>(), usesRead = Set<Int>()
+            for k in (c * count / pieces) ..< ((c + 1) * count / pieces) {
+                do {
+                    if k < actors.count { try scan(actors, k, &read, &usesRead) } else { try scan(groups, k - actors.count, &read, &usesRead) }
+                } catch {
+                    return (read, error)
+                }
+            }
+            return (read, nil)
+        }
+        var read = Set<Int>()
+        for piece in done {
+            read.formUnion(piece.read)
+            if let refused = piece.refused { throw refused }
         }
         return Set(candidates).subtracting(read)
     }

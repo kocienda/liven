@@ -521,7 +521,7 @@ extension Scene {
     /// a simulated thing let go by then being no body.
     func readPair(_ r: Bingo.Read, in kp: UnsafePointer<Bingo.Kept>, at t: Double) throws -> Bingo.Value {
         let (x, y) = try pairTargets(r, in: kp)
-        if r.what == "hit" { return .number(hitTime(x, y, in: store?.last.hits ?? [:])) }
+        if r.what == "hit" { return .number(hitTime(x, y, in: stored?.store.last.hits ?? [:])) }
         for z in [x, y] { if let j = actor(z).simulation, letGo(j, at: t) { return .number(0) } }
         guard let a = body(x, pose: { self.framePose($0, t)?.0 }), let b = body(y, pose: { self.framePose($0, t)?.0 }) else { return .number(0) }
         if isDeep(x), isDeep(y) {

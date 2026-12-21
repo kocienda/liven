@@ -45,7 +45,7 @@ extension Scene {
             if let member = g.castMember, name.hasPrefix(member + "#"), name.dropFirst(member.count + 1).allSatisfy(\.isNumber) { name = member }
             add(g, name: name)
         }
-        for (n, a) in actors.enumerated() where !a.ofCastMember { add(a, name: ids[n] ?? a.name) }
+        for n in actors.indices where !actors[n].ofCastMember { add(actors[n], name: ids[n] ?? actors[n].name) }
         let sorted = landings.values.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
         var notes: [String] = []
         var i = 0

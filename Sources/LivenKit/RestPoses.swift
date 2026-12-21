@@ -68,25 +68,40 @@ final class RestPoses {
             }
             return last
         }
-        let groupOwn = scene.groups.map { settle(scene.stirs(of: $0)) }
-        let shapeOwn = scene.actors.map { settle(scene.stirs(of: $0)) }
-        func above(_ parent: Int?) -> Double {
-            var latest = -Double.infinity
-            var up = parent, steps = 0
-            while let g = up, steps <= scene.groups.count {
-                latest = max(latest, groupOwn[g])
-                up = scene.groups[g].parent
-                steps += 1
+        // Each thing's stirs read by its place, kept where the load kept them, so no actor is copied out.
+        func own(_ x: Scene.Target) -> Double {
+            if let kept = scene.thingStirs, let s = kept[x] { return settle(s) }
+            return settle(scene.stirs(of: scene.actor(x)))
+        }
+        let groupOwn = scene.groups.indices.map { own(.group($0)) }
+        let shapeOwn = scene.actors.indices.map { own(.shape($0)) }
+        // A group's frame settle is the latest own settle up its chain: its own and its parent's frame settle, each
+        // group's worked out once. The walk is held to the groups' count, as a chain that loops is no chain.
+        var groupFrame = [Double?](repeating: nil, count: scene.groups.count)
+        func frameSettle(_ g: Int) -> Double {
+            if let known = groupFrame[g] { return known }
+            var chain: [Int] = []
+            var up: Int? = g
+            while let i = up, groupFrame[i] == nil, chain.count <= scene.groups.count {
+                chain.append(i)
+                up = scene.groups[i].parent
+            }
+            var latest = up.flatMap { groupFrame[$0] } ?? -Double.infinity
+            for i in chain.reversed() {
+                latest = max(latest, groupOwn[i])
+                groupFrame[i] = latest
             }
             return latest
         }
-        let groupFrame = scene.groups.indices.map { max(groupOwn[$0], above(scene.groups[$0].parent)) }
-        let shapeFrame = scene.actors.indices.map { max(shapeOwn[$0], above(scene.actors[$0].parent)) }
+        let groupFrames = scene.groups.indices.map(frameSettle)
+        let shapeFrame = scene.actors.indices.map { n in
+            max(shapeOwn[n], scene.actors[n].parent.map(frameSettle) ?? -Double.infinity)
+        }
         var artFlat: [Int: Double] = [:]
         for (n, place) in scene.formPlaces where place.isArt {
             artFlat[n] = settle(scene.flatArtStirs(of: scene.actors[n]))
         }
-        let rest = RestPoses(shapeOwn: shapeOwn, shapeFrame: shapeFrame, groupOwn: groupOwn, groupFrame: groupFrame, artFlat: artFlat)
+        let rest = RestPoses(shapeOwn: shapeOwn, shapeFrame: shapeFrame, groupOwn: groupOwn, groupFrame: groupFrames, artFlat: artFlat)
         let until = scene.until
         let small = scene.groups.count + scene.actors.count < parallelThreshold && !Cores.ignoresFloors
         let workers = small ? 1 : max(1, workers)
@@ -99,7 +114,7 @@ final class RestPoses {
         let groups: [(local: Kept??, inFrame: Kept??)] = chunked(scene.groups.count, workers: workers, scene: scene) { i in
             let g = scene.groups[i]
             let local: Kept?? = probe(groupOwn[i], until: until).map { kept(g, scene.pose(g, $0), at: $0) }
-            let inFrame: Kept?? = probe(groupFrame[i], until: until).map { kept(g, scene.framePose(g, $0), at: $0) }
+            let inFrame: Kept?? = probe(groupFrames[i], until: until).map { kept(g, scene.framePose(g, $0), at: $0) }
             return (local, inFrame)
         }
         rest.groupLocal = groups.map(\.local)
@@ -115,10 +130,18 @@ final class RestPoses {
             let outline: (path: CGPath, rule: CGPathFillRule)?? = a.shape is Outlined ? .some(scene.frameOutline(n, t)) : nil
             return (local, .some(kept(a, posed, at: t)), outline, posed.map { scene.lineScale(a, $0.0, t) })
         }
-        rest.shapeLocal = shapes.map(\.local)
-        rest.shapeInFrame = shapes.map(\.inFrame)
-        rest.outlines = shapes.map(\.outline)
-        rest.lineScales = shapes.map(\.lines)
+        // One pass unpacks the four columns, each reserved whole.
+        var local: [Kept??] = [], inFrame: [Kept??] = []
+        var outlines: [(path: CGPath, rule: CGPathFillRule)??] = [], lines: [Scene.LineScale?] = []
+        local.reserveCapacity(shapes.count); inFrame.reserveCapacity(shapes.count)
+        outlines.reserveCapacity(shapes.count); lines.reserveCapacity(shapes.count)
+        for s in shapes {
+            local.append(s.local); inFrame.append(s.inFrame); outlines.append(s.outline); lines.append(s.lines)
+        }
+        rest.shapeLocal = local
+        rest.shapeInFrame = inFrame
+        rest.outlines = outlines
+        rest.lineScales = lines
         return rest
     }
 
